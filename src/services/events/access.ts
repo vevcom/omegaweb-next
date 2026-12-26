@@ -6,7 +6,7 @@ import type { EventAccess } from './types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 
-/** Reads what the rules of eventAuth need to know about an event, for `.data()`. */
+/** Reads what the authorizers of events need to know about an event. */
 export async function readEventAccess(prisma: PrismaPossibleTransaction<false>, eventId: number): Promise<EventAccess> {
     const event = await prisma.event.findUniqueOrThrow({
         where: { id: eventId },
@@ -25,15 +25,6 @@ export async function readEventAccess(prisma: PrismaPossibleTransaction<false>, 
         creatorId: event.createdById,
         quotaVisibilities: event.variants.flatMap(variant => variant.quotas.map(quota => toMatrix(quota.visibility))),
     }
-}
-
-/** The event a variant belongs to. */
-export async function readEventIdOfVariant(prisma: PrismaPossibleTransaction<false>, variantId: number): Promise<number> {
-    const variant = await prisma.eventVariant.findUniqueOrThrow({
-        where: { id: variantId },
-        select: { eventId: true },
-    })
-    return variant.eventId
 }
 
 /** The event a quota belongs to, through its variant. */

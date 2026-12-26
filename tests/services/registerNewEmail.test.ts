@@ -3,7 +3,6 @@ import { hashAndEncryptPassword } from '@/auth/passwordHash'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userOperations } from '@/services/users/operations'
-import { userSchemas } from '@/services/users/schemas'
 import { userPrivateSelection } from '@/services/users/constants'
 import { recordSentMail } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
@@ -56,7 +55,7 @@ async function createUser({
 type TestUser = Awaited<ReturnType<typeof createUser>>
 
 function changeEmail({ user, feideEmail }: TestUser, { by = user, email = feideEmail, currentPassword, permissions = [] }: {
-    by?: TestUser['user'],
+    by?: TestUser['user'] | null,
     email?: string,
     currentPassword?: string,
     permissions?: 'USERS_ADMIN'[],
@@ -64,7 +63,7 @@ function changeEmail({ user, feideEmail }: TestUser, { by = user, email = feideE
     return userOperations.registerNewEmail({
         params: { id: user.id, site: 'OMEGAWEB' },
         data: { email, currentPassword },
-        session: Session.fromJsObject({ memberships: [], permissions, user: by }),
+        session: by ? Session.fromJsObject({ memberships: [], permissions, user: by }) : Session.empty(),
     })
 }
 
@@ -73,6 +72,23 @@ async function emailOf({ user }: TestUser) {
 }
 
 describe('changing the email of a user', () => {
+    test('is for the user themself and a users admin, not another user or a visitor', async () => {
+        const testUser = await createUser({ withPassword: true })
+        const other = await createUser({ withPassword: true })
+
+        await expect(changeEmail(testUser, { by: other.user, currentPassword: password }))
+            .rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(changeEmail(testUser, { by: null, currentPassword: password }))
+            .rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        expect(await emailOf(testUser)).toBe(testUser.user.email)
+
+        expect(await changeEmail(testUser, { currentPassword: password }))
+            .toEqual({ verified: true, email: testUser.feideEmail })
+        expect(await changeEmail(other, { by: testUser.user, permissions: ['USERS_ADMIN'], currentPassword: password }))
+            .toEqual({ verified: true, email: other.feideEmail })
+        expect(await emailOf(other)).toBe(other.feideEmail)
+    })
+
     test('takes the current password once the user has one', async () => {
         const testUser = await createUser({ withPassword: true })
 
@@ -92,6 +108,10 @@ describe('changing the email of a user', () => {
         await expect(changeEmail(testUser, { by: admin.user, permissions: ['USERS_ADMIN'] }))
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         expect(await emailOf(testUser)).toBe(testUser.user.email)
+
+        const signingUp = await createUser({ withPassword: false })
+        expect(await changeEmail(signingUp, { by: admin.user, permissions: ['USERS_ADMIN'] }))
+            .toEqual({ verified: true, email: signingUp.feideEmail })
     })
 
     test('needs no password from a user still signing up', async () => {
@@ -137,7 +157,7 @@ describe('changing the email of a user', () => {
     })
 
     test('lowercases and trims the email', () => {
-        expect(userSchemas.data.registerNewEmail.parse({ email: '  Ny.Epost@Example.COM ' }).email)
+        expect(userOperations.registerNewEmail.dataSchema?.parse({ email: '  Ny.Epost@Example.COM ' }).email)
             .toBe('ny.epost@example.com')
     })
 })

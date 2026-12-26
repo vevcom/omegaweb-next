@@ -1,20 +1,10 @@
-import {
-    updateReportArticleAction,
-    updateReportArticleAddSectionAction,
-    updateReportArticleCmsImageAction,
-    updateReportArticleCmsLinkAction,
-    updateReportArticleCmsParagraphAction,
-    updateReportArticleCoverImageAction,
-    updateReportArticleReorderSectionsAction,
-    updateReportArticleSectionAction,
-    updateReportArticleSectionsAddPartAction,
-    updateReportArticleSectionsRemovePartAction
-} from '@/services/report/actions'
+import { reportClientCapabilities } from '@/capabilities/report/clientCapabilities'
 import { reportOperations } from '@/services/report/operations'
-import SpecialArticle from '@/cms/SpecialArticle/SpecialArticle'
+import Article from '@/cms/Article/Article'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { reportAuth } from '@/services/report/auth'
 import { serverPage } from '@/app/ServerPage'
+import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 
 // The article's own hero heading. The doubled class (&&) out-ranks PageWrapper's [&_h1] rules on the
 // same element instead of tying with them and leaving the winner to stylesheet order.
@@ -25,29 +15,15 @@ const reportPageClassName = `
 
 const { page, generateMetadata } = serverPage({
     operation: async () => reportOperations.read({}),
-    capabilities: () => ({
-        canEdit: reportAuth.update,
-    }),
     metadata: () => ({ title: 'Varsling' }),
-    render: ({ data: article, capabilities }) => (
-        <PageWrapper className={reportPageClassName}>
-            <SpecialArticle
+    render: ({ data: article }) => (
+        <PageWrapper transparent hideTitle className={reportPageClassName}>
+            <Article
+                islands
                 article={article}
-                capabilities={capabilities}
-                actions={{
-                    update: updateReportArticleAction,
-                    addSection: updateReportArticleAddSectionAction,
-                    reorderSections: updateReportArticleReorderSectionsAction,
-                    coverImage: updateReportArticleCoverImageAction,
-                    articleSections: {
-                        update: updateReportArticleSectionAction,
-                        addPart: updateReportArticleSectionsAddPartAction,
-                        removePart: updateReportArticleSectionsRemovePartAction,
-                        cmsImage: updateReportArticleCmsImageAction,
-                        cmsParagraph: updateReportArticleCmsParagraphAction,
-                        cmsLink: updateReportArticleCmsLinkAction,
-                    }
-                }}
+                capabilities={ClientCapabilities.bind(ClientCapabilities.under(reportClientCapabilities, 'article'), {
+                    authorizerData: noImagePickedInArticle,
+                })}
             />
         </PageWrapper>
     ),

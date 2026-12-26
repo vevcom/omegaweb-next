@@ -1,34 +1,30 @@
 'use client'
-import { implementDoubleLevelVisibilityComponents } from '@/components/Visibility/VisibilityComponents'
+import { implementDoubleLevelVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import {
     adminDefaultMembershipRequirements,
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
-import { configureAction } from '@/services/configureAction'
-import {
-    updateDynamicImageCollectionAdminLevelVisibilityAction,
-    updateDynamicImageCollectionRegularLevelVisibilityAction,
-} from '@/services/images/dynamic/actions'
-import { dynamicImageAuth } from '@/services/images/dynamic/auth'
+import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export const imageCollectionVisibility = implementDoubleLevelVisibilityComponents<{ collectionId: number }>({
+export const imageCollectionVisibility = implementDoubleLevelVisibilityUI({
+    capabilities: (implementationParams: { collectionId: number }, visibility) => (
+        ClientCapabilities.bind(ClientCapabilities.under(dynamicImageClientCapabilities, 'visibility'), {
+            implementationParams,
+            authorizerData: {
+                readDoubleLevelMatrix: { visibility },
+                updateRegularLevel: { visibility },
+                updateAdminLevel: { visibility },
+            },
+        })
+    ),
     regular: {
         verb: 'kan se albumet',
         everyone: 'Alle',
         defaultMembershipRequirements: regularDefaultMembershipRequirements,
-        update: implementationParams => configureAction(
-            updateDynamicImageCollectionRegularLevelVisibilityAction,
-            { implementationParams },
-        ),
-        updateAuthorizer: visibility => dynamicImageAuth.updateRegularLevel.data({ visibility }),
     },
     admin: {
         verb: 'kan administrere albumet',
         defaultMembershipRequirements: adminDefaultMembershipRequirements,
-        update: implementationParams => configureAction(
-            updateDynamicImageCollectionAdminLevelVisibilityAction,
-            { implementationParams },
-        ),
-        updateAuthorizer: visibility => dynamicImageAuth.updateAdminLevel.data({ visibility }),
     },
 })

@@ -1,7 +1,5 @@
-import type { jobAdSchemas } from './schemas'
 import type { CompanyExpanded } from '@/services/careers/companies/types'
 import type { ExpandedArticle } from '@/cms/articles/types'
-import type { InferPagingCursor, InferPagingDetails } from '@/lib/paging/schema'
 import type { CompanySponsorTier, JobAd } from '@/prisma-generated-pn-types'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 export type ExpandedJobAd = JobAd & {
@@ -18,7 +16,3 @@ export type SimpleJobAd = JobAd & {
     companyName: string,
     companySponsorTier: CompanySponsorTier,
 }
-
-export type JobAdInactiveCursor = InferPagingCursor<typeof jobAdSchemas.params.readInactivePage>
-
-export type JobAdInactiveDetails = InferPagingDetails<typeof jobAdSchemas.params.readInactivePage>

@@ -1,16 +1,9 @@
 'use client'
-import { generatePaging } from './PagingGenerator'
-import { readArchivedEventsPageAction } from '@/services/events/actions'
-import type { EventArchiveCursor, EventArchiveDetails, EventExpanded } from '@/services/events/types'
+import { Paging } from './Paging'
+import { eventClientCapabilities } from '@/capabilities/events/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export type PageSizeEventArchive = 12
-
-export const [EventArchivePagingContext, EventArchivePagingProvider] = generatePaging<
-    EventExpanded,
-    EventArchiveCursor,
-    PageSizeEventArchive,
-    EventArchiveDetails
->({
-    fetcher: async ({ paging }) => await readArchivedEventsPageAction({ params: { paging } }),
+export const EventArchivePaging = Paging.fromCapability({
+    capability: ClientCapabilities.under(eventClientCapabilities, 'readManyArchivedPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

@@ -1,8 +1,7 @@
-'use client'
-
-import Form from '@/components/Form/Form'
-import { updateLedgerAccountAction, updateLedgerAccountAsAdminAction } from '@/services/ledger/accounts/actions'
-import type { LedgerAccount } from '@/prisma-generated-pn-types'
+import { FreezeLedgerAccountSubmitter, UnfreezeLedgerAccountSubmitter } from './LedgerAccountSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import type { ExpandedLedgerAccount } from '@/services/ledger/accounts/types'
 
 const freezeWarning = 'Dersom du mistenker at kontoen din er misbrukt, kan du fryse den. ' +
     'Alle transaksjoner knyttet til kontoen blokkeres da, og kun en administrator kan oppheve frysingen. ' +
@@ -11,26 +10,37 @@ const freezeWarning = 'Dersom du mistenker at kontoen din er misbrukt, kan du fr
 export default function LedgerAccountFreezeButton({
     ledgerAccount,
     className
-}: { ledgerAccount: LedgerAccount, className?: string }) {
+}: { ledgerAccount: ExpandedLedgerAccount, className?: string }) {
     const params = { ledgerAccountId: ledgerAccount.id }
+    const authorizerData = { accounts: [ledgerAccount.ownership] }
+    const formClassName = `
+        w-fit!
+        ${className ?? ''}
+    `
 
-    // Freezing is owner-level (update); unfreezing takes LEDGER_ADMIN (updateAsAdmin). This
-    // button is only rendered at all when the session can do the direction it's about to
-    // perform (see canFreeze), so there's nothing left to check here, just which action fits.
-    // Only an admin can undo a freeze, so the owner is warned before doing it.
+    // Freezing is owner-level (update); unfreezing takes LEDGER_ADMIN (updateAsAdmin). Only an
+    // admin can undo a freeze, so the owner is warned before doing it.
+    if (ledgerAccount.frozen) {
+        return (
+            <Form.Form
+                submitter={Submitter.bind(UnfreezeLedgerAccountSubmitter, { params, authorizerData })}
+                defaultValues={{ frozen: false }}
+                className={formClassName}
+                submitText="Tin konto"
+                submitColor="neutral"
+                refreshOnSuccess
+            />
+        )
+    }
     return (
-        <Form
-            className={`
-                w-fit!
-                ${className ?? ''}
-            `}
-            submitText={ledgerAccount.frozen ? 'Tin konto' : 'Frys konto'}
-            submitColor="secondary"
-            confirmation={{ confirm: !ledgerAccount.frozen, text: freezeWarning }}
+        <Form.Form
+            submitter={Submitter.bind(FreezeLedgerAccountSubmitter, { params, authorizerData })}
+            defaultValues={{ frozen: true }}
+            className={formClassName}
+            submitText="Frys konto"
+            submitColor="neutral"
+            confirmation={{ confirm: true, text: freezeWarning }}
             refreshOnSuccess
-            action={ledgerAccount.frozen
-                ? () => updateLedgerAccountAsAdminAction({ params }, { data: { frozen: false } })
-                : () => updateLedgerAccountAction({ params }, { data: { frozen: true } })}
         />
     )
 }

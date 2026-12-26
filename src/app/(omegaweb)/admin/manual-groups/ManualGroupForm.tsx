@@ -1,28 +1,29 @@
-import { createManualGroupAction, updateManualGroupAction } from '@/services/groups/manualGroups/actions'
-import { configureAction } from '@/services/configureAction'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
+import { CreateManualGroupSubmitter, UpdateManualGroupSubmitter } from './ManualGroupSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { ManualGroup } from '@/prisma-generated-pn-types'
 
 type PropTypes = {
-    manualGroup?: ManualGroup
+    manualGroup?: ManualGroup & { group: { pensioned: boolean } }
 }
 
 export default function ManualGroupForm({ manualGroup }: PropTypes) {
-    const create = manualGroup === undefined
+    if (manualGroup === undefined) {
+        return (
+            <Form.Form submitter={CreateManualGroupSubmitter} title="Opprett gruppe" submitText="Opprett" refreshOnSuccess />
+        )
+    }
 
     return (
-        <Form
-            title={create ? 'Opprett gruppe' : 'Oppdater gruppe'}
-            submitText={create ? 'Opprett' : 'Oppdater'}
-            action={create
-                ? createManualGroupAction
-                : configureAction(updateManualGroupAction, { params: { id: manualGroup.id } })
-            }
+        <Form.Form
+            submitter={Submitter.bind(UpdateManualGroupSubmitter, {
+                params: { id: manualGroup.id },
+                authorizerData: { pensioned: manualGroup.group.pensioned },
+            })}
+            defaultValues={{ name: manualGroup.name, shortName: manualGroup.shortName }}
+            title="Oppdater gruppe"
+            submitText="Oppdater"
             refreshOnSuccess
-        >
-            <TextInput name="name" label="Navn" defaultValue={manualGroup?.name ?? ''} />
-            <TextInput name="shortName" label="Kortnavn" defaultValue={manualGroup?.shortName ?? ''} />
-        </Form>
+        />
     )
 }

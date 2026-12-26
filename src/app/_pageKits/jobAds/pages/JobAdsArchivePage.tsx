@@ -1,7 +1,8 @@
 import { jobAdLinks } from '@/pageKits/jobAds/links'
 import JobAdInactiveList from '@/components/JobAds/JobAdInactiveList'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { JobAdInactivePagingProvider } from '@/contexts/paging/JobAdInactivePaging'
+import { JobAdInactivePaging } from '@/contexts/paging/JobAdInactivePaging'
+import { Paging } from '@/contexts/paging/Paging'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
@@ -23,7 +24,8 @@ export function jobAdsArchivePage(config: JobAdPagesConfig) {
                     <FontAwesomeIcon icon={faArrowLeft} />
                 </SiteLink>
             }>
-                <JobAdInactivePagingProvider
+                <Paging.Provider
+                    paging={JobAdInactivePaging}
                     startPage={{
                         page: 0,
                         pageSize: 12,
@@ -35,7 +37,7 @@ export function jobAdsArchivePage(config: JobAdPagesConfig) {
                     serverRenderedData={[]}
                 >
                     <JobAdInactiveList config={config} />
-                </JobAdInactivePagingProvider>
+                </Paging.Provider>
             </PageWrapper>
         ),
     })

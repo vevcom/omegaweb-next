@@ -1,6 +1,7 @@
 import OldNewsList from './OldNewsList'
 import NewsCard from '@/app/(omegaweb)/news/NewsCard'
-import { OldNewsPagingProvider } from '@/contexts/paging/OldNewsPaging'
+import { OldNewsPaging } from '@/contexts/paging/OldNewsPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import { newsOperations } from '@/services/news/operations'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -8,9 +9,8 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import type { PageSizeOldNews } from '@/contexts/paging/OldNewsPaging'
 
-const pageSize: PageSizeOldNews = 20
+const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
     operation: async () => newsOperations.readOldPage({
@@ -35,7 +35,8 @@ const { page, generateMetadata } = serverPage({
                 <FontAwesomeIcon icon={faArrowLeft} />
             </SiteLink>
         }>
-            <OldNewsPagingProvider
+            <Paging.Provider
+                paging={OldNewsPaging}
                 startPage={{
                     page: 1,
                     pageSize,
@@ -44,7 +45,7 @@ const { page, generateMetadata } = serverPage({
                 serverRenderedData={serverRendered}
             >
                 <OldNewsList serverRendered={serverRendered.map(news => <NewsCard key={news.id} news={news} />)} />
-            </OldNewsPagingProvider>
+            </Paging.Provider>
         </PageWrapper>
     ),
 })

@@ -1,8 +1,9 @@
 import RevueRow from './RevueRow'
 import CreateRevueForm from '@/app/(revue)/_components/CreateRevueForm'
+import { CreateRevueSubmitter } from '@/app/(revue)/_components/RevueSubmitters'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import { revueAuth } from '@/services/revue/auth'
+import { Form } from '@/components/Form/Form'
 import { revueOperations } from '@/services/revue/operations'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
 import { serverPage } from '@/app/ServerPage'
@@ -18,17 +19,16 @@ const { page, generateMetadata } = serverPage({
             groupsForNewRevue: await revueGroupOperations.readManyForNewRevue({}),
         }
     },
-    capabilities: () => ({
-        canCreate: revueAuth.create,
-    }),
     metadata: () => ({ title: 'Revyer' }),
-    render: ({ data: { revues, groupsForNewRevue }, capabilities }) => (
+    render: ({ data: { revues, groupsForNewRevue } }) => (
         <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-4">
                 <h1 className="m-0">Revyer</h1>
-                {capabilities.canCreate.authorized && <AddHeaderItemPopUp popUpKey={createPopUpKey}>
-                    <CreateRevueForm closePopUpOnSuccess={createPopUpKey} groups={groupsForNewRevue} />
-                </AddHeaderItemPopUp>}
+                <Form.Allowed submitter={CreateRevueSubmitter}>
+                    <AddHeaderItemPopUp popUpKey={createPopUpKey}>
+                        <CreateRevueForm closePopUpOnSuccess={createPopUpKey} on="admin" groups={groupsForNewRevue} />
+                    </AddHeaderItemPopUp>
+                </Form.Allowed>
             </div>
             <p className="m-0 text-base-content/80">
                 Den nyeste revyen er den forsiden løfter frem. Navnet til en revy er navnet på artikkelen dens.

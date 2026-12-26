@@ -1,35 +1,31 @@
 'use client'
-import { createProductAction, updateProductAction } from '@/services/shop/product/actions'
-import { configureAction } from '@/services/configureAction'
-import Form from '@/components/Form/Form'
-import NumberInput from '@/components/UI/NumberInput'
-import TextInput from '@/components/UI/TextInput'
-import { displayAmount } from '@/lib/currency/convert'
+import { CreateProductSubmitter, UpdateProductSubmitter } from './ProductSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { Product } from '@/prisma-generated-pn-types'
 
+/** A product of the catalogue, created or changed by SHOP_ADMIN. */
 export default function ProductForm({
     product
 }: {
-    product?: Product
+    product?: Product & { ShopProduct: unknown[] }
 }) {
-    const submitForm = product
-        ? configureAction(updateProductAction, { params: { productId: product.id } })
-        : createProductAction
+    if (!product) {
+        return <Form.Form submitter={CreateProductSubmitter} submitText="Lag nytt produkt" refreshOnSuccess />
+    }
 
-    return <Form
-        action={submitForm}
-        submitText={product ? 'Oppdater produkt' : 'Lag nytt produkt'}
+    return <Form.Form
+        submitter={Submitter.bind(UpdateProductSubmitter, {
+            params: { productId: product.id },
+            authorizerData: { visibility: null, soldElsewhere: product.ShopProduct.length > 0 },
+        })}
+        defaultValues={{
+            name: product.name,
+            description: product.description,
+            barcode: product.barcode ?? '',
+            suggestedPrice: product.suggestedPrice ? product.suggestedPrice / 100 : null,
+        }}
+        submitText="Oppdater produkt"
         refreshOnSuccess
-    >
-        <TextInput name="name" label="Navn" defaultValue={product?.name} />
-        <TextInput name="description" label="Beskrivelse" defaultValue={product?.description} />
-        <TextInput name="barcode" label="Strekkode" defaultValue={product?.barcode ?? ''} />
-        <NumberInput
-            name="suggestedPrice"
-            label="Foreslått pris"
-            step={0.01}
-            min={1}
-            defaultValue={product?.suggestedPrice ? displayAmount(product.suggestedPrice, true) : undefined}
-        />
-    </Form>
+    />
 }

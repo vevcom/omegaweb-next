@@ -1,53 +1,37 @@
 import RemovePart from './RemovePart'
-import ImageControls from './ImageControls'
-import AddPartToArticleSection from './AddPartToArticleSection'
+import SectionToolbar from './SectionToolbar'
+import { sectionBackgrounds } from './sectionBackgrounds'
 import CmsLink from '@/cms/CmsLink/CmsLink'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import CmsParagraph from '@/cms/CmsParagraph/CmsParagraph'
-import { configureAction } from '@/services/configureAction'
-import { capabilitiesToJsObject } from '@/auth/authorizer/capabilities'
-import type {
-    ExpandedArticleSection,
-    AddPartToArticleSectionAction,
-    RemovePartFromArticleSectionAction,
-    UpdateArticleSectionAction
-} from '@/cms/articleSections/types'
-import type { UpdateCmsParagraphAction } from '@/cms/paragraphs/types'
-import type { UpdateCmsImageAction } from '@/cms/images/types'
-import type { UpdateCmsLinkAction } from '@/cms/links/types'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import type { articleSectionContract } from '@/cms/articleSections/contract'
+import type { ExpandedArticleSection } from '@/cms/articleSections/types'
 
 type PropTypes = {
     articleSection: ExpandedArticleSection
-    actions: {
-        updateCmsParagraph: UpdateCmsParagraphAction,
-        updateCmsImage: UpdateCmsImageAction,
-        updateCmsLink: UpdateCmsLinkAction,
-        updateArticleSection: UpdateArticleSectionAction,
-        addPartToArticleSection: AddPartToArticleSectionAction,
-        removePartFromArticleSection: RemovePartFromArticleSectionAction
-    }
-    capabilities: Capabilities<'canEdit'>
+    /** The owner's capabilities of its sections, which save the section's forms and decide who may. */
+    capabilities: ClientCapabilities.Of<typeof articleSectionContract>
     imageFit?: 'cover' | 'contain'
 }
 
-export type ArticleSectionActions = PropTypes['actions']
-
 const removerClassName = 'absolute -top-[10px] -right-[10px] z-2'
+
+// The toolbar is only there in edit mode, so it is what keeps an empty section tall enough to point at.
+const editModeClassName = 'has-[>[data-section-toolbar]]:min-h-16'
 
 const imageFitClassNames = {
     cover: '[&>*:first-child_img]:object-cover',
     contain: '[&>*:first-child_img]:object-contain',
 }
 
+/** A section of an article, or one an owner has outside any article. */
 export default function ArticleSection({
     articleSection,
-    actions,
     capabilities,
     imageFit = 'cover',
 }: PropTypes) {
     const { cmsParagraph, cmsImage, cmsLink } = articleSection
-    const clientCapabilities = capabilitiesToJsObject(capabilities)
 
     const cmsImageContent = (
         // cmsImageWithControls fills this box via absolute positioning (see its classes),
@@ -72,29 +56,14 @@ export default function ArticleSection({
                     <CmsImage
                         width={articleSection.imageSize}
                         cmsImage={cmsImage}
-                        updateCmsImageAction={actions.updateCmsImage}
-                        capabilities={capabilities}
-                    />
-                    <ImageControls
-                        className="
-                            absolute top-0 left-0 w-full h-full translate-y-full
-                            max-mobile:hidden
-                        "
-                        articleSection={articleSection}
-                        updateArticleSectionAction={actions.updateArticleSection}
-                        capabilities={clientCapabilities}
+                        capability={ClientCapabilities.under(capabilities, 'cmsImage')}
                     />
                 </span>
                 <div className={removerClassName}>
                     <RemovePart
+                        capability={ClientCapabilities.under(capabilities, 'removePart')}
                         part="cmsImage"
-                        removePartFromArticleSectionAction={
-                            configureAction(
-                                actions.removePartFromArticleSection,
-                                { params: { articleSectionName: articleSection.name } }
-                            )
-                        }
-                        capabilities={clientCapabilities}
+                        articleSectionName={articleSection.name}
                     />
                 </div>
             </>
@@ -103,89 +72,76 @@ export default function ArticleSection({
     )
 
     return (
-        <section className="isolate grid grid-cols-[minmax(0,1fr)]">
-            <AddPartToArticleSection
-                showParagraphAdd={!cmsParagraph}
-                showImageAdd={!cmsImage}
-                showLinkAdd={!cmsLink}
-                addPartToArticleSectionAction={configureAction(
-                    actions.addPartToArticleSection,
-                    { params: { articleSectionName: articleSection.name } }
-                )}
-                capabilities={clientCapabilities}
+        <section className={`
+            group/section relative isolate grid grid-cols-[minmax(0,1fr)]
+            ${editModeClassName}
+            ${sectionBackgrounds[articleSection.background].className}
+        `}>
+            <SectionToolbar
+                capabilities={capabilities}
+                articleSection={articleSection}
+                has={{ cmsParagraph: Boolean(cmsParagraph), cmsImage: Boolean(cmsImage), cmsLink: Boolean(cmsLink) }}
+            />
+            <span
+                className="
+                    flex flex-row flex-wrap gap-4
+                    max-mobile:flex-col max-mobile:flex-nowrap
+                    [&>*:first-child]:z-2
+                    [&>*:nth-child(2)]:z-1
+                "
             >
-                <span
-                    className="
-                        flex flex-row flex-wrap gap-4
-                        max-mobile:flex-col max-mobile:flex-nowrap
-                        [&>*:first-child]:z-2
-                        [&>*:nth-child(2)]:z-1
-                    "
-                >
-                    {
-                        cmsImage && articleSection.imagePosition === 'LEFT' &&
+                {
+                    cmsImage && articleSection.imagePosition === 'LEFT' &&
                         cmsImageContent
-                    }
-                    <div className="
-                        min-h-full min-w-0 flex-1 flex flex-col mb-2
-                        max-mobile:min-h-auto max-mobile:order-1
-                    ">
-                        {
-                            cmsParagraph &&
+                }
+                <div className="
+                    min-h-full min-w-0 flex-1 flex flex-col mb-2
+                    max-mobile:min-h-auto max-mobile:order-1
+                ">
+                    {
+                        cmsParagraph &&
                         <span className="
                             relative isolate flex-[1_1_100%]
+                            [&_[data-save-status]]:right-[26px]
                             max-mobile:mr-2
                         ">
                             <div className={removerClassName}>
                                 <RemovePart
+                                    capability={ClientCapabilities.under(capabilities, 'removePart')}
                                     part="cmsParagraph"
-                                    removePartFromArticleSectionAction={
-                                        configureAction(
-                                            actions.removePartFromArticleSection,
-                                            { params: { articleSectionName: articleSection.name } }
-                                        )
-                                    }
-                                    capabilities={clientCapabilities}
+                                    articleSectionName={articleSection.name}
                                 />
                             </div>
                             <CmsParagraph
                                 cmsParagraph={cmsParagraph}
+                                capability={ClientCapabilities.under(capabilities, 'cmsParagraph')}
                                 className="z-1"
-                                updateCmsParagraphAction={actions.updateCmsParagraph}
-                                capabilities={capabilities}
                             />
                         </span>
-                        }
-                        {
-                            cmsLink &&
+                    }
+                    {
+                        cmsLink &&
                         <div className="relative isolate mt-2 max-w-[200px]">
                             <div className={removerClassName}>
                                 <RemovePart
+                                    capability={ClientCapabilities.under(capabilities, 'removePart')}
                                     part="cmsLink"
-                                    removePartFromArticleSectionAction={
-                                        configureAction(
-                                            actions.removePartFromArticleSection,
-                                            { params: { articleSectionName: articleSection.name } }
-                                        )
-                                    }
-                                    capabilities={clientCapabilities}
+                                    articleSectionName={articleSection.name}
                                 />
                             </div>
                             <CmsLink
                                 className="z-1"
-                                capabilities={capabilities}
                                 cmsLink={cmsLink}
-                                updateCmsLinkAction={actions.updateCmsLink}
+                                capability={ClientCapabilities.under(capabilities, 'cmsLink')}
                             />
                         </div>
-                        }
-                    </div>
-                    {
-                        cmsImage && articleSection.imagePosition === 'RIGHT' &&
-                        cmsImageContent
                     }
-                </span>
-            </AddPartToArticleSection>
+                </div>
+                {
+                    cmsImage && articleSection.imagePosition === 'RIGHT' &&
+                        cmsImageContent
+                }
+            </span>
         </section>
     )
 }

@@ -18,7 +18,7 @@ type RequireCheckResult<PrismaWhereFilter extends object | undefined = never> =
     | { success: true, prismaWhereFilter?: PrismaWhereFilter }
     | { success: false, errorMessage?: string }
 
-/** One rule of a chain: given the session and the data the chain was supplied, pass or fail. */
+/** One authorizer rule of a chain: given the session and the data the chain was supplied, pass or fail. */
 type RequireCheck<Data extends object = NoData, PrismaWhereFilter extends object | undefined = never> =
     (args: { session: SessionMaybeUser } & Data) => RequireCheckResult<PrismaWhereFilter>
 
@@ -87,7 +87,7 @@ function evaluateGroup<PrismaWhereFilter extends object | undefined>(
 }
 
 /**
- * A chain of authorization rules, built once and reusable across calls. Static conditions (e.g.
+ * A chain of authorizer rules, built once and reusable across calls. Static conditions (e.g.
  * `.permission()`) take their value immediately; conditions that depend on the request (e.g.
  * `.userId()`) instead register what they'll need in `Data`, supplied later via `.data()` - so
  * `Require.permission('X').userId()` can be defined once at module scope, with `userId` filled in
@@ -127,7 +127,7 @@ export class RequireBuilder<
      * never set and must not be read. */
     declare readonly userGuarantee: EarlierUser | LastUser
 
-    /** The chain with no rules yet, exported as `Require`. Its one empty group fails until a
+    /** The chain with no authorizer rules yet, exported as `Require`. Its one empty group fails until a
      * condition is added to it. */
     static readonly identity = new RequireBuilder<NoData>([[]])
 
@@ -162,7 +162,7 @@ export class RequireBuilder<
         return this.appendToLastGroup([[nextCheck]])
     }
 
-    /** No requirement: always authorized. For an operation with genuinely no access rule. */
+    /** No requirement: always authorized. For an operation whose authorizer genuinely demands nothing. */
     nothing(): RequireBuilder<Data, PrismaWhereFilter, EarlierUser, LastUser> {
         return this.and(() => ({ success: true }))
     }
@@ -198,6 +198,46 @@ export class RequireBuilder<
                 ? { success: true }
                 : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
         })
+    }
+
+    /** Requires a logged-in user, and the id an operation is told it is called by to be theirs, so a
+     * body that needs to know who calls is told the truth. Needs `{ callerId: number | undefined }`
+     * supplied via `.data()`. */
+    callerId(opts?: { errorMessage?: string }):
+        RequireBuilder<Data & { callerId: number | undefined }, PrismaWhereFilter, EarlierUser, 'HAS_USER'> {
+        return this.and<{ callerId: number | undefined }, never, 'HAS_USER'>(({ session, callerId }) => {
+            if (!session.user) {
+                return { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.user }
+            }
+            return session.user.id === callerId
+                ? { success: true }
+                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+        })
+    }
+
+    /** As `callerId`, where the operation is open to a session with no user, such as a visitor or an
+     * API key, which must then give no id. It is a check to AND with the authorizer that grants, since alone
+     * it passes every such session. Needs `{ callerId: number | undefined }` supplied via `.data()`. */
+    callerIdOrNone(opts?: { errorMessage?: string }):
+        RequireBuilder<Data & { callerId: number | undefined }, PrismaWhereFilter, EarlierUser, LastUser> {
+        return this.and<{ callerId: number | undefined }>(({ session, callerId }) => (
+            callerId === session.user?.id
+                ? { success: true }
+                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+        ))
+    }
+
+    /** As `callerIdOrNone`, for the company user an operation is told it is called by: none where the
+     * session is not a company user's. Needs `{ callerCompanyUserId: number | undefined }` supplied
+     * via `.data()`. */
+    callerCompanyUserIdOrNone(opts?: { errorMessage?: string }): RequireBuilder<
+        Data & { callerCompanyUserId: number | undefined }, PrismaWhereFilter, EarlierUser, LastUser
+    > {
+        return this.and<{ callerCompanyUserId: number | undefined }>(({ session, callerCompanyUserId }) => (
+            callerCompanyUserId === session.companyUser?.id
+                ? { success: true }
+                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+        ))
     }
 
     /** Requires the logged-in user to match one of the given fields. Needs
@@ -347,8 +387,8 @@ export class RequireBuilder<
     }
 
     /** Always authorized, but attaches the Prisma `where` filter `buildFilter` makes from the
-     * session, as `.doubleLevelFilter()` does for visibility. For a listing operation scoped by a
-     * rule of its own, e.g. the ledger accounts a session owns, or one that combines the levels
+     * session, as `.doubleLevelFilter()` does for visibility. For a listing operation scoped by an
+     * authorizer rule of its own, e.g. the ledger accounts a session owns, or one that combines the levels
      * with the resource's own columns. Give it a `FilterData` type argument like `.ownership()` if
      * the filter needs data supplied later via `.data()`. */
     filter<Filter extends object, FilterData extends object = NoData>(
@@ -420,11 +460,12 @@ export class RequireBuilder<
 
     /** Supplies everything this chain still needs. Can be called anywhere in the chain - before or
      * after further conditions are added - as long as everything is supplied by the time
-     * `.auth()` is called. */
+     * `.auth()` is called. The session is never the caller's to supply: a `session` among the
+     * data is not handed to the checks. */
     data(this: RequireBuilder<Data, PrismaWhereFilter, EarlierUser, LastUser>, data: Data):
         RequireBuilder<NoData, PrismaWhereFilter, EarlierUser, LastUser> {
         const groups = this.groups.map(group => group.map(check =>
-            (args: { session: SessionMaybeUser }) => check({ ...args, ...data })
+            (args: { session: SessionMaybeUser }) => check({ ...args, ...data, session: args.session })
         ))
         return new RequireBuilder<NoData, PrismaWhereFilter, EarlierUser, LastUser>(groups)
     }
@@ -434,7 +475,8 @@ export class RequireBuilder<
      * runtime surprise.
      *
      * Authorized if any group passes. An empty group fails the whole chain; see the class doc. On
-     * failure the messages of the groups are joined.
+     * failure the messages of the groups are joined, a message several groups give once, at its
+     * first place.
      *
      * A group that passes without a filter grants unfiltered access, e.g. the admin half of
      * `Require.permission('X_ADMIN').or().doubleLevelFilter({ level: 'REGULAR' })`. Only when every group that passes
@@ -452,9 +494,9 @@ export class RequireBuilder<
         const groupResults = this.groups.map(group => evaluateGroup(group, { session }))
         const passed = groupResults.flatMap(result => (result.success ? [result] : []))
         if (passed.length === 0) {
-            const errorMessage = groupResults
+            const errorMessages = groupResults
                 .flatMap(result => (!result.success && result.errorMessage ? [result.errorMessage] : []))
-                .join(' eller ')
+            const errorMessage = Array.from(new Set(errorMessages)).join(' eller ')
             return new AuthResult(session, false, undefined, errorMessage || undefined)
         }
         const unfiltered = passed.some(result => result.prismaWhereFilter === undefined)

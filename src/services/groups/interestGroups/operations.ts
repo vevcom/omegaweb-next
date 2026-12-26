@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { interestGroupAuth } from './auth'
-import { interestGroupSchemas } from './schemas'
+import { interestGroupContract } from './contract'
 import { groupOperations } from '@/services/groups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { articleSectionsRelationsIncluder } from '@/services/cms/articleSections/constants'
@@ -8,55 +7,27 @@ import { defineOperation } from '@/services/serviceOperation'
 import {
     implementGroupType,
     implementManualMigrationPerGroup,
-    implementSimpleAddRemoveMembersOperation,
+    implementMemberManagement,
 } from '@/services/groups/implementGroupType'
 import { GroupType } from '@/prisma-generated-pn-types'
 import { implementSpecialCmsParagraphs } from '@/cms/paragraphs/implement'
 import { implementArticleSectionOperations } from '@/cms/articleSections/implement'
-import { assertGroupNotPensioned } from '@/services/groups/groupChecks'
 import { implementSearchOperation } from '@/services/search/implement'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
-const commonGroupOperations = implementGroupType({
-    type: GroupType.INTEREST_GROUP,
-    auth: {
-        readExpanded: interestGroupAuth.readExpanded,
-        readMembers: ({ groupId }) => interestGroupAuth.readMembers.data({ groupId }),
-        readMembershipsOfUser: ({ userId }) => interestGroupAuth.readMembershipsOfUser.data({ userId }),
-    },
-})
+const commonGroupOperations = implementGroupType(interestGroupContract.groupType, GroupType.INTEREST_GROUP)
 
-const memberManagement = implementSimpleAddRemoveMembersOperation({
-    type: GroupType.INTEREST_GROUP,
-    auth: {
-        addMembers: ({ groupId }) => interestGroupAuth.addMembers.data({ groupId }),
-        removeMembers: ({ groupId }) => interestGroupAuth.removeMembers.data({ groupId }),
-        setMemberAdmin: ({ groupId }) => interestGroupAuth.setMemberAdmin.data({ groupId }),
-        setMemberTitle: ({ groupId }) => interestGroupAuth.setMemberTitle.data({ groupId }),
-        destroyMembership: ({ groupId }) => interestGroupAuth.destroyMembership.data({ groupId }),
-    },
-})
+const memberManagement = implementMemberManagement(interestGroupContract.members, GroupType.INTEREST_GROUP)
 
-const migration = implementManualMigrationPerGroup({
-    type: GroupType.INTEREST_GROUP,
-    auth: {
-        migrateGroup: ({ groupId }) => interestGroupAuth.migrateGroup.data({ groupId }),
-        pension: () => interestGroupAuth.pension,
-    },
-})
+const migration = implementManualMigrationPerGroup(interestGroupContract.migration, GroupType.INTEREST_GROUP)
 
-/** The group behind an interest group, for the authorizers and the pensioned check. */
-const articleSection = implementArticleSectionOperations({
-    implementationParamsSchema: interestGroupSchemas.params.articleSection,
-    authorizer: async ({ implementationParams, prisma }) => interestGroupAuth.updateArticleSection.data({
-        groupId: await readGroupIdOfInterestGroup(prisma, implementationParams.interestGroupId),
-    }),
-    beforeRun: async ({ prisma, implementationParams }) => assertGroupNotPensioned(
+const articleSection = implementArticleSectionOperations(interestGroupContract.articleSection, {
+    authorizerData: ({ implementationParams, prisma }) => readGroupOfInterestGroup(
         prisma,
-        await readGroupIdOfInterestGroup(prisma, implementationParams.interestGroupId),
+        implementationParams.interestGroupId,
     ),
-    ownedArticleSections: ({ prisma, implementationParams }) =>
+    ownedSections: ({ prisma, implementationParams }) =>
         prisma.interestGroup.findUniqueOrThrow({
             where: { id: implementationParams.interestGroupId },
             include: {
@@ -82,9 +53,7 @@ export const interestGroupOperations = {
     destroyMembership: memberManagement.destroyMembership,
     migrateGroup: migration.migrateGroup,
     pension: migration.pension,
-    create: defineOperation({
-        dataSchema: interestGroupSchemas.data.create,
-        authorizer: () => interestGroupAuth.create,
+    create: defineOperation(interestGroupContract.create, {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
@@ -107,8 +76,7 @@ export const interestGroupOperations = {
         }
     }),
 
-    readMany: defineOperation({
-        authorizer: () => interestGroupAuth.readMany,
+    readMany: defineOperation(interestGroupContract.readMany, {
         operation: ({ prisma }) => prisma.interestGroup.findMany({
             include: {
                 articleSection: {
@@ -123,8 +91,7 @@ export const interestGroupOperations = {
         })
     }),
 
-    search: implementSearchOperation({
-        authorizer: () => interestGroupAuth.search,
+    search: implementSearchOperation(interestGroupContract.search, {
         find: ({ prisma, query, take }) => prisma.interestGroup.findMany({
             take,
             where: { name: { contains: query, mode: 'insensitive' } },
@@ -144,9 +111,7 @@ export const interestGroupOperations = {
         }),
     }),
 
-    read: defineOperation({
-        paramsSchema: interestGroupSchemas.params.read,
-        authorizer: () => interestGroupAuth.read,
+    read: defineOperation(interestGroupContract.read, {
         operation: async ({ prisma, params: { id } }) => await prisma.interestGroup.findUniqueOrThrow({
             where: {
                 id,
@@ -160,29 +125,20 @@ export const interestGroupOperations = {
         })
     }),
 
-    update: defineOperation({
-        paramsSchema: interestGroupSchemas.params.update,
-        dataSchema: interestGroupSchemas.data.update,
-        authorizer: async ({ prisma, params }) => interestGroupAuth.update.data({
-            groupId: await readGroupIdOfInterestGroup(prisma, params.id),
+    update: defineOperation(interestGroupContract.update, {
+        authorizerData: ({ prisma, params }) => readGroupOfInterestGroup(prisma, params.id),
+        operation: ({ prisma, params: { id }, data }) => prisma.interestGroup.update({
+            where: { id },
+            data,
         }),
-        operation: async ({ prisma, params: { id }, data }) => {
-            await assertGroupNotPensioned(prisma, await readGroupIdOfInterestGroup(prisma, id))
-
-            return prisma.interestGroup.update({
-                where: { id },
-                data,
-            })
-        },
     }),
 
-    destroy: defineOperation({
-        paramsSchema: interestGroupSchemas.params.destroy,
-        authorizer: () => interestGroupAuth.destroy,
+    destroy: defineOperation(interestGroupContract.destroy, {
+        authorizerData: async ({ prisma, params }) => ({
+            pensioned: await isInterestGroupPensioned(prisma, params.id),
+        }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params: { id } }) => {
-            await assertGroupNotPensioned(prisma, await readGroupIdOfInterestGroup(prisma, id))
-
             const interestGroup = await prisma.interestGroup.delete({
                 where: { id }
             })
@@ -198,14 +154,29 @@ export const interestGroupOperations = {
         }
     }),
 
-    generalInfo: implementSpecialCmsParagraphs({
+    generalInfo: implementSpecialCmsParagraphs(interestGroupContract.cmsParagraphs, {
         specials: ['INTEREST_GROUP_GENERAL_INFO'],
-        authorizers: interestGroupAuth.generalInfo,
     }),
 
     articleSection,
 } as const
 
-async function readGroupIdOfInterestGroup(prisma: PrismaPossibleTransaction<false>, id: number) {
-    return (await prisma.interestGroup.findUniqueOrThrow({ where: { id }, select: { groupId: true } })).groupId
+/** The group behind an interest group, for its authorizers. */
+async function readGroupOfInterestGroup(prisma: PrismaPossibleTransaction<false>, id: number) {
+    const { group } = await prisma.interestGroup.findUniqueOrThrow({
+        where: { id },
+        select: { group: { select: { id: true, pensioned: true } } },
+    })
+    return { groupId: group.id, pensioned: group.pensioned }
+}
+
+/**
+ * For an authorizer that needs no group: one that does not exist is not pensioned, so its operation says it is not found.
+ */
+async function isInterestGroupPensioned(prisma: PrismaPossibleTransaction<false>, id: number) {
+    const interestGroup = await prisma.interestGroup.findUnique({
+        where: { id },
+        select: { group: { select: { pensioned: true } } },
+    })
+    return interestGroup?.group.pensioned ?? false
 }

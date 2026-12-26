@@ -1,22 +1,13 @@
 import ChatSpacePeople from './ChatSpacePeople'
+import { CreateCommitteeChatSpaceSubmitter, DestroyCommitteeChatSpaceSubmitter } from './committeeChatSpaceSubmitters'
+import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
-import SpaceAdmin from '@/components/Chat/SpaceAdmin/SpaceAdmin'
-import Form from '@/components/Form/Form'
-import { configureAction } from '@/services/configureAction'
-import {
-    addCommitteeChatSpaceMembersAction,
-    readCommitteeChatSpaceAddableUsersAction,
-    addCommitteeChatSpaceRoomMembersAction,
-    createCommitteeChatSpaceAction,
-    createCommitteeChatSpaceRoomAction,
-    destroyCommitteeChatSpaceAction,
-    destroyCommitteeChatSpaceRoomAction,
-    removeCommitteeChatSpaceMembersAction,
-    removeCommitteeChatSpaceRoomMembersAction,
-    updateCommitteeChatSpaceRoomAction,
-} from '@/services/groups/committees/actions'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
-import { committeeAuth } from '@/services/groups/committees/auth'
+import { chatSpaceAuthorizerData } from '@/components/Chat/SpaceAdmin/chatSpaceAuthorizerData'
+import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -26,16 +17,8 @@ const { page, generateMetadata } = serverPage({
         const chatSpace = await committeeChatSpaceOperations.read({ params: { groupId: committee.groupId } })
         return { committee, chatSpace }
     },
-    capabilities: ({ committee: { groupId } }) => ({
-        canCreate: committeeAuth.createChatSpace.data({ groupId }),
-        canDestroy: committeeAuth.destroyChatSpace.data({ groupId }),
-        canSetMembers: committeeAuth.setChatSpaceMembers.data({ groupId }),
-        canSetRooms: committeeAuth.setChatSpaceRooms.data({ groupId }),
-    }),
     metadata: ({ committee }) => ({ title: `Chat for ${committee.name}` }),
-    render: ({ data: { committee, chatSpace }, capabilities }) => {
-        const ofCommittee = { implementationParams: { groupId: committee.groupId } }
-
+    render: ({ data: { committee, chatSpace } }) => {
         if (!chatSpace) {
             return (
                 <div className="flex flex-col gap-4">
@@ -44,32 +27,24 @@ const { page, generateMetadata } = serverPage({
                         {committee.name} har ikke noe chatområde. Et chatområde er komiteens egne rom på chatten, der
                         de aktive medlemmene er med av seg selv.
                     </p>
-                    {capabilities.canCreate.authorized && !committee.group.pensioned && (
-                        <Form
-                            submitText="Opprett chatområde"
-                            action={configureAction(createCommitteeChatSpaceAction, {
-                                params: { groupId: committee.groupId },
-                            })}
-                            refreshOnSuccess
-                        />
-                    )}
+                    <Form.Form
+                        submitter={Submitter.bind(CreateCommitteeChatSpaceSubmitter, {
+                            params: { groupId: committee.groupId },
+                            authorizerData: { groupId: committee.groupId, pensioned: committee.group.pensioned },
+                        })}
+                        submitText="Opprett chatområde"
+                        refreshOnSuccess
+                    />
                 </div>
             )
         }
 
         const { space, rooms, members, people } = chatSpace
-        const membersActions = capabilities.canSetMembers.authorized ? {
-            readAddableUsers: configureAction(readCommitteeChatSpaceAddableUsersAction, ofCommittee),
-            addMembers: configureAction(addCommitteeChatSpaceMembersAction, ofCommittee),
-            removeMembers: configureAction(removeCommitteeChatSpaceMembersAction, ofCommittee),
-        } : {}
-        const roomsActions = capabilities.canSetRooms.authorized ? {
-            createRoom: configureAction(createCommitteeChatSpaceRoomAction, ofCommittee),
-            updateRoom: configureAction(updateCommitteeChatSpaceRoomAction, ofCommittee),
-            destroyRoom: configureAction(destroyCommitteeChatSpaceRoomAction, ofCommittee),
-            addRoomMembers: configureAction(addCommitteeChatSpaceRoomMembersAction, ofCommittee),
-            removeRoomMembers: configureAction(removeCommitteeChatSpaceRoomMembersAction, ofCommittee),
-        } : {}
+        const { groupId } = committee
+        const bound = ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'chatSpace'), {
+            implementationParams: { groupId },
+            authorizerData: { ...chatSpaceAuthorizerData({ groupId }), destroy: { groupId } },
+        })
 
         return (
             <div className="flex flex-col gap-8">
@@ -84,26 +59,26 @@ const { page, generateMetadata } = serverPage({
                     </p>
                 </header>
                 <SpaceAdmin
+                    capabilities={bound}
                     space={space}
                     rooms={rooms}
                     members={members}
-                    actions={roomsActions}
-                    membersSection={<ChatSpacePeople spaceId={space.id} people={people} actions={membersActions} />}
+                    membersSection={<ChatSpacePeople capabilities={bound} spaceId={space.id} people={people} />}
                 />
-                {capabilities.canDestroy.authorized && (
-                    <Form
-                        submitText="Slett chatområdet"
-                        submitColor="red"
-                        action={configureAction(configureAction(destroyCommitteeChatSpaceAction, ofCommittee), {
-                            params: { spaceId: space.id },
-                        })}
-                        refreshOnSuccess
-                        confirmation={{
-                            confirm: true,
-                            text: 'Slette chatområdet? Alle blir tatt ut av det og rommene i det, og meldingene blir borte.',
-                        }}
-                    />
-                )}
+                <Form.Form
+                    submitter={Submitter.bind(DestroyCommitteeChatSpaceSubmitter, {
+                        params: { spaceId: space.id },
+                        implementationParams: { groupId },
+                        authorizerData: { groupId },
+                    })}
+                    submitText="Slett chatområdet"
+                    submitColor="error"
+                    refreshOnSuccess
+                    confirmation={{
+                        confirm: true,
+                        text: 'Slette chatområdet? Alle blir tatt ut av det og rommene i det, og meldingene blir borte.',
+                    }}
+                />
             </div>
         )
     },

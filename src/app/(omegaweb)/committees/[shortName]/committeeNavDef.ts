@@ -1,6 +1,5 @@
-import { committeeAuth } from '@/services/groups/committees/auth'
-import { committeeParticipationAuth } from '@/services/applications/committeeParticipation/auth'
-import { Require } from '@/auth/authorizer/Require'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
+import { committeeParticipationCapabilities } from '@/capabilities/applications/committeeParticipation/capabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { appHref } from '@/lib/sites/href'
 import { omegaLinks } from '@/app/(omegaweb)/links'
@@ -14,42 +13,50 @@ export function committeeNavDef({ shortName, groupId }: { shortName: string, gro
             name: 'Forside',
             href: omegaLinks.committee({ shortName }),
             icon: faHome,
-            authorizers: () => [committeeAuth.read],
+            needsCapabilities: () => [{ capability: committeeCapabilities.read }],
         },
         {
             key: 'admin',
             name: 'Innstillinger',
             href: appHref(`/committees/${shortName}/admin`),
             icon: faCog,
-            authorizers: () => [Require.allOf(committeeAuth.readExpanded, committeeAuth.readMembers.data({ groupId }))],
+            needsCapabilities: () => [{ allOf: [
+                { capability: committeeCapabilities.groupType.readExpanded },
+                { capability: committeeCapabilities.groupType.readMembers, authorizerData: { groupId } },
+            ] }],
         },
         {
             key: 'application-periods',
             name: 'Søknadsperioder',
             href: appHref(`/committees/${shortName}/application-periods`),
             icon: faScroll,
-            authorizers: () => [committeeParticipationAuth.readAll.data({ groupId })],
+            needsCapabilities: () => [{
+                capability: committeeParticipationCapabilities.readAll,
+                authorizerData: { groupId },
+            }],
         },
         {
             key: 'members',
             name: 'Medlemmer',
             href: appHref(`/committees/${shortName}/members`),
             icon: faUsers,
-            authorizers: () => [committeeAuth.readMembers.data({ groupId })],
+            needsCapabilities: () => [
+                { capability: committeeCapabilities.groupType.readMembers, authorizerData: { groupId } },
+            ],
         },
         {
             key: 'chat',
             name: 'Chat',
             href: appHref(`/committees/${shortName}/chat`),
             icon: faComments,
-            authorizers: () => [committeeAuth.readChatSpace.data({ groupId })],
+            needsCapabilities: () => [{ capability: committeeCapabilities.readChatSpace, authorizerData: { groupId } }],
         },
         {
             key: 'about',
             name: 'Om',
             href: appHref(`/committees/${shortName}/about`),
             icon: faInfo,
-            authorizers: () => [committeeAuth.readArticle],
+            needsCapabilities: () => [{ capability: committeeCapabilities.readArticle }],
         },
     ])
 }

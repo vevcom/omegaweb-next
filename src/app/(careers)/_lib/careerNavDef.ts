@@ -3,11 +3,11 @@ import { careerJobAdLinks } from '@/app/(careers)/career/job-ads/links'
 import { companyPresentationLinks } from '@/app/(careers)/career/company-presentations/links'
 import { careerAdminLinks } from '@/app/(careers)/career/admin/links'
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
-import { jobAdAuth } from '@/services/careers/jobAds/auth'
-import { companyAuth } from '@/services/careers/companies/auth'
-import { careersTeamAuth } from '@/services/careers/team/auth'
-import { eventAuth } from '@/services/events/auth'
-import { Require } from '@/auth/authorizer/Require'
+import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
+import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
+import { careersTeamCapabilities } from '@/capabilities/careers/team/capabilities'
+import { eventCapabilities } from '@/capabilities/events/capabilities'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import {
     faBriefcase,
@@ -25,28 +25,28 @@ export const careerNavDef = defineNavDef([
         name: 'Jobbannonser',
         href: careerJobAdLinks.list(),
         icon: faBriefcase,
-        authorizers: () => [jobAdAuth.readActive],
+        needsCapabilities: () => [{ capability: jobAdCapabilities.readActive }],
     },
     {
         key: 'companyPresentations',
         name: 'Bedriftspresentasjoner',
         href: companyPresentationLinks.list(),
         icon: faCalendar,
-        authorizers: () => [eventAuth.readManyCurrent],
+        needsCapabilities: () => [{ capability: eventCapabilities.readManyCurrent }],
     },
     {
         key: 'companies',
         name: 'Bedrifter',
         href: careerLinks.companies(),
         icon: faBuilding,
-        authorizers: () => [companyAuth.readPage],
+        needsCapabilities: () => [{ capability: companyCapabilities.readPage }],
     },
     {
         key: 'about',
         name: 'Om oss',
         href: careerLinks.about(),
         icon: faPeopleGroup,
-        authorizers: () => [careersTeamAuth.readDepartments],
+        needsCapabilities: () => [{ capability: careersTeamCapabilities.readDepartments }],
     },
 ])
 
@@ -57,13 +57,16 @@ export const careerAccountNavDef = defineNavDef([
         name: 'Min side',
         href: careerLinks.profile(),
         icon: faUser,
-        authorizers: () => [Require.user()],
+        needsCapabilities: ({ session }) => [{
+            capability: userCapabilities.read,
+            authorizerData: session.user ? { userField: { id: session.user.id } } : null,
+        }],
     },
     {
         key: 'admin',
         name: 'Administrasjon',
         href: careerAdminLinks.frontpage(),
         icon: faTools,
-        authorizers: () => careerAdminNavDef.authorizers(),
+        needsCapabilities: ({ session }) => careerAdminNavDef.needsCapabilities(session),
     },
 ])

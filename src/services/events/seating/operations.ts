@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { eventSeatingAuth } from './auth'
-import { eventSeatingSchemas } from './schemas'
+import { eventSeatingContract, eventSeatingInternalContract } from './contract'
 import { placesOf } from './plan'
 import { readEventAccess } from '@/services/events/access'
 import { lockEvent, seatedInEvent } from '@/services/events/registration/queue'
@@ -12,11 +11,8 @@ import type { OwnSeating, SeatingBoard } from './types'
 import type { SeatingPlan } from './plan'
 
 export const eventSeatingOperations = {
-    readBoard: defineOperation({
-        paramsSchema: eventSeatingSchemas.params.readBoard,
-        authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.readBoard.data(await readEventAccess(prisma, params.id))
-        ),
+    readBoard: defineOperation(eventSeatingContract.readBoard, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         operation: async ({ prisma, params }): Promise<SeatingBoard> => {
             const seating = await readSeating(prisma, params.id)
             const tables = await readTables(prisma, params.id)
@@ -41,17 +37,17 @@ export const eventSeatingOperations = {
         },
     }),
 
-    readOwn: defineOperation({
-        paramsSchema: eventSeatingSchemas.params.readOwn,
-        authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.readOwn.data(await readEventAccess(prisma, params.id))
-        ),
-        operation: async ({ prisma, params, session }): Promise<OwnSeating | null> => {
+    readOwn: defineOperation(eventSeatingContract.readOwn, {
+        authorizerData: async ({ params, prisma }) => ({
+            ...await readEventAccess(prisma, params.id),
+            userId: params.userId,
+        }),
+        operation: async ({ prisma, params }): Promise<OwnSeating | null> => {
             const { wishesEnd, publishedAt } = await readSeating(prisma, params.id)
             if (!wishesEnd && !publishedAt) return null
 
             const registrations = await readSeatedRegistrations(prisma, params.id)
-            const own = registrations.find(registration => registration.userId === session.user?.id)
+            const own = registrations.find(registration => registration.userId === params.userId)
             if (!own) return null
 
             const plan = planOf(await readTables(prisma, params.id), registrations)
@@ -71,21 +67,20 @@ export const eventSeatingOperations = {
         },
     }),
 
-    updateWishes: defineOperation({
-        paramsSchema: eventSeatingSchemas.params.updateWishes,
-        dataSchema: eventSeatingSchemas.data.updateWishes,
-        authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.updateWishes.data(await readEventAccess(prisma, params.id))
-        ),
+    updateWishes: defineOperation(eventSeatingContract.updateWishes, {
+        authorizerData: async ({ params, prisma }) => ({
+            ...await readEventAccess(prisma, params.id),
+            userId: params.userId,
+        }),
         transaction: 'OPENS',
-        operation: async ({ prisma, params, data, session }) => {
+        operation: async ({ prisma, params, data }) => {
             const { wishesEnd } = await readSeating(prisma, params.id)
             if (!wishesEnd || wishesEnd < new Date()) {
                 throw new ServiceError('BAD PARAMETERS', 'Fristen for å sende ønsker er ute')
             }
 
             const registrations = await readSeatedRegistrations(prisma, params.id)
-            const own = registrations.find(registration => registration.userId === session.user?.id)
+            const own = registrations.find(registration => registration.userId === params.userId)
             if (!own) throw new ServiceError('BAD PARAMETERS', 'Bare de med plass på arrangementet kan sende ønsker')
 
             const options = registrations.filter(registration => registration.id !== own.id).map(({ id }) => id)
@@ -107,12 +102,8 @@ export const eventSeatingOperations = {
         },
     }),
 
-    openWishes: defineOperation({
-        paramsSchema: eventSeatingSchemas.params.openWishes,
-        dataSchema: eventSeatingSchemas.data.openWishes,
-        authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.openWishes.data(await readEventAccess(prisma, params.id))
-        ),
+    openWishes: defineOperation(eventSeatingContract.openWishes, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         operation: async ({ prisma, params, data }) => {
             if (data.wishesEnd < new Date()) throw new ServiceError('BAD PARAMETERS', 'Fristen må være frem i tid')
 
@@ -134,12 +125,8 @@ export const eventSeatingOperations = {
         },
     }),
 
-    savePlan: defineOperation({
-        paramsSchema: eventSeatingSchemas.params.savePlan,
-        dataSchema: eventSeatingSchemas.data.savePlan,
-        authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.savePlan.data(await readEventAccess(prisma, params.id))
-        ),
+    savePlan: defineOperation(eventSeatingContract.savePlan, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             await prisma.$transaction(async tx => {
@@ -155,11 +142,11 @@ export const eventSeatingOperations = {
 
                 // Someone may have lost their place since the plan was opened, which should not stop it being saved.
                 const seated = (await readSeatedRegistrations(tx, params.id)).map(({ id }) => id)
-                const placements = data.placements.filter(({ registrationId }) => seated.includes(registrationId))
+                const placements = data.plan.placements.filter(({ registrationId }) => seated.includes(registrationId))
                 const seatsTaken = new Set<string>()
                 const guestsPlaced = new Set<number>()
                 for (const { registrationId, table, seat } of placements) {
-                    if (table >= data.seats.length || seat >= data.seats[table]) {
+                    if (table >= data.plan.seats.length || seat >= data.plan.seats[table]) {
                         throw new ServiceError('BAD PARAMETERS', 'Noen er plassert på en plass som ikke finnes')
                     }
                     if (seatsTaken.has(`${table}:${seat}`) || guestsPlaced.has(registrationId)) {
@@ -175,7 +162,7 @@ export const eventSeatingOperations = {
                 })
                 await tx.eventTable.deleteMany({ where: { eventId: params.id } })
                 const tables = await tx.eventTable.createManyAndReturn({
-                    data: data.seats.map((seats, order) => ({ eventId: params.id, order, seats })),
+                    data: data.plan.seats.map((seats, order) => ({ eventId: params.id, order, seats })),
                     select: { id: true, order: true },
                 })
                 const tableIdOf = new Map(tables.map(({ id, order }) => [order, id]))
@@ -189,12 +176,8 @@ export const eventSeatingOperations = {
         },
     }),
 
-    setPublished: defineOperation({
-        paramsSchema: eventSeatingSchemas.params.setPublished,
-        dataSchema: eventSeatingSchemas.data.setPublished,
-        authorizer: async ({ params, prisma }) => (
-            eventSeatingAuth.setPublished.data(await readEventAccess(prisma, params.id))
-        ),
+    setPublished: defineOperation(eventSeatingContract.setPublished, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
         operation: async ({ prisma, params, data }) => {
             const publishedAt = data.published ? new Date() : null
             await prisma.eventSeating.upsert({
@@ -221,10 +204,9 @@ export const eventSeatingOperations = {
          * and wishes, which move to another registration of theirs with a place at the event. Anyone
          * else leaves their seat empty.
          */
-        handOver: defineSubOperation({
-            paramsSchema: () => eventSeatingSchemas.params.handOver,
+        handOver: defineSubOperation(eventSeatingInternalContract.handOver, {
             transaction: 'RUNS_IN',
-            operation: () => async ({ prisma, params }): Promise<void> => {
+            operation: async ({ prisma, params }): Promise<void> => {
                 const leaving = await prisma.eventRegistration.findUnique({
                     where: { id: params.registrationId, state: 'IN_QUOTA' },
                     select: {

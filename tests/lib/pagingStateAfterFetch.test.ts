@@ -1,4 +1,5 @@
 import { pagingStateAfterFetch } from '@/lib/paging/pagingStateAfterFetch'
+import { createActionError } from '@/services/actionError'
 import { describe, expect, test } from '@jest/globals'
 import type { PagingState } from '@/lib/paging/types'
 
@@ -8,7 +9,7 @@ const firstPage: PagingState<Row, { id: number }, 2> = {
     data: [{ id: 1 }, { id: 2 }],
     page: { page: 1, pageSize: 2, cursor: { id: 2 } },
     allLoaded: false,
-    errorCode: null,
+    failed: null,
 }
 
 function cursorAfter(rows: Row[]) {
@@ -23,7 +24,7 @@ describe('pagingStateAfterFetch', () => {
             data: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }],
             page: { page: 2, pageSize: 2, cursor: { id: 4 } },
             allLoaded: false,
-            errorCode: null,
+            failed: null,
         })
     })
 
@@ -33,13 +34,9 @@ describe('pagingStateAfterFetch', () => {
         expect(state.allLoaded).toBe(true)
     })
 
-    test('keeps the error of a failed page and the data before it', () => {
-        const state = pagingStateAfterFetch(
-            firstPage,
-            { success: false, errorCode: 'UNAUTHORIZED', httpCode: 403 },
-            cursorAfter,
-        )
+    test('keeps the whole of what a failed page gave and the data before it', () => {
+        const failed = createActionError('UNAUTHORIZED', 'Bare for komiteen')
 
-        expect(state).toEqual({ ...firstPage, errorCode: 'UNAUTHORIZED' })
+        expect(pagingStateAfterFetch(firstPage, failed, cursorAfter)).toEqual({ ...firstPage, failed })
     })
 })

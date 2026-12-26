@@ -158,6 +158,45 @@ describe('a revue group in a revue', () => {
         expect(await prisma.revueGroupInRevue.count()).toBe(0)
         expect(await prisma.revueGroup.count()).toBe(1)
     })
+
+    test('is put in, taken out and listed by a revue admin alone, and its members\' profiles read with USERS_USE',
+        async () => {
+            const revue = await createRevue(2026)
+            const { id } = await createSubGroup(revue.id, 'Band')
+            const inRevue = { revueId: revue.id, revueGroupId: id }
+            const [kari] = await createUsers('Kari')
+            const asRevueAdminAlone = Session.fromJsObject({ user: kari, permissions: ['REVUE_ADMIN'], memberships: [] })
+            const plainUser = Session.fromJsObject({ user: kari, permissions: [], memberships: [] })
+            const visitorAndPlainUser = [Session.empty(), plainUser]
+
+            for (const session of visitorAndPlainUser) {
+                await expect(revueGroupOperations.readMany({ session })).rejects.toThrow(Smorekopp)
+                await expect(revueGroupOperations.read({ params: { name: 'Band' }, session })).rejects.toThrow(Smorekopp)
+                await expect(revueGroupOperations.removeFromRevue({ params: inRevue, session })).rejects.toThrow(Smorekopp)
+            }
+            await expect(revueGroupOperations.readMemberProfilesInRevue({
+                params: { year: 2026, name: 'Band' },
+                session: asRevueAdminAlone,
+            })).rejects.toThrow(Smorekopp)
+
+            await expect(revueGroupOperations.readMany({ session: asRevueAdminAlone })).resolves.toHaveLength(1)
+            await expect(revueGroupOperations.read({ params: { name: 'Band' }, session: asRevueAdminAlone }))
+                .resolves.toMatchObject({ id })
+            await revueGroupOperations.removeFromRevue({ params: inRevue, session: asRevueAdminAlone })
+            for (const session of visitorAndPlainUser) {
+                await expect(revueGroupOperations.addToRevue({
+                    params: { revueId: revue.id },
+                    data: { revueGroupId: id, order: currentOrder },
+                    session,
+                })).rejects.toThrow(Smorekopp)
+            }
+            await revueGroupOperations.addToRevue({
+                params: { revueId: revue.id },
+                data: { revueGroupId: id, order: currentOrder },
+                session: asRevueAdminAlone,
+            })
+            expect(await prisma.revueGroupInRevue.count()).toBe(1)
+        })
 })
 
 describe('migrating a revue sub group', () => {
@@ -241,7 +280,7 @@ describe('making a revue with groups', () => {
         const [kari, ola] = await createUsers('Kari', 'Ola')
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: [{ userId: kari.id, admin: true }] },
+            data: { userIds: [kari.id], admin: true },
             session: committeeAdmin,
         })
         const styret = await revueGroupOperations.create({
@@ -371,7 +410,7 @@ describe('the members of a revue group in a revue', () => {
         const [kari] = await createUsers('Kari')
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: [{ userId: kari.id, admin: true }] },
+            data: { userIds: [kari.id], admin: true },
             session: committeeAdmin,
         })
         const revue = await createRevue(2026)
@@ -389,7 +428,12 @@ describe('the members of a revue group in a revue', () => {
         const [kari, ola] = await createUsers('Kari', 'Ola')
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: [{ userId: kari.id, admin: true }, { userId: ola.id, admin: false }] },
+            data: { userIds: [kari.id], admin: true },
+            session: committeeAdmin,
+        })
+        await committeeOperations.addMembers({
+            params: { groupId: committee.groupId },
+            data: { userIds: [ola.id] },
             session: committeeAdmin,
         })
         const revue = await createRevue(2026)
@@ -593,7 +637,7 @@ describe('a revue\'s members of a sub group, removed and deleted', () => {
         const [kari] = await createUsers('Kari')
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: [{ userId: kari.id, admin: true }] },
+            data: { userIds: [kari.id], admin: true },
             session: committeeAdmin,
         })
         await expect(revueSubGroupOperations.destroyMembership({
@@ -664,7 +708,7 @@ describe('destroying a revue group', () => {
         const [kari] = await createUsers('Kari')
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: [{ userId: kari.id, admin: true }] },
+            data: { userIds: [kari.id], admin: true },
             session: committeeAdmin,
         })
         const { id } = await revueGroupOperations.create({
@@ -708,7 +752,10 @@ describe('a revue sub group in the group system', () => {
             session: revueAdmin,
         })
 
-        const groups = await readExpandedOfAllTypes({ session: Session.empty() })
+        const groups = await readExpandedOfAllTypes({
+            params: { groupTypes: ['REVUE_SUB_GROUP'] },
+            session: Session.empty(),
+        })
         expect(groups.REVUE_SUB_GROUP?.find(group => group.id === groupId)).toMatchObject({ name: 'Orkesteret', members: 1 })
 
         const memberships = await revueSubGroupOperations.readMembershipsOfUser({
@@ -774,9 +821,9 @@ describe('a revue sub group in the group system', () => {
             params: { revueGroupId: id },
             data: { name: 'Orkesteret' },
             session: revueAdmin,
-        })).rejects.toMatchObject({ errorCode: 'BAD PARAMETERS' })
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
         await expect(revueGroupOperations.destroy({ params: { revueGroupId: id }, session: revueAdmin }))
-            .rejects.toMatchObject({ errorCode: 'BAD PARAMETERS' })
+            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
     })
 
     test('takes members who are not active students, picked by its own admin', async () => {
@@ -797,7 +844,7 @@ describe('a revue sub group in the group system', () => {
         expect(addable.map(user => user.id)).toEqual([graduated.id])
         await revueSubGroupOperations.addMembers({
             params: { groupId },
-            data: { users: [{ userId: graduated.id, admin: false }] },
+            data: { userIds: [graduated.id] },
             session: sessionOfAdmin,
         })
         await expect(revueSubGroupOperations.readAddableUsers({ params: page(''), session: Session.empty() }))
@@ -825,7 +872,7 @@ describe('the revue groups of a user', () => {
         await addMembers(band.groupId, currentOrder, [kari, ola])
         await committeeOperations.addMembers({
             params: { groupId: committee.groupId },
-            data: { users: [{ userId: kari.id, admin: true }] },
+            data: { userIds: [kari.id], admin: true },
             session: committeeAdmin,
         })
         await revueSubGroupOperations.removeMembers({
@@ -931,7 +978,7 @@ function createUsers(...firstnames: string[]) {
 function addMembers(groupId: number, order: number, users: { id: number }[], admin = false) {
     return revueSubGroupOperations.addMembers({
         params: { groupId, order },
-        data: { users: users.map(user => ({ userId: user.id, admin })) },
+        data: { userIds: users.map(user => user.id), admin },
         session: revueAdmin,
     })
 }

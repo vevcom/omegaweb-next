@@ -1,4 +1,4 @@
-import type { SubServiceOperation, ServiceOperation } from '@/services/serviceOperation'
+import type { ServiceOperation } from '@/services/serviceOperation'
 import type { ErrorMessage, ErrorCode } from '@/services/error'
 import type { z } from 'zod'
 
@@ -25,11 +25,7 @@ export type ActionData<T = undefined> = {
  */
 export type ActionReturn<T = undefined> = ActionData<T> | ActionError
 
-/**
- * Type for an action with implementation params and params finished bound (configured). This type
- * also only accesses the form data not ```{ data: z.input<DataSchema> }```
- */
-export type ActionFormData<T = undefined> = (formData: FormData) => Promise<ActionReturn<T>>
+type DataArgument<DataSchema extends z.ZodTypeAny> = { data: z.input<DataSchema>, retryKey?: string }
 
 export type Action<
     Return,
@@ -43,7 +39,7 @@ export type Action<
                 (
                     implementationParams: { implementationParams: z.input<ImplementationParamsSchema> },
                     params: { params: z.input<ParamsSchema> },
-                    data: { data: z.input<DataSchema> } | FormData
+                    data: DataArgument<DataSchema>
                 ) => Promise<ActionReturn<Return>>
             ) : (
                 (
@@ -56,13 +52,11 @@ export type Action<
                 (
                     implementationParams: { implementationParams: z.input<ImplementationParamsSchema> },
                     params: { params: undefined },
-                    data: { data: z.input<DataSchema> } | FormData
+                    data: DataArgument<DataSchema>
                 ) => Promise<ActionReturn<Return>>
             ) : (
                 (
-                    implementationParamsSchema: {
-                        implementationParamsSchema: z.input<ImplementationParamsSchema>
-                    },
+                    implementationParams: { implementationParams: z.input<ImplementationParamsSchema> },
                 ) => Promise<ActionReturn<Return>>
             )
         )
@@ -71,7 +65,7 @@ export type Action<
             DataSchema extends z.ZodTypeAny ? (
                 (
                     params: { params: z.input<ParamsSchema> },
-                    data: { data: z.input<DataSchema> } | FormData
+                    data: DataArgument<DataSchema>
                 ) => Promise<ActionReturn<Return>>
             ) : (
                 (
@@ -81,7 +75,7 @@ export type Action<
         ) : (
             DataSchema extends z.ZodTypeAny ? (
                 (
-                    data: { data: z.input<DataSchema> } | FormData
+                    data: DataArgument<DataSchema>
                 ) => Promise<ActionReturn<Return>>
             ) : (
                 () => Promise<ActionReturn<Return>>
@@ -99,7 +93,7 @@ export type Action<
  *
  * @example
  * ```typescript
- * const myOperation = defineOperation({...}).implement({...})
+ * const myOperation = defineOperation(fooContract.update, {...})
  * type MyActionType = ActionFromServiceOperation<typeof myOperation>
  * // MyActionType is now the function type with correct parameters and ActionReturn
  * ```
@@ -112,32 +106,3 @@ export type ActionFromServiceOperation<T> =
         infer DataSchema,
         infer ImplementationParamsSchema
     > ? Action<Return, ImplementationParamsSchema, ParamsSchema, DataSchema> : 'FAILED_SERVICE_MATCH'
-
-/**
- * This type extracts the action function type from a sub-service operation.
- * It will not include the implementation params as first argument as it is not known from a sub-service operation.
- * It is assumed to be undefined
- */
-export type ActionFromSubServiceOperation<
-    T,
-> = T extends SubServiceOperation<
-    infer Return,
-    //eslint-disable-next-line @typescript-eslint/no-unused-vars
-    infer Flag,
-    infer ParamsSchema,
-    infer DataSchema,
-    //eslint-disable-next-line @typescript-eslint/no-unused-vars
-    infer ParamsSchemaImplementationFields,
-    //eslint-disable-next-line @typescript-eslint/no-unused-vars
-    infer DataSchemaImplementationFields,
-    //eslint-disable-next-line @typescript-eslint/no-unused-vars
-    infer OperationImplementationFields
-> ? Action<Return, undefined, ParamsSchema, DataSchema> : 'FAILED_SUBSERVICE_MATCH'
-
-export type ConfiguredAction<
-    ActionFcn
-> = ActionFcn extends (
-        p: infer P extends { params: infer Params } | { implementationParams: infer ImplementationParams },
-        ...rest: infer D) => infer R ? (
-    (...rest: D) => R
-) : 'FAILED_ACTION_MATCH'

@@ -1,8 +1,11 @@
 import '@ow-server-only'
-import { newStudentAuth } from './auth'
+import { newStudentContract } from './contract'
 import { implementSpecialArticle } from '@/cms/articles/implement'
+import { defineOperation } from '@/services/serviceOperation'
 
-export const newStudentOperations = implementSpecialArticle({
-    special: 'NEW_STUDENT_PAGE',
-    authorizers: newStudentAuth,
-})
+const article = implementSpecialArticle(newStudentContract.article, { special: 'NEW_STUDENT_PAGE' })
+
+export const newStudentOperations = {
+    read: defineOperation(newStudentContract.read, { operation: () => article.internal.read.internalCall({}) }),
+    article,
+} as const

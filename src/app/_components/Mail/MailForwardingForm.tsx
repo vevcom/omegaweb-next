@@ -1,26 +1,28 @@
 'use client'
-import Form from '@/components/Form/Form'
-import Slider from '@/components/UI/Slider'
+import { MailForwardingSubmitter } from './MailAddressSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import type { mailAddressContract } from '@/services/mail/address/contract'
 import type { ReactNode } from 'react'
-import type { ActionFormData } from '@/services/actionTypes'
-import type { MailAddress } from '@/prisma-generated-pn-types'
 
 type PropTypes = {
-    /** The forwarding operation of the service that has the address, with its params filled in. */
-    action: ActionFormData<MailAddress>,
+    capability: ClientCapabilities.Of<typeof mailAddressContract.updateForwarding>,
+    mailAddressId: number,
     forwardsToPrivateEmail: boolean,
     /** What forwarding means for this address. */
     children: ReactNode,
 }
 
 /** Whether mail to an address of ours is also sent on to the private email of those behind it. */
-export default function MailForwardingForm({ action, forwardsToPrivateEmail, children }: PropTypes) {
-    return <Form title="Videresending" submitText="Lagre" action={action} refreshOnSuccess>
-        {children}
-        <Slider
-            label="Videresend til privat e-post"
-            name="forwardsToPrivateEmail"
-            defaultChecked={forwardsToPrivateEmail}
-        />
-    </Form>
+export default function MailForwardingForm({ capability, mailAddressId, forwardsToPrivateEmail, children }: PropTypes) {
+    const submitter = Submitter.setCapability(MailForwardingSubmitter, capability)
+    return <Form.Form
+        submitter={Submitter.bind(submitter, { params: { mailAddressId } })}
+        defaultValues={{ forwardsToPrivateEmail }}
+        title="Videresending"
+        submitText="Lagre"
+        refreshOnSuccess
+        props={{ meaning: children }}
+    />
 }

@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url'
 import type { ImagesAvailablieForCms } from '@/seeder/src/standardContent/seedImages'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 import type { Data } from '@/services/serviceOperation'
-import type { UpdateArticleOperations } from '@/services/cms/articles/implement'
+import type { ArticleOperations } from '@/services/cms/articles/implement'
 
 export const CMS_PARAGRAPHS_DIR = fileURLToPath(new URL('../cms_paragraphs/', import.meta.url))
 
@@ -16,7 +16,7 @@ type SeedCmsParagraphConfig = {
 }
 
 type SeedCmsLinkConfig =
-    Required<Data<UpdateArticleOperations['articleSections']['cmsLink']>>
+    Required<Data<ArticleOperations['sections']['cmsLink']>>
 
 export type SeedArticleSectionConfig = {
     cmsParagraph?: SeedCmsParagraphConfig,
@@ -24,7 +24,7 @@ export type SeedArticleSectionConfig = {
     cmsLink?: SeedCmsLinkConfig,
 }
 
-export type SeedArticleConfig = Required<Data<UpdateArticleOperations['update']>> & {
+export type SeedArticleConfig = Required<Data<ArticleOperations['update']>> & {
     coverImage: SeedCmsImageConfig,
     articleSections: SeedArticleSectionConfig[],
 }
@@ -50,25 +50,25 @@ export async function buildArticleFromConfig(
         prisma,
     }: {
         updateName: (
-            data: Data<UpdateArticleOperations['update']>
+            data: Data<ArticleOperations['update']>
         ) => Promise<unknown>,
         updateCoverImage: (
-            data: Data<UpdateArticleOperations['coverImage']>
+            data: Data<ArticleOperations['coverImage']>
         ) => Promise<unknown>,
         addSection: (
-            data: Data<UpdateArticleOperations['addSection']>
-        ) => ReturnType<UpdateArticleOperations['addSection']>,
+            data: Data<ArticleOperations['addSection']>
+        ) => ReturnType<ArticleOperations['addSection']>,
         updateSectionParagraph: (
             paragraphId: number,
-            data: Data<UpdateArticleOperations['articleSections']['cmsParagraph']>
+            data: Data<ArticleOperations['sections']['cmsParagraph']>
         ) => Promise<unknown>,
         updateSectionImage: (
             cmsImageId: number,
-            data: Data<UpdateArticleOperations['articleSections']['cmsImage']>
+            data: Data<ArticleOperations['sections']['cmsImage']>
         ) => Promise<unknown>,
         updateSectionLink: (
             linkId: number,
-            data: Data<UpdateArticleOperations['articleSections']['cmsLink']>
+            data: Data<ArticleOperations['sections']['cmsLink']>
         ) => Promise<unknown>,
         article: SeedArticleConfig,
         prisma: PrismaClient,

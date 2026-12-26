@@ -2,6 +2,7 @@ import AddTeamDepartment from './AddTeamDepartment'
 import AddTeamPerson from './AddTeamPerson'
 import TeamDepartmentEditor from './TeamDepartmentEditor'
 import TeamPerson from './TeamPerson'
+import { careersTeamClientCapabilities } from '@/capabilities/careers/team/clientCapabilities'
 import {
     badgeClassName,
     bandClassName,
@@ -10,14 +11,11 @@ import {
 } from '@/app/(careers)/_lib/careersClassNames'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { careersTeamOperations } from '@/services/careers/team/operations'
-import { careersTeamAuth } from '@/services/careers/team/auth'
-import { updateCareersTeamDepartmentParagraphAction } from '@/services/careers/team/actions'
-import { careersFrontpageAuth } from '@/services/careers/frontpage/auth'
-import {
-    updateCareersFrontpageSpecialCmsImageAction,
-} from '@/services/careers/frontpage/actions'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
+import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { serverPage } from '@/app/ServerPage'
 
 const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
@@ -25,16 +23,12 @@ const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
 /** The career site's "about us" page: the team, grouped into departments. */
 const { page, generateMetadata } = serverPage({
     operation: () => careersTeamOperations.readDepartments({}),
-    capabilities: () => ({
-        canEditDepartmentParagraph: careersTeamAuth.updateDepartmentParagraph,
-        canEditSpecialCmsImage: careersFrontpageAuth.cmsImages.update,
-    }),
     metadata: () => ({
         title: 'Om oss',
         description: 'Møt teamet bak Contactor NTNU, studentene som jobber med bedriftskontakt, '
             + 'rekruttering og karrierearrangementer.',
     }),
-    render: ({ data: departments, capabilities }) => (
+    render: ({ data: departments }) => (
         <div className="flex flex-col">
             <section className={`
                 ${bandClassName}
@@ -49,9 +43,16 @@ const { page, generateMetadata } = serverPage({
                         special="CAREER_ABOUT"
                         width={1600}
                         hideCredit
-                        capabilities={{ canEdit: capabilities.canEditSpecialCmsImage }}
                         readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
-                        updateCmsImageAction={updateCareersFrontpageSpecialCmsImageAction}
+                        capability={ClientCapabilities.bind(
+                            ClientCapabilities.under(
+                                ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsImages'),
+                                'update',
+                            ),
+                            {
+                                authorizerData: noImagePicked,
+                            },
+                        )}
                     />
                 </div>
                 <div className="
@@ -119,12 +120,14 @@ const { page, generateMetadata } = serverPage({
                             </div>
                             <CmsParagraph
                                 cmsParagraph={department.paragraph}
+                                capability={ClientCapabilities.under(
+                                    careersTeamClientCapabilities,
+                                    'updateDepartmentParagraph',
+                                )}
                                 className="
                                     mb-0!
                                     [&_:is(p,li)]:text-m [&_:is(p,li)]:leading-[1.7]
                                 "
-                                updateCmsParagraphAction={updateCareersTeamDepartmentParagraphAction}
-                                capabilities={{ canEdit: capabilities.canEditDepartmentParagraph }}
                             />
                         </div>
                         <div className="

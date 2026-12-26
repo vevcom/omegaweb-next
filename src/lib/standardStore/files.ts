@@ -2,9 +2,8 @@ import { licenseOperations } from '@/services/licenses/operations'
 import { mimeTypeForExtension } from '@/services/store/fileExtensions'
 import { readFile } from 'fs/promises'
 import { join } from 'path'
-import { File } from 'node:buffer'
 import type { StandardLicenseName } from '@/services/licenses/constants'
-import type { imageSchemas } from '@/services/images/subservice/schemas'
+import type { imageUploadDataSchema } from '@/services/images/subservice/schemas'
 import type { z } from 'zod'
 import type { Awaitable } from '@/lib/awaitable'
 
@@ -15,7 +14,7 @@ export type StandardStoreFile = {
     credit: () => string | null,
     license: () => StandardLicenseName | null,
     originOfFile: () => URL | string
-    imageUploadData: (imageData: { name: string, alt: string }) => Awaitable<z.input<typeof imageSchemas.data.uploadImage>>
+    imageUploadData: (imageData: { name: string, alt: string }) => Awaitable<z.infer<typeof imageUploadDataSchema>>
 }
 
 const standardStoreFile = (config: {
@@ -41,7 +40,7 @@ const standardStoreFile = (config: {
         license: () => config.license,
         originOfFile: () => config.originOfFile,
         imageUploadData: async (imageData) => {
-            const license = config.license ? await licenseOperations.readStandardLicense.internalCall({
+            const license = config.license ? await licenseOperations.internal.readStandardLicense.internalCall({
                 params: { standardLicenseName: config.license }
             }) : null
 

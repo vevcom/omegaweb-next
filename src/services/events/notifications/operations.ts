@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { eventNotificationAuth } from './auth'
-import { eventNotificationSchemas } from './schemas'
+import { eventNotificationContract, eventNotificationInternalContract } from './contract'
 import { eventChannelDescriptions, eventChannelNames, eventInfoChannelMethods } from './constants'
 import { eventNotificationChannel } from '@/services/events/eventNotificationChannel'
 import { readEventAccess } from '@/services/events/access'
@@ -9,9 +8,11 @@ import { implementNotificationChannelsForPurpose } from '@/services/notification
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import type { eventOfChannels } from './schemas'
 import type { ChannelsOfPurposeConfig } from '@/services/notifications/channels/implementForPurpose'
 import type { Event, NotificationChannelPurpose } from '@/prisma-generated-pn-types'
 import type { NotificationResult } from '@/services/notifications/types'
+import type { z } from 'zod'
 
 /** The channel operations per purpose of the channels an event owns. An event owns only its own. */
 const channels = {
@@ -35,17 +36,24 @@ const channels = {
  */
 export const eventNotificationOperations = {
     /** A notification of the organisers' own in the general channel of the event, to the audience they pick. */
-    createNotification: channels.general.createNotification,
+    createNotification: channels.general.internal.createNotification.implement(
+        eventNotificationContract.createNotification,
+        {
+            authorizerData: ({ prisma, implementationParams }) => readEventAccess(prisma, implementationParams.eventId),
+            ownershipCheck: ({ prisma, params, implementationParams }) => channels.general.ownsChannel({
+                prisma,
+                channelId: params.channelId,
+                implementationParams,
+            }),
+        },
+    ),
 
     /**
      * Reminds those holding an unpaid place of a paid variant to pay, in the info channel. They are
      * named rather than resolved by the worker, which knows nothing of payment.
      */
-    createPaymentReminder: defineOperation({
-        paramsSchema: eventNotificationSchemas.params.createPaymentReminder,
-        authorizer: async ({ params, prisma }) => eventNotificationAuth.createPaymentReminder.data(
-            await readEventAccess(prisma, params.eventId)
-        ),
+    createPaymentReminder: defineOperation(eventNotificationContract.createPaymentReminder, {
+        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.eventId),
         operation: async ({ prisma, params }): Promise<NotificationResult> => {
             const event = await prisma.event.findUniqueOrThrow({
                 where: { id: params.eventId },
@@ -86,11 +94,9 @@ export const eventNotificationOperations = {
          * The three channels of an event, under the EVENT channel. The event's id must be known
          * already, since the channels are named after it, so reserve it before the event is inserted.
          */
-        createChannels: defineSubOperation({
-            paramsSchema: () => eventNotificationSchemas.params.createChannels,
-            dataSchema: () => eventNotificationSchemas.data.createChannels,
+        createChannels: defineSubOperation(eventNotificationInternalContract.createChannels, {
             transaction: 'RUNS_IN',
-            operation: () => async ({ params, data }): Promise<EventChannelIds> => {
+            operation: async ({ params, data }): Promise<EventChannelIds> => {
                 const names = eventChannelNames(data.name, params.eventId)
 
                 const own = await channels.own.internal.createAsConfigured.internalCall({ data: { name: names.own } })
@@ -112,11 +118,9 @@ export const eventNotificationOperations = {
         }),
 
         /** Names the channels of an event after its new name. */
-        renameChannels: defineSubOperation({
-            paramsSchema: () => eventNotificationSchemas.params.renameChannels,
-            dataSchema: () => eventNotificationSchemas.data.renameChannels,
+        renameChannels: defineSubOperation(eventNotificationInternalContract.renameChannels, {
             transaction: 'RUNS_IN',
-            operation: () => async ({ prisma, params, data }): Promise<void> => {
+            operation: async ({ prisma, params, data }): Promise<void> => {
                 const event = await prisma.event.findUniqueOrThrow({
                     where: { id: params.eventId },
                     select: {
@@ -135,9 +139,8 @@ export const eventNotificationOperations = {
         }),
 
         /** Deletes the channels of an event, once the event no longer points to them. */
-        destroyChannels: defineSubOperation({
-            paramsSchema: () => eventNotificationSchemas.params.destroyChannels,
-            operation: () => async ({ params }): Promise<void> => {
+        destroyChannels: defineSubOperation(eventNotificationInternalContract.destroyChannels, {
+            operation: async ({ params }): Promise<void> => {
                 await Promise.all([
                     channels.info.internal.destroy.internalCall({ params: { id: params.infoNotificationChannelId } }),
                     channels.general.internal.destroy.internalCall({ params: { id: params.generalNotificationChannelId } }),
@@ -147,9 +150,8 @@ export const eventNotificationOperations = {
         }),
 
         /** Subscribes someone registering to the info channel of the event, unless they have settled it themselves. */
-        subscribeToInfoChannel: defineSubOperation({
-            paramsSchema: () => eventNotificationSchemas.params.subscribeToInfoChannel,
-            operation: () => async ({ prisma, params }): Promise<void> => {
+        subscribeToInfoChannel: defineSubOperation(eventNotificationInternalContract.subscribeToInfoChannel, {
+            operation: async ({ prisma, params }): Promise<void> => {
                 const event = await prisma.event.findUniqueOrThrow({
                     where: { id: params.eventId },
                     select: { infoNotificationChannelId: true },
@@ -164,22 +166,17 @@ export const eventNotificationOperations = {
 
 type EventChannelIds = Pick<Event, 'notificationChannelId' | 'infoNotificationChannelId' | 'generalNotificationChannelId'>
 
+type EventOfChannel = z.infer<typeof eventOfChannels>
+
 /** The channels of one purpose, owned by the event given as implementation params through the key named. */
 function implementForEvents(
     purpose: NotificationChannelPurpose,
     channelKey: keyof EventChannelIds,
     channelsConfig: ChannelsOfPurposeConfig,
 ) {
-    return implementNotificationChannelsForPurpose({
+    return implementNotificationChannelsForPurpose<EventOfChannel>({
         purpose,
         channels: channelsConfig,
-        implementationParamsSchema: eventNotificationSchemas.params.createNotification,
-        authorizers: {
-            readMany: () => eventNotificationAuth.readManyChannels,
-            createNotification: async ({ prisma, implementationParams }) => eventNotificationAuth.createNotification.data(
-                await readEventAccess(prisma, implementationParams.eventId)
-            ),
-        },
         ownershipCheck: async ({ prisma, channelId, implementationParams }) => {
             const event = await prisma.event.findUniqueOrThrow({
                 where: { id: implementationParams.eventId },

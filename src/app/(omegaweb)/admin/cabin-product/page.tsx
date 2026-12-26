@@ -1,7 +1,8 @@
 import { UpdateCabinProductForm } from './UpdateCabinProductForm'
+import { CreateCabinProductSubmitter } from './CabinProductSubmitters'
+import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
 import { cabinProductOperations } from '@/services/cabin/product/operations'
-import { cabinProductAuth } from '@/services/cabin/product/auth'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
@@ -14,16 +15,15 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('cabin-product', session)
         return cabinProductOperations.readMany({})
     },
-    capabilities: () => ({
-        canCreate: cabinProductAuth.create,
-    }),
     metadata: () => ({ title: 'Heutteprodukter' }),
-    render: ({ data: products, capabilities }) => (
+    render: ({ data: products }) => (
         <PageWrapper
-            headerItem={capabilities.canCreate.authorized &&
-                <AddHeaderItemPopUp popUpKey="UpdateCabinProductForm">
-                    <UpdateCabinProductForm />
-                </AddHeaderItemPopUp>
+            headerItem={
+                <Form.Allowed submitter={CreateCabinProductSubmitter}>
+                    <AddHeaderItemPopUp popUpKey="UpdateCabinProductForm">
+                        <UpdateCabinProductForm />
+                    </AddHeaderItemPopUp>
+                </Form.Allowed>
             }
         >
             <SimpleTable

@@ -1,6 +1,6 @@
 import { changeEventSetup, removeQuota, removeVariant, setQuotaPlaces, setQuotaRequirements } from 'tests/eventSetup'
 import { Session } from '@/auth/session/Session'
-import { newQuotaDraft, newVariantDraft } from '@/services/events/setupDraft'
+import { newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
 import { ServiceError, Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
@@ -84,6 +84,7 @@ async function createEvent(
     } = {},
 ) {
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Kvotearrangement',
             location: 'Lophtet',
@@ -122,7 +123,7 @@ async function createEvent(
         variants.push({ ...variant, quotas })
     }
     // An event without registration may not have a waiting list, so it is switched on once the quotas are there.
-    await eventOperations.update({ params: { id: event.id }, data: { waitingList }, bypassAuth: true })
+    await eventOperations.saveSetup({ params: { id: event.id }, data: { waitingList }, bypassAuth: true })
     await eventOperations.setPublished({ params: { id: event.id }, data: { published: true }, bypassAuth: true })
     return { eventId: event.id, variants }
 }
@@ -215,18 +216,21 @@ describe('filling several quotas', () => {
         const another = await createUser([groupTwo])
 
         await eventRegistrationOperations.createAsAdmin({
-            params: { userId: outsider.user.id, eventId, quotaId: reserved.id },
+            params: { eventId },
+            data: { userId: outsider.user.id, quotaId: reserved.id },
             session: sessionOf(organiser),
         })
         expect(await readOfUser(outsider, eventId)).toMatchObject({ quotaId: reserved.id })
 
         await expect(eventRegistrationOperations.createAsAdmin({
-            params: { userId: another.user.id, eventId, quotaId: reserved.id },
+            params: { eventId },
+            data: { userId: another.user.id, quotaId: reserved.id },
             session: sessionOf(organiser),
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
 
         await eventRegistrationOperations.createAsAdmin({
-            params: { userId: another.user.id, eventId },
+            params: { eventId },
+            data: { userId: another.user.id },
             session: sessionOf(organiser),
         })
         expect(await readOfUser(another, eventId)).toMatchObject({ quotaId: open.id })
@@ -243,7 +247,7 @@ describe('refilling places', () => {
 
         const seatedRegistration = await register(seated, eventId)
         await eventRegistrationOperations.createAsAdmin({
-            params: { userId: outsiderWaiting.user.id, eventId }, session: sessionOf(organiser),
+            params: { eventId }, data: { userId: outsiderWaiting.user.id }, session: sessionOf(organiser),
         })
         await register(memberWaiting, eventId)
         expect(await readOfUser(outsiderWaiting, eventId)).toMatchObject({ state: 'WAITING_LIST' })
@@ -294,7 +298,7 @@ describe('refilling places', () => {
 
         await changeEventSetup(eventId, ([variant]) => {
             variant.quotas.push({
-                ...newQuotaDraft('Gruppe én', variant.quotas, activeIn(groupOne).requirements),
+                ...newQuotaSetup('Gruppe én', activeIn(groupOne).requirements),
                 places: 1,
             })
         })
@@ -315,7 +319,7 @@ describe('refilling places', () => {
         const outsider = await createUser([groupTwo])
         await register(member, eventId)
         await eventRegistrationOperations.createAsAdmin({
-            params: { userId: outsider.user.id, eventId }, session: sessionOf(organiser),
+            params: { eventId }, data: { userId: outsider.user.id }, session: sessionOf(organiser),
         })
         // A second place does not seat the outsider while the quota is not theirs.
         await setQuotaPlaces(quota.id, 2)
@@ -501,7 +505,8 @@ describe('several variants', () => {
         expect(await readOfUser(user, eventId, first.id)).toMatchObject({ state: 'WAITING_LIST' })
 
         await eventRegistrationOperations.createAsAdmin({
-            params: { userId: user.user.id, eventId, variantId: second.id, quotaId: second.quotas[0].id },
+            params: { eventId },
+            data: { userId: user.user.id, variantId: second.id, quotaId: second.quotas[0].id },
             session: sessionOf(organiser),
         })
 
@@ -534,7 +539,7 @@ describe('administrating variants and quotas', () => {
             { name: 'Runde 2', quotas: [{ name: 'Alle', places: 3 }] },
         ])
 
-        const read = await eventVariantOperations.readMany({ params: { eventId }, bypassAuth: true })
+        const { variants: read } = await eventOperations.read({ params: { id: eventId }, bypassAuth: true })
 
         expect(read.map(variant => variant.id)).toEqual(variants.map(variant => variant.id))
         expect(read.map(variant => variant.order)).toEqual([0, 1])
@@ -544,7 +549,7 @@ describe('administrating variants and quotas', () => {
     })
 
     test('reordering takes every quota once', async () => {
-        const { variantId, quotas: [first, second] } = await createEventWithQuotas([
+        const { eventId, variantId, quotas: [first, second] } = await createEventWithQuotas([
             { name: 'Første', places: 1 },
             { name: 'Andre', places: 2 },
         ])
@@ -557,23 +562,22 @@ describe('administrating variants and quotas', () => {
             params: { variantId }, data: { quotaIds: [second.id, first.id] },
         })
 
-        const read = await eventQuotaOperations.readMany({ params: { variantId }, bypassAuth: true })
-        expect(read.map(quota => quota.id)).toEqual([second.id, first.id])
+        const read = await eventOperations.read({ params: { id: eventId }, bypassAuth: true })
+        expect(read.variants[0].quotas.map(quota => quota.id)).toEqual([second.id, first.id])
     })
 
     test('changing variants and quotas takes the admin level of the event', async () => {
-        const { eventId, variantId, quotas: [quota] } = await createEventWithQuotas([{ name: 'Alle', places: 1 }])
+        const { eventId, quotas: [quota] } = await createEventWithQuotas([{ name: 'Alle', places: 1 }])
         const member = await createUser([groupOne])
         const organiser = await createUser([organisers])
 
         await expect(setQuotaPlaces(quota.id, 2, sessionOf(member))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
         await expect(changeEventSetup(eventId, variants => {
-            variants.push(newVariantDraft('Ny', new Date(Date.now() + HOUR), variants))
+            variants.push(newVariantSetup('Ny', new Date(Date.now() + HOUR)))
         }, sessionOf(member))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
 
         await setQuotaPlaces(quota.id, 2, sessionOf(organiser))
-        await expect(eventQuotaOperations.readMany({ params: { variantId }, session: sessionOf(organiser) }))
-            .resolves.toMatchObject([{ places: 2 }])
+        expect((await prisma.eventQuota.findUniqueOrThrow({ where: { id: quota.id } })).places).toBe(2)
     })
 
     test('a variant must end after it starts', async () => {
@@ -617,7 +621,7 @@ describe('who sees an event with quotas', () => {
         await expect(createEvent([], { canBeViewedBy: 'CAN_REGISTER' })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
 
         const { eventId: openEvent } = await createEvent([])
-        await expect(eventOperations.update({
+        await expect(eventOperations.saveSetup({
             params: { id: openEvent }, data: { canBeViewedBy: 'CAN_REGISTER' }, bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
 
@@ -630,7 +634,7 @@ describe('who sees an event with quotas', () => {
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         await expect(removeVariant(variantId))
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
-        await eventOperations.update({ params: { id: eventId }, data: { canBeViewedBy: 'ALL' }, bypassAuth: true })
+        await eventOperations.saveSetup({ params: { id: eventId }, data: { canBeViewedBy: 'ALL' }, bypassAuth: true })
         await removeVariant(variantId)
         expect(await prisma.eventQuota.findUnique({ where: { id: quota.id } })).toBeNull()
     })
@@ -668,7 +672,7 @@ describe('notifications are written with the change they report', () => {
         const { eventId } = await createEvent([{ quotas: [{ name: 'Alle', places: 1 }] }])
         notifySpy.mockRejectedValueOnce(failure)
 
-        await expect(eventOperations.update({
+        await expect(eventOperations.saveSetup({
             params: { id: eventId },
             data: { name: 'Nytt navn', location: 'Et annet sted', notifyAboutChange: true },
             bypassAuth: true,

@@ -1,14 +1,20 @@
 'use client'
 
 import ProductCard from './ProductCard'
+import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import Button from '@/components/UI/Button'
 import { displayAmount } from '@/lib/currency/convert'
-import { createPurchaseAction } from '@/services/shop/purchase/actions'
-import { useState } from 'react'
+import { createPurchaseAction } from '@/capabilities/shop/purchase/actions'
+import { retryKeys } from '@/lib/retryKey/retryKeys'
+import { actionErrorText } from '@/services/actionError'
+import { useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBasketShopping, faCircleCheck } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { ReactNode } from 'react'
 
 type CartLine = {
     product: ShopPageProduct,
@@ -21,25 +27,26 @@ type Receipt = {
 }
 
 /**
- * The shop's products as a shelf to buy from, with the cart beside it. Those who administer the
- * shop's products also see the ones taken off sale, and get to edit each product in place.
+ * The shop's products as a shelf to buy from, with the cart beside it. Those who may edit the shop's
+ * products also see the ones taken off sale, and get to edit each product in place.
  */
-export default function ShopUI({ shop, userId, capabilities }: {
+export default function ShopUI({ shop, userId, allowed }: {
     shop: ExtendedShop,
     /** The viewer, who is charged for what they buy. Null for a visitor, who cannot buy. */
     userId: number | null,
-    capabilities: CapabilitiesJsObject<'canPurchase' | 'canUpdateProduct'>,
+    allowed: AllowedCapabilitiesJsObject<'purchase'>,
 }) {
-    const products = shop.products
-        .filter(product => product.active || capabilities.canUpdateProduct.authorized)
-        .sort((first, second) => Number(second.active) - Number(first.active) || first.name.localeCompare(second.name))
+    const products = shop.products.filter(product => product.active).sort(byName)
+    const offSale = shop.products.filter(product => !product.active).sort(byName)
+    const updateProduct = Submitter.bind(UpdateShopProductSubmitter, { authorizerData: { visibility: shop.visibility } })
     const [quantities, setQuantities] = useState<Record<number, number>>({})
     const [receipt, setReceipt] = useState<Receipt | null>(null)
     const [purchasing, setPurchasing] = useState(false)
+    const purchaseUnderWay = useRef(false)
+    const [retry] = useState(retryKeys)
     const [purchaseError, setPurchaseError] = useState<string | null>(null)
 
     const cart: CartLine[] = products
-        .filter(product => product.active)
         .map(product => ({ product, quantity: quantities[product.id] ?? 0 }))
         .filter(line => line.quantity > 0)
     const itemCount = cart.reduce((count, line) => count + line.quantity, 0)
@@ -53,20 +60,20 @@ export default function ShopUI({ shop, userId, capabilities }: {
     }
 
     const purchase = async (buyerId: number) => {
+        // The button is disabled only once React has rendered, so a second press before then would buy again.
+        if (purchaseUnderWay.current) return
+        purchaseUnderWay.current = true
         setPurchasing(true)
         setPurchaseError(null)
         try {
-            const purchaseResult = await createPurchaseAction(
-                { params: { userId: buyerId } },
-                {
-                    data: {
-                        shopId: shop.id,
-                        products: cart.map(line => ({ id: line.product.id, quantity: line.quantity })),
-                    },
-                },
-            )
+            const params = { userId: buyerId }
+            const data = {
+                shopId: shop.id,
+                products: cart.map(line => ({ id: line.product.id, quantity: line.quantity })),
+            }
+            const purchaseResult = await createPurchaseAction({ params }, { data, retryKey: retry.keyFor({ params, data }) })
             if (!purchaseResult.success) {
-                setPurchaseError(purchaseResult.error?.map(({ message }) => message).join(' ') || 'Kjøpet feilet.')
+                setPurchaseError(actionErrorText(purchaseResult))
                 return
             }
 
@@ -79,15 +86,36 @@ export default function ShopUI({ shop, userId, capabilities }: {
                 }),
                 remainingBalance: purchaseResult.data.remainingBalance,
             })
+            retry.succeeded()
             // Emptied, so a second click does not buy the same cart again.
             setQuantities({})
         } catch {
-            // The request may have reached the server before it failed, so a retry could charge twice.
-            setPurchaseError('Noe gikk galt. Sjekk saldoen din før du prøver igjen.')
+            setPurchaseError(
+                'Vi fikk ikke svar. Trykk «Kjøp» igjen uten å endre handlekurven eller laste siden på nytt, så trekkes '
+                + 'du bare én gang. Har du lastet siden på nytt, sjekk saldoen din først.',
+            )
         } finally {
+            purchaseUnderWay.current = false
             setPurchasing(false)
         }
     }
+
+    const cards = (shown: ShopPageProduct[]) => shown.map(product => (
+        <ProductCard
+            key={product.id}
+            shop={shop}
+            product={product}
+            quantity={quantities[product.id] ?? 0}
+            onAdd={() => changeQuantity(product.id, 1)}
+            onRemove={() => changeQuantity(product.id, -1)}
+        />
+    ))
+    const empty = <div className="
+        grid place-items-center gap-2 rounded-round bg-base-200 p-12 text-center text-base-content/80
+    ">
+        <FontAwesomeIcon icon={faBasketShopping} className="size-10! text-inherit" />
+        <p className="m-0">Butikken har ingen varer ennå.</p>
+    </div>
 
     return (
         <div className="
@@ -95,27 +123,13 @@ export default function ShopUI({ shop, userId, capabilities }: {
             mobile:grid-cols-[minmax(0,1fr)_minmax(260px,320px)]
         ">
             {products.length === 0 ? (
-                <div className="
-                    grid place-items-center gap-2 rounded-round bg-base-200 p-12 text-center text-base-content/80
-                ">
-                    <FontAwesomeIcon icon={faBasketShopping} className="size-10! text-inherit" />
-                    <p className="m-0">Butikken har ingen varer ennå.</p>
-                </div>
-            ) : (
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
-                    {products.map(product => (
-                        <ProductCard
-                            key={product.id}
-                            shop={shop}
-                            product={product}
-                            quantity={quantities[product.id] ?? 0}
-                            canUpdateProduct={capabilities.canUpdateProduct.authorized}
-                            onAdd={() => changeQuantity(product.id, 1)}
-                            onRemove={() => changeQuantity(product.id, -1)}
-                        />
-                    ))}
-                </div>
-            )}
+                <Form.Allowed submitter={updateProduct} fallback={empty}>
+                    {offSale.length === 0 ? empty : shelf(cards(offSale))}
+                </Form.Allowed>
+            ) : shelf(<>
+                {cards(products)}
+                <Form.Allowed submitter={updateProduct}>{cards(offSale)}</Form.Allowed>
+            </>)}
 
             <aside className="
                 sticky z-2 flex flex-col gap-4 rounded-round bg-base-200 p-5
@@ -140,7 +154,7 @@ export default function ShopUI({ shop, userId, capabilities }: {
                             <span>Gjenstående saldo</span>
                             <span className="tabular-nums">{displayAmount(receipt.remainingBalance, false)}</span>
                         </p>
-                        <Button color="secondary" className="m-0!" onClick={() => setReceipt(null)}>Handle mer</Button>
+                        <Button color="neutral" className="m-0!" onClick={() => setReceipt(null)}>Handle mer</Button>
                     </>
                 ) : (
                     <>
@@ -179,7 +193,7 @@ export default function ShopUI({ shop, userId, capabilities }: {
                             <span className="font-medium">Totalt</span>
                             <span className="text-xl font-bold tabular-nums">{displayAmount(total)}</span>
                         </div>
-                        {capabilities.canPurchase.authorized && userId !== null ? (
+                        {allowed.purchase.authorized && userId !== null ? (
                             <Button
                                 className="m-0! w-full"
                                 disabled={purchasing || cart.length === 0}
@@ -198,4 +212,12 @@ export default function ShopUI({ shop, userId, capabilities }: {
             </aside>
         </div>
     )
+}
+
+function shelf(shown: ReactNode) {
+    return <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">{shown}</div>
+}
+
+function byName(first: ShopPageProduct, second: ShopPageProduct) {
+    return first.name.localeCompare(second.name)
 }

@@ -1,28 +1,38 @@
 'use client'
-import { implementVisibilityComponents } from '@/components/Visibility/VisibilityComponents'
+import { implementVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import { adminDefaultMembershipRequirements } from '@/components/Visibility/defaultMembershipRequirements'
-import { configureAction } from '@/services/configureAction'
-import { updateMailAliasVisibilityAction } from '@/services/mail/alias/actions'
-import { updateMailingListVisibilityAction } from '@/services/mail/list/actions'
+import { mailAliasClientCapabilities } from '@/capabilities/mail/alias/clientCapabilities'
+import { mailingListClientCapabilities } from '@/capabilities/mail/list/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 const verb = 'ser og kobler dette'
 
 /** A new alias or mailing list may be left without owners, which leaves it to the mail server admins. */
-export const newMailOwners = implementVisibilityComponents({
+export const newMailOwners = implementVisibilityUI({
     verb,
     everyone: 'Bare e-posttjeneradministratorene',
     defaultMembershipRequirements: adminDefaultMembershipRequirements,
 })
 
 // The owners of one that exists are not emptied, so these offer no one in their place.
-export const mailAliasOwners = implementVisibilityComponents<{ id: number }>({
+export const mailAliasOwners = implementVisibilityUI({
     verb,
     defaultMembershipRequirements: adminDefaultMembershipRequirements,
-    update: implementationParams => configureAction(updateMailAliasVisibilityAction, { implementationParams }),
+    capabilities: (implementationParams: { id: number }, visibility) => (
+        ClientCapabilities.bind(ClientCapabilities.under(mailAliasClientCapabilities, 'visibility'), {
+            implementationParams,
+            authorizerData: { readMatrix: { visibility }, update: { visibility } },
+        })
+    ),
 })
 
-export const mailingListOwners = implementVisibilityComponents<{ id: number }>({
+export const mailingListOwners = implementVisibilityUI({
     verb,
     defaultMembershipRequirements: adminDefaultMembershipRequirements,
-    update: implementationParams => configureAction(updateMailingListVisibilityAction, { implementationParams }),
+    capabilities: (implementationParams: { id: number }, visibility) => (
+        ClientCapabilities.bind(ClientCapabilities.under(mailingListClientCapabilities, 'visibility'), {
+            implementationParams,
+            authorizerData: { readMatrix: { visibility }, update: { visibility } },
+        })
+    ),
 })

@@ -1,46 +1,21 @@
-import {
-    updateNewStudentArticleAction,
-    updateNewStudentArticleAddSectionAction,
-    updateNewStudentArticleCmsImageAction,
-    updateNewStudentArticleCmsLinkAction,
-    updateNewStudentArticleCmsParagraphAction,
-    updateNewStudentArticleCoverImageAction,
-    updateNewStudentArticleReorderSectionsAction,
-    updateNewStudentArticleSectionAction,
-    updateNewStudentArticleSectionsAddPartAction,
-    updateNewStudentArticleSectionsRemovePartAction
-} from '@/services/newStudent/actions'
+import { newStudentClientCapabilities } from '@/capabilities/newStudent/clientCapabilities'
 import { newStudentOperations } from '@/services/newStudent/operations'
-import SpecialArticle from '@/cms/SpecialArticle/SpecialArticle'
+import Article from '@/cms/Article/Article'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { newStudentAuth } from '@/services/newStudent/auth'
 import { serverPage } from '@/app/ServerPage'
+import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 
 const { page, generateMetadata } = serverPage({
     operation: async () => newStudentOperations.read({}),
-    capabilities: () => ({
-        canEdit: newStudentAuth.update,
-    }),
     metadata: () => ({ title: 'Ny student' }),
-    render: ({ data: article, capabilities }) => (
+    render: ({ data: article }) => (
         <PageWrapper>
-            <SpecialArticle
+            <Article
                 article={article}
-                capabilities={capabilities}
-                actions={{
-                    update: updateNewStudentArticleAction,
-                    addSection: updateNewStudentArticleAddSectionAction,
-                    reorderSections: updateNewStudentArticleReorderSectionsAction,
-                    coverImage: updateNewStudentArticleCoverImageAction,
-                    articleSections: {
-                        update: updateNewStudentArticleSectionAction,
-                        addPart: updateNewStudentArticleSectionsAddPartAction,
-                        removePart: updateNewStudentArticleSectionsRemovePartAction,
-                        cmsImage: updateNewStudentArticleCmsImageAction,
-                        cmsParagraph: updateNewStudentArticleCmsParagraphAction,
-                        cmsLink: updateNewStudentArticleCmsLinkAction,
-                    }
-                }}
+                capabilities={ClientCapabilities.bind(ClientCapabilities.under(newStudentClientCapabilities, 'article'), {
+                    authorizerData: noImagePickedInArticle,
+                })}
             />
         </PageWrapper>
     ),

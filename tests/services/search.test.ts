@@ -138,6 +138,7 @@ describe('global search', () => {
         const group = await prisma.group.findFirstOrThrow()
         const HOUR = 60 * 60 * 1000
         const createEvent = (name: string) => eventOperations.create({
+            params: {},
             data: {
                 name,
                 location: 'Lophtet',
@@ -185,6 +186,7 @@ describe('global search', () => {
         const tag = await prisma.eventTag.findUniqueOrThrow({ where: { special: 'COMPANY_PRESENTATION' } })
         const HOUR = 60 * 60 * 1000
         const createEvent = (name: string, tagIds: number[]) => eventOperations.create({
+            params: {},
             data: {
                 name,
                 location: 'Lophtet',
@@ -272,6 +274,7 @@ describe('search respects a provider\'s own visibility filter', () => {
     test('a restricted, published event is found by a member, not by anyone else', async () => {
         const HOUR = 60 * 60 * 1000
         const event = await eventOperations.create({
+            params: {},
             data: {
                 name: 'Søketest Begrenset Arrangement',
                 location: 'Lophtet',

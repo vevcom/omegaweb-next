@@ -1,6 +1,5 @@
 import { Require } from '@/auth/authorizer/Require'
 import { visibilityFilter } from '@/auth/visibility/visibilityFilter'
-import { ledgerAccountAccess } from '@/services/ledger/accounts/ownership'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
@@ -40,7 +39,7 @@ export const eventAdminLevel = Require.anyOf(
 
 /**
  * Passes when the event's `published` flag, supplied via `.data()`, is `expected`. It fails
- * without a message of its own: it only picks which rule applies, and the message of the rule
+ * without a message of its own: it only picks which authorizer rule applies, and the message of the one
  * that was checked is the one worth reporting.
  */
 export const isPublished = (expected: boolean) => Require.custom<{ published: boolean }>(
@@ -68,7 +67,7 @@ export const canSeeEvent = Require.anyOf(
 )
 
 /**
- * The same rule as `canSeeEvent`, as the visibilities that show the event, any one of which is
+ * The same authorizer rule as `canSeeEvent`, as the visibilities that show the event, any one of which is
  * enough. Those with EVENT_ADMIN see it besides, and so does the creator while `creatorHoldsDraft`.
  */
 export function visibilitiesShowingEvent(
@@ -83,7 +82,7 @@ const noAdministrators: Prisma.VisibilityWhereInput = {
     OR: [{ requirements: { none: {} } }, { requirements: { some: { conditions: { none: {} } } } }],
 }
 
-/** The same rule as `canSeeEvent`, as a where clause on events. */
+/** The same authorizer rule as `canSeeEvent`, as a where clause on events. */
 export function eventsSeenBy(session: SessionMaybeUser): Prisma.EventWhereInput {
     const passes = visibilityFilter(session.memberships)
     return {
@@ -97,26 +96,4 @@ export function eventsSeenBy(session: SessionMaybeUser): Prisma.EventWhereInput 
 }
 
 /** `eventsSeenBy` as a filter over a list of events. EVENT_ADMIN lists them unfiltered. */
-const visibleEvents = Require.permission('EVENT_ADMIN').or().filter(({ session }) => eventsSeenBy(session))
-
-export const eventAuth = {
-    // A new event has no visibility yet to check. EVENT_CREATE is the only gate here. The creator
-    // sets the event's admin visibility, which then governs every operation below.
-    create: Require.permission('EVENT_ADMIN').or().permission('EVENT_CREATE'),
-
-    readAdminVisibility: canSeeEvent,
-
-    read: canSeeEvent,
-    readStatistics: eventAdminLevel,
-    readManyCurrent: visibleEvents,
-    readManyArchivedPage: visibleEvents,
-    search: visibleEvents,
-
-    update: eventAdminLevel,
-    saveSetup: eventAdminLevel,
-    connectToLedgerAccount: Require.allOf(eventAdminLevel, ledgerAccountAccess('LEDGER_ADMIN')),
-    setPublished: eventAdminLevel,
-    updateCmsCoverImage: eventAdminLevel,
-    updateParagraphContent: eventAdminLevel,
-    destroy: eventAdminLevel,
-} as const
+export const visibleEvents = Require.permission('EVENT_ADMIN').or().filter(({ session }) => eventsSeenBy(session))

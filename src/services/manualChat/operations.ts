@@ -1,27 +1,25 @@
 import '@ow-server-only'
-import { manualChatSpaceAuth } from './auth'
-import { manualChatSpaceSchemas } from './schemas'
 import { readManualChatSpaceAdminUserIds } from './roles'
-import { implementChatSpaces } from '@/services/chat/spaces/implement'
+import { manualChatSpaceContract } from './contract'
+import { implementChatSpaceName, implementChatSpaces } from '@/services/chat/spaces/implement'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
-type OfSpace = { prisma: PrismaPossibleTransaction<false>, spaceId: number }
+const adminsOf = async ({ prisma, params }: { prisma: PrismaPossibleTransaction<false>, params: { spaceId: number } }) => ({
+    adminUserIds: await readManualChatSpaceAdminUserIds({ prisma, spaceId: params.spaceId }),
+})
 
-const adminsOf = async (ofSpace: OfSpace) => ({ adminUserIds: await readManualChatSpaceAdminUserIds(ofSpace) })
-
-const implemented = implementChatSpaces({
+const implemented = implementChatSpaces(manualChatSpaceContract.chatSpace, {
     purpose: 'MANUAL',
-    authorizers: {
-        read: async ofSpace => manualChatSpaceAuth.read.data(await adminsOf(ofSpace)),
-        update: () => manualChatSpaceAuth.update,
-        destroy: () => manualChatSpaceAuth.destroy,
-        setMembers: async ofSpace => manualChatSpaceAuth.setMembers.data(await adminsOf(ofSpace)),
-        setRooms: async ofSpace => manualChatSpaceAuth.setRooms.data(await adminsOf(ofSpace)),
-    },
     // Every space of this purpose is this service's.
     ownershipCheck: () => true,
+    authorizerData: adminsOf,
+})
+
+const named = implementChatSpaceName(manualChatSpaceContract.chatSpaceName, {
+    ownsSpace: implemented.ownsSpace,
+    authorizerDataConfig: {},
 })
 
 async function assertIsLiveManualSpace(prisma: PrismaPossibleTransaction<false>, spaceId: number) {
@@ -32,14 +30,11 @@ async function assertIsLiveManualSpace(prisma: PrismaPossibleTransaction<false>,
 
 const userOverview = { id: true, username: true, firstname: true, lastname: true } as const
 
-const create = defineOperation({
-    dataSchema: manualChatSpaceSchemas.data.create,
-    authorizer: () => manualChatSpaceAuth.create,
+const create = defineOperation(manualChatSpaceContract.create, {
     operation: ({ prisma, data }) => implemented.internal.create.internalCall({ prisma, data }),
 })
 
-const readAll = defineOperation({
-    authorizer: () => manualChatSpaceAuth.readAll,
+const readAll = defineOperation(manualChatSpaceContract.readAll, {
     operation: async ({ prisma }) => {
         const spaces = await prisma.chatSpace.findMany({
             where: { purpose: 'MANUAL', destroyedAt: null },
@@ -59,9 +54,8 @@ const readAll = defineOperation({
     },
 })
 
-const read = defineOperation({
-    paramsSchema: manualChatSpaceSchemas.params.read,
-    authorizer: async ({ prisma, params }) => manualChatSpaceAuth.read.data(await adminsOf({ prisma, ...params })),
+const read = defineOperation(manualChatSpaceContract.read, {
+    authorizerData: adminsOf,
     operation: async ({ prisma, params }) => {
         const space = await assertIsLiveManualSpace(prisma, params.spaceId)
         const [rooms, members, admins] = await Promise.all([
@@ -83,9 +77,8 @@ const read = defineOperation({
 })
 
 /** The spaces a user is an admin of. */
-const readAdministered = defineOperation({
-    paramsSchema: manualChatSpaceSchemas.params.readAdministered,
-    authorizer: ({ params }) => manualChatSpaceAuth.readAdministered.data(params),
+const readAdministered = defineOperation(manualChatSpaceContract.readAdministered, {
+    authorizerData: ({ params }) => ({ userId: params.userId }),
     operation: ({ prisma, params }) => prisma.chatSpace.findMany({
         where: { purpose: 'MANUAL', destroyedAt: null, manualAdmins: { some: { userId: params.userId } } },
         select: { id: true, name: true },
@@ -93,10 +86,7 @@ const readAdministered = defineOperation({
     }),
 })
 
-const addAdmins = defineOperation({
-    paramsSchema: manualChatSpaceSchemas.params.addAdmins,
-    dataSchema: manualChatSpaceSchemas.data.addAdmins,
-    authorizer: () => manualChatSpaceAuth.addAdmins,
+const addAdmins = defineOperation(manualChatSpaceContract.addAdmins, {
     operation: async ({ prisma, params, data }) => {
         await assertIsLiveManualSpace(prisma, params.spaceId)
         await prisma.manualChatSpaceAdmin.createMany({
@@ -107,10 +97,7 @@ const addAdmins = defineOperation({
 })
 
 /** One who is an admin no longer stays a member of the space, until they are removed. */
-const removeAdmins = defineOperation({
-    paramsSchema: manualChatSpaceSchemas.params.removeAdmins,
-    dataSchema: manualChatSpaceSchemas.data.removeAdmins,
-    authorizer: () => manualChatSpaceAuth.removeAdmins,
+const removeAdmins = defineOperation(manualChatSpaceContract.removeAdmins, {
     operation: async ({ prisma, params, data }) => {
         await prisma.manualChatSpaceAdmin.deleteMany({
             where: { spaceId: params.spaceId, userId: { in: data.userIds } },
@@ -125,7 +112,7 @@ export const manualChatSpaceOperations = {
     readAdministered,
     addAdmins,
     removeAdmins,
-    update: implemented.update,
+    update: named.update,
     destroy: implemented.destroy,
     readAddableUsers: implemented.readAddableUsers,
     addMembers: implemented.addMembers,

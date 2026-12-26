@@ -1,18 +1,9 @@
 'use client'
-import { generatePaging } from './PagingGenerator'
-import { readDynamicImageCollectionsPageAction } from '@/services/images/dynamic/actions'
-import type { ImageCollectionCursor, ImageCollectionPagingDetails } from '@/services/images/dynamic/types'
-import type { ExpandedImageCollection } from '@/services/images/subservice/types'
+import { Paging } from './Paging'
+import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export type PageSizeDynamicImageCollection = 12
-
-export const [DynamicImageCollectionPagingContext, DynamicImageCollectionPagingProvider] = generatePaging<
-    ExpandedImageCollection,
-    ImageCollectionCursor,
-    PageSizeDynamicImageCollection,
-    ImageCollectionPagingDetails
->({
-    fetcher: async ({ paging }) => await readDynamicImageCollectionsPageAction({ params: { paging } }),
+export const DynamicImageCollectionPaging = Paging.fromCapability({
+    capability: ClientCapabilities.under(dynamicImageClientCapabilities, 'readCollectionPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })
-

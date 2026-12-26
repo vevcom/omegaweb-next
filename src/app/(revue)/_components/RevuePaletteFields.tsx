@@ -1,17 +1,12 @@
 'use client'
 import { revueThemeOf } from '@/app/(revue)/_lib/revueTheme'
-import FormSection from '@/components/Form/FormSection'
-import ColorInput from '@/components/UI/ColorInput'
+import { Form } from '@/components/Form/Form'
 import { contrastRatio, readableContrast } from '@/lib/colors'
 import { scopedThemeProps } from '@/lib/theme'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'
-import { useState } from 'react'
+import type { ReactNode } from 'react'
 import type { RevuePalette } from '@/app/(revue)/_lib/revueTheme'
-
-type PropTypes = {
-    defaultPalette: RevuePalette,
-}
 
 const paletteFields: { name: keyof RevuePalette, label: string }[] = [
     { name: 'themeBackground', label: 'Bakgrunn' },
@@ -22,21 +17,38 @@ const paletteFields: { name: keyof RevuePalette, label: string }[] = [
 
 const ratioFormat = new Intl.NumberFormat('nb-NO', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
-/** The four colours of a revue in a form, with a preview of the theme they give as they are picked. */
-export default function RevuePaletteFields({ defaultPalette }: PropTypes) {
-    const [palette, setPalette] = useState(defaultPalette)
+type PaletteNames = readonly ['themeBackground', 'themePrimary', 'themeSecondary', 'themeAccent']
+type PickedColours = readonly [Picked, Picked, Picked, Picked]
+type Picked = string | undefined
 
+// Written out, since the members of the form that creates a revue and of the one that changes it are no one type.
+type PaletteMembers = {
+    Field: (props: { kind: 'hexColour', name: keyof RevuePalette, label: string }) => ReactNode,
+    Values: (props: { of: PaletteNames, children: (picked: PickedColours) => ReactNode }) => ReactNode,
+}
+
+/**
+ * The four colours of a revue in a form, with a preview of the theme they give as they are picked, which
+ * shows a colour of `palette` until its field holds one.
+ */
+export function RevuePaletteFields({ members: { Field, Values }, palette }: {
+    members: PaletteMembers,
+    palette: RevuePalette,
+}) {
     return <>
-        <FormSection legend="Farger" columns={2}>
-            {paletteFields.map(({ name, label }) => <ColorInput
-                key={name}
-                name={name}
-                label={label}
-                defaultValue={defaultPalette[name]}
-                onChange={event => setPalette(previous => ({ ...previous, [name]: event.target.value }))}
-            />)}
-        </FormSection>
-        <RevueThemePreview palette={palette} />
+        <Form.Section legend="Farger" columns={2}>
+            {paletteFields.map(({ name, label }) => <Field key={name} kind="hexColour" name={name} label={label} />)}
+        </Form.Section>
+        <Form.Text>
+            <Values of={['themeBackground', 'themePrimary', 'themeSecondary', 'themeAccent']}>
+                {([themeBackground, themePrimary, themeSecondary, themeAccent]) => <RevueThemePreview palette={{
+                    themeBackground: themeBackground ?? palette.themeBackground,
+                    themePrimary: themePrimary ?? palette.themePrimary,
+                    themeSecondary: themeSecondary ?? palette.themeSecondary,
+                    themeAccent: themeAccent ?? palette.themeAccent,
+                }} />}
+            </Values>
+        </Form.Text>
     </>
 }
 

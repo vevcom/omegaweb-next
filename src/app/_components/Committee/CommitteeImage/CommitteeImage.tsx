@@ -1,11 +1,11 @@
+import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import CommitteeLogo from '@/components/Committee/CommitteeLogo/CommitteeLogo'
 import CmsImage from '@/cms/CmsImage/CmsImage'
-import { configureAction } from '@/services/configureAction'
-import { updateCommitteeArticleCoverImageAction } from '@/services/groups/committees/actions'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import type { ReactNode } from 'react'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { ExpandedCmsImage } from '@/cms/images/types'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
     children?: ReactNode
@@ -13,14 +13,16 @@ type PropTypes = {
     coverImage: ExpandedCmsImage
     grayScale?: boolean,
     shortName: string
-    capabilities: Capabilities<'canEditCoverImage'>
+    groupId: number
+    pensioned: boolean
 }
 export default function CommitteeImage({
     children,
     logoImage,
     coverImage,
     shortName,
-    capabilities,
+    groupId,
+    pensioned,
     grayScale = false
 }: PropTypes) {
     return (
@@ -46,11 +48,6 @@ export default function CommitteeImage({
                 max-mobile:absolute max-mobile:inset-0 max-mobile:h-auto max-mobile:rounded-none
             ">
                 <CmsImage
-                    capabilities={{ canEdit: capabilities.canEditCoverImage }}
-                    updateCmsImageAction={configureAction(
-                        updateCommitteeArticleCoverImageAction,
-                        { implementationParams: { shortName } }
-                    )}
                     className="
                         absolute! inset-0 w-full! h-full!
                         [&>*]:absolute [&>*]:inset-0 [&>*]:w-full! [&>*]:h-full!
@@ -60,6 +57,16 @@ export default function CommitteeImage({
                     cmsImage={coverImage}
                     width={600}
                     sizes="100vw"
+                    capability={ClientCapabilities.bind(
+                        ClientCapabilities.under(
+                            ClientCapabilities.under(committeeClientCapabilities, 'article'),
+                            'coverImage',
+                        ),
+                        {
+                            implementationParams: { shortName },
+                            authorizerData: { groupId, pensioned, ...noImagePicked },
+                        },
+                    )}
                 />
             </div>
             <div className="relative">

@@ -6,9 +6,11 @@ import EventSetupForm, { eventSetupTabs } from './EventSetupForm'
 import EventStatistics from './EventStatistics'
 import ManualRegistrationForm from './ManualRegistrationForm'
 import Tabs, { TabPanel } from '@/components/UI/Tabs'
-import { publishProblems } from '@/services/events/publishProblems'
+import { eventCapabilities } from '@/capabilities/events/capabilities'
+import { eventSetupCheckedOf } from '@/services/events/setupDraft'
+import { missingOf } from '@/services/softCheck'
 import type { PropTypes as SetupFormPropTypes } from './EventSetupForm'
-import type { CapabilitiesJsObject } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { SeatingBoard } from '@/services/events/seating/types'
 import type { VariantStatistics } from '@/services/events/statistics'
 import type { EventDetailed } from '@/services/events/types'
@@ -17,9 +19,9 @@ import type { AppHref } from '@/lib/sites/href'
 type PropTypes = Omit<SetupFormPropTypes, 'event'> & {
     event: EventDetailed,
     eventHref: AppHref,
-    capabilities: CapabilitiesJsObject<
-        'canUpdate' | 'canSetPublished' | 'canDestroy' | 'canRegisterAsAdmin' | 'canRegisterGuest'
-        | 'canCreateNotification'
+    allowed: AllowedCapabilitiesJsObject<
+        'saveSetup' | 'setPublished' | 'destroy' | 'registerAsAdmin' | 'registerGuest'
+        | 'createNotification'
     >,
     /** Null when the event takes no registration, or they could not be read. */
     statistics: VariantStatistics[] | null,
@@ -30,15 +32,16 @@ type PropTypes = Omit<SetupFormPropTypes, 'event'> & {
  * Everything those who administrate an event can do with it, on one set of tabs. Setting it up is
  * one form over several tabs. Registering others, publishing and deleting are done on the spot, next to the statistics.
  */
-export default function EventAdmin({ event, eventHref, capabilities, statistics, seatingBoard, ...setup }: PropTypes) {
-    const canUpdate = capabilities.canUpdate.authorized
-    const canRegisterOthers = capabilities.canRegisterAsAdmin.authorized || capabilities.canRegisterGuest.authorized
+export default function EventAdmin({ event, eventHref, allowed, statistics, seatingBoard, ...setup }: PropTypes) {
+    const canSaveSetup = allowed.saveSetup.authorized
+    const canRegisterOthers = allowed.registerAsAdmin.authorized || allowed.registerGuest.authorized
     const showRegisterOthers = event.takesRegistration && canRegisterOthers
-    const showPublishing = capabilities.canSetPublished.authorized || capabilities.canDestroy.authorized
-    const canNotify = capabilities.canCreateNotification.authorized
+    const showPublishing = allowed.setPublished.authorized || allowed.destroy.authorized
+    const canNotify = allowed.createNotification.authorized
     const publishingDot = () => {
         if (event.published) return { level: 'ok' as const, label: 'Publisert' }
-        return publishProblems({ ...event, adminVisibility: setup.access.adminVisibility }).length > 0
+        const checked = eventSetupCheckedOf(event, setup.access.adminVisibility)
+        return missingOf(eventCapabilities.setPublished.softCheck, checked).length > 0
             ? { level: 'missing' as const, label: 'Noe mangler før det kan publiseres' }
             : { level: 'warning' as const, label: 'Klart, men ikke publisert' }
     }
@@ -47,7 +50,7 @@ export default function EventAdmin({ event, eventHref, capabilities, statistics,
         <Tabs
             label="Administrer arrangementet"
             tabs={[
-                ...(canUpdate ? eventSetupTabs : []),
+                ...(canSaveSetup ? eventSetupTabs : []),
                 ...(showRegisterOthers ? [{ key: 'others', label: 'Meld på andre' }] : []),
                 ...(statistics ? [{ key: 'statistics', label: 'Statistikk' }] : []),
                 ...(seatingBoard ? [{ key: 'seating', label: 'Bordplassering' }] : []),
@@ -55,23 +58,12 @@ export default function EventAdmin({ event, eventHref, capabilities, statistics,
                 ...(showPublishing ? [{ key: 'publishing', label: 'Publisering', dot: publishingDot() }] : []),
             ]}
         >
-            {canUpdate && <TabPanel tab={eventSetupTabs.map(tab => tab.key)}>
-                {/*
-                  * A save moves `updatedAt`, so the form starts over from what was saved. Someone
-                  * registering does not, so that never throws away what is being set up.
-                  */}
-                <EventSetupForm key={event.updatedAt.getTime()} event={event} {...setup} />
+            {canSaveSetup && <TabPanel tab={eventSetupTabs.map(tab => tab.key)}>
+                <EventSetupForm event={event} {...setup} />
             </TabPanel>}
 
             {showRegisterOthers && <TabPanel tab="others">
-                <ManualRegistrationForm
-                    eventId={event.id}
-                    variants={event.variants}
-                    capabilities={{
-                        canRegisterAsAdmin: capabilities.canRegisterAsAdmin,
-                        canRegisterGuest: capabilities.canRegisterGuest,
-                    }}
-                />
+                <ManualRegistrationForm eventId={event.id} variants={event.variants} access={setup.access} />
             </TabPanel>}
 
             {statistics && <TabPanel tab="statistics">
@@ -79,22 +71,18 @@ export default function EventAdmin({ event, eventHref, capabilities, statistics,
             </TabPanel>}
 
             {seatingBoard && <TabPanel tab="seating">
-                <EventSeating eventId={event.id} board={seatingBoard} />
+                <EventSeating eventId={event.id} access={setup.access} board={seatingBoard} />
             </TabPanel>}
 
             {canNotify && <TabPanel tab="notifications">
-                <EventNotificationsAdmin event={event} eventHref={eventHref} />
+                <EventNotificationsAdmin event={event} eventHref={eventHref} access={setup.access} />
             </TabPanel>}
 
             {showPublishing && <TabPanel tab="publishing">
                 <EventPublishing
                     event={event}
-                    adminVisibility={setup.access.adminVisibility}
+                    access={setup.access}
                     config={setup.config}
-                    capabilities={{
-                        canSetPublished: capabilities.canSetPublished,
-                        canDestroy: capabilities.canDestroy,
-                    }}
                 />
             </TabPanel>}
         </Tabs>

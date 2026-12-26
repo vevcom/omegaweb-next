@@ -7,25 +7,27 @@ import {
     maxImageFileSizeMb
 } from './constants'
 import { extensionForMimeType } from '@/services/store/fileExtensions'
+import { StandardImage } from '@/prisma-generated-pn-types'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
-import { zfd } from 'zod-form-data'
 import { z } from 'zod'
-import { File } from 'node:buffer'
 
 /**
  * Checks the file against everything the image system can store, not against what the individual
- * implementation accepts - that subset is an operation field, enforced by the store when the file
+ * implementation accepts - that subset is a param of the internal upload, enforced by the store when the file
  * is written. This is only here to keep obvious rubbish out before the operation runs.
  */
 function fileHasAllowedExtension(file: File): boolean {
     return extensionForMimeType(file.type, allowedExtensions) !== null
 }
 
-export const imageFileSchema = z.instanceof(File).refine(
+const allowedFileTypesMessage = `Filtypen må være en av ${allowedExtensions.join(', ')}`
+
+// A form with no file picked sends none, which is refused with the file types it may pick.
+export const imageFileSchema = z.instanceof(File, { message: allowedFileTypesMessage }).refine(
     file => file.size < maxImageFileSizeBytes, `Bildet må være mindre enn ${maxImageFileSizeMb} MB`
 ).refine(
     fileHasAllowedExtension,
-    `Filtypen må være en av ${allowedExtensions.join(', ')}`
+    allowedFileTypesMessage
 )
 
 /**
@@ -38,34 +40,34 @@ export const imageDataFieldSchemas = z.object({
     coverImageId: z.number().optional(),
 
     imageFile: imageFileSchema,
-    imageFiles: zfd.repeatable(z.array(z.instanceof(File)).refine(
-        files => files.every(file => file.size < maxImageFileSizeBytes),
-        `Alle filer må være mindre enn ${maxImageFileSizeMb} MB`
-    )).refine(
-        files => files.every(fileHasAllowedExtension),
-        `Filtypen må være en av ${allowedExtensions.join(', ')}`
-    ).refine(
-        files => files.length <= maxImageCountInOneBatch && files.length > 0,
-        `Du kan bare laste opp mellom 1 og ${maxImageCountInOneBatch} bilder av gangen`
-    ).refine(
-        files => files.reduce((total, file) => total + file.size, 0) <= maxImageBatchSizeBytes,
-        `Bildene kan til sammen være maks ${maxImageBatchSizeMb} MB per opplasting`
-    ),
+    imageFiles: z.array(z.instanceof(File))
+        .refine(
+            files => files.every(file => file.size < maxImageFileSizeBytes),
+            `Alle filer må være mindre enn ${maxImageFileSizeMb} MB`
+        )
+        .refine(files => files.every(fileHasAllowedExtension), `Filtypen må være en av ${allowedExtensions.join(', ')}`)
+        .refine(files => files.length > 0, 'Velg minst ett bilde')
+        .refine(
+            files => files.length <= maxImageCountInOneBatch,
+            `Du kan bare laste opp mellom 1 og ${maxImageCountInOneBatch} bilder av gangen`
+        )
+        .refine(
+            files => files.reduce((total, file) => total + file.size, 0) <= maxImageBatchSizeBytes,
+            `Bildene kan til sammen være maks ${maxImageBatchSizeMb} MB per opplasting`
+        ),
     imageName: z.string().max(50, 'Maks lengde er 50 tegn').min(2, 'Minimum lengde er 2 tegn').optional(),
     imageAlt: z.string().max(100, 'Maks lengde er 100 tegn').min(2, 'Minimum lengde er 2 tegn'),
-    // The license chooser sends 'NULL' for no license, and the id as a string otherwise.
-    imageLicenseId: z.preprocess(
-        value => (value === 'NULL' ? null : value),
-        z.coerce.number().int().nullable().optional(),
-    ),
+    imageLicenseId: z.number().int().nullable().optional(),
     imageCredit: z.string().optional(),
+    useFileName: z.boolean(),
 })
 
-const paramsFieldSchemas = z.object({
+export const imageParamsFieldSchemas = z.object({
     collectionId: z.number(),
     collectionName: z.string(),
     imageId: z.number(),
-    useFileName: z.boolean(),
+    uploadAsStandardImage: z.nativeEnum(StandardImage).nullable(),
+    allowedExtensions: z.array(z.enum(allowedExtensions)).readonly(),
 })
 
 /**
@@ -73,72 +75,31 @@ const paramsFieldSchemas = z.object({
  * implementing the collection operations take the same identifier.
  */
 export const imageCollectionIdOrNameSchema = z.union([
-    paramsFieldSchemas.pick({
+    imageParamsFieldSchemas.pick({
         collectionId: true,
     }),
-    paramsFieldSchemas.pick({
+    imageParamsFieldSchemas.pick({
         collectionName: true,
     }),
 ])
 
-const imageId = paramsFieldSchemas.pick({
-    imageId: true,
+/** A collection by its id alone, as the entries of `imageCollectionContract` name it. */
+export const imageCollectionIdSchema = imageParamsFieldSchemas.pick({
+    collectionId: true,
 })
 
-const imagePage = readPageInputSchemaObject(
-    paramsFieldSchemas.pick({
+// By itself for the special collection's panel, which knows its collection.
+export const imagePageParamsSchema = readPageInputSchemaObject(
+    imageParamsFieldSchemas.pick({
         imageId: true,
     }),
     z.undefined(),
 )
 
-export const imageSchemas = {
-    data: {
-        updateCollection: imageDataFieldSchemas.partial().pick({
-            collectionName: true,
-            collectionDescription: true,
-            coverImageId: true,
-        }),
-        uploadImage: imageDataFieldSchemas.pick({
-            imageName: true,
-            imageAlt: true,
-            imageFile: true,
-            imageLicenseId: true,
-            imageCredit: true,
-        }),
-        uploadManyImages: imageDataFieldSchemas.pick({
-            imageFiles: true,
-            imageLicenseId: true,
-            imageCredit: true,
-        }),
-        replaceImageFile: imageDataFieldSchemas.pick({
-            imageFile: true,
-        }),
-        updateImageMeta: imageDataFieldSchemas.partial().pick({
-            imageName: true,
-            imageAlt: true,
-            imageLicenseId: true,
-            imageCredit: true,
-        }),
-    },
-    params: {
-        destroyCollection: imageCollectionIdOrNameSchema,
-        updateCollection: imageCollectionIdOrNameSchema,
-        uploadImage: imageCollectionIdOrNameSchema,
-        replaceImageFile: imageId,
-        processImageVariants: imageId,
-        retryImageProcessing: imageId,
-        uploadManyImages: paramsFieldSchemas.pick({
-            collectionId: true,
-            useFileName: true,
-        }),
-        readPageOfImagesInCollection: imagePage.merge(paramsFieldSchemas.pick({
-            collectionId: true,
-        })),
-        // The special collection panel's readPageOfImagesInCollection: the panel knows its collection.
-        readPageOfImagesInSpecialCollection: imagePage,
-        updateImageMeta: imageId,
-        destroyImage: imageId,
-        readCollectionOfImage: imageId,
-    },
-}
+export const imageUploadDataSchema = imageDataFieldSchemas.pick({
+    imageName: true,
+    imageAlt: true,
+    imageFile: true,
+    imageLicenseId: true,
+    imageCredit: true,
+})

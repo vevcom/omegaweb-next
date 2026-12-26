@@ -1,6 +1,7 @@
 'use client'
 import QrCodeReader from '@/components/QrCodeReader/QrCodeReader'
 import { parseJWTClient } from '@/jwt/parseJWTClient'
+import { actionErrorText } from '@/services/actionError'
 import { decompressOmegaId } from '@/services/omegaid/compress'
 import { useRef } from 'react'
 import type { ScanResult } from '@/components/QrCodeReader/QrCodeReader'
@@ -39,14 +40,11 @@ export default function OmegaIdReader({
     const handleScan = async (rawToken: string, showWaiting: () => void): Promise<ScanResult | null> => {
         const token = decompressOmegaId(rawToken)
         if (!token.success) {
-            return { success: false, text: 'Ugyldig QR-kode' }
+            return { success: false, text: actionErrorText(token) }
         }
         const parse = await parseJWTClient(token.data, publicKey, expiryOffset ?? 100, 'omegaid')
         if (!parse.success) {
-            return {
-                success: false,
-                text: parse.error?.map(error => error.message).join(' / ') ?? 'Ukjent feil',
-            }
+            return { success: false, text: actionErrorText(parse) }
         }
 
         const userId = parse.data

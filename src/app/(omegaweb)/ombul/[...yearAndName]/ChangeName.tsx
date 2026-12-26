@@ -1,54 +1,21 @@
 'use client'
-
-import EditableTextField from '@/components/EditableTextField/EditableTextField'
-import { updateOmbulAction } from '@/services/ombul/actions'
-import { ombulAuth } from '@/services/ombul/auth'
-import { configureAction } from '@/services/configureAction'
-import useEditMode from '@/hooks/useEditMode'
-import { formatVevenUri } from '@/lib/urlEncoding'
-import type { ReactNode } from 'react'
-import type { ExpandedOmbul } from '@/services/ombul/types'
-
-type PropTypes = {
-    children: ReactNode
-    ombulId: number
-}
+import { UpdateOmbulNameSubmitter } from '@/app/(omegaweb)/ombul/OmbulSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import type { Ombul } from '@/prisma-generated-pn-types'
 
 /**
- * Component that wraps the name of ombul in a EditableTextFieldthat can be submitted to update the name
- * On success the name in the url is changed to the new name
- * @param children - The text to display and edit
- * @param ombulId - The id of the ombul to update
- * @returns The component jsx
+ * The ombul's name, which in edit mode is edited in place and saved with its button or Enter. A saved name goes to
+ * the page of the ombul by its new name.
  */
-export default function ChangeName({ children, ombulId }: PropTypes) {
-    const editable = useEditMode({ authorizer: ombulAuth.update })
-    const handleChange = ({ name }: ExpandedOmbul) => {
-        if (!name) return
-        const url = window.location.pathname
-        const urlParts = url.split('/')
-        urlParts[urlParts.length - 1] = formatVevenUri(name, ombulId)
-        const newUrl = urlParts.join('/')
-        window.history.pushState({ path: newUrl }, '', newUrl)
-    }
-
+export default function ChangeName({ ombul }: { ombul: Pick<Ombul, 'id' | 'name'> }) {
     return (
-        <EditableTextField
-            editable={editable}
-            formProps={{
-                action: configureAction(
-                    updateOmbulAction,
-                    { params: { id: ombulId } }
-                ),
-                successCallback: handleChange
-            }}
-            inputName="name"
-            submitButton={{
-                text: 'Endre',
-                className: '-translate-y-[30%]'
-            }}
-        >
-            {children}
-        </EditableTextField>
+        <Form.Form
+            submitter={Submitter.bind(UpdateOmbulNameSubmitter, { params: { id: ombul.id } })}
+            editMode
+            fallback={<h1>{ombul.name}</h1>}
+            defaultValues={{ name: ombul.name }}
+            submitButton={false}
+        />
     )
 }

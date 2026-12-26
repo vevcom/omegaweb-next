@@ -1,21 +1,10 @@
+import { articleCategoryClientCapabilities } from '@/capabilities/articleCategories/clientCapabilities'
 import Article from '@/cms/Article/Article'
-import { configureAction } from '@/services/configureAction'
-import {
-    updateArticleCategoryArticleAction,
-    updateArticleCategoryArticleAddSectionAction,
-    updateArticleCategoryArticleCmsImageAction,
-    updateArticleCategoryArticleCmsLinkAction,
-    updateArticleCategoryArticleCmsParagraphAction,
-    updateArticleCategoryArticleCoverImageAction,
-    updateArticleCategoryArticleReorderSectionsAction,
-    updateArticleCategoryArticleSectionAction,
-    updateArticleCategoryArticleSectionsAddPartAction,
-    updateArticleCategoryArticleSectionsRemovePartAction
-} from '@/services/articleCategories/actions'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
-import { articleCategoryAuth } from '@/services/articleCategories/auth'
 import { serverPage } from '@/app/ServerPage'
+import { articleAuthorizerData } from '@/components/Cms/Article/articleAuthorizerData'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -26,71 +15,26 @@ const { page, generateMetadata } = serverPage({
         const [articleCategory, article] = await Promise.all([
             articleCategoryOperations.read({ params: { name: categoryName } }),
             articleCategoryOperations.readArticleInCategory({
-                implementationParams: {
-                    articleCategoryName: categoryName,
-                },
-                params: {
-                    articleId,
-                },
+                implementationParams: { articleCategoryName: categoryName },
+                params: { articleId },
             }),
         ])
 
         return { articleCategory, article }
     },
-    capabilities: (data) => ({
-        canEdit: articleCategoryAuth.updateArticle.data({ visibility: data.articleCategory.visibility }),
-    }),
     metadata: (data) => ({ title: data.article.name }),
-    render: ({ data, capabilities }) => (
+    render: ({ data }) => (
         <div>
             <Article
-                capabilities={capabilities}
                 coverImageClass="mobile:rounded-t-round! mobile:p-0!"
                 article={data.article}
-                actions={{
-                    updateArticleAction: configureAction(
-                        updateArticleCategoryArticleAction,
-                        { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                    ),
-                    updateCoverImageAction: configureAction(
-                        updateArticleCategoryArticleCoverImageAction,
-                        { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                    ),
-                    addSectionToArticleAction: configureAction(
-                        updateArticleCategoryArticleAddSectionAction,
-                        { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                    ),
-                    reorderArticleSectionsAction: configureAction(
-                        updateArticleCategoryArticleReorderSectionsAction,
-                        { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                    ),
-                    articleSections: {
-                        updateCmsParagraph: configureAction(
-                            updateArticleCategoryArticleCmsParagraphAction,
-                            { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                        ),
-                        updateCmsImage: configureAction(
-                            updateArticleCategoryArticleCmsImageAction,
-                            { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                        ),
-                        updateCmsLink: configureAction(
-                            updateArticleCategoryArticleCmsLinkAction,
-                            { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                        ),
-                        updateArticleSection: configureAction(
-                            updateArticleCategoryArticleSectionAction,
-                            { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                        ),
-                        addPartToArticleSection: configureAction(
-                            updateArticleCategoryArticleSectionsAddPartAction,
-                            { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                        ),
-                        removePartFromArticleSection: configureAction(
-                            updateArticleCategoryArticleSectionsRemovePartAction,
-                            { implementationParams: { articleCategoryId: data.articleCategory.id } }
-                        )
-                    }
-                }}
+                capabilities={ClientCapabilities.bind(
+                    ClientCapabilities.under(articleCategoryClientCapabilities, 'article'),
+                    {
+                        implementationParams: { articleCategoryId: data.articleCategory.id },
+                        authorizerData: articleAuthorizerData({ visibility: data.articleCategory.visibility }),
+                    },
+                )}
             />
         </div>
     ),

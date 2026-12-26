@@ -1,7 +1,6 @@
 import BumpClasses from './BumpClasses'
 import { classOperations } from '@/services/groups/classes/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { classAuth } from '@/services/groups/classes/auth'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
@@ -19,11 +18,8 @@ const { page, generateMetadata } = serverPage({
         ])
         return { classRows, expandedClasses, currentOrder }
     },
-    capabilities: () => ({
-        canBump: classAuth.bumpClasses,
-    }),
     metadata: () => ({ title: 'Klasser' }),
-    render: ({ data, capabilities }) => {
+    render: ({ data }) => {
         // The expanded groups carry the name, member count and order; the class rows carry the level.
         // Joining them on the group id lets the table be listed in the order students move through.
         // A class is not administered per group, so no row links anywhere.
@@ -48,7 +44,7 @@ const { page, generateMetadata } = serverPage({
                         klassene rykkes opp: alle studenter flyttes én klasse opp, og uteksaminerte beholder
                         medlemskapet sitt. Dette må gjøres før Omega kan inkrementeres på nytt.
                     </p>
-                    {capabilities.canBump.authorized && <BumpClasses />}
+                    <BumpClasses />
                 </div>
             </PageWrapper>
         )

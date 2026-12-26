@@ -2,6 +2,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { manualNotificationChannelOperations } from '@/services/notifications/channels/manual/operations'
 import { specialNotificationChannelOperations } from '@/services/notifications/channels/special/operations'
 import { contactorNotificationChannel } from '@/services/careers/contactorNotificationChannel'
+import { chatDirectAndGroupNotificationChannel } from '@/services/chat/directAndGroupNotificationChannel'
 import { eventNotificationChannel } from '@/services/events/eventNotificationChannel'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventOperations } from '@/services/events/operations'
@@ -13,6 +14,8 @@ import { Smorekopp } from '@/services/error'
 import { activeMembersOf } from 'tests/utils'
 import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { VisibilityRequirement } from '@/services/visibility/types'
+import type { ExpandedNotificationChannel, NotificationMethodGeneral } from '@/services/notifications/types'
+import type { Prisma } from '@/prisma-generated-pn-types'
 
 const createdChannelIds: number[] = []
 
@@ -30,8 +33,7 @@ async function readRoot() {
 
 async function createManualChannel(name: string, parentId: number) {
     const channel = await manualNotificationChannelOperations.create({
-        params: { availableMethods: allNotificationMethodsOn },
-        data: { name, description: 'A channel made in a test', parentId },
+        data: { name, description: 'A channel made in a test', parentId, availableMethods: allNotificationMethodsOn },
         bypassAuth: true,
     })
     createdChannelIds.push(channel.id)
@@ -60,8 +62,14 @@ describe('the special and the manual notification channels', () => {
         const disallowed = new Smorekopp('DISSALLOWED')
 
         await expect(manualNotificationChannelOperations.update({
-            params: { id: root.id, availableMethods: allNotificationMethodsOn },
-            data: { name: 'Renamed root', description: '', parentId: root.id, mailAliasId: root.mailAliasId },
+            params: { id: root.id },
+            data: {
+                name: 'Renamed root',
+                description: '',
+                parentId: root.id,
+                mailAliasId: root.mailAliasId,
+                availableMethods: allNotificationMethodsOn,
+            },
             bypassAuth: true,
         })).rejects.toThrow(disallowed)
 
@@ -154,6 +162,214 @@ describe('the special and the manual notification channels', () => {
     })
 })
 
+describe('a manual channel offers only what its parent offers', () => {
+    const madeHere: number[] = []
+    const noWeekly = { email: true, emailWeekly: false, push: true }
+    const emailOnly = { email: true, emailWeekly: false, push: false }
+
+    // Children first, since a channel with channels under it is not deleted.
+    afterEach(async () => {
+        for (const id of madeHere.reverse()) {
+            await manualNotificationChannelOperations.destroy({ params: { id }, bypassAuth: true })
+        }
+        madeHere.length = 0
+    })
+
+    const create = async (name: string, parentId: number, availableMethods: NotificationMethodGeneral) => {
+        const channel = await manualNotificationChannelOperations.create({
+            data: { name, description: '', parentId, availableMethods },
+            bypassAuth: true,
+        })
+        madeHere.push(channel.id)
+        return channel
+    }
+
+    const update = (
+        channel: ExpandedNotificationChannel,
+        change: { name?: string, parentId?: number, availableMethods?: NotificationMethodGeneral },
+        transaction?: Prisma.TransactionClient,
+    ) => manualNotificationChannelOperations.update({
+        params: { id: channel.id },
+        data: {
+            name: change.name ?? channel.name,
+            description: channel.description ?? '',
+            parentId: change.parentId ?? channel.parentId,
+            mailAliasId: channel.mailAliasId,
+            availableMethods: change.availableMethods ?? channel.availableMethods,
+        },
+        bypassAuth: true,
+        prisma: transaction,
+    })
+
+    /** What `second` comes to when it is started while what `first` did is not yet committed. */
+    const meanwhile = async (
+        first: (transaction: Prisma.TransactionClient) => Promise<unknown>,
+        second: () => Promise<unknown>,
+    ) => {
+        let outcome: Promise<unknown> = Promise.resolve()
+        await prisma.$transaction(async transaction => {
+            await first(transaction)
+            outcome = second().then(() => 'saved', (error: unknown) => error)
+            await new Promise(resolve => setTimeout(resolve, 500))
+        })
+        return await outcome
+    }
+
+    const refusedNaming = (...words: string[]) => expect.objectContaining({
+        errorCode: 'BAD DATA',
+        errors: [{
+            path: ['availableMethods'],
+            message: expect.stringMatching(new RegExp(words.join('.*'))),
+        }],
+    })
+
+    /** Sets a channel's methods past the rule, as a row saved before it holds them. */
+    const savedBeforeTheRule = (channel: ExpandedNotificationChannel, methods: NotificationMethodGeneral) =>
+        prisma.notificationMethod.update({ where: { id: channel.availableMethodsId }, data: methods })
+
+    test('a create offering a method its parent does not is refused, naming the method', async () => {
+        const special = await chatDirectAndGroupNotificationChannel.read({ bypassAuth: true })
+        await expect(create('test-rule-weekly', special.id, allNotificationMethodsOn))
+            .rejects.toEqual(refusedNaming('tilbyr ikke ukentlig e-post'))
+        await expect(create('test-rule-within', special.id, noWeekly))
+            .resolves.toMatchObject({ parentId: special.id, availableMethods: noWeekly })
+
+        const parent = await create('test-rule-manual-parent', (await readRoot()).id, emailOnly)
+        await expect(create('test-rule-two', parent.id, allNotificationMethodsOn))
+            .rejects.toEqual(refusedNaming('tilbyr ikke ukentlig e-post og push-varsel'))
+        await expect(create('test-rule-under-manual', parent.id, emailOnly)).resolves.toMatchObject({ parentId: parent.id })
+        expect(await prisma.notificationChannel.count({ where: { name: { in: ['test-rule-weekly', 'test-rule-two'] } } }))
+            .toBe(0)
+    })
+
+    test('a change of methods or of parent beyond what the parent offers is refused', async () => {
+        const root = await readRoot()
+        const special = await chatDirectAndGroupNotificationChannel.read({ bypassAuth: true })
+        const underSpecial = await create('test-rule-methods', special.id, noWeekly)
+        const underRoot = await create('test-rule-move', root.id, allNotificationMethodsOn)
+
+        await expect(update(underSpecial, { availableMethods: allNotificationMethodsOn }))
+            .rejects.toEqual(refusedNaming('ukentlig e-post'))
+        await expect(update(underRoot, { parentId: special.id }))
+            .rejects.toEqual(refusedNaming('ukentlig e-post'))
+        expect(await prisma.notificationChannel.findUniqueOrThrow({
+            where: { id: underRoot.id },
+            include: { availableMethods: true },
+        })).toMatchObject({ parentId: root.id, availableMethods: allNotificationMethodsOn })
+
+        await expect(update(underSpecial, { availableMethods: emailOnly }))
+            .resolves.toMatchObject({ availableMethods: emailOnly })
+        await expect(update(underRoot, { parentId: special.id, availableMethods: noWeekly }))
+            .resolves.toMatchObject({ parentId: special.id, availableMethods: noWeekly })
+        await expect(update(underSpecial, { parentId: root.id, availableMethods: allNotificationMethodsOn }))
+            .resolves.toMatchObject({ parentId: root.id, availableMethods: allNotificationMethodsOn })
+    })
+
+    test('a channel cannot turn off a method a manual channel right under it offers', async () => {
+        const parent = await create('test-rule-narrowed', (await readRoot()).id, allNotificationMethodsOn)
+        await create('test-rule-child-push', parent.id, noWeekly)
+        await create('test-rule-child-email', parent.id, emailOnly)
+
+        await expect(update(parent, { availableMethods: { email: false, emailWeekly: true, push: false } }))
+            .rejects.toEqual(refusedNaming(
+                'under denne', '«test-rule-child-email» \\(e-post\\), «test-rule-child-push» \\(e-post og push-varsel\\)',
+            ))
+        await expect(update(parent, { availableMethods: { email: true, emailWeekly: true, push: false } }))
+            .rejects.toEqual(refusedNaming('«test-rule-child-push» \\(push-varsel\\)'))
+        expect((await prisma.notificationMethod.findUniqueOrThrow({ where: { id: parent.availableMethodsId } })).push)
+            .toBe(true)
+
+        await expect(update(parent, { availableMethods: noWeekly })).resolves.toMatchObject({ availableMethods: noWeekly })
+    })
+
+    test('a channel whose manual child was saved offering more is refused only what it turns off of it', async () => {
+        const parent = await create('test-rule-old-parent', (await readRoot()).id, allNotificationMethodsOn)
+        const child = await create('test-rule-old-child', parent.id, { email: false, emailWeekly: true, push: true })
+        const saved = { email: true, emailWeekly: true, push: false }
+        await savedBeforeTheRule(parent, saved)
+
+        await expect(update(parent, { name: 'test-rule-old-parent-renamed', availableMethods: saved }))
+            .resolves.toMatchObject({ name: 'test-rule-old-parent-renamed' })
+        await expect(update(parent, { availableMethods: { email: true, emailWeekly: false, push: false } }))
+            .rejects.toEqual(refusedNaming(`«${child.name}» \\(ukentlig e-post\\)`))
+        await expect(update(parent, { availableMethods: { email: false, emailWeekly: true, push: false } }))
+            .resolves.toMatchObject({ availableMethods: { email: false, emailWeekly: true, push: false } })
+    })
+
+    test('a channel saved offering more than its parent is renamed, cut and moved, refused only what it adds', async () => {
+        const special = await chatDirectAndGroupNotificationChannel.read({ bypassAuth: true })
+        const manualParent = await create('test-rule-email-parent', (await readRoot()).id, emailOnly)
+        const channel = await create('test-rule-old', special.id, emailOnly)
+        const saved = { email: true, emailWeekly: true, push: false }
+        await savedBeforeTheRule(channel, saved)
+
+        await expect(update(channel, { name: 'test-rule-old-renamed', availableMethods: saved }))
+            .resolves.toMatchObject({ name: 'test-rule-old-renamed' })
+        await expect(update(channel, { availableMethods: allNotificationMethodsOn }))
+            .resolves.toMatchObject({ availableMethods: allNotificationMethodsOn })
+        await expect(update(channel, { parentId: manualParent.id, availableMethods: allNotificationMethodsOn }))
+            .rejects.toEqual(refusedNaming('tilbyr ikke ukentlig e-post og push-varsel'))
+        await expect(update(channel, { availableMethods: noWeekly }))
+            .resolves.toMatchObject({ availableMethods: noWeekly })
+        await expect(update(channel, { parentId: manualParent.id, availableMethods: emailOnly }))
+            .resolves.toMatchObject({ parentId: manualParent.id, availableMethods: emailOnly })
+    })
+
+    test('a parent turning a method off and a channel under it turning it on are checked one after the other', async () => {
+        const parent = await create('test-rule-race-parent', (await readRoot()).id, allNotificationMethodsOn)
+        const child = await create('test-rule-race-child', parent.id, emailOnly)
+
+        expect(await meanwhile(
+            tx => update(parent, { availableMethods: emailOnly }, tx),
+            () => update(child, { availableMethods: noWeekly }),
+        )).toEqual(refusedNaming('tilbyr ikke push-varsel'))
+        await update(parent, { availableMethods: allNotificationMethodsOn })
+        expect(await meanwhile(
+            tx => update(child, { availableMethods: noWeekly }, tx),
+            () => update(parent, { availableMethods: emailOnly }),
+        )).toEqual(refusedNaming(`«${child.name}» \\(push-varsel\\)`))
+    })
+
+    test('a channel saved offering more than its parent, with a manual child offering the extra, is renamed', async () => {
+        const parent = await create('test-rule-email-only', (await readRoot()).id, emailOnly)
+        const channel = await create('test-rule-old-middle', parent.id, emailOnly)
+        const saved = { email: true, emailWeekly: false, push: true }
+        await savedBeforeTheRule(channel, saved)
+        const child = await create('test-rule-old-child-push', channel.id, { email: false, emailWeekly: false, push: true })
+
+        await expect(update(channel, { name: 'test-rule-old-middle-renamed', availableMethods: saved }))
+            .resolves.toMatchObject({ name: 'test-rule-old-middle-renamed', parentId: parent.id, availableMethods: saved })
+        await expect(update(channel, { availableMethods: emailOnly }))
+            .rejects.toEqual(refusedNaming(`«${child.name}» \\(push-varsel\\)`))
+    })
+
+    test("a special channel and an event's take their methods from config, under no such rule", async () => {
+        const special = await chatDirectAndGroupNotificationChannel.read({ bypassAuth: true })
+        await prisma.notificationMethod.update({ where: { id: special.availableMethodsId }, data: allNotificationMethodsOn })
+        const child = await create('test-rule-under-widened', special.id, allNotificationMethodsOn)
+
+        const regenerated = await chatDirectAndGroupNotificationChannel.internal.generateFromConfig.internalCall({})
+        expect(regenerated).toMatchObject({ id: special.id, availableMethods: noWeekly })
+        expect((await prisma.notificationMethod.findUniqueOrThrow({ where: { id: child.availableMethodsId } })).emailWeekly)
+            .toBe(true)
+
+        // The channels are named after the event, which need not exist to make them.
+        const created = await eventNotificationOperations.internal.createChannels.internalCall({
+            params: { eventId: 999999 },
+            data: { name: 'test-rule-event' },
+        })
+        const [own, info, general] = await Promise.all([
+            created.notificationChannelId,
+            created.infoNotificationChannelId,
+            created.generalNotificationChannelId,
+        ].map(id => prisma.notificationChannel.findUniqueOrThrow({ where: { id }, include: { availableMethods: true } })))
+        expect(own.availableMethods).toMatchObject(allNotificationMethodsOn)
+        expect(info.availableMethods).toMatchObject(noWeekly)
+        expect(general.availableMethods).toMatchObject(allNotificationMethodsOn)
+        await eventNotificationOperations.internal.destroyChannels.internalCall({ params: created })
+    })
+})
+
 describe('the channels an event owns', () => {
     const HOUR = 60 * 60 * 1000
     let eventId: number
@@ -174,6 +390,7 @@ describe('the channels an event owns', () => {
 
     beforeAll(async () => {
         const event = await eventOperations.create({
+            params: {},
             data: {
                 name: 'Event with channels',
                 location: 'Here',
@@ -226,7 +443,7 @@ describe('the channels an event owns', () => {
     })
 
     test('registering subscribes to the info channel with every method it offers', async () => {
-        await eventRegistrationOperations.createAsAdmin({ params: { userId, eventId }, bypassAuth: true })
+        await eventRegistrationOperations.createAsAdmin({ params: { eventId }, data: { userId }, bypassAuth: true })
         const [, info] = await readChannelsOfEvent(eventId)
         const subscription = await prisma.notificationSubscription.findUniqueOrThrow({
             where: { userId_channelId: { userId, channelId: info.id } },

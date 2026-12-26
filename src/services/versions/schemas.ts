@@ -1,5 +1,9 @@
-import { notesFilePattern, versionTagPattern } from './constants'
 import { z } from 'zod'
+
+/** A version is named by its release tag, which also names its notes file, so it holds nothing a path reads. */
+export const versionTagPattern = /^[A-Za-z0-9._-]+$/
+
+const notesFilePattern = /^[A-Za-z0-9._-]+\.md$/
 
 const repositoryUrlSchema = z.string().url().regex(/^https?:\/\//)
 
@@ -26,27 +30,12 @@ export const githubReleaseSchema = z.object({
     published_at: z.string().datetime().nullable(),
 })
 
-const dataFieldSchemas = z.object({
+export const versionsDataFieldSchemas = z.object({
     repositoryUrl: repositoryUrlSchema,
     currentTag: z.string().regex(versionTagPattern, 'A tag holds only letters, digits, ".", "_" and "-"'),
     releases: z.array(githubReleaseSchema),
 })
 
-const paramsFieldSchemas = z.object({
+export const versionsParamsFieldSchemas = z.object({
     directory: z.string().min(1),
 })
-
-export const versionsSchemas = {
-    data: {
-        bake: dataFieldSchemas.pick({
-            repositoryUrl: true,
-            currentTag: true,
-            releases: true,
-        }),
-    },
-    params: {
-        bake: paramsFieldSchemas.pick({
-            directory: true,
-        }),
-    },
-}

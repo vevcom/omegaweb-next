@@ -1,17 +1,15 @@
+import {
+    CreateFreezePeriodSubmitter,
+    DestroyFreezePeriodSubmitter,
+    UpdateFreezePeriodSubmitter,
+} from './FreezePeriodSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import Form from '@/components/Form/Form'
 import DateDisplay from '@/components/Date/Date'
-import DateInput from '@/UI/DateInput'
-import TextInput from '@/UI/TextInput'
-import { configureAction } from '@/services/configureAction'
-import {
-    createDotFreezePeriodAction,
-    destroyDotFreezePeriodAction,
-    updateDotFreezePeriodAction,
-} from '@/services/dots/freezePeriods/actions'
 import { dotFreezePeriodOperations } from '@/services/dots/freezePeriods/operations'
-import { dotFreezePeriodAuth } from '@/services/dots/freezePeriods/auth'
+import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -41,28 +39,24 @@ const { page, generateMetadata } = serverPage({
         return dotFreezePeriodOperations.readAll({})
     },
     capabilities: () => ({
-        canCreateFreezePeriod: dotFreezePeriodAuth.create,
-        canUpdateFreezePeriod: dotFreezePeriodAuth.update,
-        canDestroyFreezePeriod: dotFreezePeriodAuth.destroy,
+        createFreezePeriod: { capability: dotFreezePeriodCapabilities.create },
+        updateFreezePeriod: { capability: dotFreezePeriodCapabilities.update },
+        destroyFreezePeriod: { capability: dotFreezePeriodCapabilities.destroy },
     }),
     metadata: () => ({ title: 'Frysperioder for prikker' }),
-    render: ({ data: freezePeriods, capabilities }) => {
+    render: ({ data: freezePeriods, allowed }) => {
         const now = new Date()
 
         return (
-            <PageWrapper headerItem={capabilities.canCreateFreezePeriod.authorized &&
+            <PageWrapper headerItem={allowed.createFreezePeriod.authorized &&
                 <AddHeaderItemPopUp popUpKey={createPopUpKey}>
-                    <Form
-                        action={createDotFreezePeriodAction}
+                    <Form.Form
+                        submitter={CreateFreezePeriodSubmitter}
                         title="Ny frysperiode"
                         submitText="Lag frysperiode"
                         closePopUpOnSuccess={createPopUpKey}
                         refreshOnSuccess
-                    >
-                        <DateInput name="start" label="Start" />
-                        <DateInput name="end" label="Slutt" />
-                        <TextInput name="reason" label="Grunn" />
-                    </Form>
+                    />
                 </AddHeaderItemPopUp>
             }>
                 <div className="p-[1em]">
@@ -101,40 +95,29 @@ const { page, generateMetadata } = serverPage({
                                                     <SettingsHeaderItemPopUp
                                                         popUpKey={`dotFreezePeriodSettings ${freezePeriod.id}`}
                                                     >
-                                                        {capabilities.canUpdateFreezePeriod.authorized &&
-                                                        <Form
-                                                            action={configureAction(updateDotFreezePeriodAction, {
+                                                        {allowed.updateFreezePeriod.authorized &&
+                                                        <Form.Form
+                                                            submitter={Submitter.bind(UpdateFreezePeriodSubmitter, {
                                                                 params: { id: freezePeriod.id },
                                                             })}
+                                                            defaultValues={{
+                                                                start: freezePeriod.start,
+                                                                end: freezePeriod.end,
+                                                                reason: freezePeriod.reason,
+                                                            }}
                                                             title="Endre frysperiode"
                                                             submitText="Endre"
                                                             refreshOnSuccess
-                                                        >
-                                                            <DateInput
-                                                                name="start"
-                                                                label="Start"
-                                                                defaultValue={freezePeriod.start}
-                                                            />
-                                                            <DateInput
-                                                                name="end"
-                                                                label="Slutt"
-                                                                defaultValue={freezePeriod.end}
-                                                            />
-                                                            <TextInput
-                                                                name="reason"
-                                                                label="Grunn"
-                                                                defaultValue={freezePeriod.reason}
-                                                            />
-                                                        </Form>
+                                                        />
                                                         }
 
-                                                        {capabilities.canDestroyFreezePeriod.authorized &&
-                                                        <Form
-                                                            action={configureAction(destroyDotFreezePeriodAction, {
+                                                        {allowed.destroyFreezePeriod.authorized &&
+                                                        <Form.Form
+                                                            submitter={Submitter.bind(DestroyFreezePeriodSubmitter, {
                                                                 params: { id: freezePeriod.id },
                                                             })}
                                                             submitText="Slett"
-                                                            submitColor="red"
+                                                            submitColor="error"
                                                             confirmation={{
                                                                 confirm: true,
                                                                 text: 'Er du sikker på at du vil slette denne ' +

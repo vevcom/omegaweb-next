@@ -1,18 +1,16 @@
 'use client'
-import Form from '@/components/Form/Form'
-import PopUp from '@/components/PopUp/PopUp'
-import TextInput from '@/components/UI/TextInput'
-import useEditMode from '@/hooks/useEditMode'
-import { configureAction } from '@/services/configureAction'
+import { controlClassName } from './teamControlClassName'
 import {
-    destroyCareersTeamDepartmentAction,
-    moveCareersTeamDepartmentAction,
-    updateCareersTeamDepartmentAction,
-} from '@/services/careers/team/actions'
-import { careersTeamAuth } from '@/services/careers/team/auth'
-import useSiteRouter from '@/hooks/useSiteRouter'
+    DestroyTeamDepartmentSubmitter,
+    MoveTeamDepartmentSubmitter,
+    UpdateTeamDepartmentSubmitter,
+} from './TeamDepartmentSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowDown, faArrowUp, faPencil } from '@fortawesome/free-solid-svg-icons'
+import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 
 type PropTypes = {
     department: { id: number, name: string, personCount: number }
@@ -20,42 +18,26 @@ type PropTypes = {
     canMoveDown: boolean
 }
 
-const controlClassName = `
-    grid place-items-center size-8 rounded-full border-none bg-base-300 text-base-content cursor-pointer transition-colors
-    hover:bg-base-300
-    disabled:opacity-30 disabled:cursor-default
-`
-
 export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDown }: PropTypes) {
-    const editable = useEditMode({ authorizer: careersTeamAuth.updateDepartment })
-    const { refresh } = useSiteRouter()
     const popUpKey = `EditCareersTeamDepartment${department.id}`
-    const params = { params: { departmentId: department.id } }
+    const params = { departmentId: department.id }
 
-    const move = async (direction: 'UP' | 'DOWN') => {
-        await moveCareersTeamDepartmentAction(params, { data: { direction } })
-        refresh()
-    }
-
-    if (!editable) return null
-    return (
+    return <Form.Editable submitter={UpdateTeamDepartmentSubmitter}>
         <div className="flex items-center gap-2 mt-4">
-            <button
-                className={controlClassName}
+            <MoveButton
+                departmentId={department.id}
+                direction="UP"
                 disabled={!canMoveUp}
-                onClick={() => move('UP')}
-                aria-label="Flytt avdelingen opp"
-            >
-                <FontAwesomeIcon icon={faArrowUp} />
-            </button>
-            <button
-                className={controlClassName}
+                label="Flytt avdelingen opp"
+                icon={faArrowUp}
+            />
+            <MoveButton
+                departmentId={department.id}
+                direction="DOWN"
                 disabled={!canMoveDown}
-                onClick={() => move('DOWN')}
-                aria-label="Flytt avdelingen ned"
-            >
-                <FontAwesomeIcon icon={faArrowDown} />
-            </button>
+                label="Flytt avdelingen ned"
+                icon={faArrowDown}
+            />
             <PopUp
                 popUpKey={popUpKey}
                 showButtonClass={controlClassName}
@@ -63,19 +45,18 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
                 ariaLabel={`Rediger ${department.name}`}
             >
                 <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
-                    <Form
+                    <Form.Form
+                        submitter={Submitter.bind(UpdateTeamDepartmentSubmitter, { params })}
                         title="Rediger avdeling"
-                        action={configureAction(updateCareersTeamDepartmentAction, params)}
                         submitText="Lagre"
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
-                    >
-                        <TextInput name="name" label="Navn" defaultValue={department.name} />
-                    </Form>
-                    <Form
-                        action={configureAction(destroyCareersTeamDepartmentAction, params)}
+                        defaultValues={{ name: department.name }}
+                    />
+                    <Form.Form
+                        submitter={Submitter.bind(DestroyTeamDepartmentSubmitter, { params })}
                         submitText="Slett avdeling"
-                        submitColor="red"
+                        submitColor="error"
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
                         confirmation={{
@@ -88,5 +69,29 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
                 </div>
             </PopUp>
         </div>
+    </Form.Editable>
+}
+
+/**
+ * A move is a form whose one value, the direction, is given and not shown. Its error is shown under
+ * the row, over what is below it, so the row keeps its height.
+ */
+function MoveButton({ departmentId, direction, disabled, label, icon }: {
+    departmentId: number,
+    direction: 'UP' | 'DOWN',
+    disabled: boolean,
+    label: string,
+    icon: IconDefinition,
+}) {
+    return (
+        <Form.Form
+            submitter={Submitter.bind(MoveTeamDepartmentSubmitter, { params: { departmentId } })}
+            props={{ label, icon }}
+            defaultValues={{ direction }}
+            disabled={disabled}
+            submitButton={false}
+            refreshOnSuccess
+            className="flex flex-col w-auto!"
+        />
     )
 }

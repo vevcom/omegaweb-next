@@ -1,10 +1,10 @@
-import { bumpClassesAction } from '@/services/groups/classes/actions'
-import Form from '@/components/Form/Form'
+import { BumpClassesSubmitter } from './bumpClassesSubmitters'
+import { Form } from '@/components/Form/Form'
 
 export default function BumpClasses() {
     return (
-        <Form
-            action={bumpClassesAction}
+        <Form.Form
+            submitter={BumpClassesSubmitter}
             refreshOnSuccess
             submitText="Rykk opp klassene"
             confirmation={{

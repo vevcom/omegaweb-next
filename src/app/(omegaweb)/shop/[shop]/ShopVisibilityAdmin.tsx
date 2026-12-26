@@ -6,9 +6,9 @@ import type { ExtendedShop } from '@/services/shop/shop/types'
 export default function ShopVisibilityAdmin({ shop }: { shop: ExtendedShop }) {
     return <div className="flex flex-col gap-4 mt-[1em]">
         <shopVisibility.Forms
+            implementationParams={{ shopId: shop.id }}
             doubleLevelVisibility={shop.visibility}
             visibilityIds={{ regular: shop.visibilityRegularId, admin: shop.visibilityAdminId }}
-            params={{ shopId: shop.id }}
         />
     </div>
 }

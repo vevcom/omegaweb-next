@@ -1,6 +1,4 @@
 import type { membershipFieldsToExpose } from './constants'
-import type { groupOperations } from './operations'
-import type { ActionFromSubServiceOperation } from '@/services/actionTypes'
 import type {
     Class,
     Committee,
@@ -121,33 +119,3 @@ export type MembershipSelectorType = number | 'ACTIVE' | 'ALL'
  * distinguishable from "none exist".
  */
 export type ExpandedGroupsOfAllTypes = Record<GroupType, ExpandedGroup[] | null>
-
-/**
- * The action every group type that migrates one group at a time exposes. All three of them implement
- * the same underlying sub-operation, so a single type covers committees, interest groups and manual
- * groups - which is what lets one component drive the migration of any of them.
- */
-export type MigrateGroupAction = ActionFromSubServiceOperation<typeof groupOperations.migrateGroup>
-
-/**
- * The action reading the members of one group, shared by every group type for the same reason.
- */
-export type ReadGroupMembersAction = ActionFromSubServiceOperation<typeof groupOperations.readMembers>
-
-/**
- * The member management actions of the group types that let members simply be added and removed.
- * As with migration they all implement the same underlying sub-operations, so one component can
- * drive any of them.
- */
-export type AddGroupMembersAction = ActionFromSubServiceOperation<typeof groupOperations.addMembers>
-export type RemoveGroupMembersAction = ActionFromSubServiceOperation<typeof groupOperations.removeMembers>
-export type SetGroupMemberAdminAction = ActionFromSubServiceOperation<typeof groupOperations.setMemberAdmin>
-export type SetGroupMemberTitleAction = ActionFromSubServiceOperation<typeof groupOperations.setMemberTitle>
-export type ReorderGroupMembersAction = ActionFromSubServiceOperation<typeof groupOperations.reorderMembers>
-export type DestroyGroupMembershipAction = ActionFromSubServiceOperation<typeof groupOperations.destroyMembership>
-
-/**
- * The action retiring a group or bringing it back, shared by the group types that are migrated
- * by hand - they are the only ones that can be pensioned.
- */
-export type PensionGroupAction = ActionFromSubServiceOperation<typeof groupOperations.pension>

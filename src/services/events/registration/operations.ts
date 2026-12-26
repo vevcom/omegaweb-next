@@ -5,12 +5,10 @@ import {
     eventRegistrationSelectionDetailed,
     eventRegistrationQueueOrder,
     eventRegistrationSelection,
-    maxDotsForNotShowingUp,
     REGISTRATION_READER_TYPE,
     upcomingRegistrationOfUserSelection,
 } from './constants'
-import { eventRegistrationAuth } from './auth'
-import { eventRegistrationSchemas } from './schemas'
+import { eventRegistrationContract, eventRegistrationInternalContract } from './contract'
 import { fixVariantPlaces, leaveOtherWaitingLists, notifyPromoted } from './fixState'
 import { withPaymentDeadline } from './paymentDeadline'
 import {
@@ -34,7 +32,6 @@ import { standardImageCollectionOperations } from '@/services/images/standard/op
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { readEventAccess } from '@/services/events/access'
 import { eventQuotaOrder, eventVariantOrder } from '@/services/events/constants'
-import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
@@ -44,7 +41,6 @@ import { refundOperations } from '@/services/ledger/refunds/operations'
 import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import type { Prisma } from '@/prisma-generated-pn-types'
-import type { MembershipFiltered } from '@/services/groups/types'
 import type { ExpandedPayment } from '@/services/ledger/payments/types'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 import type {
@@ -58,9 +54,8 @@ import type {
     UpcomingRegistrationOfUser,
 } from './types'
 
-const readDotPunishmentOfUser = defineOperation({
-    paramsSchema: eventRegistrationSchemas.params.readDotPunishmentOfUser,
-    authorizer: ({ params }) => eventRegistrationAuth.readDotPunishmentOfUser.data({ userId: params.userId }),
+const readDotPunishmentOfUser = defineOperation(eventRegistrationContract.readDotPunishmentOfUser, {
+    authorizerData: ({ params }) => ({ userId: params.userId }),
     operation: async ({ prisma, params }): Promise<DotPunishment> => {
         const dots = await dotOperations.internal.numberOfActiveDotsForUser.internalCall({
             params,
@@ -75,44 +70,33 @@ const readDotPunishmentOfUser = defineOperation({
     }
 })
 
-// Spelled out as a union: inferred, the conditional would reduce it to the plain schema, as the
-// one with the quota is assignable to it, and the quota would be lost to the types.
-type CreateParamsSchema =
-    | typeof eventRegistrationSchemas.params.create
-    | typeof eventRegistrationSchemas.params.createAsAdmin
-
 /**
  * Registers a user to a variant of an event. A user registers themselves within the registration
  * period and held back by their dots; an administrator registers anyone, at any time, into the
  * quota they name. Either way the registration joins the waiting list and `fixVariantPlaces`
  * seats it if a place is free, so no one passes those already waiting.
  */
-const createRegistration = defineSubOperation({
-    paramsSchema: ({ asAdmin }: { asAdmin: boolean }): CreateParamsSchema => (asAdmin
-        ? eventRegistrationSchemas.params.createAsAdmin
-        : eventRegistrationSchemas.params.create),
+const register = defineSubOperation(eventRegistrationInternalContract.register, {
     transaction: 'OPENS',
-    operation: ({ asAdmin }: { asAdmin: boolean }) =>
-        async ({ prisma, params, session }) => {
-            const { registration, promoted } = await prisma.$transaction(async tx => {
-                await lockEvent(tx, params.eventId)
-                const variant = await resolveVariant(tx, params.eventId, params.variantId)
-                await assertMayJoin(tx, variant, params.userId)
-                const pickedQuotaId = 'quotaId' in params && typeof params.quotaId === 'number' ? params.quotaId : null
-                if (!asAdmin) assertOpenForUser(variant, session.memberships, await delayOf(tx, params.userId))
-                const placed = asAdmin
-                    ? await placeAsAdmin(tx, variant, { userId: params.userId }, pickedQuotaId)
-                    : await joinVariant(tx, variant, { userId: params.userId })
-                await eventNotificationOperations.internal.subscribeToInfoChannel.internalCall({
-                    prisma: tx,
-                    params: { eventId: params.eventId, userId: params.userId },
-                })
-                return placed
+    operation: async ({ prisma, params: { asAdmin, ...params } }) => {
+        const { registration, promoted } = await prisma.$transaction(async tx => {
+            await lockEvent(tx, params.eventId)
+            const variant = await resolveVariant(tx, params.eventId, params.variantId)
+            await assertMayJoin(tx, variant, params.userId)
+            if (!asAdmin) assertOpenForUser(variant, await delayOf(tx, params.userId))
+            const placed = asAdmin
+                ? await placeAsAdmin(tx, variant, { userId: params.userId }, params.quotaId ?? null)
+                : await joinVariant(tx, variant, { userId: params.userId })
+            await eventNotificationOperations.internal.subscribeToInfoChannel.internalCall({
+                prisma: tx,
+                params: { eventId: params.eventId, userId: params.userId },
             })
+            return placed
+        })
 
-            await notifyPromoted(prisma, params.eventId, promoted)
-            return registration
-        },
+        await notifyPromoted(prisma, params.eventId, promoted)
+        return registration
+    },
 })
 
 /**
@@ -120,124 +104,121 @@ const createRegistration = defineSubOperation({
  * registration period of the variant and never from a binding registration; an administrator
  * removes any registration at any time.
  */
-const destroyRegistration = defineSubOperation({
-    paramsSchema: () => eventRegistrationSchemas.params.destroy,
+const unregister = defineSubOperation(eventRegistrationInternalContract.unregister, {
     transaction: 'OPENS',
-    operation: ({ asAdmin }: { asAdmin: boolean }) =>
-        async ({ prisma, params }) => {
-            const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
+    operation: async ({ prisma, params: { asAdmin, ...params } }) => {
+        const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
 
-            const promoted = await prisma.$transaction(async tx => {
-                await lockEvent(tx, eventId)
-                // createPayment holds this row lock, not the event's, so a payment started for the
-                // registration is either seen below or finds the registration gone.
-                await tx.$queryRaw`SELECT id FROM "EventRegistration" WHERE id = ${params.registrationId} FOR UPDATE`
-                const registration = await tx.eventRegistration.findUniqueOrThrow({
-                    where: { id: params.registrationId },
-                    select: { id: true, userId: true, state: true },
-                })
-                const [event, variant] = await Promise.all([
-                    tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { bindingRegistration: true } }),
-                    tx.eventVariant.findUniqueOrThrow({ where: { id: variantId }, select: { registrationEnd: true } }),
-                ])
-
-                if (!asAdmin) {
-                    if (event.bindingRegistration) {
-                        throw new Smorekopp(
-                            'BAD PARAMETERS',
-                            'Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.'
-                        )
-                    }
-                    if (registration.state === 'IN_QUOTA' && variant.registrationEnd < new Date()) {
-                        throw new Smorekopp(
-                            'BAD PARAMETERS',
-                            'Du kan ikke melde deg av etter påmeldingsfristen. Ta kontakt med arrangørene.'
-                        )
-                    }
-                }
-
-                // A still-processing attempt (e.g. Stripe checkout open in another tab) needs
-                // handling too, not just an already-SUCCEEDED one.
-                const liveTransaction = await tx.ledgerTransaction.findFirst({
-                    where: {
-                        eventRegistrationId: params.registrationId,
-                        OR: [{ state: 'PENDING' }, validTransactionFilter],
-                    },
-                    select: { id: true, state: true },
-                })
-                if (liveTransaction && registration.userId) {
-                    const payerAccount = await ledgerAccountOperations.read({
-                        params: { userId: registration.userId },
-                        bypassAuth: true,
-                        prisma: tx,
-                    })
-
-                    if (liveTransaction.state === 'SUCCEEDED') {
-                        await refundOperations.reverseTransaction({
-                            params: {
-                                originalTransactionId: liveTransaction.id,
-                                reason: 'Avregistrert fra betalt arrangement.',
-                                refundTo: payerAccount.id,
-                            },
-                            prisma: tx,
-                            bypassAuth: true,
-                        })
-                    } else {
-                        // Canceled so a late webhook can't complete it. If the payment succeeds at that
-                        // very moment, the cancel fails, and unregistering again reverses it instead.
-                        await ledgerTransactionOperations.cancel({
-                            params: { id: liveTransaction.id },
-                            prisma: tx,
-                            bypassAuth: true,
-                        })
-                    }
-                }
-
-                await eventSeatingOperations.internal.handOver.internalCall({
-                    prisma: tx,
-                    params: { registrationId: params.registrationId },
-                })
-                await tx.eventRegistration.delete({ where: { id: params.registrationId } })
-                return await fixVariantPlaces(tx, variantId)
+        const promoted = await prisma.$transaction(async tx => {
+            await lockEvent(tx, eventId)
+            // createPayment holds this row lock, not the event's, so a payment started for the
+            // registration is either seen below or finds the registration gone.
+            await tx.$queryRaw`SELECT id FROM "EventRegistration" WHERE id = ${params.registrationId} FOR UPDATE`
+            const registration = await tx.eventRegistration.findUniqueOrThrow({
+                where: { id: params.registrationId },
+                select: { id: true, userId: true, state: true },
             })
+            const [event, variant] = await Promise.all([
+                tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { bindingRegistration: true } }),
+                tx.eventVariant.findUniqueOrThrow({ where: { id: variantId }, select: { registrationEnd: true } }),
+            ])
 
-            await notifyPromoted(prisma, eventId, promoted)
-        },
+            if (!asAdmin) {
+                if (event.bindingRegistration) {
+                    throw new Smorekopp(
+                        'BAD PARAMETERS',
+                        'Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.'
+                    )
+                }
+                if (registration.state === 'IN_QUOTA' && variant.registrationEnd < new Date()) {
+                    throw new Smorekopp(
+                        'BAD PARAMETERS',
+                        'Du kan ikke melde deg av etter påmeldingsfristen. Ta kontakt med arrangørene.'
+                    )
+                }
+            }
+
+            // A still-processing attempt (e.g. Stripe checkout open in another tab) needs
+            // handling too, not just an already-SUCCEEDED one.
+            const liveTransaction = await tx.ledgerTransaction.findFirst({
+                where: {
+                    eventRegistrationId: params.registrationId,
+                    OR: [{ state: 'PENDING' }, validTransactionFilter],
+                },
+                select: { id: true, state: true },
+            })
+            if (liveTransaction && registration.userId) {
+                const payerAccount = await ledgerAccountOperations.read({
+                    params: { userId: registration.userId },
+                    bypassAuth: true,
+                    prisma: tx,
+                })
+
+                if (liveTransaction.state === 'SUCCEEDED') {
+                    await refundOperations.reverseTransaction({
+                        params: {
+                            originalTransactionId: liveTransaction.id,
+                            reason: 'Avregistrert fra betalt arrangement.',
+                            refundTo: payerAccount.id,
+                        },
+                        prisma: tx,
+                        bypassAuth: true,
+                    })
+                } else {
+                    // Canceled so a late webhook can't complete it. If the payment succeeds at that
+                    // very moment, the cancel fails, and unregistering again reverses it instead.
+                    await ledgerTransactionOperations.cancel({
+                        params: { id: liveTransaction.id },
+                        prisma: tx,
+                        bypassAuth: true,
+                    })
+                }
+            }
+
+            await eventSeatingOperations.internal.handOver.internalCall({
+                prisma: tx,
+                params: { registrationId: params.registrationId },
+            })
+            await tx.eventRegistration.delete({ where: { id: params.registrationId } })
+            return await fixVariantPlaces(tx, variantId)
+        })
+
+        await notifyPromoted(prisma, eventId, promoted)
+    },
 })
 
 export const eventRegistrationOperations = {
-    create: createRegistration.implement({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.create.data({
+    create: defineOperation(eventRegistrationContract.create, {
+        authorizerData: async ({ params, prisma }) => ({
             userId: params.userId,
             ...await readEventAccess(prisma, params.eventId),
+            variantQuotaVisibilities: await readVariantQuotaVisibilities(prisma, params.eventId, params.variantId),
         }),
-        ownershipCheck: () => true,
-        paramsSchemaImplementationFields: { asAdmin: false },
-        operationImplementationFields: { asAdmin: false },
+        transaction: 'OPENS',
+        operation: async ({ prisma, params }) => await register.internalCall({
+            prisma,
+            params: { ...params, asAdmin: false },
+        }),
     }),
 
-    createAsAdmin: createRegistration.implement({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.createAsAdmin.data(
-            await readEventAccess(prisma, params.eventId)
-        ),
-        ownershipCheck: () => true,
-        paramsSchemaImplementationFields: { asAdmin: true },
-        operationImplementationFields: { asAdmin: true },
+    createAsAdmin: defineOperation(eventRegistrationContract.createAsAdmin, {
+        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
+        transaction: 'OPENS',
+        operation: async ({ prisma, params, data }) => await register.internalCall({
+            prisma,
+            params: { eventId: params.eventId, ...data, asAdmin: true },
+        }),
     }),
 
-    createGuest: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.createGuest.data(
-            await readEventAccess(prisma, params.eventId)
-        ),
-        paramsSchema: eventRegistrationSchemas.params.createGuest,
-        dataSchema: eventRegistrationSchemas.data.createGuest,
+    createGuest: defineOperation(eventRegistrationContract.createGuest, {
+        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const { registration, promoted } = await prisma.$transaction(async tx => {
                 await lockEvent(tx, params.eventId)
-                const variant = await resolveVariant(tx, params.eventId, params.variantId)
+                const variant = await resolveVariant(tx, params.eventId, data.variantId)
                 const contact = await tx.contactDetails.create({ data: { name: data.name } })
-                return await placeAsAdmin(tx, variant, { contactId: contact.id, note: data.note }, params.quotaId ?? null)
+                return await placeAsAdmin(tx, variant, { contactId: contact.id, note: data.note }, data.quotaId ?? null)
             })
 
             await notifyPromoted(prisma, params.eventId, promoted)
@@ -248,12 +229,11 @@ export const eventRegistrationOperations = {
     readDotPunishmentOfUser,
 
     /** The registration of a user in a variant of an event, or null. */
-    readOfUser: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.readOfUser({
-            userId: params.userId,
-            access: await readEventAccess(prisma, params.eventId),
+    readOfUser: defineOperation(eventRegistrationContract.readOfUser, {
+        authorizerData: async ({ params, prisma }) => ({
+            registrantId: params.userId,
+            ...await readEventAccess(prisma, params.eventId),
         }),
-        paramsSchema: eventRegistrationSchemas.params.readOfUser,
         operation: async ({ prisma, params }): Promise<EventRegistrationOfUser | null> => {
             const variant = await resolveVariant(prisma, params.eventId, params.variantId)
             const registration = await prisma.eventRegistration.findFirst({
@@ -276,9 +256,8 @@ export const eventRegistrationOperations = {
      * The registrations of a user for events that have not ended, soonest first. Given a special tag,
      * only those for events carrying it.
      */
-    readUpcomingOfUser: defineOperation({
-        authorizer: ({ params }) => eventRegistrationAuth.readUpcomingOfUser.data({ userId: params.userId }),
-        paramsSchema: eventRegistrationSchemas.params.readUpcomingOfUser,
+    readUpcomingOfUser: defineOperation(eventRegistrationContract.readUpcomingOfUser, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }): Promise<UpcomingRegistrationOfUser[]> => {
             const event: Prisma.EventWhereInput = {
                 eventEnd: { gte: new Date() },
@@ -308,11 +287,8 @@ export const eventRegistrationOperations = {
         },
     }),
 
-    readPage: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.readPage.data(
-            await readEventAccess(prisma, params.paging.details.eventId)
-        ),
-        paramsSchema: eventRegistrationSchemas.params.readPage,
+    readPage: defineOperation(eventRegistrationContract.readPage, {
+        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.paging.details.eventId),
         operation: async ({ prisma, params }): Promise<EventRegistrationExpanded[]> => {
             const defaultImage = await standardImageCollectionOperations.readStandardImage({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
@@ -332,11 +308,8 @@ export const eventRegistrationOperations = {
         },
     }),
 
-    readPageDetailed: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.readPageDetailed.data(
-            await readEventAccess(prisma, params.paging.details.eventId)
-        ),
-        paramsSchema: eventRegistrationSchemas.params.readPageDetailed,
+    readPageDetailed: defineOperation(eventRegistrationContract.readPageDetailed, {
+        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.paging.details.eventId),
         operation: async ({ prisma, params }) => await prisma.eventRegistration.findMany({
             ...cursorPagingSelection(params.paging.page),
             where: queueSegmentFilter(params.paging.details),
@@ -345,12 +318,11 @@ export const eventRegistrationOperations = {
         }),
     }),
 
-    updateNotes: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.updateNotes(
-            await registrationOwnerAndAccess(prisma, params.registrationId)
-        ),
-        paramsSchema: eventRegistrationSchemas.params.updateNotes,
-        dataSchema: eventRegistrationSchemas.data.updateNotes,
+    updateNotes: defineOperation(eventRegistrationContract.updateNotes, {
+        authorizerData: async ({ params, prisma }) => {
+            const { userId, access } = await registrationOwnerAndAccess(prisma, params.registrationId)
+            return { registrantId: userId, ...access }
+        },
         operation: async ({ prisma, params, data }) => {
             const { variantId } = await registrationContext(prisma, params.registrationId)
             const variant = await prisma.eventVariant.findUniqueOrThrow({
@@ -368,31 +340,36 @@ export const eventRegistrationOperations = {
         }
     }),
 
-    destroy: destroyRegistration.implement({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.destroy(
-            await prisma.eventRegistration.findUniqueOrThrow({
+    destroy: defineOperation(eventRegistrationContract.destroy, {
+        authorizerData: async ({ params, prisma }) => ({
+            registrantId: (await prisma.eventRegistration.findUniqueOrThrow({
                 where: { id: params.registrationId },
                 select: { userId: true },
-            })
-        ),
-        ownershipCheck: () => true,
-        operationImplementationFields: { asAdmin: false },
+            })).userId,
+        }),
+        transaction: 'OPENS',
+        operation: async ({ prisma, params }) => await unregister.internalCall({
+            prisma,
+            params: { ...params, asAdmin: false },
+        }),
     }),
 
-    destroyAsAdmin: destroyRegistration.implement({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.destroyAsAdmin.data(
-            (await registrationOwnerAndAccess(prisma, params.registrationId)).access
-        ),
-        ownershipCheck: () => true,
-        operationImplementationFields: { asAdmin: true },
+    destroyAsAdmin: defineOperation(eventRegistrationContract.destroyAsAdmin, {
+        authorizerData: async ({ params, prisma }) => (
+            await registrationOwnerAndAccess(prisma, params.registrationId)
+        ).access,
+        transaction: 'OPENS',
+        operation: async ({ prisma, params }) => await unregister.internalCall({
+            prisma,
+            params: { ...params, asAdmin: true },
+        }),
     }),
 
     /** Moves a registration one step up or down the waiting list of its variant by trading queue times. */
-    move: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.move.data(
-            (await registrationOwnerAndAccess(prisma, params.registrationId)).access
-        ),
-        paramsSchema: eventRegistrationSchemas.params.move,
+    move: defineOperation(eventRegistrationContract.move, {
+        authorizerData: async ({ params, prisma }) => (
+            await registrationOwnerAndAccess(prisma, params.registrationId)
+        ).access,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
@@ -440,12 +417,10 @@ export const eventRegistrationOperations = {
      * quota, and lets `fixVariantPlaces` fill what it left. The administrator is held to the
      * quota's places, not its visibility.
      */
-    moveToQuota: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.moveToQuota.data(
-            (await registrationOwnerAndAccess(prisma, params.registrationId)).access
-        ),
-        paramsSchema: eventRegistrationSchemas.params.moveToQuota,
-        dataSchema: eventRegistrationSchemas.data.moveToQuota,
+    moveToQuota: defineOperation(eventRegistrationContract.moveToQuota, {
+        authorizerData: async ({ params, prisma }) => (
+            await registrationOwnerAndAccess(prisma, params.registrationId)
+        ).access,
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
@@ -511,12 +486,10 @@ export const eventRegistrationOperations = {
     }),
 
     /** For payments made outside the ledger, for example in person. */
-    setManuallyPaid: defineOperation({
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.setManuallyPaid.data(
-            (await registrationOwnerAndAccess(prisma, params.registrationId)).access
-        ),
-        paramsSchema: eventRegistrationSchemas.params.setManuallyPaid,
-        dataSchema: eventRegistrationSchemas.data.setManuallyPaid,
+    setManuallyPaid: defineOperation(eventRegistrationContract.setManuallyPaid, {
+        authorizerData: async ({ params, prisma }) => (
+            await registrationOwnerAndAccess(prisma, params.registrationId)
+        ).access,
         operation: async ({ prisma, params, data }) => {
             const { variantId } = await registrationContext(prisma, params.registrationId)
             const variant = await prisma.eventVariant.findUniqueOrThrow({
@@ -539,9 +512,8 @@ export const eventRegistrationOperations = {
      * Someone not registered is turned away rather than registered on the spot. A second scan leaves
      * the first one standing, and says so in `alreadyAttended`.
      */
-    registerAttendance: defineOperation({
-        paramsSchema: eventRegistrationSchemas.params.registerAttendance,
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.registerAttendance.data({
+    registerAttendance: defineOperation(eventRegistrationContract.registerAttendance, {
+        authorizerData: async ({ params, prisma }) => ({
             ...await readEventAccess(prisma, params.eventId),
             userId: params.registeredById,
         }),
@@ -575,10 +547,8 @@ export const eventRegistrationOperations = {
     }),
 
     /** For guests, who have no Omega-ID to scan, and for taking back a wrong scan. */
-    setAttendance: defineOperation({
-        paramsSchema: eventRegistrationSchemas.params.setAttendance,
-        dataSchema: eventRegistrationSchemas.data.setAttendance,
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.setAttendance.data({
+    setAttendance: defineOperation(eventRegistrationContract.setAttendance, {
+        authorizerData: async ({ params, prisma }) => ({
             ...(await registrationOwnerAndAccess(prisma, params.registrationId)).access,
             userId: params.registeredById,
         }),
@@ -586,21 +556,15 @@ export const eventRegistrationOperations = {
             await writeAttendance(prisma, params.registrationId, data.attended, params.registeredById),
     }),
 
-    readAttendanceCounts: defineOperation({
-        paramsSchema: eventRegistrationSchemas.params.readAttendanceCounts,
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.readAttendanceCounts.data(
-            await readEventAccess(prisma, params.eventId)
-        ),
+    readAttendanceCounts: defineOperation(eventRegistrationContract.readAttendanceCounts, {
+        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
         operation: async ({ prisma, params }): Promise<EventAttendanceCounts> =>
             await countAttendance(prisma, params.eventId),
     }),
 
     /** The registrations with a place whose user did not show up. Guests have no user to give a dot. */
-    readNotAttended: defineOperation({
-        paramsSchema: eventRegistrationSchemas.params.readNotAttended,
-        authorizer: async ({ params, prisma }) => eventRegistrationAuth.readNotAttended.data(
-            await readEventAccess(prisma, params.eventId)
-        ),
+    readNotAttended: defineOperation(eventRegistrationContract.readNotAttended, {
+        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
         operation: async ({ prisma, params }): Promise<EventRegistrationNotAttended[]> => {
             const registrations = await prisma.eventRegistration.findMany({
                 where: { ...notAttendedFilter(params.eventId), userId: { not: null } },
@@ -618,17 +582,21 @@ export const eventRegistrationOperations = {
      * reason. It takes the admin level of the event rather than DOTS_ADMIN, so the ones running an
      * event may punish not showing up to it - and only that: the user must be registered to it.
      */
-    createDot: dotOperations.internal.createInternal.implement({
-        implementationParamsSchema: eventRegistrationSchemas.params.createDot,
-        authorizer: async ({ implementationParams, params, prisma }) => eventRegistrationAuth.createDot.data({
-            ...await readEventAccess(prisma, implementationParams.eventId),
+    createDot: defineOperation(eventRegistrationContract.createDot, {
+        authorizerData: async ({ params, prisma }) => ({
+            ...await readEventAccess(prisma, params.eventId),
             userId: params.accuserId,
         }),
-        ownershipCheck: async ({ implementationParams, data, prisma }) =>
-            await allRegistered(prisma, implementationParams.eventId, [data.userId]),
-        operationImplementationFields: async ({ implementationParams, prisma }) => ({
-            reasonContext: await eventName(prisma, implementationParams.eventId),
-        }),
+        operation: async ({ prisma, params, data }) => {
+            if (!await allRegistered(prisma, params.eventId, [params.userId])) {
+                throw new Smorekopp('DISSALLOWED', 'Denne brukeren er ikke påmeldt arrangementet.')
+            }
+            return await dotOperations.internal.createInternal.internalCall({
+                prisma,
+                params: { accuserId: params.accuserId },
+                data: { ...data, userId: params.userId, reasonContext: await eventName(prisma, params.eventId) },
+            })
+        },
     }),
 
     /**
@@ -636,27 +604,24 @@ export const eventRegistrationOperations = {
      * `createDot` gives one. Each of them must have held a place and not shown up (see
      * `readNotAttended`), or none get a dot. The value is capped, since this hands out dots by the dozen.
      */
-    createDotsForNonattendingUsers: dotOperations.internal.createManyInternal.implement({
-        implementationParamsSchema: eventRegistrationSchemas.params.createDotsForNonattendingUsers,
-        authorizer: async ({ implementationParams, params, prisma }) =>
-            eventRegistrationAuth.createDotsForNonattendingUsers.data({
-                ...await readEventAccess(prisma, implementationParams.eventId),
-                userId: params.accuserId,
-            }),
-        ownershipCheck: async ({ implementationParams, data, prisma }) =>
-            await allRegistered(prisma, implementationParams.eventId, data.userIds),
-        beforeRun: async ({ implementationParams, data, prisma }) => {
-            if (data.value > maxDotsForNotShowingUp) {
-                throw new Smorekopp('BAD DATA', `Kan gi høyst ${maxDotsForNotShowingUp} prikker om gangen.`)
+    createDotsForNonattendingUsers: defineOperation(eventRegistrationContract.createDotsForNonattendingUsers, {
+        authorizerData: async ({ params, prisma }) => ({
+            ...await readEventAccess(prisma, params.eventId),
+            userId: params.accuserId,
+        }),
+        operation: async ({ prisma, params, data }) => {
+            if (!await allRegistered(prisma, params.eventId, data.userIds)) {
+                throw new Smorekopp('DISSALLOWED', 'Noen av brukerne er ikke påmeldt arrangementet.')
             }
-            const eventId = implementationParams.eventId
-            if (!await allRegistered(prisma, eventId, data.userIds, notAttendedFilter(eventId))) {
+            if (!await allRegistered(prisma, params.eventId, data.userIds, notAttendedFilter(params.eventId))) {
                 throw new Smorekopp('BAD DATA', 'Noen av brukerne møtte opp, eller hadde ikke plass på arrangementet.')
             }
+            return await dotOperations.internal.createManyInternal.internalCall({
+                prisma,
+                params: { accuserId: params.accuserId },
+                data: { ...data, reasonContext: await eventName(prisma, params.eventId) },
+            })
         },
-        operationImplementationFields: async ({ implementationParams, prisma }) => ({
-            reasonContext: await eventName(prisma, implementationParams.eventId),
-        }),
     }),
 
     /**
@@ -664,11 +629,13 @@ export const eventRegistrationOperations = {
      * the payer's ledger balance, the rest via `provider`, which is only required when the balance
      * doesn't cover the price.
      */
-    createPayment: defineOperation({
-        paramsSchema: eventRegistrationSchemas.params.createPayment,
-        authorizer: ({ params }) => eventRegistrationAuth.createPayment.data({ userId: params.userId }),
+    createPayment: defineOperation(eventRegistrationContract.createPayment, {
+        authorizerData: ({ params }) => ({
+            userId: params.userId,
+            callerId: params.paidById,
+        }),
         transaction: 'OPENS',
-        operation: async ({ prisma, params, session }): Promise<{ payment: ExpandedPayment | null }> => {
+        operation: async ({ prisma, params, data }): Promise<{ payment: ExpandedPayment | null }> => {
             const variant = await resolveVariant(prisma, params.eventId, params.variantId)
             const registrationOfPayer = { userId: params.userId, ...registrationsOfVariant(variant.id) }
             const found = await prisma.eventRegistration.findFirst({ where: registrationOfPayer, select: { id: true } })
@@ -695,7 +662,7 @@ export const eventRegistrationOperations = {
             }
             const shortfall = funds - params.amountFromBalance
 
-            if (shortfall > 0 && !params.provider) {
+            if (shortfall > 0 && !data.provider) {
                 throw new Smorekopp('BAD PARAMETERS', 'Betalingsmetode må oppgis.')
             }
 
@@ -740,7 +707,7 @@ export const eventRegistrationOperations = {
                 if (existingAttempt) {
                     // The registrant may always replace a pending attempt, even one an admin
                     // started for them. Anyone else has to wait until the ledger sweeper cancels it.
-                    if (session.user?.id !== params.userId) {
+                    if (params.paidById !== params.userId) {
                         throw new Smorekopp('BAD PARAMETERS', 'Denne påmeldingen har allerede en betaling under behandling.')
                     }
                     // Cancel it, so a late webhook can't complete it. Bypassed, since the outer
@@ -753,19 +720,18 @@ export const eventRegistrationOperations = {
                 }
 
                 if (shortfall > 0) {
-                    payment = await paymentOperations.create({
-                        params: {
-                            provider: params.provider!,
-                            funds: shortfall,
-                            manualFees: params.manualFees,
-                            descriptionLong: `Betaling for påmelding til ${event.name}`,
-                            descriptionShort: 'Arrangement',
-                        },
-                        prisma: tx,
-                    })
+                    const paymentParams = {
+                        funds: shortfall,
+                        manualFees: data.manualFees,
+                        descriptionLong: `Betaling for påmelding til ${event.name}`,
+                        descriptionShort: 'Arrangement',
+                    }
+                    payment = data.provider === 'MANUAL'
+                        ? await paymentOperations.createManual({ params: paymentParams, prisma: tx })
+                        : await paymentOperations.create({ params: paymentParams, prisma: tx })
                 }
 
-                // Outer authorizer (eventRegistrationAuth.createPayment) already covers
+                // Outer authorizer (eventRegistrationContract.createPayment) already covers
                 // whether this caller may pay for params.userId's registration, which
                 // read's own ownership check would otherwise re-reject an admin for.
                 const payerAccount = params.amountFromBalance > 0
@@ -787,7 +753,7 @@ export const eventRegistrationOperations = {
                         ],
                         paymentId: payment?.id,
                         eventRegistrationId: registration.id,
-                        description: params.provider === 'MANUAL' ? params.description : undefined,
+                        description: data.provider === 'MANUAL' ? data.description : undefined,
                     },
                     prisma: tx,
                 })
@@ -797,56 +763,61 @@ export const eventRegistrationOperations = {
             // attempt so the registration can be paid for again.
             return {
                 payment: await ledgerTransactionOperations.initiate({
-                    params: { id: transaction.id },
+                    params: { id: transaction.id, paidById: params.paidById },
                     bypassAuth: true,
                 }),
             }
         },
     }),
+
+    internal: { register, unregister },
 } as const
 
 /**
  * The variant a registration goes to: the one named, which must be the event's, or the event's only
  * one. With its quotas in fill order and what the event allows.
  */
-async function resolveVariant(prisma: PrismaPossibleTransaction<false>, eventId: number, variantId: number | undefined) {
-    const variants = await prisma.eventVariant.findMany({
-        where: { eventId, ...(variantId === undefined ? {} : { id: variantId }) },
-        orderBy: eventVariantOrder,
-        select: {
-            id: true,
-            eventId: true,
-            registrationStart: true,
-            registrationEnd: true,
-            takesPayment: true,
-            price: true,
-            paymentStart: true,
-            paymentEnd: true,
-            event: { select: { waitingList: true, allowRegistrationInMultipleVariants: true } },
-            quotas: {
-                orderBy: eventQuotaOrder,
-                select: {
-                    id: true,
-                    places: true,
-                    visibility: { include: visibilityIncluder },
-                    _count: { select: { registrations: true } },
+async function resolveVariant(prisma: Prisma.TransactionClient, eventId: number, variantId: number | undefined) {
+    return chooseVariant(
+        await prisma.eventVariant.findMany({
+            where: variantsNamed(eventId, variantId),
+            orderBy: eventVariantOrder,
+            select: {
+                id: true,
+                eventId: true,
+                registrationStart: true,
+                registrationEnd: true,
+                takesPayment: true,
+                price: true,
+                paymentStart: true,
+                paymentEnd: true,
+                event: { select: { waitingList: true, allowRegistrationInMultipleVariants: true } },
+                quotas: {
+                    orderBy: eventQuotaOrder,
+                    select: { id: true, places: true, _count: { select: { registrations: true } } },
                 },
             },
-        },
-    })
-    if (variants.length === 0) {
-        throw new Smorekopp(
-            'BAD PARAMETERS',
-            variantId === undefined ? 'Arrangementet har ikke påmelding.' : 'Varianten hører ikke til arrangementet.'
-        )
-    }
-    if (variants.length > 1) {
-        throw new Smorekopp('BAD PARAMETERS', 'Arrangementet har flere varianter. Velg én.')
-    }
-    return variants[0]
+        }),
+        variantId,
+    )
 }
 
 type ResolvedVariant = Awaited<ReturnType<typeof resolveVariant>>
+
+/** The visibilities of the quotas of the variant `resolveVariant` chooses. */
+async function readVariantQuotaVisibilities(
+    prisma: Prisma.TransactionClient,
+    eventId: number,
+    variantId: number | undefined,
+) {
+    return chooseVariant(
+        await prisma.eventVariant.findMany({
+            where: variantsNamed(eventId, variantId),
+            select: { quotas: { select: { visibility: { include: visibilityIncluder } } } },
+        }),
+        variantId,
+    ).quotas.map(quota => toMatrix(quota.visibility))
+}
 
 /** A registrant, as a user or as a guest. */
 type Registrant = { userId: number } | { contactId: number, note: string }
@@ -884,8 +855,8 @@ async function delayOf(tx: Prisma.TransactionClient, userId: number) {
     return punishment.type === 'timeout' ? punishment.punishmentMinutes * 60 * 1000 : 0
 }
 
-/** The variant takes registration, is open now for the user, and has a quota they pass. */
-function assertOpenForUser(variant: ResolvedVariant, memberships: MembershipFiltered[], delayMs: number) {
+/** The variant takes registration and is open now for the user. That they pass one of its quotas is the authorizer's. */
+function assertOpenForUser(variant: ResolvedVariant, delayMs: number) {
     if (!variant.quotas.some(quota => quota.places > 0)) {
         throw new Smorekopp('BAD PARAMETERS', 'Arrangementet har ikke påmelding.')
     }
@@ -898,9 +869,6 @@ function assertOpenForUser(variant: ResolvedVariant, memberships: MembershipFilt
         throw new Smorekopp('BAD PARAMETERS', delayMs > 0
             ? `Du har prikker og kan derfor først melde deg på ${displayDate(new Date(opensAt))}.`
             : 'Påmeldingen har ikke åpnet ennå.')
-    }
-    if (!variant.quotas.some(quota => checkVisibility(memberships, toMatrix(quota.visibility)))) {
-        throw new Smorekopp('BAD PARAMETERS', 'Ingen av kvotene på arrangementet er åpne for deg.')
     }
 }
 
@@ -1026,4 +994,21 @@ async function eventName(prisma: PrismaPossibleTransaction<false>, eventId: numb
         select: { name: true },
     })
     return event.name
+}
+
+function variantsNamed(eventId: number, variantId: number | undefined): Prisma.EventVariantWhereInput {
+    return { eventId, ...(variantId === undefined ? {} : { id: variantId }) }
+}
+
+function chooseVariant<Variant>(variants: Variant[], variantId: number | undefined) {
+    if (variants.length === 0) {
+        throw new Smorekopp(
+            'BAD PARAMETERS',
+            variantId === undefined ? 'Arrangementet har ikke påmelding.' : 'Varianten hører ikke til arrangementet.'
+        )
+    }
+    if (variants.length > 1) {
+        throw new Smorekopp('BAD PARAMETERS', 'Arrangementet har flere varianter. Velg én.')
+    }
+    return variants[0]
 }

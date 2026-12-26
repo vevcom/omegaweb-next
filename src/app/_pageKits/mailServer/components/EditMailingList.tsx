@@ -1,24 +1,16 @@
 'use client'
 import { mailingListOwners } from './mailOwnersVisibility'
-import AddUserToMailingList from './AddUserToMailingList'
-import { mailServerLinks } from '@/pageKits/mailServer/links'
+import MailingListUsers from './MailingListUsers'
+import { DestroyMailingListSubmitter, UpdateMailingListSubmitter } from './MailingListSubmitters'
+import {
+    CreateAliasMailingListRelationOfMailingListSubmitter,
+    CreateMailingListExternalRelationOfMailingListSubmitter,
+    CreateMailingListGroupRelationOfMailingListSubmitter,
+} from './MailRelationSubmitters'
+import { ownersNotKnownHere } from './relationEnds'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 
-import TextInput from '@/components/UI/TextInput'
-import Form from '@/components/Form/Form'
-import { SelectNumber } from '@/components/UI/Select'
-import {
-    createAliasMailingListRelationAction,
-    createMailingListExternalRelationAction,
-    createMailingListGroupRelationAction,
-} from '@/services/mail/actions'
-import {
-    updateMailingListAction,
-    destroyMailingListAction,
-} from '@/services/mail/list/actions'
-import { mailingListAuth } from '@/services/mail/list/auth'
-import { configureAction } from '@/services/configureAction'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import useSiteRouter from '@/hooks/useSiteRouter'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailAddressExternal, MailAlias } from '@/prisma-generated-pn-types'
 import type { ExpandedGroup } from '@/services/groups/types'
@@ -33,6 +25,8 @@ export default function EditMailingList({
     mailAddressExternal,
     groups,
     owners,
+    viewerId,
+    ledGroupIds,
 }: {
     config: MailServerPagesConfig,
     id: number,
@@ -41,22 +35,12 @@ export default function EditMailingList({
     mailAddressExternal: MailAddressExternal[],
     groups: ExpandedGroup[],
     owners: VisibilityMatrix,
+    viewerId: number | undefined,
+    /** The groups the viewer leads, of which one is given to the authorizer of adding a group before one is picked. */
+    ledGroupIds: number[],
 }) {
-    const { push, refresh } = useSiteRouter()
-    const links = mailServerLinks(config)
-
     const focusedMailingList = data.mailingList.find(list => list.id === id)
     if (!focusedMailingList) throw new Error('Fant ikke e-postlisten')
-
-    const canUpdateMailingList = useAuthorizer({
-        authorizer: mailingListAuth.update.data({ visibility: owners }),
-    }).authorized
-    const canDestroyMailingList = useAuthorizer({
-        authorizer: mailingListAuth.destroy.data({ visibility: owners }),
-    }).authorized
-    const canUpdateOwners = useAuthorizer({
-        authorizer: mailingListAuth.updateVisibility.data({ visibility: owners }),
-    }).authorized
 
     // Only offer what is not already connected - the flow graphic is where existing
     // connections are shown and removed.
@@ -68,77 +52,80 @@ export default function EditMailingList({
     const availableExternal = mailAddressExternal.filter(external => !connectedExternalIds.has(external.id))
 
     return <>
-        {canUpdateMailingList && <Form
+        <Form.Form
+            submitter={Submitter.bind(UpdateMailingListSubmitter, {
+                params: { id: focusedMailingList.id },
+                authorizerData: { visibility: owners },
+            })}
+            defaultValues={{ name: focusedMailingList.name, description: focusedMailingList.description }}
             title="Rediger e-postliste"
             submitText="Oppdater"
-            action={configureAction(updateMailingListAction, { params: { id: focusedMailingList.id } })}
+        />
+
+        <mailingListOwners.Form
+            implementationParams={{ id: focusedMailingList.id }}
+            visibility={owners}
+            visibilityId={focusedMailingList.ownerVisibilityId}
         >
-            <TextInput name="name" label="Navn" defaultValue={focusedMailingList.name} />
-            <TextInput name="description" label="Beskrivelse" defaultValue={focusedMailingList.description} />
-        </Form>}
-
-        {canUpdateOwners && <div className="flex flex-col gap-2">
             <h3 className="m-0">Eiere</h3>
-            <mailingListOwners.Form
-                visibility={owners}
-                visibilityId={focusedMailingList.ownerVisibilityId}
-                params={{ id: focusedMailingList.id }}
-            />
-        </div>}
+        </mailingListOwners.Form>
 
-        {availableAliases.length > 0 && <Form
+        {availableAliases.length > 0 && <Form.Form
+            submitter={Submitter.bind(CreateAliasMailingListRelationOfMailingListSubmitter, {
+                authorizerData: { aliasVisibility: ownersNotKnownHere, listVisibility: owners },
+            })}
+            defaultValues={{ mailingListId: focusedMailingList.id }}
             title="Koble til alias"
             submitText="Legg til"
-            action={createAliasMailingListRelationAction}
-            successCallback={refresh}
-        >
-            <input type="hidden" value={focusedMailingList.id} name="mailingListId" />
-            <SelectNumber
-                options={availableAliases.map(alias => ({ value: alias.id, label: alias.address }))}
-                name="mailAliasId"
-                label="E-postalias"
-            />
-        </Form>}
+            refreshOnSuccess
+            props={{ options: availableAliases.map(alias => ({ value: alias.id, label: alias.address })) }}
+        />}
 
-        {availableGroups.length > 0 && <Form
+        {availableGroups.length > 0 && <Form.Form
+            submitter={Submitter.bind(CreateMailingListGroupRelationOfMailingListSubmitter, {
+                authorizerData: {
+                    listVisibility: owners,
+                    groupId: ledGroupIds.find(groupId => availableGroups.some(group => group.id === groupId))
+                        ?? availableGroups[0].id,
+                },
+            })}
+            defaultValues={{ mailingListId: focusedMailingList.id }}
             title="Legg til gruppe"
             submitText="Legg til"
-            action={createMailingListGroupRelationAction}
-            successCallback={refresh}
-        >
-            <input type="hidden" name="mailingListId" value={focusedMailingList.id} />
-            <SelectNumber
-                options={availableGroups.map(group => ({ value: group.id, label: group.name }))}
-                name="groupId"
-                label="Gruppe"
-            />
-        </Form>}
+            refreshOnSuccess
+            props={{ options: availableGroups.map(group => ({ value: group.id, label: group.name })) }}
+        />}
 
-        {availableExternal.length > 0 && <Form
+        {availableExternal.length > 0 && <Form.Form
+            submitter={Submitter.bind(CreateMailingListExternalRelationOfMailingListSubmitter, {
+                authorizerData: { listVisibility: owners },
+            })}
+            defaultValues={{ mailingListId: focusedMailingList.id }}
             title="Legg til ekstern adresse"
             submitText="Legg til"
-            action={createMailingListExternalRelationAction}
-            successCallback={refresh}
-        >
-            <input type="hidden" name="mailingListId" value={focusedMailingList.id} />
-            <SelectNumber
-                options={availableExternal.map(external => ({ value: external.id, label: external.address }))}
-                name="mailAddressExternalId"
-                label="Ekstern e-postadresse"
-            />
-        </Form>}
+            refreshOnSuccess
+            props={{ options: availableExternal.map(external => ({ value: external.id, label: external.address })) }}
+        />}
 
-        {canDestroyMailingList && <Form
-            action={configureAction(destroyMailingListAction, { params: { id: focusedMailingList.id } })}
-            successCallback={() => push(links.part('mailingList'))}
+        <Form.Form
+            submitter={Submitter.bind(DestroyMailingListSubmitter, {
+                params: { id: focusedMailingList.id },
+                authorizerData: { visibility: owners },
+            })}
+            navigateWith={config}
             submitText="Slett e-postlisten"
-            submitColor="red"
+            submitColor="error"
             confirmation={{
                 confirm: true,
                 text: 'Er du sikker på at du vil slette denne e-postlisten? Dette kan ikke angres.',
             }}
-        />}
+        />
 
-        <AddUserToMailingList mailingListId={focusedMailingList.id} />
+        <MailingListUsers
+            mailingListId={focusedMailingList.id}
+            users={data.user.filter(user => user.direct)}
+            owners={owners}
+            viewerId={viewerId}
+        />
     </>
 }

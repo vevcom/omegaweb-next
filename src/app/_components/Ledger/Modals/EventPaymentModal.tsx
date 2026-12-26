@@ -1,10 +1,46 @@
 'use client'
-
-import LedgerTransactionModal from './LedgerTransactionModal'
+import { ledgerMovementKinds } from './LedgerMovementKinds'
+import CardPayment from './CardPayment'
+import { PaymentFields, PaymentTotals } from './PaymentFields'
+import usePaymentMethods from './usePaymentMethods'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import PopUp from '@/components/PopUp/PopUp'
+import Button from '@/components/UI/Button'
 import { displayAmount } from '@/lib/currency/convert'
-import { createEventRegistrationPaymentAction } from '@/services/events/registration/actions'
-import type { LedgerTransactionPaymentMethod } from './LedgerTransactionModal'
+import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import type { PaymentMethods } from './usePaymentMethods'
+import type { PaymentProvider } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
+
+type EventPaymentProps = {
+    price: number,
+    amountFromBalance: number,
+    /** The balance pays the whole price, so nothing is paid by any other way. */
+    coveredByBalance: boolean,
+    methods: PaymentMethods,
+    customerSessionClientSecret: string | undefined,
+}
+
+const PayForRegistrationSubmitter = Submitter.fromCapability({
+    capability: eventRegistrationCapabilities.createPayment,
+    kinds: ledgerMovementKinds,
+}, ({ Field, Show, Step }) => ({
+    price,
+    amountFromBalance,
+    coveredByBalance,
+    methods,
+    customerSessionClientSecret,
+}: EventPaymentProps) => <>
+    <Form.Text><p>Dette arrangementet koster {displayAmount(price)}.</p></Form.Text>
+    <PaymentFields members={{ Field, Show }} methods={methods} covered={coveredByBalance} card={<CardPayment
+        Step={Step}
+        paymentOf={result => result.payment}
+        amount={price - amountFromBalance}
+        customerSessionClientSecret={customerSessionClientSecret}
+    />} />
+    <PaymentTotals price={price} amountFromBalance={amountFromBalance} />
+</>)
 
 type Props = {
     eventId: number,
@@ -13,7 +49,7 @@ type Props = {
     price: number,
     triggerLabel: ReactNode,
     availableBalance?: number,
-    availablePaymentMethods?: LedgerTransactionPaymentMethod[],
+    availablePaymentMethods?: PaymentProvider[],
     customerSessionClientSecret?: string,
 }
 
@@ -24,32 +60,41 @@ export default function EventPaymentModal({
     price,
     triggerLabel,
     availableBalance,
-    availablePaymentMethods,
+    availablePaymentMethods = ['STRIPE', 'MANUAL'],
     customerSessionClientSecret,
 }: Props) {
-    return <LedgerTransactionModal
-        popUpKey="eventPaymentModal"
-        triggerLabel={triggerLabel}
-        title="Betal for påmelding"
-        submitText="Betal"
-        funds={price}
-        availableBalance={availableBalance}
-        availablePaymentMethods={availablePaymentMethods ?? ['STRIPE', 'MANUAL']}
-        customerSessionClientSecret={customerSessionClientSecret}
-        refreshOnSuccess
-        onSubmitAction={({ paymentMethod, amountFromBalance, manualFees, description }) =>
-            createEventRegistrationPaymentAction({
-                params: {
-                    userId,
-                    eventId,
-                    variantId,
-                    provider: paymentMethod,
-                    amountFromBalance,
-                    manualFees: manualFees ?? 0,
-                    description,
-                }
-            })}
-    >
-        <p>Dette arrangementet koster {displayAmount(price)}.</p>
-    </LedgerTransactionModal>
+    const methods = usePaymentMethods(availablePaymentMethods)
+
+    const amountFromBalance = availableBalance ? Math.min(availableBalance, price) : 0
+    // Only a balance that pays something covers the price, so a price of 0 is still asked a way to pay.
+    const coveredByBalance = amountFromBalance > 0 && price - amountFromBalance <= 0
+
+    const pay = Submitter.bind(PayForRegistrationSubmitter, { authorizerData: { userId, callerId: userId } })
+
+    return <Form.Allowed submitter={pay}>
+        <PopUp
+            popUpKey="eventPaymentModal"
+            customShowButton={(open) => <Button onClick={open} color="primary">{triggerLabel}</Button>}
+        >
+            <div className="w-[min(500px,calc(100svw-3rem))]">
+                <h2>Betal for påmelding</h2>
+                <Form.Form
+                    submitter={Submitter.bind(pay, {
+                        params: { userId, paidById: userId, eventId, variantId, amountFromBalance },
+                    })}
+                    props={{
+                        price,
+                        amountFromBalance,
+                        coveredByBalance,
+                        methods,
+                        customerSessionClientSecret,
+                    }}
+                    submitText="Betal"
+                    refreshOnSuccess
+                    closePopUpOnSuccess="eventPaymentModal"
+                    defaultValues={{ provider: coveredByBalance ? undefined : methods.paymentMethods[0], manualFees: 0 }}
+                />
+            </div>
+        </PopUp>
+    </Form.Allowed>
 }

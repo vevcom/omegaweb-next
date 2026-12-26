@@ -1,13 +1,11 @@
+import { CreateCompanyUserSubmitter } from './CompanyUserSubmitters'
 import { getCompany } from '@/app/(careers)/career/companies/[nameAndId]/getCompany'
 import { careerLinks } from '@/app/(careers)/links'
-import Form from '@/components/Form/Form'
-import TextInput from '@/components/UI/TextInput'
-import Checkbox from '@/components/UI/Checkbox'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { companyUserOperations } from '@/services/careers/companies/users/operations'
-import { companyUserAuth } from '@/services/careers/companies/users/auth'
-import { createCompanyUserAction } from '@/services/careers/companies/users/actions'
-import { configureAction } from '@/services/configureAction'
+import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -24,10 +22,10 @@ const { page, generateMetadata } = serverPage({
         return { company, companyUsers }
     },
     capabilities: ({ company }) => ({
-        canCreate: companyUserAuth.create.data({ companyId: company.id }),
+        create: { capability: companyUserCapabilities.create, authorizerData: { companyId: company.id } },
     }),
     metadata: ({ company }) => ({ title: `Brukere i ${company.name}` }),
-    render: ({ data: { company, companyUsers }, capabilities }) => (
+    render: ({ data: { company, companyUsers }, allowed }) => (
         <>
             <section className={sectionClassName}>
                 <h2 className="mb-6 text-l text-careers-navy">Brukere</h2>
@@ -56,20 +54,17 @@ const { page, generateMetadata } = serverPage({
                 )}
             </section>
 
-            {capabilities.canCreate.authorized && (
+            {allowed.create.authorized && (
                 <section className={sectionClassName}>
-                    <Form
+                    <Form.Form
+                        submitter={Submitter.bind(CreateCompanyUserSubmitter, {
+                            params: { companyId: company.id },
+                            authorizerData: { companyId: company.id },
+                        })}
                         title="Registrer en bruker"
-                        action={configureAction(createCompanyUserAction, { params: { companyId: company.id } })}
                         refreshOnSuccess
                         submitText="Registrer"
-                    >
-                        <TextInput name="firstname" label="Fornavn" />
-                        <TextInput name="lastname" label="Etternavn" />
-                        <TextInput name="email" label="E-post" />
-                        <Checkbox name="admin" label="Administrator for bedriften" />
-                        <p>Brukeren får en e-post med en lenke for å velge passord.</p>
-                    </Form>
+                    />
                 </section>
             )}
         </>

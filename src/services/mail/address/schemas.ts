@@ -1,5 +1,4 @@
-import { validMailAddressDomains } from '@/services/mail/constants'
-import { Zpn } from '@/lib/fields/zpn'
+import { validMailAddressDomains } from '@/services/mail/domains'
 import { z } from 'zod'
 
 /** What stands before the @ of an address of ours: letters and digits, with single . _ + - between them. */
@@ -19,33 +18,9 @@ export const mailAddressDataFieldSchemas = z.object({
         domain => validMailAddressDomains().includes(domain),
         () => ({ message: `Domenet er ugyldig. Gyldige domener er: ${validMailAddressDomains().join(', ')}` }),
     ),
-    forwardsToPrivateEmail: Zpn.checkboxOrBoolean({ label: 'Videresend til privat e-post' }),
+    forwardsToPrivateEmail: z.boolean(),
 })
 
-const paramsFieldSchemas = z.object({
-    mailAddressId: z.coerce.number().min(1),
+export const mailAddressParamsFieldSchemas = z.object({
+    mailAddressId: z.number().min(1),
 })
-
-const writtenAddress = mailAddressDataFieldSchemas.pick({
-    localPart: true,
-    domain: true,
-})
-
-const mailAddress = paramsFieldSchemas.pick({
-    mailAddressId: true,
-})
-
-export const mailAddressSchemas = {
-    data: {
-        create: writtenAddress,
-        update: writtenAddress,
-        updateForwarding: mailAddressDataFieldSchemas.pick({
-            forwardsToPrivateEmail: true,
-        }),
-    },
-    params: {
-        update: mailAddress,
-        updateForwarding: mailAddress,
-        destroy: mailAddress,
-    },
-}

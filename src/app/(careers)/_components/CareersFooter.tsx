@@ -1,20 +1,17 @@
 import CareersWordmark from './CareersWordmark'
+import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
 import { careerLinks } from '@/app/(careers)/links'
 import { CAREERS_SOCIALS } from '@/app/(careers)/_lib/careersSite'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { cmsLinkTextClassName, innerClassName } from '@/app/(careers)/_lib/careersClassNames'
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
-import {
-    updateCareersFrontpageSpecialCmsLinkAction,
-} from '@/services/careers/frontpage/actions'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faFacebookSquare, faInstagram, faLinkedin } from '@fortawesome/free-brands-svg-icons'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
 
 type PropTypes = {
-    capabilities: Capabilities<'canEditSpecialCmsLink'>,
     showOmegaLink: boolean,
     /** Whether to offer the login of company users, which is for a visitor who is not signed in. */
     showCompanyLogin: boolean,
@@ -23,7 +20,7 @@ type PropTypes = {
 const headingClassName = 'mb-2 text-s font-semibold tracking-[0.1em] uppercase text-white'
 const textClassName = 'text-white/80 text-m leading-[1.6]'
 
-export default function CareersFooter({ capabilities, showOmegaLink, showCompanyLogin }: PropTypes) {
+export default function CareersFooter({ showOmegaLink, showCompanyLogin }: PropTypes) {
     return (
         <footer className="mt-20 pb-[env(safe-area-inset-bottom)] bg-careers-navy">
             <div className={`
@@ -66,9 +63,11 @@ export default function CareersFooter({ capabilities, showOmegaLink, showCompany
                             [&>a]:text-white/80 [&>a]:text-m [&>a]:font-normal
                             [&>a:hover]:text-white
                         `}
-                        capabilities={{ canEdit: capabilities.canEditSpecialCmsLink }}
                         readSpecialCmsLink={careersFrontpageOperations.cmsLinks.read}
-                        updateCmsLinkAction={updateCareersFrontpageSpecialCmsLinkAction}
+                        capability={ClientCapabilities.under(
+                            ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsLinks'),
+                            'update',
+                        )}
                     />
                 </div>
                 <div>

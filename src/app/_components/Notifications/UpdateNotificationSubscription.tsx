@@ -1,12 +1,37 @@
 'use client'
 import { treeConnectorClassName } from './constants'
-import Form from '@/components/Form/Form'
-import NotificationMethodCheckboxes from '@/components/NotificationMethodSelector/NotificationMethodCheckboxes'
-import { updateNotificationSubscriptionAction } from '@/services/notifications/subscription/actions'
-import { configureAction } from '@/services/configureAction'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import Checkbox from '@/components/UI/Checkbox'
+import { notificationSubscriptionCapabilities } from '@/capabilities/notifications/subscription/capabilities'
+import { notificationMethodsArray, notificationMethodsDisplayMap } from '@/services/notifications/constants'
 import type { ExpandedNotificationChannel, NotificationMethodGeneral } from '@/services/notifications/types'
 
 export type SubscribableChannel = Pick<ExpandedNotificationChannel, 'id' | 'name' | 'description' | 'availableMethods'>
+
+const UpdateNotificationSubscriptionSubmitter = Submitter.fromCapability(
+    { capability: notificationSubscriptionCapabilities.update },
+    ({ Field, Submit }) => ({ availableMethods, hasChildren }: SubscriptionProps) => <>
+        <Form.Text className="flex flex-wrap items-center gap-x-6 gap-y-1 mr-2">
+            {notificationMethodsArray.map(method => (availableMethods[method]
+                ? <Field
+                    key={method}
+                    kind="boolean"
+                    name={method}
+                    label={notificationMethodsDisplayMap[method]}
+                    errorRoom={false}
+                />
+                : <span key={method}>
+                    <Checkbox disabled label={notificationMethodsDisplayMap[method]} />
+                    <Field kind="hidden" name={method} label={notificationMethodsDisplayMap[method]} />
+                </span>))}
+        </Form.Text>
+        <div className="flex flex-wrap items-start gap-x-2">
+            <Submit sends={{ includeChildren: false }}>Lagre</Submit>
+            {hasChildren && <Submit sends={{ includeChildren: true }} color="neutral">Med underkanaler</Submit>}
+        </div>
+    </>,
+)
 
 /**
  * The user's subscription to one channel: a method per checkbox, saved for the channel alone or
@@ -51,29 +76,23 @@ export default function UpdateNotificationSubscription({
                     <span className="block mt-1 text-s text-base-content/80">Følger kanalen over til du lagrer her.</span>
                 )}
             </div>
-            {/*
-              * Saving refreshes the page, since a save with the sub-channels changes other rows. The
-              * checkboxes are uncontrolled, so the form is remounted when what they should show changes.
-              */}
-            <Form
-                key={JSON.stringify(methods)}
+            {/* Saving refreshes the page, since a save with the sub-channels changes other rows. */}
+            <Form.Form
+                submitter={Submitter.bind(UpdateNotificationSubscriptionSubmitter, {
+                    params: { userId, channelId: channel.id },
+                    authorizerData: { userId },
+                })}
+                props={{ availableMethods: channel.availableMethods, hasChildren }}
+                defaultValues={{ ...methods, includeChildren: false }}
+                submitButton={false}
+                refreshOnSuccess
                 className="
                     flex flex-col gap-2
                     @4xl:flex-row @4xl:items-center @4xl:gap-x-4 @4xl:shrink-0 @4xl:w-auto
                 "
-                action={configureAction(updateNotificationSubscriptionAction, { params: { userId, channelId: channel.id } })}
-                submitText="Lagre"
-                refreshOnSuccess
-                secondarySubmit={hasChildren ? { text: 'Med underkanaler', name: 'includeChildren' } : undefined}
-            >
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 mr-2">
-                    <NotificationMethodCheckboxes
-                        label
-                        methods={methods}
-                        editable={channel.availableMethods}
-                    />
-                </div>
-            </Form>
+            />
         </div>
     </div>
 }
+
+type SubscriptionProps = { availableMethods: NotificationMethodGeneral, hasChildren: boolean }

@@ -1,14 +1,6 @@
-import type { imageSchemas } from '@/services/images/subservice/schemas'
-import type { ActionFromSubServiceOperation } from '@/services/actionTypes'
-import type { SubServiceOperation } from '@/services/serviceOperation'
 import type { Image, ImageCollection, ProcessedImageFiles } from '@/prisma-generated-pn-types'
-
-/**
- * The action type for uploading/updating an image.
- */
-export type UploadSpecialCollectionImageAction = ActionFromSubServiceOperation<
-    SubServiceOperation<unknown, 'NONE', undefined, typeof imageSchemas.data.uploadImage>
->
+import type { RequireBuilder } from '@/auth/authorizer/Require'
+import type { UserGuaranteeOption } from '@/auth/session/Session'
 
 /**
  * An image together with its resized variants. The variants are produced in the background after
@@ -31,3 +23,11 @@ export type ExpandedImageCollection = ImageCollection & {
     coverImage: ExpandedImage | null,
     numberOfImages: number,
 }
+
+/** The authorizer of an entry of a special collection, which needs no data, since the collection is its owner's. */
+export type SpecialCollectionAuthorizer = RequireBuilder<
+    Record<never, never>,
+    never,
+    UserGuaranteeOption,
+    UserGuaranteeOption
+>

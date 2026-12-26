@@ -1,8 +1,10 @@
 import ManualGroupForm from './ManualGroupForm'
 import DestroyManualGroup from './DestroyManualGroup'
+import { CreateManualGroupSubmitter, DestroyManualGroupSubmitter, UpdateManualGroupSubmitter } from './ManualGroupSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import PopUp from '@/components/PopUp/PopUp'
@@ -24,25 +26,26 @@ const { page, generateMetadata } = serverPage({
         ])
         return { manualGroups, expandedGroups, currentOrder }
     },
-    capabilities: () => ({
-        canCreateManualGroup: manualGroupAuth.create,
-        canUpdateManualGroup: manualGroupAuth.update,
-        canDestroyManualGroup: manualGroupAuth.destroy,
-    }),
     metadata: () => ({ title: 'Andre grupper' }),
-    render: ({ data, capabilities }) => {
+    render: ({ data }) => {
         const membersOfGroup = (groupId: number) =>
             data.expandedGroups.find(group => group.id === groupId)?.members ?? 0
         const orderOfGroup = (groupId: number) =>
             data.expandedGroups.find(group => group.id === groupId)?.order ?? data.currentOrder.order
 
+        // The columns are for one who may change the groups that still run.
+        const updateRunning = Submitter.bind(UpdateManualGroupSubmitter, { authorizerData: { pensioned: false } })
+        const destroyRunning = Submitter.bind(DestroyManualGroupSubmitter, { authorizerData: { pensioned: false } })
+
         return (
             <PageWrapper
-                headerItem={capabilities.canCreateManualGroup.authorized && (
-                    <AddHeaderItemPopUp popUpKey="create manual group">
-                        <ManualGroupForm />
-                    </AddHeaderItemPopUp>
-                )}
+                headerItem={
+                    <Form.Allowed submitter={CreateManualGroupSubmitter}>
+                        <AddHeaderItemPopUp popUpKey="create manual group">
+                            <ManualGroupForm />
+                        </AddHeaderItemPopUp>
+                    </Form.Allowed>
+                }
             >
                 <p className="text-base-content/80 max-w-[70ch]">
                     Øvrige grupper som ikke passer inn i de andre gruppetypene. De migreres én og én: når
@@ -52,13 +55,17 @@ const { page, generateMetadata } = serverPage({
                 <table className="ohma-table">
                     <thead>
                         <tr>
-                            {capabilities.canUpdateManualGroup.authorized && <th>Rediger</th>}
+                            <Form.Allowed submitter={updateRunning}>
+                                <th>Rediger</th>
+                            </Form.Allowed>
                             <th>Navn</th>
                             <th>Kortnavn</th>
                             <th>Orden</th>
                             <th>Aktive medlemmer</th>
                             <th>Status</th>
-                            {capabilities.canDestroyManualGroup.authorized && <th></th>}
+                            <Form.Allowed submitter={destroyRunning}>
+                                <th></th>
+                            </Form.Allowed>
                         </tr>
                     </thead>
                     <tbody>
@@ -67,17 +74,23 @@ const { page, generateMetadata } = serverPage({
                             .sort((one, two) => Number(one.group.pensioned) - Number(two.group.pensioned))
                             .map(manualGroup => (
                                 <tr key={manualGroup.id}>
-                                    {capabilities.canUpdateManualGroup.authorized && (
+                                    <Form.Allowed submitter={updateRunning}>
                                         <td className="text-center">
-                                            <PopUp
-                                                showButtonContent={<FontAwesomeIcon icon={faPencil} />}
-                                                showButtonClass="w-[30px] h-[30px] border-none bg-transparent"
-                                                popUpKey={`update manual group ${manualGroup.id}`}
+                                            <Form.Allowed
+                                                submitter={Submitter.bind(UpdateManualGroupSubmitter, {
+                                                    authorizerData: { pensioned: manualGroup.group.pensioned },
+                                                })}
                                             >
-                                                <ManualGroupForm manualGroup={manualGroup} />
-                                            </PopUp>
+                                                <PopUp
+                                                    showButtonContent={<FontAwesomeIcon icon={faPencil} />}
+                                                    showButtonClass="w-[30px] h-[30px] border-none bg-transparent"
+                                                    popUpKey={`update manual group ${manualGroup.id}`}
+                                                >
+                                                    <ManualGroupForm manualGroup={manualGroup} />
+                                                </PopUp>
+                                            </Form.Allowed>
                                         </td>
-                                    )}
+                                    </Form.Allowed>
                                     <th>
                                         <SiteLink href={appHref(`/admin/manual-groups/${manualGroup.id}`)}>
                                             {manualGroup.name}
@@ -87,11 +100,15 @@ const { page, generateMetadata } = serverPage({
                                     <td>{orderOfGroup(manualGroup.groupId)}</td>
                                     <td>{membersOfGroup(manualGroup.groupId)}</td>
                                     <td>{manualGroup.group.pensioned ? 'Pensjonert' : 'Aktiv'}</td>
-                                    {capabilities.canDestroyManualGroup.authorized && (
+                                    <Form.Allowed submitter={destroyRunning}>
                                         <td className="flex gap-2 items-center">
-                                            <DestroyManualGroup id={manualGroup.id} name={manualGroup.name} />
+                                            <DestroyManualGroup
+                                                id={manualGroup.id}
+                                                name={manualGroup.name}
+                                                pensioned={manualGroup.group.pensioned}
+                                            />
                                         </td>
-                                    )}
+                                    </Form.Allowed>
                                 </tr>
                             ))}
                     </tbody>

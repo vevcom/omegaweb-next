@@ -1,0 +1,156 @@
+import { Session } from '@/auth/session/Session'
+import { createFormStore } from '@/components/Form/formStore'
+import { SubmitError, UnstyledSubmitButton } from '@/components/Form/SubmitParts'
+import { SubmitterContext, submitterStateOf } from '@/components/Form/submitterContext'
+import { beforeAll, describe, expect, jest, test } from '@jest/globals'
+import { renderToStaticMarkup } from 'react-dom/server'
+import type { FormStore } from '@/components/Form/formStore'
+import type { ReactNode } from 'react'
+
+const mockSignedOut = { loading: false, session: Session.empty() }
+
+// The session and the router are read from providers a page has, so a form here is given them by mocks. What
+// renders a form is imported after them, since an import at the top is run before them.
+jest.mock('../../../src/auth/session/useSession', () => ({ useSession: () => mockSignedOut }))
+jest.mock('../../../src/hooks/useSiteRouter', () => ({
+    __esModule: true,
+    default: () => ({ refresh: jest.fn(), push: jest.fn() }),
+}))
+jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
+const loading = Promise.all([import('./resultFixtures'), import('@/components/Form/Form')])
+let fixtures: Awaited<typeof loading>[0]
+let Form: Awaited<typeof loading>[1]['Form']
+
+beforeAll(async () => {
+    const [loadedFixtures, loadedForm] = await loading
+    fixtures = loadedFixtures
+    Form = loadedForm.Form
+})
+
+describe('the form\'s own submit button', () => {
+    test('shows the content and takes the class it is given, also where it asks a confirmation', () => {
+        const { RenameSubmitter } = fixtures
+        const plain = renderToStaticMarkup(<Form.Form
+            submitter={RenameSubmitter}
+            submitText={<b>↑</b>}
+            buttonClassName="w-auto!"
+            props={{ inside: null }}
+        />)
+        const confirmed = renderToStaticMarkup(<Form.Form
+            submitter={RenameSubmitter}
+            submitText={<b>↑</b>}
+            buttonClassName="w-auto!"
+            confirmation={{ confirm: true, text: 'Sikker?' }}
+            props={{ inside: null }}
+        />)
+
+        expect(plain).toMatch(/<button[^>]*class="[^"]*w-auto![^>]*type="submit"[^>]*><b>↑<\/b><\/button>/)
+        expect(confirmed).toMatch(/<button[^>]*class="[^"]*w-auto![^>]*data-confirms-submit="true"[^>]*><b>↑<\/b><\/button>/)
+    })
+})
+
+describe('a placed submit button', () => {
+    test('takes the submitter\'s colour when given none, and the look it is given', () => {
+        const { RenameSubmitter } = fixtures
+        const ofSubmitter = renderToStaticMarkup(<Form.Form
+            submitter={RenameSubmitter}
+            submitButton={false}
+            submitColor="error"
+            props={{ inside: <Form.SubmitButton>Slett</Form.SubmitButton> }}
+        />)
+        const ofItsOwn = renderToStaticMarkup(<Form.Form
+            submitter={RenameSubmitter}
+            submitButton={false}
+            submitColor="error"
+            props={{ inside: <Form.SubmitButton color="neutral" className="w-auto!">Flytt opp</Form.SubmitButton> }}
+        />)
+
+        expect(ofSubmitter).toContain('btn-error')
+        expect(ofItsOwn).toContain('btn-neutral')
+        expect(ofItsOwn).toContain('w-auto!')
+        expect(ofItsOwn).not.toContain('btn-error')
+    })
+
+    test('asks its confirmation with a button marked as one that submits', () => {
+        const { RenameSubmitter } = fixtures
+        const button = <Form.SubmitButton confirmation={{ confirm: true, text: 'Sikker?' }}>Slett</Form.SubmitButton>
+        const rendered = renderToStaticMarkup(
+            <Form.Form submitter={RenameSubmitter} submitButton={false} props={{ inside: button }} />
+        )
+
+        expect(rendered).toMatch(/<button[^>]*type="button"[^>]*data-confirms-submit="true"[^>]*>Slett<\/button>/)
+    })
+
+    test('is refused inside a form that saves itself, which renders no form for it to submit', () => {
+        const { RenameSubmitter } = fixtures
+        const savingItself = (inside: ReactNode) => renderToStaticMarkup(
+            <Form.Form submitter={RenameSubmitter} autosave props={{ inside }} />
+        )
+
+        expect(() => savingItself(<Form.SubmitButton>Lagre</Form.SubmitButton>))
+            .toThrow('Form.SubmitButton is inside a form that saves itself')
+        expect(() => savingItself(<Form.UnstyledSubmitButton>↑</Form.UnstyledSubmitButton>))
+            .toThrow('Form.UnstyledSubmitButton is inside a form that saves itself')
+    })
+})
+
+describe('a disabled submitter', () => {
+    test('disables its own button, a placed one and the button that opens a confirmation', () => {
+        const { RenameSubmitter } = fixtures
+        const own = renderToStaticMarkup(
+            <Form.Form submitter={RenameSubmitter} disabled submitText="Lagre" props={{ inside: null }} />
+        )
+        const placed = renderToStaticMarkup(<Form.Form
+            submitter={RenameSubmitter}
+            disabled
+            submitButton={false}
+            props={{ inside: <Form.SubmitButton>Lagre</Form.SubmitButton> }}
+        />)
+        const confirmed = renderToStaticMarkup(<Form.Form
+            submitter={RenameSubmitter}
+            disabled
+            submitButton={false}
+            props={{ inside: <Form.SubmitButton confirmation={{ confirm: true }}>Slett</Form.SubmitButton> }}
+        />)
+        const enabled = renderToStaticMarkup(
+            <Form.Form submitter={RenameSubmitter} submitText="Lagre" props={{ inside: null }} />
+        )
+
+        expect(own).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Lagre<\/button>/)
+        expect(placed).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Lagre<\/button>/)
+        expect(confirmed).toMatch(/<button[^>]*type="button"[^>]*disabled=""[^>]*>Slett<\/button>/)
+        expect(enabled).not.toContain('disabled=""')
+    })
+})
+
+describe('the unstyled submit button and the error the shared button shows', () => {
+    test('the button submits the form with no look of its own, and is disabled with the form', () => {
+        const store = createFormStore(() => [])
+        const button = <UnstyledSubmitButton className="arrow" aria-label="Flytt opp">↑</UnstyledSubmitButton>
+
+        expect(renderedUnder(store, button))
+            .toBe('<button type="submit" class="arrow" aria-label="Flytt opp" aria-disabled="false">↑</button>')
+        expect(renderedUnder(store, button, { disabled: true })).toContain('disabled=""')
+        store.startSubmit()
+        expect(renderedUnder(store, button)).toContain('aria-disabled="true"')
+    })
+
+    test('the error shows nothing until the submit is refused, and nothing while the next is under way', () => {
+        const store = createFormStore(() => [])
+
+        expect(renderedUnder(store, <SubmitError />)).toBe('')
+        store.startSubmit()
+        store.refuse([{ message: 'Noe gikk galt' }])
+        expect(renderedUnder(store, <SubmitError />)).toBe('<p role="alert" class="text-error">Noe gikk galt</p>')
+        store.startSubmit()
+        expect(renderedUnder(store, <SubmitError />)).toBe('')
+    })
+})
+
+function renderedUnder(store: FormStore, part: ReactNode, { disabled = false } = {}) {
+    return renderToStaticMarkup(
+        <SubmitterContext.Provider value={submitterStateOf(store, { disabled, submitColor: 'primary', rendersForm: true })}>
+            {part}
+        </SubmitterContext.Provider>
+    ).replace(/\s+/g, ' ').replace(/class=" /g, 'class="').replace(/ "/g, '"')
+}

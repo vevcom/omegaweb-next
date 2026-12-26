@@ -1,17 +1,16 @@
 import MakeNewCollection from './MakeNewCollection'
 import ImageCollectionList from './ImageCollectionList'
 import ToggleShowAdminCollections from './ToggleShowAdminCollections'
-import { DynamicImageCollectionPagingProvider } from '@/contexts/paging/DynamicImageCollectionPaging'
+import { DynamicImageCollectionPaging } from '@/contexts/paging/DynamicImageCollectionPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import CollectionCardLink from '@/components/Image/Collection/CollectionCardLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { dynamicImageAuth } from '@/services/images/dynamic/auth'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
-import type { PageSizeDynamicImageCollection } from '@/contexts/paging/DynamicImageCollectionPaging'
 
-const pageSize: PageSizeDynamicImageCollection = 12
+const pageSize = 12
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ searchParams }: PageOperationArgs) => {
@@ -34,13 +33,13 @@ const { page, generateMetadata } = serverPage({
 
         return { collections, details, showOnlyCollectionsSessionAdministrates }
     },
-    capabilities: () => ({
-        canCreateCollection: dynamicImageAuth.createCollection,
-    }),
     metadata: () => ({ title: 'Fotogalleri' }),
-    render: ({ data, capabilities }) => (
-        <PageWrapper headerItem={capabilities.canCreateCollection.authorized && <MakeNewCollection />}>
-            <DynamicImageCollectionPagingProvider
+    render: ({ data }) => (
+        <PageWrapper headerItem={<MakeNewCollection />}>
+            <Paging.Provider
+                paging={Paging.bind(DynamicImageCollectionPaging, {
+                    authorizerData: { onlyAdministrated: data.showOnlyCollectionsSessionAdministrates },
+                })}
                 startPage={{
                     pageSize,
                     page: 1,
@@ -58,7 +57,7 @@ const { page, generateMetadata } = serverPage({
                         <CollectionCardLink key={collection.id} collection={collection} />
                     ))}
                 />
-            </DynamicImageCollectionPagingProvider>
+            </Paging.Provider>
         </PageWrapper>
     ),
 })

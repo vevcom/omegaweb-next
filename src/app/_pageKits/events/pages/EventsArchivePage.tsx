@@ -4,9 +4,9 @@ import TagHeaderItem from '@/components/Event/TagHeaderItem'
 import EventTag from '@/components/Event/EventTag'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { eventTagOperations } from '@/services/events/tags/operations'
-import { EventArchivePagingProvider } from '@/contexts/paging/EventArchivePaging'
+import { EventArchivePaging } from '@/contexts/paging/EventArchivePaging'
+import { Paging } from '@/contexts/paging/Paging'
 import { QueryParams } from '@/lib/queryParams/queryParams'
-import { eventTagAuth } from '@/services/events/tags/auth'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
@@ -29,13 +29,8 @@ export function eventsArchivePage(config: EventPagesConfig) {
 
             return { pickedTagNames, search, tagNames: lockedTag ? [lockedTag.name] : pickedTagNames, eventTags }
         },
-        capabilities: () => ({
-            canUpdateTags: eventTagAuth.update,
-            canCreateTags: eventTagAuth.create,
-            canDestroyTags: eventTagAuth.destroy,
-        }),
         metadata: () => ({ title: config.titles.archive }),
-        render: ({ data, capabilities }) => {
+        render: ({ data }) => {
             const { pickedTagNames, search, tagNames, eventTags } = data
             const pickedTags = eventTags.filter(tag => pickedTagNames?.includes(tag.name))
 
@@ -66,7 +61,6 @@ export function eventsArchivePage(config: EventPagesConfig) {
                                 <TagHeaderItem
                                     eventTags={eventTags}
                                     currentTags={pickedTags}
-                                    capabilities={capabilities}
                                     config={config}
                                     archive
                                     search={search}
@@ -84,12 +78,12 @@ export function eventsArchivePage(config: EventPagesConfig) {
                         </div>
                     </div>
                 }>
-                    <EventArchivePagingProvider serverRenderedData={[]} startPage={{
+                    <Paging.Provider paging={EventArchivePaging} serverRenderedData={[]} startPage={{
                         page: 0,
                         pageSize: 12
                     }} details={{ tags: tagNames, name: search || undefined }} key={search}>
                         <EventArchiveList config={config} />
-                    </EventArchivePagingProvider>
+                    </Paging.Provider>
                 </PageWrapper>
             )
         },

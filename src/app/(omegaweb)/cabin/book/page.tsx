@@ -1,12 +1,9 @@
 import StateWrapper from './StateWrapper'
 import ConnectCabinToLedgerForm from './ConnectCabinToLedgerForm'
+import { cabinBookingClientCapabilities } from '@/capabilities/cabin/booking/clientCapabilities'
 import SpecialCmsParagraph from '@/app/_components/Cms/CmsParagraph/SpecialCmsParagraph'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { default as DateComponent } from '@/components/Date/Date'
-import {
-    updateSpecialCmsParagraphCabinContractAction
-} from '@/services/cabin/booking/actions'
 import { cabinBookingOperations } from '@/services/cabin/booking/operations'
 import { cabinProductOperations } from '@/services/cabin/product/operations'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
@@ -14,8 +11,10 @@ import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/ope
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
 import { displayDate } from '@/lib/dates/displayDate'
-import { cabinBookingAuth } from '@/services/cabin/booking/auth'
+import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
+import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { PageOperationArgs } from '@/app/ServerPage'
 import type { ReleasePeriod } from '@/prisma-generated-pn-types'
 
@@ -67,7 +66,9 @@ const { page, generateMetadata } = serverPage({
         // The account the bookings are paid into, and the accounts it may be changed to, feed the
         // settings of a cabin admin, so they are loaded for no one else. Each falls back rather
         // than taking the booking page down.
-        const administers = cabinBookingAuth.readLedgerAccount.auth(session).authorized
+        const administers = runCapability(session, {
+            capability: cabinBookingCapabilities.readLedgerAccount,
+        }).authorized
         const [cabinLedgerAccount, ledgerAccounts] = administers
             ? await Promise.all([
                 withFallback(cabinBookingOperations.readLedgerAccount({}), null),
@@ -88,32 +89,15 @@ const { page, generateMetadata } = serverPage({
             ledgerAccounts,
         }
     },
-    capabilities: (data) => ({
-        canEditSpecialCmsParagraphContract: cabinBookingAuth.contract.updateContent,
-        canConnectToLedgerAccount: cabinBookingAuth.connectToLedgerAccount.data({
-            accounts: data.ledgerAccounts.map(account => account.ownership),
-        }),
-    }),
     metadata: () => ({ title: 'Hyttebooking' }),
-    render: ({ data, capabilities }) => {
+    render: ({ data }) => {
         const releaseUntil = findCurrentReleasePeriod(data.releasePeriods)
         const nextReleasePeriod = findNextReleasePeriod(data.releasePeriods)
-        const ledgerAccount = data.cabinLedgerAccount
 
         return <PageWrapper
-            headerItem={capabilities.canConnectToLedgerAccount.authorized && (
-                <SettingsHeaderItemPopUp scale={30} popUpKey="cabinSettings">
-                    <p>
-                        Konto: {ledgerAccount
-                            ? (ledgerAccount.name ?? `Konto ${ledgerAccount.id}`)
-                            : 'ingen. Hytta kan ikke bookes før den er knyttet til en konto.'}
-                    </p>
-                    <ConnectCabinToLedgerForm
-                        currentLedgerAccountId={ledgerAccount?.id ?? null}
-                        ledgerAccounts={data.ledgerAccounts}
-                    />
-                </SettingsHeaderItemPopUp>
-            )}
+            headerItem={
+                <ConnectCabinToLedgerForm ledgerAccount={data.cabinLedgerAccount} ledgerAccounts={data.ledgerAccounts} />
+            }
         >
             {nextReleasePeriod &&
                 <p>
@@ -138,10 +122,12 @@ const { page, generateMetadata } = serverPage({
             />
 
             <SpecialCmsParagraph
-                capabilities={{ canEdit: capabilities.canEditSpecialCmsParagraphContract }}
                 special="CABIN_CONTRACT"
                 readSpecialCmsParagraph={cabinBookingOperations.contract.read}
-                updateCmsParagraphAction={updateSpecialCmsParagraphCabinContractAction}
+                capability={ClientCapabilities.under(
+                    ClientCapabilities.under(cabinBookingClientCapabilities, 'cmsParagraphs'),
+                    'updateContent',
+                )}
             />
         </PageWrapper>
     },

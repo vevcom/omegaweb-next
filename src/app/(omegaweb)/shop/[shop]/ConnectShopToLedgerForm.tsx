@@ -1,35 +1,37 @@
 'use client'
-import { connectShopToLedgerAccountAction } from '@/services/shop/shop/actions'
-import { configureAction } from '@/services/configureAction'
-import Form from '@/components/Form/Form'
-import { SelectNumber } from '@/components/UI/Select'
+import { ConnectShopToLedgerSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { LedgerAccount } from '@/prisma-generated-pn-types'
+import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
+import type { ExtendedShop } from '@/services/shop/shop/types'
 
 export default function ConnectShopToLedgerForm({
-    shopId,
-    currentLedgerAccountId,
+    shop,
     ledgerAccounts,
 }: {
-    shopId: number,
-    currentLedgerAccountId: number | null,
-    ledgerAccounts: Pick<LedgerAccount, 'id' | 'name'>[],
+    shop: Pick<ExtendedShop, 'id' | 'ledgerAccountId' | 'ledgerAccount' | 'visibility'>,
+    ledgerAccounts: (Pick<LedgerAccount, 'id' | 'name'> & { ownership: LedgerAccountOwnership })[],
 }) {
-    if (ledgerAccounts.length === 0) return <p>Du har ingen gruppekontoer å knytte butikken til.</p>
+    const connect = Submitter.bind(ConnectShopToLedgerSubmitter, {
+        authorizerData: { visibility: shop.visibility, accounts: ledgerAccounts.map(account => account.ownership) },
+    })
 
-    return <Form
-        action={configureAction(connectShopToLedgerAccountAction, { params: { shopId } })}
-        submitText="Knytt til konto"
-        refreshOnSuccess
-        closePopUpOnSuccess="shopSettings"
-    >
-        <SelectNumber
-            name="ledgerAccountId"
-            label="Konto"
-            defaultValue={currentLedgerAccountId ?? undefined}
-            options={ledgerAccounts.map(account => ({
-                label: account.name ?? `Konto ${account.id}`,
-                value: account.id,
-            }))}
-        />
-    </Form>
+    return <Form.Allowed submitter={connect}>
+        <p>
+            Konto: {shop.ledgerAccount
+                ? (shop.ledgerAccount.name ?? `Konto ${shop.ledgerAccount.id}`)
+                : 'ingen. Kjøp fungerer ikke før butikken er knyttet til en konto.'}
+        </p>
+        {ledgerAccounts.length === 0
+            ? <p>Du har ingen gruppekontoer å knytte butikken til.</p>
+            : <Form.Form
+                submitter={Submitter.bind(connect, { params: { shopId: shop.id } })}
+                defaultValues={shop.ledgerAccountId === null ? {} : { ledgerAccountId: shop.ledgerAccountId }}
+                submitText="Knytt til konto"
+                refreshOnSuccess
+                closePopUpOnSuccess="shopSettings"
+                props={{ ledgerAccounts }}
+            />}
+    </Form.Allowed>
 }

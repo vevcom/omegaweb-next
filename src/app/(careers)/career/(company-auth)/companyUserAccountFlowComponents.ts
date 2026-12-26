@@ -3,18 +3,11 @@ import { signInAsCompanyUser } from '@/app/(careers)/career/(company-auth)/compa
 import CompanyUserEmailVerified from '@/app/(careers)/career/(company-auth)/CompanyUserEmailVerified'
 import { implementAccountFlowComponents } from '@/components/AccountFlows/AccountFlowComponents'
 import { careerLinks } from '@/app/(careers)/links'
-import {
-    chooseCompanyUserPasswordAction,
-    sendCompanyUserResetPasswordEmailAction,
-    verifyCompanyUserEmailAction,
-} from '@/services/careers/companies/users/auth/actions'
+import { companyUserAuthClientCapabilities } from '@/capabilities/careers/companies/users/auth/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 const companyUserAccountFlowComponents = implementAccountFlowComponents({
-    actions: {
-        sendResetPasswordEmail: sendCompanyUserResetPasswordEmailAction,
-        resetPassword: chooseCompanyUserPasswordAction,
-        verifyEmail: verifyCompanyUserEmailAction,
-    },
+    capabilities: ClientCapabilities.under(companyUserAuthClientCapabilities, 'accountFlows'),
     site: () => 'CAREERS',
     resetPasswordForm: { title: 'Velg passord', submitText: 'Lagre passord og logg inn' },
     afterPasswordChosen: {

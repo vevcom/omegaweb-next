@@ -1,17 +1,9 @@
 'use client'
-import { generatePaging } from './PagingGenerator'
-import { readOldNewsPageAction } from '@/services/news/actions'
-import type { NewsCursor, SimpleNewsArticle } from '@/services/news/types'
+import { Paging } from './Paging'
+import { newsClientCapabilities } from '@/capabilities/news/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export type PageSizeOldNews = 20
-
-export const [OldNewsPagingContext, OldNewsPagingProvider] = generatePaging<
-    SimpleNewsArticle,
-    NewsCursor,
-    PageSizeOldNews
->({
-    fetcher: async ({ paging }) => await readOldNewsPageAction({
-        params: { paging }
-    }),
+export const OldNewsPaging = Paging.fromCapability({
+    capability: ClientCapabilities.under(newsClientCapabilities, 'readOldPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

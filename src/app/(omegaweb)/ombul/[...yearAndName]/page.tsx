@@ -1,17 +1,17 @@
 import ChangeName from './ChangeName'
 import OmbulAdmin from './OmbulAdmin'
-import { updateOmbulParagraphContentAction } from '@/services/ombul/actions'
+import { ombulClientCapabilities } from '@/capabilities/ombul/clientCapabilities'
+import ButtonLink from '@/components/UI/ButtonLink'
+import { buttonClassName } from '@/components/UI/buttonClassName'
 import { ombulOperations } from '@/services/ombul/operations'
 import PdfDocument from '@/components/PdfDocument/PdfDocument'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import Image from '@/components/Image/Image'
 import PopUp from '@/components/PopUp/PopUp'
-import { configureAction } from '@/services/configureAction'
-import { ombulAuth } from '@/services/ombul/auth'
 import { serverPage } from '@/app/ServerPage'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
-import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { storeFilePath } from '@/services/store/paths'
 import { notFound } from 'next/navigation'
@@ -21,37 +21,33 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ yearAndName: string[] }>) => {
         if (params.yearAndName.length !== 2) notFound()
 
-        return ombulOperations.read({
+        const ombul = await ombulOperations.read({
             params: {
                 id: decodeVevenUriHandleError(params.yearAndName[1]),
             },
         })
+        return { ombul }
     },
-    capabilities: () => ({
-        canUpdateParagraph: ombulAuth.updateParagraphContent,
-    }),
-    metadata: (ombul) => ({ title: ombul.name }),
-    render: ({ data: ombul, capabilities }) => {
+    metadata: ({ ombul }) => ({ title: ombul.name }),
+    render: ({ data: { ombul } }) => {
         const path = appHref(storeFilePath('OMBUL', ombul.fsLocation))
 
         return (
             <PageWrapper hideTitle className="[&_h1]:normal-case!">
                 <div className="mb-6 flex flex-row flex-wrap items-start justify-between gap-4">
                     <div className="min-w-0">
-                        <ChangeName ombulId={ombul.id}>
-                            <h1>{ombul.name}</h1>
-                        </ChangeName>
+                        <ChangeName ombul={ombul} />
                         <p className="mt-1 text-base-content/80 text-m">{ombul.year} &middot; utgave {ombul.issueNumber}</p>
                         {ombul.description && <p className="mt-2 max-w-[75ch]">{ombul.description}</p>}
                     </div>
                     {/* Beside the title rather than in the wrapper's header slot, which sits above it -
                         the actions would otherwise be read before the issue they act on. */}
                     <div className="flex flex-row flex-wrap items-center gap-2">
-                        <a className="btn-primary m-0!" href={path} download>Last ned</a>
-                        <SiteLink className="btn-neutral m-0!" href={path} target="blank">Åpne i ny fane</SiteLink>
+                        <a className={buttonClassName({ className: 'm-0!' })} href={path} download>Last ned</a>
+                        <ButtonLink color="neutral" className="m-0!" href={path} target="blank">Åpne i ny fane</ButtonLink>
                         <PopUp
                             popUpKey={`OmbulPdfViewer${ombul.id}`}
-                            showButtonClass="btn-neutral m-0!"
+                            showButtonClass={buttonClassName({ color: 'neutral', className: 'm-0!' })}
                             showButtonContent="Les PDF"
                         >
                             <PdfDocument src={path} className="block w-[min(calc(100vw-4rem),calc(130svh-6rem))]" />
@@ -75,11 +71,12 @@ const { page, generateMetadata } = serverPage({
                     </div>
                     <CmsParagraph
                         className="max-w-[75ch]"
-                        capabilities={{ canEdit: capabilities.canUpdateParagraph }}
                         cmsParagraph={ombul.paragraph}
-                        updateCmsParagraphAction={configureAction(
-                            updateOmbulParagraphContentAction,
-                            { implementationParams: { ombulId: ombul.id } }
+                        capability={ClientCapabilities.bind(
+                            ClientCapabilities.under(ombulClientCapabilities, 'updateParagraphContent'),
+                            {
+                                implementationParams: { ombulId: ombul.id },
+                            },
                         )}
                     />
                 </div>

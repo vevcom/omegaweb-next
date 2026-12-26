@@ -1,34 +1,30 @@
 'use client'
-import { implementDoubleLevelVisibilityComponents } from '@/components/Visibility/VisibilityComponents'
+import { implementDoubleLevelVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import {
     adminDefaultMembershipRequirements,
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
-import { configureAction } from '@/services/configureAction'
-import {
-    updateArticleCategoryAdminLevelVisibilityAction,
-    updateArticleCategoryRegularLevelVisibilityAction,
-} from '@/services/articleCategories/actions'
-import { articleCategoryAuth } from '@/services/articleCategories/auth'
+import { articleCategoryClientCapabilities } from '@/capabilities/articleCategories/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export const articleCategoryVisibility = implementDoubleLevelVisibilityComponents<{ id: number }>({
+export const articleCategoryVisibility = implementDoubleLevelVisibilityUI({
+    capabilities: (implementationParams: { id: number }, visibility) => (
+        ClientCapabilities.bind(ClientCapabilities.under(articleCategoryClientCapabilities, 'visibility'), {
+            implementationParams,
+            authorizerData: {
+                readDoubleLevelMatrix: { visibility },
+                updateRegularLevel: { visibility },
+                updateAdminLevel: { visibility },
+            },
+        })
+    ),
     regular: {
         verb: 'kan lese artiklene',
         everyone: 'Alle',
         defaultMembershipRequirements: regularDefaultMembershipRequirements,
-        update: implementationParams => configureAction(
-            updateArticleCategoryRegularLevelVisibilityAction,
-            { implementationParams },
-        ),
-        updateAuthorizer: visibility => articleCategoryAuth.updateRegularLevel.data({ visibility }),
     },
     admin: {
         verb: 'kan redigere artiklene',
         defaultMembershipRequirements: adminDefaultMembershipRequirements,
-        update: implementationParams => configureAction(
-            updateArticleCategoryAdminLevelVisibilityAction,
-            { implementationParams },
-        ),
-        updateAuthorizer: visibility => articleCategoryAuth.updateAdminLevel.data({ visibility }),
     },
 })

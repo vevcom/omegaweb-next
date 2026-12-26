@@ -14,13 +14,10 @@ import {
 import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
-import {
-    updateCareersFrontpageSpecialCmsImageAction,
-    updateCareersFrontpageSpecialCmsLinkAction,
-    updateCareersFrontpageSpecialCmsParagraphContentAction,
-} from '@/services/careers/frontpage/actions'
+import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
+import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
-import { careersFrontpageAuth } from '@/services/careers/frontpage/auth'
 import { careerFrontpageHighlightOperations } from '@/services/careers/frontpage/highlights/operations'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -64,24 +61,23 @@ const programmeLinkClassName = `
 
 const { page, generateMetadata } = serverPage({
     operation: () => withFallback(careerFrontpageHighlightOperations.readCurrent({}), []),
-    capabilities: () => ({
-        canEditSpecialCmsParagraph: careersFrontpageAuth.cmsParagraphs.updateContent,
-        canEditSpecialCmsImage: careersFrontpageAuth.cmsImages.update,
-        canEditSpecialCmsLink: careersFrontpageAuth.cmsLinks.update,
-    }),
     // Absolute: the layout's "| Contactor NTNU" template only applies to the segments under it,
     // and the frontpage is the site's own name.
     metadata: () => ({ title: { absolute: 'Contactor NTNU' } }),
-    render: ({ data: highlights, capabilities }) => {
+    render: ({ data: highlights }) => {
         const paragraphActions = {
-            capabilities: { canEdit: capabilities.canEditSpecialCmsParagraph },
             readSpecialCmsParagraph: careersFrontpageOperations.cmsParagraphs.read,
-            updateCmsParagraphAction: updateCareersFrontpageSpecialCmsParagraphContentAction,
+            capability: ClientCapabilities.under(
+                ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsParagraphs'),
+                'updateContent',
+            ),
         }
         const linkActions = {
-            capabilities: { canEdit: capabilities.canEditSpecialCmsLink },
             readSpecialCmsLink: careersFrontpageOperations.cmsLinks.read,
-            updateCmsLinkAction: updateCareersFrontpageSpecialCmsLinkAction,
+            capability: ClientCapabilities.under(
+                ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsLinks'),
+                'update',
+            ),
         }
         return (
             <div className="flex flex-col">
@@ -224,9 +220,16 @@ const { page, generateMetadata } = serverPage({
                             <SpecialCmsImage
                                 special="CAREER_ABOUT"
                                 width={900}
-                                capabilities={{ canEdit: capabilities.canEditSpecialCmsImage }}
                                 readSpecialCmsImage={careersFrontpageOperations.cmsImages.read}
-                                updateCmsImageAction={updateCareersFrontpageSpecialCmsImageAction}
+                                capability={ClientCapabilities.bind(
+                                    ClientCapabilities.under(
+                                        ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsImages'),
+                                        'update',
+                                    ),
+                                    {
+                                        authorizerData: noImagePicked,
+                                    },
+                                )}
                             />
                         </div>
                     </div>

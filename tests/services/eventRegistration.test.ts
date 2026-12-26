@@ -4,6 +4,8 @@ import { stripe } from '@/lib/stripe'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
+import { eventQuotaOperations } from '@/services/events/quotas/operations'
+import { eventVariantOperations } from '@/services/events/variants/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { userOperations } from '@/services/users/operations'
 import { activeMembersOf } from 'tests/utils'
@@ -81,6 +83,7 @@ async function createEvent({
     registrationEnd?: Date,
 }) {
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Testarrangement',
             location: 'Lophtet',
@@ -117,7 +120,8 @@ const register = (user: UserFiltered, eventId: number, session = sessionOf(user)
 
 const registerAsAdmin = (user: UserFiltered, eventId: number, session: ReturnType<typeof sessionOf>) =>
     eventRegistrationOperations.createAsAdmin({
-        params: { userId: user.id, eventId },
+        params: { eventId },
+        data: { userId: user.id },
         session,
     })
 
@@ -130,6 +134,13 @@ const unregister = (registrationId: number, session: ReturnType<typeof sessionOf
 const unregisterAsAdmin = (registrationId: number, session: ReturnType<typeof sessionOf>) =>
     eventRegistrationOperations.destroyAsAdmin({
         params: { registrationId },
+        session,
+    })
+
+const updateNotes = (registrationId: number, note: string, session: ReturnType<typeof sessionOf>) =>
+    eventRegistrationOperations.updateNotes({
+        params: { registrationId },
+        data: { note },
         session,
     })
 
@@ -162,6 +173,7 @@ async function createCommittee(shortName: string) {
 /** A paid event, open for registration and payment right now, hosted by a committee. */
 async function createPaidEvent({ committeeId, ledgerAccountId }: { committeeId: number, ledgerAccountId: number }) {
     const event = await eventOperations.create({
+        params: {},
         data: {
             name: 'Betalt testarrangement',
             location: 'Lophtet',
@@ -262,6 +274,36 @@ describe('registering for an event', () => {
         await expect(register(outsider, eventId, sessionOf(outsider, [])))
             .rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
         expect(await countRegistrations(eventId)).toBe(0)
+    })
+
+    test('a user who passes only the quota of another variant cannot register for this one', async () => {
+        const eventId = await createEvent({ places: 5, waitingList: true })
+        const passed = await prisma.eventVariant.findFirstOrThrow({ where: { eventId } })
+        const organisersOnly = await eventVariantOperations.internal.create.internalCall({
+            params: { eventId },
+            data: {
+                name: 'Arrangører',
+                registrationStart: new Date(Date.now() - HOUR),
+                registrationEnd: new Date(Date.now() + 24 * HOUR),
+            },
+        })
+        await eventQuotaOperations.internal.create.internalCall({
+            params: { variantId: organisersOnly.id },
+            data: {
+                name: 'Arrangører',
+                places: 5,
+                visibilityRequirements: [{ conditions: [activeMembersOf(organisersGroupId)] }],
+            },
+        })
+        const user = await createTestUser('registerothervariant')
+        const registerFor = (variantId: number) => eventRegistrationOperations.create({
+            params: { userId: user.id, eventId, variantId },
+            session: sessionOf(user),
+        })
+
+        await expect(registerFor(organisersOnly.id)).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        expect(await countRegistrations(eventId)).toBe(0)
+        expect((await registerFor(passed.id)).state).toBe('IN_QUOTA')
     })
 
     test('registration is closed before it opens and after it has ended', async () => {
@@ -445,6 +487,54 @@ describe('unregistering from an event', () => {
     })
 })
 
+describe('the registration of a user and its note', () => {
+    const othersRefusal = "Du trenger tillatelse 'EVENT_ADMIN' for å få tilgang"
+        + ' eller Du har ikke tilgang til denne ressursen'
+
+    test('are the registrant\'s, and refused to another user', async () => {
+        const eventId = await createEvent({ places: 5, waitingList: true })
+        const user = await createTestUser('notesowner')
+        const other = await createTestUser('notesother')
+        const registration = await register(user, eventId)
+        const refusal = {
+            errorCode: 'UNAUTHORIZED',
+            errors: [{ message: `${othersRefusal} eller ${othersRefusal}` }],
+        }
+
+        await expect(eventRegistrationOperations.readOfUser({
+            params: { eventId, userId: user.id },
+            session: sessionOf(other),
+        })).rejects.toMatchObject(refusal)
+        await expect(updateNotes(registration.id, 'Vegetar', sessionOf(other))).rejects.toMatchObject(refusal)
+
+        await updateNotes(registration.id, 'Vegetar', sessionOf(user))
+        expect(await eventRegistrationOperations.readOfUser({
+            params: { eventId, userId: user.id },
+            session: sessionOf(user),
+        })).toMatchObject({ note: 'Vegetar' })
+    })
+
+    test('of a guest is refused to everyone but those who administrate the event', async () => {
+        const eventId = await createEvent({ places: 5, waitingList: true })
+        const other = await createTestUser('notesguestother')
+        const organiser = await createTestUser('notesguestorganiser')
+        const guest = await eventRegistrationOperations.createGuest({
+            params: { eventId },
+            data: { name: 'Gjest Gjestesen', note: '' },
+            bypassAuth: true,
+        })
+
+        await expect(updateNotes(guest.id, 'Vegetar', sessionOf(other)))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED', errors: [{ message: othersRefusal }] })
+        await expect(updateNotes(guest.id, 'Vegetar', Session.empty()))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED', errors: [{ message: othersRefusal }] })
+
+        await updateNotes(guest.id, 'Vegetar', organiserSessionOf(organiser))
+        expect(await prisma.eventRegistration.findUniqueOrThrow({ where: { id: guest.id } }))
+            .toMatchObject({ note: 'Vegetar' })
+    })
+})
+
 describe('binding registration', () => {
     test('a user cannot unregister from a binding registration, but an organiser can remove it', async () => {
         const eventId = await createEvent({ places: 5, waitingList: true, bindingRegistration: true })
@@ -476,6 +566,7 @@ describe('binding registration', () => {
 
     test('an event cannot have binding registration without registration', async () => {
         await expect(eventOperations.create({
+            params: {},
             data: {
                 name: 'Testarrangement uten påmelding',
                 location: 'Lophtet',
@@ -532,14 +623,16 @@ describe('paying for an event, replacing an admin-parked attempt', () => {
         // The admin parks an attempt on the registrant's behalf - this is exactly the shape that
         // used to block the registrant themselves for up to 30 minutes.
         const { payment: adminAttempt } = await eventRegistrationOperations.createPayment({
-            params: { userId: registrant.id, eventId, amountFromBalance: 0, provider: 'STRIPE' },
+            params: { userId: registrant.id, paidById: admin.id, eventId, amountFromBalance: 0 },
+            data: { provider: 'STRIPE' },
             session: eventAdminSessionOf(admin),
         })
 
         // The registrant themselves, calling right away (no 30-minute wait), replaces it instead
         // of being told a payment is already under way.
         await expect(eventRegistrationOperations.createPayment({
-            params: { userId: registrant.id, eventId, amountFromBalance: 0, provider: 'STRIPE' },
+            params: { userId: registrant.id, paidById: registrant.id, eventId, amountFromBalance: 0 },
+            data: { provider: 'STRIPE' },
             session: payerSessionOf(registrant),
         })).resolves.toBeDefined()
 
@@ -558,14 +651,30 @@ describe('paying for an event, replacing an admin-parked attempt', () => {
         await register(registrant, eventId)
 
         await eventRegistrationOperations.createPayment({
-            params: { userId: registrant.id, eventId, amountFromBalance: 0, provider: 'STRIPE' },
+            params: { userId: registrant.id, paidById: registrant.id, eventId, amountFromBalance: 0 },
+            data: { provider: 'STRIPE' },
             session: payerSessionOf(registrant),
         })
 
         await expect(eventRegistrationOperations.createPayment({
-            params: { userId: registrant.id, eventId, amountFromBalance: 0, provider: 'STRIPE' },
+            params: { userId: registrant.id, paidById: admin.id, eventId, amountFromBalance: 0 },
+            data: { provider: 'STRIPE' },
             session: eventAdminSessionOf(admin),
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS', 'Denne påmeldingen har allerede en betaling under behandling.'))
+    })
+
+    test('an admin cannot pass as the registrant to replace their attempt', async () => {
+        const committee = await createCommittee('payment-committee-3')
+        const eventId = await createPaidEvent(committee)
+        const registrant = await createTestUser('paymentregistrant3')
+        const admin = await createTestUser('paymentregistrantadmin3')
+        await register(registrant, eventId)
+
+        await expect(eventRegistrationOperations.createPayment({
+            params: { userId: registrant.id, paidById: registrant.id, eventId, amountFromBalance: 0 },
+            data: { provider: 'STRIPE' },
+            session: eventAdminSessionOf(admin),
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
     })
 })
 
@@ -595,7 +704,13 @@ describe('unregistering from a paid event', () => {
         const registration = await register(registrant, eventId)
 
         await eventRegistrationOperations.createPayment({
-            params: { userId: registrant.id, eventId, amountFromBalance: 0, provider: 'MANUAL', manualFees: 0 },
+            params: {
+                userId: registrant.id,
+                paidById: registrant.id,
+                eventId,
+                amountFromBalance: 0,
+            },
+            data: { provider: 'MANUAL', manualFees: 0 },
             session: manualPayerSessionOf(registrant),
         })
         const [paidTransaction] = await prisma.ledgerTransaction.findMany({
@@ -632,7 +747,8 @@ describe('unregistering from a paid event', () => {
         const registration = await register(registrant, eventId)
 
         await eventRegistrationOperations.createPayment({
-            params: { userId: registrant.id, eventId, amountFromBalance: 0, provider: 'STRIPE' },
+            params: { userId: registrant.id, paidById: registrant.id, eventId, amountFromBalance: 0 },
+            data: { provider: 'STRIPE' },
             session: payerSessionOf(registrant),
         })
         const [pendingTransaction] = await prisma.ledgerTransaction.findMany({
@@ -661,7 +777,8 @@ describe('unregistering from a paid event', () => {
         ))
 
         await eventRegistrationOperations.createPayment({
-            params: { userId: registrant.id, eventId, amountFromBalance: 0, provider: 'STRIPE' },
+            params: { userId: registrant.id, paidById: registrant.id, eventId, amountFromBalance: 0 },
+            data: { provider: 'STRIPE' },
             session: payerSessionOf(registrant),
         })
         const [pendingTransaction] = await prisma.ledgerTransaction.findMany({
@@ -696,7 +813,8 @@ describe('unregistering from a paid event', () => {
         ))
 
         await eventRegistrationOperations.createPayment({
-            params: { userId: registrant.id, eventId, amountFromBalance: 0, provider: 'STRIPE' },
+            params: { userId: registrant.id, paidById: registrant.id, eventId, amountFromBalance: 0 },
+            data: { provider: 'STRIPE' },
             session: payerSessionOf(registrant),
         })
         const [pendingTransaction] = await prisma.ledgerTransaction.findMany({
@@ -744,7 +862,13 @@ describe('deleting an event', () => {
         const registrant = await createTestUser('destroyeventpaid')
         await register(registrant, eventId)
         await eventRegistrationOperations.createPayment({
-            params: { userId: registrant.id, eventId, amountFromBalance: 0, provider: 'MANUAL', manualFees: 0 },
+            params: {
+                userId: registrant.id,
+                paidById: registrant.id,
+                eventId,
+                amountFromBalance: 0,
+            },
+            data: { provider: 'MANUAL', manualFees: 0 },
             session: manualPayerSessionOf(registrant),
         })
 
@@ -758,7 +882,8 @@ describe('deleting an event', () => {
         const registrant = await createTestUser('destroyeventpending')
         await register(registrant, eventId)
         await eventRegistrationOperations.createPayment({
-            params: { userId: registrant.id, eventId, amountFromBalance: 0, provider: 'STRIPE' },
+            params: { userId: registrant.id, paidById: registrant.id, eventId, amountFromBalance: 0 },
+            data: { provider: 'STRIPE' },
             session: payerSessionOf(registrant),
         })
 

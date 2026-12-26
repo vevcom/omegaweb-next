@@ -1,23 +1,19 @@
 'use client'
-import DateDisplay from '@/components/Date/Date'
-import Form from '@/components/Form/Form'
-import JsonFieldInput from '@/components/Form/JsonFieldInput'
-import SearchableDropdown from '@/components/UI/SearchableDropdown'
-import { configureAction } from '@/services/configureAction'
-import { updateEventSeatingWishesAction } from '@/services/events/seating/actions'
-import { MAX_WISHES } from '@/services/events/seating/constants'
+import { UpdateSeatingWishesSubmitter } from './EventSeatingSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { sidesOf } from '@/services/events/seating/plan'
-import { Fragment, useState } from 'react'
+import { Fragment } from 'react'
+import type { EventAccess } from '@/services/events/types'
 import type { OwnSeating } from '@/services/events/seating/types'
 
-const NONE = 0
-
 /** What a guest sees of the seating: their table once it is published, and until then who they wish for. */
-export default function EventSeatingWishes({ eventId, seating }: { eventId: number, seating: OwnSeating }) {
-    const [wishes, setWishes] = useState(
-        Array.from({ length: MAX_WISHES }, (_, index) => seating.wishes[index] ?? NONE)
-    )
-    const chosen = wishes.filter(wish => wish !== NONE)
+export default function EventSeatingWishes({ eventId, userId, access, seating }: {
+    eventId: number,
+    userId: number,
+    access: EventAccess,
+    seating: OwnSeating,
+}) {
     const open = seating.wishesEnd !== null && new Date(seating.wishesEnd) > new Date()
 
     if (seating.table) {
@@ -61,26 +57,14 @@ export default function EventSeatingWishes({ eventId, seating }: { eventId: numb
         </>
     }
 
-    return <Form
-        action={configureAction(updateEventSeatingWishesAction, { params: { id: eventId } })}
+    return <Form.Form
+        submitter={Submitter.bind(UpdateSeatingWishesSubmitter, {
+            params: { id: eventId, userId },
+            authorizerData: { ...access, userId },
+        })}
+        defaultValues={{ wishes: seating.wishes }}
         submitText="Lagre ønskene"
         className="flex flex-col gap-1"
-    >
-        <p className="m-0 text-base-content/80">
-            Hvem vil du sitte med? Svar innen <DateDisplay date={seating.wishesEnd ?? new Date()} includeSeconds={false} />.
-        </p>
-        <JsonFieldInput name="wishes" value={chosen} />
-        {wishes.map((wish, index) => <SearchableDropdown
-            key={index}
-            label={`Ønske ${index + 1}`}
-            value={wish}
-            options={[
-                { value: NONE, label: 'Ingen' },
-                ...seating.options
-                    .filter(option => option.id === wish || !wishes.includes(option.id))
-                    .map(option => ({ value: option.id, label: option.name })),
-            ]}
-            onChange={value => setWishes(wishes.map((other, position) => (position === index ? value : other)))}
-        />)}
-    </Form>
+        props={{ seating }}
+    />
 }

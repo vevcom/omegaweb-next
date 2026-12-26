@@ -28,6 +28,7 @@ beforeAll(async () => {
 })
 
 const createDraft = (name: string) => eventOperations.create({
+    params: {},
     data: { name, hostedByCommitteeId: committeeId },
     session: creator,
 })
@@ -38,7 +39,7 @@ const setPublished = (id: number, published = true) => eventOperations.setPublis
     bypassAuth: true,
 })
 
-const fillIn = (id: number) => eventOperations.update({
+const fillIn = (id: number) => eventOperations.saveSetup({
     params: { id },
     data: {
         location: 'Lophtet',
@@ -65,13 +66,33 @@ describe('creating an event from a name', () => {
         )))).toEqual([[groupId]])
     })
 
-    test('works from what the form sends', async () => {
-        const formData = new FormData()
-        formData.append('name', 'Fra skjemaet')
-        formData.append('hostedByCommitteeId', String(committeeId))
+    test('works from what the form sends, where no host is null', async () => {
+        await expect(eventOperations.create({
+            params: {},
+            data: { name: 'Fra skjemaet', hostedByCommitteeId: committeeId, tagIds: [] },
+            session: creator,
+        })).resolves.toMatchObject({ name: 'Fra skjemaet', hostedByCommitteeId: committeeId, waitingList: false })
+        await expect(eventOperations.create({
+            params: {},
+            data: { name: 'Ingen komité', hostedByCommitteeId: null },
+            session: creator,
+        })).rejects.toMatchObject({
+            errorCode: 'BAD PARAMETERS',
+            errors: [{ message: 'Velg hvem som arrangerer eller kan administrere arrangementet' }],
+        })
+    })
 
-        await expect(eventOperations.create({ data: formData, session: creator }))
-            .resolves.toMatchObject({ name: 'Fra skjemaet', hostedByCommitteeId: committeeId, waitingList: false })
+    test('takes EVENT_CREATE or EVENT_ADMIN', async () => {
+        const data = { name: 'Med rettighet', hostedByCommitteeId: committeeId }
+        const holding = (permissions: ('EVENT_ADMIN' | 'EVENT_CREATE')[]) => Session.fromJsObject({
+            user: null,
+            permissions,
+            memberships: [],
+        })
+
+        await expect(eventOperations.create({ params: {}, data, session: holding([]) })).rejects.toThrow(Smorekopp)
+        await expect(eventOperations.create({ params: {}, data, session: holding(['EVENT_ADMIN']) }))
+            .resolves.toMatchObject({ name: 'Med rettighet' })
     })
 
     test('stays on the list of current events', async () => {
@@ -81,7 +102,7 @@ describe('creating an event from a name', () => {
     })
 
     test('is refused with no user or host to administrate it', async () => {
-        await expect(eventOperations.create({ data: { name: 'Ingen admin' }, session: creator }))
+        await expect(eventOperations.create({ params: {}, data: { name: 'Ingen admin' }, session: creator }))
             .rejects.toThrow(Smorekopp)
     })
 })
@@ -99,19 +120,46 @@ describe('a draft with no host', () => {
             bypassAuth: true,
         })
         const session = Session.fromJsObject({ user, permissions: ['EVENT_CREATE'], memberships: [] })
-        const event = await eventOperations.create({ data: { name: 'Uten vert' }, session })
-        return { event, session }
+        const event = await eventOperations.create({
+            params: { createdById: user.id },
+            data: { name: 'Uten vert' },
+            session,
+        })
+        return { event, session, user }
     }
+
+    test('cannot name someone else as its creator', async () => {
+        const { session } = await createByUser('draftimpostor')
+        const { user: victim } = await createByUser('draftvictim')
+
+        await expect(eventOperations.create({
+            params: { createdById: victim.id },
+            data: { name: 'I andres navn' },
+            session,
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    })
 
     test('is its creator\'s alone', async () => {
         const { event, session } = await createByUser('draftcreator')
         const { session: other } = await createByUser('draftother')
 
-        await expect(eventOperations.update({ params: { id: event.id }, data: { name: 'Nytt navn' }, session }))
+        await expect(eventOperations.saveSetup({ params: { id: event.id }, data: { name: 'Nytt navn' }, session }))
             .resolves.toMatchObject({ name: 'Nytt navn' })
-        await expect(eventOperations.update({ params: { id: event.id }, data: { name: 'Ikke mitt' }, session: other }))
+        await expect(eventOperations.saveSetup({ params: { id: event.id }, data: { name: 'Ikke mitt' }, session: other }))
             .rejects.toThrow(Smorekopp)
         await expect(eventOperations.read({ params: { id: event.id }, session: other })).rejects.toThrow(Smorekopp)
+    })
+
+    test('is deleted by its creator alone', async () => {
+        const { event, session } = await createByUser('draftdeleter')
+        const { session: other } = await createByUser('draftnondeleter')
+
+        await expect(eventOperations.destroy({ params: { id: event.id }, session: other }))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        await expect(eventOperations.destroy({ params: { id: event.id }, session: Session.empty() }))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await eventOperations.destroy({ params: { id: event.id }, session })
+        await expect(prisma.event.findUnique({ where: { id: event.id } })).resolves.toBeNull()
     })
 
     test('stays on its creator\'s list of events', async () => {
@@ -133,14 +181,14 @@ describe('a draft with no host', () => {
         const { event, session } = await createByUser('draftadopted')
         await fillIn(event.id)
 
-        await eventOperations.update({ params: { id: event.id }, data: { hostedByCommitteeId: committeeId }, session })
+        await eventOperations.saveSetup({ params: { id: event.id }, data: { hostedByCommitteeId: committeeId }, session })
         await expect(setPublished(event.id)).resolves.toMatchObject({ published: true })
 
-        await expect(eventOperations.update({ params: { id: event.id }, data: { name: 'For sent' }, session }))
+        await expect(eventOperations.saveSetup({ params: { id: event.id }, data: { name: 'For sent' }, session }))
             .rejects.toThrow(Smorekopp)
 
         await setPublished(event.id, false)
-        await expect(eventOperations.update({ params: { id: event.id }, data: { name: 'Tilbake' }, session }))
+        await expect(eventOperations.saveSetup({ params: { id: event.id }, data: { name: 'Tilbake' }, session }))
             .rejects.toThrow(Smorekopp)
         const listed = await eventOperations.readManyCurrent({ params: { tags: null }, session })
         expect(listed.map(current => current.id)).not.toContain(event.id)
@@ -154,6 +202,26 @@ describe('publishing', () => {
         await expect(setPublished(event.id)).rejects.toThrow('BAD PARAMETERS')
 
         await fillIn(event.id)
+        await expect(setPublished(event.id)).resolves.toMatchObject({ published: true })
+    })
+
+    test('is refused with what the soft check of the stored event finds missing, and not for its warnings', async () => {
+        const event = await createDraft('Bare advarsler')
+
+        await expect(setPublished(event.id)).rejects.toMatchObject({
+            errorCode: 'BAD PARAMETERS',
+            errors: [{ message: 'Sett når arrangementet starter og slutter. Sett hvor arrangementet er.' }],
+        })
+
+        await fillIn(event.id)
+        await eventVariantOperations.internal.create.internalCall({
+            params: { eventId: event.id },
+            data: {
+                name: 'Sen påmelding',
+                registrationStart: new Date(Date.now() - HOUR),
+                registrationEnd: new Date(Date.now() + 30 * HOUR),
+            },
+        })
         await expect(setPublished(event.id)).resolves.toMatchObject({ published: true })
     })
 
@@ -186,10 +254,7 @@ describe('publishing', () => {
     test('an emptied place counts as unset', async () => {
         const event = await createDraft('Sted fjernes')
         await fillIn(event.id)
-        const formData = new FormData()
-        formData.append('location', '')
-
-        await eventOperations.update({ params: { id: event.id }, data: formData, bypassAuth: true })
+        await eventOperations.saveSetup({ params: { id: event.id }, data: { location: '' }, bypassAuth: true })
 
         await expect(setPublished(event.id)).rejects.toThrow('BAD PARAMETERS')
     })

@@ -1,30 +1,14 @@
+import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
 
-const dataFieldSchemas = z.object({
+export const lockerLocationDataFieldSchemas = z.object({
     building: z.string().trim().min(1),
-    floor: z.coerce.number().int(),
+    floor: Zpn.requiredNumber(
+        z.number({ required_error: 'Etasje må fylles ut' }).int('Etasje må være et heltall'),
+        'Etasje må fylles ut',
+    ),
 })
 
-const paramsFieldSchemas = z.object({
+export const lockerLocationParamsFieldSchemas = z.object({
     id: z.number(),
 })
-
-const location = dataFieldSchemas.pick({
-    building: true,
-    floor: true,
-})
-
-const locationId = paramsFieldSchemas.pick({
-    id: true,
-})
-
-export const lockerLocationSchemas = {
-    data: {
-        create: location,
-        update: location,
-    },
-    params: {
-        update: locationId,
-        destroy: locationId,
-    },
-}

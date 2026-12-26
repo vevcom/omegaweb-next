@@ -2,9 +2,9 @@ import LedgerAccountOverview from '@/components/Ledger/Accounts/LedgerAccountOve
 import LedgerAccountPaymentMethods from '@/components/Ledger/Accounts/LedgerAccountPaymentMethodsCard'
 import LedgerAccountTransactionSummary from '@/components/Ledger/Accounts/LedgerAccountTransactionSummaryCard'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { ledgerAccountAuth } from '@/services/ledger/accounts/auth'
-import { ledgerMovementAuth } from '@/services/ledger/movements/auth'
-import { Require } from '@/auth/authorizer/Require'
+import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
+import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
+import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capabilities'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { serverPage } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
@@ -17,25 +17,31 @@ const { page, generateMetadata } = serverPage({
         const ledgerAccount = await ledgerAccountOperations.read({ params: { userId: profile.user.id } })
         return { ledgerAccount, userId: profile.user.id, username: profile.user.username }
     },
-    capabilities: (data) => ({
-        canDeposit: ledgerMovementAuth.createDeposit.data({ accounts: [data.ledgerAccount.ownership] }),
-        // A payout is always a MANUAL payment, which only LEDGER_ADMIN may register.
-        canPayout: Require.allOf(
-            ledgerMovementAuth.createPayout.data({ accounts: [data.ledgerAccount.ownership] }),
-            Require.permission('LEDGER_ADMIN'),
-        ),
-        canSeeFees: Require.permission('LEDGER_ADMIN'),
-        // Unfreezing takes more than freezing, so the rule follows the state the button changes.
-        canFreeze: data.ledgerAccount.frozen
-            ? ledgerAccountAuth.updateAsAdmin({ accounts: [data.ledgerAccount.ownership] })
-            : ledgerAccountAuth.update({ accounts: [data.ledgerAccount.ownership] }),
+    capabilities: (data, session) => ({
+        deposit: {
+            capability: ledgerMovementCapabilities.createDeposit,
+            authorizerData: { accounts: [data.ledgerAccount.ownership], callerId: session.user?.id },
+        },
+        payout: {
+            capability: ledgerMovementCapabilities.createPayout,
+            authorizerData: { accounts: [data.ledgerAccount.ownership] },
+        },
+        payManually: { capability: paymentCapabilities.createManual },
+        seeFees: { capability: ledgerAccountCapabilities.readPage },
+        // Unfreezing takes more than freezing, so the authorizer follows the state the button changes.
+        freeze: data.ledgerAccount.frozen
+            ? {
+                capability: ledgerAccountCapabilities.updateAsAdmin,
+                authorizerData: { accounts: [data.ledgerAccount.ownership] },
+            }
+            : { capability: ledgerAccountCapabilities.update, authorizerData: { accounts: [data.ledgerAccount.ownership] } },
     }),
-    render: ({ data, capabilities }) => (
+    render: ({ data, allowed }) => (
         <div className="flex flex-col gap-2">
             <LedgerAccountOverview
                 ledgerAccount={data.ledgerAccount}
-                capabilities={capabilities}
-                showFees={capabilities.canSeeFees.authorized}
+                allowed={allowed}
+                showFees={allowed.seeFees.authorized}
             />
             <LedgerAccountPaymentMethods userId={data.userId} />
             <LedgerAccountTransactionSummary

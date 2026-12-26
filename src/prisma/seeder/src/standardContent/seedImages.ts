@@ -73,10 +73,10 @@ async function upsertStandardImage(prisma: PrismaClient, standardImage: Standard
             where: { standardImage },
             select: { id: true }
         }),
-        create: () => standardImageCollectionOperations.generateStandardImageFromConfig.internalCall({
+        create: () => standardImageCollectionOperations.internal.generateStandardImageFromConfig.internalCall({
             params: { standardImage }
         }),
-        update: () => standardImageCollectionOperations.updateStandardImageFromConfig.internalCall({
+        update: () => standardImageCollectionOperations.internal.updateStandardImageFromConfig.internalCall({
             params: { standardImage }
         }),
     })
@@ -116,7 +116,7 @@ async function upsertDynamicImageForCms(
             where: { collectionId, name: imageConfig.name },
             select: { id: true }
         }),
-        create: async () => dynamicImageOperations.uploadImage({
+        create: async () => dynamicImageOperations.imageCollection.uploadImage({
             data: await imageConfig.standardStoreFile.imageUploadData({
                 name: imageConfig.name,
                 alt: imageConfig.alt

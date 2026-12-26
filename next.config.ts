@@ -14,6 +14,8 @@ const maxRequestBodySize = '110mb'
 const nextConfig: NextConfig = {
     output: 'standalone',
     poweredByHeader: false,
+    // The dev server would log every server function call with its arguments, such as passwords and booking secrets.
+    logging: { serverFunctions: false },
     // The content security policy is set per request in src/proxy.ts, since it carries a nonce.
     headers: () => [{ source: '/:path*', headers: staticSecurityHeaders }],
     sassOptions: {

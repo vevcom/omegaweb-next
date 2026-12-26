@@ -244,7 +244,7 @@ describe('createTrial only accepts a soelle', () => {
 
     const createTrial = (userId: number, admission: 'PLIKTTIAENESTE' | 'PROEVELSEN' = 'PLIKTTIAENESTE') =>
         admissionOperations.createTrial({
-            params: { admission },
+            params: { admission, registeredById: registrarId },
             data: { userId },
             session: registrarSession,
         })
@@ -305,6 +305,19 @@ describe('createTrial only accepts a soelle', () => {
             params: { userId: user.id }, bypassAuth: true,
         })).level).toBe('SYSKEN')
         expect(await countTrials(user.id)).toBe(2)
+    })
+
+    test('is registered by the session\'s own user', async () => {
+        const user = await createTestUser('omegamembershipnamed')
+        await setLevel(user.id, 'SOELLE')
+        const someoneElse = await createTestUser('omegaregistrarnamed')
+
+        await expect(admissionOperations.createTrial({
+            params: { admission: 'PLIKTTIAENESTE', registeredById: someoneElse.id },
+            data: { userId: user.id },
+            session: registrarSession,
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        expect(await countTrials(user.id)).toBe(0)
     })
 
     test('a soelle may not register a trial for themselves', async () => {

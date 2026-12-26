@@ -58,7 +58,7 @@ const reserve = (
     } = {},
 ) => lockerReservationOperations.create({
     params: { lockerId, userId: user.id },
-    data: { groupId: reservingGroupId ?? 'null', endDate: endDate ?? '' },
+    data: { groupId: reservingGroupId, endDate },
     session,
 })
 
@@ -152,6 +152,19 @@ describe('reserving a locker', () => {
         })
         expect(reservation.groupId).toBe(groupId)
     })
+
+    test('a reservation with the box for no end date ticked stores no end date', async () => {
+        const lockerId = await createLocker()
+        const user = await createTestUser('lockerindefinitecreate')
+
+        const reservation = await lockerReservationOperations.create({
+            params: { lockerId, userId: user.id },
+            data: { groupId: null, indefiniteDate: true, endDate: new Date(Date.now() + DAY) },
+            session: sessionOf(user),
+        })
+
+        expect(reservation.endDate).toBeNull()
+    })
 })
 
 describe('a session without a user', () => {
@@ -171,7 +184,7 @@ describe('a session without a user', () => {
 
         await expect(lockerReservationOperations.update({
             params: { id: reservation.id },
-            data: { groupId: 'null', endDate: new Date(Date.now() + DAY) },
+            data: { groupId: null, endDate: new Date(Date.now() + DAY) },
             session: sessionOf(null),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
         expect((await prisma.lockerReservation.findUniqueOrThrow({ where: { id: reservation.id } })).endDate).toBeNull()
@@ -187,12 +200,26 @@ describe('updating a reservation', () => {
         const endDate = new Date(Date.now() + DAY)
         const update = (session: AnySession) => lockerReservationOperations.update({
             params: { id: reservation.id },
-            data: { groupId: 'null', endDate },
+            data: { groupId: null, endDate },
             session,
         })
 
         await expect(update(sessionOf(other))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
         const updated = await update(sessionOf(holder))
         expect(updated.endDate?.getTime()).toBe(endDate.getTime())
+    })
+
+    test('an update with the box for no end date ticked stores no end date', async () => {
+        const lockerId = await createLocker()
+        const user = await createTestUser('lockerindefiniteupdate')
+        const reservation = await reserve(user, lockerId, { endDate: new Date(Date.now() + DAY) })
+
+        const updated = await lockerReservationOperations.update({
+            params: { id: reservation.id },
+            data: { groupId: null, indefiniteDate: true, endDate: new Date(Date.now() + 2 * DAY) },
+            session: sessionOf(user),
+        })
+
+        expect(updated.endDate).toBeNull()
     })
 })

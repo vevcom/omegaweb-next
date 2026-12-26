@@ -1,15 +1,19 @@
 'use client'
-import Form from '@/components/Form/Form'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { displayAmount } from '@/lib/currency/convert'
 import { displayDate } from '@/lib/dates/displayDate'
-import { Require } from '@/auth/authorizer/Require'
-import { configureAction } from '@/services/configureAction'
-import { cancelLedgerTransactionAction } from '@/services/ledger/transactions/actions'
-import { ledgerTransactionAuth } from '@/services/ledger/transactions/auth'
-import useAuthorizer from '@/hooks/useAuthorizer'
+import { ledgerAccountClientCapabilities } from '@/capabilities/ledger/accounts/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { ledgerTransactionCapabilities } from '@/capabilities/ledger/transactions/capabilities'
+import useAllowed from '@/hooks/capabilities/useAllowed'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 import type { LedgerTransactionPurpose, LedgerTransactionState, PaymentProvider } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
+
+const CancelLedgerTransactionSubmitter = Submitter.fromCapability({
+    capability: ledgerTransactionCapabilities.cancelOwn,
+})
 
 type Props = {
     transaction: ExpandedLedgerTransaction,
@@ -45,8 +49,7 @@ function DetailRow({ label, value }: { label: string, value: ReactNode }) {
 }
 
 export default function LedgerTransactionDetails({ transaction, accountId }: Props) {
-    const canViewFees = useAuthorizer({ authorizer: Require.permission('LEDGER_ADMIN') }).authorized
-    const canCancel = useAuthorizer({ authorizer: ledgerTransactionAuth.cancel }).authorized
+    const allowed = useAllowed({ viewFees: ClientCapabilities.under(ledgerAccountClientCapabilities, 'readPage') })
     const totalFunds = (
         transaction.ledgerEntries.reduce((sum, entry) => sum + Math.abs(entry.funds), 0)
         + Math.abs(transaction.payment?.funds ?? 0)
@@ -64,7 +67,7 @@ export default function LedgerTransactionDetails({ transaction, accountId }: Pro
         <DetailRow label="Status" value={transactionStateNames[transaction.state]} />
         <DetailRow label="Beløp" value={displayAmount(totalFunds, false)} />
         {accountEntry && <DetailRow label="Saldoendring" value={displayAmount(accountEntry.funds, false, true)} />}
-        {canViewFees && accountEntry?.fees !== null && accountEntry?.fees !== undefined && (
+        {allowed.viewFees.authorized && accountEntry?.fees !== null && accountEntry?.fees !== undefined && (
             <DetailRow label="Gebyrendring" value={displayAmount(accountEntry.fees, false, true)} />
         )}
         {transaction.description && <DetailRow label="Beskrivelse" value={transaction.description} />}
@@ -142,17 +145,15 @@ export default function LedgerTransactionDetails({ transaction, accountId }: Pro
             </div>
         )}
 
-        {transaction.state === 'PENDING' && canCancel && (
-            <Form
+        {transaction.state === 'PENDING' && (
+            <Form.Form
+                submitter={Submitter.bind(CancelLedgerTransactionSubmitter, { params: { id: transaction.id } })}
                 submitText="Avbryt betaling"
-                submitColor="red"
+                submitColor="error"
                 confirmation={{
                     confirm: true,
                     text: 'Er du sikker på at du vil avbryte denne betalingen?',
                 }}
-                action={configureAction(cancelLedgerTransactionAction, {
-                    params: { id: transaction.id },
-                })}
             />
         )}
     </div>

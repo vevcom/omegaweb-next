@@ -1,6 +1,5 @@
-import { createOmegaOrderAction } from '@/services/omegaOrder/actions'
-import Form from '@/components/Form/Form'
-import React from 'react'
+import { CreateOmegaOrderSubmitter } from './omegaOrderSubmitters'
+import { Form } from '@/components/Form/Form'
 
 type PropTypes = {
     allRequirementsFulfilled: boolean
@@ -8,11 +7,11 @@ type PropTypes = {
 
 export default function CreateOrder({ allRequirementsFulfilled }: PropTypes) {
     return (
-        <Form
-            action={createOmegaOrderAction}
+        <Form.Form
+            submitter={CreateOmegaOrderSubmitter}
             refreshOnSuccess
             submitText="Inkrementer Omega"
-            submitColor={allRequirementsFulfilled ? 'primary' : 'red'}
+            submitColor={allRequirementsFulfilled ? 'primary' : 'error'}
             confirmation={{
                 confirm: true,
                 text: 'Dette er en alvorlig operasjon. Er du sikker på at du vil fortsette?'

@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { committeeParticipationAuth } from './auth'
-import { committeeParticipationSchemas } from './schemas'
+import { committeeParticipationContract } from './contract'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import { cmsLinkOperations } from '@/cms/links/operations'
 import { defineOperation } from '@/services/serviceOperation'
@@ -8,25 +7,9 @@ import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
-async function readParticipationOwner(
-    prisma: PrismaPossibleTransaction<false>,
-    participationId: number,
-) {
-    const participation = await prisma.committeeParticipationInApplicationPeriod.findUniqueOrThrow({
-        where: { id: participationId },
-        select: {
-            paragraphId: true,
-            videoLinkId: true,
-            committee: { select: { groupId: true } },
-        },
-    })
-    return { ...participation, groupId: participation.committee.groupId }
-}
-
 export const committeeParticipationOperations = {
-    read: defineOperation({
-        paramsSchema: committeeParticipationSchemas.params.read,
-        authorizer: async ({ prisma, params }) => committeeParticipationAuth.read.data({
+    read: defineOperation(committeeParticipationContract.read, {
+        authorizerData: async ({ prisma, params }) => ({
             groupId: (await readParticipationOwner(prisma, params.participationId)).groupId
         }),
         operation: async ({ prisma, params }) => {
@@ -64,9 +47,8 @@ export const committeeParticipationOperations = {
             }))
         }
     }),
-    readAll: defineOperation({
-        paramsSchema: committeeParticipationSchemas.params.readAll,
-        authorizer: async ({ prisma, params }) => committeeParticipationAuth.readAll.data({
+    readAll: defineOperation(committeeParticipationContract.readAll, {
+        authorizerData: async ({ prisma, params }) => ({
             groupId: await prisma.committee.findUniqueOrThrow({
                 where: {
                     id: params.committeeId
@@ -112,25 +94,42 @@ export const committeeParticipationOperations = {
         )
     }),
 
-    updateParagraphContent: cmsParagraphOperations.updateContent.implement({
-        implementationParamsSchema: committeeParticipationSchemas.params.updateParagraphContent,
-        authorizer: async ({ prisma, implementationParams }) =>
-            committeeParticipationAuth.updateParagraphContent.data({
+    updateParagraphContent: cmsParagraphOperations.updateContent.implement(
+        committeeParticipationContract.updateParagraphContent,
+        {
+            authorizerData: async ({ prisma, implementationParams }) => ({
                 groupId: (await readParticipationOwner(prisma, implementationParams.participationId)).groupId
             }),
-        ownershipCheck: async ({ prisma, implementationParams, params }) =>
-            (await readParticipationOwner(prisma, implementationParams.participationId)).paragraphId
-                === params.paragraphId,
-    }),
+            ownershipCheck: async ({ prisma, implementationParams, params }) =>
+                (await readParticipationOwner(prisma, implementationParams.participationId)).paragraphId
+                    === params.paragraphId,
+        },
+    ),
 
-    updateVideoLink: cmsLinkOperations.update.implement({
-        implementationParamsSchema: committeeParticipationSchemas.params.updateVideoLink,
-        authorizer: async ({ prisma, implementationParams }) =>
-            committeeParticipationAuth.updateVideoLink.data({
+    updateVideoLink: cmsLinkOperations.update.implement(
+        committeeParticipationContract.updateVideoLink,
+        {
+            authorizerData: async ({ prisma, implementationParams }) => ({
                 groupId: (await readParticipationOwner(prisma, implementationParams.participationId)).groupId
             }),
-        ownershipCheck: async ({ prisma, implementationParams, params }) =>
-            (await readParticipationOwner(prisma, implementationParams.participationId)).videoLinkId
-                === params.linkId,
-    }),
+            ownershipCheck: async ({ prisma, implementationParams, params }) =>
+                (await readParticipationOwner(prisma, implementationParams.participationId)).videoLinkId
+                    === params.linkId,
+        },
+    ),
 } as const
+
+async function readParticipationOwner(
+    prisma: PrismaPossibleTransaction<false>,
+    participationId: number,
+) {
+    const participation = await prisma.committeeParticipationInApplicationPeriod.findUniqueOrThrow({
+        where: { id: participationId },
+        select: {
+            paragraphId: true,
+            videoLinkId: true,
+            committee: { select: { groupId: true } },
+        },
+    })
+    return { ...participation, groupId: participation.committee.groupId }
+}

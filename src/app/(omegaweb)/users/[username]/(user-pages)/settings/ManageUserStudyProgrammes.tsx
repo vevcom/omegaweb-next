@@ -1,13 +1,10 @@
 'use client'
-import Form from '@/components/Form/Form'
-import { SelectNumber } from '@/components/UI/Select'
 import {
-    addStudyProgrammeMembersAction,
-    removeStudyProgrammeMembersAction,
-} from '@/services/groups/studyProgrammes/actions'
-import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
-import { configureAction } from '@/services/configureAction'
-import useAuthorizer from '@/hooks/useAuthorizer'
+    StudyProgrammeAddMembersSubmitter,
+    StudyProgrammeRemoveMembersSubmitter,
+} from './StudyProgrammeMembershipSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { useState } from 'react'
 
 export type StudyProgrammeOption = {
@@ -29,72 +26,6 @@ type PropTypes = {
      * without saying which order would address the group's current one, where there is nothing.
      */
     memberships: { groupId: number, order: number }[],
-}
-
-function RemoveStudyProgrammeMembershipForm({ userId, programme }: {
-    userId: number,
-    programme: StudyProgrammeOption & { order: number },
-}) {
-    const canRemove = useAuthorizer({
-        authorizer: studyProgrammeAuth.removeMembers.data({ groupId: programme.groupId })
-    }).authorized
-    if (!canRemove) return null
-
-    return (
-        <Form
-            className="
-                w-auto!
-                [&_p:empty]:min-h-0! [&_p:empty]:m-0!
-                [&>*:last-child]:mt-0!
-            "
-            submitText="Fjern"
-            submitColor="red"
-            action={() => configureAction(
-                removeStudyProgrammeMembersAction,
-                { params: { groupId: programme.groupId, order: programme.order } }
-            )({ data: { userIds: [userId] } })}
-            refreshOnSuccess
-            confirmation={{
-                confirm: true,
-                text: `Fjerne brukeren fra ${programme.name}? `
-                    + 'Medlemskapet blir satt inaktivt, og Feide legger det ikke til igjen.',
-            }}
-        />
-    )
-}
-
-function AddStudyProgrammeMembershipForm({ userId, available }: {
-    userId: number,
-    available: StudyProgrammeOption[],
-}) {
-    const [groupIdToAdd, setGroupIdToAdd] = useState(available[0].groupId)
-    const canAdd = useAuthorizer({
-        authorizer: studyProgrammeAuth.addMembers.data({ groupId: groupIdToAdd })
-    }).authorized
-    if (!canAdd) return null
-
-    return (
-        <Form
-            className="max-w-[30rem]!"
-            submitText="Legg til"
-            action={() => configureAction(
-                addStudyProgrammeMembersAction, { params: { groupId: groupIdToAdd } }
-            )({ data: { users: [{ userId, admin: false }] } })}
-            refreshOnSuccess
-        >
-            <SelectNumber
-                name="studyProgramme"
-                label="Legg til studieprogram"
-                value={groupIdToAdd}
-                onChange={setGroupIdToAdd}
-                options={available.map(programme => ({
-                    value: programme.groupId,
-                    label: `${programme.name} (${programme.code})`,
-                    key: `${programme.id}`,
-                }))}
-            />
-        </Form>
-    )
 }
 
 /**
@@ -141,4 +72,50 @@ export default function ManageUserStudyProgrammes({
             )}
         </div>
     )
+}
+
+function RemoveStudyProgrammeMembershipForm({ userId, programme }: {
+    userId: number,
+    programme: StudyProgrammeOption & { order: number },
+}) {
+    return <Form.Form
+        submitter={Submitter.bind(StudyProgrammeRemoveMembersSubmitter, {
+            params: { groupId: programme.groupId, order: programme.order },
+            authorizerData: { groupId: programme.groupId },
+        })}
+        defaultValues={{ userIds: [userId] }}
+        className="
+            w-auto!
+            [&_p:empty]:min-h-0! [&_p:empty]:m-0!
+            [&>*:last-child]:mt-0!
+        "
+        submitText="Fjern"
+        submitColor="error"
+        refreshOnSuccess
+        confirmation={{
+            confirm: true,
+            text: `Fjerne brukeren fra ${programme.name}? `
+                + 'Medlemskapet blir satt inaktivt, og Feide legger det ikke til igjen.',
+        }}
+    />
+}
+
+/** The study programme is what the form is sent to, so picking another makes the form anew for it. */
+function AddStudyProgrammeMembershipForm({ userId, available }: {
+    userId: number,
+    available: StudyProgrammeOption[],
+}) {
+    const [groupIdToAdd, setGroupIdToAdd] = useState(available[0].groupId)
+
+    return <Form.Form
+        submitter={Submitter.bind(StudyProgrammeAddMembersSubmitter, {
+            params: { groupId: groupIdToAdd },
+            authorizerData: { groupId: groupIdToAdd },
+        })}
+        defaultValues={{ userIds: [userId] }}
+        className="max-w-[30rem]!"
+        submitText="Legg til"
+        refreshOnSuccess
+        props={{ available, groupId: groupIdToAdd, pick: setGroupIdToAdd }}
+    />
 }

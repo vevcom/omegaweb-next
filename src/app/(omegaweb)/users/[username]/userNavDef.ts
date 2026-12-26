@@ -1,21 +1,21 @@
-import { userAuth } from '@/services/users/auth'
-import { permissionsAuth } from '@/services/permissions/auth'
-import { flairAuth } from '@/services/flairs/auth'
-import { dotAuth } from '@/services/dots/auth'
-import { admissionAuth } from '@/services/admission/auth'
-import { omegaMembershipGroupAuth } from '@/services/groups/omegaMembershipGroups/auth'
-import { notificationSubscriptionAuth } from '@/services/notifications/subscription/auth'
-import { classAuth } from '@/services/groups/classes/auth'
-import { studyProgrammeAuth } from '@/services/groups/studyProgrammes/auth'
-import { committeeAuth } from '@/services/groups/committees/auth'
-import { interestGroupAuth } from '@/services/groups/interestGroups/auth'
-import { manualGroupAuth } from '@/services/groups/manualGroups/auth'
-import { revueSubGroupAuth } from '@/services/groups/revueSubGroups/auth'
-import { omegaIdAuth } from '@/services/omegaid/auth'
-import { eventRegistrationAuth } from '@/services/events/registration/auth'
-import { mailAliasAuth } from '@/services/mail/alias/auth'
-import { chatUserAuth } from '@/services/chat/users/auth'
-import { Require } from '@/auth/authorizer/Require'
+import { userCapabilities } from '@/capabilities/users/capabilities'
+import { flairCapabilities } from '@/capabilities/flairs/capabilities'
+import { dotCapabilities } from '@/capabilities/dots/capabilities'
+import { admissionCapabilities } from '@/capabilities/admission/capabilities'
+import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
+import { chatUserCapabilities } from '@/capabilities/chat/users/capabilities'
+import { omegaIdCapabilities } from '@/capabilities/omegaid/capabilities'
+import { classCapabilities } from '@/capabilities/groups/classes/capabilities'
+import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
+import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
+import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
+import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMembershipGroups/capabilities'
+import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
+import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
+import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
+import { notificationSubscriptionCapabilities } from '@/capabilities/notifications/subscription/capabilities'
+import { stripeCustomerCapabilities } from '@/capabilities/stripeCustomers/capabilities'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { appHref } from '@/lib/sites/href'
@@ -61,21 +61,25 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Profil',
             href: omegaLinks.user({ username }),
             icon: faUser,
-            authorizers: () => [userAuth.readProfile.data({ userField: { username } })],
+            needsCapabilities: () => [
+                { capability: userCapabilities.readProfile, authorizerData: { userField: { username } } },
+            ],
         },
         {
             key: 'omegaid',
             name: 'Omega-ID',
             href: appHref(`/users/${username}/omegaid`),
             icon: faQrcode,
-            authorizers: () => [omegaIdAuth.generate.data({ userId })],
+            needsCapabilities: () => [{ capability: omegaIdCapabilities.generate, authorizerData: { userId } }],
         },
         {
             key: 'registrations',
             name: 'Påmeldinger',
             href: appHref(`/users/${username}/registrations`),
             icon: faCalendarCheck,
-            authorizers: () => [eventRegistrationAuth.readUpcomingOfUser.data({ userId })],
+            needsCapabilities: () => [
+                { capability: eventRegistrationCapabilities.readUpcomingOfUser, authorizerData: { userId } },
+            ],
         },
         {
             key: 'mail',
@@ -84,14 +88,17 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'E-post',
             href: appHref(`/users/${username}/mail`),
             icon: faEnvelope,
-            authorizers: () => [mailAliasAuth.readReceived.data({ userId }), userAuth.updateVevenMailAddress],
+            needsCapabilities: () => [
+                { capability: userCapabilities.vevenMailAddress.update },
+                { capability: mailAliasCapabilities.readReceived, authorizerData: { userId } },
+            ],
         },
         {
             key: 'chat',
             name: 'Chat',
             href: appHref(`/users/${username}/chat`),
             icon: faComments,
-            authorizers: () => [chatUserAuth.readSpaces.data({ userId })],
+            needsCapabilities: () => [{ capability: chatUserCapabilities.readSpaces, authorizerData: { userId } }],
         },
         {
             key: 'account',
@@ -99,7 +106,9 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Konto',
             href: appHref(`/users/${username}/account`),
             icon: faMoneyBill,
-            authorizers: () => [Require.userId().data({ userId })],
+            needsCapabilities: () => [
+                { capability: stripeCustomerCapabilities.createSetupIntent, authorizerData: { userId } },
+            ],
         },
         {
             key: 'membership-status',
@@ -108,11 +117,14 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Medlemsstatus',
             href: appHref(`/users/${username}/membership-status`),
             icon: faIdCard,
-            authorizers: () => [
-                admissionAuth.readTrial.data({ userId }),
-                admissionAuth.createTrial,
-                omegaMembershipGroupAuth.updateUserLevel,
-                omegaMembershipGroupAuth.updateUserOrder,
+            needsCapabilities: ({ session }) => [
+                { capability: omegaMembershipGroupCapabilities.updateUserLevel },
+                { capability: omegaMembershipGroupCapabilities.updateUserOrder },
+                { capability: admissionCapabilities.readTrial, authorizerData: { userId } },
+                {
+                    capability: admissionCapabilities.createTrial,
+                    authorizerData: session.user ? { callerId: session.user.id } : null,
+                },
             ],
         },
         {
@@ -121,14 +133,14 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Grupper',
             href: appHref(`/users/${username}/groups`),
             icon: faUsers,
-            authorizers: () => [
-                omegaMembershipGroupAuth.readMembershipsOfUser.data({ userId }),
-                classAuth.readMembershipsOfUser.data({ userId }),
-                studyProgrammeAuth.readMembershipsOfUser.data({ userId }),
-                committeeAuth.readMembershipsOfUser.data({ userId }),
-                interestGroupAuth.readMembershipsOfUser.data({ userId }),
-                manualGroupAuth.readMembershipsOfUser.data({ userId }),
-                revueSubGroupAuth.readMembershipsOfUser.data({ userId }),
+            needsCapabilities: () => [
+                { capability: omegaMembershipGroupCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
+                { capability: classCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
+                { capability: studyProgrammeCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
+                { capability: committeeCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
+                { capability: interestGroupCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
+                { capability: manualGroupCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
+                { capability: revueSubGroupCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
             ],
         },
         {
@@ -136,9 +148,9 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Prikker',
             href: appHref(`/users/${username}/dots`),
             icon: faCircleDot,
-            authorizers: () => [
-                dotAuth.readForUser.data({ userId }),
-                dotAuth.create.data({ userId }),
+            needsCapabilities: () => [
+                { capability: dotCapabilities.readForUser, authorizerData: { userId } },
+                { capability: dotCapabilities.create, authorizerData: { userId } },
             ],
         },
     ])
@@ -154,14 +166,14 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Generelt',
             href: appHref(`/users/${username}/settings`),
             icon: faSliders,
-            authorizers: () => [
-                userAuth.updateProfile.data({ userField: { username } }),
-                userAuth.updateBioParagraphContent.data({ userId }),
-                userAuth.registerNewEmail.data({ userId }),
-                userAuth.updateProfileImage.data({ userField: { username } }),
-                userAuth.update,
-                classAuth.changeClassOfUser,
-                studyProgrammeAuth.update,
+            needsCapabilities: () => [
+                { capability: userCapabilities.updateProfile, authorizerData: { userField: { username } } },
+                { capability: userCapabilities.updateProfileImage, authorizerData: { userField: { username } } },
+                { capability: userCapabilities.update },
+                { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId } },
+                { capability: classCapabilities.changeClassOfUser },
+                { capability: studyProgrammeCapabilities.update },
+                { capability: userCapabilities.registerNewEmail, authorizerData: { userId } },
             ],
         },
         {
@@ -169,9 +181,9 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Varslinger',
             href: appHref(`/users/${username}/notifications`),
             icon: faPaperPlane,
-            authorizers: () => [
-                notificationSubscriptionAuth.read.data({ userId }),
-                notificationSubscriptionAuth.update.data({ userId }),
+            needsCapabilities: () => [
+                { capability: notificationSubscriptionCapabilities.read, authorizerData: { userId } },
+                { capability: notificationSubscriptionCapabilities.update, authorizerData: { userId } },
             ],
         },
         {
@@ -179,21 +191,26 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             name: 'Tema',
             href: appHref(`/users/${username}/theme`),
             icon: faSwatchbook,
-            authorizers: () => [userAuth.updateTheme.data({ userField: { username } })],
+            needsCapabilities: () => [
+                { capability: userCapabilities.updateTheme, authorizerData: { userField: { username } } },
+            ],
         },
         {
             key: 'permissions',
             name: 'Tilganger',
             href: appHref(`/users/${username}/permissions`),
             icon: faKey,
-            authorizers: () => [permissionsAuth.readPermissionsOfUser.data({ userId })],
+            needsCapabilities: () => [{
+                capability: permissionCapabilities.readPermissionsOfUser,
+                authorizerData: { userId },
+            }],
         },
         {
             key: 'flairs',
             name: 'Kapper',
             href: appHref(`/users/${username}/flairs`),
             icon: faHatWizard,
-            authorizers: () => [flairAuth.assignToUser],
+            needsCapabilities: () => [{ capability: flairCapabilities.assignToUser }],
         },
     ])
 

@@ -1,123 +1,65 @@
 import '@ow-server-only'
 import { chatSpaceOperations } from './subservice/operations'
-import { chatSpaceSchemas } from './subservice/schemas'
+import { chatSpaceOwnerInternalContract } from './subservice/contract'
 import { defineSubOperation } from '@/services/serviceOperation'
-import type { ImplementationParamsObject, PrismaPossibleTransaction } from '@/services/serviceOperation'
-import type { Authorizer } from '@/auth/authorizer/Authorizer'
+import type { chatSpaceContract, chatSpaceNameContract } from './subservice/contract'
+import type { ArgsAuthGetterAndOwnershipCheck, AuthorizerDataConfig } from '@/services/serviceOperation'
+import type { ImplementedEntry, AnyEntryAuthorizer, EntryAuthorizerData } from '@/services/serviceContract'
 import type { ChatSpacePurpose } from '@/prisma-generated-pn-types'
 import type { Awaitable } from '@/lib/awaitable'
 import type { z } from 'zod'
 
-type SpaceArgs<ImplementationParamsSchema extends z.ZodTypeAny | undefined> = {
-    prisma: PrismaPossibleTransaction<false>,
-    spaceId: number,
-} & ImplementationParamsObject<ImplementationParamsSchema, 'INFERRED'>
-
 /**
- * The chat space operations of one owner. It owns a space that has its purpose and passes its
- * `ownershipCheck`. Who administers a space is the owner's entry in `chatSpaceAdmins`, not asked here.
+ * The chat space operations of one owner, from its implementation of `chatSpaceContract`. It owns
+ * a space that has its purpose and passes its `ownershipCheck`. `authorizerData` is the data of the
+ * entries' authorizers, which are of one type. Who administers a space is the owner's entry in
+ * `chatSpaceAdmins`, not asked here.
  */
 export function implementChatSpaces<
-    ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined
->({
-    purpose,
-    implementationParamsSchema,
-    authorizers,
-    ownershipCheck,
-}: {
-    purpose: ChatSpacePurpose,
-    implementationParamsSchema?: ImplementationParamsSchema,
-    authorizers: {
-        read: (args: SpaceArgs<ImplementationParamsSchema>) => Awaitable<Authorizer>,
-        update: (args: SpaceArgs<ImplementationParamsSchema>) => Awaitable<Authorizer>,
-        destroy: (args: SpaceArgs<ImplementationParamsSchema>) => Awaitable<Authorizer>,
-        setMembers: (args: SpaceArgs<ImplementationParamsSchema>) => Awaitable<Authorizer>,
-        setRooms: (args: SpaceArgs<ImplementationParamsSchema>) => Awaitable<Authorizer>,
+    EntryAuthorizer extends AnyEntryAuthorizer,
+    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
+    Marks extends Record<ChatSpaceKey, unknown>,
+>(
+    spaces: ImplementedChatSpaces<EntryAuthorizer, ImplementationParamsSchema, Marks>,
+    { purpose, ownershipCheck, authorizerData }: {
+        purpose: ChatSpacePurpose,
+        ownershipCheck: (args: OfSpaceArgs<NoInfer<ImplementationParamsSchema>>) => Awaitable<boolean>,
+        authorizerData: SpaceAuthorizerData<NoInfer<EntryAuthorizer>, NoInfer<ImplementationParamsSchema>>,
     },
-    ownershipCheck: (args: SpaceArgs<ImplementationParamsSchema>) => Awaitable<boolean>,
-}) {
-    const ownsSpace = async (args: SpaceArgs<ImplementationParamsSchema>): Promise<boolean> => {
-        const space = await args.prisma.chatSpace.findUnique({ where: { id: args.spaceId }, select: { purpose: true } })
+) {
+    const ownsSpace = async (args: OfSpaceArgs<ImplementationParamsSchema>): Promise<boolean> => {
+        const space = await args.prisma.chatSpace.findUnique({
+            where: { id: args.params.spaceId },
+            select: { purpose: true },
+        })
         return space?.purpose === purpose && await ownershipCheck(args)
     }
+    const owned: {
+        authorizerData: SpaceAuthorizerData<EntryAuthorizer, ImplementationParamsSchema>,
+        ownershipCheck: typeof ownsSpace,
+    } = { authorizerData, ownershipCheck: ownsSpace }
+    const entries: ImplementedChatSpaces<AnyEntryAuthorizer, ImplementationParamsSchema, Marks> = spaces
 
     return {
         ownsSpace,
 
-        read: chatSpaceOperations.read.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: args => authorizers.read({ ...args, spaceId: args.params.spaceId }),
-            ownershipCheck: args => ownsSpace({ ...args, spaceId: args.params.spaceId }),
-        }),
-        readMembers: chatSpaceOperations.readMembers.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: args => authorizers.read({ ...args, spaceId: args.params.spaceId }),
-            ownershipCheck: args => ownsSpace({ ...args, spaceId: args.params.spaceId }),
-        }),
-        update: chatSpaceOperations.update.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: args => authorizers.update({ ...args, spaceId: args.params.spaceId }),
-            ownershipCheck: args => ownsSpace({ ...args, spaceId: args.params.spaceId }),
-        }),
-        destroy: chatSpaceOperations.destroy.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: args => authorizers.destroy({ ...args, spaceId: args.params.spaceId }),
-            ownershipCheck: args => ownsSpace({ ...args, spaceId: args.params.spaceId }),
-        }),
-        readAddableUsers: chatSpaceOperations.readAddableUsers.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: args => authorizers.setMembers({ ...args, spaceId: args.params.spaceId }),
-            ownershipCheck: args => ownsSpace({ ...args, spaceId: args.params.spaceId }),
-        }),
-        addMembers: chatSpaceOperations.addMembers.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: args => authorizers.setMembers({ ...args, spaceId: args.params.spaceId }),
-            ownershipCheck: args => ownsSpace({ ...args, spaceId: args.params.spaceId }),
-        }),
-        removeMembers: chatSpaceOperations.removeMembers.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: args => authorizers.setMembers({ ...args, spaceId: args.params.spaceId }),
-            ownershipCheck: args => ownsSpace({ ...args, spaceId: args.params.spaceId }),
-        }),
-        readRooms: chatSpaceOperations.readRooms.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: args => authorizers.read({ ...args, spaceId: args.params.spaceId }),
-            ownershipCheck: args => ownsSpace({ ...args, spaceId: args.params.spaceId }),
-        }),
-        createRoom: chatSpaceOperations.createRoom.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: args => authorizers.setRooms({ ...args, spaceId: args.params.spaceId }),
-            ownershipCheck: args => ownsSpace({ ...args, spaceId: args.params.spaceId }),
-        }),
-        updateRoom: chatSpaceOperations.updateRoom.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: args => authorizers.setRooms({ ...args, spaceId: args.params.spaceId }),
-            ownershipCheck: args => ownsSpace({ ...args, spaceId: args.params.spaceId }),
-        }),
-        destroyRoom: chatSpaceOperations.destroyRoom.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: args => authorizers.setRooms({ ...args, spaceId: args.params.spaceId }),
-            ownershipCheck: args => ownsSpace({ ...args, spaceId: args.params.spaceId }),
-        }),
-        addRoomMembers: chatSpaceOperations.addRoomMembers.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: args => authorizers.setRooms({ ...args, spaceId: args.params.spaceId }),
-            ownershipCheck: args => ownsSpace({ ...args, spaceId: args.params.spaceId }),
-        }),
-        removeRoomMembers: chatSpaceOperations.removeRoomMembers.implement<ImplementationParamsSchema>({
-            implementationParamsSchema,
-            authorizer: args => authorizers.setRooms({ ...args, spaceId: args.params.spaceId }),
-            ownershipCheck: args => ownsSpace({ ...args, spaceId: args.params.spaceId }),
-        }),
+        read: chatSpaceOperations.read.implement(entries.read, owned),
+        readMembers: chatSpaceOperations.readMembers.implement(entries.readMembers, owned),
+        destroy: chatSpaceOperations.destroy.implement(entries.destroy, owned),
+        readAddableUsers: chatSpaceOperations.readAddableUsers.implement(entries.readAddableUsers, owned),
+        addMembers: chatSpaceOperations.addMembers.implement(entries.addMembers, owned),
+        removeMembers: chatSpaceOperations.removeMembers.implement(entries.removeMembers, owned),
+        readRooms: chatSpaceOperations.readRooms.implement(entries.readRooms, owned),
+        createRoom: chatSpaceOperations.createRoom.implement(entries.createRoom, owned),
+        updateRoom: chatSpaceOperations.updateRoom.implement(entries.updateRoom, owned),
+        destroyRoom: chatSpaceOperations.destroyRoom.implement(entries.destroyRoom, owned),
+        addRoomMembers: chatSpaceOperations.addRoomMembers.implement(entries.addRoomMembers, owned),
+        removeRoomMembers: chatSpaceOperations.removeRoomMembers.implement(entries.removeRoomMembers, owned),
 
         internal: {
             /** For the owner to call in the transaction that writes its own row. */
-            create: defineSubOperation({
-                dataSchema: () => chatSpaceSchemas.data.create,
-                operation: () => ({ data }) => chatSpaceOperations.create.internalCall({
-                    data,
-                    operationImplementationFields: { purpose },
-                }),
+            create: defineSubOperation(chatSpaceOwnerInternalContract.create, {
+                operation: ({ data }) => chatSpaceOperations.create.internalCall({ params: { purpose }, data }),
             }),
             read: chatSpaceOperations.read,
             readRooms: chatSpaceOperations.readRooms,
@@ -127,3 +69,65 @@ export function implementChatSpaces<
         },
     } as const
 }
+
+/**
+ * The renaming of a space, from an owner's implementation of `chatSpaceNameContract`, for an owner
+ * whose spaces are not named after something else. `ownsSpace` is what `implementChatSpaces` gave it.
+ */
+export function implementChatSpaceName<
+    EntryAuthorizer extends AnyEntryAuthorizer,
+    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
+    UpdateMark,
+>(
+    name: {
+        readonly update: ImplementedEntry<
+            NameUpdate,
+            UpdateMark,
+            EntryAuthorizer,
+            ImplementationParamsSchema
+        >,
+    },
+    { ownsSpace, authorizerDataConfig }: {
+        ownsSpace: (args: OfSpaceArgs<NoInfer<ImplementationParamsSchema>>) => Promise<boolean>,
+        authorizerDataConfig: AuthorizerDataConfig<
+            NameUpdate['params'], NameUpdate['data'], NoInfer<EntryAuthorizer>, false, NoInfer<ImplementationParamsSchema>
+        >,
+    },
+) {
+    return {
+        update: chatSpaceOperations.update.implement(name.update, { ...authorizerDataConfig, ownershipCheck: ownsSpace }),
+    } as const
+}
+
+type NameUpdate = typeof chatSpaceNameContract.update
+
+type ChatSpaceKey = Exclude<keyof typeof chatSpaceContract, 'implement'>
+
+/**
+ * An owner's implementation of `chatSpaceContract`, on a key of its contract, with one authorizer type for
+ * every entry. Each entry keeps its own mark, and the authorizer and the implementation params are read
+ * from `read`, since they are not inferred through the marks.
+ */
+type ImplementedChatSpaces<
+    EntryAuthorizer extends AnyEntryAuthorizer,
+    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
+    Marks extends Record<ChatSpaceKey, unknown>,
+> =
+    & {
+        readonly [Key in keyof Marks]: ImplementedEntry<
+            (typeof chatSpaceContract)[Key & ChatSpaceKey],
+            Marks[Key],
+            EntryAuthorizer,
+            ImplementationParamsSchema
+        >
+    }
+    & { readonly read: { readonly authorizer: EntryAuthorizer, readonly implementationParams: ImplementationParamsSchema } }
+
+type OfSpaceArgs<ImplementationParamsSchema extends z.ZodTypeAny | undefined> =
+    ArgsAuthGetterAndOwnershipCheck<false, typeof chatSpaceContract.read.params, undefined, ImplementationParamsSchema>
+
+type SpaceAuthorizerData<
+    EntryAuthorizer extends AnyEntryAuthorizer,
+    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
+> =
+    (args: OfSpaceArgs<ImplementationParamsSchema>) => Awaitable<EntryAuthorizerData<EntryAuthorizer> & { session?: never }>

@@ -1,15 +1,13 @@
 import OmegaquoteList from './OmegaquotesQuoteList'
 import OmegaquoteQuote from './OmegaquotesQuote'
 import CreateOmegaquoteForm from './CreateOmegaquoteForm'
-import { OmegaquotePagingProvider } from '@/contexts/paging/OmegaquotesPaging'
+import { OmegaquotePaging } from '@/contexts/paging/OmegaquotesPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { omegaquoteOperations } from '@/services/omegaquotes/operations'
-import { omegaQuotesAuth } from '@/services/omegaquotes/auth'
-import { Require } from '@/auth/authorizer/Require'
 import { serverPage } from '@/app/ServerPage'
-import type { PageSizeOmegaquote } from '@/contexts/paging/OmegaquotesPaging'
 
-const pageSize: PageSizeOmegaquote = 20
+const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
     operation: async () => omegaquoteOperations.readPage({
@@ -24,15 +22,11 @@ const { page, generateMetadata } = serverPage({
             }
         }
     }),
-    capabilities: (_, session) => ({
-        canCreate: session.user ? omegaQuotesAuth.create.data({ userId: session.user.id }) : Require.user(),
-    }),
     metadata: () => ({ title: 'Omegaquotes' }),
-    render: ({ data: quotes, capabilities }) => (
-        <PageWrapper headerItem={
-            capabilities.canCreate.authorized && <CreateOmegaquoteForm/>
-        }>
-            <OmegaquotePagingProvider
+    render: ({ data: quotes, session }) => (
+        <PageWrapper headerItem={session.user && <CreateOmegaquoteForm userId={session.user.id} />}>
+            <Paging.Provider
+                paging={OmegaquotePaging}
                 startPage={{
                     pageSize,
                     page: 1,
@@ -45,7 +39,7 @@ const { page, generateMetadata } = serverPage({
                         serverRendered={quotes.map(quote => <OmegaquoteQuote key={quote.id} quote={quote}/>)}
                     />
                 </main>
-            </OmegaquotePagingProvider>
+            </Paging.Provider>
         </PageWrapper>
     ),
 })

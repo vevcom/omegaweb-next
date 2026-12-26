@@ -2,10 +2,10 @@ import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import UserList from '@/components/User/UserList/UserList'
 import CreateUserForm from '@/components/User/CreateUserForm'
-import { UserPagingProvider } from '@/contexts/paging/UserPaging'
+import { CreateUserSubmitter } from '@/components/User/CreateUserSubmitters'
+import { Form } from '@/components/Form/Form'
 import UserListFiltersProvider from '@/contexts/UserListFilters'
 import UserListFiltersToggle from '@/components/User/UserList/UserListFiltersToggle'
-import { userAuth } from '@/services/users/auth'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -14,11 +14,8 @@ const { page, generateMetadata } = serverPage({
     operation: ({ searchParams }: PageOperationArgs) => ({
         search: QueryParams.search.decode(searchParams) ?? '',
     }),
-    capabilities: () => ({
-        canCreate: userAuth.create,
-    }),
     metadata: () => ({ title: 'Brukere' }),
-    render: ({ data, capabilities }) => (
+    render: ({ data }) => (
         <UserListFiltersProvider>
             <PageWrapper fillHeight search={{ value: data.search, label: 'Søk etter navn' }} headerItem={
                 <div className="
@@ -26,27 +23,15 @@ const { page, generateMetadata } = serverPage({
                     max-mobile:justify-between
                 ">
                     <UserListFiltersToggle />
-                    {capabilities.canCreate.authorized && (
+                    <Form.Allowed submitter={CreateUserSubmitter}>
                         <AddHeaderItemPopUp popUpKey="createUser">
                             <CreateUserForm className="min-w-[30vw] flex flex-col items-center justify-center" />
                         </AddHeaderItemPopUp>
-                    )}
+                    </Form.Allowed>
                 </div>
             }>
                 <div className="h-full">
-                    <UserPagingProvider
-                        serverRenderedData={[]}
-                        startPage={{
-                            pageSize: 50,
-                            page: 0,
-                        }}
-                        details={{
-                            groups: [],
-                            partOfName: data.search,
-                        }}
-                    >
-                        <UserList linksToUser={true} nameFromSearchParam />
-                    </UserPagingProvider>
+                    <UserList nameFromSearchParam />
                 </div>
             </PageWrapper>
         </UserListFiltersProvider>

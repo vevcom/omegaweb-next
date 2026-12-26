@@ -1,161 +1,177 @@
 import { articleOperations } from './operations'
-import { articleSchemas } from './schemas'
-import { implementUpdateArticleSectionOperations } from '@/cms/articleSections/implement'
+import { articleInternalContract } from './contract'
+import { articleSectionOperations } from '@/cms/articleSections/operations'
+import { implementSections } from '@/cms/articleSections/implement'
+import { linkedImageAuthorizerData } from '@/cms/images/implement'
 import { cmsImageOperations } from '@/cms/images/operations'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { z } from 'zod'
-import type { ArgsAuthGetterAndOwnershipCheck, PrismaPossibleTransaction } from '@/services/serviceOperation'
-import type { Authorizer } from '@/auth/authorizer/Authorizer'
-import type { Prisma, SpecialCmsArticle } from '@/prisma-generated-pn-types'
+import { defineSubOperation } from '@/services/serviceOperation'
+import type { z } from 'zod'
+import type { SpecialCmsArticle } from '@/prisma-generated-pn-types'
 import type { Awaitable } from '@/lib/awaitable'
-
-type ParamsSchema = typeof articleSchemas.params.update
-type OwnedArticle = Prisma.ArticleGetPayload<{
-    include: {
-        coverImage: true,
-        articleSections: {
-            include: {
-                cmsImage: true,
-                cmsParagraph: true,
-                cmsLink: true,
-            }
-        }
-    }
-}>
-type OwnerArgs<ImplementationParamsSchema extends z.ZodTypeAny> = {
-    prisma: PrismaPossibleTransaction<false>,
-    implementationParams: z.infer<ImplementationParamsSchema>,
-}
-
-type UpdateConfig<ImplementationParamsSchema extends z.ZodTypeAny> = {
-    implementationParamsSchema: ImplementationParamsSchema,
-    authorizer: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<Authorizer>,
-    ownedArticles: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<OwnedArticle[]>,
-    /**
-     * Runs after authorization and before any of these operations. It lets the owner refuse the
-     * whole set at once - a pensioned group, say, whose content may no longer be edited.
-     */
-    beforeRun?: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<void>,
-}
-
-/** Everything a user changes in an article: its name, cover, sections and the cms parts of those. */
-function implementUpdateArticleOperations<
-    const ImplementationParamsSchema extends z.ZodTypeAny
->({
-    implementationParamsSchema,
-    authorizer,
-    ownedArticles,
-    beforeRun,
-}: UpdateConfig<ImplementationParamsSchema>) {
-    const ownershipCheckArticle = async (
-        args: Omit<ArgsAuthGetterAndOwnershipCheck<false, ParamsSchema, undefined, ImplementationParamsSchema>, 'data'>
-    ) => {
-        const ownedArticleIds = (await ownedArticles(args)).map(article => article.id)
-        return ownedArticleIds.includes(args.params.articleId)
-    }
-
-    return {
-        update: articleOperations.update.implement({
-            implementationParamsSchema,
-            authorizer,
-            beforeRun,
-            ownershipCheck: ownershipCheckArticle
-        }),
-        addSection: articleOperations.addSection.implement({
-            implementationParamsSchema,
-            authorizer,
-            beforeRun,
-            ownershipCheck: ownershipCheckArticle
-        }),
-        reorderSections: articleOperations.reorderSections.implement({
-            implementationParamsSchema,
-            authorizer,
-            beforeRun,
-            ownershipCheck: ownershipCheckArticle
-        }),
-        coverImage: cmsImageOperations.update.implement({
-            implementationParamsSchema,
-            authorizer,
-            beforeRun,
-            ownershipCheck: async (args) => {
-                const coverCmsImagesIds = (await ownedArticles(args)).map(article => article.coverImage.id)
-                return coverCmsImagesIds.includes(args.params.cmsImageId)
-            }
-        }),
-        articleSections: implementUpdateArticleSectionOperations({
-            implementationParamsSchema,
-            authorizer,
-            beforeRun,
-            ownedArticleSections: async (args) => {
-                const ownedArticlesComputed = await ownedArticles(args)
-                const ownedArticleSections = ownedArticlesComputed.flatMap(article => article.articleSections)
-                return ownedArticleSections
-            },
-            destroyOnEmpty: true,
-        })
-    } as const
-}
-
-export type UpdateArticleOperations = ReturnType<typeof implementUpdateArticleOperations<z.ZodTypeAny>>
+import type { articleContract } from './contract'
+import type {
+    ArticleSectionMarks,
+    ImageAuthorizerTakes,
+    ImplementedArticleSection,
+    OwnedSection,
+    OwnerArgs,
+} from '@/cms/articleSections/implement'
+import type { AsksForLinkedImage, LinkedImageAuthorizer } from '@/cms/images/implement'
+import type { SpecialCmsAuthorizer } from '@/cms/types'
+import type { ImplementedEntry, AnyEntryAuthorizer, EntryAuthorizerData } from '@/services/serviceContract'
 
 /**
- * The operations of the articles a service owns. The owner creates an article in the transaction
- * that writes its own row and destroys it after that row, both through `internal`.
+ * The operations of the articles a service owns, from its implementation of `articleContract`, with
+ * one authorizer for the entries, one for the cover image and one for the images of the sections, and
+ * `authorizerData`, the data of the entries' authorizer, which the images' authorizers are given with the linked
+ * image's collection. They have the sub-contract's shape, the sections' under `sections`. The owner
+ * creates an article in the transaction that writes its own row and destroys it after that row, both
+ * through `internal`.
  */
 export function implementArticleOperations<
-    const ImplementationParamsSchema extends z.ZodTypeAny
->({ maxNameLength, ...updateConfig }: UpdateConfig<ImplementationParamsSchema> & {
-    maxNameLength: number,
-}) {
+    EntryAuthorizer extends AnyEntryAuthorizer,
+    CoverImageAuthorizer extends AnyEntryAuthorizer,
+    ImageAuthorizer extends AnyEntryAuthorizer,
+    ImplementationParamsSchema extends z.ZodTypeAny,
+    Marks extends ArticleMarks,
+    SectionMarks extends ArticleSectionMarks,
+>(
+    article: ImplementedArticle<
+        EntryAuthorizer, CoverImageAuthorizer, ImageAuthorizer, ImplementationParamsSchema, Marks, SectionMarks
+    >,
+    options: OwnedArticleOptions<ImplementationParamsSchema, EntryAuthorizerData<NoInfer<EntryAuthorizer>>>
+        & ImageAuthorizerTakes<NoInfer<EntryAuthorizer>, NoInfer<CoverImageAuthorizer>>
+        & ImageAuthorizerTakes<NoInfer<EntryAuthorizer>, NoInfer<ImageAuthorizer>>,
+) {
     return {
         internal: {
-            create: defineSubOperation({
-                dataSchema: () => articleSchemas.data.create({ maxNameLength }),
-                operation: () => ({ data }) => articleOperations.create.internalCall({
-                    data,
-                    dataSchemaImplementationFields: { maxNameLength },
-                    operationImplementationFields: { special: null },
-                }),
-            }),
+            create: articleOperations.create,
             update: articleOperations.update,
             destroy: articleOperations.destroy,
         },
-        ...implementUpdateArticleOperations(updateConfig),
+        ...implementArticles(article, options),
     } as const
 }
 
 /**
- * The operations of the one special article a service owns. `special` is the ownership check, so
- * the owner never writes one: `read` takes no params, and the update operations only reach the
- * article of that special. The article is created empty when first read.
+ * The operations of the one special article a service owns, from its implementation of
+ * `articleContract`, in the shape of the sub-contract. `special` is the ownership check, so the owner
+ * never writes one, and the operations only reach the article of that special, which `internal.read`
+ * creates empty when it is first read. The owner makes its own read from `internal.read`, with its
+ * authorizer.
  */
-export function implementSpecialArticle({ special, authorizers }: {
-    special: SpecialCmsArticle,
-    authorizers: {
-        read: Authorizer,
-        update: Authorizer,
-    },
-}) {
-    const read = defineSubOperation({
-        operation: () => () => articleOperations.readSpecial.internalCall({ params: { special } }),
-    })
-
+export function implementSpecialArticle<
+    CoverImageAuthorizer extends LinkedImageAuthorizer,
+    ImageAuthorizer extends LinkedImageAuthorizer,
+    Marks extends ArticleMarks,
+    SectionMarks extends ArticleSectionMarks,
+>(
+    article:
+        & ImplementedArticle<SpecialCmsAuthorizer, CoverImageAuthorizer, ImageAuthorizer, undefined, Marks, SectionMarks>
+        & AsksForLinkedImage<CoverImageAuthorizer>
+        & { readonly sections: AsksForLinkedImage<ImageAuthorizer> },
+    { special }: { special: SpecialCmsArticle },
+) {
+    const read = readSpecialArticle(special)
     return {
         special,
-
-        internal: {
-            read,
-        },
-
-        read: defineOperation({
-            authorizer: () => authorizers.read,
-            operation: () => read.internalCall({}),
-        }),
-
-        update: implementUpdateArticleOperations({
-            implementationParamsSchema: z.undefined(),
-            authorizer: () => authorizers.update,
+        internal: { read },
+        ...implementArticles(article, {
             ownedArticles: async () => [await read.internalCall({})],
+            authorizerData: () => ({}),
         }),
     } as const
+}
+
+/** The operations of an owner's articles, owned or special, which differ only in which articles are its own. */
+function implementArticles<
+    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
+    Marks extends ArticleMarks,
+    SectionMarks extends ArticleSectionMarks,
+>(
+    article: ImplementedArticle<
+        AnyEntryAuthorizer, AnyEntryAuthorizer, AnyEntryAuthorizer, ImplementationParamsSchema, Marks, SectionMarks
+    >,
+    { ownedArticles, authorizerData }: ArticleOptions<ImplementationParamsSchema>,
+) {
+    type Args = OwnerArgs<ImplementationParamsSchema>
+    const ownsArticle = async (args: Args & { params: { articleId: number } }) => (
+        (await ownedArticles(args)).some(owned => owned.id === args.params.articleId)
+    )
+    const entry = { authorizerData, ownershipCheck: ownsArticle }
+
+    return {
+        update: articleOperations.update.implement(article.update, entry),
+        addSection: articleOperations.addSection.implement(article.addSection, entry),
+        reorderSections: articleOperations.reorderSections.implement(article.reorderSections, entry),
+        coverImage: cmsImageOperations.update.implement(article.coverImage, {
+            authorizerData: async args => ({ ...await authorizerData(args), ...await linkedImageAuthorizerData(args) }),
+            ownershipCheck: async args => (await ownedArticles(args))
+                .some(owned => owned.coverImage.id === args.params.cmsImageId),
+        }),
+        sections: implementSections(article.sections, {
+            ownedSections: async args => (await ownedArticles(args)).flatMap(owned => owned.articleSections),
+            authorizerData,
+            removePart: articleSectionOperations.removePartInArticle,
+        }),
+    } as const
+}
+
+/** The operations of an owner's article, whatever its implementation params, for code that calls them for any owner. */
+export type ArticleOperations = ReturnType<typeof implementArticles<z.ZodTypeAny, ArticleMarks, ArticleSectionMarks>>
+
+function readSpecialArticle(special: SpecialCmsArticle) {
+    return defineSubOperation(articleInternalContract.readOwnSpecial, {
+        operation: ({ prisma }) => articleOperations.readSpecial.internalCall({ prisma, params: { special } }),
+    })
+}
+
+type ArticleContract = typeof articleContract
+type ArticleKey = Exclude<keyof ArticleContract, 'implement' | 'sections'>
+type ArticleMarks = Record<ArticleKey, unknown>
+
+/**
+ * An owner's implementation of `articleContract`, on a key of its contract, with an authorizer for the
+ * cover image and one for every other entry of the article, and its sections under `sections`, as
+ * an owner of a section alone implements them. Each entry keeps its own mark, and the authorizers and the
+ * implementation params are read from `update` and `coverImage`, since they are not inferred through
+ * the marks. The marks are inferred from every key, `sections` too, which the sections' type holds.
+ * Each image's authorizer is read apart, since an authorizer that needs less data passes as one that needs more,
+ * and each must still ask for the linked image's collection.
+ */
+type ImplementedArticle<
+    EntryAuthorizer extends AnyEntryAuthorizer,
+    CoverImageAuthorizer extends AnyEntryAuthorizer,
+    ImageAuthorizer extends AnyEntryAuthorizer,
+    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
+    Marks extends ArticleMarks,
+    SectionMarks extends ArticleSectionMarks,
+> =
+    & {
+        readonly [Key in keyof Marks]: Key extends 'sections' ? unknown : ImplementedEntry<
+            ArticleContract[Key & ArticleKey],
+            Marks[Key],
+            Key extends 'coverImage' ? CoverImageAuthorizer : EntryAuthorizer,
+            ImplementationParamsSchema
+        >
+    }
+    & {
+        readonly update: { readonly authorizer: EntryAuthorizer, readonly implementationParams: ImplementationParamsSchema },
+        readonly coverImage: { readonly authorizer: CoverImageAuthorizer },
+        readonly sections: ImplementedArticleSection<
+            EntryAuthorizer, ImageAuthorizer, ImplementationParamsSchema, SectionMarks
+        >,
+    }
+
+/** What the ownership checks read of an article the owner owns. */
+type OwnedArticle = { id: number, coverImage: { id: number }, articleSections: OwnedSection[] }
+
+type ArticleOptions<ImplementationParamsSchema extends z.ZodTypeAny | undefined> = {
+    ownedArticles: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<OwnedArticle[]>,
+    authorizerData: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<object>,
+}
+
+type OwnedArticleOptions<ImplementationParamsSchema extends z.ZodTypeAny, GivenAuthorizerData extends object> = {
+    ownedArticles: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<OwnedArticle[]>,
+    authorizerData: (args: OwnerArgs<ImplementationParamsSchema>) => Awaitable<GivenAuthorizerData>,
 }

@@ -27,7 +27,6 @@
   "componentSrcMap": {
     "OhmaProviders": null,
     "OhmaPreviewSurface": null,
-    "CheckboxFieldPresent": null,
     "ThemeName": null,
     "SelectString": "src/inputs/Select.tsx",
     "SelectNumber": "src/inputs/Select.tsx",

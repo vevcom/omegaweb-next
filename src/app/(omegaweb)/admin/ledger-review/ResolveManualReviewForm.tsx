@@ -1,20 +1,13 @@
-'use client'
-import Form from '@/components/Form/Form'
-import Textarea from '@/components/UI/Textarea'
-import { configureAction } from '@/services/configureAction'
-import { resolveManualReviewAction } from '@/services/ledger/transactions/manualReviews/actions'
-import useSiteRouter from '@/hooks/useSiteRouter'
+import { ResolveManualReviewSubmitter } from './ManualReviewSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 
 export default function ResolveManualReviewForm({ reviewId }: { reviewId: number }) {
-    const { refresh } = useSiteRouter()
-
     return (
-        <Form
+        <Form.Form
+            submitter={Submitter.bind(ResolveManualReviewSubmitter, { params: { reviewId } })}
             submitText="Løs"
-            action={configureAction(resolveManualReviewAction, { params: { reviewId } })}
-            successCallback={refresh}
-        >
-            <Textarea label="Hva ble gjort?" name="resolutionDescription" required />
-        </Form>
+            refreshOnSuccess
+        />
     )
 }

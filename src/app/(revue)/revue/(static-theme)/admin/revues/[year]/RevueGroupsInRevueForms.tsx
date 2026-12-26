@@ -1,30 +1,19 @@
 'use client'
-import RevueGroupOrderField from '@/app/(revue)/_components/RevueGroupOrderField'
-import Form from '@/components/Form/Form'
-import { SelectNumber } from '@/components/UI/Select'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import { configureAction } from '@/services/configureAction'
+import { AddRevueGroupToRevueSubmitter, RemoveRevueGroupFromRevueSubmitter } from './RevueGroupsInRevueSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import { groupTypesConfig } from '@/services/groups/constants'
-import { addRevueGroupToRevueAction, removeRevueGroupFromRevueAction } from '@/services/revue/groups/actions'
-import { revueGroupAuth } from '@/services/revue/groups/auth'
-import { useState } from 'react'
-import type { RevueGroupType } from '@/prisma-generated-pn-types'
-
-type Group = { id: number, name: string, type: RevueGroupType, order: number }
+import type { RevueGroupOfRevue } from './RevueGroupsInRevueSubmitters'
 
 type PropTypes = {
     revueId: number,
-    groupsInRevue: Group[],
-    /** Each with its own order, which the order to put it in at starts at. */
-    groupsNotInRevue: Group[],
+    groupsInRevue: RevueGroupOfRevue[],
+    groupsNotInRevue: RevueGroupOfRevue[],
 }
 
 /** The groups of a revue with the orders whose members are the revue's, to put in and take out. */
 export default function RevueGroupsInRevueForms({ revueId, groupsInRevue, groupsNotInRevue }: PropTypes) {
-    const canAdd = useAuthorizer({ authorizer: revueGroupAuth.addToRevue }).authorized
-    const canRemove = useAuthorizer({ authorizer: revueGroupAuth.removeFromRevue }).authorized
-    const [pickedId, setPickedId] = useState(groupsNotInRevue[0]?.id)
-    const picked = groupsNotInRevue.find(group => group.id === pickedId) ?? groupsNotInRevue[0]
+    const [first] = groupsNotInRevue
 
     return (
         <div className="flex flex-col gap-6">
@@ -42,41 +31,30 @@ export default function RevueGroupsInRevueForms({ revueId, groupsInRevue, groups
                                     {' '}· {groupTypesConfig[group.type].name} · orden {group.order}
                                 </span>
                             </span>
-                            {canRemove && <Form
-                                action={configureAction(removeRevueGroupFromRevueAction, {
+                            <Form.Form
+                                submitter={Submitter.bind(RemoveRevueGroupFromRevueSubmitter, {
                                     params: { revueId, revueGroupId: group.id },
                                 })}
                                 submitText="Ta ut"
-                                submitColor="red"
+                                submitColor="error"
                                 buttonClassName="w-24!"
-                                refreshOnSuccess
                                 confirmation={{
                                     confirm: true,
                                     text: `Ta ${group.name} ut av revyen? Gruppen og medlemmene dens blir som de er.`,
                                 }}
-                            />}
+                                refreshOnSuccess
+                            />
                         </li>
                     ))}
                 </ul>}
-            {canAdd && picked && <Form
+            {first && <Form.Form
+                submitter={Submitter.bind(AddRevueGroupToRevueSubmitter, { params: { revueId } })}
                 title="Legg til gruppe"
-                action={configureAction(addRevueGroupToRevueAction, { params: { revueId } })}
                 submitText="Legg til"
+                defaultValues={{ revueGroupId: first.id, order: first.order }}
                 refreshOnSuccess
-            >
-                <SelectNumber
-                    name="revueGroupId"
-                    label="Gruppe"
-                    value={picked.id}
-                    onChange={setPickedId}
-                    options={groupsNotInRevue.map(group => ({
-                        value: group.id,
-                        label: `${group.name} (${groupTypesConfig[group.type].name.toLowerCase()})`,
-                        key: group.id.toString(),
-                    }))}
-                />
-                <RevueGroupOrderField key={picked.id} name="order" revueGroupId={picked.id} defaultOrder={picked.order} />
-            </Form>}
+                props={{ groupsNotInRevue, first }}
+            />}
         </div>
     )
 }

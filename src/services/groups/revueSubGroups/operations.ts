@@ -1,12 +1,11 @@
 import '@ow-server-only'
-import { revueSubGroupAuth } from './auth'
-import { revueSubGroupSchemas } from './schemas'
+import { revueSubGroupContract, revueSubGroupInternalContract } from './contract'
 import { groupOperations } from '@/services/groups/operations'
 import {
     implementGroupType,
     implementManualMigrationPerGroup,
     implementReorderMembersOperation,
-    implementSimpleAddRemoveMembersOperation,
+    implementMemberManagement,
 } from '@/services/groups/implementGroupType'
 import { isGroupOfType } from '@/services/groups/groupChecks'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
@@ -15,40 +14,13 @@ import { defineOperation, defineSubOperation } from '@/services/serviceOperation
 import { ServiceError } from '@/services/error'
 import { GroupType } from '@/prisma-generated-pn-types'
 
-const commonGroupOperations = implementGroupType({
-    type: GroupType.REVUE_SUB_GROUP,
-    auth: {
-        readExpanded: revueSubGroupAuth.readExpanded,
-        readMembers: ({ groupId }) => revueSubGroupAuth.readMembers.data({ groupId }),
-        readMembershipsOfUser: ({ userId }) => revueSubGroupAuth.readMembershipsOfUser.data({ userId }),
-    },
-})
+const commonGroupOperations = implementGroupType(revueSubGroupContract.groupType, GroupType.REVUE_SUB_GROUP)
 
-const memberManagement = implementSimpleAddRemoveMembersOperation({
-    type: GroupType.REVUE_SUB_GROUP,
-    auth: {
-        addMembers: ({ groupId }) => revueSubGroupAuth.addMembers.data({ groupId }),
-        removeMembers: ({ groupId }) => revueSubGroupAuth.removeMembers.data({ groupId }),
-        setMemberAdmin: ({ groupId }) => revueSubGroupAuth.setMemberAdmin.data({ groupId }),
-        setMemberTitle: ({ groupId }) => revueSubGroupAuth.setMemberTitle.data({ groupId }),
-        destroyMembership: ({ groupId }) => revueSubGroupAuth.destroyMembership.data({ groupId }),
-    },
-})
+const memberManagement = implementMemberManagement(revueSubGroupContract.members, GroupType.REVUE_SUB_GROUP)
 
-const memberOrdering = implementReorderMembersOperation({
-    type: GroupType.REVUE_SUB_GROUP,
-    auth: {
-        reorderMembers: ({ groupId }) => revueSubGroupAuth.reorderMembers.data({ groupId }),
-    },
-})
+const memberOrdering = implementReorderMembersOperation(revueSubGroupContract.reorderMembers, GroupType.REVUE_SUB_GROUP)
 
-const migration = implementManualMigrationPerGroup({
-    type: GroupType.REVUE_SUB_GROUP,
-    auth: {
-        migrateGroup: () => revueSubGroupAuth.migrateGroup,
-        pension: () => revueSubGroupAuth.pension,
-    },
-})
+const migration = implementManualMigrationPerGroup(revueSubGroupContract.migration, GroupType.REVUE_SUB_GROUP)
 
 /**
  * The operations of the revue's own groups. A sub group is named by its revue group, so the revue
@@ -67,29 +39,22 @@ export const revueSubGroupOperations = {
     migrateGroup: migration.migrateGroup,
     pension: migration.pension,
 
-    /**
-     * A page of those who can be added to a sub group: everyone who is not archived, since the revue
-     * has members who have graduated or are not in Omega, whom the user list itself shows a user admin
-     * alone.
-     */
-    readAddableUsers: defineOperation({
-        paramsSchema: revueSubGroupSchemas.params.readAddableUsers,
-        authorizer: ({ params }) => revueSubGroupAuth.readAddableUsers.data({ groupId: params.groupId }),
+    readAddableUsers: defineOperation(revueSubGroupContract.readAddableUsers, {
+        authorizerData: ({ params }) => ({ groupId: params.groupId }),
         operation: async ({ prisma, params }) => {
             if (!await isGroupOfType(prisma, params.groupId, GroupType.REVUE_SUB_GROUP)) {
                 throw new ServiceError('NOT FOUND', 'Fant ikke revyundergruppen')
             }
-            return userOperations.readPageOf.internalCall({
+            return userOperations.internal.readPageOf.internalCall({
                 prisma,
-                params: { paging: params.paging },
-                operationImplementationFields: { where: {} },
+                params: { paging: params.paging, withChatAccount: false },
             })
         },
     }),
 
     internal: {
-        create: defineSubOperation({
-            operation: () => async ({ prisma }) => {
+        create: defineSubOperation(revueSubGroupInternalContract.create, {
+            operation: async ({ prisma }) => {
                 const { order } = await omegaOrderOperations.readCurrent({ prisma, bypassAuth: true })
                 return prisma.revueSubGroup.create({
                     data: { group: { create: { groupType: GroupType.REVUE_SUB_GROUP, order } } },
@@ -97,9 +62,8 @@ export const revueSubGroupOperations = {
             },
         }),
 
-        destroy: defineSubOperation({
-            paramsSchema: () => revueSubGroupSchemas.params.destroy,
-            operation: () => async ({ prisma, params }) => {
+        destroy: defineSubOperation(revueSubGroupInternalContract.destroy, {
+            operation: async ({ prisma, params }) => {
                 const revueSubGroup = await prisma.revueSubGroup.delete({ where: { id: params.id } })
                 await groupOperations.destroy.internalCall({ prisma, params: { groupId: revueSubGroup.groupId } })
             },

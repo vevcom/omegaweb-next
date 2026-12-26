@@ -1,16 +1,9 @@
 'use client'
-import { generatePaging } from './PagingGenerator'
-import { readCompanyPageAction } from '@/services/careers/companies/actions'
-import type { CompanyCursor, CompanyDetails, CompanyExpanded } from '@/services/careers/companies/types'
+import { Paging } from './Paging'
+import { companyClientCapabilities } from '@/capabilities/careers/companies/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export type PageSizeCompany = 10
-
-export const [CompanyPagingContext, CompanyPagingProvider] = generatePaging<
-    CompanyExpanded,
-    CompanyCursor,
-    PageSizeCompany,
-    CompanyDetails
->({
-    fetcher: async ({ paging }) => await readCompanyPageAction({ params: { paging } }),
+export const CompanyPaging = Paging.fromCapability({
+    capability: ClientCapabilities.under(companyClientCapabilities, 'readPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

@@ -9,6 +9,7 @@ import {
     usesServerKey,
 } from './browserPushSubscription'
 import Button from '@/components/UI/Button'
+import { actionErrorText } from '@/services/actionError'
 import { useEffect, useState } from 'react'
 
 type Status = 'loading' | 'unsupported' | 'needsHomeScreen' | 'notConfigured' | 'blocked' | 'off' | 'on'
@@ -62,7 +63,7 @@ export default function PushDeviceSettings({ userId, vapidPublicKey }: {
             if (result.success) {
                 setStatus('on')
             } else {
-                setError(result.error?.[0]?.message ?? 'Kunne ikke skru på push-varsler.')
+                setError(actionErrorText(result))
             }
         } catch {
             setError('Nettleseren kunne ikke skru på push-varsler. Prøv igjen.')
@@ -127,7 +128,7 @@ export default function PushDeviceSettings({ userId, vapidPublicKey }: {
                 Push-varsler er på for denne enheten. Du får dem fra kanalene som har Push-varsel huket av i
                 tabellen under. Logger du ut, skrus de av på denne enheten.
             </p>
-            <Button color="secondary" onClick={disable} disabled={pending}>Skru av på denne enheten</Button>
+            <Button color="neutral" onClick={disable} disabled={pending}>Skru av på denne enheten</Button>
         </>}
 
         {error && <p className="text-error">{error}</p>}

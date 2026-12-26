@@ -1,4 +1,3 @@
-import CheckboxFieldPresent from './CheckboxFieldPresent'
 import { useId } from 'react'
 import type { InputHTMLAttributes, ReactNode } from 'react'
 
@@ -18,17 +17,13 @@ const inputClassName = `
 type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name' | 'id'> & {
     label?: string,
     children?: ReactNode
-    /** Left out for a checkbox that is part of a larger field, which posts the value itself. */
     name?: string
     id?: string
 }
 
 /**
- * If no value is given, i.e. it is just one on/off checkbox. The SelectAsCheckbox component is used
- * so that the checkbox submits 'off' and not undefined when not checked.
  * @param label - The label shown to user (optional)
  * @param children - If given, the children will be clickable as part of checkbox
- * @returns
  */
 function Checkbox({ label, children, id, ...props }: PropTypes) {
     const domId = useId()
@@ -53,7 +48,6 @@ function Checkbox({ label, children, id, ...props }: PropTypes) {
                     </>
                 )
             }
-            {props.name && <CheckboxFieldPresent name={props.name} />}
         </div>
     )
 }

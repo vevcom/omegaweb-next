@@ -1,15 +1,9 @@
 'use client'
-import { generatePaging } from '@/contexts/paging/PagingGenerator'
-import { readLockerPageAction } from '@/services/lockers/actions'
-import type { LockerCursor, LockerWithReservation } from '@/services/lockers/types'
+import { Paging } from './Paging'
+import { lockerClientCapabilities } from '@/capabilities/lockers/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export type PageSizeLocker = 20
-
-export const [LockerPagingContext, LockerPagingProvider] = generatePaging<
-    LockerWithReservation,
-    LockerCursor,
-    PageSizeLocker
->({
-    fetcher: async ({ paging }) => await readLockerPageAction({ params: { paging } }),
+export const LockerPaging = Paging.fromCapability({
+    capability: ClientCapabilities.under(lockerClientCapabilities, 'readPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

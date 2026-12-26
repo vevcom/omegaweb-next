@@ -1,13 +1,14 @@
 import CreateApiKeyForm from './CreateApiKeyForm'
+import { apiKeyHref } from './apiKeyHref'
+import { CreateApiKeySubmitter } from './ApiKeySubmitters'
+import { Form } from '@/components/Form/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
-import { apiKeyAuth } from '@/services/apiKeys/auth'
 import { serverPage } from '@/app/ServerPage'
 import Date from '@/components/Date/Date'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import RowLink from '@/components/Table/RowLink'
-import { appHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const popUpKey = 'createApiKey'
@@ -19,15 +20,14 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('api-keys', session)
         return apiKeyOperations.readMany({})
     },
-    capabilities: () => ({
-        canCreateApiKey: apiKeyAuth.create,
-    }),
     metadata: () => ({ title: 'API-nøkler' }),
-    render: ({ data: apiKeys, capabilities }) => (
-        <PageWrapper headerItem={capabilities.canCreateApiKey.authorized &&
-            <AddHeaderItemPopUp popUpKey={popUpKey}>
-                <CreateApiKeyForm popUpKey={popUpKey} />
-            </AddHeaderItemPopUp>
+    render: ({ data: apiKeys }) => (
+        <PageWrapper headerItem={
+            <Form.Allowed submitter={CreateApiKeySubmitter}>
+                <AddHeaderItemPopUp popUpKey={popUpKey}>
+                    <CreateApiKeyForm popUpKey={popUpKey} />
+                </AddHeaderItemPopUp>
+            </Form.Allowed>
         }>
             <div className="max-mobile:max-w-[80vw] max-mobile:overflow-y-scroll">
                 <table className="ohma-table">
@@ -49,7 +49,11 @@ const { page, generateMetadata } = serverPage({
                                     ${apiKey.active ? activeKeyClass : inactiveKeyClass}
                                 `}
                             >
-                                <td><RowLink href={appHref(`/admin/api-keys/${apiKey.name}`)}>{apiKey.name}</RowLink></td>
+                                <td>
+                                    <RowLink href={apiKeyHref(apiKey.name)}>
+                                        {apiKey.name}
+                                    </RowLink>
+                                </td>
                                 <td><Date date={apiKey.createdAt} /></td>
                                 <td><Date date={apiKey.updatedAt} /></td>
                                 <td>{apiKey.expiresAt ? <Date date={apiKey.expiresAt} /> : 'Ikke satt'}</td>

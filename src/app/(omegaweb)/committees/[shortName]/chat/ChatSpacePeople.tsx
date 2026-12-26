@@ -1,52 +1,37 @@
 'use client'
+import { AddMembersPopUp } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import Tag from '@/components/Chat/SpaceAdmin/Tag'
-import AddUsersPopUp from '@/components/Chat/SpaceAdmin/AddUsersPopUp'
-import Form from '@/components/Form/Form'
-import { configureAction } from '@/services/configureAction'
+import { AddMember, RemoveMember } from '@/components/Chat/SpaceAdmin/MemberForms'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ReactNode } from 'react'
-import type { ChatSpaceAdminActions } from '@/services/chat/spaces/types'
 import type { CommitteeChatSpacePerson } from '@/services/groups/committees/chatSpace'
 
+/** Placed in the committee's `SpaceAdmin`, given its capabilities of the space. */
 type PropTypes = {
+    capabilities: ClientCapabilities.Of<typeof chatSpaceContract, 'readAddableUsers' | 'addMembers' | 'removeMembers'>,
     spaceId: number,
     people: CommitteeChatSpacePerson[],
-    actions: Pick<ChatSpaceAdminActions, 'readAddableUsers' | 'addMembers' | 'removeMembers'>,
 }
 
 const nameOf = (person: CommitteeChatSpacePerson) => `${person.firstname} ${person.lastname}`
 
-export default function ChatSpacePeople({ spaceId, people, actions }: PropTypes) {
-    const { readAddableUsers, addMembers, removeMembers } = actions
-    const ofSpace = { params: { spaceId } }
+export default function ChatSpacePeople({ capabilities, spaceId, people }: PropTypes) {
     const active = people.filter(person => person.standing === 'ACTIVE')
     const inactive = people
         .filter(person => person.standing === 'INACTIVE')
         .sort((one, other) => (other.latestOrder ?? 0) - (one.latestOrder ?? 0))
     const outside = people.filter(person => person.standing === 'OUTSIDE')
 
-    const removeButton = (person: CommitteeChatSpacePerson) => removeMembers && (
-        <Form
-            className="w-auto!"
-            submitText="Fjern"
-            submitColor="red"
-            action={configureAction(removeMembers, ofSpace)}
-            refreshOnSuccess
-            confirmation={{ confirm: true, text: `Fjerne ${nameOf(person)} fra chatområdet og rommene i det?` }}
-        >
-            <input type="hidden" name="userIds" value={person.id} />
-        </Form>
-    )
-    const addButton = (person: CommitteeChatSpacePerson) => addMembers && (
-        <Form
-            className="w-auto!"
-            submitText="Legg til"
-            submitColor="secondary"
-            action={configureAction(addMembers, ofSpace)}
-            refreshOnSuccess
-        >
-            <input type="hidden" name="userIds" value={person.id} />
-        </Form>
-    )
+    const removeButton = (person: CommitteeChatSpacePerson) =>
+        <RemoveMember
+            capability={ClientCapabilities.under(capabilities, 'removeMembers')}
+            spaceId={spaceId}
+            userId={person.id}
+            name={nameOf(person)}
+        />
+    const addButton = (person: CommitteeChatSpacePerson) =>
+        <AddMember capability={ClientCapabilities.under(capabilities, 'addMembers')} spaceId={spaceId} userId={person.id} />
 
     return (
         <section className="flex flex-col gap-6">
@@ -79,25 +64,20 @@ export default function ChatSpacePeople({ spaceId, people, actions }: PropTypes)
                 </div>
             )}
 
-            {(addMembers !== undefined || outside.length > 0) && (
-                <div className="flex flex-col gap-2">
-                    <h2>Utenfor komiteen</h2>
-                    {addMembers && (
-                        <AddUsersPopUp
-                            spaceId={spaceId}
-                            addUsers={addMembers}
-                            readAddableUsers={readAddableUsers}
-                            buttonText="Inviter fra utsiden av komiteen"
-                            whoCanBeAdded="Bare de som har logget inn på chatten kan legges til."
-                        />
-                    )}
-                    {outside.map(person => (
-                        <PersonRow key={person.id} name={nameOf(person)}>
-                            {removeButton(person)}
-                        </PersonRow>
-                    ))}
-                </div>
-            )}
+            <div className="flex flex-col gap-2">
+                <h2>Utenfor komiteen</h2>
+                <AddMembersPopUp
+                    capabilities={capabilities}
+                    spaceId={spaceId}
+                    buttonText="Inviter fra utsiden av komiteen"
+                    whoCanBeAdded="Bare de som har logget inn på chatten kan legges til."
+                />
+                {outside.map(person => (
+                    <PersonRow key={person.id} name={nameOf(person)}>
+                        {removeButton(person)}
+                    </PersonRow>
+                ))}
+            </div>
         </section>
     )
 }

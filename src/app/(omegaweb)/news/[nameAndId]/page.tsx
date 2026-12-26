@@ -1,26 +1,15 @@
 import EditNews from './EditNews'
+import { newsClientCapabilities } from '@/capabilities/news/clientCapabilities'
 import CurrentNews from '@/app/(omegaweb)/news/CurrentNews'
 import Article from '@/cms/Article/Article'
-import {
-    updateNewsArticleAction,
-    updateNewsArticleAddSectionAction,
-    updateNewsArticleCmsImageAction,
-    updateNewsArticleCmsLinkAction,
-    updateNewsArticleCmsParagraphAction,
-    updateNewsArticleCoverImageAction,
-    updateNewsArticleReorderSectionsAction,
-    updateNewsArticleSectionAction,
-    updateNewsArticleSectionsAddPartAction,
-    updateNewsArticleSectionsRemovePartAction
-} from '@/services/news/actions'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { newsOperations } from '@/services/news/operations'
 import SlideInOnView from '@/components/SlideInOnView/SlideInOnView'
 import DraftBanner from '@/components/UI/DraftBanner'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
-import { configureAction } from '@/services/configureAction'
-import { newsAuth } from '@/services/news/auth'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { serverPage, withFallback } from '@/app/ServerPage'
+import { articleAuthorizerData } from '@/components/Cms/Article/articleAuthorizerData'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -32,20 +21,16 @@ const { page, generateMetadata } = serverPage({
         // Readable only by those who administrate the news article - a visitor without that
         // access simply gets no editing tools.
         const doubleLevelVisibility = await withFallback(
-            newsOperations.visibility.readDoubleLevelMatrix({ params: { id: news.id } }),
+            newsOperations.visibility.readDoubleLevelMatrix({ implementationParams: { id: news.id } }),
             null
         )
 
         return { news, doubleLevelVisibility }
     },
-    capabilities: (data) => ({
-        canEdit: newsAuth.updateArticle.data({
-            visibility: data.doubleLevelVisibility ?? EMPTY_VISIBILITY
-        }),
-    }),
     metadata: (data) => ({ title: data.news.article.name }),
-    render: ({ data, capabilities }) => {
+    render: ({ data }) => {
         const { news, doubleLevelVisibility } = data
+        const visibility = doubleLevelVisibility ?? EMPTY_VISIBILITY
 
         return (
             <div className="flex flex-col gap-2">
@@ -53,53 +38,12 @@ const { page, generateMetadata } = serverPage({
                     Nyheten er ikke publisert. Bare de som administrerer den ser den. Publiser den nederst på siden.
                 </DraftBanner>}
                 <Article
-                    capabilities={capabilities}
                     articleClassName="bg-base-100 grow"
                     article={news.article}
-                    actions={{
-                        updateArticleAction: configureAction(
-                            updateNewsArticleAction,
-                            { implementationParams: { newsId: news.id } }
-                        ),
-                        updateCoverImageAction: configureAction(
-                            updateNewsArticleCoverImageAction,
-                            { implementationParams: { newsId: news.id } }
-                        ),
-                        addSectionToArticleAction: configureAction(
-                            updateNewsArticleAddSectionAction,
-                            { implementationParams: { newsId: news.id } }
-                        ),
-                        reorderArticleSectionsAction: configureAction(
-                            updateNewsArticleReorderSectionsAction,
-                            { implementationParams: { newsId: news.id } }
-                        ),
-                        articleSections: {
-                            updateCmsParagraph: configureAction(
-                                updateNewsArticleCmsParagraphAction,
-                                { implementationParams: { newsId: news.id } }
-                            ),
-                            updateCmsImage: configureAction(
-                                updateNewsArticleCmsImageAction,
-                                { implementationParams: { newsId: news.id } }
-                            ),
-                            updateCmsLink: configureAction(
-                                updateNewsArticleCmsLinkAction,
-                                { implementationParams: { newsId: news.id } }
-                            ),
-                            updateArticleSection: configureAction(
-                                updateNewsArticleSectionAction,
-                                { implementationParams: { newsId: news.id } }
-                            ),
-                            addPartToArticleSection: configureAction(
-                                updateNewsArticleSectionsAddPartAction,
-                                { implementationParams: { newsId: news.id } }
-                            ),
-                            removePartFromArticleSection: configureAction(
-                                updateNewsArticleSectionsRemovePartAction,
-                                { implementationParams: { newsId: news.id } }
-                            )
-                        }
-                    }}
+                    capabilities={ClientCapabilities.bind(ClientCapabilities.under(newsClientCapabilities, 'article'), {
+                        implementationParams: { newsId: news.id },
+                        authorizerData: articleAuthorizerData({ visibility }),
+                    })}
                 />
                 <div className="bg-base-100 rounded-b-round border-t border-t-base-300">
                     <SlideInOnView>

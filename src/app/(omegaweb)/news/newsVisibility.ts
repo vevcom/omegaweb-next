@@ -1,28 +1,30 @@
 'use client'
-import { implementDoubleLevelVisibilityComponents } from '@/components/Visibility/VisibilityComponents'
+import { implementDoubleLevelVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import {
     adminDefaultMembershipRequirements,
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
-import { configureAction } from '@/services/configureAction'
-import {
-    updateNewsAdminLevelVisibilityAction,
-    updateNewsRegularLevelVisibilityAction,
-} from '@/services/news/actions'
-import { newsAuth } from '@/services/news/auth'
+import { newsClientCapabilities } from '@/capabilities/news/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export const newsVisibility = implementDoubleLevelVisibilityComponents<{ id: number }>({
+export const newsVisibility = implementDoubleLevelVisibilityUI({
+    capabilities: (implementationParams: { id: number }, visibility) => (
+        ClientCapabilities.bind(ClientCapabilities.under(newsClientCapabilities, 'visibility'), {
+            implementationParams,
+            authorizerData: {
+                readDoubleLevelMatrix: { visibility },
+                updateRegularLevel: { visibility },
+                updateAdminLevel: { visibility },
+            },
+        })
+    ),
     regular: {
         verb: 'kan lese nyheten',
         everyone: 'Alle',
         defaultMembershipRequirements: regularDefaultMembershipRequirements,
-        update: implementationParams => configureAction(updateNewsRegularLevelVisibilityAction, { implementationParams }),
-        updateAuthorizer: visibility => newsAuth.updateRegularLevel.data({ visibility }),
     },
     admin: {
         verb: 'kan administrere nyheten',
         defaultMembershipRequirements: adminDefaultMembershipRequirements,
-        update: implementationParams => configureAction(updateNewsAdminLevelVisibilityAction, { implementationParams }),
-        updateAuthorizer: visibility => newsAuth.updateAdminLevel.data({ visibility }),
     },
 })

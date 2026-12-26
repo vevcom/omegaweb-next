@@ -1,5 +1,8 @@
-import { creatorHoldsDraft, eventAuth, visibilitiesShowingEvent } from '@/services/events/auth'
-import { canRegisterSelf } from '@/services/events/registration/auth'
+import { canSeeEvent, creatorHoldsDraft, visibilitiesShowingEvent } from '@/services/events/auth'
+// eslint-disable-next-line no-restricted-imports -- A test of the authorizer itself, which nothing else hands out.
+import { eventRegistrationContract } from '@/services/events/registration/contract'
+import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { Session } from '@/auth/session/Session'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { activeMembersOf } from 'tests/utils'
@@ -45,13 +48,13 @@ describe('visibilitiesShowingEvent', () => {
         event({}),
         event({ canBeViewedBy: 'CAN_REGISTER', quotaVisibilities: [inGroup(MEMBERS)] }),
         event({ published: false }),
-    ])('says the same as the rule for seeing the event', access => {
+    ])('says the same as the authorizer for seeing the event', access => {
         const passesOne = (session: ReturnType<typeof memberOf>) => visibilitiesShowingEvent(access).some(
             visibility => checkVisibility(session.memberships, visibility)
         )
         const sessions = [memberOf(), memberOf(ARRKOM), memberOf(MEMBERS)]
         sessions.forEach(session => {
-            expect(eventAuth.read.data(access).auth(session).authorized).toBe(passesOne(session))
+            expect(canSeeEvent.data(access).auth(session).authorized).toBe(passesOne(session))
         })
     })
 })
@@ -62,7 +65,7 @@ describe('creatorHoldsDraft', () => {
     test('a draft no one administrates is its creator\'s, who then sees it', () => {
         const draft = event({ published: false, adminVisibility: noAdministrators, creatorId: 3 })
         expect(creatorHoldsDraft(draft)).toBe(true)
-        expect(eventAuth.read.data(draft).auth(memberOf()).authorized).toBe(true)
+        expect(canSeeEvent.data(draft).auth(memberOf()).authorized).toBe(true)
     })
 
     test('a draft with administrators, or a published event, is not', () => {
@@ -71,22 +74,28 @@ describe('creatorHoldsDraft', () => {
     })
 })
 
-describe('canRegisterSelf', () => {
+describe('registering yourself', () => {
+    const registerSelf = (access: EventAccess, session: ReturnType<typeof memberOf>) => eventRegistrationContract.create
+        .authorizer.data({ ...access, userId: 3, variantQuotaVisibilities: access.quotaVisibilities }).auth(session)
+
     test('sends a visitor who is not logged in to the login', () => {
-        const result = canRegisterSelf.data(event({})).auth(Session.empty())
-        expect(result.authorized).toBe(false)
-        expect(result.status).toBe('UNAUTHENTICATED')
+        const { register } = runCapabilities(Session.empty(), {
+            register: { capability: eventRegistrationCapabilities.create, authorizerData: null },
+        })
+        expect(register.authorized).toBe(false)
+        expect(register.status).toBe('UNAUTHENTICATED')
+        expect(registerSelf(event({}), Session.empty()).status).toBe('UNAUTHENTICATED')
     })
 
     test('takes whoever passes a quota of a published event', () => {
         const access = event({ quotaVisibilities: [inGroup(MEMBERS)] })
-        expect(canRegisterSelf.data(access).auth(memberOf(MEMBERS)).authorized).toBe(true)
-        expect(canRegisterSelf.data(access).auth(memberOf()).authorized).toBe(false)
+        expect(registerSelf(access, memberOf(MEMBERS)).authorized).toBe(true)
+        expect(registerSelf(access, memberOf()).authorized).toBe(false)
     })
 
     test('takes no one but its administrators for a draft', () => {
         const draft = event({ published: false })
-        expect(canRegisterSelf.data(draft).auth(memberOf()).authorized).toBe(false)
-        expect(canRegisterSelf.data(draft).auth(memberOf(ARRKOM)).authorized).toBe(true)
+        expect(registerSelf(draft, memberOf()).authorized).toBe(false)
+        expect(registerSelf(draft, memberOf(ARRKOM)).authorized).toBe(true)
     })
 })

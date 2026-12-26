@@ -24,6 +24,17 @@ export function decodeVevenUri(uri: string): number {
     return parseInt(urlSplitted[urlSplitted.length - 1], 10)
 }
 
+/**
+ * The path with its last part made the Veven URI of `name` and `id`, when that part is a URI of `id`,
+ * and null when it is not.
+ */
+export function renameVevenUriInPath(path: string, name: string, id: number): string | null {
+    const parts = path.split('/')
+    const last = parts.pop()
+    if (last === undefined || decodeVevenUri(last) !== id) return null
+    return [...parts, formatVevenUri(name, id)].join('/')
+}
+
 export function decodeVevenUriHandleError(uri: string) {
     const result = decodeVevenUri(uri)
     if (isNaN(result)) {

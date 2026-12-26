@@ -1,25 +1,16 @@
 import '@ow-server-only'
-import { committeeAuth } from './auth'
-import { committeeSchemas } from './schemas'
+import { committeeContract } from './contract'
 import { implementChatSpaces } from '@/services/chat/spaces/implement'
-import { assertGroupNotPensioned } from '@/services/groups/groupChecks'
+import { isGroupPensioned } from '@/services/groups/groupChecks'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
-const implemented = implementChatSpaces({
+const implemented = implementChatSpaces(committeeContract.chatSpace, {
     purpose: 'COMMITTEE',
-    implementationParamsSchema: committeeSchemas.params.chatSpace,
-    authorizers: {
-        read: ({ implementationParams }) => committeeAuth.readChatSpace.data(implementationParams),
-        // The space is named for its committee, so nobody renames it on its own.
-        update: () => committeeAuth.update,
-        destroy: ({ implementationParams }) => committeeAuth.destroyChatSpace.data(implementationParams),
-        setMembers: ({ implementationParams }) => committeeAuth.setChatSpaceMembers.data(implementationParams),
-        setRooms: ({ implementationParams }) => committeeAuth.setChatSpaceRooms.data(implementationParams),
-    },
-    ownershipCheck: async ({ prisma, spaceId, implementationParams }) =>
-        (await readLiveChatSpaceId(prisma, implementationParams.groupId)) === spaceId,
+    ownershipCheck: async ({ prisma, params, implementationParams }) =>
+        (await readLiveChatSpaceId(prisma, implementationParams.groupId)) === params.spaceId,
+    authorizerData: ({ implementationParams }) => implementationParams,
 })
 
 async function readLiveChatSpaceId(prisma: PrismaPossibleTransaction<false>, groupId: number): Promise<number | null> {
@@ -31,31 +22,29 @@ async function readLiveChatSpaceId(prisma: PrismaPossibleTransaction<false>, gro
     return space?.destroyedAt === null ? space.id : null
 }
 
-const create = defineOperation({
-    paramsSchema: committeeSchemas.params.createChatSpace,
-    authorizer: ({ params }) => committeeAuth.createChatSpace.data(params),
+const create = defineOperation(committeeContract.createChatSpace, {
+    authorizerData: async ({ params, prisma }) => ({
+        groupId: params.groupId,
+        pensioned: await isGroupPensioned(prisma, params.groupId),
+    }),
     transaction: 'OPENS',
-    operation: async ({ prisma, params }) => {
-        await assertGroupNotPensioned(prisma, params.groupId)
-
-        return prisma.$transaction(async tx => {
-            const committee = await tx.committee.findUniqueOrThrow({
-                where: { groupId: params.groupId },
-                select: { id: true, name: true },
-            })
-            const space = await implemented.internal.create.internalCall({ prisma: tx, data: { name: committee.name } })
-            // One statement, so that two who create at once do not both leave a space behind.
-            const { count: committeesGivenTheSpace } = await tx.committee.updateMany({
-                where: {
-                    id: committee.id,
-                    OR: [{ chatSpaceId: null }, { chatSpace: { destroyedAt: { not: null } } }],
-                },
-                data: { chatSpaceId: space.id },
-            })
-            if (committeesGivenTheSpace === 0) throw new ServiceError('BAD DATA', 'Komiteen har allerede et chatområde')
-            return space
+    operation: ({ prisma, params }) => prisma.$transaction(async tx => {
+        const committee = await tx.committee.findUniqueOrThrow({
+            where: { groupId: params.groupId },
+            select: { id: true, name: true },
         })
-    },
+        const space = await implemented.internal.create.internalCall({ prisma: tx, data: { name: committee.name } })
+        // One statement, so that two who create at once do not both leave a space behind.
+        const { count: committeesGivenTheSpace } = await tx.committee.updateMany({
+            where: {
+                id: committee.id,
+                OR: [{ chatSpaceId: null }, { chatSpace: { destroyedAt: { not: null } } }],
+            },
+            data: { chatSpaceId: space.id },
+        })
+        if (committeesGivenTheSpace === 0) throw new ServiceError('BAD DATA', 'Komiteen har allerede et chatområde')
+        return space
+    }),
 })
 
 type MemberOfCommittee = { id: number, username: string, firstname: string, lastname: string }
@@ -70,9 +59,8 @@ export type CommitteeChatSpacePerson = MemberOfCommittee & {
 }
 
 /** Null when the committee has no space. */
-const read = defineOperation({
-    paramsSchema: committeeSchemas.params.readChatSpace,
-    authorizer: ({ params }) => committeeAuth.readChatSpace.data(params),
+const read = defineOperation(committeeContract.readChatSpace, {
+    authorizerData: ({ params }) => params,
     operation: async ({ prisma, params }) => {
         const spaceId = await readLiveChatSpaceId(prisma, params.groupId)
         if (spaceId === null) return null

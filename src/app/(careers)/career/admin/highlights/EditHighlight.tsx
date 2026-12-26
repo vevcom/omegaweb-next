@@ -1,12 +1,9 @@
 'use client'
-import HighlightForm from './HighlightForm'
-import Form from '@/components/Form/Form'
+import { DestroyHighlightSubmitter, UpdateHighlightSubmitter } from './HighlightSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
-import { configureAction } from '@/services/configureAction'
-import {
-    destroyCareerFrontpageHighlightAction,
-    updateCareerFrontpageHighlightAction,
-} from '@/services/careers/frontpage/highlights/actions'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPencil } from '@fortawesome/free-solid-svg-icons'
 import type {
@@ -22,30 +19,36 @@ type PropTypes = {
 
 export default function EditHighlight({ highlight, targets, name }: PropTypes) {
     const popUpKey = `EditCareerFrontpageHighlight${highlight.id}`
-    const params = { params: { id: highlight.id } }
     return (
         <PopUp
             popUpKey={popUpKey}
-            showButtonClass="
-                grid place-items-center size-8 rounded-full border-none bg-base-300 text-base-content cursor-pointer
-                hover:bg-base-300
-            "
+            showButtonClass={buttonClassName({
+                variant: 'icon',
+                color: 'neutral',
+                className: 'bg-base-300! rounded-full!',
+            })}
             showButtonContent={<FontAwesomeIcon icon={faPencil} />}
             ariaLabel={`Rediger ${name}`}
         >
             <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
-                <HighlightForm
+                <Form.Form
+                    submitter={Submitter.bind(UpdateHighlightSubmitter, { params: { id: highlight.id } })}
+                    props={{ targets, highlight }}
+                    defaultValues={{
+                        eventId: highlight.event?.id ?? null,
+                        jobAdId: highlight.jobAd?.id ?? null,
+                        start: highlight.start,
+                        end: highlight.end,
+                    }}
                     title="Rediger fremheving"
-                    action={configureAction(updateCareerFrontpageHighlightAction, params)}
                     submitText="Lagre"
+                    refreshOnSuccess
                     closePopUpOnSuccess={popUpKey}
-                    targets={targets}
-                    highlight={highlight}
                 />
-                <Form
-                    action={configureAction(destroyCareerFrontpageHighlightAction, params)}
+                <Form.Form
+                    submitter={Submitter.bind(DestroyHighlightSubmitter, { params: { id: highlight.id } })}
                     submitText="Fjern fremheving"
-                    submitColor="red"
+                    submitColor="error"
                     refreshOnSuccess
                     closePopUpOnSuccess={popUpKey}
                     confirmation={{

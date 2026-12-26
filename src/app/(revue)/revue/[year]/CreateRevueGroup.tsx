@@ -1,12 +1,8 @@
 'use client'
-import { revueLinks } from '@/app/(revue)/links'
-import Form from '@/components/Form/Form'
+import { CreateRevueSubGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
-import TextInput from '@/components/UI/TextInput'
-import useEditMode from '@/hooks/useEditMode'
-import { configureAction } from '@/services/configureAction'
-import { createRevueGroupAction } from '@/services/revue/groups/actions'
-import { revueGroupAuth } from '@/services/revue/groups/auth'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 
@@ -15,12 +11,9 @@ type PropTypes = {
 }
 
 export default function CreateRevueGroup({ revue }: PropTypes) {
-    const editable = useEditMode({ authorizer: revueGroupAuth.create })
     const popUpKey = `CreateRevueGroup${revue.id}`
-    const createGroup = configureAction(createRevueGroupAction, { params: { revueId: revue.id } })
 
-    if (!editable) return null
-    return (
+    return <Form.Editable submitter={CreateRevueSubGroupSubmitter}>
         <PopUp
             popUpKey={popUpKey}
             showButtonClass="
@@ -33,16 +26,13 @@ export default function CreateRevueGroup({ revue }: PropTypes) {
                 Legg til undergruppe
             </>}
         >
-            <Form
+            <Form.Form
+                submitter={Submitter.bind(CreateRevueSubGroupSubmitter, { params: { revueId: revue.id } })}
                 title="Ny undergruppe"
-                action={createGroup}
                 submitText="Legg til"
                 closePopUpOnSuccess={popUpKey}
-                navigateOnSuccess={group => revueLinks.revueGroup(revue, group)}
-            >
-                <input type="hidden" name="type" value="REVUE_SUB_GROUP" />
-                <TextInput name="name" label="Navn" />
-            </Form>
+                navigateWith={{ year: revue.year }}
+            />
         </PopUp>
-    )
+    </Form.Editable>
 }

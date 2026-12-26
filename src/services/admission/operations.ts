@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { admissionSchemas } from './schemas'
-import { admissionAuth } from './auth'
+import { admissionContract } from './contract'
 import { userBasicSelection } from '@/services/users/constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -10,9 +9,8 @@ import { Admission } from '@/prisma-generated-pn-types'
 import type { ExpandedAdmissionTrail } from './types'
 
 export const admissionOperations = {
-    readTrial: defineOperation({
-        paramsSchema: admissionSchemas.params.readTrial,
-        authorizer: ({ params }) => admissionAuth.readTrial.data({ userId: params.userId }),
+    readTrial: defineOperation(admissionContract.readTrial, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params: { userId } }) => await prisma.admissionTrial.findMany({
             where: {
                 userId,
@@ -24,9 +22,8 @@ export const admissionOperations = {
      * Whether the user has sat every admission trial there is, which is what earns them their place
      * as a sysken. A user holds at most one trial per admission, so counting them is enough.
      */
-    userCompletedTrials: defineOperation({
-        paramsSchema: admissionSchemas.params.userCompletedTrials,
-        authorizer: ({ params }) => admissionAuth.userCompletedTrials.data({ userId: params.userId }),
+    userCompletedTrials: defineOperation(admissionContract.userCompletedTrials, {
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params: { userId } }): Promise<boolean> => {
             const trials = await prisma.admissionTrial.count({
                 where: {
@@ -44,14 +41,12 @@ export const admissionOperations = {
      * sysken has already finished it. Anyone else is therefore turned away rather than quietly
      * given a trial that would never add up to anything.
      */
-    createTrial: defineOperation({
-        authorizer: () => admissionAuth.createTrial,
-        paramsSchema: admissionSchemas.params.createTrial,
-        dataSchema: admissionSchemas.data.createTrial,
+    createTrial: defineOperation(admissionContract.createTrial, {
+        authorizerData: ({ params }) => ({ callerId: params.registeredById }),
         transaction: 'OPENS',
-        operation: async ({ prisma, session, params, data }): Promise<ExpandedAdmissionTrail> => {
+        operation: async ({ prisma, params, data }): Promise<ExpandedAdmissionTrail> => {
             // The last trial makes the user a sysken, so registering one's own would be self-promotion.
-            if (data.userId === session.user?.id) {
+            if (data.userId === params.registeredById) {
                 throw new ServiceError(
                     'BAD PARAMETERS',
                     'Du kan ikke registrere en opptaksprøve for deg selv.'
@@ -87,7 +82,7 @@ export const admissionOperations = {
                         },
                         registeredBy: {
                             connect: {
-                                id: session.user?.id,
+                                id: params.registeredById,
                             },
                         },
                         admission: params.admission,
@@ -109,7 +104,7 @@ export const admissionOperations = {
                 })
 
                 if (completedTrials) {
-                    await omegaMembershipGroupOperations.writeUserLevel.internalCall({
+                    await omegaMembershipGroupOperations.internal.writeUserLevel.internalCall({
                         params: {
                             userId: data.userId,
                             omegaMembershipLevel: 'SYSKEN',

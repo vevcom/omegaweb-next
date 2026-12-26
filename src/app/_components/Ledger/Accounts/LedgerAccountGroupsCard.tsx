@@ -1,30 +1,40 @@
 import LedgerAccountGroupList from './LedgerAccountGroupList'
 import AddGroupToLedgerAccount from './AddGroupToLedgerAccount'
+import Card from '@/components/UI/Card'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import { withPageSession } from '@/app/ServerPage'
-import type { Capabilities } from '@/auth/authorizer/capabilities'
+import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
+import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 
 type Props = {
     ledgerAccountId: number,
+    ownership: LedgerAccountOwnership,
     groupIds: number[],
-    capabilities: Capabilities<'canChangeGroups'>,
+    allowed: AllowedCapabilities<'changeGroups'>,
 }
 
-export default async function LedgerAccountGroupsCard({ ledgerAccountId, groupIds, capabilities }: Props) {
-    const allGroups = flattenExpandedGroups(await withPageSession(() => readExpandedOfAllTypes({})))
+export default async function LedgerAccountGroupsCard({ ledgerAccountId, ownership, groupIds, allowed }: Props) {
+    const allGroups = flattenExpandedGroups(await withPageSession(session => (
+        readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+    )))
     const currentGroups = allGroups.filter(group => groupIds.includes(group.id))
     const availableGroups = allGroups.filter(group => !groupIds.includes(group.id))
 
-    return <div className="bg-base-100 text-base-content rounded-round p-(--card-padding)">
+    return <Card className="text-base-content">
         <h2 className="text-base-content">Grupper</h2>
         <LedgerAccountGroupList
             ledgerAccountId={ledgerAccountId}
+            ownership={ownership}
             groups={currentGroups}
-            capabilities={{ canChangeGroups: capabilities.canChangeGroups.toJsObject() }}
         />
-        {capabilities.canChangeGroups.authorized &&
-            <AddGroupToLedgerAccount ledgerAccountId={ledgerAccountId} availableGroups={availableGroups} />
+        {allowed.changeGroups.authorized &&
+            <AddGroupToLedgerAccount
+                ledgerAccountId={ledgerAccountId}
+                ownership={ownership}
+                availableGroups={availableGroups}
+            />
         }
-    </div>
+    </Card>
 }

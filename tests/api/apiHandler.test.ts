@@ -2,13 +2,19 @@ import { apiHandler } from '@/api/apiHandler'
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
 import { defineOperation } from '@/services/serviceOperation'
+import { defineContract } from '@/services/serviceContract'
 import { describe, expect, test } from '@jest/globals'
 import { z } from 'zod'
 
-const update = defineOperation({
-    paramsSchema: z.object({ id: z.string().regex(/^\d+$/) }),
-    dataSchema: z.object({ name: z.string().min(2) }),
-    authorizer: () => Require.nothing(),
+const thingContract = defineContract('apiHandlerTest', {
+    update: {
+        params: z.object({ id: z.string().regex(/^\d+$/) }),
+        data: z.object({ name: z.string().min(2) }),
+        authorizer: Require.nothing(),
+    },
+})
+
+const update = defineOperation(thingContract.update, {
     operation: ({ params, data }) => ({ id: params.id, name: data.name }),
 })
 

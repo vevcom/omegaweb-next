@@ -1,11 +1,6 @@
-'use client'
-import { createCabinProductPriceAction } from '@/services/cabin/product/actions'
-import { configureAction } from '@/services/configureAction'
-import Form from '@/app/_components/Form/Form'
-import NumberInput from '@/app/_components/UI/NumberInput'
-import { SelectNumber } from '@/app/_components/UI/Select'
-import TextInput from '@/app/_components/UI/TextInput'
-import { displayDate } from '@/lib/dates/displayDate'
+import { CreateCabinProductPriceSubmitter } from '@/app/(omegaweb)/admin/cabin-product/CabinProductSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { BookingType, PricePeriod } from '@/prisma-generated-pn-types'
 
 
@@ -21,26 +16,10 @@ export function UpdateCabinProductPriceForm({
     if (pricePeriods.length === 0) {
         return <p>Det er ingen prisperioder som ikke er sluppet enda. Lag en ny prisperiode før du oppdaterer prisene.</p>
     }
-    return <Form
-        action={configureAction(createCabinProductPriceAction, { params: { cabinProductId: productId } })}
+    return <Form.Form
+        submitter={Submitter.bind(CreateCabinProductPriceSubmitter, { params: { cabinProductId: productId } })}
+        defaultValues={{ price: 100, cronInterval: '* * *', memberShare: 0, pricePeriodId: pricePeriods[0].id }}
         submitText="Legg til pris"
-    >
-        <TextInput name="description" label="Beskrivelse" />
-        <NumberInput name="price" label="Pris" defaultValue={100} min={0} />
-        <TextInput name="cronInterval" label="Cron-intervall for gyldighet" defaultValue="* * *" />
-        {productType === 'CABIN' &&
-            <NumberInput name="memberShare" label="Medlemsandel" defaultValue={0} />
-        }
-        {productType !== 'CABIN' &&
-            <input type="hidden" name="memberShare" value={0} />
-        }
-        <SelectNumber
-            options={pricePeriods.map(period => ({
-                value: period.id,
-                label: displayDate(period.validFrom, false),
-            }))}
-            name="pricePeriodId"
-            label="Prisperiode"
-        />
-    </Form>
+        props={{ productType, pricePeriods }}
+    />
 }

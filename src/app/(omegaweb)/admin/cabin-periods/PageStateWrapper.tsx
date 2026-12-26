@@ -1,52 +1,49 @@
 'use client'
 import ReleasePeriodForm from './ReleasePeriodForm'
 import PricePeriodForm from './PricePeriodForm'
+import {
+    CreatePricePeriodSubmitter,
+    CreateReleasePeriodSubmitter,
+    DestroyPricePeriodSubmitter,
+    DestroyReleasePeriodSubmitter,
+    UpdatePricePeriodSubmitter,
+    UpdateReleasePeriodSubmitter,
+} from './CabinPeriodSubmitters'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
+import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/app/_components/PopUp/PopUp'
 import { displayDate } from '@/lib/dates/displayDate'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
-import Form from '@/app/_components/Form/Form'
-import useAuthorizer from '@/hooks/useAuthorizer'
-import { cabinPricePeriodAuth } from '@/services/cabin/pricePeriod/auth'
-import { cabinReleasePeriodAuth } from '@/services/cabin/releasePeriod/auth'
-import { destroyPricePeriodAction } from '@/services/cabin/pricePeriod/actions'
-import { destroyReleasePeriodAction } from '@/services/cabin/releasePeriod/actions'
-import { configureAction } from '@/services/configureAction'
 import type { PricePeriod, ReleasePeriod } from '@/prisma-generated-pn-types'
 
 
 export default function PageStateWrapper({
     releasePeriods,
     pricePeriods,
+    currentReleasePeriod,
 }: {
-    releasePeriods: ReleasePeriod[],
-    pricePeriods: PricePeriod[],
+    releasePeriods: ReleasePeriod[] | null,
+    pricePeriods: PricePeriod[] | null,
+    currentReleasePeriod: ReleasePeriod | null,
 }) {
-    const canCreateReleasePeriod = useAuthorizer({ authorizer: cabinReleasePeriodAuth.create }).authorized
-    const canUpdateReleasePeriod = useAuthorizer({ authorizer: cabinReleasePeriodAuth.update }).authorized
-    const canDestroyReleasePeriod = useAuthorizer({ authorizer: cabinReleasePeriodAuth.destroy }).authorized
-    const canCreatePricePeriod = useAuthorizer({ authorizer: cabinPricePeriodAuth.create }).authorized
-    const canUpdatePricePeriod = useAuthorizer({ authorizer: cabinPricePeriodAuth.update }).authorized
-    const canDestroyPricePeriod = useAuthorizer({ authorizer: cabinPricePeriodAuth.destroy }).authorized
-
     function isPricePeriodReleased(pricePeriod: PricePeriod): boolean {
-        return releasePeriods
-            .filter(period => period.releaseTime <= new Date())
-            .some(period => period.releaseUntil > pricePeriod.validFrom)
+        return currentReleasePeriod !== null && pricePeriod.validFrom <= currentReleasePeriod.releaseUntil
     }
 
     return <>
 
-        {canCreateReleasePeriod &&
+        <Form.Allowed submitter={CreateReleasePeriodSubmitter}>
             <PopUp
                 popUpKey="CreateNewReleasePeriod"
                 showButtonContent="Nytt slipp"
-                showButtonClass="btn-primary"
+                showButtonClass={buttonClassName()}
             >
                 <ReleasePeriodForm closePopUpOnSuccess="CreateNewReleasePeriod" />
             </PopUp>
-        }
+        </Form.Allowed>
 
-        <SimpleTable
+        {releasePeriods && <SimpleTable
             header={[
                 'Slipptidspunkt',
                 'Slipper fram til',
@@ -56,41 +53,41 @@ export default function PageStateWrapper({
             body={releasePeriods.map(period => [
                 displayDate(period.releaseTime, false),
                 displayDate(period.releaseUntil, false),
-                !canUpdateReleasePeriod || period.releaseTime < new Date() ? '' :
-                    <PopUp
+                period.releaseTime < new Date() ? '' :
+                    <Form.Allowed key={period.id} submitter={UpdateReleasePeriodSubmitter}>
+                        <PopUp popUpKey={`UpdateReleasePeriod${period.id}`} showButtonContent="Endre">
+                            <ReleasePeriodForm
+                                period={period}
+                                closePopUpOnSuccess={`UpdateReleasePeriod${period.id}`}
+                            />
+                        </PopUp>
+                    </Form.Allowed>,
+                period.releaseTime < new Date() ? 'Slippet er publisert.' :
+                    <Form.Form
                         key={period.id}
-                        popUpKey={`UpdateReleasePeriod${period.id}`}
-                        showButtonContent="Endre"
-                    >
-                        <ReleasePeriodForm period={period} closePopUpOnSuccess={`UpdateReleasePeriod${period.id}`} />
-                    </PopUp>,
-                period.releaseTime < new Date() ? 'Slippet er publisert.' : canDestroyReleasePeriod &&
-                    <Form
-                        key={period.id}
-                        action={configureAction(destroyReleasePeriodAction, {
-                            params: { id: period.id },
-                        })}
+                        submitter={Submitter.bind(DestroyReleasePeriodSubmitter, { params: { id: period.id } })}
                         submitText="Slett"
-                        submitColor="red"
+                        submitColor="error"
+                        refreshOnSuccess
                         confirmation={{
                             confirm: true,
                             text: 'Er du sikker på at du vil slette dette slippet?'
                         }}
                     />
             ])}
-        />
+        />}
 
-        {canCreatePricePeriod &&
+        <Form.Allowed submitter={CreatePricePeriodSubmitter}>
             <PopUp
                 popUpKey="CreateNewPricePeriod"
                 showButtonContent="Ny prisperiode"
-                showButtonClass="btn-primary"
+                showButtonClass={buttonClassName()}
             >
                 <PricePeriodForm closePopUpOnSuccess="CreateNewPricePeriod" />
             </PopUp>
-        }
+        </Form.Allowed>
 
-        <SimpleTable
+        {pricePeriods && <SimpleTable
             header={[
                 'Startdato',
                 'Endre',
@@ -98,22 +95,19 @@ export default function PageStateWrapper({
             ]}
             body={pricePeriods.map(period => [
                 displayDate(period.validFrom, false),
-                !canUpdatePricePeriod || isPricePeriodReleased(period) ? '' :
-                    <PopUp
+                isPricePeriodReleased(period) ? '' :
+                    <Form.Allowed key={period.id} submitter={UpdatePricePeriodSubmitter}>
+                        <PopUp popUpKey={`UpdatePricePeriod${period.id}`} showButtonContent="Endre">
+                            <PricePeriodForm period={period} closePopUpOnSuccess={`UpdatePricePeriod${period.id}`} />
+                        </PopUp>
+                    </Form.Allowed>,
+                isPricePeriodReleased(period) ? 'Prisperioden er publisert.' :
+                    <Form.Form
                         key={period.id}
-                        popUpKey={`UpdatePricePeriod${period.id}`}
-                        showButtonContent="Endre"
-                    >
-                        <PricePeriodForm period={period} closePopUpOnSuccess={`UpdatePricePeriod${period.id}`} />
-                    </PopUp>,
-                isPricePeriodReleased(period) ? 'Prisperioden er publisert.' : canDestroyPricePeriod &&
-                    <Form
-                        key={period.id}
-                        action={configureAction(destroyPricePeriodAction, {
-                            params: { id: period.id },
-                        })}
+                        submitter={Submitter.bind(DestroyPricePeriodSubmitter, { params: { id: period.id } })}
                         submitText="Slett"
-                        submitColor="red"
+                        submitColor="error"
+                        refreshOnSuccess
                         confirmation={{
                             confirm: true,
                             text: 'Er du sikker på at du vil slette denne prisperioden? '
@@ -121,7 +115,7 @@ export default function PageStateWrapper({
                         }}
                     />
             ])}
-        />
+        />}
 
     </>
 }

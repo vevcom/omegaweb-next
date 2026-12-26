@@ -1,8 +1,8 @@
 'use client'
-import Form from '@/components/Form/Form'
-import { SelectNumber } from '@/components/UI/Select'
-import { createMailingListUserRelationAction } from '@/services/mail/actions'
-import useSiteRouter from '@/hooks/useSiteRouter'
+import { CreateMailingListUserRelationOfUserSubmitter } from './MailRelationSubmitters'
+import { ownersNotKnownHere } from './relationEnds'
+import { Form } from '@/components/Form/Form'
+import { Submitter } from '@/components/Submitter/Submitter'
 import type { MailFlowObject } from '@/services/mail/types'
 import type { MailingList } from '@/prisma-generated-pn-types'
 
@@ -15,8 +15,6 @@ export default function EditUser({
     data: MailFlowObject,
     mailingLists: MailingList[]
 }) {
-    const { refresh } = useSiteRouter()
-
     const focusedUser = data.user.find(user => user.id === id)
     if (!focusedUser) throw new Error('Fant ikke brukeren')
 
@@ -26,18 +24,15 @@ export default function EditUser({
     const availableLists = mailingLists.filter(list => !directListIds.has(list.id))
 
     return <>
-        {availableLists.length > 0 && <Form
+        {availableLists.length > 0 && <Form.Form
+            submitter={Submitter.bind(CreateMailingListUserRelationOfUserSubmitter, {
+                authorizerData: { listVisibility: ownersNotKnownHere, userId: focusedUser.id },
+            })}
+            defaultValues={{ userId: focusedUser.id }}
             title="Sett på e-postliste"
             submitText="Legg til"
-            action={createMailingListUserRelationAction}
-            successCallback={refresh}
-        >
-            <input type="hidden" name="userId" value={focusedUser.id} />
-            <SelectNumber
-                options={availableLists.map(list => ({ value: list.id, label: list.name }))}
-                name="mailingListId"
-                label="E-postliste"
-            />
-        </Form>}
+            refreshOnSuccess
+            props={{ options: availableLists.map(list => ({ value: list.id, label: list.name })) }}
+        />}
     </>
 }

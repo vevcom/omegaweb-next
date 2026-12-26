@@ -1,12 +1,14 @@
 import { jobAdLinks } from '@/pageKits/jobAds/links'
 import CreateJobAdForm from '@/components/JobAds/CreateJobAdForm'
+import { CreateJobAdSubmitter } from '@/components/JobAds/JobAdSubmitters'
+import { Form } from '@/components/Form/Form'
 import CurrentJobAds from '@/components/JobAds/CurrentJobAds'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { CompanyPagingProvider } from '@/contexts/paging/CompanyPaging'
+import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import CompanySelectionProvider from '@/contexts/CompanySelection'
-import { jobAdAuth } from '@/services/careers/jobAds/auth'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { serverPage } from '@/app/ServerPage'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
@@ -16,17 +18,15 @@ export function jobAdsPage(config: JobAdPagesConfig) {
     const links = jobAdLinks(config)
     return serverPage({
         operation: () => jobAdOperations.readActive({}),
-        capabilities: () => ({
-            canCreate: jobAdAuth.create,
-        }),
         metadata: () => ({ title: 'Jobbannonser' }),
-        render: ({ data: jobAds, capabilities }) => (
+        render: ({ data: jobAds }) => (
             <PageWrapper
                 headerItem={
                     <div className="flex items-center gap-[1em]">
-                        {capabilities.canCreate.authorized && (
+                        <Form.Allowed submitter={CreateJobAdSubmitter}>
                             <AddHeaderItemPopUp popUpKey={'jobAdForm'}>
-                                <CompanyPagingProvider
+                                <Paging.Provider
+                                    paging={CompanyPaging}
                                     serverRenderedData={[]}
                                     startPage={{
                                         page: 0,
@@ -37,9 +37,9 @@ export function jobAdsPage(config: JobAdPagesConfig) {
                                     <CompanySelectionProvider company={null}>
                                         <CreateJobAdForm />
                                     </CompanySelectionProvider>
-                                </CompanyPagingProvider>
+                                </Paging.Provider>
                             </AddHeaderItemPopUp>
-                        )}
+                        </Form.Allowed>
                         <ArchiveLink href={links.archive()} />
                     </div>
                 }>

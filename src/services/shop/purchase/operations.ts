@@ -1,132 +1,19 @@
 import '@ow-server-only'
-import { purchaseAuth } from './auth'
-import { purchaseSchemas } from './schemas'
+import { purchaseContract } from './contract'
 import { ServiceError } from '@/services/error'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import { defineOperation } from '@/services/serviceOperation'
 import { userOperations } from '@/services/users/operations'
 import { groupOperations } from '@/services/groups/operations'
 import { shopOperations } from '@/services/shop/shop/operations'
-import { userBasicSelection } from '@/services/users/constants'
-import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
+import { purchaseCreation } from '@/services/shop/purchase/creation/operations'
 import { PurchaseMethod } from '@/prisma-generated-pn-types'
-
-type PurchaseImplementation = 'create' | 'createOnBehalf'
-
-/**
- * The one way a purchase is made: the buyer is a user id, however the caller got hold of it.
- * Implemented as `create` (the session user buying for themselves) and `createOnBehalf` (the
- * kiosk charging the owner of a student card).
- */
-const createPurchase = defineSubOperation({
-    // Each implementation reads the schemas under its own name.
-    paramsSchema: ({ operation }: { operation: PurchaseImplementation }) => purchaseSchemas.params[operation],
-    dataSchema: ({ operation }: { operation: PurchaseImplementation }) => purchaseSchemas.data[operation],
-    transaction: 'RUNS_IN',
-    operation: ({ method }: { method: PurchaseMethod }) => async ({ prisma, params, data }) => {
-        const user = await prisma.user.findUniqueOrThrow({
-            where: {
-                id: params.userId,
-            },
-            select: userBasicSelection,
-        })
-
-        const shop = await prisma.shop.findUniqueOrThrow({
-            where: { id: data.shopId },
-            select: { ledgerAccountId: true },
-        })
-        const shopAccountId = shop.ledgerAccountId
-        if (!shopAccountId) {
-            throw new ServiceError('SERVER ERROR', 'Denne butikken har ingen tilknyttet konto.')
-        }
-
-        // The unit prices the shop sells the products at. A product it does not sell, or has
-        // taken off sale, is missing from the list, which the count check catches.
-        const shopProducts = await prisma.shopProduct.findMany({
-            where: {
-                shopId: data.shopId,
-                active: true,
-                productId: { in: data.products.map(product => product.id) },
-            },
-        })
-        if (shopProducts.length !== data.products.length) {
-            throw new ServiceError('BAD PARAMETERS', 'Noen av produktene selges ikke i denne butikken.')
-        }
-
-        const unitPrices = Object.fromEntries(
-            shopProducts.map(shopProduct => [shopProduct.productId, shopProduct.price])
-        )
-
-        // Each line is charged at its unit price - the line total is price * quantity.
-        const productList = data.products.map(product => ({
-            productId: product.id,
-            quantity: product.quantity,
-            price: unitPrices[product.id] ?? 0,
-        }))
-
-        const totalPrice = productList.reduce((sum, product) => sum + product.price * product.quantity, 0)
-
-        const buyerAccount = await ledgerAccountOperations.read({
-            params: { userId: user.id },
-            bypassAuth: true,
-        })
-
-        const purchase = await prisma.purchase.create({
-            data: {
-                shop: {
-                    connect: {
-                        id: data.shopId,
-                    },
-                },
-                method,
-                PurchaseProduct: {
-                    createMany: {
-                        data: productList,
-                    },
-                },
-            },
-        })
-
-        if (totalPrice !== 0) {
-            // bypassAuth: who pays has already been decided by the authorizer of the implementation
-            // (`create`: the session user, buying for themselves in a shop they can see;
-            // `createOnBehalf`: the kiosk, charging a card whose owner may shop there). The generic
-            // ledger-ownership check would reject the kiosk outright, as its API-key session owns
-            // no account - the same precedent as ledgerTransactionOperations.advance's own bypass.
-            // Throws if the transaction fails, e.g. on insufficient funds, which rolls the purchase back.
-            await ledgerTransactionOperations.create({
-                params: {
-                    purpose: 'SHOP_PURCHASE',
-                    ledgerEntries: [
-                        { ledgerAccountId: shopAccountId, funds: totalPrice },
-                        { ledgerAccountId: buyerAccount.id, funds: -totalPrice },
-                    ],
-                    purchaseId: purchase.id,
-                },
-                prisma,
-                bypassAuth: true,
-            })
-        }
-
-        const remainingBalance = await ledgerAccountOperations.calculateBalance({
-            params: { ledgerAccountId: buyerAccount.id },
-            bypassAuth: true,
-        })
-
-        return {
-            remainingBalance: remainingBalance.amount,
-            user,
-            productList,
-        }
-    },
-})
 
 /**
  * The kiosk buying for a user it has identified, charged to that user's account. Defined outside
  * the operations object so `createByStudentCard` can call it without referring to the object.
  */
-const createOnBehalf = createPurchase.implement({
-    authorizer: async ({ params, data, prisma }) => {
+const createOnBehalf = purchaseCreation(PurchaseMethod.STUDENT_CARD).implement(purchaseContract.createOnBehalf, {
+    authorizerData: async ({ params, data, prisma }) => {
         const [membershipsOfUser, visibility] = await Promise.all([
             groupOperations.readMembershipsOfUserOfAllTypes.internalCall({ params: { userId: params.userId } }),
             shopOperations.visibility.internal.readDoubleLevelMatrix.internalCall({
@@ -134,17 +21,14 @@ const createOnBehalf = createPurchase.implement({
                 prisma,
             }),
         ])
-        return purchaseAuth.createOnBehalf.data({ membershipsOfUser, visibility })
+        return { membershipsOfUser, visibility }
     },
     ownershipCheck: () => true,
-    paramsSchemaImplementationFields: { operation: 'createOnBehalf' },
-    dataSchemaImplementationFields: { operation: 'createOnBehalf' },
-    operationImplementationFields: { method: PurchaseMethod.STUDENT_CARD },
 })
 
 export const purchaseOperations = {
-    create: createPurchase.implement({
-        authorizer: async ({ params, data, prisma }) => purchaseAuth.create.data({
+    create: purchaseCreation(PurchaseMethod.WEB).implement(purchaseContract.create, {
+        authorizerData: async ({ params, data, prisma }) => ({
             userId: params.userId,
             visibility: await shopOperations.visibility.internal.readDoubleLevelMatrix.internalCall({
                 params: { shopId: data.shopId },
@@ -152,9 +36,6 @@ export const purchaseOperations = {
             }),
         }),
         ownershipCheck: () => true,
-        paramsSchemaImplementationFields: { operation: 'create' },
-        dataSchemaImplementationFields: { operation: 'create' },
-        operationImplementationFields: { method: PurchaseMethod.WEB },
     }),
 
     createOnBehalf,
@@ -164,9 +45,7 @@ export const purchaseOperations = {
      * checked before the card is looked up, so the endpoint tells no one else whether a card is
      * bound to a user; the owner's own access to the shop is checked by `createOnBehalf`.
      */
-    createByStudentCard: defineOperation({
-        authorizer: () => purchaseAuth.createByStudentCard,
-        dataSchema: purchaseSchemas.data.createByStudentCard,
+    createByStudentCard: defineOperation(purchaseContract.createByStudentCard, {
         transaction: 'RUNS_IN',
         operation: async ({ data }) => {
             const user = await readCardOwner(data.studentCard)

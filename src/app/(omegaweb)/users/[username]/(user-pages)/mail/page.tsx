@@ -1,14 +1,14 @@
+import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
+import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { aliasOperations } from '@/services/mail/alias/operations'
-import { validMailAddressDomains } from '@/services/mail/constants'
+import { validMailAddressDomains } from '@/services/mail/domains'
 import { vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
-import { userAuth } from '@/services/users/auth'
-import { updateVevenMailAddressAction, updateVevenMailAddressForwardingAction } from '@/services/users/actions'
-import { configureAction } from '@/services/configureAction'
 import { mailServerIsManaged, mailServerWebmail, mailboxesAreAvailable } from '@/lib/mailServerSync/constants'
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { externalHref } from '@/lib/sites/href'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -30,7 +30,7 @@ const { page, generateMetadata } = serverPage({
         const userId = profile.user.id
         const [aliases, vevenMailAddress] = await Promise.all([
             withFallback(aliasOperations.readReceived({ params: { userId } }), null, ['UNAUTHORIZED']),
-            vevenMailAddressOperations.read({ params: { userId } }),
+            vevenMailAddressOperations.read({ implementationParams: { userId } }),
         ])
         return {
             userId,
@@ -42,13 +42,9 @@ const { page, generateMetadata } = serverPage({
             webmail: mailboxesAreAvailable ? mailServerWebmail?.origin ?? null : null,
         }
     },
-    capabilities: data => ({
-        canUpdateVevenMailAddress: userAuth.updateVevenMailAddress,
-        canUpdateForwarding: userAuth.updateVevenMailAddressForwarding.data({ userId: data.userId }),
-    }),
-    render: ({ data: { userId, email, aliases, vevenMailAddress, domains, webmail }, capabilities }) => (
+    render: ({ data: { userId, email, aliases, vevenMailAddress, domains, webmail } }) => (
         <div className="flex flex-col gap-4">
-            {vevenMailAddress && <div className="bg-base-100 rounded-round p-(--card-padding) flex flex-col gap-3">
+            {vevenMailAddress && <Card className="flex flex-col gap-3">
                 <h2 className="m-0">E-postadresse</h2>
                 <div className="flex flex-row flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="font-medium">{vevenMailAddress.address}</span>
@@ -67,11 +63,9 @@ const { page, generateMetadata } = serverPage({
                         </>
                         : `E-post til adressen videresendes til ${email}.`}
                 </p>
-                {webmail && capabilities.canUpdateForwarding.authorized && <MailForwardingForm
-                    action={configureAction(
-                        configureAction(updateVevenMailAddressForwardingAction, { implementationParams: { userId } }),
-                        { params: { mailAddressId: vevenMailAddress.id } },
-                    )}
+                {webmail && <MailForwardingForm
+                    capability={ClientCapabilities.under(boundVevenMailAddress(userId), 'updateForwarding')}
+                    mailAddressId={vevenMailAddress.id}
                     forwardsToPrivateEmail={vevenMailAddress.forwardsToPrivateEmail}
                 >
                     <p className="m-0 text-base-content/80">
@@ -79,17 +73,15 @@ const { page, generateMetadata } = serverPage({
                         postkassen.
                     </p>
                 </MailForwardingForm>}
-                {capabilities.canUpdateVevenMailAddress.authorized && <MailAddressForm
-                    action={configureAction(
-                        configureAction(updateVevenMailAddressAction, { implementationParams: { userId } }),
-                        { params: { mailAddressId: vevenMailAddress.id } },
-                    )}
+                <MailAddressForm
+                    capability={ClientCapabilities.under(boundVevenMailAddress(userId), 'update')}
+                    mailAddressId={vevenMailAddress.id}
                     address={vevenMailAddress.address}
                     domains={domains}
-                />}
-            </div>}
+                />
+            </Card>}
 
-            {aliases && <div className="bg-base-100 rounded-round p-(--card-padding) flex flex-col gap-3">
+            {aliases && <Card className="flex flex-col gap-3">
                 <h2 className="m-0">Aliaser</h2>
                 <p className="m-0">
                     E-post til disse aliasene når deg, gjennom e-postlistene du og gruppene dine står på.
@@ -110,10 +102,17 @@ const { page, generateMetadata } = serverPage({
                         ))}
                     </ul>
                 }
-            </div>}
+            </Card>}
         </div>
     ),
 })
 
 export default page
 export { generateMetadata }
+
+function boundVevenMailAddress(userId: number) {
+    return ClientCapabilities.bind(ClientCapabilities.under(userClientCapabilities, 'vevenMailAddress'), {
+        implementationParams: { userId },
+        authorizerData: { read: { userId }, updateForwarding: { userId } },
+    })
+}

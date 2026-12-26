@@ -1,8 +1,10 @@
 import CreateCommitteeForm from './CreateCommitteeForm'
 import CommitteeOrder from './CommitteeOrder'
+import { CreateCommitteeSubmitter } from './CreateCommitteeSubmitters'
+import { ReorderCommitteesSubmitter } from './CommitteeOrderSubmitters'
+import { Form } from '@/components/Form/Form'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { committeeAuth } from '@/services/groups/committees/auth'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
@@ -21,12 +23,8 @@ const { page, generateMetadata } = serverPage({
         ])
         return { committees, expandedGroups, currentOrder }
     },
-    capabilities: () => ({
-        canCreate: committeeAuth.create,
-        canReorder: committeeAuth.reorder,
-    }),
     metadata: () => ({ title: 'Komitéer' }),
-    render: ({ data, capabilities }) => {
+    render: ({ data }) => {
         const rows = data.committees.flatMap(committee => {
             const expanded = data.expandedGroups.find(group => group.id === committee.groupId)
             return expanded ? [{
@@ -41,14 +39,16 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper
-                headerItem={capabilities.canCreate.authorized && (
-                    <AddHeaderItemPopUp popUpKey="create committee">
-                        <CreateCommitteeForm />
-                    </AddHeaderItemPopUp>
-                )}
+                headerItem={
+                    <Form.Allowed submitter={CreateCommitteeSubmitter}>
+                        <AddHeaderItemPopUp popUpKey="create committee">
+                            <CreateCommitteeForm />
+                        </AddHeaderItemPopUp>
+                    </Form.Allowed>
+                }
             >
                 <GroupTypeTable rows={rows} currentOrder={data.currentOrder.order} emptyText="Ingen komitéer" />
-                {capabilities.canReorder.authorized && (
+                <Form.Allowed submitter={ReorderCommitteesSubmitter}>
                     <section className="mt-8">
                         <h2>Rekkefølge</h2>
                         <p className="text-base-content/80">
@@ -59,7 +59,7 @@ const { page, generateMetadata } = serverPage({
                             .map(committee => ({ id: committee.id, name: committee.name }))}
                         />
                     </section>
-                )}
+                </Form.Allowed>
             </PageWrapper>
         )
     },

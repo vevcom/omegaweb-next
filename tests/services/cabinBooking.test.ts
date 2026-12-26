@@ -1,10 +1,12 @@
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
+import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { cabinBookingOperations } from '@/services/cabin/booking/operations'
 import { maxCabinBookingNights, maxUnpaidReservationsPerBooker } from '@/services/cabin/booking/constants'
 import { userPrivateSelection } from '@/services/users/constants'
 import { beforeAll, describe, expect, test } from '@jest/globals'
+import type { AnySession } from '@/auth/session/Session'
 import type { UserFiltered } from '@/services/users/types'
 
 const day = 24 * 60 * 60 * 1000
@@ -91,6 +93,95 @@ describe('reserving the cabin', () => {
     test('a stay is capped, and a cabin booking is exactly one cabin', async () => {
         await expect(reserveAsGuest('long@example.com', 32, 33 + maxCabinBookingNights)).rejects.toThrow(Smorekopp)
         await expect(reserveAsGuest('double@example.com', 34, 35, 2)).rejects.toThrow(Smorekopp)
+    })
+})
+
+describe('who may reserve', () => {
+    const signInMessage = 'Du må være innlogget for å få tilgang'
+    const otherUserMessage = 'Du har ikke tilgang til denne ressursen'
+    const cabinUseMessage = 'Du trenger tillatelse \'CABIN_USE\' for å få tilgang'
+    const span = { start: date(60), end: date(61), acceptedTerms: true }
+    const guest = { firstname: 'Gjest', lastname: 'Gjestesen', email: 'who@example.com', mobile: '12345678' }
+    let bedProductId: number
+
+    beforeAll(async () => {
+        bedProductId = (await prisma.cabinProduct.findFirstOrThrow({ where: { type: 'BED' }, select: { id: true } })).id
+    })
+
+    const reserveForUser = (session: AnySession, userId: number) => Promise.allSettled([
+        cabinBookingOperations.createCabinBookingUserAttached({
+            params: { userId, bookingProducts: [{ cabinProductId, quantity: 1 }] },
+            data: { ...span, numberOfMembers: 1, numberOfNonMembers: 0 },
+            session,
+        }),
+        cabinBookingOperations.createBedBookingUserAttached({
+            params: { userId, bookingProducts: [{ cabinProductId: bedProductId, quantity: 1 }] },
+            data: { ...span, numberOfMembers: 1, numberOfNonMembers: 0 },
+            session,
+        }),
+    ])
+
+    const reserveAsAGuest = (session: AnySession) => Promise.allSettled([
+        cabinBookingOperations.createCabinBookingNoUser({
+            params: { bookingProducts: [{ cabinProductId, quantity: 1 }] },
+            data: { ...span, ...guest },
+            session,
+        }),
+        cabinBookingOperations.createBedBookingNoUser({
+            params: { bookingProducts: [{ cabinProductId: bedProductId, quantity: 1 }] },
+            data: { ...span, ...guest },
+            session,
+        }),
+    ])
+
+    async function expectRefused(outcomes: PromiseSettledResult<unknown>[], errorCode: string, message: string) {
+        expect(outcomes.map((outcome): unknown => outcome.status === 'rejected' && outcome.reason)).toEqual([
+            expect.objectContaining({ errorCode, errors: [{ message }] }),
+            expect.objectContaining({ errorCode, errors: [{ message }] }),
+        ])
+        expect(await prisma.booking.count({ where: { start: span.start } })).toBe(0)
+    }
+
+    test('a visitor without CABIN_USE may not', async () => {
+        const visitor = Session.empty()
+        await expectRefused(await reserveForUser(visitor, user.id), 'UNAUTHENTICATED', signInMessage)
+        await expectRefused(await reserveAsAGuest(visitor), 'UNAUTHENTICATED', cabinUseMessage)
+    })
+
+    test('a user may not reserve for another user', async () => {
+        const other = await prisma.user.create({
+            data: {
+                username: 'cabin-booking-other',
+                email: 'cabin-booking-other@omega.ntnu.no',
+                bioParagraph: { create: {} },
+                ledgerAccount: { create: { type: 'USER' } },
+            },
+            select: userPrivateSelection,
+        })
+        const session = Session.fromJsObject({ memberships: [], permissions: ['CABIN_USE'], user: other })
+        await expectRefused(await reserveForUser(session, user.id), 'UNAUTHORIZED', otherUserMessage)
+    })
+
+    test('a user without CABIN_USE may not reserve for themself', async () => {
+        const session = Session.fromJsObject({ memberships: [], permissions: [], user })
+        await expectRefused(await reserveForUser(session, user.id), 'UNAUTHORIZED', cabinUseMessage)
+    })
+
+    test('a company user may not reserve for a user, nor as a guest without CABIN_USE', async () => {
+        await prisma.defaultPermission.deleteMany({ where: { permission: 'CABIN_USE' } })
+        const company = await prisma.company.create({ data: { name: 'Hyttetest AS', description: '' } })
+        const companyUser = await prisma.companyUser.create({
+            data: {
+                companyId: company.id,
+                email: 'hytte-bedrift@example.com',
+                firstname: 'Kari',
+                lastname: 'Nordmann',
+                credentials: { create: { passwordHash: 'not a hash anyone can match' } },
+            },
+        })
+        const session = Session.fromToken(await companySessionTokenOf(companyUser.id))
+        await expectRefused(await reserveForUser(session, user.id), 'UNAUTHORIZED', signInMessage)
+        await expectRefused(await reserveAsAGuest(session), 'UNAUTHORIZED', cabinUseMessage)
     })
 })
 

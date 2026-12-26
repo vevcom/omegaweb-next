@@ -1,5 +1,4 @@
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
-import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
 
 /**
@@ -8,58 +7,24 @@ import { z } from 'zod'
  * with no requirements would be everyone's. Once created, the owners change through the
  * visibility operations, which refuse to empty them.
  */
-export const mailOwnerRequirements = Zpn.json({
-    label: 'Eiere',
-    schema: visibilityRequirementsSchema,
-}).default([]).transform(requirements => (requirements.length ? requirements : [{ conditions: [] }]))
+export const mailOwnerRequirements = visibilityRequirementsSchema
+    .default([])
+    .transform(requirements => (requirements.length ? requirements : [{ conditions: [] }]))
 
 /**
- * Params the mail services share: the reader whose aliases, lists and groups a read marks as
- * theirs, which other services' schemas pick from here.
+ * Params of mail's root, and the reader whose aliases, lists and groups a read marks as theirs,
+ * which the other mail services' schemas pick from here.
  */
 export const mailParamsFieldSchemas = z.object({
-    markOwnedByUserId: z.coerce.number().min(1).optional(),
+    markOwnedByUserId: z.number().min(1).optional(),
+    mailingListId: z.number().min(1),
 })
 
-const dataFieldSchemas = z.object({
-    mailAliasId: z.coerce.number().min(1),
-    mailingListId: z.coerce.number().min(1),
-    mailAddressExternalId: z.coerce.number().min(1),
-    userId: z.coerce.number().min(1),
-    groupId: z.coerce.number().min(1),
+export const mailDataFieldSchemas = z.object({
+    mailAliasId: z.number().min(1),
+    mailingListId: z.number().min(1),
+    mailAddressExternalId: z.number().min(1),
+    userId: z.number().min(1),
+    groupId: z.number().min(1),
+    userIds: z.array(z.number().min(1)),
 })
-
-
-const aliasMailingListRelation = dataFieldSchemas.pick({
-    mailAliasId: true,
-    mailingListId: true,
-})
-
-const mailingListExternalRelation = dataFieldSchemas.pick({
-    mailAddressExternalId: true,
-    mailingListId: true,
-})
-
-const mailingListUserRelation = dataFieldSchemas.pick({
-    userId: true,
-    mailingListId: true,
-})
-
-const mailingListGroupRelation = dataFieldSchemas.pick({
-    groupId: true,
-    mailingListId: true,
-})
-
-export const mailSchemas = {
-    data: {
-        createAliasMailingListRelation: aliasMailingListRelation,
-        createMailingListExternalRelation: mailingListExternalRelation,
-        createMailingListUserRelation: mailingListUserRelation,
-        createMailingListGroupRelation: mailingListGroupRelation,
-
-        destroyAliasMailingListRelation: aliasMailingListRelation,
-        destroyMailingListExternalRelation: mailingListExternalRelation,
-        destroyMailingListUserRelation: mailingListUserRelation,
-        destroyMailingListGroupRelation: mailingListGroupRelation,
-    },
-}

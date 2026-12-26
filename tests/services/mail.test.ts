@@ -8,8 +8,8 @@ import { mailAddressExternalOperations } from '@/services/mail/mailAddressExtern
 import { mailOperations, mailTraversalReadOfType } from '@/services/mail/operations'
 import { DomainConfig } from '@/lib/sites/domainConfig'
 import { DomainContext } from '@/lib/sites/context'
-import { activeMembersOf } from 'tests/utils'
-import { afterEach, describe, expect, test } from '@jest/globals'
+import { activeMembersOf, testSession } from 'tests/utils'
+import { afterEach, describe, expect, jest, test } from '@jest/globals'
 
 // NOTE: This test doesn't check auth, since I think this should be testing in a separate file -Theodor
 
@@ -41,9 +41,10 @@ describe('the owners of aliases and mailing lists', () => {
             data: { localPart: 'test-unowned', domain: 'omega.ntnu.no', description: '' },
             bypassAuth: true,
         })
-        expect(await aliasOperations.visibility.readMatrix({ params: { id: alias.id }, bypassAuth: true })).toStrictEqual({
-            requirements: [{ conditions: [] }],
-        })
+        expect(await aliasOperations.visibility.readMatrix({
+            implementationParams: { id: alias.id },
+            bypassAuth: true,
+        })).toStrictEqual({ requirements: [{ conditions: [] }] })
     })
 
     test('a mailing list is created with the owners given, which can be changed but not emptied', async () => {
@@ -62,7 +63,10 @@ describe('the owners of aliases and mailing lists', () => {
             data: { name: 'test-owned', description: '', ownerRequirements: owners(group.id).requirements },
             bypassAuth: true,
         })
-        const readOwners = () => mailingListOperations.visibility.readMatrix({ params: { id: list.id }, bypassAuth: true })
+        const readOwners = () => mailingListOperations.visibility.readMatrix({
+            implementationParams: { id: list.id },
+            bypassAuth: true,
+        })
         expect(await readOwners()).toStrictEqual(owners(group.id))
 
         const otherGroup = await prisma.group.create({
@@ -88,6 +92,39 @@ describe('the owners of aliases and mailing lists', () => {
             bypassAuth: true,
         })).rejects.toThrow()
         expect(await readOwners()).toStrictEqual(owners(otherGroup.id))
+    })
+
+    test('an update of the owners reads for its authorizer and ownership check in the transaction that writes', async () => {
+        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const group = await prisma.group.create({
+            data: {
+                groupType: 'MANUAL_GROUP',
+                order,
+                manualGroup: { create: { name: 'mail-owners-together', shortName: 'mail-owners-together' } },
+            },
+        })
+        testGroupIds.push(group.id)
+        const owners = { requirements: [{ conditions: [activeMembersOf(group.id)] }] }
+        const list = await mailingListOperations.create({
+            data: { name: 'test-owned-together', description: '', ownerRequirements: owners.requirements },
+            bypassAuth: true,
+        })
+        const readOutside = jest.spyOn(prisma.mailingList, 'findUniqueOrThrow')
+        const writeOutside = jest.spyOn(prisma.visibility, 'findUniqueOrThrow')
+
+        await mailingListOperations.visibility.update({
+            implementationParams: { id: list.id },
+            params: { visibilityId: list.ownerVisibilityId },
+            data: owners,
+            session: testSession({ memberships: [{ groupId: group.id, order, active: true, admin: false }] }),
+        })
+        const readsOutside = readOutside.mock.calls.length
+        const writesOutside = writeOutside.mock.calls.length
+        readOutside.mockRestore()
+        writeOutside.mockRestore()
+
+        expect(readsOutside).toBe(0)
+        expect(writesOutside).toBe(0)
     })
 
     test('destroying a mailing list destroys its visibility', async () => {

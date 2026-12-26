@@ -1,26 +1,16 @@
 import EditJobAd from '@/components/JobAds/EditJobAd'
+import { jobAdClientCapabilities } from '@/capabilities/careers/jobAds/clientCapabilities'
 import Article from '@/components/Cms/Article/Article'
+import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import CompanySelectionProvider from '@/contexts/CompanySelection'
-import { CompanyPagingProvider } from '@/contexts/paging/CompanyPaging'
+import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
+import { Paging } from '@/contexts/paging/Paging'
 import Company from '@/components/Company/Company'
 import Date from '@/components/Date/Date'
-import {
-    updateJobAdArticleAction,
-    updateJobAdArticleAddSectionAction,
-    updateJobAdArticleCmsImageAction,
-    updateJobAdArticleCmsLinkAction,
-    updateJobAdArticleCmsParagraphAction,
-    updateJobAdArticleCoverImageAction,
-    updateJobAdArticleReorderSectionsAction,
-    updateJobAdArticleSectionAction,
-    updateJobAdArticleSectionsAddPartAction,
-    updateJobAdArticleSectionsRemovePartAction
-} from '@/services/careers/jobAds/actions'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { jobAdType } from '@/services/careers/jobAds/constants'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
-import { configureAction } from '@/services/configureAction'
-import { jobAdAuth } from '@/services/careers/jobAds/auth'
 import { serverPage } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
@@ -38,67 +28,22 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
     operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) =>
         jobAdOperations.read({ params: { id: decodeVevenUriHandleError(params.nameAndId) } }),
-    capabilities: () => ({
-        canEdit: jobAdAuth.updateArticle,
-    }),
     metadata: (jobAd) => ({ title: jobAd.article.name }),
-    render: ({ data: jobAd, capabilities }) => (
+    render: ({ data: jobAd }) => (
         <div className="min-h-full flex flex-col">
             <main className="flex-[1_0_auto]">
                 <Article
-                    capabilities={capabilities}
                     article={jobAd.article}
+                    capabilities={ClientCapabilities.bind(ClientCapabilities.under(jobAdClientCapabilities, 'article'), {
+                        implementationParams: { jobAdId: jobAd.id },
+                        authorizerData: noImagePickedInArticle,
+                    })}
                     coverImageClass="rounded-round overflow-hidden mb-2"
                     sideBarClassName="
                         p-2 rounded-round ml-2 bg-base-100
                         max-mobile:ml-0 max-mobile:mt-2
                     "
                     articleClassName="bg-base-100 rounded-round"
-                    addSectionClassName="mx-4 mb-0"
-                    actions={{
-                        updateArticleAction: configureAction(
-                            updateJobAdArticleAction,
-                            { implementationParams: { jobAdId: jobAd.id } }
-                        ),
-                        updateCoverImageAction: configureAction(
-                            updateJobAdArticleCoverImageAction,
-                            { implementationParams: { jobAdId: jobAd.id } }
-                        ),
-                        addSectionToArticleAction: configureAction(
-                            updateJobAdArticleAddSectionAction,
-                            { implementationParams: { jobAdId: jobAd.id } }
-                        ),
-                        reorderArticleSectionsAction: configureAction(
-                            updateJobAdArticleReorderSectionsAction,
-                            { implementationParams: { jobAdId: jobAd.id } }
-                        ),
-                        articleSections: {
-                            updateCmsParagraph: configureAction(
-                                updateJobAdArticleCmsParagraphAction,
-                                { implementationParams: { jobAdId: jobAd.id } }
-                            ),
-                            updateCmsImage: configureAction(
-                                updateJobAdArticleCmsImageAction,
-                                { implementationParams: { jobAdId: jobAd.id } }
-                            ),
-                            updateCmsLink: configureAction(
-                                updateJobAdArticleCmsLinkAction,
-                                { implementationParams: { jobAdId: jobAd.id } }
-                            ),
-                            updateArticleSection: configureAction(
-                                updateJobAdArticleSectionAction,
-                                { implementationParams: { jobAdId: jobAd.id } }
-                            ),
-                            addPartToArticleSection: configureAction(
-                                updateJobAdArticleSectionsAddPartAction,
-                                { implementationParams: { jobAdId: jobAd.id } }
-                            ),
-                            removePartFromArticleSection: configureAction(
-                                updateJobAdArticleSectionsRemovePartAction,
-                                { implementationParams: { jobAdId: jobAd.id } }
-                            )
-                        }
-                    }}
                     sideBarContent={
                         <>
                             <ul
@@ -165,7 +110,8 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                         </>
                     } />
             </main>
-            <CompanyPagingProvider
+            <Paging.Provider
+                paging={CompanyPaging}
                 serverRenderedData={[]}
                 startPage={{
                     page: 0,
@@ -176,7 +122,7 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                 <CompanySelectionProvider company={jobAd.company}>
                     <EditJobAd jobAd={jobAd} config={config} />
                 </CompanySelectionProvider>
-            </CompanyPagingProvider>
+            </Paging.Provider>
         </div>
 
     ),
