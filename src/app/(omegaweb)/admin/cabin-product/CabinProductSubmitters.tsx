@@ -12,16 +12,21 @@ export const CreateCabinProductSubmitter = Submitter.fromCapability({
     <Field kind="number" name="amount" label="Antall på hytta" />
 </>)
 
+export const UpdateCabinProductSubmitter = Submitter.fromCapability({
+    capability: cabinProductCapabilities.update,
+}, ({ Field }) => <Field kind="string" name="name" label="Produktnavn" />)
+
+const updatePriceConfig = { capability: cabinProductCapabilities.updatePrice }
+
+export const UpdateCabinProductPriceSubmitter = Submitter.fromCapability(
+    updatePriceConfig,
+    ({ Field }) => ({ productType }: PriceProps) => <PriceFields Field={Field} productType={productType} />
+)
+
 export const CreateCabinProductPriceSubmitter = Submitter.fromCapability({
     capability: cabinProductCapabilities.createPrice,
-}, ({ Field }) => ({ productType, pricePeriods }: { productType: BookingType, pricePeriods: PricePeriod[] }) => <>
-    <Field kind="string" name="description" label="Beskrivelse" />
-    <Field kind="number" name="price" label="Pris" min={0} />
-    <Field kind="string" name="cronInterval" label="Cron-intervall for gyldighet" />
-    {productType === 'CABIN'
-        ? <Field kind="number" name="memberShare" label="Medlemsandel" />
-        : <Field kind="hidden" name="memberShare" label="Medlemsandel" />
-    }
+}, ({ Field }) => ({ productType, pricePeriods }: PriceProps & { pricePeriods: PricePeriod[] }) => <>
+    <PriceFields Field={Field} productType={productType} />
     <Field
         kind="select"
         name="pricePeriodId"
@@ -32,3 +37,19 @@ export const CreateCabinProductPriceSubmitter = Submitter.fromCapability({
         }))}
     />
 </>)
+
+type PriceProps = { productType: BookingType }
+
+function PriceFields({ Field, productType }: PriceProps & {
+    Field: Submitter.BodyOf<typeof updatePriceConfig>['members']['Field'],
+}) {
+    return <>
+        <Field kind="string" name="description" label="Beskrivelse" />
+        <Field kind="number" name="price" label="Pris" step={0.01} min={0} />
+        <Field kind="string" name="cronInterval" label="Cron-intervall for gyldighet" />
+        {productType === 'CABIN'
+            ? <Field kind="number" name="memberShare" label="Medlemsandel" />
+            : <Field kind="hidden" name="memberShare" label="Medlemsandel" />
+        }
+    </>
+}
