@@ -48,6 +48,10 @@ export const jobAdContract = defineContract('careersJobAds', {
     readActive: {
         authorizer: Require.permission('JOBAD_USE'),
     },
+    /** The active ads as the sitemap of the career site lists them. */
+    readActiveForSitemap: {
+        authorizer: Require.permission('JOBAD_USE'),
+    },
     readInactivePage: {
         params: readPageInputSchemaObject(id, jobAdParamsFieldSchemas.pick({ name: true, type: true })),
         authorizer: Require.permission('JOBAD_USE'),
