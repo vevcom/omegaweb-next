@@ -10,6 +10,7 @@ const careerRegistrationPeriod = {
 export const eventKinds = {
     ORDINARY: {
         name: 'Arrangement',
+        linksTo: null,
         firstSetup: {
             bindingRegistration: false,
             registrationType: 'LIST',
@@ -18,6 +19,7 @@ export const eventKinds = {
     },
     COMPANY_PRESENTATION: {
         name: 'Bedriftspresentasjon',
+        linksTo: null,
         firstSetup: {
             bindingRegistration: true,
             registrationType: 'LIST',
@@ -26,6 +28,7 @@ export const eventKinds = {
     },
     SPEED_INTERVIEW: {
         name: 'Speedintervju',
+        linksTo: 'COMPANY_PRESENTATION',
         firstSetup: {
             bindingRegistration: true,
             registrationType: 'SLOTTED',
@@ -48,6 +51,8 @@ export type TimeBeforeEventDay = {
 type EventKindDefinition = {
     /** What a visitor is told the event is. */
     name: string,
+    /** The kind of the one event an event of the kind may be linked to, as `Event.companyPresentationId`. */
+    linksTo: EventKind | null,
     /** What an event of the kind starts with, which its administrators change freely after. */
     firstSetup: {
         bindingRegistration: boolean,

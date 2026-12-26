@@ -1,10 +1,11 @@
 import '@ow-server-only'
+import { linkedEventSelection } from './constants'
 import { eventInternalContract } from './contract'
 import { passesVisibilityWhere } from '@/auth/visibility/passesVisibilityWhere'
 import { ServiceError } from '@/services/error'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
-import type { EventAccess } from './types'
+import type { EventAccess, LinkedEvent } from './types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 
@@ -47,6 +48,30 @@ export async function setsCompany(
     if (eventId === undefined) return true
     const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { companyId: true } })
     return event.companyId !== companyId
+}
+
+/**
+ * The `EventAccess` of the company presentation a write of `companyPresentationId` names, for the
+ * authorizer of saving the setup. Null when the write leaves the link or clears it. The one linked
+ * already counts too, so that which one is linked cannot be found by sending ids as kept.
+ */
+export async function linksPresentation(
+    prisma: PrismaPossibleTransaction<false>,
+    companyPresentationId: number | null | undefined,
+): Promise<EventAccess | null> {
+    if (companyPresentationId === null || companyPresentationId === undefined) return null
+    return await readEventAccess.internalCall({ prisma, params: { id: companyPresentationId } })
+}
+
+/** The one event found, as an event shows the one linked to it, or null. */
+export async function readLinkedEvent(
+    prisma: PrismaPossibleTransaction<false>,
+    where: Prisma.EventWhereInput,
+): Promise<LinkedEvent | null> {
+    const event = await prisma.event.findFirst({ where, select: linkedEventSelection })
+    if (!event) return null
+    const { variants, ...linked } = event
+    return { ...linked, takesRegistration: variants.some(variant => variant.quotas.some(quota => quota.places > 0)) }
 }
 
 /** Reads what the authorizers of events need to know about the event a variant belongs to. */

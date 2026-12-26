@@ -26,6 +26,9 @@ export async function setupOf(eventId: number): Promise<PropTypes> {
         committees: null,
         ledgerAccounts: [],
         slotBoards,
+        companyPresentation: null,
+        linkable: [],
+        requiresPresentationSeat: false,
     }
 }
 

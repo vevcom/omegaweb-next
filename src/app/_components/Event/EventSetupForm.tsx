@@ -7,7 +7,7 @@ import { variantSetupsOf } from '@/services/events/setupDraft'
 import { readLocationMap } from '@/lib/maps/locationMap'
 import { useState } from 'react'
 import type { EventPagesConfig } from '@/pageKits/events/config'
-import type { EventAccess, EventDetailed } from '@/services/events/types'
+import type { EventAccess, EventDetailed, LinkableEvent, LinkedEvent } from '@/services/events/types'
 import type { SlotBoard } from '@/services/events/slots/types'
 import type { Committee, EventTag, LedgerAccount } from '@/prisma-generated-pn-types'
 
@@ -37,6 +37,12 @@ export type PropTypes = {
     ledgerAccounts: Pick<LedgerAccount, 'id' | 'name'>[],
     /** The slots of each slotted variant by its id, with who holds them, for placing them in new ones. */
     slotBoards: Record<number, SlotBoard>,
+    /** The presentation a speed interview is linked to, or null for none and for one the session may not see. */
+    companyPresentation: LinkedEvent | null,
+    /** Whether registering takes a seat on the presentation, which is false when the session may not see it. */
+    requiresPresentationSeat: boolean,
+    /** The events the event may be linked to, when its kind links to another. */
+    linkable: LinkableEvent[],
 }
 
 /** What the body of the form is given: the event, and where to say what the save must be confirmed with. */
@@ -55,12 +61,12 @@ export default function EventSetupForm(props: PropTypes) {
     const [question, askBeforeSave] = useState<string | null>(null)
 
     // The form is in a pop-up itself, which a pop-up opened from the app's provider would replace, so
-    // the company is picked in a provider of its own. It shows that pop-up before the form rather
-    // than in it, where its buttons and Enter would submit the form.
+    // the company and the linked event are picked in a provider of its own. It shows those pop-ups before
+    // the form rather than in it, where their buttons and Enter would submit the form.
     return <PopUpProvider><Form.Form
         submitter={Submitter.bind(EventSetupSubmitter, {
             params: { id: event.id },
-            authorizerData: { ...access, setsCompany: false },
+            authorizerData: { ...access, setsCompany: false, linksPresentation: null },
         })}
         submitText="Lagre"
         className="flex flex-col min-h-full"
@@ -76,6 +82,7 @@ export default function EventSetupForm(props: PropTypes) {
             eventEnd: event.eventEnd,
             hostedByCommitteeId: event.hostedByCommitteeId,
             companyId: event.company?.id ?? null,
+            requiresPresentationSeat: props.requiresPresentationSeat,
             locationMap: readLocationMap(event.locationMap),
             tagIds: eventTags
                 .filter(tag => event.tags.some(other => other.id === tag.id))

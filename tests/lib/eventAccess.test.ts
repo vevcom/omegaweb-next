@@ -81,7 +81,10 @@ describe('the users of the event\'s company', () => {
     test('see it, also as a draft, and do nothing else with it', () => {
         const draft = event({ published: false, canBeViewedBy: 'CAN_REGISTER', companyId: 5 })
         const { saveSetup } = runCapabilities(companyUserOf(5), {
-            saveSetup: { capability: eventCapabilities.saveSetup, authorizerData: { ...draft, setsCompany: false } },
+            saveSetup: {
+                capability: eventCapabilities.saveSetup,
+                authorizerData: { ...draft, setsCompany: false, linksPresentation: null },
+            },
         })
         expect(canSeeEvent.data(draft).auth(companyUserOf(5)).authorized).toBe(true)
         expect(saveSetup.authorized).toBe(false)
