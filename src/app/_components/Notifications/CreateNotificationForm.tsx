@@ -100,7 +100,12 @@ export const CreateNotificationSubmitter = Submitter.fromContract(
                 </tbody>
             </table>
         </Form.Text>
-        <Form.SubmitButton>Send varsel</Form.SubmitButton>
+        <Form.SubmitButton confirmation={{
+            confirm: true,
+            text: 'Er du sikker på at du vil sende varselet? Det sendes til alle mottakerne og kan ikke trekkes tilbake.',
+        }}>
+            Send varsel
+        </Form.SubmitButton>
         <Result>
             {sent => sent !== undefined && <p>
                 Varslingen er lagt til i køen. Det kan ta ganske lang tid før alle får varselet.
