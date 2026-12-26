@@ -79,7 +79,9 @@ export const cabinPricePeriodOperations = {
 
     readMany: defineOperation(cabinPricePeriodContract.readMany, {
         read: true,
-        operation: async ({ prisma }) => prisma.pricePeriod.findMany()
+        operation: async ({ prisma }) => prisma.pricePeriod.findMany({
+            orderBy: { validFrom: 'asc' },
+        })
     }),
 
     readPublicPeriods: defineOperation(cabinPricePeriodContract.readPublicPeriods, {
@@ -104,7 +106,8 @@ export const cabinPricePeriodOperations = {
                         validFrom: {
                             gt: new Date(),
                         }
-                    }
+                    },
+                    orderBy: { validFrom: 'asc' },
                 })
             ])
 
@@ -119,7 +122,7 @@ export const cabinPricePeriodOperations = {
         read: true,
         operation: async ({ prisma }) => {
             const releaseDate = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
-            const pricePeriods = await prisma.pricePeriod.findMany()
+            const pricePeriods = await prisma.pricePeriod.findMany({ orderBy: { validFrom: 'asc' } })
             return pricePeriods.filter(period => !isPricePeriodReleased(period, releaseDate))
         }
     }),

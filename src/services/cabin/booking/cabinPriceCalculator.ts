@@ -28,7 +28,10 @@ function matchPriceForDay({
     pricePeriods: PricePeriod[],
     prices: CabinProductPriceExtended[]
 }) {
-    const currentPricePeriod = pricePeriods.findLast(period => period.validFrom <= day)
+    const currentPricePeriod = pricePeriods
+        .filter(period => period.validFrom <= day)
+        .sort((a, b) => b.validFrom.getTime() - a.validFrom.getTime())
+        .at(0)
     if (!currentPricePeriod) {
         throw new ServiceError('BAD PARAMETERS', 'Det finnes ingen prisperiode for alle de valgte dagene.')
     }

@@ -96,6 +96,41 @@ describe('reserving the cabin', () => {
     })
 })
 
+describe('the price of a reservation', () => {
+    test('is that of the period the night falls in, also when an earlier period was written after it', async () => {
+        const { id: bedProductId } = await prisma.cabinProduct.findFirstOrThrow({ where: { type: 'BED' } })
+        // Written in one statement, so the two are stored side by side and read back in the order written.
+        await prisma.pricePeriod.createMany({ data: [{ validFrom: date(44) }, { validFrom: date(40) }] })
+        const [later, earlier] = await prisma.pricePeriod.findMany({
+            where: { validFrom: { in: [date(44), date(40)] } },
+            orderBy: { validFrom: 'desc' },
+        })
+        const price = 200_00
+        await prisma.cabinProductPrice.createMany({
+            data: [
+                { description: '', price, memberShare: 0, cabinProductId: bedProductId, pricePeriodId: later.id },
+                { description: '', price: 100_00, memberShare: 0, cabinProductId: bedProductId, pricePeriodId: earlier.id },
+            ],
+        })
+
+        const { totalPrice } = await cabinBookingOperations.createBedBookingNoUser({
+            params: { bookingProducts: [{ cabinProductId: bedProductId, quantity: 1 }] },
+            data: {
+                start: date(45),
+                end: date(46),
+                acceptedTerms: true,
+                firstname: 'Gjest',
+                lastname: 'Gjestesen',
+                email: 'price@example.com',
+                mobile: '12345678',
+            },
+            session: guestSession,
+        })
+
+        expect(totalPrice).toBe(price)
+    })
+})
+
 describe('who may reserve', () => {
     const signInMessage = 'Du må være innlogget for å få tilgang'
     const otherUserMessage = 'Du har ikke tilgang til denne ressursen'

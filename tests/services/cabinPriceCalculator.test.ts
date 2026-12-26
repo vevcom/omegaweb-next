@@ -8,11 +8,8 @@ import type { PricePeriod } from '@/prisma-generated-pn-types'
 
 const date = (day: string) => new Date(`${day}T00:00:00Z`)
 
-// The calculator picks the last period that has started, so the periods are given in the order
-// they start.
 const spring: PricePeriod = { id: 1, validFrom: date('2026-01-01') }
 const summer: PricePeriod = { id: 2, validFrom: date('2026-06-01') }
-const pricePeriods = [spring, summer]
 
 const timestamps = { createdAt: date('2026-01-01'), updatedAt: date('2026-01-01') }
 
@@ -63,6 +60,7 @@ const bed: CabinProductExtended = {
 }
 
 function priceOf({
+    pricePeriods = [spring, summer],
     products = [cabin],
     productAmounts = [1],
     start,
@@ -70,6 +68,7 @@ function priceOf({
     numberOfMembers = 1,
     numberOfNonMembers = 0,
 }: {
+    pricePeriods?: PricePeriod[],
     products?: CabinProductExtended[],
     productAmounts?: number[],
     start: string,
@@ -102,6 +101,12 @@ describe('cabin booking price', () => {
     test('each night is priced by the price period it falls in', () => {
         // Saturday 30 May and Sunday 31 May are in spring, Monday 1 June is in summer.
         const rows = priceOf({ start: '2026-05-30', end: '2026-06-02' })
+
+        expect(calculateTotalCabinBookingPrice(rows)).toBe(1500_00 + 1000_00 + 1200_00)
+    })
+
+    test('the order the price periods are given in decides no price', () => {
+        const rows = priceOf({ pricePeriods: [summer, spring], start: '2026-05-30', end: '2026-06-02' })
 
         expect(calculateTotalCabinBookingPrice(rows)).toBe(1500_00 + 1000_00 + 1200_00)
     })
