@@ -1,4 +1,5 @@
 import { createSelection } from '@/services/createSelection'
+import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import { userBasicSelection } from '@/services/users/constants'
 import type { Booking } from '@/prisma-generated-pn-types'
 
@@ -17,6 +18,12 @@ export const cabinBookingIncluder = {
     },
     event: true,
     guestUser: true,
+    // What says that the booking is paid for.
+    ledgerTransactions: {
+        where: validTransactionFilter,
+        select: { id: true },
+        take: 1,
+    },
 }
 
 // How long a reserved booking blocks the calendar before payment must be started.
