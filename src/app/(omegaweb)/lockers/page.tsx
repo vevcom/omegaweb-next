@@ -23,7 +23,7 @@ const { page, generateMetadata } = serverPage({
         }>
             <Paging.Provider
                 paging={LockerPaging}
-                // EndlessScroll renders the first page too, from the server's rows and the cursor after them.
+                // Paging.EndlessScroll renders the first page too, from the server's rows and the cursor after them.
                 startPage={{
                     pageSize,
                     page: 0

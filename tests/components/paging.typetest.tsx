@@ -237,8 +237,35 @@ export function Refused() {
     </>
 }
 
-// @ts-expect-error The pages of one paging, read through the context of another.
-export const ReadThroughAnother: typeof PagePaging.Context = GroupPaging.Context
+// The rows and the details are those of the paging a part or a hook is given, which is not bound.
+export function Shown() {
+    const { details, setDetails } = Paging.useDetails(GroupPaging)
+    const refetch: () => Promise<Row[]> = Paging.useRefetch(GroupPaging)
+    return <>
+        <Paging.EndlessScroll paging={GroupPaging} renderer={row => row.name.toUpperCase()} />
+        <Paging.LoadMore paging={GivenPaging} renderer={row => row.name.toUpperCase()} />
+        <Paging.Empty paging={PagePaging}>Ingen treff.</Paging.Empty>
+        <button onClick={() => setDetails({ ...details, name: details.name.trim() })} />
+        <button onClick={() => void refetch()} />
+    </>
+}
+
+export function ShownRefused() {
+    const { setDetails } = Paging.useDetails(GroupPaging)
+    // @ts-expect-error Details the params do not take.
+    setDetails({ name: 1 })
+    return <>
+        {/* @ts-expect-error Rows of another shape than the paging's. */}
+        <Paging.EndlessScroll paging={GroupPaging} renderer={(row: { title: string }) => row.title} />
+        {/* @ts-expect-error Rows of another shape than the paging's. */}
+        <Paging.LoadMore paging={GroupPaging} renderer={(row: { title: string }) => row.title} />
+        {/* @ts-expect-error What is no paging. */}
+        <Paging.Empty paging={clientCapabilities}>Ingen treff.</Paging.Empty>
+    </>
+}
 
 // @ts-expect-error A paging has no provider of its own, since Paging.Provider mounts it.
 export type MountedByItself = (typeof PagePaging)['Provider']
+
+// @ts-expect-error A paging has no context of its own, since the parts of Paging show it.
+export type ReadByItself = (typeof PagePaging)['Context']

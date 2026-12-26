@@ -4,7 +4,7 @@ import { pagingStateAfterFetch } from '@/lib/paging/pagingStateAfterFetch'
 import { createActionError } from '@/services/actionError'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
-import React, { createContext, useState, useEffect, useCallback, useEffectEvent, useMemo, useRef } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback, useEffectEvent, useMemo, useRef } from 'react'
 import type {
     Acting,
     Bound,
@@ -21,19 +21,24 @@ import type { Context as ReactContextType } from 'react'
 /** Where a paging holds its provider. It is not exported, so `Paging.Provider` is the one way to mount a paging. */
 const provider = Symbol('the provider of a paging')
 
+/** Where a paging holds its context. It is not exported either, so the parts of `Paging` are the one way to its pages. */
+const context = Symbol('the context of a paging')
+
 export type PagingData<Data, Cursor, PageSize extends number, FetcherDetails> = {
     state: PagingState<Data, Cursor, PageSize>,
     loadMore: () => Promise<Data[]>,
     refetch: () => Promise<Data[]>,
-    setDetails: (details: FetcherDetails, withFetch?: boolean) => void,
+    setDetails: (details: FetcherDetails) => void,
     serverRenderedData: Data[],
     startPage: Omit<Page<PageSize, Cursor>, 'cursor'>,
     loading: boolean,
     details: FetcherDetails,
 }
 
-export type PagingContext<Data, Cursor, PageSize extends number, FetcherDetails> =
-    ReactContextType<PagingData<Data, Cursor, PageSize, FetcherDetails> | null>
+/** A paging as the parts of `Paging` take it: any declared one, whatever its mount gives and binds. */
+export type ReadablePaging<Data, Cursor, Details> = {
+    readonly [context]: ReactContextType<PagingData<Data, Cursor, number, Details> | null>,
+}
 
 export type PagingProviderProps<Data, Cursor, PageSize extends number, FetcherDetails> = {
     startPage: Omit<Page<PageSize, Cursor>, 'cursor'>,
@@ -133,13 +138,22 @@ export function PagingProvider<Data, Cursor, Details, MountInput, Unbound, Autho
     return <Provider {...props} />
 }
 
-/** A paging: its context and, hidden, its provider, with what a mount gives beside it and what is still to bind. */
-export type DeclaredPaging<Data, Cursor, Details, MountInput, Unbound> = Carrying<unknown, Invariant<Unbound>> & {
-    readonly Context: PagingContext<Data, Cursor, number, Details>,
-    readonly [provider]: (
-        props: PagingProviderProps<Data, Cursor, number, Details> & MountInput & Unbound
-    ) => React.JSX.Element,
+/** What the provider around holds of a paging. ESLint refuses it to all but the parts of `Paging`. */
+export function usePagingData<Data, Cursor, Details>(paging: ReadablePaging<Data, Cursor, Details>) {
+    const data = useContext(paging[context])
+    if (!data) throw new Error('A part of Paging is not inside the Paging.Provider of its paging.')
+    return data
 }
+
+/** A paging: hidden, its context and its provider, with what a mount gives beside it and what is still to bind. */
+export type DeclaredPaging<Data, Cursor, Details, MountInput, Unbound> =
+    & Carrying<unknown, Invariant<Unbound>>
+    & ReadablePaging<Data, Cursor, Details>
+    & {
+        readonly [provider]: (
+            props: PagingProviderProps<Data, Cursor, number, Details> & MountInput & Unbound
+        ) => React.JSX.Element,
+    }
 
 /** A paging of a capability, whose mount gives nothing beside it. */
 export type CapabilityPaging<Data, Cursor, Details, Unbound> =
@@ -175,7 +189,7 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
     useReader: (input: ReaderInput, startOver: () => void) => Reader<Data, Cursor, PageSize, Details>,
     getCursor: CursorGetter<Data, Cursor>,
 ): {
-    Context: PagingContext<Data, Cursor, PageSize, Details>,
+    [context]: ReactContextType<PagingData<Data, Cursor, PageSize, Details> | null>,
     [provider]: (props: PagingProviderProps<Data, Cursor, PageSize, Details> & ReaderInput) => React.JSX.Element,
 } {
     const getCursorAfterFetch = (data: Data[]) => {
@@ -280,5 +294,5 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
         )
     }
 
-    return { Context, [provider]: Provider }
+    return { [context]: Context, [provider]: Provider }
 }

@@ -128,8 +128,27 @@ const noInternalSubContract = {
     message: 'An internal sub-contract is imported by its own service alone, as ./contract. '
         + 'Another service calls its operations with internalCall and implements none of its entries.',
 }
+// What a paging's provider holds is read through Paging alone, whose parts are given the paging.
+const noPagingInternals = [
+    {
+        group: [
+            '**/components/Paging/*',
+            '**/_components/Paging/*',
+            '!**/components/Paging/Paging',
+            '!**/_components/Paging/Paging',
+        ],
+        message: 'Only Paging is imported from Paging, whose parts and hooks are Paging.EndlessScroll and the others.',
+    },
+    {
+        group: ['**/paging/MakePaging', './MakePaging'],
+        importNames: ['usePagingData'],
+        message: 'Show a paging with the parts of Paging, or read it with Paging.useDetails and Paging.useRefetch. '
+            + 'Only the parts read what its provider holds.',
+    },
+]
+const restrictedImportsOfPagingParts = [noRelativeImports, noInternalSubContract]
 // Every file's, so an override of no-restricted-imports, which replaces the whole rule, spreads them.
-const restrictedImportsEverywhere = [noRelativeImports, noInternalSubContract]
+const restrictedImportsEverywhere = [...restrictedImportsOfPagingParts, ...noPagingInternals]
 // authorizerOfRequest reads a capability's authorizer and checks no types, so only what opens a capability uses it.
 const noAuthorizerOfRequest = {
     group: ['@/auth/authorizer/capabilities', '**/authorizer/capabilities', './capabilities'],
@@ -993,6 +1012,29 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noOperationInApp,
+                        noFormInternals,
+                        noAuthorizerOfRequest,
+                        noBareAuthorizerHooks,
+                        noBoundCapability,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
+        // The parts of Paging read what a paging's provider holds.
+        files: ['src/app/_components/Paging/**/*.{ts,tsx}'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsOfPagingParts,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
                         noOperationInApp,
                         noFormInternals,
                         noAuthorizerOfRequest,

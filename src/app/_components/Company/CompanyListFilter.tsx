@@ -1,5 +1,6 @@
 'use client'
 import TextInput from '@/UI/TextInput'
+import { Paging } from '@/components/Paging/Paging'
 import { useDebounce } from '@/hooks/useDebounce'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
@@ -8,7 +9,6 @@ import useDomainContext from '@/hooks/useDomainContext'
 import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faSearch } from '@fortawesome/free-solid-svg-icons'
-import { useContext } from 'react'
 
 type PropTypes = {
     currentName: string
@@ -17,9 +17,7 @@ type PropTypes = {
 export default function CompanyListFilter({ currentName }: PropTypes) {
     const { replace } = useSiteRouter()
     const pathname = useDomainContext().path
-    const { setDetails } = useContext(CompanyPaging.Context) ?? {
-        setDetails: () => {}
-    }
+    const { setDetails } = Paging.useDetails(CompanyPaging)
     const setNameFilter = useDebounce((name: string) => {
         replace(appHref(`${pathname}?${QueryParams.companyName.encodeUrl(name)}`))
         setDetails({ name })

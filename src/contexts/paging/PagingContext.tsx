@@ -11,10 +11,11 @@ import type { BoundPaging, CapabilityPaging } from './MakePaging'
  * })
  * ```
  *
- * `Paging.Provider` mounts it and holds its pages. A paging whose authorizer needs data is mounted bound, as
- * `PagingContext.bind(ItemPaging, { authorizerData })`, since only where it is mounted is that data known. `bind` reads
- * nothing of the paging, so a server component may bind a reference to an export of a client file. This file is no
- * client file, since a server component cannot read `PagingContext.bind` off a reference to one.
+ * `Paging.Provider` mounts it, and the other parts of `Paging` show it, each given `ItemPaging` itself. A paging whose
+ * authorizer needs data is mounted bound, as `PagingContext.bind(ItemPaging, { authorizerData })`, since only where it
+ * is mounted is that data known. `bind` reads nothing of the paging, so a server component may bind a reference to an
+ * export of a client file. This file is no client file, since a server component cannot read `PagingContext.bind` off
+ * a reference to one.
  *
  * The rows, the cursor and the details are those of the capability. `getCursor` is given the last element fetched and
  * the number fetched. When nothing is fetched it is not called and the cursor is unchanged.

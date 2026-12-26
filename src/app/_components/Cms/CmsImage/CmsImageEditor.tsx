@@ -7,7 +7,6 @@ import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/cl
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import ButtonLink from '@/components/UI/ButtonLink'
-import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import CollectionCard from '@/components/Image/Collection/CollectionCard'
 import ImagePanel from '@/components/Image/ImagePanel/ImagePanel'
 import { DynamicImageCollectionPaging } from '@/contexts/paging/DynamicImageCollectionPaging'
@@ -214,8 +213,8 @@ export default function CmsImageEditor({ cmsImage, capability, specialCollection
                         details={collectionPagingDetails}
                         serverRenderedData={[]}
                     >
-                        <EndlessScroll
-                            pagingContext={DynamicImageCollectionPaging.Context}
+                        <Paging.EndlessScroll
+                            paging={DynamicImageCollectionPaging}
                             renderer={renderCollection}
                         />
                     </Paging.Provider>

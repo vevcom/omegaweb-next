@@ -11,7 +11,6 @@ import {
     SetAttendanceSubmitter,
     SetManuallyPaidSubmitter,
 } from './RegistrationListSubmitters'
-import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import { EventRegistrationPaging } from '@/contexts/paging/EventRegistrationPaging'
 import { Paging } from '@/components/Paging/Paging'
 import { PagingContext } from '@/contexts/paging/PagingContext'
@@ -32,7 +31,7 @@ import { registrantName } from '@/services/events/registration/registrantName'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowDown, faArrowUp } from '@fortawesome/free-solid-svg-icons'
-import { useContext, useState } from 'react'
+import { useState } from 'react'
 import type { EventAccess, EventFiltered } from '@/services/events/types'
 import type { EventRegistrationNotAttended } from '@/services/events/registration/types'
 import type { SlotBoard } from '@/services/events/slots/types'
@@ -110,8 +109,8 @@ function DetailedTable({
                     </tr>
                 </thead>
                 <tbody>
-                    <EndlessScroll
-                        pagingContext={EventRegistrationDetailedPaging.Context}
+                    <Paging.EndlessScroll
+                        paging={EventRegistrationDetailedPaging}
                         loadingInfoWrapper={loadingInfo => <tr><td colSpan={columns}>{loadingInfo}</td></tr>}
                         renderer={row => {
                             const name = row.user ? <SiteLink href={omegaLinks.user(row.user)}>
@@ -208,13 +207,6 @@ function DetailedTable({
     </Paging.Provider>
 }
 
-/** Says when a search found no one. It sits inside the paging provider to know. */
-function NoMatches({ search }: { search: string }) {
-    const paging = useContext(EventRegistrationPaging.Context)
-    if (!search || !paging?.state.allLoaded || paging.state.data.length > 0) return null
-    return <p className="m-0 text-base-content/80">Ingen treff.</p>
-}
-
 function RegistrationCards({ eventId, access, type, variantId, search }: {
     eventId: number,
     access: EventAccess,
@@ -232,13 +224,15 @@ function RegistrationCards({ eventId, access, type, variantId, search }: {
         }}
         details={{ eventId, type, variantId, search }}
     >
-        <NoMatches search={search} />
+        {search && <Paging.Empty paging={EventRegistrationPaging}>
+            <p className="m-0 text-base-content/80">Ingen treff.</p>
+        </Paging.Empty>}
         <div className="
             w-full grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2
             [&>:last-child]:col-span-full
         ">
-            <EndlessScroll
-                pagingContext={EventRegistrationPaging.Context}
+            <Paging.EndlessScroll
+                paging={EventRegistrationPaging}
                 renderer={row => {
                     if (row.user) {
                         return <UserCard key={row.id} user={{

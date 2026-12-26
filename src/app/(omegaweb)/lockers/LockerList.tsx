@@ -1,6 +1,6 @@
 'use client'
 import LockerRow, { lockerColumnClassName, lockerRowClassName } from './LockerRow'
-import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
+import { Paging } from '@/components/Paging/Paging'
 import { LockerPaging } from '@/contexts/paging/LockerPaging'
 
 export default function LockerList() {
@@ -17,8 +17,8 @@ export default function LockerList() {
                 <span className={lockerColumnClassName.end} role="columnheader">Til</span>
             </div>
             <div className="flex flex-col" role="rowgroup">
-                <EndlessScroll
-                    pagingContext={LockerPaging.Context}
+                <Paging.EndlessScroll
+                    paging={LockerPaging}
                     renderer={locker => <LockerRow locker={locker} key={locker.id} />}
                 />
             </div>

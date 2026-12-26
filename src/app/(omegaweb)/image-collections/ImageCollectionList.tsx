@@ -1,6 +1,6 @@
 'use client'
 import CollectionCardLink from '@/components/Image/Collection/CollectionCardLink'
-import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
+import { Paging } from '@/components/Paging/Paging'
 import ModeSwitch from '@/UI/ModeSwitch'
 import { DynamicImageCollectionPaging } from '@/contexts/paging/DynamicImageCollectionPaging'
 import { useState, type ReactNode } from 'react'
@@ -46,8 +46,8 @@ export default function ImageCollectionList({ serverRendered, specialCollections
             {mode === 'dynamic' ? (
                 <div className={gridClassName}>
                     {serverRendered} {/* Rendered on server (page.tsx) hopefully in the right way*/}
-                    <EndlessScroll
-                        pagingContext={DynamicImageCollectionPaging.Context}
+                    <Paging.EndlessScroll
+                        paging={DynamicImageCollectionPaging}
                         loadingInfoClassName="loading-control"
                         renderer={
                             (collection, i) => (
