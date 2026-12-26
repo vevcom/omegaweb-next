@@ -1248,7 +1248,19 @@ const eslintConfig = defineConfig([
         rules: {
             'no-restricted-imports': [
                 'error',
-                { patterns: [...restrictedImportsEverywhere, noOperationInApp], paths: [noNextRouter, noNextRedirect] },
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noOperationInApp,
+                        noFormInternals,
+                        noAuthorizerOfRequest,
+                        noBareAuthorizerHooks,
+                        noBoundCapability,
+                    ],
+                    paths: [noNextRouter, noNextRedirect],
+                },
             ],
         }
     },
@@ -1258,7 +1270,19 @@ const eslintConfig = defineConfig([
         rules: {
             'no-restricted-imports': [
                 'error',
-                { patterns: [...restrictedImportsEverywhere], paths: [noNextLink, noNextRedirect] },
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noFormInternals,
+                        noAuthorizerOfRequest,
+                        noBareAuthorizerHooks,
+                        noBoundCapability,
+                    ],
+                    paths: [noNextLink, noNextRedirect],
+                },
             ],
         }
     },
@@ -1268,7 +1292,18 @@ const eslintConfig = defineConfig([
         rules: {
             'no-restricted-imports': [
                 'error',
-                { patterns: [...restrictedImportsEverywhere], paths: [noNextLink, noNextRouter, noNextRedirect] },
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noFormInternals,
+                        noAuthorizerOfRequest,
+                        noBareAuthorizerHooks,
+                        noBoundCapability,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
             ],
         }
     },
@@ -1278,7 +1313,20 @@ const eslintConfig = defineConfig([
         rules: {
             'no-restricted-imports': [
                 'error',
-                { patterns: [...restrictedImportsEverywhere, noOperationInApp], paths: [noNextLink, noNextRouter] },
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noOperationInApp,
+                        noFormInternals,
+                        noAuthorizerOfRequest,
+                        noBareAuthorizerHooks,
+                        noBoundCapability,
+                    ],
+                    paths: [noNextLink, noNextRouter],
+                },
             ],
         }
     },
