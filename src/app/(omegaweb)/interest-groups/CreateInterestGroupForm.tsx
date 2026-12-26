@@ -11,7 +11,12 @@ export default function CreateInterestGroupForm() {
             [&_form>*:has(>button[type=submit])]:w-[220px]
         ">
             <h2>Lag interessegruppe</h2>
-            <Form.Form submitter={CreateInterestGroupSubmitter} refreshOnSuccess submitText="Lag interessegruppe" />
+            <Form.Form
+                submitter={CreateInterestGroupSubmitter}
+                refreshOnSuccess
+                closePopUpOnSuccess="Create interest group"
+                submitText="Lag interessegruppe"
+            />
         </div>
     )
 }

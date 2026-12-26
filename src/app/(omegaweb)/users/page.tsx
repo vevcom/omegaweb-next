@@ -27,7 +27,10 @@ const { page, generateMetadata } = serverPage({
                     <UserListFiltersToggle />
                     <Form.Allowed submitter={CreateUserSubmitter}>
                         <AddHeaderItemPopUp popUpKey="createUser">
-                            <CreateUserForm className="min-w-[30vw] flex flex-col items-center justify-center" />
+                            <CreateUserForm
+                                popUpKey="createUser"
+                                className="min-w-[30vw] flex flex-col items-center justify-center"
+                            />
                         </AddHeaderItemPopUp>
                     </Form.Allowed>
                 </div>

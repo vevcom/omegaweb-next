@@ -80,6 +80,7 @@ export default function EventTagsAdmin({
                                             }}
                                             refreshOnSuccess
                                             submitText="Oppdater"
+                                            closePopUpOnSuccess={`EventTagPopUp${tag.id}`}
                                         />
                                     </span>
                                     <Form.Allowed submitter={DestroyEventTagSubmitter}>

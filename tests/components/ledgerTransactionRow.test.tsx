@@ -1,18 +1,26 @@
 import { mountedInFakeDocument, propsOf } from 'tests/fakeDocument'
+import { testSession } from 'tests/utils'
 import { Session } from '@/auth/session/Session'
 import { DomainContext } from '@/lib/sites/context'
 import { afterEach, expect, jest, test } from '@jest/globals'
+import { act } from 'react'
+import type { AnySession } from '@/auth/session/Session'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 
 // The session, the router and the domain are read from providers a page has. The row is imported after the mocks.
-const mockSession = { loading: false, session: Session.empty() }
+const mockRefresh = jest.fn()
+const mockCancel = jest.fn(() => Promise.resolve({ success: true, data: undefined }))
+const mockSession: { loading: false, session: AnySession } = { loading: false, session: Session.empty() }
 const mockDomain = DomainContext.fromAppPath('omega.ntnu.no', '/admin/accounts/1/transactions')
 jest.mock('../../src/auth/session/useSession', () => ({ useSession: () => mockSession }))
 jest.mock('../../src/hooks/useSiteRouter', () => ({
     __esModule: true,
-    default: () => ({ refresh: jest.fn(), push: jest.fn() }),
+    default: () => ({ refresh: mockRefresh, push: jest.fn() }),
 }))
 jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => mockDomain }))
+jest.mock('../../src/app/_capabilities/ledger/transactions/actions', () => ({
+    cancelLedgerTransactionAction: () => mockCancel(),
+}))
 const loading = Promise.all([
     import('@/components/Ledger/Transactions/LedgerTransactionRow'),
     import('@/contexts/PopUp'),
@@ -20,7 +28,10 @@ const loading = Promise.all([
 
 let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
 
-afterEach(() => page.unmount())
+afterEach(async () => {
+    jest.useRealTimers()
+    await page.unmount()
+})
 
 test('each transaction has a button of its own, which a keyboard reaches and which opens its details', async () => {
     const [{ default: LedgerTransactionRow }, { default: PopUpProvider }] = await loading
@@ -40,6 +51,30 @@ test('each transaction has a button of its own, which a keyboard reaches and whi
     await page.press(String(propsOf(opening[0])['aria-label']))
     expect(page.all('DIV').filter(div => propsOf(div).role === 'dialog')).toHaveLength(1)
     expect(page.text()).toContain('BeskrivelseKaffe')
+})
+
+test('the window of a payment closes two seconds after it is cancelled, and the list is read again then', async () => {
+    mockSession.session = testSession({ permissions: ['LEDGER_ADMIN'] })
+    const [{ default: LedgerTransactionRow }, { default: PopUpProvider }] = await loading
+    page = await mountedInFakeDocument(<PopUpProvider>
+        <table>
+            <tbody>
+                <LedgerTransactionRow transaction={{ ...transactionOf(1, 'Kaffe'), state: 'PENDING' }} accountId={1} />
+            </tbody>
+        </table>
+    </PopUpProvider>)
+    const windows = () => page.all('DIV').filter(div => propsOf(div).role === 'dialog').length
+    await page.press(String(propsOf(page.all('BUTTON')[0])['aria-label']))
+    jest.useFakeTimers()
+
+    await page.press('Avbryt betaling')
+    await page.press('Ja')
+    expect(mockCancel).toHaveBeenCalledTimes(1)
+    await act(() => jest.advanceTimersByTimeAsync(1999))
+    expect([windows(), mockRefresh.mock.calls.length]).toEqual([1, 0])
+
+    await act(() => jest.advanceTimersByTimeAsync(1))
+    expect([windows(), mockRefresh.mock.calls.length]).toEqual([0, 1])
 })
 
 function transactionOf(id: number, description: string | null): ExpandedLedgerTransaction {

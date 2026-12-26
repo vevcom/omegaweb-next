@@ -82,6 +82,7 @@ const { page, generateMetadata } = serverPage({
                                 <tbody>
                                     {freezePeriods.map(freezePeriod => {
                                         const status = statusOf(freezePeriod, now)
+                                        const popUpKey = `dotFreezePeriodSettings ${freezePeriod.id}`
 
                                         return (
                                             <tr key={freezePeriod.id}>
@@ -93,7 +94,7 @@ const { page, generateMetadata } = serverPage({
                                                 </td>
                                                 <td>
                                                     <SettingsHeaderItemPopUp
-                                                        popUpKey={`dotFreezePeriodSettings ${freezePeriod.id}`}
+                                                        popUpKey={popUpKey}
                                                         ariaLabel={`Innstillinger for frysperioden «${freezePeriod.reason}»`}
                                                     >
                                                         {allowed.updateFreezePeriod.authorized &&
@@ -108,6 +109,7 @@ const { page, generateMetadata } = serverPage({
                                                             }}
                                                             title="Endre frysperiode"
                                                             submitText="Endre"
+                                                            closePopUpOnSuccess={popUpKey}
                                                             refreshOnSuccess
                                                         />
                                                         }

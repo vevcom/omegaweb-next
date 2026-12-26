@@ -39,8 +39,9 @@ export default function LedgerTransactionRow({ transaction, accountId }: Props) 
         ${stateStyle(transaction.state)}
     `
 
+    const popUpKey = `LedgerTransactionDetails${transaction.id}`
     return <PopUp
-        popUpKey={`LedgerTransactionDetails${transaction.id}`}
+        popUpKey={popUpKey}
         customShowButton={open => (
             <tr className={rowClassName} onClick={open}>
                 <td>{displayDate(transaction.createdAt)}</td>
@@ -68,6 +69,6 @@ export default function LedgerTransactionRow({ transaction, accountId }: Props) 
             </tr>
         )}
     >
-        <LedgerTransactionDetails transaction={transaction} accountId={accountId} />
+        <LedgerTransactionDetails transaction={transaction} accountId={accountId} popUpKey={popUpKey} />
     </PopUp>
 }
