@@ -10,6 +10,7 @@ import { eventLinks } from '@/pageKits/events/links'
 import { eventOperations } from '@/services/events/operations'
 import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
+import type * as DeregistrationActions from '@/capabilities/events/deregistration/actions'
 import type EventAdminComponent from '@/components/Event/EventAdmin'
 import type RegistrationsListComponent from '@/components/Event/RegistrationsList'
 import type { PropTypes as SetupPropTypes } from '@/components/Event/EventSetupForm'
@@ -30,6 +31,11 @@ jest.mock('../../src/hooks/useSiteRouter', () => ({
     default: () => ({ refresh: jest.fn(), push: jest.fn() }),
 }))
 jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => mockDomain }))
+const mockDeny = jest.fn((...sent: unknown[]) => Promise.resolve({ success: true, data: undefined, sent }))
+jest.mock('../../src/app/_capabilities/events/deregistration/actions', () => ({
+    ...jest.requireActual<typeof DeregistrationActions>('../../src/app/_capabilities/events/deregistration/actions'),
+    denyEventDeregistrationWithMessageAction: mockDeny,
+}))
 // The lists are never scrolled into view, so they read no page.
 jest.mock('react-intersection-observer', () => ({ useInView: () => [() => undefined, false] }))
 const loading = Promise.all([
@@ -44,7 +50,8 @@ const request: OpenDeregistration = {
     reason: null,
     requestedAt: new Date(),
     suggestedDots: 0,
-    variantName: 'Påmelding',
+    eventName: 'Julebord',
+    variantName: null,
     slot: null,
     takesPayment: false,
     paid: false,
@@ -126,6 +133,81 @@ describe('the tab of those who ask to be deregistered', () => {
         expect(page.all('SELECT').map(select => propsOf(select).value)).toEqual(['3', '0', '0'])
     })
 
+    test('shows the mail of each answer, which follows the dots chosen until it is changed', async () => {
+        page = await mountedInFakeDocument(administration(true, [{ ...request, suggestedDots: 3, paid: true }]))
+        await page.press('Avmelding (1)')
+
+        expect(mailShown('E-post når dere avslår')).toBe(
+            'Arrangørene har avslått at du meldes av Julebord. Du har fortsatt plassen din.'
+        )
+        const approved = (dots: string) => `Arrangørene har godtatt at du meldes av Julebord. Du får ${dots} for `
+            + 'avmeldingen. Det du betalte, er tilbake på kontoen din på nettsiden.'
+        expect(mailShown('E-post når dere godtar')).toBe(approved('3 prikker'))
+        await page.typeIn(page.all('SELECT')[0], '1')
+        expect(mailShown('E-post når dere godtar')).toBe(approved('1 prikk'))
+        expect(page.text()).not.toContain('Registrert på nettsiden')
+        expect(page.text()).not.toContain('Rett teksten')
+
+        await page.typeIn(mailField('E-post når dere godtar'), 'God bedring!')
+        await page.typeIn(page.all('SELECT')[0], '0')
+        expect(mailShown('E-post når dere godtar')).toBe('God bedring!')
+        expect(page.text()).toContain('Registrert på nettsiden: Du er meldt av Julebord, og får ingen prikker.')
+        expect(page.text()).toContain('Rett teksten om den sier noe annet.')
+    })
+
+    test('sends no text while it is unchanged, the one written, and null for no mail', async () => {
+        const denied = async (change: () => Promise<unknown>) => {
+            mockDeny.mockClear()
+            page = await mountedInFakeDocument(administration(true, [request]))
+            await page.press('Avmelding (1)')
+            await change()
+            await page.press('Avslå')
+            const sent = mockDeny.mock.calls.map(([, data]) => data)
+            await page.unmount()
+            return sent
+        }
+        const write = (text: string) => page.typeIn(mailField('E-post når dere avslår'), text)
+
+        expect(await denied(() => Promise.resolve())).toEqual([{ data: { message: undefined } }])
+        expect(await denied(() => write('Vi trenger deg.'))).toEqual([{ data: { message: { text: 'Vi trenger deg.' } } }])
+        expect(await denied(async () => {
+            const standard = String(mailShown('E-post når dere avslår'))
+            await write('Vi trenger deg.')
+            await write(standard)
+        })).toEqual([{ data: { message: undefined } }])
+        expect(await denied(() => write('  '))).toEqual([])
+        expect(await denied(() => tickNoMail(true))).toEqual([{ data: { message: null } }])
+        expect(await denied(async () => {
+            await tickNoMail(true)
+            await tickNoMail(false)
+        })).toEqual([{ data: { message: undefined } }])
+    })
+
+    test('keeps what was written while no mail is chosen, and says what the user is then told', async () => {
+        page = await mountedInFakeDocument(administration(true, [request]))
+        await page.press('Avmelding (1)')
+        const approval = 'Brukeren får da ingen beskjed om at dere har godtatt.'
+        const denial = 'Brukeren ser da svaret bare på siden til arrangementet.'
+        const saidOf = (hints: string[]) => hints.filter(hint => page.text().includes(hint))
+        await page.typeIn(mailField('E-post når dere avslår'), 'Vi trenger deg.')
+        expect(saidOf([approval, denial])).toEqual([])
+
+        await tickNoMail(true)
+        expect(saidOf([approval, denial])).toEqual([denial])
+        expect(page.text()).not.toContain('E-post når dere avslår')
+        await tickNoMail(false)
+        expect(saidOf([approval, denial])).toEqual([])
+        expect(mailShown('E-post når dere avslår')).toBe('Vi trenger deg.')
+
+        await page.typeIn(mailField('E-post når dere avslår'), ' ')
+        await tickNoMail(true)
+        await tickNoMail(false)
+        expect(mailShown('E-post når dere avslår')).toContain('Arrangørene har avslått')
+
+        await tickNoMail(true, 0)
+        expect(saidOf([approval, denial])).toEqual([approval])
+    })
+
     test('is not there for one who may not answer them', async () => {
         page = await mountedInFakeDocument(administration(true, null))
         expect(tabOfRequests()).toBeNull()
@@ -177,6 +259,24 @@ function registrations(openDeregistrations: number) {
         openDeregistrations={openDeregistrations}
         slotBoards={{}}
     />
+}
+
+function mailField(label: string) {
+    const { htmlFor } = propsOf(page.labelled('LABEL', label))
+    const field = page.all('TEXTAREA').find(node => propsOf(node).id === htmlFor)
+    if (!field) throw new Error(`No text of "${label}".`)
+    return field
+}
+
+function mailShown(label: string) {
+    return propsOf(mailField(label)).value
+}
+
+/** Ticks "Ikke send e-post", of the approval at 0 and of the denial, which stands last, when left out. */
+function tickNoMail(checked: boolean, at = -1) {
+    const box = page.all('INPUT').filter(node => propsOf(node).type === 'checkbox').at(at)
+    if (!box) throw new Error('No box for sending no mail.')
+    return page.tick(box, checked)
 }
 
 function tabOfRequests() {

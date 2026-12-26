@@ -22,7 +22,7 @@ A select's "none" is the option whose value is `null`, and its key `.nullable()`
 
 ## A form's own kinds
 
-A form's own kinds are given to `Submitter.fromCapability({ capability, kinds: { ...Form.kinds, map } }, body)`, each made with `Form.defineKind.controlled` or `Form.defineKind.uncontrolled` beside the form, and the field takes them as any kind. One that forms of several folders take stands in `_components/FormKinds/`, as `onePickedKind`, a select of one of its options that writes a list of it. A factory may give a kind bound to its config and carrying its label, which the form puts beside its own and writes with `kind` and `name` alone, as `EventSetupKinds.tsx` puts the `kind` of each of the event's visibilities, or a whole table, as the article categories' create form binds `articleCategoryVisibility.kinds`.
+A form's own kinds are given to `Submitter.fromCapability({ capability, kinds: { ...Form.kinds, map } }, body)`, each made with `Form.defineKind.controlled` or `Form.defineKind.uncontrolled` beside the form, and the field takes them as any kind. One that forms of several folders take stands in `_components/FormKinds/`, as `onePickedKind`, a select of one of its options that writes a list of it, and so does one that knows nothing of the form it is in, as `outgoingMessageKind`, a mail shown and changed before a submit sends it. A factory may give a kind bound to its config and carrying its label, which the form puts beside its own and writes with `kind` and `name` alone, as `EventSetupKinds.tsx` puts the `kind` of each of the event's visibilities, or a whole table, as the article categories' create form binds `articleCategoryVisibility.kinds`.
 
 ## More kinds
 

@@ -1,6 +1,9 @@
 import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
+/** The event of a request, by which `placeOf` names what the registration was to. */
+const eventSelection = { select: { name: true, _count: { select: { variants: true } } } } as const
+
 /** An open request with what those who answer it are shown of the registration. */
 export const openDeregistrationSelection = {
     id: true,
@@ -8,6 +11,7 @@ export const openDeregistrationSelection = {
     requestedAt: true,
     suggestedDots: true,
     user: { select: { firstname: true, lastname: true } },
+    event: eventSelection,
     registration: {
         select: {
             manuallyPaid: true,
@@ -24,7 +28,7 @@ export const answeredDeregistrationSelection = {
     state: true,
     eventId: true,
     user: { select: { id: true, email: true } },
-    event: { select: { name: true, _count: { select: { variants: true } } } },
+    event: eventSelection,
     registration: {
         select: {
             id: true,
