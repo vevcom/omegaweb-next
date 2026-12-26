@@ -42,10 +42,15 @@ export const AddArticleToCategorySubmitter = Submitter.fromCapability({
 
 export const RemoveArticleFromCategorySubmitter = Submitter.fromCapability(
     { capability: articleCategoryCapabilities.removeArticleFromCategory },
-    ({ Step }) => ({ afterSave }: { afterSave: () => void }) => <>
+    ({ Step }) => ({ articleName, afterSave }: { articleName: string, afterSave: () => void }) => <>
         {/* The article removed may be the one shown, so the category's page is gone to at once. */}
         <Step afterSave={afterSave} />
         <Form.UnstyledSubmitButton
+            aria-label="Slett artikkelen"
+            confirmation={{
+                confirm: true,
+                text: `Er du sikker på at du vil slette artikkelen «${articleName}»? Dette kan ikke angres.`,
+            }}
             className="
                 w-[20px] h-[20px] bg-error border-none rounded-full cursor-pointer transition-[background] duration-500
                 flex justify-center items-center

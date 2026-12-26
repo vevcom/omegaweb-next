@@ -1,0 +1,180 @@
+import SubmitButtonContent from './SubmitButtonContent'
+import { PopUpDialog } from '@/components/PopUp/PopUp'
+import Button from '@/components/UI/Button'
+import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { MouseEvent, ReactNode, Ref } from 'react'
+
+/**
+ * How long the confirmation dialog stays up after a successful submit, so that the check mark is
+ * seen before the dialog closes itself.
+ */
+const CONFIRMATION_CLOSE_DELAY = 2000
+
+// The answers to a confirmation share a size, whatever the button that asks looks like.
+const answerClassName = 'w-24 m-0 transition-colors duration-300 ease-in-out'
+
+export type Confirmation = {
+    confirm: boolean,
+    text?: string,
+}
+
+type AskingButtonProps = {
+    type: 'button',
+    ref: Ref<HTMLButtonElement>,
+    onClick: () => void,
+    disabled?: boolean,
+    'data-confirms-submit': true,
+}
+type RenderAskingButton = (props: AskingButtonProps) => ReactNode
+
+/**
+ * A button that asks before the form around it is submitted, and the question. `askingButton` renders
+ * the button, with a look of its own and what it is given here.
+ */
+export default function ConfirmedSubmit({ text, pending, success, disabled, onSubmitClick, askingButton }: {
+    text?: string,
+    pending?: boolean,
+    success: boolean,
+    disabled?: boolean,
+    /** Run by the click that submits, before the form does, and not by the one that asks. */
+    onSubmitClick?: () => void,
+    askingButton: RenderAskingButton,
+}) {
+    const [confirmedOpen, setConfirmedOpen] = useState(false)
+    const popUpKey = useId()
+    const questionId = useId()
+    const popUpContext = useContext(PopUpContext)
+    // Showing the confirmation as a pop-up of its own would replace the pop-up, and with it the form
+    // the confirmation is about to submit, so inside one it is asked in place instead.
+    const insidePopUp = useContext(InsidePopUpContext)
+    // The real submit button must stay inside the <form>'s DOM tree. The popup
+    // is shown through a portal where the PopUpProvider shows pop-ups, outside
+    // the form's DOM, so a submit button rendered there has nothing to submit.
+    const realSubmitRef = useRef<HTMLButtonElement>(null)
+    const askingButtonRef = useRef<HTMLButtonElement>(null)
+    const answered = useRef(false)
+
+    const yes = <SubmitButtonContent pending={pending} success={success}>Ja</SubmitButtonContent>
+    const yesColor = success ? 'success' : 'error'
+    const questionWith = (yesButton: ReactNode) => (
+        <div>
+            <p id={questionId}>{text || 'Er du sikker?'}</p>
+            <div className="flex justify-center gap-2 mt-4">
+                <Button
+                    className={answerClassName}
+                    type="button"
+                    color="neutral"
+                    onClick={() => setConfirmedOpen(false)}
+                >
+                    Nei
+                </Button>
+                {yesButton}
+            </div>
+        </div>
+    )
+    const button = (
+        <AskingButton
+            render={askingButton}
+            type="button"
+            ref={askingButtonRef}
+            onClick={() => setConfirmedOpen(true)}
+            disabled={disabled}
+            data-confirms-submit
+        />
+    )
+
+    // The confirmation asks a question that a successful submit has now answered - leaving it up
+    // means the user has to dismiss a dialog for something that already happened.
+    useEffect(() => {
+        if (!success) return undefined
+        const timeout = setTimeout(() => setConfirmedOpen(false), CONFIRMATION_CLOSE_DELAY)
+        return () => clearTimeout(timeout)
+    }, [success])
+
+    const show = popUpContext?.show
+    const remove = popUpContext?.remove
+    useEffect(() => {
+        if (!show || !remove || insidePopUp || !confirmedOpen) return undefined
+        show(popUpKey)
+        return () => remove(popUpKey)
+    }, [confirmedOpen, popUpKey, insidePopUp, show, remove])
+
+    // Enter in a field presses the form's first submit button, so it asks too, and submits only for the dialog's "Ja".
+    const submitOnceAnswered = (event: MouseEvent) => {
+        if (!answered.current) {
+            event.preventDefault()
+            setConfirmedOpen(true)
+            return
+        }
+        answered.current = false
+        onSubmitClick?.()
+    }
+    const realSubmitButton = (
+        <button
+            ref={realSubmitRef}
+            type="submit"
+            disabled={disabled}
+            onClick={submitOnceAnswered}
+            aria-hidden="true"
+            tabIndex={-1}
+            className="w-[0.1px] max-w-[0.1px] h-[0.1px] opacity-0 overflow-hidden absolute -z-1"
+        />
+    )
+
+    // Before the question, whose "Ja" is a submit button too, so Enter in a field does not answer it.
+    if (insidePopUp) {
+        return (
+            <>
+                {realSubmitButton}
+                {confirmedOpen ? questionWith(
+                    <Button
+                        className={answerClassName}
+                        aria-disabled={pending || success}
+                        color={yesColor}
+                        type="submit"
+                        disabled={disabled}
+                        onClick={onSubmitClick}
+                    >
+                        {yes}
+                    </Button>
+                ) : button}
+            </>
+        )
+    }
+    return (
+        <>
+            {button}
+            {confirmedOpen && popUpContext?.keyOfCurrentNode === popUpKey && popUpContext.container && createPortal(
+                <PopUpDialog
+                    triggerRef={askingButtonRef}
+                    close={() => setConfirmedOpen(false)}
+                    ariaLabelledBy={questionId}
+                >
+                    {questionWith(
+                        <Button
+                            className={answerClassName}
+                            aria-disabled={pending || success}
+                            color={yesColor}
+                            type="button"
+                            disabled={disabled || pending || success}
+                            onClick={() => {
+                                answered.current = true
+                                realSubmitRef.current?.click()
+                            }}
+                        >
+                            {yes}
+                        </Button>
+                    )}
+                </PopUpDialog>,
+                popUpContext.container
+            )}
+            {realSubmitButton}
+        </>
+    )
+}
+
+function AskingButton({ render, ...asking }: AskingButtonProps & { render: RenderAskingButton }) {
+    return render(asking)
+}

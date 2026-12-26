@@ -1,22 +1,26 @@
 'use client'
 import { SubmitterContext } from './submitterContext'
 import { ErrorLaidOverHere } from '@/components/Form/FormContext'
+import ConfirmedSubmit from '@/components/UI/ConfirmedSubmit'
 import { useContext, useSyncExternalStore } from 'react'
 import type { SubmitterState } from './submitterContext'
+import type { Confirmation } from '@/components/UI/ConfirmedSubmit'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 /**
  * A button that submits the form around it and looks like nothing of its own, for a button that must
  * look like something else, such as an arrow or an icon, in a submitter given `submitButton={false}`.
  * It cannot be pressed while the form is disabled, and is marked as unavailable while a submit is
- * under way or its success shows, when the form starts no other. The error of the submit is placed
- * beside it with `Form.SubmitError`.
+ * under way or its success shows, when the form starts no other. Given `confirmation` it asks first, as
+ * the shared button does. The error of the submit is placed beside it with `Form.SubmitError`.
  */
 export function UnstyledSubmitButton({
     children,
+    confirmation,
     ...attributes
 }: Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'title' | 'aria-label' | 'aria-pressed' | 'autoFocus'> & {
     children: ReactNode,
+    confirmation?: Confirmation,
 }) {
     const submitter = useSubmitter('Form.UnstyledSubmitButton')
     if (!submitter.rendersForm) {
@@ -25,9 +29,15 @@ export function UnstyledSubmitButton({
     const submitState = useSyncExternalStore(submitter.subscribe, submitter.submitState, submitter.submitState)
 
     // Disabled only by the form, since a button disabled while it submits takes the focus from whoever pressed it.
-    return <button type="submit" {...attributes} disabled={submitter.disabled} aria-disabled={submitState !== 'idle'}>
-        {children}
-    </button>
+    const look = { ...attributes, children, disabled: submitter.disabled, 'aria-disabled': submitState !== 'idle' }
+    if (!confirmation?.confirm) return <button type="submit" {...look} />
+    return <ConfirmedSubmit
+        text={confirmation.text}
+        pending={submitState === 'pending'}
+        success={submitState === 'succeeded'}
+        disabled={submitter.disabled}
+        askingButton={asking => <button {...look} {...asking} />}
+    />
 }
 
 /**

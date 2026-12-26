@@ -1,3 +1,6 @@
+import { createFormStore } from '@/components/Form/formStore'
+import { UnstyledSubmitButton } from '@/components/Form/SubmitParts'
+import { SubmitterContext, submitterStateOf } from '@/components/Form/submitterContext'
 import SubmitButton from '@/components/UI/SubmitButton'
 import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
 import { describe, expect, jest, test } from '@jest/globals'
@@ -10,12 +13,24 @@ import type { PopUpKeyType } from '@/contexts/PopUp'
 jest.mock('../../../src/hooks/useSiteRouter', () => ({ __esModule: true, default: () => ({}) }))
 jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 
+const confirmation = { confirm: true, text: 'Sikker?' }
+const shared = <SubmitButton color="error" success={false} confirmation={confirmation}>Slett</SubmitButton>
+const unstyled = <SubmitterContext.Provider value={submitterStateOf(createFormStore(() => []), {
+    disabled: false,
+    submitColor: 'primary',
+    rendersForm: true,
+})}>
+    <UnstyledSubmitButton confirmation={confirmation}>Slett</UnstyledSubmitButton>
+</SubmitterContext.Provider>
+
 describe.each([
-    ['inside a pop-up', true],
-    ['outside one', false],
-])('a form whose button asks a confirmation, %s', (place, insidePopUp) => {
+    ['the shared button', 'inside a pop-up', shared, true],
+    ['the shared button', 'outside one', shared, false],
+    ['the unstyled button', 'inside a pop-up', unstyled, true],
+    ['the unstyled button', 'outside one', unstyled, false],
+])('a form where %s asks a confirmation, %s', (name, place, button, insidePopUp) => {
     test('is sent by Enter in a field only when the question is answered', async () => {
-        const page = await mounted(insidePopUp)
+        const page = await mounted(button, insidePopUp)
 
         await page.enterInField()
         expect([page.asked(), page.submits()]).toEqual([true, 0])
@@ -27,7 +42,7 @@ describe.each([
     })
 
     test('is not sent where the question is answered with no', async () => {
-        const page = await mounted(insidePopUp)
+        const page = await mounted(button, insidePopUp)
 
         await page.enterInField()
         await page.press('Nei')
@@ -36,18 +51,14 @@ describe.each([
 })
 
 /** A form with a button that asks, in a document that knows of a press only what a browser does with a button. */
-async function mounted(insidePopUp: boolean) {
+async function mounted(button: ReactNode, insidePopUp: boolean) {
     const document = pressableDocument()
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, window: document.defaultView, document })
     const [body, popUps] = [document.body, document.createElement('div')]
     if (!isElement(body) || !isElement(popUps)) throw new Error('What a form is rendered into is no element.')
     const onSubmit = jest.fn()
-    const form = <form onSubmit={onSubmit}><SubmitButton color="error" success={false} confirmation={{
-        confirm: true,
-        text: 'Sikker?',
-    }}>Slett</SubmitButton></form>
     await act(() => Promise.resolve(createRoot(body).render(
-        <Page insidePopUp={insidePopUp} container={popUps}>{form}</Page>
+        <Page insidePopUp={insidePopUp} container={popUps}><form onSubmit={onSubmit}>{button}</form></Page>
     )))
     const buttons = () => [...within(body), ...within(popUps)].filter(node => node.nodeName === 'BUTTON')
 
@@ -58,9 +69,9 @@ async function mounted(insidePopUp: boolean) {
             return act(() => Promise.resolve(first ? first.click() : onSubmit()))
         },
         press: (label: string) => {
-            const button = buttons().find(node => textOf(node) === label)
-            if (!button) throw new Error(`No button says ${label}.`)
-            return act(() => Promise.resolve(button.click()))
+            const pressed = buttons().find(node => textOf(node) === label)
+            if (!pressed) throw new Error(`No button says ${label}.`)
+            return act(() => Promise.resolve(pressed.click()))
         },
         asked: () => [body, popUps].some(node => textOf(node).includes('Sikker?')),
         submits: () => onSubmit.mock.calls.length,
