@@ -78,19 +78,19 @@ describe('the registration period a kind gives', () => {
 })
 
 describe('an event created with a start', () => {
-    test.each(contactorsKinds)('of the kind %s has binding registration and the period of its kind', async kind => {
+    test.each(contactorsKinds)('of the kind %s is binding, takes a phone number and has its period', async kind => {
         const event = await create(kind, { ...summer, takesRegistration: true })
 
-        expect(event.bindingRegistration).toBe(true)
+        expect(event).toMatchObject({ bindingRegistration: true, requiresPhoneNumber: true })
         expect(await variantsOf(event.id)).toMatchObject([periodOf('2027-06-03T10:00:00Z', '2027-06-10T10:00:00Z')])
     })
 
-    test('ordinary has neither, as before', async () => {
+    test('ordinary has none of them', async () => {
         const before = Date.now()
         const event = await create('ORDINARY', { ...summer, takesRegistration: true })
         const after = Date.now()
 
-        expect(event.bindingRegistration).toBe(false)
+        expect(event).toMatchObject({ bindingRegistration: false, requiresPhoneNumber: false })
         const [variant] = await variantsOf(event.id)
         expect(variant.registrationStart.getTime()).toBeGreaterThanOrEqual(before)
         expect(variant.registrationStart.getTime()).toBeLessThanOrEqual(after)
@@ -98,16 +98,17 @@ describe('an event created with a start', () => {
         expect(variant.registrationEnd.getTime()).toBeLessThanOrEqual(after + DAY)
     })
 
-    test('keeps the binding and the period it is given', async () => {
+    test('keeps the binding, the phone number and the period it is given', async () => {
         const given = periodOf('2027-06-01T08:00:00Z', '2027-06-09T20:00:00Z')
         const event = await create('COMPANY_PRESENTATION', {
             ...summer,
             takesRegistration: true,
             bindingRegistration: false,
+            requiresPhoneNumber: false,
             ...given,
         })
 
-        expect(event.bindingRegistration).toBe(false)
+        expect(event).toMatchObject({ bindingRegistration: false, requiresPhoneNumber: false })
         expect(await variantsOf(event.id)).toMatchObject([given])
     })
 })
@@ -270,6 +271,7 @@ describe('what an administrator has chosen', () => {
 
         await save({
             bindingRegistration: false,
+            requiresPhoneNumber: false,
             variants: [{ id: variant.id, name: variant.name, ...chosen, takesPayment: false, quotas: [] }],
         })
         const moved = await save({
@@ -277,7 +279,7 @@ describe('what an administrator has chosen', () => {
             eventEnd: new Date('2027-01-27T17:00:00Z'),
         })
 
-        expect(moved.bindingRegistration).toBe(false)
+        expect(moved).toMatchObject({ bindingRegistration: false, requiresPhoneNumber: false })
         expect(await variantsOf(event.id)).toMatchObject([chosen])
     })
 })

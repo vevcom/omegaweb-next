@@ -369,6 +369,7 @@ export const eventOperations = {
                     companyId: data.companyId ?? undefined,
                     waitingList: data.waitingList ?? false,
                     bindingRegistration: data.bindingRegistration ?? eventKinds[data.kind].firstSetup.bindingRegistration,
+                    requiresPhoneNumber: data.requiresPhoneNumber ?? eventKinds[data.kind].firstSetup.requiresPhoneNumber,
                     allowRegistrationInMultipleVariants: data.allowRegistrationInMultipleVariants,
                     createdById: params.createdById,
                     cmsParagraphId: cmsParagraph.id,

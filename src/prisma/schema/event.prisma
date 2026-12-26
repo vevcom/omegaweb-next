@@ -47,6 +47,8 @@ model Event {
   // Those with a place cannot unregister themselves, only those who administrate the event remove them. Those
   // waiting leave the waiting list as on any event.
   bindingRegistration Boolean        @default(false)
+  // Asked of a user who registers themselves. One registered already is not held to it.
+  requiresPhoneNumber Boolean        @default(false)
   // Waiting on several variants is always allowed.
   allowRegistrationInMultipleVariants Boolean @default(false)
 
