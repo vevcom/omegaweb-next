@@ -2,8 +2,10 @@ import { articleCategoryClientCapabilities } from '@/capabilities/articleCategor
 import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { articleCategoryServerCapabilities } from '@/capabilities/articleCategories/serverCapabilities'
-import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
+import { decodeVevenUriHandleError, formatVevenUri } from '@/lib/urlEncoding'
+import { appHref } from '@/lib/sites/href'
 import { serverPage } from '@/app/ServerPage'
+import { firstTextOf } from '@/app/sharingMetadata'
 import { articleAuthorizerData } from '@/components/Cms/Article/articleAuthorizerData'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -21,7 +23,12 @@ const { page, generateMetadata } = serverPage({
 
         return { articleCategory, article }
     },
-    metadata: (data) => ({ title: data.article.name }),
+    metadata: ({ articleCategory, article }) => ({
+        title: article.name,
+        link: appHref(`/articles/${encodeURIComponent(articleCategory.name)}/${formatVevenUri(article.name, article.id)}`),
+        description: firstTextOf(article),
+        kind: 'article',
+    }),
     render: ({ data }) => (
         <div>
             <Article

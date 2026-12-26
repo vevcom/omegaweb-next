@@ -3,12 +3,19 @@ import { cabinArticleServerCapabilities } from '@/capabilities/cabin/article/ser
 import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import { appHref } from '@/lib/sites/href'
 import { serverPage } from '@/app/ServerPage'
+import { firstTextOf } from '@/app/sharingMetadata'
 import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 
 const { page, generateMetadata } = serverPage({
     operation: async () => cabinArticleServerCapabilities.read({}),
-    metadata: () => ({ title: 'Heutten' }),
+    metadata: article => ({
+        title: 'Heutten',
+        link: appHref('/cabin'),
+        description: firstTextOf(article),
+        kind: 'article',
+    }),
     render: ({ data: article }) => (
         <PageWrapper transparent hideTitle>
             <Article

@@ -1,6 +1,6 @@
 import styles from './EventPage.module.scss'
 import { readEventPageAccess } from './readEventPageAccess'
-import { eventLinks } from '@/pageKits/events/links'
+import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
 import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventKinds } from '@/services/events/kinds'
 import { omegaLinks } from '@/app/(omegaweb)/links'
@@ -52,6 +52,7 @@ import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { allowedToJsObject, runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
+import { textOfHtml } from '@/lib/html/textOfHtml'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
@@ -287,7 +288,11 @@ export function eventPage(config: EventPagesConfig) {
                 authorizerData: data.event.company ? { companyId: data.event.company.id } : null,
             },
         }),
-        metadata: (data) => ({ title: data.event.name }),
+        metadata: ({ event }) => ({
+            title: event.name,
+            link: eventHomeLinks(event).event(event),
+            description: textOfHtml(event.paragraph.contentHtml ?? ''),
+        }),
         render: ({ data, allowed, session }) => {
             const { event, tags, committees, access, ledgerAccounts, dotPunishment } = data
             const severalVariants = event.variants.length > 1

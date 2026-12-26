@@ -15,6 +15,7 @@ import { Form } from '@/components/Form/Form'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { serverPage } from '@/app/ServerPage'
+import { firstTextOf } from '@/app/sharingMetadata'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight } from '@fortawesome/free-solid-svg-icons'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -24,7 +25,12 @@ const { page, generateMetadata } = serverPage({
         const revue = await getRevue(params.year)
         return { revue, groups: await revueGroupServerCapabilities.readManyInRevue({ params: { revueId: revue.id } }) }
     },
-    metadata: ({ revue }) => ({ title: revue.name }),
+    metadata: ({ revue }) => ({
+        title: revue.article.name,
+        link: revueLinks.revue(revue),
+        description: firstTextOf(revue.article),
+        kind: 'article',
+    }),
     render: ({ data: { revue, groups } }) => {
         const groupsSection = (
             <section className="flex flex-col gap-6">
