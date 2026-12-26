@@ -14,6 +14,7 @@ const deadlineOfDateKind = {
     path: ['applicationDeadline'],
 }
 const id = jobAdParamsFieldSchemas.pick({ id: true })
+const countedId = jobAdParamsFieldSchemas.pick({ countedId: true })
 const jobAdId = jobAdParamsFieldSchemas.pick({ jobAdId: true })
 
 export const jobAdContract = defineContract('careersJobAds', {
@@ -71,6 +72,27 @@ export const jobAdContract = defineContract('careersJobAds', {
     },
     destroy: {
         params: id,
+        authorizer: Require.permission('JOBAD_ADMIN'),
+    },
+    /** The cards shown in a list. Whoever may read a list, or an ad, may be counted there. */
+    countShown: {
+        params: jobAdParamsFieldSchemas.pick({ countedIds: true }),
+        authorizer: Require.permission('JOBAD_USE'),
+    },
+    countOpened: {
+        params: countedId,
+        authorizer: useOrCompanyMember,
+    },
+    readApplyLink: {
+        params: countedId,
+        authorizer: useOrCompanyMember,
+    },
+    countApplyClick: {
+        params: countedId,
+        authorizer: useOrCompanyMember,
+    },
+    readStatistics: {
+        params: jobAdParamsFieldSchemas.pick({ ids: true }),
         authorizer: Require.permission('JOBAD_ADMIN'),
     },
     article: articleContract.implement({

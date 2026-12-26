@@ -4,6 +4,8 @@ import { logoIncluder } from '@/services/careers/companies/constants'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
+/** Far more ads than a company has, or one page of the archive. */
+export const maxStatisticsPerRead = 1000
 
 export const jobAdType = {
     FULL_TIME: { label: 'Heltid' },

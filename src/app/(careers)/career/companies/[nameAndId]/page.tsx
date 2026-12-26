@@ -6,6 +6,9 @@ import Image from '@/components/Image/Image'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
 import { jobAdServerCapabilities } from '@/capabilities/careers/jobAds/serverCapabilities'
+import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
+import { runCapability } from '@/auth/authorizer/capabilities'
+import { maxStatisticsPerRead } from '@/services/careers/jobAds/constants'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -13,7 +16,7 @@ const LOGO_WIDTH = 320
 
 /** A company's own page: what it says about itself, its job ads and its events. */
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) => {
+    operation: async ({ params, session }: PageOperationArgs<{ nameAndId: string }>) => {
         const company = await getCompany(params.nameAndId)
         const [jobAds, eventsOfKinds] = await Promise.all([
             withFallback(
@@ -23,13 +26,19 @@ const { page, generateMetadata } = serverPage({
             ),
             readCompanyEvents(company.id),
         ])
-        return { company, jobAds, eventsOfKinds }
+        const readsStatistics = runCapability(session, { capability: jobAdCapabilities.readStatistics }).authorized
+        const statistics = readsStatistics
+            ? await jobAdServerCapabilities.readStatistics({
+                params: { ids: jobAds.slice(0, maxStatisticsPerRead).map(jobAd => jobAd.id) },
+            })
+            : []
+        return { company, jobAds, statistics, eventsOfKinds }
     },
     metadata: ({ company }) => ({
         title: company.name,
         description: company.description || undefined,
     }),
-    render: ({ data: { company, jobAds, eventsOfKinds } }) => <>
+    render: ({ data: { company, jobAds, statistics, eventsOfKinds } }) => <>
         <section className="
             flex flex-row items-start gap-8 p-8 bg-base-200 border border-careers-line
             max-mobile:flex-col max-mobile:p-6
@@ -64,7 +73,7 @@ const { page, generateMetadata } = serverPage({
                 )}
             </div>
         </section>
-        <CompanyJobAds jobAds={jobAds} />
+        <CompanyJobAds jobAds={jobAds} statistics={statistics} />
         <CompanyEvents eventsOfKinds={eventsOfKinds} />
     </>,
 })

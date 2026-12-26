@@ -1,4 +1,6 @@
+import CountOpenedJobAd from '@/components/JobAds/CountOpenedJobAd'
 import EditJobAd from '@/components/JobAds/EditJobAd'
+import JobAdStatisticsCard from '@/components/JobAds/JobAdStatisticsCard'
 import { jobAdClientCapabilities } from '@/capabilities/careers/jobAds/clientCapabilities'
 import Article from '@/components/Cms/Article/Article'
 import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
@@ -11,7 +13,7 @@ import Date from '@/components/Date/Date'
 import { jobAdServerCapabilities } from '@/capabilities/careers/jobAds/serverCapabilities'
 import { runCapability } from '@/auth/authorizer/capabilities'
 import ButtonLink from '@/components/UI/ButtonLink'
-import { externalHref } from '@/lib/sites/href'
+import { jobAdLinks } from '@/pageKits/jobAds/links'
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { jobAdDeadlineKind, jobAdType } from '@/services/careers/jobAds/constants'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
@@ -36,16 +38,20 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
         const id = decodeVevenUriHandleError(params.nameAndId)
         const jobAd = await jobAdServerCapabilities.read({ params: { id } })
         const readsLastActiveDay = runCapability(session, { capability: jobAdCapabilities.readLastActiveDay }).authorized
+        const readsStatistics = runCapability(session, { capability: jobAdCapabilities.readStatistics }).authorized
+        const [statistics] = readsStatistics ? await jobAdServerCapabilities.readStatistics({ params: { ids: [id] } }) : []
         return {
             jobAd,
+            statistics,
             lastActiveDay: readsLastActiveDay
                 ? await jobAdServerCapabilities.readLastActiveDay({ params: { id } })
                 : null,
         }
     },
     metadata: ({ jobAd }) => ({ title: jobAd.article.name }),
-    render: ({ data: { jobAd, lastActiveDay } }) => (
+    render: ({ data: { jobAd, lastActiveDay, statistics } }) => (
         <div className="min-h-full flex flex-col">
+            {jobAd.active && <CountOpenedJobAd jobAdId={jobAd.id} companyId={jobAd.companyId} />}
             <main className="flex-[1_0_auto]">
                 {!jobAd.active && <InactiveNotice jobAd={jobAd} />}
                 <Article
@@ -64,9 +70,9 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                         <>
                             {jobAd.active && jobAd.applyLink && (
                                 <ButtonLink
-                                    href={externalHref(jobAd.applyLink)}
+                                    href={jobAdLinks(config).applyTo(jobAd.id)}
                                     target="_blank"
-                                    rel="noopener"
+                                    rel="noopener nofollow"
                                     className="block mb-4 text-center"
                                 >
                                     Søk på stillingen
@@ -127,6 +133,7 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                                     company={jobAd.company}
                                 />
                             </div>
+                            {statistics && <JobAdStatisticsCard statistics={statistics} />}
                         </>
                     } />
             </main>
