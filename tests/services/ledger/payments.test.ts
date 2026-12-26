@@ -587,6 +587,47 @@ describe('reversing transactions', () => {
             .toMatchObject({ type: 'REVERSAL', refundTransactionId: reversalTransaction.id })
     })
 
+    test('an admin refund puts a payment back and marks it refunded, and refuses a deposit', async () => {
+        const payer = await createAccount('adminrefundpayer')
+        const destination = await createAccount('adminrefunddest')
+        const deposit = await createSucceededDeposit(payer.id, DEPOSIT)
+        const transaction = await createSucceededTransfer(payer.id, destination.id, DEPOSIT)
+
+        await refundOperations.refund({ params: { id: transaction.id }, data: { reason: 'feil pris' }, bypassAuth: true })
+
+        expect(await balanceOf(payer.id)).toEqual({ amount: DEPOSIT, fees: 0 })
+        expect(await balanceOf(destination.id)).toEqual({ amount: 0, fees: 0 })
+        expect(await prisma.refund.findUnique({ where: { originalTransactionId: transaction.id } }))
+            .toMatchObject({ type: 'REVERSAL', reason: 'feil pris' })
+        await expect(
+            refundOperations.refund({ params: { id: deposit.id }, data: { reason: 'feil' }, bypassAuth: true })
+        ).rejects.toThrow()
+    })
+
+    test('an admin refund of what a card paid goes to the account of the user who paid', async () => {
+        const payer = await createAccount('cardrefundpayer')
+        const destination = await createAccount('cardrefunddest')
+        if (payer.ownership.userId === null) throw new Error('The payer has no user.')
+        // Paid from outside the ledger alone, so no entry debits the payer.
+        const payment = await paymentOperations.create({
+            params: { provider: 'MANUAL', funds: DEPOSIT, manualFees: 0, userId: payer.ownership.userId },
+            bypassAuth: true,
+        })
+        const transaction = await ledgerTransactionOperations.create({
+            params: {
+                purpose: 'EVENT_PAYMENT',
+                ledgerEntries: [{ ledgerAccountId: destination.id, funds: DEPOSIT }],
+                paymentId: payment.id,
+            },
+            bypassAuth: true,
+        })
+
+        await refundOperations.refund({ params: { id: transaction.id }, data: { reason: 'avlyst' }, bypassAuth: true })
+
+        expect(await balanceOf(payer.id)).toMatchObject({ amount: DEPOSIT })
+        expect(await balanceOf(destination.id)).toMatchObject({ amount: 0 })
+    })
+
     test('a transaction may only be reversed once', async () => {
         const payer = await createAccount('reversetwicepayer')
         const destination = await createAccount('reversetwicedest')

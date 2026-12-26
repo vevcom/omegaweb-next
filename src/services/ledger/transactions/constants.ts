@@ -67,6 +67,8 @@ export const expandedLedgerTransactionIncluder = {
             waitingListVariant: { select: eventVariantOfPaymentSelection },
         },
     },
+    // Present once the transaction has been refunded.
+    refundOf: { select: { reason: true, createdAt: true } },
     purchase: {
         include: {
             shop: { select: { name: true } },
