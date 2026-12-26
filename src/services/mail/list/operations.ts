@@ -48,7 +48,7 @@ export const mailingListOperations = {
     readMany: defineOperation(mailingListContract.readMany, {
         read: true,
         authorizerData: async ({ params, prisma }) => ({
-            mailingListOwnerVisibilities: await readMailingListOwnerMatrices({ prisma }),
+            mailingListOwnerVisibilities: await readMailingListOwnerMatrices.internalCall({ prisma }),
             markOwnedByUserId: params.markOwnedByUserId,
         }),
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<MailingListWithOwned[]> => {

@@ -13,7 +13,7 @@ import type { SeatingPlan } from './plan'
 export const eventSeatingOperations = {
     readBoard: defineOperation(eventSeatingContract.readBoard, {
         read: true,
-        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
+        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
         operation: async ({ prisma, params }): Promise<SeatingBoard> => {
             const seating = await readSeating(prisma, params.id)
             const tables = await readTables(prisma, params.id)
@@ -41,7 +41,7 @@ export const eventSeatingOperations = {
     readOwn: defineOperation(eventSeatingContract.readOwn, {
         read: true,
         authorizerData: async ({ params, prisma }) => ({
-            ...await readEventAccess(prisma, params.id),
+            ...await readEventAccess.internalCall({ prisma, params: { id: params.id } }),
             userId: params.userId,
         }),
         operation: async ({ prisma, params }): Promise<OwnSeating | null> => {
@@ -72,7 +72,7 @@ export const eventSeatingOperations = {
     updateWishes: defineOperation(eventSeatingContract.updateWishes, {
         read: false,
         authorizerData: async ({ params, prisma }) => ({
-            ...await readEventAccess(prisma, params.id),
+            ...await readEventAccess.internalCall({ prisma, params: { id: params.id } }),
             userId: params.userId,
         }),
         transaction: 'OPENS',
@@ -107,7 +107,7 @@ export const eventSeatingOperations = {
 
     openWishes: defineOperation(eventSeatingContract.openWishes, {
         read: false,
-        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
+        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
         operation: async ({ prisma, params, data }) => {
             if (data.wishesEnd < new Date()) throw new ServiceError('BAD PARAMETERS', 'Fristen må være frem i tid')
 
@@ -131,7 +131,7 @@ export const eventSeatingOperations = {
 
     savePlan: defineOperation(eventSeatingContract.savePlan, {
         read: false,
-        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
+        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             await prisma.$transaction(async tx => {
@@ -183,7 +183,7 @@ export const eventSeatingOperations = {
 
     setPublished: defineOperation(eventSeatingContract.setPublished, {
         read: false,
-        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.id),
+        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
         operation: async ({ prisma, params, data }) => {
             const publishedAt = data.published ? new Date() : null
             await prisma.eventSeating.upsert({

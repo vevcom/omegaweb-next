@@ -195,7 +195,7 @@ export const eventRegistrationOperations = {
         read: false,
         authorizerData: async ({ params, prisma }) => ({
             userId: params.userId,
-            ...await readEventAccess(prisma, params.eventId),
+            ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
             variantQuotaVisibilities: await readVariantQuotaVisibilities(prisma, params.eventId, params.variantId),
         }),
         transaction: 'OPENS',
@@ -207,7 +207,10 @@ export const eventRegistrationOperations = {
 
     createAsAdmin: defineOperation(eventRegistrationContract.createAsAdmin, {
         read: false,
-        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
+        authorizerData: async ({ params, prisma }) => readEventAccess.internalCall({
+            prisma,
+            params: { id: params.eventId },
+        }),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => await register.internalCall({
             prisma,
@@ -217,7 +220,10 @@ export const eventRegistrationOperations = {
 
     createGuest: defineOperation(eventRegistrationContract.createGuest, {
         read: false,
-        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
+        authorizerData: async ({ params, prisma }) => readEventAccess.internalCall({
+            prisma,
+            params: { id: params.eventId },
+        }),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const { registration, promoted } = await prisma.$transaction(async tx => {
@@ -239,7 +245,7 @@ export const eventRegistrationOperations = {
         read: true,
         authorizerData: async ({ params, prisma }) => ({
             registrantId: params.userId,
-            ...await readEventAccess(prisma, params.eventId),
+            ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
         }),
         operation: async ({ prisma, params }): Promise<EventRegistrationOfUser | null> => {
             const variant = await resolveVariant(prisma, params.eventId, params.variantId)
@@ -297,7 +303,10 @@ export const eventRegistrationOperations = {
 
     readPage: defineOperation(eventRegistrationContract.readPage, {
         read: true,
-        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.paging.details.eventId),
+        authorizerData: async ({ params, prisma }) => readEventAccess.internalCall({
+            prisma,
+            params: { id: params.paging.details.eventId },
+        }),
         operation: async ({ prisma, params }): Promise<EventRegistrationExpanded[]> => {
             const defaultImage = await standardImageCollectionOperations.readStandardImage.internalCall({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
@@ -319,7 +328,10 @@ export const eventRegistrationOperations = {
 
     readPageDetailed: defineOperation(eventRegistrationContract.readPageDetailed, {
         read: true,
-        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.paging.details.eventId),
+        authorizerData: async ({ params, prisma }) => readEventAccess.internalCall({
+            prisma,
+            params: { id: params.paging.details.eventId },
+        }),
         operation: async ({ prisma, params }) => await prisma.eventRegistration.findMany({
             ...cursorPagingSelection(params.paging.page),
             where: queueSegmentFilter(params.paging.details),
@@ -531,7 +543,7 @@ export const eventRegistrationOperations = {
     registerAttendance: defineOperation(eventRegistrationContract.registerAttendance, {
         read: false,
         authorizerData: async ({ params, prisma }) => ({
-            ...await readEventAccess(prisma, params.eventId),
+            ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
             userId: params.registeredById,
         }),
         operation: async ({ prisma, params }): Promise<EventAttendanceScan> => {
@@ -576,7 +588,10 @@ export const eventRegistrationOperations = {
 
     readAttendanceCounts: defineOperation(eventRegistrationContract.readAttendanceCounts, {
         read: true,
-        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
+        authorizerData: async ({ params, prisma }) => readEventAccess.internalCall({
+            prisma,
+            params: { id: params.eventId },
+        }),
         operation: async ({ prisma, params }): Promise<EventAttendanceCounts> =>
             await countAttendance(prisma, params.eventId),
     }),
@@ -584,7 +599,10 @@ export const eventRegistrationOperations = {
     /** The registrations with a place whose user did not show up. Guests have no user to give a dot. */
     readNotAttended: defineOperation(eventRegistrationContract.readNotAttended, {
         read: true,
-        authorizerData: async ({ params, prisma }) => await readEventAccess(prisma, params.eventId),
+        authorizerData: async ({ params, prisma }) => readEventAccess.internalCall({
+            prisma,
+            params: { id: params.eventId },
+        }),
         operation: async ({ prisma, params }): Promise<EventRegistrationNotAttended[]> => {
             const registrations = await prisma.eventRegistration.findMany({
                 where: { ...notAttendedFilter(params.eventId), userId: { not: null } },
@@ -605,7 +623,7 @@ export const eventRegistrationOperations = {
     createDot: defineOperation(eventRegistrationContract.createDot, {
         read: false,
         authorizerData: async ({ params, prisma }) => ({
-            ...await readEventAccess(prisma, params.eventId),
+            ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
             userId: params.accuserId,
         }),
         operation: async ({ prisma, params, data }) => {
@@ -628,7 +646,7 @@ export const eventRegistrationOperations = {
     createDotsForNonattendingUsers: defineOperation(eventRegistrationContract.createDotsForNonattendingUsers, {
         read: false,
         authorizerData: async ({ params, prisma }) => ({
-            ...await readEventAccess(prisma, params.eventId),
+            ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
             userId: params.accuserId,
         }),
         operation: async ({ prisma, params, data }) => {
@@ -959,7 +977,7 @@ async function registrationContext(prisma: PrismaPossibleTransaction<false>, reg
 
 async function registrationOwnerAndAccess(prisma: PrismaPossibleTransaction<false>, registrationId: number) {
     const { userId, eventId } = await registrationContext(prisma, registrationId)
-    return { userId, access: await readEventAccess(prisma, eventId) }
+    return { userId, access: await readEventAccess.internalCall({ prisma, params: { id: eventId } }) }
 }
 
 async function countAttendance(

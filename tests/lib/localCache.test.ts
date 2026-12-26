@@ -1,7 +1,6 @@
-import { renderFor } from 'tests/app/serverRender'
+import { inRender } from 'tests/app/serverRender'
 import { LocalCache, LocalCacheKey } from '@/lib/localCache'
 import { describe, expect, jest, test } from '@jest/globals'
-import { createElement } from 'react'
 
 describe('what a render remembers', () => {
     test('is another answer for another key', async () => {
@@ -35,12 +34,44 @@ describe('what a render remembers', () => {
         })
         expect(read).toHaveBeenCalledTimes(2)
     })
+
+    test('is one answer for each thing asked of a key, told apart by value', async () => {
+        const key = new LocalCacheKey<string>()
+        const read = jest.fn((answer: string) => Promise.resolve(answer))
+        const ask = (asked: unknown, answer: string) => LocalCache.forRender().remember(key, () => read(answer), asked)
+
+        await inRender(async () => {
+            expect(await ask({ ids: [1, 2], from: new Date(5) }, 'one')).toBe('one')
+            expect(await ask({ from: new Date(5), ids: [1, 2] }, 'one, read again')).toBe('one')
+            expect(await ask({ ids: [2, 1], from: new Date(5) }, 'another order')).toBe('another order')
+            expect(await ask({ ids: [1, 2], from: new Date(6) }, 'another date')).toBe('another date')
+            expect(await ask({ ids: ['1', '2'], from: new Date(5) }, 'other types')).toBe('other types')
+        })
+    })
+
+    test('is forgotten when something may have written, also by failing, unless its key outlives writes', async () => {
+        const [forgotten, kept] = [new LocalCacheKey<number>(), new LocalCacheKey<number>({ outlivesWrites: true })]
+        let reads = 0
+        const ask = (key: LocalCacheKey<number>) => LocalCache.forRender().remember(key, () => Promise.resolve(++reads))
+
+        await inRender(() => LocalCache.forRender().during(async () => {
+            expect([await ask(forgotten), await ask(kept)]).toEqual([1, 2])
+            await LocalCache.aroundWrite(() => Promise.resolve())
+            expect([await ask(forgotten), await ask(kept)]).toEqual([3, 2])
+            await expect(LocalCache.aroundWrite(() => Promise.reject(new Error('Refused')))).rejects.toThrow('Refused')
+            expect([await ask(forgotten), await ask(kept)]).toEqual([4, 2])
+        }))
+    })
 })
 
-/** One render of a component that asks as it renders. */
-function inRender(asks: () => Promise<void>) {
-    return renderFor(null, createElement(async () => {
-        await asks()
-        return null
-    }))
-}
+test('a cache is in force for what is called during it, and for nothing after, nor for what writes', async () => {
+    const cache = LocalCache.forRender()
+
+    await cache.during(async () => {
+        await Promise.resolve()
+        expect(LocalCache.inForce()).toBe(cache)
+        await expect(LocalCache.aroundWrite(() => Promise.resolve(LocalCache.inForce()))).resolves.toBeUndefined()
+        expect(LocalCache.inForce()).toBe(cache)
+    })
+    expect(LocalCache.inForce()).toBeUndefined()
+})

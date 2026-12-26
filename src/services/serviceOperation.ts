@@ -4,6 +4,7 @@ import { parseData } from './parseData'
 import { actOf, runOnce } from './retryGuard'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { Require } from '@/auth/authorizer/Require'
+import { LocalCache, LocalCacheKey } from '@/lib/localCache'
 import logger from '@/lib/logger'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { AsyncLocalStorage } from 'async_hooks'
@@ -161,6 +162,8 @@ type OperationParts<
     dataSchema: DataSchema,
     transaction?: Flag,
     body: BodyOfEither<OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
+    /** Of a forward, which is a read though its body says `read: false`, to be handed `caller`. */
+    isForward?: true,
 }
 
 export type ArgsAuthGetterAndOwnershipCheck<
@@ -697,6 +700,7 @@ function subOperationParts<
     serviceOperationConfig: OperationParts<ParamsSchema, DataSchema, Return, Flag, PrismaWhereFilter>
 ) {
     type OpensTransaction = OpensTransactionOf<Flag>
+    const isRead = serviceOperationConfig.body.read || serviceOperationConfig.isForward
 
     const implement = <ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined, Given = Return>(
         implementationArgs:
@@ -729,6 +733,8 @@ function subOperationParts<
             const authorizer = await prismaErrorWrapper(() => implementationArgs.authorizer(args))
             return authorizer.auth(session)
         }
+
+        const answersKey = new LocalCacheKey<Return | Given>()
 
         const executeOperation = async (
             { implementationParams, params, data, retryKey, prisma: givenPrisma }:
@@ -853,8 +859,18 @@ function subOperationParts<
                 return prismaErrorWrapper(() => runOnce(prisma, act, guard.result, body))
             }
 
+            if (isRead) {
+                return withServiceContext({ prisma: givenPrisma }, serviceOperationConfig.transaction, resolved => {
+                    // What is read in a transaction may be what was just written in it.
+                    const cache = isPrismaClient(resolved.prisma) ? LocalCache.inForce() : undefined
+                    return cache
+                        ? cache.remember(answersKey, () => run(resolved), [args, calledFor])
+                        : run(resolved)
+                })
+            }
+
             // The context is resolved first, so the operation joins the caller's transaction when it is in one.
-            return withServiceContext(
+            return LocalCache.aroundWrite(async () => withServiceContext(
                 { prisma: givenPrisma },
                 serviceOperationConfig.transaction,
                 resolved => {
@@ -867,7 +883,7 @@ function subOperationParts<
                         run,
                     )))
                 }
-            )
+            ))
         }
 
         const enterOperation = async ({ session, caller, ...args }:
@@ -895,7 +911,7 @@ function subOperationParts<
                 return (await authResultFor(session, { ...args, prisma })).authorized
             },
         ))
-        if (serviceOperationConfig.body.read) enterableOperations.add(enterOperation)
+        if (isRead) enterableOperations.add(enterOperation)
 
         return enterOperation
     }
@@ -903,15 +919,11 @@ function subOperationParts<
         /** As declared, so a type can tell the operations apart by it. */
         transaction: serviceOperationConfig.transaction,
         implement,
-        /** Implements the sub-operation right away with no ownership check, and calls it internally. */
-        internalCall: (
-            args:
-                & ServiceOperationExecuteArgs<'SAFE', ParamsSchema, DataSchema, undefined>
-                & InternalCallContext<OpensTransaction>
-        ) => implement({
+        /** The sub-operation with no ownership check, implemented once, so that its calls share what is remembered. */
+        internalCall: implement({
             authorizer: () => Require.nothing(),
             ownershipCheck: () => true,
-        }).internalCall(args),
+        }).internalCall,
     }
 }
 
@@ -989,9 +1001,10 @@ export function defineForward<Return>(
     entry: ContractEntry<unknown, z.ZodTypeAny | undefined, undefined, ForwardAuthorizer>,
     { paramsSchema, forward }: ForwardImplementation<z.ZodTypeAny | undefined, Return>,
 ) {
-    const operation = subOperationParts<Return, 'NONE', z.ZodTypeAny | undefined, undefined, undefined>({
+    return subOperationParts<Return, 'NONE', z.ZodTypeAny | undefined, undefined, undefined>({
         paramsSchema: paramsSchema ?? entry.params,
         dataSchema: undefined,
+        isForward: true,
         body: {
             // Only so that the caller is handed to the body here, which keeps it from the forward.
             read: false,
@@ -1004,8 +1017,6 @@ export function defineForward<Return>(
         authorizer: () => entry.authorizer.data({}),
         ownershipCheck: () => true,
     })
-    enterableOperations.add(operation)
-    return operation
 }
 
 type ForwardAuthorizer = RequireBuilder<Record<never, never>, never, UserGuaranteeOption, UserGuaranteeOption>

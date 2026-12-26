@@ -39,7 +39,10 @@ export const eventNotificationOperations = {
     createNotification: channels.general.internal.createNotification.implement(
         eventNotificationContract.createNotification,
         {
-            authorizerData: ({ prisma, implementationParams }) => readEventAccess(prisma, implementationParams.eventId),
+            authorizerData: ({ prisma, implementationParams }) => readEventAccess.internalCall({
+                prisma,
+                params: { id: implementationParams.eventId },
+            }),
             ownershipCheck: ({ prisma, params, implementationParams }) => channels.general.ownsChannel({
                 prisma,
                 channelId: params.channelId,
@@ -54,7 +57,7 @@ export const eventNotificationOperations = {
      */
     createPaymentReminder: defineOperation(eventNotificationContract.createPaymentReminder, {
         read: false,
-        authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.eventId),
+        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
         operation: async ({ prisma, params }): Promise<NotificationResult> => {
             const event = await prisma.event.findUniqueOrThrow({
                 where: { id: params.eventId },

@@ -19,7 +19,7 @@ export const mailAddressExternalOperations = {
 
     readTraversal: mailTraversalOperations.read.mailaddressExternal.implement(mailAddressExternalContract.readTraversal, {
         authorizerData: async ({ params, prisma }) => ({
-            mailingListOwnerVisibilities: await readMailingListOwnerMatrices({ prisma }),
+            mailingListOwnerVisibilities: await readMailingListOwnerMatrices.internalCall({ prisma }),
             markOwnedByUserId: params.markOwnedByUserId,
         }),
         ownershipCheck: () => true,
@@ -28,7 +28,7 @@ export const mailAddressExternalOperations = {
     readMany: defineOperation(mailAddressExternalContract.readMany, {
         read: true,
         authorizerData: async ({ prisma }) => ({
-            mailingListOwnerVisibilities: await readMailingListOwnerMatrices({ prisma }),
+            mailingListOwnerVisibilities: await readMailingListOwnerMatrices.internalCall({ prisma }),
         }),
         operation: async ({ prisma }): Promise<MailAddressExternal[]> => prisma.mailAddressExternal.findMany(),
     }),

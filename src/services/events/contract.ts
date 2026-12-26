@@ -110,6 +110,7 @@ export const eventContract = defineContract('events', {
 })
 
 export const eventInternalContract = defineSubContract('eventsInternal', {
+    readAccess: { params: eventParamsFieldSchemas.pick({ id: true }) },
     updateFields: {
         params: eventParamsFieldSchemas.pick({ id: true }),
         data: eventInternalDataFieldSchemas.pick({ ...eventFields, notifyAboutChange: true }).partial(),

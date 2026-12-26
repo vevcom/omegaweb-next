@@ -8,10 +8,10 @@ import { implementVisibilityRead } from '@/services/visibility/implement'
 
 // Who may register through a quota is changed with the quota, by saving the event's setup.
 const visibility = implementVisibilityRead(eventQuotaContract.visibility, {
-    authorizerData: async ({ prisma, implementationParams }) => readEventAccess(
+    authorizerData: async ({ prisma, implementationParams }) => readEventAccess.internalCall({
         prisma,
-        await readEventIdOfQuota(prisma, implementationParams.id)
-    ),
+        params: { id: await readEventIdOfQuota(prisma, implementationParams.id) },
+    }),
     readVisibility: async ({ prisma, implementationParams, include }) => (
         await prisma.eventQuota.findUniqueOrThrow({
             where: { id: implementationParams.id },

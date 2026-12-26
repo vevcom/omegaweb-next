@@ -2,7 +2,7 @@ import { mailDataFieldSchemas, mailParamsFieldSchemas } from './schemas'
 import { marksOwnedBySelf } from './auth'
 import { Require } from '@/auth/authorizer/Require'
 import { mailTraversalContract } from '@/services/mail/traversal/contract'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 
 const ownsAlias = { key: 'aliasVisibility', errorMessage: 'Du kan bare koble til et alias du eier' } as const
 const ownsList = { key: 'listVisibility', errorMessage: 'Du kan bare koble til en e-postliste du eier' } as const
@@ -82,6 +82,8 @@ export const mailContract = defineContract('mail', {
         data: mailDataFieldSchemas.pick({ userIds: true }),
         authorizer: Require.permission('MAILSERVER_ADMIN'),
     },
+    /** Who owns any alias and any list, for a nav to decide with whether it offers the mail server. No action gives it. */
+    readOwnerVisibilities: { authorizer: Require.nothing() },
     readGroupTraversal: mailTraversalContract.read.implement({
         authorizer: Require.allOf(
             Require.permission('MAILSERVER_USE').or().custom<{ groupId: number }>(
@@ -99,6 +101,11 @@ export const mailContract = defineContract('mail', {
             marksOwnedBySelf,
         ),
     }),
+})
+
+export const mailInternalContract = defineSubContract('mailInternal', {
+    readAliasOwnerMatrices: {},
+    readMailingListOwnerMatrices: {},
 })
 
 function isActiveMemberOf(memberships: { groupId: number, active: boolean }[], groupId: number) {
