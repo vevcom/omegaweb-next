@@ -37,8 +37,11 @@ export async function holdingSeatOn(
 }
 
 /**
- * Takes the lock of the linked event the event requires a seat on, if any, so that it stays as ready as it is read
- * until the transaction ends. The caller holds the event's own already, in the order of `holdingSeatOn`.
+ * Takes the lock of the linked event the event requires a seat on, if any. The caller holds the event's own already,
+ * in the order of `holdingSeatOn`. Publishing takes it so that the linked event stays as ready as it is read until the
+ * transaction ends. A removal of a paid registration takes it before the money goes back: a refund holds the account
+ * paid into, which the linked event may share, and `fixVariantPlaces` would then wait for this lock while a removal
+ * there holds it and waits for the account.
  */
 export async function lockRequiredLinkedEvent(tx: Prisma.TransactionClient, eventId: number) {
     const linkedEventId = requiredLinkedEventIdOf(await tx.event.findUniqueOrThrow({
