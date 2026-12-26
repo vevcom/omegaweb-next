@@ -6,6 +6,17 @@ The project includes a custom CMS for content management:
 - Articles, sections, paragraphs, images, and links as composable content parts
 - Edit mode for authorized users
 
+## What content is made of
+
+A cms image, a paragraph and a link are the parts, and each stands alone or in a section:
+
+- **A section** (`ArticleSection`) has at most one of each part. In an article, removing its last part removes the section too. A
+  section a service has outside any article stays, however empty.
+- **An article** (`Article`) has a cover image and sections in the order of their `order`, whose numbers may have gaps.
+- What owns an article decides who sees it: a news article (`src/services/news/`) has a visibility of its own, and an article in
+  a category that of the category (`src/services/articleCategories/`). A committee, a job ad and a revue own one each too.
+- A part or an article of a fixed place on the site, such as the frontpage, is a [special one](services/special-things.md).
+
 ## Paragraphs
 
 **A paragraph is markdown, and the server makes its html.** Its update takes `markdown`, stores it in `contentMd`, and stores in `contentHtml` what `markdownToSafeHtml` makes of it, which drops raw html.

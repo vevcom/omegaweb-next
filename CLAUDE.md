@@ -81,6 +81,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 |---|---|
 | Any code | [Comments](docs/developers/conventions/comments.md), [Lint](docs/developers/conventions/lint.md), [Server-only code](docs/developers/conventions/server-only-code.md), [Awaitable callbacks](docs/developers/conventions/awaitable-callbacks.md), [Dates and timezones](docs/developers/conventions/dates-and-timezones.md) |
 | The setup, the dev containers or a command | [Getting started](docs/developers/getting-started/index.md), [Development](docs/developers/getting-started/development.md), [Commands](docs/developers/getting-started/commands.md) |
+| A new feature, from its schema to its page | [A new feature from schema to page](docs/developers/getting-started/new-feature.md) |
 | Where a file goes, or an import path | [Project structure](docs/developers/architecture/project-structure.md), [Path aliases](docs/developers/architecture/path-aliases.md) |
 | A service, its contract, schemas or names | [Services](docs/developers/architecture/services/index.md), [The contract](docs/developers/architecture/services/contracts.md), [The files of a service](docs/developers/architecture/services/folder-structure.md), [Naming](docs/developers/architecture/services/naming.md), [Authorizers](docs/developers/architecture/authorizers.md) |
 | A service other services build on, or `implement…` | [Sub-operations](docs/developers/architecture/services/sub-operations.md), [Implement factories](docs/developers/architecture/services/implement-factories.md), [Special things](docs/developers/architecture/services/special-things.md) |
@@ -90,6 +91,9 @@ Each is a short form of what its page says. Read the page before you work on wha
 | Aliases, addresses, mailboxes or sending mail | [Mail addresses](docs/developers/architecture/mail-addresses.md), [Mail server sync](docs/developers/architecture/mail-server-sync.md), [Mail in development](docs/developers/getting-started/mail.md), [Mail in production](docs/developers/production/mail.md) |
 | The chat | [Chat](docs/developers/architecture/chat.md), [Chat in development](docs/developers/getting-started/chat.md) |
 | Uploaded files | [The store](docs/developers/architecture/store.md) |
+| Images, their collections or their upload | [Images](docs/developers/architecture/images.md) |
+| A route under `src/app/api/`, or API keys | [The API](docs/developers/architecture/api.md) |
+| Payments by card, or Stripe | [Stripe in development](docs/developers/getting-started/stripe.md) |
 | Articles, paragraphs, cms images or links | [CMS](docs/developers/architecture/cms.md) |
 | Work outside requests | [Background workers](docs/developers/architecture/workers.md) |
 | A page, a layout or a call to an action | [Calling services](docs/developers/frontend/calling-services.md), [Authorization in client components](docs/developers/frontend/authorization.md) |
@@ -98,9 +102,13 @@ Each is a short form of what its page says. Read the page before you work on wha
 | A form in edit mode, a gate, or a sub-service's form | [Edit mode and gates](docs/developers/frontend/forms/edit-mode-and-gates.md), [The forms of a sub-service](docs/developers/frontend/forms/sub-services.md) |
 | The schema, a migration or the seed | [Database](docs/developers/database/index.md), [Migrations](docs/developers/database/migrations.md), [The Prisma schema](docs/developers/database/schema.md), [Seeding](docs/developers/database/seeding.md) |
 | A transaction, a lock, or an act that may be sent twice | [Concurrency](docs/developers/conventions/concurrency.md) |
+| How something looks, a theme or a class | [Styling](docs/developers/frontend/styling.md) |
+| A pop-up | [Pop-ups](docs/developers/frontend/pop-ups.md) |
 | Errors | [Error handling](docs/developers/conventions/error-handling.md) |
 | Tests | [Testing](docs/developers/testing/index.md) |
 | The images, a deploy or production's environment | [Production](docs/developers/production/index.md), [Trying the production images](docs/developers/production/trying-the-images.md), `deploy/README.md` |
+| A branch, a commit or a pull request | [Git and pull requests](docs/developers/conventions/git-and-pull-requests.md) |
+| A workflow, or a check that fails on GitHub | [Workflows](docs/developers/conventions/workflows.md) |
 | The docs | [Writing docs](docs/developers/writing-docs.md) |
 
 The whole tree starts at [For developers](docs/developers/index.md), and each folder's `index.md` lists its
