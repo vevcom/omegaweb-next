@@ -8,7 +8,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCircleCheck } from '@fortawesome/free-solid-svg-icons'
 import { createPortal, useFormStatus } from 'react-dom'
 import type { ErrorMessage } from '@/services/error'
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import type { PropTypes as ButtonPropTypes } from '@/components/UI/Button'
 
 /**
@@ -65,6 +65,7 @@ export default function SubmitButton({
     // the form's DOM, so a submit button rendered there has nothing to submit.
     const realSubmitRef = useRef<HTMLButtonElement>(null)
     const confirmationTriggerRef = useRef<HTMLButtonElement>(null)
+    const answered = useRef(false)
 
     const renderButtonContent = (label: ReactNode) => {
         if (pending) return <SubmitPending />
@@ -154,7 +155,10 @@ export default function SubmitButton({
                     color={success ? 'success' : 'error'}
                     type="button"
                     disabled={disabled || pending || success}
-                    onClick={() => realSubmitRef.current?.click()}
+                    onClick={() => {
+                        answered.current = true
+                        realSubmitRef.current?.click()
+                    }}
                 >
                     {renderButtonContent('Ja')}
                 </Button>
@@ -163,22 +167,44 @@ export default function SubmitButton({
         popUpContext.container
     )
 
+    // Enter in a field presses the form's first submit button, so it asks too, and submits only for the dialog's "Ja".
+    const submitOnceAnswered = (event: MouseEvent) => {
+        if (!answered.current) {
+            event.preventDefault()
+            setConfirmedOpen(true)
+            return
+        }
+        answered.current = false
+        onSubmitClick?.()
+    }
+    const realSubmitButton = (
+        <button
+            ref={realSubmitRef}
+            type="submit"
+            disabled={disabled}
+            onClick={submitOnceAnswered}
+            aria-hidden="true"
+            tabIndex={-1}
+            className="w-[0.1px] max-w-[0.1px] h-[0.1px] opacity-0 overflow-hidden absolute -z-1"
+        />
+    )
+
     const renderButtons = () => {
         if (!confirmation?.confirm) return submitButton(children)
-        if (insidePopUp) return confirmedOpen ? confirmationQuestion(submitButton('Ja', true)) : confirmationTrigger
+        // Before the question, whose "Ja" is a submit button too, so Enter in a field does not answer it.
+        if (insidePopUp) {
+            return (
+                <>
+                    {realSubmitButton}
+                    {confirmedOpen ? confirmationQuestion(submitButton('Ja', true)) : confirmationTrigger}
+                </>
+            )
+        }
         return (
             <>
                 {confirmationTrigger}
                 {confirmationDialog()}
-                <button
-                    ref={realSubmitRef}
-                    type="submit"
-                    disabled={disabled}
-                    onClick={onSubmitClick}
-                    aria-hidden="true"
-                    tabIndex={-1}
-                    className="w-[0.1px] max-w-[0.1px] h-[0.1px] opacity-0 overflow-hidden absolute -z-1"
-                />
+                {realSubmitButton}
             </>
         )
     }

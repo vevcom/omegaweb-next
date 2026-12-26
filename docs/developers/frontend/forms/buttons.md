@@ -6,6 +6,10 @@ The props of the form's own button are among those of the tag, see [Mounting a f
 
 **`disabled`** makes the form's own button, a `Form.SubmitButton`, a `Submit`, the save bar's button and the button that opens a confirmation unable to be pressed, and Enter in a field does not submit. It says nothing of why, which is the page's to say, and the compiler refuses it with `autosave`. See `EventPublishing.tsx`.
 
+## A form that asks first
+
+**`confirmation`** makes the form ask before it submits, also when Enter in a field submits it.
+
 ## A button in the body
 
 `submitButton={false}` leaves the form's own button out, for a `<Form.SubmitButton>` placed in its body, where the form wants it, which submits that form and shows its wait, check mark and the errors that belong to no field, also in a form with a save bar, whose bar then holds no button. It is the shared button and takes its look, `color`, `className` and `confirmation`, as the form's own button does, and the form's `submitColor` when given no colour. A form that is its button alone, such as a move or a toggle, places none: it is given its look where it is mounted, with `submitText`, `submitColor`, `confirmation` and `buttonClassName`, and has no body, or one of its hidden fields.
