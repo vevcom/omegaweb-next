@@ -18,6 +18,7 @@ type PropTypes = {
 
 type Item = {
     key: string,
+    jobAdId?: number,
     href: AppHref,
     kind: string,
     title: string,
@@ -41,6 +42,7 @@ function itemsOf({ id, event, jobAd }: ExpandedCareerFrontpageHighlight): Item[]
     if (jobAd) {
         return [{
             key: `jobAd-${id}`,
+            jobAdId: jobAd.id,
             href: careerJobAdLinks.jobAd(jobAd),
             kind: 'Jobbannonse',
             title: jobAd.articleName,
@@ -85,7 +87,7 @@ export default function CareerFrontpageHighlights({ highlights }: PropTypes) {
                 </div>
                 <ul className="flex gap-6 m-0 p-0 list-none overflow-x-auto snap-x snap-mandatory [scrollbar-width:none]">
                     {highlights.flatMap(itemsOf).map(item => (
-                        <li key={item.key} className="shrink-0 w-52 snap-start">
+                        <li key={item.key} data-job-ad-id={item.jobAdId} className="shrink-0 w-52 snap-start">
                             <SiteLink href={item.href} className="group block text-inherit no-underline">
                                 <div className={`
                                     [--image-width:100%] overflow-hidden h-28 rounded-[calc(var(--rounding)/2)] bg-white

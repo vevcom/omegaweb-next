@@ -4,6 +4,7 @@ import SponsorBadge from '@/components/Company/SponsorBadge'
 import { osloDateTime } from '@/lib/dates/oslo'
 import { jobAdDeadlineKind, jobAdType } from '@/services/careers/jobAds/constants'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import type { JobAdStatistics } from '@/prisma-generated-pn-types'
 import type { SimpleJobAd } from '@/services/careers/jobAds/types'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
@@ -11,11 +12,13 @@ type PropTypes = {
     jobAd: SimpleJobAd
     /** The job ad pages the row links into, which differ between Omega's site and the career site. */
     config: JobAdPagesConfig
+    /** Given only to those who may read them. */
+    statistics?: JobAdStatistics
 }
 
 const months = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des']
 
-export default function JobAd({ jobAd, config }: PropTypes) {
+export default function JobAd({ jobAd, config, statistics }: PropTypes) {
     const image = jobAd.coverImage ?? jobAd.companyLogo
     const deadline = jobAd.deadlineKind === 'DATE' && jobAd.applicationDeadline
         ? osloDateTime(jobAd.applicationDeadline)
@@ -24,7 +27,11 @@ export default function JobAd({ jobAd, config }: PropTypes) {
     return (
         <SiteLink
             href={jobAdLinks(config).jobAd(jobAd)}
-            className="list-row"
+            className={statistics ? `
+                list-row
+                @max-[480px]:h-auto! @max-[480px]:min-h-[calc(12*var(--gap))] @max-[480px]:py-1
+            ` : 'list-row'}
+            data-job-ad-id={jobAd.id}
         >
             <div className={jobAd.coverImage ? 'list-row-thumb' : `
                 list-row-thumb list-row-thumb-contain
@@ -62,6 +69,16 @@ export default function JobAd({ jobAd, config }: PropTypes) {
                     />
                     {jobAd.companyName} — {jobAdType[jobAd.type].label}
                 </p>
+                {statistics && (
+                    <p className="
+                        whitespace-normal!
+                        [&>span]:whitespace-nowrap
+                    ">
+                        <span>Vist {statistics.shown} ·</span>{' '}
+                        <span>Åpnet {statistics.opened} ·</span>{' '}
+                        <span>Søk-klikk {statistics.applyClicked}</span>
+                    </p>
+                )}
             </div>
 
             <div className="list-row-meta">

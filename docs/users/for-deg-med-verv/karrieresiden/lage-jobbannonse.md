@@ -51,6 +51,17 @@ Tittelen endrer du ved å trykke på den, skrive og trykke **Lagre**.
    navnet.
 3. Trykk **Oppdater**.
 
+## Se hvor mange annonsen når
+
+Tallene ser bare de som kan redigere annonsen. De er omtrentlige, og visningene dine teller også med.
+
+- På annonsen står de under **Statistikk**, nederst ved siden av teksten. På telefon står de under teksten.
+- I **Arkiv** og på siden til bedriften står de på en linje ved hver annonse.
+
+**Vist i lister** på annonsen, og **Vist** på linja, er hvor mange ganger annonsen har vært synlig i en liste eller på en
+forside. **Åpnet** er hvor mange ganger siden er åpnet, og **Søk-klikk** hvor mange ganger noen har trykket på knappen for å
+søke. Tallene øker bare mens annonsen er aktiv.
+
 ## Ta annonsen bort
 
 Annonsen flyttes til **Arkiv** av seg selv når søknadsfristen eller den siste aktive dagen er over. Da blir knappen for å

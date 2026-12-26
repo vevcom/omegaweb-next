@@ -11,6 +11,7 @@ import {
     navyCmsLinkClassName,
     sectionHeadingClassName,
 } from '@/app/(careers)/_lib/careersClassNames'
+import CountShownJobAds from '@/components/JobAds/CountShownJobAds'
 import SpecialCmsParagraph from '@/components/Cms/CmsParagraph/SpecialCmsParagraph'
 import SpecialCmsImage from '@/components/Cms/CmsImage/SpecialCmsImage'
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
@@ -122,7 +123,9 @@ const { page, generateMetadata } = serverPage({
                     </div>
                 </section>
 
-                <CareerFrontpageHighlights highlights={highlights} />
+                <CountShownJobAds>
+                    <CareerFrontpageHighlights highlights={highlights} />
+                </CountShownJobAds>
 
                 <section id="studieprogrammene" className={`
                     ${bandClassName}

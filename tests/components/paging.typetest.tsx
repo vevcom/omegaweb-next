@@ -241,12 +241,14 @@ export function Refused() {
 export function Shown() {
     const { details, setDetails } = Paging.useDetails(GroupPaging)
     const refetch: () => Promise<Row[]> = Paging.useRefetch(GroupPaging)
+    const loaded: readonly Row[] = Paging.useRows(GroupPaging)
     return <>
         <Paging.EndlessScroll paging={GroupPaging} renderer={row => row.name.toUpperCase()} />
         <Paging.LoadMore paging={GivenPaging} renderer={row => row.name.toUpperCase()} />
         <Paging.Empty paging={PagePaging}>Ingen treff.</Paging.Empty>
         <button onClick={() => setDetails({ ...details, name: details.name.trim() })} />
         <button onClick={() => void refetch()} />
+        {loaded.length}
     </>
 }
 
@@ -254,7 +256,10 @@ export function ShownRefused() {
     const { setDetails } = Paging.useDetails(GroupPaging)
     // @ts-expect-error Details the params do not take.
     setDetails({ name: 1 })
+    // @ts-expect-error The rows are the paging's own, and are not changed by what reads them.
+    const changeable: Row[] = Paging.useRows(GroupPaging)
     return <>
+        {changeable.length}
         {/* @ts-expect-error Rows of another shape than the paging's. */}
         <Paging.EndlessScroll paging={GroupPaging} renderer={(row: { title: string }) => row.title} />
         {/* @ts-expect-error Rows of another shape than the paging's. */}
