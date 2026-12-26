@@ -3,6 +3,7 @@ import Image from '@/components/Image/Image'
 import StandardImageServer from '@/components/Image/StandardImageServer'
 import type { cmsImageContract } from '@/cms/images/contract'
 import type { ExpandedCmsImage } from '@/cms/images/types'
+import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { PropTypes as ImagePropTypes } from '@/components/Image/Image'
 import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type React from 'react'
@@ -11,6 +12,8 @@ export type PropTypes =
     & Omit<ImagePropTypes, 'className' | 'image' | 'children'>
     & {
         cmsImage: ExpandedCmsImage,
+        /** Shown in place of the DEFAULT_IMAGE while none is chosen. The editor does not take it as the one chosen. */
+        fallbackImage?: ExpandedImage | null,
         /** The owner's capability of the image, which saves it and decides who may. */
         capability: ClientCapabilities.Of<typeof cmsImageContract.update>,
         children?: React.ReactNode
@@ -30,6 +33,7 @@ export type PropTypes =
  */
 export default function CmsImage({
     cmsImage,
+    fallbackImage,
     capability,
     children,
     className = '',
@@ -37,6 +41,7 @@ export default function CmsImage({
     disableEditor = false,
     ...props
 }: PropTypes) {
+    const image = cmsImage.image ?? fallbackImage
     return (
         <div className={`
             relative isolate table
@@ -44,8 +49,8 @@ export default function CmsImage({
         `}>
             {!disableEditor && <CmsImageEditorServer cmsImage={cmsImage} capability={capability} />}
             <div className="absolute top-0 left-0 w-full h-full flex">{children}</div>
-            {cmsImage.image ? (
-                <Image className={classNameImage} image={cmsImage.image} {...props}/>
+            {image ? (
+                <Image className={classNameImage} image={image} {...props}/>
             ) : (
                 <StandardImageServer standardImage="DEFAULT_IMAGE" className={classNameImage} {...props}/>
             )}

@@ -75,7 +75,14 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                         implementationParams: { jobAdId: jobAd.id },
                         authorizerData: noImagePickedInArticle,
                     })}
-                    coverImageClass="rounded-round overflow-hidden mb-2"
+                    fallbackCoverImage={jobAd.company.logoImage}
+                    coverImageClass={`
+                        rounded-round overflow-hidden mb-2
+                        ${!jobAd.article.coverImage.image && jobAd.company.logoImage ? `
+                            [&_img]:object-contain! [&_img]:pt-4 [&_img]:pb-20
+                            tone-light:[&_img]:invert tone-light:[&_img]:hue-rotate-180
+                        ` : ''}
+                    `}
                     sideBarClassName="
                         p-2 rounded-round ml-2 bg-base-100
                         max-mobile:ml-0 max-mobile:mt-2
