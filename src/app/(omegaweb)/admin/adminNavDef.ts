@@ -172,7 +172,12 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'group-permissions',
                 name: 'Gruppetilganger',
                 href: appHref('/admin/group-permissions'),
-                needsCapabilities: () => [{ capability: permissionCapabilities.updateGroupPermission }],
+                needsCapabilities: () => [{
+                    allOf: [
+                        { capability: permissionCapabilities.updateGroupPermission },
+                        { capability: permissionCapabilities.readPermissionMatrix },
+                    ],
+                }],
             },
             {
                 key: 'default-permissions',
