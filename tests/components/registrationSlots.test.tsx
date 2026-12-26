@@ -1,0 +1,157 @@
+import { mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { testSession } from 'tests/utils'
+import { speedInterviewPages } from '@/app/(careers)/career/speed-interviews/config'
+import { DomainContext } from '@/lib/sites/context'
+import { userOperations } from '@/services/users/operations'
+import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
+import { act } from 'react'
+import type { ComponentProps } from 'react'
+import type * as RegistrationActions from '@/capabilities/events/registration/actions'
+import type { AnySession } from '@/auth/session/Session'
+import type RegistrationUIComponent from '@/components/Event/RegistrationUI'
+import type { Permission } from '@/prisma-generated-pn-types'
+import type { UserFiltered } from '@/services/users/types'
+
+let mockSession: AnySession
+const mockDomain = DomainContext.fromAppPath('omega.ntnu.no', '/career')
+
+const mockSwitch = jest.fn((...input: unknown[]) => Promise.resolve({ success: input.length > 0, data: undefined }))
+
+// The session, the router and the domain are read from providers a page has, and a switch is answered here. The
+// component is imported after the mocks.
+jest.mock('../../src/auth/session/useSession', () => ({ useSession: () => ({ loading: false, session: mockSession }) }))
+jest.mock('next-auth/react', () => ({ useSession: () => ({ data: mockSession, status: 'authenticated' }) }))
+jest.mock('../../src/hooks/useSiteRouter', () => ({
+    __esModule: true,
+    default: () => ({ refresh: jest.fn(), push: jest.fn() }),
+}))
+jest.mock('../../src/hooks/useDomainContext', () => ({
+    __esModule: true,
+    default: () => mockDomain,
+}))
+jest.mock('../../src/app/_capabilities/events/registration/actions', () => ({
+    ...jest.requireActual<typeof RegistrationActions>('../../src/app/_capabilities/events/registration/actions'),
+    moveEventRegistrationToSlotAction: mockSwitch,
+}))
+const loading = import('@/components/Event/RegistrationUI')
+let RegistrationUI: typeof RegistrationUIComponent
+
+const HOUR = 60 * 60 * 1000
+const inHours = (hours: number) => new Date(Date.now() + hours * HOUR)
+const open = { registrationStart: inHours(-2), registrationEnd: inHours(2) }
+const closed = { registrationStart: inHours(-2), registrationEnd: inHours(-1) }
+const slotAt = (minutes: number, id: number, free = true) => {
+    const start = new Date(Date.parse('2027-01-20T16:00:00+01:00') + minutes * 60 * 1000)
+    return { id, free, start, end: new Date(start.getTime() + 10 * 60 * 1000) }
+}
+
+let user: UserFiltered
+let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
+
+beforeAll(async () => {
+    RegistrationUI = (await loading).default
+    user = await userOperations.create.internalCall({
+        data: {
+            email: 'slots@omega.ntnu.no',
+            firstname: 'Test',
+            lastname: 'Testesen',
+            username: 'registration-slots',
+            emailVerified: new Date().toISOString(),
+        },
+    })
+})
+
+afterEach(async () => {
+    await page.unmount()
+})
+
+describe('the slots of a variant', () => {
+    test('are picked by a user while registration is open, and not once it has closed', async () => {
+        await show(open)
+        expect(slotsHeldBack()).toEqual([])
+        await page.press('16:15–16:25, ledig')
+        expect(slotsPicked()).toEqual(['16:15–16:25, ledig'])
+
+        await page.render(registration(closed))
+        expect(slotsHeldBack()).toEqual(['16:00–16:10, opptatt', '16:15–16:25, ledig', '16:30–16:40, ledig'])
+    })
+
+    test('are picked by an administrator also once it has closed, until they are registered', async () => {
+        await show(closed, {}, ['EVENT_ADMIN'])
+        await page.press('16:15–16:25, ledig')
+        expect(slotsPicked()).toEqual(['16:15–16:25, ledig'])
+
+        await page.render(registration(closed, { registration: registrationIn(1) }))
+        expect(slotsHeldBack()).toEqual(['16:00–16:10, din tidsluke', '16:15–16:25, ledig', '16:30–16:40, ledig'])
+    })
+
+    test('are no longer picked once switched to, so one who then leaves has picked none', async () => {
+        await show(open, { registration: registrationIn(1) })
+        await page.press('16:15–16:25, ledig')
+        await page.press('Bytt til 16:15–16:25')
+        expect(mockSwitch).toHaveBeenCalledWith({ params: { registrationId: 1 } }, { data: { slotId: 2 } })
+
+        await page.render(registration(open))
+        expect(slotsPicked()).toEqual([])
+        expect(page.text()).toContain('Velg en tidsluke')
+    })
+
+    test('stay picked when picked while a switch to another is under way', async () => {
+        let answer = () => undefined
+        mockSwitch.mockReturnValueOnce(new Promise(resolve => {
+            answer = () => void resolve({ success: true, data: undefined })
+        }))
+        await show(open, { registration: registrationIn(1) })
+        await page.press('16:15–16:25, ledig')
+        await page.press('Bytt til 16:15–16:25')
+        await page.press('16:30–16:40, ledig')
+        await act(() => Promise.resolve(answer()))
+
+        expect(slotsPicked()).toEqual(['16:30–16:40, ledig'])
+    })
+})
+
+type Props = ComponentProps<typeof RegistrationUIComponent>
+
+async function show(period: typeof open, props: Partial<Props> = {}, permissions: Permission[] = []) {
+    mockSession = testSession({ user, permissions })
+    page = await mountedInFakeDocument(registration(period, props))
+}
+
+function registration(period: typeof open, props: Partial<Props> = {}) {
+    return <RegistrationUI
+        config={speedInterviewPages}
+        event={{ id: 1, kind: 'SPEED_INTERVIEW', name: 'Intervju', waitingList: true, bindingRegistration: false }}
+        variant={{ id: 1, ...period, takesRegistration: true }}
+        registration={null}
+        slots={[slotAt(0, 1, false), slotAt(15, 2), slotAt(30, 3)]}
+        dotPunishment={null}
+        eligibility={{ placeAvailable: true }}
+        access={{
+            published: true,
+            canBeViewedBy: 'ALL',
+            adminVisibility: { requirements: [{ conditions: [] }] },
+            creatorId: null,
+            quotaVisibilities: [{ requirements: [] }],
+            companyId: null,
+        }}
+        variantQuotaVisibilities={[{ requirements: [] }]}
+        {...props}
+    />
+}
+
+function registrationIn(slotId: number): NonNullable<Props['registration']> {
+    return { id: 1, state: 'IN_QUOTA', note: null, userId: user.id, slotId }
+}
+
+function slotButtons() {
+    return page.all('LI').flatMap(item => page.all('BUTTON').filter(button => button.parentNode === item))
+}
+
+function slotsPicked() {
+    return slotButtons().filter(slot => propsOf(slot)['aria-pressed'] === true).map(textOf)
+}
+
+function slotsHeldBack() {
+    return slotButtons().filter(slot => propsOf(slot).disabled === true).map(textOf)
+}

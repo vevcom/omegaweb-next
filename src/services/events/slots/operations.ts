@@ -1,12 +1,13 @@
 import '@ow-server-only'
-import { eventSlotInternalContract } from './contract'
+import { eventSlotContract, eventSlotInternalContract } from './contract'
 import { slotsOfSchedule } from './schedule'
 import { slotScheduleSelection } from './constants'
+import { readEventAccess } from '@/services/events/access'
 import { registrationsOfVariant } from '@/services/events/registration/queue'
 import { changedFields } from '@/lib/changedFields'
 import { ServiceError } from '@/services/error'
-import { defineSubOperation } from '@/services/serviceOperation'
-import type { Slot } from './types'
+import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import type { Slot, SlotOfVariant } from './types'
 
 /**
  * Makes the schedule of a variant the one given, and holds its places to its slots: the quotas of
@@ -83,6 +84,26 @@ const saveSchedule = defineSubOperation(eventSlotInternalContract.saveSchedule, 
 })
 
 export const eventSlotOperations = {
+    /** The slots of a variant in order, with which are free. A list variant has none. */
+    readOfVariant: defineOperation(eventSlotContract.readOfVariant, {
+        read: true,
+        authorizerData: async ({ params, prisma }) => {
+            const { eventId } = await prisma.eventVariant.findUniqueOrThrow({
+                where: { id: params.variantId },
+                select: { eventId: true },
+            })
+            return await readEventAccess.internalCall({ prisma, params: { id: eventId } })
+        },
+        operation: async ({ prisma, params }): Promise<SlotOfVariant[]> => {
+            const slots = await prisma.eventSlot.findMany({
+                where: { variantId: params.variantId },
+                orderBy: { start: 'asc' },
+                select: { id: true, start: true, end: true, registration: { select: { id: true } } },
+            })
+            return slots.map(({ registration, ...slot }) => ({ ...slot, free: registration === null }))
+        },
+    }),
+
     internal: {
         saveSchedule,
     },
