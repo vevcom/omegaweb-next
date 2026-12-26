@@ -13,6 +13,8 @@ import Skeleton from '@/components/UI/Skeleton'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { newsRoutes } from '@/app/(omegaweb)/news/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
+import { firstTextOf } from '@/app/sharingMetadata'
+import { omegaLinks } from '@/app/(omegaweb)/links'
 import { articleAuthorizerData } from '@/components/Cms/Article/articleAuthorizerData'
 
 const { page, generateMetadata } = serverPage({
@@ -39,7 +41,12 @@ const { page, generateMetadata } = serverPage({
             authorizerData: { visibility: doubleLevelVisibility ?? EMPTY_VISIBILITY },
         },
     }),
-    metadata: (data) => ({ title: data.news.article.name }),
+    metadata: ({ news }) => ({
+        title: news.article.name,
+        link: omegaLinks.news({ articleName: news.article.name, id: news.id }),
+        description: news.description || firstTextOf(news.article),
+        kind: 'article',
+    }),
     render: ({ data, allowed }) => {
         const { news, doubleLevelVisibility } = data
         const visibility = doubleLevelVisibility ?? EMPTY_VISIBILITY
