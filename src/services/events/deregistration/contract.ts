@@ -10,7 +10,7 @@ const decision = {
 
 export const eventDeregistrationContract = defineContract('eventDeregistrations', {
     request: {
-        params: eventDeregistrationParamsFieldSchemas.pick({ registrationId: true }),
+        params: eventDeregistrationParamsFieldSchemas.pick({ registrationId: true, toldDots: true }),
         data: eventDeregistrationDataFieldSchemas.pick({ reason: true }),
         authorizer: ownRegistration('Bare arrangørene kan melde av en gjest.'),
     },
@@ -18,6 +18,6 @@ export const eventDeregistrationContract = defineContract('eventDeregistrations'
         params: eventDeregistrationParamsFieldSchemas.pick({ eventId: true }),
         authorizer: eventAdminLevel,
     },
-    approve: decision,
+    approve: { ...decision, data: eventDeregistrationDataFieldSchemas.pick({ dots: true }) },
     deny: decision,
 })

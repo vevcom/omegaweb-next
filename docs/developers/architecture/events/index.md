@@ -5,13 +5,13 @@ An event has a kind, `Event.kind`, which says what it is: an ordinary event, a c
 - [Slots](slots.md): a variant that hands out a time to each.
 - [Linked events](linked-events.md): a speed interview and its company presentation, and the seat it may require.
 - [Deregistration](deregistration.md): how a user asks to be let off a binding event, and how it is answered.
-- [Dots](dots.md): the numbers of the rules of dots at events.
+- [Dots](dots.md): the numbers of the rules of dots at events, and the dots of a late deregistration.
 
 ## What follows from a kind
 
 **What follows from a kind** and may be known in the browser is said once, in `src/services/events/kinds.ts`: its name, the kind its events may be linked to, `linksTo`, whether the company of one sees its schedule, `companySeesSchedule`, and how its events are first set up. The file is read by client components, so it holds plain data. `eventKindOptions` beside it is the kinds as the options of a select.
 
-A new thing that differs between kinds is a new field there, not a check on the kind where it is used.
+A new thing that differs between kinds is a new field there, not a check on the kind where it is used, but for the dots suggested at each kind, which are with the other numbers of dots in `eventDotRules`, see [Dots](dots.md).
 
 ## How an event is first set up
 

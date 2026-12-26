@@ -7,6 +7,7 @@ import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import type { ComponentProps } from 'react'
+import type * as DeregistrationActions from '@/capabilities/events/deregistration/actions'
 import type * as RegistrationActions from '@/capabilities/events/registration/actions'
 import type * as UserActions from '@/capabilities/users/actions'
 import type { AnySession } from '@/auth/session/Session'
@@ -23,8 +24,12 @@ const mockUpdateProfile = jest.fn((...input: unknown[]) => (
     Promise.resolve({ success: input.length > 0, data: undefined })
 ))
 
-// The session, the router and the domain are read from providers a page has, and a switch and a changed profile are
-// answered here. The component is imported after the mocks.
+const mockRequestDeregistration = jest.fn((...input: unknown[]) => (
+    Promise.resolve({ success: input.length > 0, data: undefined })
+))
+
+// The session, the router and the domain are read from providers a page has, and a switch, a changed profile and a
+// request to be deregistered are answered here. The component is imported after the mocks.
 jest.mock('../../src/auth/session/useSession', () => ({ useSession: () => ({ loading: false, session: mockSession }) }))
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: mockSession, status: 'authenticated' }) }))
 jest.mock('../../src/hooks/useSiteRouter', () => ({
@@ -42,6 +47,10 @@ jest.mock('../../src/app/_capabilities/events/registration/actions', () => ({
 jest.mock('../../src/app/_capabilities/users/actions', () => ({
     ...jest.requireActual<typeof UserActions>('../../src/app/_capabilities/users/actions'),
     updateUserProfileAction: mockUpdateProfile,
+}))
+jest.mock('../../src/app/_capabilities/events/deregistration/actions', () => ({
+    ...jest.requireActual<typeof DeregistrationActions>('../../src/app/_capabilities/events/deregistration/actions'),
+    requestEventDeregistrationAction: mockRequestDeregistration,
 }))
 const loading = import('@/components/Event/RegistrationUI')
 let RegistrationUI: typeof RegistrationUIComponent
@@ -252,6 +261,19 @@ describe('asking to be deregistered', () => {
         }
     })
 
+    test('says first what it is likely to cost in dots, and sends what was said', async () => {
+        await show(open, { event: binding, registration: { ...registrationIn(1), deregistrationDots: 3 } })
+        expect(page.text()).toContain('Ber du om å bli meldt av nå, gir det trolig 3 prikker. Arrangørene bestemmer.')
+        await page.press(askLabel)
+        expect(mockRequestDeregistration).toHaveBeenCalledWith(
+            { params: { registrationId: 1, toldDots: 3 } },
+            { data: { reason: '' } },
+        )
+
+        await page.render(registration(open, { event: binding, registration: registrationIn(1) }))
+        expect(page.text()).toContain('gir det trolig ingen prikker')
+    })
+
     test('is answered with how it stands, and offered again once denied', async () => {
         await show(open, { event: binding, registration: asked('OPEN') })
         expect(page.text()).toContain('har plassen din til arrangørene har svart')
@@ -323,6 +345,7 @@ function registrationIn(slotId: number): NonNullable<Props['registration']> {
         slotId,
         attendedAt: null,
         deregistrationRequest: null,
+        deregistrationDots: 0,
     }
 }
 
