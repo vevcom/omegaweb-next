@@ -7,12 +7,13 @@ import type { FocusEvent } from 'react'
 /**
  * The state of a menu opened by a toggle button. The menu closes on navigation, on a click outside
  * and when focus leaves it, and on Escape, which gives focus back to the toggle.
+ * @param openOnArrival - Whether the menu is open when the visitor arrives at the current page.
  */
-export default function useMenu() {
-    const [open, setOpen] = useState(false)
+export default function useMenu(openOnArrival = false) {
+    const [open, setOpen] = useState(openOnArrival)
     const close = () => setOpen(false)
     const toggleRef = useRef<HTMLButtonElement>(null)
-    useOnNavigation(close)
+    useOnNavigation(() => setOpen(openOnArrival))
     useKeyPress('Escape', () => {
         if (!open) return
         close()

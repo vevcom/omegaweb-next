@@ -54,6 +54,13 @@ services:
             # Postgres 18 keeps its data in a subdirectory of this mount, see its image notes.
             - devdb:/var/lib/postgresql
 
+    docs:
+        image: nginx:1.30.9-alpine
+        volumes:
+            - ${PROJECT_ROOT:-.}/docs-server/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+            - ${PROJECT_ROOT:-.}/docs/users:/usr/share/nginx/docs/users/omegaweb:ro
+            - ${PROJECT_ROOT:-.}/docs/developers:/usr/share/nginx/docs/developers/omegaweb:ro
+
     stripe:
         image: stripe/stripe-cli:v1.37.3
         command: listen --forward-to http://omegaweb-next:3000/api/stripe-events --skip-verify
