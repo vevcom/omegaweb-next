@@ -1,7 +1,8 @@
 import { Session } from '@/auth/session/Session'
 import { eventTagOperations } from '@/services/events/tags/operations'
 import { eventOperations } from '@/services/events/operations'
-import { testSession } from 'tests/utils'
+import { activeMembersOf, testSession } from 'tests/utils'
+import { prisma } from '@/prisma-pn-client-instance'
 import { describe, expect, test } from '@jest/globals'
 
 const admin = testSession({ memberships: [], permissions: ['EVENT_ADMIN'], user: null })
@@ -40,6 +41,49 @@ describe('the event tags', () => {
             .rejects.toMatchObject(refusedAtName)
         expect(await eventTagOperations.read({ params: { id: tag.id }, session: Session.empty() }))
             .toMatchObject({ name: 'Tredje' })
+    })
+
+    test('are deleted only when no event has them, and the refusal names those that start last', async () => {
+        const { id: groupId } = await prisma.group.findFirstOrThrow()
+        const tag = await eventTagOperations.create({
+            data: { name: 'I bruk', description: '', color: blue },
+            session: admin,
+        })
+        const tagEvent = async (name: string, day: number) => (await eventOperations.create.internalCall({
+            params: {},
+            data: {
+                kind: 'ORDINARY',
+                name,
+                eventStart: new Date(Date.UTC(2026, 0, day, 16)),
+                eventEnd: new Date(Date.UTC(2026, 0, day, 18)),
+                tagIds: [tag.id],
+                visibilityAdminRequirements: [{ conditions: [activeMembersOf(groupId)] }],
+            },
+        })).id
+        const destroyTag = () => eventTagOperations.destroy({ params: { id: tag.id }, session: admin })
+        const refusedWith = (message: string) => ({ errorCode: 'UNPERMITTED CASCADE', errors: [{ message }] })
+
+        const eventIds = [await tagEvent('Quizkveld', 2)]
+        await expect(destroyTag()).rejects.toMatchObject(refusedWith(
+            'Taggen brukes av arrangementet «Quizkveld». Ta den bort derfra før du sletter den.'
+        ))
+
+        eventIds.push(await tagEvent('Hyttetur', 5))
+        await expect(destroyTag()).rejects.toMatchObject(refusedWith(
+            'Taggen brukes av 2 arrangementer: «Hyttetur» og «Quizkveld». Ta den bort fra dem før du sletter den.'
+        ))
+
+        eventIds.push(await tagEvent('Vorspiel', 1), await tagEvent('Julebord', 4))
+        await expect(destroyTag()).rejects.toMatchObject(refusedWith(
+            'Taggen brukes av 4 arrangementer: «Hyttetur», «Julebord», «Quizkveld» og 1 til. '
+            + 'Ta den bort fra dem før du sletter den.'
+        ))
+
+        for (const id of eventIds) {
+            await eventOperations.saveSetup.internalCall({ params: { id }, data: { tagIds: [] } })
+        }
+        await destroyTag()
+        expect(await prisma.eventTag.findUnique({ where: { id: tag.id } })).toBeNull()
     })
 
     test('are shown on an event, find it, and are taken off as it is saved without them', async () => {
