@@ -29,6 +29,7 @@ jest.mock('../../src/auth/session/RenderCacheServerSession', () => ({
     RenderCacheServerSession: { fromNextAuth: () => Promise.resolve(Session.empty()) },
 }))
 jest.mock('../../src/app/domainContextOfRequest', () => ({ redirectToServingDomain: () => undefined }))
+jest.mock('../../src/app/sharingMetadata', () => ({ metadataOfPage: () => ({}) }))
 const serverPageModule = import('@/app/ServerPage')
 
 const NAME = 'Årets 100 % a%2Fb/c'
