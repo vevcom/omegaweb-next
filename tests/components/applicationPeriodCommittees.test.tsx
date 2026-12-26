@@ -47,22 +47,23 @@ afterAll(async () => {
 test('a pensioned committee is offered to a period only where it takes part already, and is marked', async () => {
     const committees = await committeeOperations.readAll.internalCall({})
     const period = await applicationPeriodOperations.read.internalCall({ params: { name: periodName } })
+    const participating = await applicationPeriodOperations.readApplicationCounts.internalCall({
+        params: { name: periodName },
+    })
 
-    const created = await offered({ committees })
+    const created = await offered({ committees, closePopUpOnSuccess: 'period' })
     expect(created).toContain('Aktivkom')
     expect(created.filter(name => /gammelkom|glemtkom/i.test(name))).toEqual([])
 
-    const updated = await offered({ committees, period })
+    const updated = await offered({ committees, period, participating, closePopUpOnSuccess: 'period' })
     expect(updated).toContain('Aktivkom')
     expect(updated.filter(name => /gammelkom|glemtkom/i.test(name))).toEqual(['Gammelkom, pensjonert'])
 })
 
-type FormProps = Omit<Parameters<Awaited<typeof loading>['default']>[0], 'closePopUpOnSuccess'>
-
 /** The committees the form of a period has a box for. */
-async function offered(props: FormProps) {
+async function offered(props: Parameters<Awaited<typeof loading>['default']>[0]) {
     const { default: PeriodForm } = await loading
-    const markup = renderToStaticMarkup(<PeriodForm {...props} closePopUpOnSuccess="period" />)
+    const markup = renderToStaticMarkup(<PeriodForm {...props} />)
     return markup.split('<label').map(label => /type="checkbox"[^>]*>([^<]*)<\/label>/.exec(label)?.[1])
         .filter(name => name !== undefined)
 }

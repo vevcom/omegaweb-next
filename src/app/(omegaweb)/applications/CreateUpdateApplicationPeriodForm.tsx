@@ -1,28 +1,31 @@
 import { CreateApplicationPeriodSubmitter, UpdateApplicationPeriodSubmitter } from './ApplicationSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import type { ParticipatingCommittee } from './ApplicationSubmitters'
 import type { ExpandedApplicationPeriod } from '@/services/applications/periods/types'
 import type { ExpandedCommittee } from '@/services/groups/committees/types'
 
 type PropTypes = {
     committees: (ExpandedCommittee & { group: { pensioned: boolean } })[]
-    period?: ExpandedApplicationPeriod
     closePopUpOnSuccess: string
-}
+} & ({ period?: undefined } | {
+    period: ExpandedApplicationPeriod
+    participating: ParticipatingCommittee[]
+})
 
-export default function CreateUpdateApplicationPeriodForm({ committees, period, closePopUpOnSuccess }: PropTypes) {
+export default function CreateUpdateApplicationPeriodForm({ committees, closePopUpOnSuccess, ...change }: PropTypes) {
     const settings = {
         refreshOnSuccess: true,
         className: 'min-w-[50vw]',
         closePopUpOnSuccess,
     }
-    const participatingCommitteeIds = period?.committeesParticipating.map(({ committee }) => committee.id) ?? []
+    const participatingCommitteeIds = change.period?.committeesParticipating.map(({ committee }) => committee.id) ?? []
     // A pensioned committee that takes part already stays among the options, since saving without it would delete
     // the applications to it.
     const committeeOptions = committees
         .filter(({ id, group }) => !group.pensioned || participatingCommitteeIds.includes(id))
         .map(({ id, name, group }) => ({ id, name: group.pensioned ? `${name}, pensjonert` : name }))
-    if (!period) {
+    if (!change.period) {
         return (
             <Form.Form
                 submitter={CreateApplicationPeriodSubmitter}
@@ -33,6 +36,7 @@ export default function CreateUpdateApplicationPeriodForm({ committees, period, 
             />
         )
     }
+    const { period, participating } = change
     return (
         <Form.Form
             submitter={Submitter.bind(UpdateApplicationPeriodSubmitter, { params: { name: period.name } })}
@@ -44,8 +48,8 @@ export default function CreateUpdateApplicationPeriodForm({ committees, period, 
                 participatingCommitteeIds,
             }}
             title={`Oppdater søknadsperiode: ${period.name}`}
-            submitText="Oppdater"
-            props={{ committees: committeeOptions, period: { name: period.name } }}
+            submitButton={false}
+            props={{ committees: committeeOptions, participating }}
             {...settings}
         />
     )

@@ -217,6 +217,30 @@ export const applicationPeriodOperations = {
         }
     }),
 
+    /** The committees that take part in the period, each with the number of applications to it. */
+    readApplicationCounts: defineOperation(applicationPeriodContract.readApplicationCounts, {
+        read: true,
+        operation: async ({ prisma, params }) => {
+            const { committeesParticipating } = await prisma.applicationPeriod.findUniqueOrThrow({
+                where: { name: params.name },
+                select: {
+                    committeesParticipating: {
+                        select: {
+                            committee: { select: { id: true, name: true } },
+                            _count: { select: { applications: true } },
+                        },
+                        orderBy: { committee: { position: 'asc' } },
+                    },
+                },
+            })
+            return committeesParticipating.map(({ committee, _count }) => ({
+                committeeId: committee.id,
+                name: committee.name,
+                applicationCount: _count.applications,
+            }))
+        },
+    }),
+
     readNumberOfApplications: defineOperation(applicationPeriodContract.readNumberOfApplications, {
         read: true,
         operation: async ({ prisma, params }) => {

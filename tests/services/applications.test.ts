@@ -217,6 +217,21 @@ describe('applications', () => {
         expect(await priorities()).toEqual([[participationOf.a, 1]])
     })
 
+    test('the applications to each committee of a period are counted for APPLICATION_ADMIN alone', async () => {
+        const read = (permissions: Permission[]) => applicationPeriodOperations.readApplicationCounts({
+            params: { name: periodName },
+            session: sessionOf(permissions),
+        })
+        const counts = await read(['APPLICATION_ADMIN'])
+        expect(new Map(counts.map(({ name, applicationCount }) => [name, applicationCount]))).toEqual(new Map([
+            ['applications-test-a', 1],
+            ['applications-test-b', 0],
+            ['applications-test-c', 1],
+        ]))
+        expect(new Set(counts.map(({ committeeId }) => committeeId))).toEqual(new Set(committeeIds))
+        await expect(read(['APPLICATION_USE'])).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    })
+
     test('applying needs APPLICATION_USE, even to apply for oneself', async () => {
         await expect(applicationOperations.create({
             params: { userId: user.id, committeeParticipationId: participationOf.b },
