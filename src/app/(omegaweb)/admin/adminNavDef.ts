@@ -267,8 +267,8 @@ export const adminNavDef = defineGroupedNavDef([
                 name: 'Perioder',
                 href: appHref('/admin/cabin-periods'),
                 needsCapabilities: () => [
-                    { capability: cabinReleasePeriodCapabilities.readMany },
-                    { capability: cabinPricePeriodCapabilities.readMany },
+                    { capability: cabinReleasePeriodCapabilities.create },
+                    { capability: cabinPricePeriodCapabilities.create },
                 ],
             },
             {
