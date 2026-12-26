@@ -14,6 +14,7 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/app/_components/PopUp/PopUp'
 import { displayDate } from '@/lib/dates/displayDate'
+import { isPricePeriodReleased } from '@/services/cabin/pricePeriod/isPricePeriodReleased'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
 import type { PricePeriod, ReleasePeriod } from '@/prisma-generated-pn-types'
 
@@ -27,10 +28,6 @@ export default function PageStateWrapper({
     pricePeriods: PricePeriod[] | null,
     currentReleasePeriod: ReleasePeriod | null,
 }) {
-    function isPricePeriodReleased(pricePeriod: PricePeriod): boolean {
-        return currentReleasePeriod !== null && pricePeriod.validFrom <= currentReleasePeriod.releaseUntil
-    }
-
     return <>
 
         <Form.Allowed submitter={CreateReleasePeriodSubmitter}>
@@ -95,13 +92,13 @@ export default function PageStateWrapper({
             ]}
             body={pricePeriods.map(period => [
                 displayDate(period.validFrom, false),
-                isPricePeriodReleased(period) ? '' :
+                isPricePeriodReleased(period, currentReleasePeriod) ? '' :
                     <Form.Allowed key={period.id} submitter={UpdatePricePeriodSubmitter}>
                         <PopUp popUpKey={`UpdatePricePeriod${period.id}`} showButtonContent="Endre">
                             <PricePeriodForm period={period} closePopUpOnSuccess={`UpdatePricePeriod${period.id}`} />
                         </PopUp>
                     </Form.Allowed>,
-                isPricePeriodReleased(period) ? 'Prisperioden er publisert.' :
+                isPricePeriodReleased(period, currentReleasePeriod) ? 'Prisperioden er publisert.' :
                     <Form.Form
                         key={period.id}
                         submitter={Submitter.bind(DestroyPricePeriodSubmitter, { params: { id: period.id } })}

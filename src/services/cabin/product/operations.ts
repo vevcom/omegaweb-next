@@ -6,6 +6,7 @@ import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/ope
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
+import { isPricePeriodReleased } from '@/services/cabin/pricePeriod/isPricePeriodReleased'
 import type { PricePeriod, Prisma } from '@/prisma-generated-pn-types'
 
 export const cabinProductOperations = {
@@ -114,7 +115,7 @@ async function refuseReleasedPrice(prisma: Prisma.TransactionClient, where: { id
 
 async function refuseReleased(pricePeriod: PricePeriod) {
     const releasePeriod = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
-    if (releasePeriod && pricePeriod.validFrom <= releasePeriod.releaseUntil) {
+    if (isPricePeriodReleased(pricePeriod, releasePeriod)) {
         throw new ServiceError('BAD PARAMETERS', 'Kan ikke endre prisene på et produkt som er sluppet')
     }
 }
