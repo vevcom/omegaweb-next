@@ -10,9 +10,9 @@ import type { UserNavSubject } from '@/app/(omegaweb)/users/[username]/userNavDe
  * The settings group of a user's pages, as one button for the profile to show under its log out
  * button, which unfolds into a button per page.
  */
-export default async function UserSettingsNav({ username, userId }: UserNavSubject) {
+export default async function UserSettingsNav(user: UserNavSubject) {
     const session = await RenderCacheServerSession.fromNextAuth()
-    const items = await userNavDef({ username, userId }).settings.visible(session)
+    const items = await userNavDef(user).settings.visible(session)
 
     if (items.length === 0) return null
 

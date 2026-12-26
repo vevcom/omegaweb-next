@@ -6,6 +6,7 @@ import { eventRegistrationCapabilities } from '@/capabilities/events/registratio
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { chatUserCapabilities } from '@/capabilities/chat/users/capabilities'
 import { omegaIdCapabilities } from '@/capabilities/omegaid/capabilities'
+import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import { classCapabilities } from '@/capabilities/groups/classes/capabilities'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
@@ -40,6 +41,8 @@ import {
 export type UserNavSubject = {
     username: string,
     userId: number,
+    /** Read only for one who may open every account, whom the link to the user's is for. */
+    ledgerAccountId?: number,
 }
 
 /**
@@ -50,7 +53,7 @@ export type UserNavSubject = {
  * a page worth a link. The page then decides which of its parts to render, since being able to do
  * one thing there says nothing about the rest.
  */
-export function userNavDef({ username, userId }: UserNavSubject) {
+export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject) {
     /**
      * What being a member is about: who you are, your ID, your money, your standing and your groups.
      * Shown in the island at the bottom of every user page.
@@ -212,10 +215,24 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             icon: faHatWizard,
             needsCapabilities: () => [{ capability: flairCapabilities.assignToUser }],
         },
+        ...(ledgerAccountId === undefined ? [] : [{
+            key: 'ledger-account' as const,
+            // Offered on the terms of the list of accounts, which leads to the same page.
+            name: 'Administrer konto',
+            href: appHref(`/admin/accounts/${ledgerAccountId}`),
+            icon: faMoneyBill,
+            needsCapabilities: () => [{ capability: ledgerAccountCapabilities.readPage }],
+        }]),
     ])
 
     return { membership, settings, all: defineNavDef([...membership.items, ...settings.items]) }
 }
 
-/** The keys of the pages under a user, which are their paths there. The profile is the user itself. */
-export type UserNavPath = Exclude<Parameters<ReturnType<typeof userNavDef>['all']['authorize']>[0], 'profile'>
+/**
+ * The keys of the pages under a user, which are their paths there. The profile is the user itself, and the
+ * page an administrator opens the account on is not under the user.
+ */
+export type UserNavPath = Exclude<
+    Parameters<ReturnType<typeof userNavDef>['all']['authorize']>[0],
+    'profile' | 'ledger-account'
+>
