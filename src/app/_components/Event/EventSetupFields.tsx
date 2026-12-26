@@ -123,14 +123,16 @@ function ShownAccess({ members: { Values }, access, part }: {
     access: EventAccess,
     part: 'seenBy' | 'quotas' | 'sessions',
 }) {
-    return <Values of={['canBeViewedBy', 'adminRequirements', 'variants']}>{([
+    return <Values of={['canBeViewedBy', 'adminRequirements', 'variants', 'companyId']}>{([
         canBeViewedBy = access.canBeViewedBy,
         adminRequirements = access.adminVisibility.requirements,
         variants = [],
+        companyId = access.companyId,
     ]) => {
         const shown = {
             ...access,
             canBeViewedBy,
+            companyId,
             // The save refuses an empty editor, so until then no one is shown as administrating.
             adminVisibility: { requirements: adminRequirements.length > 0 ? adminRequirements : [{ conditions: [] }] },
             quotaVisibilities: variants.flatMap(variant => variant.quotas.map(quota => ({
