@@ -26,7 +26,7 @@ function createArrayFromRange(start: number, end: number) {
 
 function numberInCronExpression(number: number, cronExpressionPart: string) {
     if (!(/^[\*\d\-\,\/]+$/.exec(cronExpressionPart))) {
-        throw new Error('The cron expression is invalid. Can only contain numbers, *, - and /')
+        throw new Error('Cron-uttrykket er ugyldig. Det kan bare inneholde tall, *, -, / og komma.')
     }
     // I guess the cron is parsed in this order: comma, step, range
     const commaSplit = cronExpressionPart.split(',')
