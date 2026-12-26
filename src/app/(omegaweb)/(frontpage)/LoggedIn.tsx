@@ -10,6 +10,7 @@ import {
 } from './frontpageClassNames'
 import PromoBar from './PromoBar'
 import EventCard from '@/app/_components/Event/EventCard'
+import CountShownJobAds from '@/components/JobAds/CountShownJobAds'
 import JobAd from '@/components/JobAds/JobAd'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { omegaJobAdPages } from '@/app/(omegaweb)/job-ads/config'
@@ -138,17 +139,19 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
                                 <EventCard key={key} event={event} config={omegaEventPages} />
                             ))}
                         </LoggedInSection>
-                        <LoggedInSection
-                            title="Jobbannonser"
-                            link={omegaJobAdLinks.list()}
-                            layout="rows"
-                            span="half"
-                            emptyMessage="Det er for tiden ingen jobbannonser"
-                        >
-                            {jobAds.map((jobAd, key) => (
-                                <JobAd key={key} jobAd={jobAd} config={omegaJobAdPages} />
-                            ))}
-                        </LoggedInSection>
+                        <CountShownJobAds>
+                            <LoggedInSection
+                                title="Jobbannonser"
+                                link={omegaJobAdLinks.list()}
+                                layout="rows"
+                                span="half"
+                                emptyMessage="Det er for tiden ingen jobbannonser"
+                            >
+                                {jobAds.map((jobAd, key) => (
+                                    <JobAd key={key} jobAd={jobAd} config={omegaJobAdPages} />
+                                ))}
+                            </LoggedInSection>
+                        </CountShownJobAds>
                         {allowed.readOmbul.authorized && (
                             <LoggedInSection
                                 title="Ombul"

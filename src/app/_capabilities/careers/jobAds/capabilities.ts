@@ -1,7 +1,10 @@
 import {
+    countOpenedJobAdAction,
+    countShownJobAdsAction,
     createJobAdAction,
     destroyJobAdAction,
     readInactiveJobAdsPageAction,
+    readJobAdStatisticsAction,
     updateJobAdAction,
     updateJobAdArticleAction,
     updateJobAdArticleAddSectionAction,
@@ -22,6 +25,9 @@ export const jobAdCapabilities = defineCapabilities(jobAdContract, {
     readInactivePage: readInactiveJobAdsPageAction,
     update: updateJobAdAction,
     destroy: destroyJobAdAction,
+    countShown: countShownJobAdsAction,
+    countOpened: countOpenedJobAdAction,
+    readStatistics: readJobAdStatisticsAction,
     article: {
         update: updateJobAdArticleAction,
         addSection: updateJobAdArticleAddSectionAction,

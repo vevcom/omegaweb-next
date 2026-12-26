@@ -11,11 +11,12 @@ import { newJobAdNotificationChannel } from './newJobAdNotificationChannel'
 import { omegaJobAdLinks } from '@/app/(omegaweb)/job-ads/links'
 import { jobAdLinks } from '@/pageKits/jobAds/links'
 import { defineOperation } from '@/services/serviceOperation'
+import logger from '@/lib/logger'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { implementArticleOperations } from '@/cms/articles/implement'
 import { implementSearchOperation } from '@/services/search/implement'
 import type { ExpandedJobAd, SimpleJobAd } from './types'
-import type { JobAdDeadlineKind, Prisma } from '@/prisma-generated-pn-types'
+import type { JobAdDeadlineKind, JobAdStatistics, Prisma } from '@/prisma-generated-pn-types'
 import type { SearchFindArgs } from '@/services/search/implement'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
@@ -208,6 +209,61 @@ export const jobAdOperations = {
             data: { ...data, ...(data.deadlineKind && deadlineOf(data.deadlineKind, data)) },
         })
     }),
+    /** Counts each of the ads that is active once, and leaves out the others, as every count here does. */
+    countShown: defineOperation(jobAdContract.countShown, {
+        read: false,
+        operation: async ({ prisma, params }) => {
+            const jobAds = await prisma.jobAd.findMany({
+                where: { id: { in: params.countedIds }, ...activeJobAdWhere(new Date()) },
+                select: { id: true },
+            })
+            await Promise.all(jobAds.map(({ id }) => count(prisma, id, 'shown')))
+        },
+    }),
+    countOpened: defineOperation(jobAdContract.countOpened, {
+        read: false,
+        authorizerData: ({ prisma, params }) => companyOfCounted(prisma, params.countedId),
+        operation: async ({ prisma, params }) => {
+            const jobAd = await prisma.jobAd.findFirst({
+                where: { id: params.countedId, ...activeJobAdWhere(new Date()) },
+                select: { id: true },
+            })
+            if (jobAd) await count(prisma, jobAd.id, 'opened')
+        },
+    }),
+    /** The link of an ad that is active, or null where there is none to follow. */
+    readApplyLink: defineOperation(jobAdContract.readApplyLink, {
+        read: true,
+        authorizerData: ({ prisma, params }) => companyOfCounted(prisma, params.countedId),
+        operation: ({ prisma, params }) => activeApplyLink(prisma, params.countedId),
+    }),
+    /** Counts the click and gives the link it is to follow, which is followed also when the count fails. */
+    countApplyClick: defineOperation(jobAdContract.countApplyClick, {
+        read: false,
+        authorizerData: ({ prisma, params }) => companyOfCounted(prisma, params.countedId),
+        operation: async ({ prisma, params }) => {
+            const applyLink = await activeApplyLink(prisma, params.countedId)
+            if (!applyLink) return null
+            try {
+                await count(prisma, params.countedId, 'applyClicked')
+            } catch (error) {
+                logger.error(`Could not count a click on the apply link of job ad ${params.countedId}`, { error })
+            }
+            return applyLink
+        },
+    }),
+    readStatistics: defineOperation(jobAdContract.readStatistics, {
+        read: true,
+        operation: async ({ prisma, params }): Promise<JobAdStatistics[]> => {
+            const jobAds = await prisma.jobAd.findMany({
+                where: { id: { in: params.ids } },
+                select: { id: true, statistics: true },
+            })
+            return jobAds.map(({ id, statistics }) => (
+                statistics ?? { jobAdId: id, shown: 0, opened: 0, applyClicked: 0 }
+            ))
+        },
+    }),
     article,
     /** Destroys the job ad with its article and the article's cover image, so no article is left without an owner. */
     destroy: defineOperation(jobAdContract.destroy, {
@@ -220,6 +276,29 @@ export const jobAdOperations = {
         }
     }),
 } as const
+
+/** One statement for each ad, so that no count is lost, and no two calls hold rows the other waits for. */
+async function count(prisma: Prisma.TransactionClient, jobAdId: number, counter: 'shown' | 'opened' | 'applyClicked') {
+    await prisma.jobAdStatistics.upsert({
+        where: { jobAdId },
+        create: { jobAdId, [counter]: 1 },
+        update: { [counter]: { increment: 1 } },
+    })
+}
+
+async function activeApplyLink(prisma: Prisma.TransactionClient, id: number) {
+    const jobAd = await prisma.jobAd.findFirst({
+        where: { id, ...activeJobAdWhere(new Date()) },
+        select: { applyLink: true },
+    })
+    return jobAd?.applyLink || null
+}
+
+/** The company of an ad to be counted, and none for an ad that does not exist, which is not counted. */
+async function companyOfCounted(prisma: Prisma.TransactionClient, id: number) {
+    const jobAd = await prisma.jobAd.findUnique({ where: { id }, select: { companyId: true } })
+    return { companyId: jobAd?.companyId ?? null }
+}
 
 /** The deadline is written whole: the date that does not count for the kind is cleared, and so is one left out. */
 function deadlineOf(deadlineKind: JobAdDeadlineKind, { applicationDeadline, lastActiveDay }: {

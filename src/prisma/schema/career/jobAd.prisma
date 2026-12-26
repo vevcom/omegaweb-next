@@ -38,9 +38,20 @@ model JobAd {
   rollingDueDate Boolean @default(false) @ignore
 
   careerFrontpageHighlights CareerFrontpageHighlight[]
+  statistics                JobAdStatistics?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   @@unique([articleId, articleName])
+}
+
+// How often the ad was used, and never by whom. A table of its own, so that counting does not change the ad.
+// The row is made by the first count.
+model JobAdStatistics {
+  jobAd        JobAd @relation(fields: [jobAdId], references: [id], onDelete: Cascade)
+  jobAdId      Int   @id
+  shown        Int   @default(0)
+  opened       Int   @default(0)
+  applyClicked Int   @default(0)
 }
