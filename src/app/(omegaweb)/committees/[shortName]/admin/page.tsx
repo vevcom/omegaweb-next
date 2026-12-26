@@ -4,6 +4,7 @@ import { committeeClientCapabilities } from '@/capabilities/groups/committees/cl
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import Image from '@/components/Image/Image'
+import { changedImageDefaults } from '@/components/Image/changedImageDefaults'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -49,6 +50,8 @@ const { page, generateMetadata } = serverPage({
     metadata: (data) => ({ title: `Administrer ${data.committee.name}` }),
     render: ({ data, allowed }) => {
         const { committee, expanded, members, currentOrder } = data
+        // A committee without a logo shows the default one, whose texts are not the committee's.
+        const ownLogo = committee.logoImageId === null ? null : committee.logoImage
         const group = { groupId: committee.groupId, pensioned: committee.group.pensioned }
         const migration = ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'migration'), {
             authorizerData: { migrateGroup: group },
@@ -102,7 +105,7 @@ const { page, generateMetadata } = serverPage({
                                 params: { shortName: committee.shortName },
                                 authorizerData: group,
                             })}
-                            defaultValues={{ imageLicenseId: null }}
+                            defaultValues={changedImageDefaults(ownLogo)}
                             title="Endre komitélogo"
                             submitText="Last opp"
                             refreshOnSuccess

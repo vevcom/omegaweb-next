@@ -1,14 +1,22 @@
 import './siteRouter'
 import './requestHeaders'
 import { testSession } from 'tests/utils'
+import { EditModeContext } from '@/contexts/EditMode'
 import { PageTitleProvider } from '@/contexts/PageTitle'
 import { prisma } from '@/prisma-pn-client-instance'
+import { expandedOmbulIncluder } from '@/services/ombul/constants'
+import { committeeOperations } from '@/services/groups/committees/operations'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { AnySession } from '@/auth/session/Session'
 import type { ReactNode } from 'react'
 
-const mockSession: AnySession = testSession({ permissions: ['FLAIR_ADMIN', 'FRONTPAGE_ADMIN'] })
+const mockSession: AnySession = testSession({
+    permissions: [
+        'FLAIR_ADMIN', 'FRONTPAGE_ADMIN', 'OMBUL_ADMIN',
+        'COMMITTEE_ADMIN', 'COMMITTEE_USE', 'OMEGA_ORDER_USE', 'USERS_USE',
+    ],
+})
 
 // The session is read from a cookie a request has, so it is given by mocks, a link is nothing, and a pop-up is what it
 // holds, which it shows only once it is opened. The pages are imported after the mocks.
@@ -27,14 +35,20 @@ jest.mock('../../src/app/_components/PopUp/PopUp', () => ({
 const loading = Promise.all([
     import('@/app/(omegaweb)/admin/flairs/page'),
     import('@/app/(omegaweb)/admin/promo/[id]/page'),
+    import('@/app/(omegaweb)/committees/[shortName]/admin/page'),
+    import('@/app/(omegaweb)/ombul/[...yearAndName]/OmbulAdmin'),
 ])
 let flairsPage: Awaited<typeof loading>[0]['default']
 let promoPage: Awaited<typeof loading>[1]['default']
+let committeePage: Awaited<typeof loading>[2]['default']
+let OmbulAdmin: Awaited<typeof loading>[3]['default']
 
 beforeAll(async () => {
-    const [flairs, promo] = await loading
+    const [flairs, promo, committee, ombul] = await loading
     flairsPage = flairs.default
     promoPage = promo.default
+    committeePage = committee.default
+    OmbulAdmin = ombul.default
 })
 
 describe('the form that changes an image starts from the name and the alt text of the image it changes', () => {
@@ -47,7 +61,6 @@ describe('the form that changes an image starts from the name and the alt text o
     })
 
     test('of a promo', async () => {
-        const collection = await prisma.imageCollection.findFirstOrThrow()
         const promo = await prisma.promo.create({
             data: {
                 title: 'Immball',
@@ -55,16 +68,7 @@ describe('the form that changes an image starts from the name and the alt text o
                 link: '/events',
                 startDate: new Date(),
                 endDate: new Date(),
-                image: {
-                    create: {
-                        type: 'SVG',
-                        extOriginal: 'svg',
-                        name: 'Krone',
-                        alt: 'En krone av gull',
-                        collection: { connect: { id: collection.id } },
-                        originalFile: { create: { name: 'krone.svg', purpose: 'ORIGINAL_IMAGE', location: 'VOLUME' } },
-                    },
-                },
+                image: { connect: { id: await createImage('promo') } },
             },
         })
 
@@ -74,14 +78,74 @@ describe('the form that changes an image starts from the name and the alt text o
         })
         expectStartsFromTexts(rendered)
     })
+
+    test('of an ombul', async () => {
+        const ombul = await prisma.ombul.create({
+            data: {
+                name: 'Julenummeret',
+                year: 2026,
+                issueNumber: 1,
+                paragraph: { create: {} },
+                file: { create: { name: 'julenummeret.pdf', purpose: 'OMBUL', location: 'VOLUME' } },
+                coverImage: { connect: { id: await createImage('ombul') } },
+            },
+            include: expandedOmbulIncluder,
+        })
+
+        expectStartsFromTexts(<OmbulAdmin ombul={ombul} />)
+    })
+
+    test('of a committee, but not from the texts of the default logo one without a logo shows', async () => {
+        const { id } = await committeeOperations.create.internalCall({
+            data: { name: 'Kronekomiteen', shortName: 'kronkom' },
+        })
+        const rendered = () => committeePage({
+            params: Promise.resolve({ shortName: 'kronkom' }),
+            searchParams: Promise.resolve({}),
+        })
+        expect(textsIn(await rendered())).toEqual({ names: [''], alts: [''] })
+
+        await prisma.committee.update({ where: { id }, data: { logoImageId: await createImage('committee') } })
+        expectStartsFromTexts(await rendered())
+    })
 })
 
 function expectStartsFromTexts(page: ReactNode) {
-    const inputs = renderToStaticMarkup(<PageTitleProvider>{page}</PageTitleProvider>).match(/<input[^>]*>/g) ?? []
+    const { names, alts } = textsIn(page)
+    expect(names).toContain('Krone')
+    expect(alts).toContain('En krone av gull')
+}
+
+function textsIn(page: ReactNode) {
+    const markup = renderToStaticMarkup(<PageTitleProvider><InEditMode>{page}</InEditMode></PageTitleProvider>)
+    const inputs = markup.match(/<input[^>]*>/g) ?? []
     const valuesOf = (name: string) => inputs
         .filter(input => input.includes(`name="${name}"`))
-        .map(input => /value="([^"]*)"/.exec(input)?.[1])
+        .map(input => /value="([^"]*)"/.exec(input)?.[1] ?? '')
+    return { names: valuesOf('imageName'), alts: valuesOf('imageAlt') }
+}
 
-    expect(valuesOf('imageName')).toContain('Krone')
-    expect(valuesOf('imageAlt')).toContain('En krone av gull')
+async function createImage(owner: string) {
+    const collection = await prisma.imageCollection.findFirstOrThrow()
+    const image = await prisma.image.create({
+        data: {
+            type: 'SVG',
+            extOriginal: 'svg',
+            name: 'Krone',
+            alt: 'En krone av gull',
+            collection: { connect: { id: collection.id } },
+            originalFile: { create: { name: `krone-${owner}.svg`, purpose: 'ORIGINAL_IMAGE', location: 'VOLUME' } },
+        },
+    })
+    return image.id
+}
+
+function InEditMode({ children }: { children: ReactNode }) {
+    return <EditModeContext.Provider value={{
+        editMode: true,
+        setEditMode: () => undefined,
+        somethingToEdit: true,
+        addEditableContent: () => undefined,
+        removeEditableContent: () => undefined,
+    }}>{children}</EditModeContext.Provider>
 }

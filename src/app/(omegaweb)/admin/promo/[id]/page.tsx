@@ -8,6 +8,7 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import Image from '@/components/Image/Image'
+import { changedImageDefaults } from '@/components/Image/changedImageDefaults'
 import { promoServerCapabilities } from '@/capabilities/promo/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -39,11 +40,7 @@ const { page, generateMetadata } = serverPage({
                             submitText="Last opp"
                             refreshOnSuccess
                             closePopUpOnSuccess="EditPromoImage"
-                            defaultValues={{
-                                imageName: promo.image.name,
-                                imageAlt: promo.image.alt,
-                                imageLicenseId: null,
-                            }}
+                            defaultValues={changedImageDefaults(promo.image)}
                         />
                     </PopUp>
                 </Form.Allowed>

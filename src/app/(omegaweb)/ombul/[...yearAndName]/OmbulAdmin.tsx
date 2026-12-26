@@ -8,6 +8,7 @@ import {
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import Image from '@/components/Image/Image'
+import { changedImageDefaults } from '@/components/Image/changedImageDefaults'
 import type { ExpandedOmbul } from '@/services/ombul/types'
 
 type PropTypes = {
@@ -65,7 +66,7 @@ export default function OmbulAdmin({ ombul }: PropTypes) {
                     <Image image={ombul.coverImage} width={200} />
                     <Form.Form
                         submitter={Submitter.bind(UpdateOmbulCoverImageSubmitter, { params: { ombulId: ombul.id } })}
-                        defaultValues={{ imageLicenseId: null }}
+                        defaultValues={changedImageDefaults(ombul.coverImage)}
                         title="Endre forsidebilde"
                         submitText="Last opp"
                         refreshOnSuccess
