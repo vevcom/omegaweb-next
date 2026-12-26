@@ -41,8 +41,9 @@ A source is the docs of one repository, such as `omegaweb`. Below it the rules o
   asked for. A path the tree does not have is a 404.
 
 The titles are in the pages, so the tree of a tab is made from all its pages. In production every answer is kept in
-Next's fetch cache for `docsRevalidateSeconds`, five minutes, so a view asks the server for nothing it has already
-given. A new version of the docs shows after at most those five minutes and one more view. In development nothing is kept.
+Next's fetch cache for `docsRevalidateSeconds` in `src/services/docs/constants.ts`, so a view asks the server for
+nothing it has already given. A new version of the docs shows after at most that time and one more view. In
+development nothing is kept.
 
 An answer with status 200 is kept whatever its body. So a wrong body is shown until the server is asked again, and
 pages that are kept are shown also while the server is down.

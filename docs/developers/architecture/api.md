@@ -78,32 +78,22 @@ See [An act sent twice](../conventions/concurrency.md#an-act-sent-twice).
 
 ## The routes
 
-The permission is what a key needs. The operation is where the schemas and the answer are defined.
+Each route is a folder under `src/app/api/v1/`, and its `route.ts` names the operation behind each method. What a route
+takes and answers is in three places:
 
-| Route | Permission | Operation |
-|---|---|---|
-| `GET /api/v1/shops` | None, or `SHOP_ADMIN` for every shop | `shopOperations.readMany` |
-| `GET /api/v1/products?shopId=&barcode=` | `PURCHASE_ADMIN` | `productOperations.readByBarCode` |
-| `POST /api/v1/purchases` | `PURCHASE_ADMIN` | `purchaseOperations.createByStudentCard` |
-| `GET /api/v1/users?studentCard=` | `LEDGER_ADMIN` | `userOperations.readUserWithBalance` |
-| `POST /api/v1/users` | `USERS_ADMIN` | `userOperations.create` |
-| `GET /api/v1/users/[username]` | `USERS_USE` | `userOperations.readProfile` |
-| `PATCH /api/v1/users/[username]` | `USERS_ADMIN` | `userOperations.update` |
+- **The permission and the body** are in the operation's entry in the `contract.ts` of its service. `authorizer` is the
+  permission a key needs, and `data` is the body, picked from the fields in the `schemas.ts` beside it.
+- **What the address holds** is in `route.ts`: `params` reads the path, and `query` the query string. Read it there and not
+  in the contract, whose entry may take more than the route does. `GET /api/v1/users` finds a user by `studentCard` alone, and
+  refuses a request without it, while its operation can find one by other fields too.
+- **The answer** is what the operation returns in `operations.ts`, or `result` in the contract where the entry has one.
 
-### Shops
+So `src/app/api/v1/purchases/route.ts` names `purchaseOperations.createByStudentCard`, and its entry is in
+`src/services/shop/purchase/contract.ts`.
 
-`GET /api/v1/shops` gives a list of shops, each with its `id`, `name` and `description`. Without `SHOP_ADMIN` it
-holds only the shops whose visibility requires no group.
+### A purchase
 
-### Products
-
-`GET /api/v1/products` finds one product by its barcode in one shop, and gives the product with its `price` in that
-shop and its `image`. Both parameters are required. A product that is unknown, not sold in the shop or off sale
-there is `NOT FOUND`.
-
-### Purchases
-
-`POST /api/v1/purchases` charges the owner of a student card:
+`POST /api/v1/purchases` charges the owner of a student card, and shows how the parts fit together:
 
 ```json
 { "shopId": 1, "studentCard": "<what the reader gives>", "products": [{ "id": 3, "quantity": 2 }] }
@@ -136,19 +126,15 @@ refused for, a purchase is refused for these:
 The purchase runs in one transaction, so a refused one buys nothing and charges nothing, also when only one of its
 products is refused.
 
-### Users
+### What no schema says
 
-- `GET /api/v1/users?studentCard=` gives `{ balance, user }`, where `user` is the owner of the card with their
-  profile image. An archived user is `NOT FOUND`.
-- `POST /api/v1/users` makes a user from `email`, `firstname`, `lastname`, `username` and, when known,
-  `emailVerified`, an ISO date and time. The user is sent an invitation by email. The answer is the new user, with
-  their `id` and the other fields of `userPrivateSelection` in `src/services/users/constants.ts`. A username or an
-  email another user has is `DUPLICATE`.
-- `GET /api/v1/users/[username]` gives the profile: the `user`, their `groups`, their `class` and their
-  `omegaMembership`.
-- `PATCH /api/v1/users/[username]` changes the fields it is given of `firstname`, `lastname`, `username`, `mobile`,
-  `allergies`, `sex`, `imageConsent`, `relationshipStatusText` and `relationshipStatus`, and leaves the rest. It
-  answers the user. A username another user has is `DUPLICATE`.
+- `POST /api/v1/users` sends the new user an invitation by email.
+- `GET /api/v1/users` answers `{ balance, user }`, the balance beside the owner of the card.
+- `GET /api/v1/products` answers `NOT FOUND` for a product that is unknown, and for one the shop does not sell or has off
+  sale.
+- An archived user is read as if there were none, so both `GET` routes of a user answer `NOT FOUND`.
+- A list leaves out what the key may not see, and is not refused. So without the permission for every shop, `GET /api/v1/shops`
+  gives only the shops whose visibility requires no group, since a key has no memberships.
 
 ### The image of a product or a user
 
@@ -164,9 +150,10 @@ A file is fetched from `/store/images/<name>`, with no key:
 | `fsLocationOriginal` | The file as it was uploaded |
 
 `processedFiles` is `null` until the smaller files are made, and always for an image whose `type` is `SVG`, which is
-shown by its original. Until they are made, `placeholderDataUrl` is a small blurred picture to show. See
-[What happens to an upload](images.md#what-happens-to-an-upload) for the sizes, and [The store](store.md) for how the
-files are kept.
+shown by its original. Until they are made, `placeholderDataUrl` is a small blurred picture to show. The sizes are
+`imageSizes` in `src/services/images/subservice/constants.ts`. See
+[What happens to an upload](images.md#what-happens-to-an-upload) for how the files are made, and [The store](store.md) for
+how they are kept.
 
 ## Adding a route
 
@@ -177,7 +164,6 @@ files are kept.
    string, never both. `src/app/api/v1/products/route.ts` uses `query`, and
    `src/app/api/v1/users/[username]/route.ts` uses `params`. The body is the operation's data.
 4. An act that must be done once has `retryGuard: true` in its contract.
-5. Add the route to the table above.
 
 Query parameters are text, so a route turns one into the type its schema wants, as the products route does with
 `Number(shopId)`.

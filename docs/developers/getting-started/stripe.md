@@ -28,14 +28,9 @@ Stripe tells the app what became of a payment by calling `/api/stripe-events`, a
 CLI asks Stripe for the events and sends them on to the app inside Docker. Without it Stripe
 takes the payment and the app never hears of it.
 
-`src/app/api/stripe-events/route.ts` checks every event's signature with `STRIPE_WEBHOOK_SECRET`:
-
-| What it answers | Why |
-|---|---|
-| `400` | The request has no signature |
-| `500`, `Invalid server-side configuration.` | `STRIPE_WEBHOOK_SECRET` is not set |
-| `500`, `A server-side error occurred.` | The signature does not match, so the secret is most often another account's, or handling the event threw. The app's log says which |
-| `200` | The event is handled, or is of a type the app does nothing with |
+The route, `src/app/api/stripe-events/route.ts`, checks the signature of every event with `STRIPE_WEBHOOK_SECRET`, so that nobody
+but Stripe can say that a payment went through. **A `500` most often means that the secret is not set, or is another
+account's.** Handling the event may also have failed, and then the app's log says why.
 
 ## What a payment goes through
 
@@ -54,7 +49,8 @@ takes the payment and the app never hears of it.
   no harm.
 - A payment left waiting is cancelled by the ledger's sweeper, see
   [Background workers](../architecture/workers.md).
-- A deposit by card is at least `STRIPE_MINIMUM_PAYMENT_AMOUNT`, 50 kroner.
+- A deposit by card is at least `STRIPE_MINIMUM_PAYMENT_AMOUNT` in `src/services/ledger/payments/constants.ts`, since Stripe takes
+  no smaller payment.
 
 An event of a new type is a new `case` in `stripeWebhookCallback`. A type with none is logged as an error,
 `Received unsupported Stripe event type: …`, and answered with `200`. **Those lines are expected in development**: the CLI

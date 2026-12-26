@@ -1,9 +1,9 @@
 # Book hytta
 
 Du kan leie hele hytta, eller en enkelt seng hvis det er åpent for det. Om hytta kan du lese under **Hyttebooking** i
-menyen. Selve bookingen er på en egen side, `omega.ntnu.no/cabin/book`.
+menyen. Selve bookingen er på en egen side.
 
-1. Skriv `omega.ntnu.no/cabin/book` i adressefeltet i nettleseren.
+1. Skriv `/cabin/book` bak adressen til Omegas nettside i adressefeltet i nettleseren.
 2. Trykk på dagen du kommer og dagen du drar i kalenderen. Dagene med farge fra før er opptatt.
 3. Velg **Hele hytta** eller **Enkeltseng**, hvis du får valget.
 4. Leier du hele hytta, skriver du hvor mange av dere som er medlem i Omega, og hvor mange som ikke er det. Det kan
