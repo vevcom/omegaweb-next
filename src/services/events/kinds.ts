@@ -1,4 +1,5 @@
 import { EventKind } from '@/prisma-generated-pn-types'
+import type { EventRegistrationType } from '@/prisma-generated-pn-types'
 
 const careerRegistrationPeriod = {
     opens: { daysBefore: 7, hour: 12 },
@@ -11,6 +12,7 @@ export const eventKinds = {
         name: 'Arrangement',
         firstSetup: {
             bindingRegistration: false,
+            registrationType: 'LIST',
             registrationPeriod: null,
         },
     },
@@ -18,6 +20,7 @@ export const eventKinds = {
         name: 'Bedriftspresentasjon',
         firstSetup: {
             bindingRegistration: true,
+            registrationType: 'LIST',
             registrationPeriod: careerRegistrationPeriod,
         },
     },
@@ -25,6 +28,7 @@ export const eventKinds = {
         name: 'Speedintervju',
         firstSetup: {
             bindingRegistration: true,
+            registrationType: 'SLOTTED',
             registrationPeriod: careerRegistrationPeriod,
         },
     },
@@ -47,6 +51,8 @@ type EventKindDefinition = {
     /** What an event of the kind starts with, which its administrators change freely after. */
     firstSetup: {
         bindingRegistration: boolean,
+        /** How the first variant hands out its places. */
+        registrationType: EventRegistrationType,
         /** Null when the kind gives none, so the event starts with the period any event does. */
         registrationPeriod: { opens: TimeBeforeEventDay, closes: TimeBeforeEventDay } | null,
     },

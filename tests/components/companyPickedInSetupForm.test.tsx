@@ -1,11 +1,8 @@
 import { createAdministrators } from 'tests/eventSetup'
 import { mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
 import { testSession } from 'tests/utils'
-import { prisma } from '@/prisma-pn-client-instance'
-import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { DomainContext } from '@/lib/sites/context'
 import { companyOperations } from '@/services/careers/companies/operations'
-import { readEventAccess } from '@/services/events/access'
 import { eventOperations } from '@/services/events/operations'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
@@ -33,12 +30,7 @@ jest.mock('../../src/app/_capabilities/events/actions', () => ({
     saveEventSetupAction: mockSave,
 }))
 jest.mock('react-intersection-observer', () => ({ useInView: () => [() => undefined, true] }))
-const loading = Promise.all([
-    import('@/components/Event/EventSetupForm'),
-    import('@/components/PopUp/PopUp'),
-    import('@/contexts/PopUp'),
-    import('@/components/UI/Tabs'),
-])
+const loading = import('./setupFormFixtures')
 let companyId: number
 let setup: PropTypes
 let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
@@ -59,31 +51,13 @@ beforeAll(async () => {
     companyId = (await companyOperations.create.internalCall({
         data: { name: 'Bedrift AS', description: 'Beskrivelse av bedriften' },
     })).id
-    setup = {
-        event: await eventOperations.read.internalCall({ params: { id } }),
-        access: await readEventAccess.internalCall({ prisma, params: { id } }),
-        adminVisibilityKnown: true,
-        config: omegaEventPages,
-        eventTags: [],
-        committees: null,
-        ledgerAccounts: [],
-    }
+    setup = await (await loading).setupOf(id)
 })
 
 beforeEach(async () => {
     mockSave.mockClear()
-    const [
-        { default: EventSetupForm, eventSetupTabs },
-        { default: PopUp },
-        { default: PopUpProvider },
-        { default: Tabs },
-    ] = await loading
-    // The event's page has the form in a pop-up of the app's own provider.
-    page = await mountedInFakeDocument(<PopUpProvider>
-        <PopUp popUpKey="admin" customShowButton={open => <button type="button" onClick={open}>Administrer</button>}>
-            <Tabs tabs={eventSetupTabs} label="Administrer"><EventSetupForm {...setup} /></Tabs>
-        </PopUp>
-    </PopUpProvider>)
+    const { SetupFormInPopUp } = await loading
+    page = await mountedInFakeDocument(<SetupFormInPopUp {...setup} />)
     await page.press('Administrer')
     await page.press('Velg bedrift')
     await listed()

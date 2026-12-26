@@ -1,5 +1,13 @@
-import { eventSetupCheckedOf, newQuotaSetup, newVariantSetup, variantSetupsOf } from '@/services/events/setupDraft'
+import {
+    eventSetupCheckedOf,
+    newQuotaSetup,
+    newVariantSetup,
+    slotsOfSetup,
+    variantSetupsOf,
+    withPlacesOfSlots,
+} from '@/services/events/setupDraft'
 import { eventSetupChecks } from '@/services/events/setupChecks'
+import { defaultSlotSchedule, slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { softIssuesOf } from '@/services/softCheck'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventOperations } from '@/services/events/operations'
@@ -17,6 +25,7 @@ const saved = (id: number, quotaIds: number[]): EventVariantExpanded => ({
     order: 0,
     name: `Variant ${id}`,
     description: null,
+    registrationType: 'LIST',
     registrationStart: opens,
     registrationEnd: closes,
     takesPayment: true,
@@ -24,6 +33,7 @@ const saved = (id: number, quotaIds: number[]): EventVariantExpanded => ({
     paymentStart: opens,
     paymentEnd: null,
     requeueUnpaidRegistrations: false,
+    slotSchedule: null,
     takesRegistration: true,
     places: 5 * quotaIds.length,
     numOfRegistrations: 1,
@@ -96,6 +106,49 @@ describe('the values of the setup form', () => {
 
         expect(added).toMatchObject({ registrationStart: opens, registrationEnd: closes, takesPayment: false })
         expect(added.quotas).toEqual([newQuotaSetup('Påmelding', [{ conditions: [activeMembersOf(4)] }])])
+    })
+})
+
+describe('the values of a slotted variant', () => {
+    const schedule = defaultSlotSchedule(opens)
+    const slotted = (quotaIds: number[]) => variantSetupsOf([
+        { ...saved(7, quotaIds), takesPayment: false, registrationType: 'SLOTTED', slotSchedule: schedule },
+    ])[0]
+    const parsedVariant = (variant: ReturnType<typeof slotted>) => parseData(clientSchema, { variants: [variant] })
+
+    test('are its schedule as fields of the variant, which the save takes as the schedule', () => {
+        expect(slotted([3])).toMatchObject(slotScheduleSetupOf(schedule))
+        expect(parsedVariant(slotted([3])).data?.variants?.[0].slotSchedule).toEqual(schedule)
+    })
+
+    test('give no schedule once made a list, while they keep it for being made slotted again', () => {
+        const madeList = { ...slotted([3]), registrationType: 'LIST' as const, slotMinutes: null }
+
+        expect(parsedVariant(madeList).data?.variants?.[0].slotSchedule).toBeNull()
+        expect(madeList.slotsStart).toEqual(schedule.start)
+    })
+
+    test('are refused with an emptied start, at its field', () => {
+        const emptied = parsedVariant({ ...slotted([3]), slotsStart: null })
+        expect(emptied.error?.issues.map(issue => issue.path.join('.'))).toEqual(['variants.0.slotsStart'])
+    })
+
+    test('have a place in their one quota for each slot, and leave places shared out over several to be typed', () => {
+        const placesOf = (variant: ReturnType<typeof slotted>) => variant.quotas.map(quota => quota.places)
+
+        expect(slotsOfSetup(slotted([3]))).toHaveLength(8)
+        expect(placesOf(withPlacesOfSlots(slotted([3])))).toEqual([8])
+        expect(placesOf(withPlacesOfSlots(slotted([3, 4])))).toEqual([5, 5])
+        expect(placesOf(withPlacesOfSlots(variantSetupsOf([saved(7, [3])])[0]))).toEqual([5])
+    })
+
+    test('copied into a new variant keep the schedule and its places, with a start that follows the event', () => {
+        const copy = newVariantSetup('Variant 2', closes, slotted([3]))
+
+        expect(copy).toMatchObject({
+            registrationType: 'SLOTTED', ...slotScheduleSetupOf(schedule), slotsStartFollows: true,
+        })
+        expect(copy.quotas.map(quota => quota.places)).toEqual([8])
     })
 })
 

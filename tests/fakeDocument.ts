@@ -7,6 +7,8 @@ type FakeNode = {
     nodeName?: string,
     nodeValue?: string | null,
     children?: FakeNode[],
+    /** What an input shows. */
+    value?: string,
     parentNode?: FakeNode | null,
 }
 
@@ -57,6 +59,11 @@ export async function mountedInFakeDocument(content: ReactNode) {
             // A button is one that submits when it says nothing else.
             if (type === undefined || type === 'submit') submitAround(button)
         }),
+        typeIn: (input: FakeNode, value: string) => act(async () => {
+            const heard = showTyped(input, value)
+            if (!heard) return
+            await handlerOf(input, 'onChange')?.({ target: { value } })
+        }),
         pressEnterIn: (input: FakeNode) => act(() => Promise.resolve(submitAround(input))),
         /** Lets a key go in an element, as each element around it hears it in turn until one stops it. */
         releaseKeyIn: (node: FakeNode, key: string) => act(async () => {
@@ -82,6 +89,23 @@ export function textOf(node: FakeNode) {
 export function propsOf(node: FakeNode): Record<string, unknown> {
     const props: unknown = Object.entries(node).find(([key]) => key.startsWith('__reactProps'))?.[1]
     return isRecord(props) ? props : {}
+}
+
+/**
+ * Has the input show what is typed, and says whether React tells its handler: it does not where the
+ * input shows what React last saw it show, which a default given later is not part of.
+ */
+function showTyped(input: FakeNode, value: string) {
+    Reflect.set(FakeElement.prototype, 'value', value, input)
+    const seen: unknown = Reflect.get(input, '_valueTracker')
+    if (!isValueTracker(seen)) return true
+    const heard = seen.getValue() !== value
+    seen.setValue(value)
+    return heard
+}
+
+function isValueTracker(value: unknown): value is { getValue: () => string, setValue: (value: string) => void } {
+    return isRecord(value) && isHandler(value.getValue) && isHandler(value.setValue)
 }
 
 function handlerOf(node: FakeNode, name: string) {
@@ -111,6 +135,8 @@ class FakeElement {
     onclick = null
     style = { setProperty: () => undefined }
     options: FakeNode[] = []
+    defaultValue = ''
+    given: string | undefined
     children: FakeNode[] = []
     parentNode: FakeNode | null = null
     ownerDocument: unknown
@@ -121,6 +147,15 @@ class FakeElement {
         this.nodeName = nodeName
         this.tagName = nodeName
         this.ownerDocument = ownerDocument
+    }
+
+    /** An input shows its default until it is given a value or typed in, and no new default after that. */
+    get value() {
+        return this.given ?? this.defaultValue
+    }
+
+    set value(value: string) {
+        this.given = value
     }
 
     set textContent(text: string) {
@@ -151,6 +186,10 @@ class FakeElement {
     setAttribute() {}
     removeAttribute() {}
     focus() {}
+
+    getBoundingClientRect() {
+        return { top: 0, left: 0, right: 0, bottom: 0 }
+    }
 }
 
 function fakeDocument() {
@@ -166,5 +205,7 @@ function fakeDocument() {
         createElementNS: (_: string, nodeName: string) => new FakeElement(nodeName, document),
     }
     Object.assign(view, { document })
-    return { ...document, body: new FakeElement('BODY', document) }
+    const documentElement = new FakeElement('HTML', document)
+    Object.assign(document, { documentElement })
+    return { ...document, documentElement, body: new FakeElement('BODY', document) }
 }
