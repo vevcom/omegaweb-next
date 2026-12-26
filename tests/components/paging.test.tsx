@@ -146,6 +146,14 @@ describe('what reads a list anew', () => {
     })
 })
 
+test('Paging.useRows gives the rows loaded so far, also those whoever mounts the paging has rendered', async () => {
+    const list = await shown(<Mounted first={rows(1, 2)} renderedPages={1}><Counted /><Loaded /></Mounted>)
+    expect(list.text()).toBe(`2 rader${more}`)
+
+    await list.press(more)
+    expect(list.text()).toBe(`4 rader[3][4]${more}`)
+})
+
 test('a part throws outside the provider of its own paging', async () => {
     const outside = 'not inside the Paging.Provider of its paging'
     const ofAnother = <Mounted><Paging.Empty paging={OtherPaging}>Ingen treff.</Paging.Empty></Mounted>
@@ -192,6 +200,10 @@ function FromFour() {
 function Refetch() {
     const refetch = Paging.useRefetch(RowPaging)
     return <button type="button" onClick={() => void refetch()}>Les på nytt</button>
+}
+
+function Counted() {
+    return `${Paging.useRows(RowPaging).length} rader`
 }
 
 function rows(...ids: number[]): Row[] {

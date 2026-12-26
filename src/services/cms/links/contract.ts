@@ -15,6 +15,11 @@ export const cmsLinkContract = defineSubContract('cmsLink', {
     },
 })
 
+/** What an owner that acts when its link is followed implements beside the update, with an `afterRun`. */
+export const cmsLinkFollowContract = defineSubContract('cmsLinkFollow', {
+    follow: { params: linkId },
+})
+
 export const cmsLinkInternalContract = defineSubContract('cmsLinkInternal', {
     create: { data: cmsLinkDataFieldSchemas.pick({ name: true, text: true, url: true }) },
     createSpecial: { params: special },

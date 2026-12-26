@@ -5,6 +5,8 @@ import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { JobAd, Prisma } from '@/prisma-generated-pn-types'
 
+/** Far more ads than a company has, or one page of the archive. */
+export const maxStatisticsPerRead = 1000
 
 export const jobAdType = {
     FULL_TIME: { label: 'Heltid' },
