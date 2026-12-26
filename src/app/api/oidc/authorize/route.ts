@@ -1,4 +1,4 @@
-import { oauthErrorResponse, oauthErrorOf, providerRoute } from '@/app/api/oidc/provider'
+import { asNextRequest, oauthErrorResponse, oauthErrorOf, providerRoute } from '@/app/api/oidc/provider'
 import { apiHandler } from '@/api/apiHandler'
 import { oidcOperations } from '@/services/auth/oidc/operations'
 import { oidcClientOf } from '@/services/auth/oidc/clients'
@@ -15,9 +15,6 @@ import { NextResponse } from 'next/server'
 import type { ApiError } from '@/api/apiHandler'
 import type { NextRequest } from 'next/server'
 
-/** The handler gets a Request by type and a NextRequest in fact, as every route does. */
-const asNextRequest = (request: Request) => request as NextRequest
-
 /**
  * The authorization endpoint, RFC 6749 section 4.1.1 with the PKCE of RFC 7636: a client sends the
  * browser here to have its visitor signed in. A visitor with a session on this domain is sent back
@@ -33,6 +30,7 @@ export const GET = providerRoute(apiHandler({
         return {
             userId: token.user.id,
             provider: token.provider,
+            sid: token.sid,
             ...fromWire(name => query.get(name), [
                 'clientId', 'redirectUri', 'responseType', 'scope', 'state', 'nonce', 'codeChallenge', 'codeChallengeMethod',
             ]),

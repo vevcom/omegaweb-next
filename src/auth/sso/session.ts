@@ -1,17 +1,17 @@
 import '@ow-server-only'
 import { authOptions } from '@/auth/nextAuth/authOptions'
 import { sessionCookieChunks, sessionCookieNamesAmong, sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
-import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
+import { checkedLoginSession, sessionTokenOf } from '@/auth/nextAuth/sessionToken'
+import { sessionMaxAge } from '@/auth/nextAuth/constants'
 import { COMPANY_CREDENTIALS_PROVIDER } from '@/auth/nextAuth/companyCredentials'
 import { Session } from '@/auth/session/Session'
-import { getToken } from 'next-auth/jwt'
+import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
+import { Smorekopp } from '@/services/error'
+import { decode, getToken } from 'next-auth/jwt'
 import type { AnySession } from '@/auth/session/Session'
 import type { UserLoginProvider } from '@/auth/nextAuth/sessionToken'
-import type { JWT } from 'next-auth/jwt'
+import type { GetTokenParams, JWT } from 'next-auth/jwt'
 import type { NextRequest, NextResponse } from 'next/server'
-
-/** NextAuth's default, which authOptions leaves as it is. */
-const SESSION_MAX_AGE_S = 30 * 24 * 60 * 60
 
 function secret(): string {
     if (!process.env.NEXTAUTH_SECRET) throw new Error('NEXTAUTH_SECRET is not set, and the session cookie is signed with it')
@@ -28,16 +28,20 @@ const tokensOfRequests = new WeakMap<Request, Promise<JWT | null>>()
 export function readSessionToken(request: NextRequest): Promise<JWT | null> {
     const read = tokensOfRequests.get(request)
     if (read) return read
+    const token = tokenOfCookie(request, authOptions.jwt?.decode)
+    tokensOfRequests.set(request, token)
+    return token
+}
+
+function tokenOfCookie(request: NextRequest, decoder: GetTokenParams['decode']): Promise<JWT | null> {
     const cookie = sessionCookieOf(request.headers)
-    const token = getToken({
+    return getToken({
         req: request,
         secret: secret(),
         cookieName: cookie.name,
         secureCookie: cookie.secure,
-        decode: authOptions.jwt?.decode,
+        decode: decoder,
     })
-    tokensOfRequests.set(request, token)
-    return token
 }
 
 type UserSessionToken = JWT & { user: NonNullable<JWT['user']>, provider: UserLoginProvider }
@@ -61,6 +65,26 @@ export async function sessionFromCookie(request: NextRequest): Promise<AnySessio
 }
 
 /**
+ * The id of the login session a request's cookie is of, for a logout: read from the cookie alone, so it says nothing
+ * of whether the login stands. Null for a cookie that is not ours, and when there is none.
+ */
+export async function sidOfCookie(request: NextRequest): Promise<string | null> {
+    return (await tokenOfCookie(request, decode))?.sid ?? null
+}
+
+/** The session a logout runs as: no one's, with no permissions, and knowing only the login session it is of. */
+export async function logoutSession(request: NextRequest): Promise<AnySession> {
+    const sid = await sidOfCookie(request)
+    return sid === null ? Session.empty() : Session.fromJsObject({ ...Session.empty().toJsObject(), sid })
+}
+
+/** Ends the login session a request's cookie is of, if it is of one, and throws where it cannot. */
+export async function endLoginSessionOf(request: NextRequest): Promise<void> {
+    const sid = await sidOfCookie(request)
+    if (sid !== null) await loginSessionOperations.end.internalCall({ params: { sid } })
+}
+
+/**
  * Writes the session cookie of the domain the request came to, or clears it for a null value. A
  * token with many memberships is larger than a browser takes in one cookie, so it is written the
  * way NextAuth writes it, in chunks, and every cookie the request held of an earlier session that
@@ -78,25 +102,29 @@ function setSessionCookie(response: NextResponse, request: Request, value: strin
     stale.forEach(name => response.cookies.set(name, '', { ...options, maxAge: 0 }))
     written.forEach(chunk => response.cookies.set(chunk.name, chunk.value, {
         ...options,
-        expires: new Date(Date.now() + SESSION_MAX_AGE_S * 1000),
+        expires: new Date(Date.now() + sessionMaxAge),
     }))
 }
 
 /**
  * Starts a session on this domain for the user the auth domain signed in: the token NextAuth would
  * build at a sign in of its own, in the cookie NextAuth reads, so the rest of the app never knows
- * the difference.
+ * the difference. It is of the login session the user has on the auth domain, and is refused when that
+ * has ended since the code was issued, or the code names none.
  */
 export async function startSession(
     response: NextResponse,
     request: Request,
     userId: number,
     provider: UserLoginProvider,
+    sid: string | null,
 ): Promise<void> {
     const encode = authOptions.jwt?.encode
     if (!encode) throw new Error('authOptions has no jwt encoder')
-    const token = await sessionTokenOf(userId, provider)
-    setSessionCookie(response, request, await encode({ token, secret: secret(), maxAge: SESSION_MAX_AGE_S }))
+    const loginSession = sid === null ? null : await checkedLoginSession({ sid, provider })
+    if (!loginSession) throw new Smorekopp('UNAUTHENTICATED', 'Innloggingen er avsluttet')
+    const token = await sessionTokenOf(userId, provider, loginSession)
+    setSessionCookie(response, request, await encode({ token, secret: secret(), maxAge: sessionMaxAge / 1000 }))
 }
 
 /** Ends the session on the domain the request came to, by clearing its cookie, chunks and all. */

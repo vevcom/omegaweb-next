@@ -1,3 +1,4 @@
+import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -73,11 +74,9 @@ const readPermissionsOfGroup = (groupId: number) => permissionOperations.readPer
     params: { groupId },
 })
 
-/** Pushes the user's updatedAt into the past, so a later session invalidation can be told apart. */
-async function backdateUser(userId: number) {
-    const past = new Date(Date.now() - 60 * 60 * 1000)
-    await prisma.user.update({ where: { id: userId }, data: { updatedAt: past } })
-    return past
+/** How many times what a session of the user holds has been marked stale. */
+async function revisionOf(sid: string) {
+    return (await prisma.loginSession.findUniqueOrThrow({ where: { id: sid } })).contentRevision
 }
 
 describe('readPermissionsOfUser', () => {
@@ -158,7 +157,7 @@ describe('updateGroupPermission', () => {
         const member = await createTestUser('permissionsinvalidate')
         const groupId = await createGroup('perm-invalidate')
         await addMember(groupId, member.id)
-        const past = await backdateUser(member.id)
+        const { sid, contentRevision } = await sessionTokenOf(member.id, 'credentials')
 
         await permissionOperations.updateGroupPermission({
             params: { groupId, permission: 'OMBUL_USE' },
@@ -166,9 +165,8 @@ describe('updateGroupPermission', () => {
             session: await sessionWith('permissionsinvalidateadmin', ['PERMISSION_ADMIN', 'OMBUL_USE']),
         })
 
-        // A JWT issued before this carries the old permissions, so it has to be rejected.
-        const { updatedAt } = await prisma.user.findUniqueOrThrow({ where: { id: member.id } })
-        expect(updatedAt.getTime()).toBeGreaterThan(past.getTime())
+        // A JWT issued before this carries the old permissions, so it has to be read again.
+        expect(await revisionOf(sid)).toBeGreaterThan(contentRevision)
     })
 
     test('is refused without PERMISSION_ADMIN', async () => {
@@ -230,15 +228,14 @@ describe('updateDefaultPermissions', () => {
 
     test('invalidates the session of every user', async () => {
         const user = await createTestUser('permissionsdefaultsinvalidate')
-        const past = await backdateUser(user.id)
+        const { sid, contentRevision } = await sessionTokenOf(user.id, 'credentials')
 
         await permissionOperations.updateDefaultPermissions({
             data: { permissions: ['JOBAD_USE'] },
             session: await sessionWith('permissionsdefaultsinvalidateadmin', ['PERMISSION_ADMIN', 'JOBAD_USE']),
         })
 
-        const { updatedAt } = await prisma.user.findUniqueOrThrow({ where: { id: user.id } })
-        expect(updatedAt.getTime()).toBeGreaterThan(past.getTime())
+        expect(await revisionOf(sid)).toBeGreaterThan(contentRevision)
     })
 
     test('is refused without PERMISSION_ADMIN', async () => {

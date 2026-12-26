@@ -38,6 +38,7 @@ type OwnerOfGuarantee = {
 export type SessionType<UserGuarantee extends UserGuaranteeOption> = OwnerOfGuarantee[UserGuarantee] & {
     permissions: Permission[],
     apiKeyId?: number,
+    sid?: string,
 }
 
 export type SessionUser = SessionType<'HAS_USER'>
@@ -55,6 +56,7 @@ export type SessionOfToken = {
     companyUser: CompanyUserOfSession | null,
     permissions: Permission[],
     memberships: MembershipFiltered[],
+    sid?: string,
 }
 
 export class Session<UserGuarantee extends UserGuaranteeOption> {
@@ -86,6 +88,14 @@ export class Session<UserGuarantee extends UserGuaranteeOption> {
     }
 
     /**
+     * The id of the login session the session is of. Only a session read from the cookie itself has it
+     * (`sessionFromCookie`, `logoutSession`), and one that reaches the browser never does.
+     */
+    public get sid() {
+        return this.session.sid
+    }
+
+    /**
      * This functions makes sure the Session class can be sent to the client
      * @returns A javascript object representation of the session
      */
@@ -109,14 +119,17 @@ export class Session<UserGuarantee extends UserGuaranteeOption> {
      * kept for a user alone.
      */
     public static fromToken(token: SessionOfToken): AnySession {
-        const { permissions } = token
-        if (token.user) return new Session<'HAS_USER'>({ user: token.user, permissions, memberships: token.memberships })
+        const { permissions, sid } = token
+        if (token.user) {
+            return new Session<'HAS_USER'>({ user: token.user, permissions, memberships: token.memberships, sid })
+        }
         if (token.companyUser) {
             return new Session<'HAS_COMPANY_USER'>({
                 user: null,
                 companyUser: token.companyUser,
                 permissions,
                 memberships: [],
+                sid,
             })
         }
         return new Session<'NO_USER'>({ user: null, permissions, memberships: [] })

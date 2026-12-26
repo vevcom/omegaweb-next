@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { companyUserContract } from './contract'
 import { companyUserOrdering, companyUserSelection, companyUserWithCompanySelection } from './constants'
 import { defineOperation } from '@/services/serviceOperation'
+import { endedLoginSessions, staleLoginSessions } from '@/services/auth/invalidateSession'
 import { ServiceError } from '@/services/error'
 import { sendCompanyUserPasswordMail } from '@/lib/email/systemMail/companyUserPassword'
 import logger from '@/lib/logger'
@@ -79,7 +80,7 @@ export const companyUserOperations = {
         authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
         operation: ({ prisma, params, data }): Promise<CompanyUserFiltered> => prisma.companyUser.update({
             where: { id: params.id },
-            data,
+            data: { ...data, loginSessions: staleLoginSessions },
             select: companyUserSelection,
         }),
     }),
@@ -91,7 +92,7 @@ export const companyUserOperations = {
         operation: ({ prisma, params, data }): Promise<CompanyUserFiltered> => prisma.companyUser.update({
             where: { id: params.id },
             // The role is carried by the session, so a change ends the sessions that carry the old one.
-            data: { ...data, sessionEpoch: { increment: 1 } },
+            data: { ...data, loginSessions: endedLoginSessions() },
             select: companyUserSelection,
         }),
     }),

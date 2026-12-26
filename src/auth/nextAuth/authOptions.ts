@@ -3,13 +3,7 @@ import VevenAdapter from './VevenAdapter'
 import { feideLoginMayLinkByEmail } from './feideEmailLinking'
 import { loginReachesArchivedUser } from './archivedUsers'
 import { compressJwt, decompressJwt } from './jwtCompression'
-import { permissionsMaxAge } from './constants'
-import {
-    companySessionStillStands,
-    companySessionTokenOf,
-    refreshedCompanySessionToken,
-    sessionTokenOf,
-} from './sessionToken'
+import { companySessionTokenOf, sessionTokenOf, standingSessionToken } from './sessionToken'
 import { COMPANY_CREDENTIALS_PROVIDER, authorizeCompanyCredentials } from './companyCredentials'
 import { decryptAndComparePassword } from '@/auth/passwordHash'
 import FeideProvider from '@/lib/feide/feideProvider'
@@ -21,7 +15,6 @@ import {
 } from '@/lib/feide/userRoutines'
 import { prisma } from '@/prisma-pn-client-instance'
 import { feideAccountOperations } from '@/services/auth/feideAccounts/operations'
-import { userOperations } from '@/services/users/operations'
 import { userPartitions } from '@/services/users/constants'
 import logger from '@/lib/logger'
 import { Site } from '@/lib/sites/site'
@@ -106,50 +99,8 @@ export const authOptions: AuthOptions = {
 
         async decode(params) {
             const decodedToken = await decode(params)
-
-            if (!decodedToken) return null
-
-            const token = await decompressJwt(decodedToken)
-
-            // iat = issued at (timestamp given in seconds since epoch)
-            if (!token?.iat) return null
-
-            if (token.provider === COMPANY_CREDENTIALS_PROVIDER) {
-                return await companySessionStillStands(token) ? token : null
-            }
-            // Every other login is a user's.
-            if (!token.user) return null
-
-            const user = await prisma.user.findUnique({
-                where: {
-                    id: token.user.id,
-                    ...userPartitions.unarchived,
-                },
-                select: {
-                    sessionEpoch: true,
-                    credentials: { select: { userId: true } },
-                    feideAccount: { select: { id: true } },
-                },
-            })
-
-            // A password change bumps the epoch, which ends every session started before it.
-            if (user?.sessionEpoch !== token.sessionEpoch) return null
-
-            switch (token.provider) {
-                case 'credentials': {
-                    if (!user.credentials) return null
-                    break
-                }
-                case 'feide': {
-                    if (!user.feideAccount) return null
-                    break
-                }
-                default: {
-                    return null
-                }
-            }
-
-            return token
+            const token = decodedToken && await decompressJwt(decodedToken)
+            return token && standingSessionToken(token)
         },
     },
     callbacks: {
@@ -210,29 +161,9 @@ export const authOptions: AuthOptions = {
                     logger.info('Log in', { userName: user.username, userId: user.id })
                     break
                 }
-                // Trigger is undefined for subsequent calls
+                // Trigger is undefined for subsequent calls, whose token `decode` has given as it is good now.
                 case undefined: {
-                    if (token.provider === COMPANY_CREDENTIALS_PROVIDER) return refreshedCompanySessionToken(token)
-                    if (!token.user) throw new Error('A session token of a user login names no user')
-
-                    const dbUser = await userOperations.read.internalCall({
-                        params: { id: token.user.id },
-                    })
-
-                    // Check if the user data that is on the jwt was changed
-                    // after the token was created. If so get new data from db.
-                    // 'iat' is given in seconds so we have to convert it to
-                    // milliseconds. NextAuth renews 'iat' on every session read,
-                    // so the permissions are also re-read once they are old: a
-                    // change that missed invalidating the session still lands.
-                    if (
-                        token.iat && token.iat * 1000 > dbUser?.updatedAt.getTime() &&
-                        Date.now() - token.permissionsReadAt < permissionsMaxAge
-                    ) {
-                        return token
-                    }
-
-                    break
+                    return token
                 }
                 // There exists a third trigger 'update' which we don't support.
                 default: {
@@ -246,17 +177,13 @@ export const authOptions: AuthOptions = {
             const userId = user ? Number(user.id) : token.user?.id
             if (userId === undefined) throw new Error('A session token of a user login names no user')
 
-            // The account object will only be available during sign in/up.
-            // For other cases we will already have a provider stored in the token
-            // which we can reuse.
-            const provider = account?.provider ?? token.provider
+            const provider = account?.provider
 
             if (provider !== 'credentials' && provider !== 'feide') {
                 throw new Error(`Got unsupported provider. Provider: ${provider}`)
             }
 
-            // The epoch is read at sign in only: a session keeps the one it was started with.
-            return sessionTokenOf(userId, provider, account ? undefined : token.sessionEpoch)
+            return sessionTokenOf(userId, provider)
         }
     },
     // No newUser page: serverPage sends a user who has not registered to the register page of the

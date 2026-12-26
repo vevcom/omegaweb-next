@@ -33,17 +33,13 @@ declare module 'next-auth/jwt' {
         companyUser: CompanyUserOfSession | null,
         permissions: Permission[],
         memberships: MembershipFiltered[],
-        // The session epoch of the user or company user when the session started. See `User.sessionEpoch`.
-        sessionEpoch: number,
+        // The id of the login session the token is of, and its count when what the token holds was read.
+        // See `LoginSession`.
+        sid: string,
+        contentRevision: number,
+        // When the login session was last read, in milliseconds since epoch. See `revocationCheckMaxAge`.
+        checkedAt: number,
         // When the permissions and memberships above were read, in milliseconds since epoch.
         permissionsReadAt: number,
-
-        // The standard JWT payload is hidden by next auth. To get correct
-        // type hinting we need to declare the properties we wish to
-        // access. Currently we only need to use iat (issued at).
-        //
-        // See https://www.rfc-editor.org/rfc/rfc7519#section-4.1 for the
-        // JWT payload specification.
-        iat?: number,
     }
 }

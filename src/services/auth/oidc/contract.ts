@@ -16,8 +16,9 @@ export const oidcContract = defineContract('oidc', {
             codeChallenge: true,
             codeChallengeMethod: true,
             provider: true,
+            sid: true,
         }),
-        authorizer: Require.userId({ errorMessage: 'Logg inn for å fortsette' }),
+        authorizer: Require.userId({ errorMessage: 'Logg inn for å fortsette' }).loginSession(),
     },
     /** No session takes part: the code, bound to the client and proved with the verifier, is the credential. */
     exchangeCode: {
@@ -46,11 +47,11 @@ export const oidcContract = defineContract('oidc', {
         }),
         authorizer: Require.nothing(),
     },
-    /** Logging out is for everyone, signed in or not. */
+    /** Logging out is for everyone, signed in or not. The login session it ends has an authorizer of its own. */
     endSession: {
         params: oidcParamsFieldSchemas.pick({
             postLogoutRedirectUri: true,
-        }),
+        }).extend({ sid: oidcParamsFieldSchemas.shape.sid.nullable() }),
         authorizer: Require.nothing(),
     },
     /** The documents are public, as the protocol has them. */

@@ -6,6 +6,7 @@ import { OIDC_CODE_LIFETIME_MS, OIDC_TOKEN_LIFETIME_S, oidcIssuer } from './cons
 import { userClaims } from './scopes'
 import { discoveryDocument } from './discovery'
 import { jwks, signAccessToken, signIdToken, verifyAccessToken } from './tokens'
+import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
@@ -40,6 +41,7 @@ async function redeemCode(prisma: Prisma.TransactionClient, params: ExchangePara
     return {
         userId: stored.userId,
         provider: loginProviderSchema.parse(stored.provider),
+        sid: stored.sid,
         clientId: stored.clientId,
         scopes: stored.scope.split(' '),
         nonce: stored.nonce,
@@ -58,7 +60,7 @@ export const oidcOperations = {
      */
     issueCode: defineOperation(oidcContract.issueCode, {
         read: false,
-        authorizerData: ({ params }) => ({ userId: params.userId }),
+        authorizerData: ({ params }) => ({ userId: params.userId, sid: params.sid }),
         operation: async ({ params, prisma, caller }) => {
             const client = oidcClientOf(params.clientId)
             if (!client) throw new ServiceError('BAD PARAMETERS', 'Ukjent klient')
@@ -75,6 +77,7 @@ export const oidcOperations = {
                     codeHash: hashOf(code),
                     userId: params.userId,
                     provider: params.provider,
+                    sid: params.sid,
                     clientId: client.id,
                     redirectUri: params.redirectUri,
                     scope: scopes.join(' '),
@@ -127,16 +130,20 @@ export const oidcOperations = {
     }),
 
     /**
-     * Where a logged out visitor goes, RP-Initiated Logout section 2: the uri the client asked for
-     * when it is one of ours, the provider's own frontpage otherwise.
+     * Ends the login session of the one who logs out, and says where they go, RP-Initiated Logout
+     * section 2: the uri the client asked for when it is one of ours, the provider's own frontpage
+     * otherwise.
      */
     endSession: defineOperation(oidcContract.endSession, {
-        read: true,
-        operation: ({ params }) => ({
-            redirectTo: params.postLogoutRedirectUri && isPostLogoutRedirectUri(params.postLogoutRedirectUri)
-                ? params.postLogoutRedirectUri
-                : `${oidcIssuer()}/`,
-        }),
+        read: false,
+        operation: async ({ params, caller }) => {
+            if (params.sid !== null) await loginSessionOperations.end({ params: { sid: params.sid }, caller })
+            return {
+                redirectTo: params.postLogoutRedirectUri && isPostLogoutRedirectUri(params.postLogoutRedirectUri)
+                    ? params.postLogoutRedirectUri
+                    : `${oidcIssuer()}/`,
+            }
+        },
     }),
 
     /** The discovery document, see discovery.ts. */
