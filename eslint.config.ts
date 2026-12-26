@@ -1120,8 +1120,11 @@ const eslintConfig = defineConfig([
         }
     },
     {
-        // The one place next/link is used: SiteLink wraps it.
-        files: ['src/app/_components/SiteLink/SiteLink.tsx'],
+        // The two places next/link is used: SiteLink wraps it, and its bar reads the link's status.
+        files: [
+            'src/app/_components/SiteLink/SiteLink.tsx',
+            'src/app/_components/SiteLink/FollowedLinkBar.tsx',
+        ],
         rules: {
             'no-restricted-imports': [
                 'error',

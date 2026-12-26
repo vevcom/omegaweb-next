@@ -13,7 +13,7 @@ type DropdownPropTypes = PropTypes & {
 }
 
 export function CareersNavDropdown({ label, children }: DropdownPropTypes) {
-    const { open, setOpen, close, ref, toggleRef, closeWhenFocusLeaves } = useMenu()
+    const { open, toggle, closeWithPage, ref, toggleRef, closeWhenFocusLeaves } = useMenu()
 
     return (
         <div ref={ref} onBlur={closeWhenFocusLeaves} className="relative">
@@ -28,7 +28,7 @@ export function CareersNavDropdown({ label, children }: DropdownPropTypes) {
                     [&_path]:text-inherit
                 "
                 aria-expanded={open}
-                onClick={() => setOpen(previousOpen => !previousOpen)}
+                onClick={toggle}
             >
                 {label}
                 <FontAwesomeIcon icon={faChevronDown} className={`
@@ -42,7 +42,7 @@ export function CareersNavDropdown({ label, children }: DropdownPropTypes) {
                         absolute right-0 top-full z-4 flex flex-col w-56 mt-3 p-1.5 bg-white border border-careers-navy/10
                         shadow-lg
                     "
-                    onClick={close}
+                    onClick={closeWithPage}
                 >
                     {children}
                 </div>
@@ -53,7 +53,7 @@ export function CareersNavDropdown({ label, children }: DropdownPropTypes) {
 
 /** The button and slide-down menu holding the navigation on narrow screens. */
 export function CareersMobileMenu({ children }: PropTypes) {
-    const { open, setOpen, close, ref, toggleRef, closeWhenFocusLeaves } = useMenu()
+    const { open, toggle, closeWithPage, ref, toggleRef, closeWhenFocusLeaves } = useMenu()
 
     return (
         <div ref={ref} onBlur={closeWhenFocusLeaves}>
@@ -68,12 +68,12 @@ export function CareersMobileMenu({ children }: PropTypes) {
                 "
                 aria-label={open ? 'Lukk meny' : 'Åpne meny'}
                 aria-expanded={open}
-                onClick={() => setOpen(previousOpen => !previousOpen)}
+                onClick={toggle}
             >
                 <FontAwesomeIcon icon={open ? faXmark : faBars} />
             </button>
             {open && (
-                <div className="absolute inset-x-0 top-full z-4" onClick={close}>
+                <div className="absolute inset-x-0 top-full z-4" onClick={closeWithPage}>
                     <div className="flex flex-col mx-4 bg-white border border-careers-navy/10 shadow-xl">
                         {children}
                     </div>

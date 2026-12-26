@@ -1,4 +1,5 @@
 'use client'
+import FollowedLinkBar from './FollowedLinkBar'
 import useDomainContext from '@/hooks/useDomainContext'
 import { isAppWidePath } from '@/lib/sites/context'
 import Link from 'next/link'
@@ -21,19 +22,27 @@ const ROUTER_PROPS = ['prefetch', 'replace', 'scroll', 'shallow', 'passHref', 'l
 /**
  * A link to a page of the app, rendered for the domain the visitor is on: site-relative on the
  * page's own domain, by the site's main domain from another site's domain. Every link in the app
- * goes through it, so `next/link` is imported here alone; anything but an app path passes through
- * as it is.
+ * goes through it, so `next/link` is imported here and by its `FollowedLinkBar` alone; anything but
+ * an app path passes through as it is.
  *
  * A link to an app-wide path, such as the sign in's `/api/sso/start`, is a plain anchor: it is a
  * route and no page, so Next's router has nothing to fetch for it or to load ahead, and following
  * it is a navigation of the browser's own.
+ *
+ * A link the router follows shows a bar at the top of the page until the new page is there. The browser
+ * says so itself for one it follows, to an app-wide path or another domain.
  */
-export default function SiteLink({ href, toMainDomainServingSite, servedOn, ...props }: PropTypes) {
+export default function SiteLink({ href, toMainDomainServingSite, servedOn, children, ...props }: PropTypes) {
     const context = useDomainContext()
     const resolved = context.resolveHref(href, { toMainDomainServingSite, servedOn })
     if (isAppWidePath(resolved)) {
         const anchorProps = Object.fromEntries(Object.entries(props).filter(([name]) => !ROUTER_PROPS.includes(name)))
-        return <a href={resolved} {...anchorProps} />
+        return <a href={resolved} {...anchorProps}>{children}</a>
     }
-    return <Link href={resolved} {...props} />
+    return (
+        <Link href={resolved} {...props}>
+            {children}
+            <FollowedLinkBar />
+        </Link>
+    )
 }

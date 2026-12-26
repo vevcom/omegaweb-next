@@ -190,7 +190,7 @@ export default function PopUp({
         )
     }{
         isOpen && keyOfCurrentNode === popUpKey && container && createPortal(
-            // Content that loads lazily would otherwise hide the page around the pop-up behind its loader.
+            // Content that loads lazily would otherwise suspend past the pop-up, and the page around it with it.
             <Suspense fallback={null}>
                 <PopUpDialog triggerRef={triggerRef} close={handleClosing}>
                     { children }
