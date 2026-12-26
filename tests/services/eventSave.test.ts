@@ -49,6 +49,7 @@ async function createEvent(name: string) {
     const event = await eventOperations.create.internalCall({
         params: {},
         data: {
+            kind: 'ORDINARY',
             name,
             location: 'Lophtet',
             eventStart: new Date(Date.now() + 48 * HOUR),
@@ -566,5 +567,34 @@ describe('who administrates, and the account', () => {
         const data = { ledgerAccountSelection: null }
         await expect(eventOperations.saveSetup.internalCall({ params: { id: eventId }, data }))
             .resolves.toMatchObject({ ledgerAccountId: null })
+    })
+})
+
+describe('the kind of an event', () => {
+    const kindOf = async (id: number) => (await prisma.event.findUniqueOrThrow({ where: { id } })).kind
+
+    test('is the one the event is created as, which must be given', async () => {
+        expect(await kindOf(await createEvent('Et vanlig arrangement'))).toBe('ORDINARY')
+
+        const visibilityAdminRequirements = [{ conditions: [activeMembersOf(groupId)] }]
+        const presentation = await eventOperations.create.internalCall({
+            params: {},
+            data: { name: 'En bedriftspresentasjon', kind: 'COMPANY_PRESENTATION', visibilityAdminRequirements },
+        })
+        expect(presentation.kind).toBe('COMPANY_PRESENTATION')
+
+        const withoutKind = eventOperations.create.dataSchema
+            ?.safeParse({ name: 'Uten type', visibilityAdminRequirements })
+        expect(withoutKind?.error?.issues.map(issue => issue.path[0])).toContain('kind')
+    })
+
+    test('is not changed by a save', async () => {
+        const id = await createEvent('Blir det det var')
+        const dataWithKind = { name: 'Blir det det var, med nytt navn', kind: 'COMPANY_PRESENTATION' }
+        await save(id, dataWithKind)
+
+        const event = await prisma.event.findUniqueOrThrow({ where: { id } })
+        expect(event.name).toBe('Blir det det var, med nytt navn')
+        expect(event.kind).toBe('ORDINARY')
     })
 })

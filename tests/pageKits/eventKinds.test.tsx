@@ -1,0 +1,74 @@
+import 'tests/app/siteRouter'
+import { Session } from '@/auth/session/Session'
+import { omegaEventPages } from '@/app/(omegaweb)/events/config'
+import { companyPresentationPages } from '@/app/(careers)/career/company-presentations/config'
+import { beforeAll, describe, expect, jest, test } from '@jest/globals'
+import { renderToStaticMarkup } from 'react-dom/server'
+import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventKind } from '@/prisma-generated-pn-types'
+
+// The domain and the session are read from providers a page has, so they are given by mocks, and the
+// components are imported after them.
+jest.mock('../../src/hooks/useDomainContext', () => ({
+    __esModule: true,
+    default: () => ({ resolveHref: (path: string) => path }),
+}))
+const mockSession = Session.fromJsObject({ user: null, permissions: ['EVENT_ADMIN'], memberships: [] })
+jest.mock('../../src/auth/session/useSession', () => ({
+    useSession: () => ({ loading: false, session: mockSession }),
+}))
+const loading = Promise.all([
+    import('@/components/Event/EventKindFilter'),
+    import('@/components/Event/CreateEventForm'),
+])
+let EventKindFilter: Awaited<typeof loading>[0]['default']
+let CreateEventForm: Awaited<typeof loading>[1]['default']
+
+beforeAll(async () => {
+    const [filter, form] = await loading
+    EventKindFilter = filter.default
+    CreateEventForm = form.default
+})
+
+describe('the kind filter of a list of events', () => {
+    const linksWith = (config: EventPagesConfig, kinds: EventKind[], archive = false) => {
+        const markup = renderToStaticMarkup(
+            <EventKindFilter config={config} filter={{ search: 'jul', kinds }} archive={archive} />
+        )
+        return Array.from(markup.matchAll(/href="([^"]*)"/g), ([, href]) => href.replaceAll('&amp;', '&'))
+    }
+
+    test('adds a kind to those picked, takes away one that is, and keeps the rest of the filter', () => {
+        expect(linksWith(omegaEventPages, ['ORDINARY'])).toEqual([
+            '/events?search=jul',
+            '/events?search=jul',
+            '/events?event-kinds=ORDINARY%2CCOMPANY_PRESENTATION&search=jul',
+        ])
+    })
+
+    test('of the archive stays in the archive', () => {
+        expect(linksWith(omegaEventPages, ['ORDINARY'], true)).toEqual([
+            '/events/archive?search=jul',
+            '/events/archive?search=jul',
+            '/events/archive?event-kinds=ORDINARY%2CCOMPANY_PRESENTATION&search=jul',
+        ])
+    })
+
+    test('is not there where the pages show one kind', () => {
+        expect(linksWith(companyPresentationPages, [])).toEqual([])
+    })
+})
+
+describe('the form that creates an event', () => {
+    test.each([
+        { config: omegaEventPages, startsAt: 'Arrangement' },
+        { config: companyPresentationPages, startsAt: 'Bedriftspresentasjon' },
+    ])('offers every kind and starts at that of the pages at $config.mountPath', ({ config, startsAt }) => {
+        const markup = renderToStaticMarkup(
+            <CreateEventForm config={config} creatorId={null} committees={null} defaultHostCommitteeId={null} />
+        )
+        expect(Array.from(markup.matchAll(/<option[^>]*>([^<]*)</g), ([, name]) => name))
+            .toEqual(['Arrangement', 'Bedriftspresentasjon'])
+        expect(/<option[^>]* selected=""[^>]*>([^<]*)</.exec(markup)?.[1]).toBe(startsAt)
+    })
+})

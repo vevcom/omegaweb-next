@@ -1,6 +1,8 @@
 import styles from './EventPage.module.scss'
 import { readEventPageAccess } from './readEventPageAccess'
 import { eventLinks } from '@/pageKits/events/links'
+import { showsSeveralKinds } from '@/pageKits/events/config'
+import { eventKinds } from '@/services/events/kinds'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import ShowAndEditName from '@/components/Event/ShowAndEditName'
 import RegistrationUI from '@/components/Event/RegistrationUI'
@@ -44,7 +46,6 @@ import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
-import { notFound } from 'next/navigation'
 import { faCalendar, faLocationDot, faLock, faPeopleGroup, faQrcode } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { EventPagesConfig } from '@/pageKits/events/config'
@@ -62,11 +63,10 @@ export function eventPage(config: EventPagesConfig) {
         operation: async ({ params, session }: PageOperationArgs<{ nameAndId: string }>) => {
             const event = await eventServerCapabilities.read({
                 params: {
-                    id: decodeVevenUriHandleError(params.nameAndId)
+                    id: decodeVevenUriHandleError(params.nameAndId),
+                    kinds: config.kindsToShow,
                 }
             })
-
-            if (config.lockedTag && !event.tags.some(tag => tag.special === config.lockedTag)) notFound()
 
             const tags = await eventTagServerCapabilities.readAll({})
 
@@ -241,20 +241,28 @@ export function eventPage(config: EventPagesConfig) {
                             bg-[linear-gradient(to_bottom,transparent,rgb(0_0_0/60%))] rounded-b-round
                             [&_h1]:text-xxl [&_h1]:wrap-anywhere [&_h1]:text-white
                         `}>
+                            {showsSeveralKinds(config) && (
+                                <SiteLink
+                                    href={links.list({ kinds: [event.kind] })}
+                                    className="flex-[0_0_100%] text-sm uppercase tracking-wide text-white no-underline"
+                                >
+                                    {eventKinds[event.kind].name}
+                                </SiteLink>
+                            )}
                             <ShowAndEditName event={event} config={config} access={access} />
                             <ul className="
                                 list-none flex flex-wrap gap-x-[1em] gap-y-0
                                 [&_a]:no-underline
                             ">
-                                {/* Under a locked tag the list takes no other tag filter, so the tags are not links. */}
+                                {/* Where the list takes no tag filter, the tags are not links. */}
                                 {event.tags.map(tag => (
                                     <li key={tag.id}>
-                                        {config.lockedTag ? (
-                                            <EventTag eventTag={tag} />
-                                        ) : (
-                                            <SiteLink href={links.list([tag.name])}>
+                                        {config.tagFilter ? (
+                                            <SiteLink href={links.list({ tagNames: [tag.name] })}>
                                                 <EventTag eventTag={tag} />
                                             </SiteLink>
+                                        ) : (
+                                            <EventTag eventTag={tag} />
                                         )}
                                     </li>
                                 ))}

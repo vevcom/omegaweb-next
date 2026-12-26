@@ -45,7 +45,7 @@ const { page, generateMetadata } = serverPage({
             userServerCapabilities.read({ params: { id: userId } }),
             userServerCapabilities.readProfile({ params: { username: session.user.username } }),
             eventRegistrationServerCapabilities.readUpcomingOfUser({
-                params: { userId, specialTag: 'COMPANY_PRESENTATION' },
+                params: { userId, kinds: ['COMPANY_PRESENTATION'] },
             }),
             dotServerCapabilities.readForUser({ params: { userId, onlyActive: true } }),
             notificationSubscriptionServerCapabilities.read({ params: { userId, channelIds: [channel.id] } }),

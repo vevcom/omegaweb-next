@@ -7,14 +7,11 @@ import { Form } from '@/components/Form/Form'
 import { eventCanBeViewedByOptions } from '@/services/events/constants'
 import type { EventSetupBody } from './EventSetupSubmitters'
 import type { EventAccess } from '@/services/events/types'
-import type { EventTag } from '@/prisma-generated-pn-types'
 
 /** The body of the setup form, over the tabs of `eventSetupTabs`. */
 export default function EventSetupFields({ members, props }: EventSetupBody) {
     const { Field } = members
-    const { access, adminVisibilityKnown, config, eventTags, committees } = props
-    const lockedTag = config.lockedTag
-    const isLocked = (tag: EventTag) => lockedTag !== null && tag.special === lockedTag
+    const { access, adminVisibilityKnown, eventTags, committees } = props
 
     return <>
         <Form.Tab tab="about">
@@ -48,7 +45,6 @@ export default function EventSetupFields({ members, props }: EventSetupBody) {
                     options={eventTags.map(tag => ({
                         value: tag.id,
                         label: <EventTagComponent eventTag={tag} />,
-                        disabled: isLocked(tag),
                     }))}
                 />
             </Form.Section>

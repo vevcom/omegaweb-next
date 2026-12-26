@@ -26,7 +26,7 @@ const daysAgo = (days: number) => new Date(Date.now() - days * DAY)
 const createPastEvent = async (name: string, eventStart: Date) => {
     const event = await eventOperations.create({
         params: {},
-        data: { name, hostedByCommitteeId: committeeId },
+        data: { kind: 'ORDINARY', name, hostedByCommitteeId: committeeId },
         session: creator,
     })
     await prisma.event.update({
@@ -39,7 +39,7 @@ const readArchivePage = async (after?: { id: number }) => {
     const page = after ? { page: 1, pageSize: 2, cursor: after } : { page: 0 as const, pageSize: 2, cursor: null }
     const events = await eventOperations.readManyArchivedPage.internalCall({
         params: {
-            paging: { page, details: { name: 'Arkivtest', tags: null } },
+            paging: { page, details: { name: 'Arkivtest', tags: null, kinds: ['ORDINARY'] } },
         },
     })
     return events.map(event => event.name)

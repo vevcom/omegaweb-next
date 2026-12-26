@@ -1,17 +1,7 @@
-import type { SpecialEventTags } from '@/prisma-generated-pn-types'
+import type { Prisma } from '@/prisma-generated-pn-types'
 
-export const specialEventTags = {
-    COMPANY_PRESENTATION: {
-        name: 'Bedpress',
-        description: 'Bedriftspresentasjon',
-        colorR: 255,
-        colorG: 0,
-        colorB: 0
-    }
-} satisfies Record<SpecialEventTags, {
-    name: string;
-    description: string;
-    colorR: number;
-    colorG: number;
-    colorB: number;
-}>
+/**
+ * Every tag but the special one, which the release before tells a company presentation by, where the kind of the event
+ * does here. It stays in the database for that release, and is deleted in a later one.
+ */
+export const shownEventTags = { special: null } as const satisfies Prisma.EventTagWhereInput

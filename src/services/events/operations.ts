@@ -11,6 +11,7 @@ import {
     eventVariantOrder,
     eventVariantSummarySelection,
 } from './constants'
+import { shownEventTags } from './tags/constants'
 import { eventVariantOperations } from './variants/operations'
 import { eventQuotaOperations } from './quotas/operations'
 import { eventNotificationOperations } from './notifications/operations'
@@ -63,6 +64,7 @@ const adminVisibility = implementVisibilityRead(eventContract.adminVisibility, {
     ).visibilityAdmin,
 })
 
+/** The event, which is not found when kinds are given and it is of none of them, as under pages that do not show it. */
 const read = defineOperation(eventContract.read, {
     read: true,
     authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
@@ -70,6 +72,7 @@ const read = defineOperation(eventContract.read, {
         const event = await prisma.event.findUniqueOrThrow({
             where: {
                 id: params.id,
+                kind: { in: params.kinds },
             },
             include: {
                 locationMap: true,
@@ -80,6 +83,7 @@ const read = defineOperation(eventContract.read, {
                 },
                 paragraph: true,
                 eventTagEvents: {
+                    where: { tag: shownEventTags },
                     include: {
                         tag: true
                     }
@@ -163,6 +167,7 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
             await prisma.eventTagEvent.deleteMany({
                 where: {
                     eventId: params.id,
+                    tag: shownEventTags,
                     NOT: {
                         tagId: {
                             in: tagIds
@@ -330,6 +335,7 @@ export const eventOperations = {
             const createdEvent = await prisma.event.create({
                 data: {
                     id,
+                    kind: data.kind,
                     name: data.name,
                     location: data.location,
                     locationMap: data.locationMap ? { create: getLocationMapData(data.locationMap) } : undefined,
@@ -402,6 +408,7 @@ export const eventOperations = {
                         mode: 'insensitive'
                     },
                     eventTagEvents: eventTagSelector(params.tags),
+                    kind: { in: params.kinds },
                     ...prismaWhereFilter
                 },
                 orderBy: {
@@ -425,6 +432,7 @@ export const eventOperations = {
                         mode: 'insensitive'
                     },
                     eventTagEvents: eventTagSelector(params.paging.details.tags),
+                    kind: { in: params.paging.details.kinds },
                     ...prismaWhereFilter
                 },
                 orderBy: [{ eventStart: 'desc' }, { id: 'desc' }],
@@ -438,7 +446,7 @@ export const eventOperations = {
      * The events matching a free text query, the most recent ones first. Both past and coming
      * events are searched, and only the events the session may see at all - the very same
      * authorizer as the lists of current and archived events above. For a site's event pages,
-     * under a locked tag only the events carrying it, linking to those pages.
+     * the events of the kinds the pages show, linking to those pages.
      */
     search: implementSearchOperation(eventContract.search, {
         find: ({
@@ -447,6 +455,7 @@ export const eventOperations = {
             take,
             select: {
                 id: true,
+                kind: true,
                 name: true,
                 eventStart: true,
                 coverImage: {
@@ -457,7 +466,7 @@ export const eventOperations = {
             },
             where: {
                 name: { contains: query, mode: 'insensitive' },
-                eventTagEvents: config.lockedTag ? { some: { tag: { special: config.lockedTag } } } : undefined,
+                kind: { in: config.kindsToShow },
                 ...prismaWhereFilter
             },
             orderBy: { eventStart: 'desc' },
@@ -740,6 +749,7 @@ function eventTagSelector(tags: string[] | null) {
     return tags ? {
         some: {
             tag: {
+                ...shownEventTags,
                 name: {
                     in: tags
                 }
