@@ -2,11 +2,14 @@
 import Button from '@/components/UI/Button'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { SrcImage } from '@/components/Image/Image'
+import { actionErrorText, createActionError } from '@/services/actionError'
+import { Smorekopp } from '@/services/error'
 
 /**
- * The boundary for errors thrown during rendering. Expected service errors never reach it -
+ * The boundary for errors thrown during rendering. Service errors of a page's operation never reach it -
  * serverPage and serverLayout render ServiceErrorView for those - so what lands here are genuine
- * bugs, which only carry a plain Error message.
+ * bugs, which only carry a plain Error message, and service errors thrown in the browser. A service
+ * error a server component throws outside a page's operation comes here as a plain Error too.
 */
 export default function ErrorBoundary({ error, reset }: {error: unknown, reset: () => void}) {
     return (
@@ -18,7 +21,7 @@ export default function ErrorBoundary({ error, reset }: {error: unknown, reset: 
             <div className="
                 flex justify-center items-center
                 max-mobile:min-h-[50vh]
-                [&_h3]:text-base-content
+                [&_h3]:text-base-content [&_h3]:whitespace-pre-line
             ">
                 <div className="border-r-2 border-solid border-base-300 pr-[20px] mr-[20px]">
                     <SrcImage
@@ -28,15 +31,14 @@ export default function ErrorBoundary({ error, reset }: {error: unknown, reset: 
                         tint="var(--color-base-content)"
                     />
                 </div>
-                {
-                    error instanceof Error ? (
-                        <h3>{error.message}</h3>
-                    ) : (
-                        <h3>Ukjent feil</h3>
-                    )
-                }
+                <h3>{messageOf(error)}</h3>
             </div>
             <Button onClick={reset}>Prøv igjen</Button>
         </div>
     )
+}
+
+function messageOf(error: unknown) {
+    if (error instanceof Smorekopp) return actionErrorText(createActionError(error.errorCode, error.errors))
+    return error instanceof Error ? error.message : 'Ukjent feil'
 }
