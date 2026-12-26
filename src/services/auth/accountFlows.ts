@@ -29,10 +29,9 @@ export const userAccountFlows = implementAccountFlows(authContract.accountFlows,
     },
     lockAccount: (prisma, userId) => prisma.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`,
     writePassword: async (prisma, userId, data) => {
-        await userOperations.updatePassword({
+        await userOperations.updatePassword.internalCall({
             params: { id: userId },
             data,
-            bypassAuth: true,
             prisma,
         })
     },
@@ -42,7 +41,7 @@ export const userAccountFlows = implementAccountFlows(authContract.accountFlows,
             data: { emailVerified: new Date() },
         })
     },
-    readEmail: (prisma, userId) => userOperations.read({ params: { id: userId }, bypassAuth: true, prisma }),
+    readEmail: (prisma, userId) => userOperations.read.internalCall({ params: { id: userId }, prisma }),
     writeVerifiedEmail: (prisma, userId, email) => prisma.user.update({
         where: { id: userId },
         data: {

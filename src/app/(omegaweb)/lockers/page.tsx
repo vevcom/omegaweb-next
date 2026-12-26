@@ -4,13 +4,13 @@ import LockerScanner from './LockerScanner'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { LockerPaging } from '@/contexts/paging/LockerPaging'
 import { Paging } from '@/contexts/paging/Paging'
-import { lockerOperations } from '@/services/lockers/operations'
+import { lockerServerCapabilities } from '@/capabilities/lockers/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 
 const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
-    operation: () => lockerOperations.readPage({
+    operation: () => lockerServerCapabilities.readPage({
         params: { paging: { page: { pageSize, page: 0, cursor: null }, details: undefined } },
     }),
     metadata: () => ({ title: 'Skap' }),

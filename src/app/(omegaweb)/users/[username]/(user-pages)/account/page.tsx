@@ -4,10 +4,10 @@ import {
     LedgerAccountTransactionSummary,
     transactionSummarySize,
 } from '@/components/Ledger/Accounts/LedgerAccountTransactionSummaryCard'
-import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
-import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
-import { userOperations } from '@/services/users/operations'
+import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
+import { ledgerTransactionServerCapabilities } from '@/capabilities/ledger/transactions/serverCapabilities'
+import { stripeCustomerServerCapabilities } from '@/capabilities/stripeCustomers/serverCapabilities'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
 import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capabilities'
@@ -21,8 +21,10 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
         const { profile } = await getProfileForUserPage(params, 'account', session)
 
-        const ledgerAccount = await ledgerAccountOperations.read({ params: { userId: profile.user.id } })
-        const balance = await ledgerAccountOperations.calculateBalance({ params: { ledgerAccountId: ledgerAccount.id } })
+        const ledgerAccount = await ledgerAccountServerCapabilities.read({ params: { userId: profile.user.id } })
+        const balance = await ledgerAccountServerCapabilities.calculateBalance({
+            params: { ledgerAccountId: ledgerAccount.id },
+        })
         return { ledgerAccount, balance, userId: profile.user.id, username: profile.user.username }
     },
     capabilities: (data, session) => ({
@@ -54,9 +56,10 @@ const { page, generateMetadata } = serverPage({
             />
             <Suspendful
                 operation={async () => {
-                    const user = await userOperations.read({ params: { id: data.userId } }) // TODO: Change to better method
+                    // TODO: Change to better method
+                    const user = await userServerCapabilities.read({ params: { id: data.userId } })
                     const savedPaymentMethods = await withFallback(
-                        stripeCustomerOperations.readSavedPaymentMethods({ params: { userId: data.userId } }),
+                        stripeCustomerServerCapabilities.readSavedPaymentMethods({ params: { userId: data.userId } }),
                         []
                     )
                     return { studentCard: user.studentCard, savedPaymentMethods }
@@ -66,7 +69,7 @@ const { page, generateMetadata } = serverPage({
             />
             <Suspendful
                 operation={async () => ({
-                    transactions: await ledgerTransactionOperations.readPage({
+                    transactions: await ledgerTransactionServerCapabilities.readPage({
                         params: {
                             paging: {
                                 page: { page: 0, pageSize: transactionSummarySize, cursor: null },

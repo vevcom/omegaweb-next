@@ -1,5 +1,5 @@
 'use server'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { manualChatSpaceOperations } from '@/services/manualChat/operations'
 
 export const createManualChatSpaceAction = makeAction(manualChatSpaceOperations.create)

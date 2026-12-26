@@ -60,14 +60,16 @@ export const seedDevCareersTeam = defineSeedOperation(async (prisma: PrismaClien
                 select: { id: true },
             }),
             create: async () => {
-                const created = await careersTeamOperations.createDepartment({ data: { name: department.name } })
-                await careersTeamOperations.updateDepartmentParagraph({
+                const created = await careersTeamOperations.createDepartment.internalCall({
+                    data: { name: department.name },
+                })
+                await careersTeamOperations.updateDepartmentParagraph.internalCall({
                     params: { paragraphId: created.paragraphId },
                     data: { markdown: department.description },
                 })
                 for (let index = 0; index < department.titles.length; index++) {
                     const title = department.titles[index]
-                    await careersTeamPersonOperations.create({
+                    await careersTeamPersonOperations.create.internalCall({
                         params: { departmentId: created.id },
                         data: {
                             name: `${department.name} ${index + 1}`,

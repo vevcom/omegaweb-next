@@ -370,7 +370,7 @@ async function createTestUser(username: string, email: string) {
 }
 
 async function createTestGroup(members: { userId: number, active: boolean }[]) {
-    const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+    const { order } = await omegaOrderOperations.readCurrent.internalCall({})
     const group = await prisma.group.create({ data: { groupType: 'MANUAL_GROUP', order } })
     testGroupIds.push(group.id)
     for (const member of members) {
@@ -383,30 +383,26 @@ async function createTestGroup(members: { userId: number, active: boolean }[]) {
 
 /** An alias with one mailing list, which the members are added to. */
 async function createTestAlias(localPart: string, description = '') {
-    const alias = await aliasOperations.create({
+    const alias = await aliasOperations.create.internalCall({
         data: { localPart, domain: TEST_DOMAIN, description },
-        bypassAuth: true,
     })
-    const list = await mailingListOperations.create({
+    const list = await mailingListOperations.create.internalCall({
         data: { name: `${localPart}-list`, description: '' },
-        bypassAuth: true,
     })
-    await mailOperations.createAliasMailingListRelation({
+    await mailOperations.createAliasMailingListRelation.internalCall({
         data: { mailAliasId: alias.id, mailingListId: list.id },
-        bypassAuth: true,
     })
     return { alias, list }
 }
 
 /** Moves an alias to another address on the test domain. */
 async function moveTestAlias(aliasId: number, localPart: string) {
-    const mailAddress = await aliasMailAddressOperations.read({ implementationParams: { id: aliasId }, bypassAuth: true })
+    const mailAddress = await aliasMailAddressOperations.read.internalCall({ implementationParams: { id: aliasId } })
     if (!mailAddress) throw new Error('The alias has no address')
-    return aliasMailAddressOperations.update({
+    return aliasMailAddressOperations.update.internalCall({
         implementationParams: { id: aliasId },
         params: { mailAddressId: mailAddress.id },
         data: { localPart, domain: TEST_DOMAIN },
-        bypassAuth: true,
     })
 }
 
@@ -547,22 +543,18 @@ describe('syncing mailing lists', () => {
             { userId: activeMember.id, active: true },
             { userId: inactiveMember.id, active: false },
         ])
-        const external = await mailAddressExternalOperations.create({
+        const external = await mailAddressExternalOperations.create.internalCall({
             data: { address: 'test-sync-external@example.com', description: '' },
-            bypassAuth: true,
         })
         const { alias, list } = await createTestAlias('test-sync', 'The sync test')
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
-        await mailOperations.createMailingListGroupRelation({
+        await mailOperations.createMailingListGroupRelation.internalCall({
             data: { groupId: group.id, mailingListId: list.id },
-            bypassAuth: true,
         })
-        await mailOperations.createMailingListExternalRelation({
+        await mailOperations.createMailingListExternalRelation.internalCall({
             data: { mailAddressExternalId: external.id, mailingListId: list.id },
-            bypassAuth: true,
         })
 
         const server = serverWithOurDomain()
@@ -581,9 +573,8 @@ describe('syncing mailing lists', () => {
     })
 
     test('an alias with no recipients becomes a list with none', async () => {
-        const alias = await aliasOperations.create({
+        const alias = await aliasOperations.create.internalCall({
             data: { localPart: 'test-empty', domain: TEST_DOMAIN, description: '' },
-            bypassAuth: true,
         })
         const server = serverWithOurDomain()
         await syncMailServer({ client: server.client() })
@@ -610,9 +601,8 @@ describe('syncing mailing lists', () => {
         const newcomer = await createTestUser('test-sync-newcomer', 'test-sync-newcomer@test.test')
         const group = await createTestGroup([{ userId: member.id, active: true }])
         const { alias, list } = await createTestAlias('test-changing', 'Before')
-        await mailOperations.createMailingListGroupRelation({
+        await mailOperations.createMailingListGroupRelation.internalCall({
             data: { groupId: group.id, mailingListId: list.id },
-            bypassAuth: true,
         })
 
         const server = serverWithOurDomain()
@@ -620,13 +610,13 @@ describe('syncing mailing lists', () => {
         const before = server.mailingList(alias.address)
         expect(recipientsOf(before)).toEqual(['test-sync-member@test.test'])
 
-        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order } = await omegaOrderOperations.readCurrent.internalCall({})
         await prisma.membership.create({
             data: { userId: newcomer.id, groupId: group.id, admin: false, active: true, order },
         })
         await prisma.membership.updateMany({ where: { userId: member.id, groupId: group.id }, data: { active: false } })
-        await aliasOperations.updateDescription({
-            params: { id: alias.id }, data: { description: 'After' }, bypassAuth: true,
+        await aliasOperations.updateDescription.internalCall({
+            params: { id: alias.id }, data: { description: 'After' },
         })
 
         server.setCalls.length = 0
@@ -639,7 +629,7 @@ describe('syncing mailing lists', () => {
         expect(Object.keys(server.setCalls[0].args.update ?? {})).toEqual([before?.id])
 
         // Clearing the description removes it on the server, as null, since it refuses an empty string.
-        await aliasOperations.updateDescription({ params: { id: alias.id }, data: { description: '' }, bypassAuth: true })
+        await aliasOperations.updateDescription.internalCall({ params: { id: alias.id }, data: { description: '' } })
         server.setCalls.length = 0
         await syncMailServer({ client: server.client() })
         expect(server.mailingList(alias.address)?.description ?? null).toBeNull()
@@ -655,7 +645,7 @@ describe('syncing mailing lists', () => {
         const synced = server.mailingList(alias.address)
         expect(synced).toBeDefined()
 
-        await aliasOperations.destroy({ params: { id: alias.id }, bypassAuth: true })
+        await aliasOperations.destroy.internalCall({ params: { id: alias.id } })
         server.setCalls.length = 0
         await syncMailServer({ client: server.client() })
         expect(server.mailingList(alias.address)).toBeUndefined()
@@ -701,9 +691,8 @@ describe('syncing mailboxes', () => {
     test('an alias is a group at its own address, which keeps the mail and forwards a copy to its members', async () => {
         const user = await createTestUser('test-box-user', 'test-box-user@test.test')
         const { alias, list } = await createTestAlias('test-boxed', 'Boxed')
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
 
         const server = serverWithOurDomain()
@@ -770,9 +759,8 @@ describe('syncing mailboxes', () => {
         expect(server.activeScript(group?.id)?.content).toBe('keep;\n')
 
         const user = await createTestUser('test-joins', 'test-joins@test.test')
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
         await syncMailServer({ client: server.client(), webmail })
         expect(recipientsOf(server.mailingList(forwardingOf(alias.address)))).toEqual(['test-joins@test.test'])
@@ -807,9 +795,8 @@ describe('syncing mailboxes', () => {
     test('renaming the alias moves its group in place, so the mail stays, and its list follows', async () => {
         const user = await createTestUser('test-moves', 'test-moves@test.test')
         const { alias, list } = await createTestAlias('test-before')
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
         const server = serverWithOurDomain()
         await syncMailServer({ client: server.client(), webmail })
@@ -833,9 +820,8 @@ describe('syncing mailboxes', () => {
     test('a server from when the mailboxes were on the webmail\'s domain is moved over, keeping each group', async () => {
         const user = await createTestUser('test-migrates', 'test-migrates@test.test')
         const { alias, list } = await createTestAlias('test-migrated')
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
         const server = serverWithOurDomain()
         const accountDomain = server.domain(webmail.domain)!
@@ -864,9 +850,8 @@ describe('syncing mailboxes', () => {
     test('a deleted alias loses its group and its list, and a stray group goes to the alias at its address', async () => {
         const user = await createTestUser('test-doomed-user', 'test-doomed-user@test.test')
         const { alias: doomed, list } = await createTestAlias('test-doomed-box')
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
         const { alias: orphaned } = await createTestAlias('test-orphaned')
         const server = serverWithOurDomain()
@@ -883,7 +868,7 @@ describe('syncing mailboxes', () => {
         expect(server.account(doomed.address)).toBeDefined()
         expect(server.mailingList(forwardingOf(doomed.address))).toBeDefined()
 
-        await aliasOperations.destroy({ params: { id: doomed.id }, bypassAuth: true })
+        await aliasOperations.destroy.internalCall({ params: { id: doomed.id } })
         await syncMailServer({ client: server.client(), webmail })
         expect(server.account(doomed.address)).toBeUndefined()
         expect(server.mailingList(forwardingOf(doomed.address))).toBeUndefined()
@@ -908,9 +893,8 @@ describe('syncing memberships', () => {
         const user = await createTestUser('test-member', 'test-member@test.test')
         const { alias: received, list } = await createTestAlias('test-received')
         const { alias: notReceived } = await createTestAlias('test-not-received')
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
 
         const server = serverWithAccounts()
@@ -936,9 +920,8 @@ describe('syncing memberships', () => {
         server.objects.Account.get(member.id)!.memberGroupIds = {
             [foreign.id]: true, [receivedMailbox?.id ?? '']: true, [otherMailbox?.id ?? '']: true,
         }
-        await mailOperations.destroyMailingListUserRelation({
+        await mailOperations.destroyMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
         await syncMailServer({ client: server.client(), webmail })
         expect(mailboxesOf(server, member)).toEqual([foreign.id])
@@ -952,9 +935,8 @@ describe('syncing memberships', () => {
             { userId: passive.id, active: false },
         ])
         const { alias, list } = await createTestAlias('test-group-box')
-        await mailOperations.createMailingListGroupRelation({
+        await mailOperations.createMailingListGroupRelation.internalCall({
             data: { groupId: group.id, mailingListId: list.id },
-            bypassAuth: true,
         })
 
         const server = serverWithAccounts()
@@ -975,9 +957,8 @@ describe('syncing memberships', () => {
         const arriving = await createTestUser('test-arriving', 'test-arriving@test.test')
         const { alias, list } = await createTestAlias('test-revoked-box')
         for (const user of [leaving, staying]) {
-            await mailOperations.createMailingListUserRelation({
+            await mailOperations.createMailingListUserRelation.internalCall({
                 data: { userId: user.id, mailingListId: list.id },
-                bypassAuth: true,
             })
         }
 
@@ -994,13 +975,11 @@ describe('syncing memberships', () => {
 
         // The plan for the server lost the forwarding domain, and meanwhile one left the alias and one came.
         server.objects.Domain.delete(server.domain(forwardingDomainOf(webmail.domain))?.id ?? '')
-        await mailOperations.destroyMailingListUserRelation({
+        await mailOperations.destroyMailingListUserRelation.internalCall({
             data: { userId: leaving.id, mailingListId: list.id },
-            bypassAuth: true,
         })
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: arriving.id, mailingListId: list.id },
-            bypassAuth: true,
         })
         server.setCalls.length = 0
 
@@ -1024,16 +1003,15 @@ describe('syncing memberships', () => {
     test('a deleted alias loses its mailbox although a member was signed in to it', async () => {
         const user = await createTestUser('test-linked', 'test-linked@test.test')
         const { alias, list } = await createTestAlias('test-linked-box')
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
         const server = serverWithAccounts()
         const member = signIn(server, 'test-linked')
         await syncMailServer({ client: server.client(), webmail })
         expect(mailboxesOf(server, member)).toEqual([server.account(alias.address)?.id])
 
-        await aliasOperations.destroy({ params: { id: alias.id }, bypassAuth: true })
+        await aliasOperations.destroy.internalCall({ params: { id: alias.id } })
         await syncMailServer({ client: server.client(), webmail })
         expect(server.account(alias.address)).toBeUndefined()
         expect(mailboxesOf(server, member)).toEqual([])
@@ -1061,11 +1039,10 @@ describe('syncing the mailboxes of users', () => {
     const userAccountsOf = (server: FakeMailServer) =>
         Array.from(server.objects.Account.values()).filter(account => account['@type'] === 'User')
     const setForwarding = (user: { id: number, mailAddressId: number }, forwardsToPrivateEmail: boolean) =>
-        vevenMailAddressOperations.updateForwarding({
+        vevenMailAddressOperations.updateForwarding.internalCall({
             implementationParams: { userId: user.id },
             params: { mailAddressId: user.mailAddressId },
             data: { forwardsToPrivateEmail },
-            bypassAuth: true,
         })
 
     function serverWithAccounts() {
@@ -1101,9 +1078,8 @@ describe('syncing the mailboxes of users', () => {
     test('the account the server made at a first sign in is moved to the address, and is still signed in to', async () => {
         const user = await createAddressedUser('signed-in')
         const { alias, list } = await createTestAlias('test-of-signed-in')
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
         const server = serverWithAccounts()
         const made = signIn(server, 'test-signed-in')
@@ -1123,11 +1099,10 @@ describe('syncing the mailboxes of users', () => {
         await syncMailServer({ client: server.client(), webmail })
         const before = server.account(user.address)
 
-        await vevenMailAddressOperations.update({
+        await vevenMailAddressOperations.update.internalCall({
             implementationParams: { userId: user.id },
             params: { mailAddressId: user.mailAddressId },
             data: { localPart: 'test-moved.here', domain: TEST_DOMAIN },
-            bypassAuth: true,
         })
         await syncMailServer({ client: server.client(), webmail })
         const after = server.account(`test-moved.here@${TEST_DOMAIN}`)
@@ -1168,7 +1143,7 @@ describe('syncing the mailboxes of users', () => {
         await syncMailServer({ client: server.client(), webmail })
         const account = server.account(user.address)
 
-        await userOperations.archive({ params: { id: user.id }, bypassAuth: true })
+        await userOperations.archive.internalCall({ params: { id: user.id } })
         await syncMailServer({ client: server.client(), webmail })
         expect(server.account(user.address)?.id).toBe(account?.id)
         expect(scriptsOf(server, account)).toEqual([])
@@ -1181,7 +1156,7 @@ describe('syncing the mailboxes of users', () => {
         await syncMailServer({ client: server.client(), webmail })
         expect(server.account(user.address)).toBeDefined()
 
-        await userOperations.destroy({ params: { id: user.id }, bypassAuth: true })
+        await userOperations.destroy.internalCall({ params: { id: user.id } })
         await syncMailServer({ client: server.client(), webmail })
         expect(server.account(user.address)).toBeUndefined()
         expect(server.account(kept.address)).toBeDefined()
@@ -1227,7 +1202,7 @@ describe('syncing the mailboxes of users', () => {
         expect(server.objects.Account.size).toBe(0)
         expect(recipientsOf(server.mailingList(user.address))).toEqual(['test-listed@private.test'])
 
-        await userOperations.archive({ params: { id: user.id }, bypassAuth: true })
+        await userOperations.archive.internalCall({ params: { id: user.id } })
         await syncMailServer({ client: server.client() })
         expect(server.mailingList(user.address)).toBeUndefined()
     })
@@ -1235,18 +1210,16 @@ describe('syncing the mailboxes of users', () => {
     test('an alias that does not forward only keeps its mail, although it reaches someone', async () => {
         const user = await createTestUser('test-reached', 'test-reached@test.test')
         const { alias, list } = await createTestAlias('test-not-forwarding')
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
-        const mailAddress = await aliasMailAddressOperations.read({
-            implementationParams: { id: alias.id }, bypassAuth: true,
+        const mailAddress = await aliasMailAddressOperations.read.internalCall({
+            implementationParams: { id: alias.id },
         })
-        await aliasMailAddressOperations.updateForwarding({
+        await aliasMailAddressOperations.updateForwarding.internalCall({
             implementationParams: { id: alias.id },
             params: { mailAddressId: mailAddress?.id ?? 0 },
             data: { forwardsToPrivateEmail: false },
-            bypassAuth: true,
         })
 
         const server = serverWithOurDomain()
@@ -1292,9 +1265,8 @@ describe('a change the server refuses', () => {
         const user = await createTestUser('test-kept-going', 'test-kept-going@test.test')
         const { alias: blocked } = await createTestAlias('test-blocked-box')
         const { alias: free, list } = await createTestAlias('test-free-box')
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
         const server = serverWithAccounts()
         const squatter = server.add('Account', {
@@ -1322,9 +1294,8 @@ describe('a change the server refuses', () => {
     test('a server with more accounts than it lists at once is in step after one run', async () => {
         const user = await createTestUser('test-beyond-page', 'test-beyond-page@test.test')
         const { alias, list } = await createTestAlias('test-beyond-page-box')
-        await mailOperations.createMailingListUserRelation({
+        await mailOperations.createMailingListUserRelation.internalCall({
             data: { userId: user.id, mailingListId: list.id },
-            bypassAuth: true,
         })
         const server = serverWithAccounts()
         const member = server.add('Account', {

@@ -1,4 +1,4 @@
-import { userOperations } from '@/services/users/operations'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { userNavDef } from '@/app/(omegaweb)/users/[username]/userNavDef'
 import { siteRedirect } from '@/app/domainContextOfRequest'
 import { notFound } from 'next/navigation'
@@ -33,7 +33,7 @@ export async function getProfileForUserPage({ username }: Params, path: UserNavP
         await siteRedirect(userNavDef({ username: session.user.username, userId: session.user.id }).all.href(path))
     }
 
-    const profile = await userOperations.readProfile({ params: { username } })
+    const profile = await userServerCapabilities.readProfile({ params: { username } })
 
     await userNavDef({ username, userId: profile.user.id }).all.authorize(path, session)
 

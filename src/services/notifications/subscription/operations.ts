@@ -13,6 +13,7 @@ import type { ResolvedSubscription, Subscription } from './types'
 export const notificationSubscriptionOperations = {
     /** The user's subscription to the channels asked for or else to every one, see resolveSubscriptions. */
     read: defineOperation(notificationSubscriptionContract.read, {
+        read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }): Promise<ResolvedSubscription[]> => {
             const [channels, subscriptions] = await Promise.all([
@@ -36,6 +37,7 @@ export const notificationSubscriptionOperations = {
      * @returns The subscription as it is afterwards.
      */
     update: defineOperation(notificationSubscriptionContract.update, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data: { includeChildren, ...methods } }): Promise<Subscription> => {
@@ -84,6 +86,7 @@ export const notificationSubscriptionOperations = {
          * is left as it is.
          */
         subscribeByDefault: defineSubOperation(notificationSubscriptionInternalContract.subscribeByDefault, {
+            read: false,
             operation: async ({ prisma, params }): Promise<void> => {
                 const existing = await prisma.notificationSubscription.findUnique({
                     where: { userId_channelId: params },

@@ -1,5 +1,5 @@
 'use server'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 
 export const createEventNotificationAction = makeAction(eventNotificationOperations.createNotification)

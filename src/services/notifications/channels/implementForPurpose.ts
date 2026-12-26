@@ -75,10 +75,12 @@ export function implementNotificationChannelsForPurpose<ImplementationParams = u
 
         internal: {
             readMany: defineSubOperation(notificationChannelContract.readMany, {
+                read: true,
                 operation: () => notificationChannelOperations.readMany.internalCall({ params: { purpose } }),
             }),
 
             create: defineSubOperation(notificationChannelContract.create, {
+                read: false,
                 operation: ({ data }) => notificationChannelOperations.create.internalCall({
                     params: { purpose },
                     data,
@@ -86,6 +88,7 @@ export function implementNotificationChannelsForPurpose<ImplementationParams = u
             }),
 
             createAsConfigured: defineSubOperation(notificationChannelOwnerInternalContract.createAsConfigured, {
+                read: false,
                 operation: async ({ prisma, data }) => {
                     if (!channelsConfig) {
                         throw new ServiceError('SERVER ERROR', `${purpose}-kanaler har ikke noe oppsett å lages fra.`)
@@ -112,6 +115,7 @@ export function implementNotificationChannelsForPurpose<ImplementationParams = u
             }),
 
             update: defineSubOperation(notificationChannelContract.update, {
+                read: false,
                 transaction: 'RUNS_IN',
                 operation: async ({ prisma, params, data }) => {
                     await assertPurpose({ prisma, channelId: params.id })
@@ -120,6 +124,7 @@ export function implementNotificationChannelsForPurpose<ImplementationParams = u
             }),
 
             destroy: defineSubOperation(notificationChannelContract.destroy, {
+                read: false,
                 transaction: 'RUNS_IN',
                 operation: async ({ prisma, params }) => {
                     await assertPurpose({ prisma, channelId: params.id })
@@ -128,6 +133,7 @@ export function implementNotificationChannelsForPurpose<ImplementationParams = u
             }),
 
             createNotification: defineSubOperation(notificationChannelContract.createNotification, {
+                read: false,
                 transaction: 'RUNS_IN',
                 operation: async ({ prisma, params, data }) => {
                     await assertPurpose({ prisma, channelId: params.channelId })

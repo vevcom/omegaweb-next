@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import type { BakedVersions } from './types'
 
 const bake = defineSubOperation(versionsInternalContract.bake, {
+    read: false,
     operation: async ({ params, data }) => {
         const releases = data.releases.filter(release => release.published_at !== null && (
             release.tag_name === data.currentTag
@@ -43,6 +44,7 @@ const bake = defineSubOperation(versionsInternalContract.bake, {
 
 export const versionsOperations = {
     readCurrent: defineOperation(versionsContract.readCurrent, {
+        read: true,
         operation: async () => {
             const { versions } = await readVersions(versionsDirectory())
             const current = versions.find(version => version.current)
@@ -50,6 +52,7 @@ export const versionsOperations = {
         },
     }),
     readAll: defineOperation(versionsContract.readAll, {
+        read: true,
         operation: async () => {
             const directory = versionsDirectory()
             const { versions } = await readVersions(directory)
@@ -60,6 +63,7 @@ export const versionsOperations = {
         },
     }),
     readRepositoryUrl: defineOperation(versionsContract.readRepositoryUrl, {
+        read: true,
         operation: async () => (await readVersions(versionsDirectory())).repositoryUrl,
     }),
     internal: {

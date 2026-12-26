@@ -12,7 +12,7 @@ const HOUR = 60 * 60 * 1000
 const soon = new Date(Date.now() + 24 * HOUR)
 
 async function setUp(key: string) {
-    const event = await eventOperations.create({
+    const event = await eventOperations.create.internalCall({
         params: {},
         data: {
             name: 'Julebord',
@@ -23,9 +23,8 @@ async function setUp(key: string) {
             canBeViewedBy: 'ALL',
             visibilityAdminRequirements: await createAdministrators(key),
         },
-        bypassAuth: true,
     })
-    await eventOperations.saveSetup({
+    await eventOperations.saveSetup.internalCall({
         params: { id: event.id },
         data: {
             variants: [{
@@ -39,14 +38,13 @@ async function setUp(key: string) {
                 ],
             }],
         },
-        bypassAuth: true,
     })
-    await eventOperations.setPublished({ params: { id: event.id }, data: { published: true }, bypassAuth: true })
+    await eventOperations.setPublished.internalCall({ params: { id: event.id }, data: { published: true } })
     const variant = await prisma.eventVariant.findFirstOrThrow({
         where: { eventId: event.id },
         select: { id: true, quotas: { orderBy: { name: 'asc' }, select: { id: true } } },
     })
-    const users = await Promise.all(['first', 'second', 'third', 'waiting'].map(name => userOperations.create({
+    const users = await Promise.all(['first', 'second', 'third', 'waiting'].map(name => userOperations.create.internalCall({
         data: {
             email: `${key}-${name}@omega.ntnu.no`,
             firstname: name,
@@ -54,7 +52,6 @@ async function setUp(key: string) {
             username: `${key}-${name}`,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })))
     const quotaId = variant.quotas[0].id
     const seated = users.slice(0, 3).map(user => prisma.eventRegistration.create({
@@ -79,7 +76,7 @@ const expectRefused = (promise: Promise<unknown>) => expect(promise).rejects.toB
 describe('wishes', () => {
     test('are kept in the order given, and replaced by the next ones', async () => {
         const { params, first, second, third, guestOf } = await setUp('seat-wish')
-        await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
+        await eventSeatingOperations.openWishes.internalCall({ params, data: { wishesEnd: soon } })
         const guest = guestOf(0)
 
         await eventSeatingOperations.updateWishes({ ...guest, data: { wishes: [third.id, second.id] } })
@@ -92,7 +89,7 @@ describe('wishes', () => {
 
     test('cannot be for yourself or someone without a place', async () => {
         const { params, first, waiting, guestOf } = await setUp('seat-refuse')
-        await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
+        await eventSeatingOperations.openWishes.internalCall({ params, data: { wishesEnd: soon } })
 
         const update = (id: number) => eventSeatingOperations.updateWishes({ ...guestOf(0), data: { wishes: [id] } })
         await expectRefused(update(first.id))
@@ -101,7 +98,7 @@ describe('wishes', () => {
 
     test('are only your own', async () => {
         const { params, second, guestOf, sessionOf } = await setUp('seat-other')
-        await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
+        await eventSeatingOperations.openWishes.internalCall({ params, data: { wishesEnd: soon } })
         const asSomeoneElse = { params: guestOf(0).params, session: sessionOf(2) }
 
         await expect(eventSeatingOperations.readOwn(asSomeoneElse)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
@@ -117,7 +114,7 @@ describe('wishes', () => {
 
         await expectRefused(update(0))
 
-        await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
+        await eventSeatingOperations.openWishes.internalCall({ params, data: { wishesEnd: soon } })
         await expectRefused(update(3))
 
         await prisma.eventSeating.update({ where: { eventId: params.id }, data: { wishesEnd: new Date(Date.now() - HOUR) } })
@@ -126,7 +123,7 @@ describe('wishes', () => {
 
     test('stop counting for someone who has lost their place', async () => {
         const { params, second, third, guestOf } = await setUp('seat-stale')
-        await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
+        await eventSeatingOperations.openWishes.internalCall({ params, data: { wishesEnd: soon } })
         const guest = guestOf(0)
         await eventSeatingOperations.updateWishes({ ...guest, data: { wishes: [second.id, third.id] } })
 
@@ -137,7 +134,7 @@ describe('wishes', () => {
         })
 
         expect((await eventSeatingOperations.readOwn(guest))?.wishes).toEqual([third.id])
-        const board = await eventSeatingOperations.readBoard({ params, bypassAuth: true })
+        const board = await eventSeatingOperations.readBoard.internalCall({ params })
         expect(Object.values(board.wishes).flat()).not.toContain(second.id)
     })
 })
@@ -147,8 +144,8 @@ test('opening the wishes and publishing leave the version of the setup form alon
     const updatedAt = async () => (await prisma.event.findUniqueOrThrow({ where: { id: params.id } })).updatedAt
     const before = await updatedAt()
 
-    await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
-    await eventSeatingOperations.setPublished({ params, data: { published: true }, bypassAuth: true })
+    await eventSeatingOperations.openWishes.internalCall({ params, data: { wishesEnd: soon } })
+    await eventSeatingOperations.setPublished.internalCall({ params, data: { published: true } })
 
     expect(await updatedAt()).toEqual(before)
 })
@@ -166,8 +163,8 @@ test('opening the wishes and publishing are only for those administrating the ev
 describe('the plan', () => {
     test('is hidden from guests until it is published', async () => {
         const { params, first, second, third, guestOf } = await setUp('seat-plan')
-        await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
-        await eventSeatingOperations.savePlan({
+        await eventSeatingOperations.openWishes.internalCall({ params, data: { wishesEnd: soon } })
+        await eventSeatingOperations.savePlan.internalCall({
             params,
             data: {
                 version: 0,
@@ -180,18 +177,17 @@ describe('the plan', () => {
                     ],
                 },
             },
-            bypassAuth: true,
         })
 
         const unpublished = await eventSeatingOperations.readOwn(guestOf(0))
         expect(unpublished).toMatchObject({ table: null, published: false })
 
-        await eventSeatingOperations.setPublished({ params, data: { published: true }, bypassAuth: true })
+        await eventSeatingOperations.setPublished.internalCall({ params, data: { published: true } })
         const own = await eventSeatingOperations.readOwn(guestOf(0))
         expect(own?.table).toEqual({ number: 2, seats: ['first Testesen', 'second Testesen'], ownSeat: 0 })
         expect(own?.published).toBe(true)
 
-        const board = await eventSeatingOperations.readBoard({ params, bypassAuth: true })
+        const board = await eventSeatingOperations.readBoard.internalCall({ params })
         expect(board.seats).toEqual([2, 2])
         expect(board.plan).toEqual({
             tables: [[null, third.id], [first.id, second.id]],
@@ -202,20 +198,19 @@ describe('the plan', () => {
 
     test('leaves those it does not place without a table when saved again', async () => {
         const { params, first } = await setUp('seat-again')
-        const save = async (table: number, version?: number) => eventSeatingOperations.savePlan({
+        const save = async (table: number, version?: number) => eventSeatingOperations.savePlan.internalCall({
             params,
             data: {
                 plan: {
                     seats: [1, 1],
                     placements: [{ registrationId: first.id, table, seat: 0, locked: false }],
                 },
-                version: version ?? (await eventSeatingOperations.readBoard({ params, bypassAuth: true })).version,
+                version: version ?? (await eventSeatingOperations.readBoard.internalCall({ params })).version,
             },
-            bypassAuth: true,
         })
         await save(0)
         await save(1)
-        const board = await eventSeatingOperations.readBoard({ params, bypassAuth: true })
+        const board = await eventSeatingOperations.readBoard.internalCall({ params })
         expect(board.plan.tables).toEqual([[null], [first.id]])
         expect(board.plan.unseated).toHaveLength(2)
     })
@@ -223,17 +218,15 @@ describe('the plan', () => {
     test('refuses a save from a board someone else has since saved', async () => {
         const { params, first } = await setUp('seat-version')
         const placements = [{ registrationId: first.id, table: 0, seat: 0, locked: false }]
-        await eventSeatingOperations.savePlan({
+        await eventSeatingOperations.savePlan.internalCall({
             params,
             data: { plan: { seats: [1], placements }, version: 0 },
-            bypassAuth: true,
         })
-        await expectRefused(eventSeatingOperations.savePlan({
+        await expectRefused(eventSeatingOperations.savePlan.internalCall({
             params,
             data: { plan: { seats: [1], placements: [] }, version: 0 },
-            bypassAuth: true,
         }))
-        expect((await eventSeatingOperations.readBoard({ params, bypassAuth: true })).plan.tables).toEqual([[first.id]])
+        expect((await eventSeatingOperations.readBoard.internalCall({ params })).plan.tables).toEqual([[first.id]])
     })
 
     test('follows someone in several variants when the registration they sit on is removed', async () => {
@@ -241,10 +234,10 @@ describe('the plan', () => {
         const other = await prisma.eventRegistration.create({
             data: { state: 'IN_QUOTA', quotaId: extraQuotaId, userId: first.userId },
         })
-        await eventSeatingOperations.openWishes({ params, data: { wishesEnd: soon }, bypassAuth: true })
+        await eventSeatingOperations.openWishes.internalCall({ params, data: { wishesEnd: soon } })
         await eventSeatingOperations.updateWishes({ ...guestOf(0), data: { wishes: [second.id] } })
         await eventSeatingOperations.updateWishes({ ...guestOf(1), data: { wishes: [first.id] } })
-        await eventSeatingOperations.savePlan({
+        await eventSeatingOperations.savePlan.internalCall({
             params,
             data: {
                 version: 0,
@@ -256,12 +249,11 @@ describe('the plan', () => {
                     ],
                 },
             },
-            bypassAuth: true,
         })
 
-        await eventRegistrationOperations.destroyAsAdmin({ params: { registrationId: first.id }, bypassAuth: true })
+        await eventRegistrationOperations.destroyAsAdmin.internalCall({ params: { registrationId: first.id } })
 
-        const board = await eventSeatingOperations.readBoard({ params, bypassAuth: true })
+        const board = await eventSeatingOperations.readBoard.internalCall({ params })
         expect(board.plan.tables).toEqual([[other.id, second.id]])
         expect(board.locked).toEqual([other.id])
         expect(board.wishes[other.id]).toEqual([second.id])
@@ -270,7 +262,7 @@ describe('the plan', () => {
 
     test('leaves the seat empty when the one who sat there is removed', async () => {
         const { params, first, second } = await setUp('seat-left')
-        await eventSeatingOperations.savePlan({
+        await eventSeatingOperations.savePlan.internalCall({
             params,
             data: {
                 version: 0,
@@ -282,18 +274,17 @@ describe('the plan', () => {
                     ],
                 },
             },
-            bypassAuth: true,
         })
 
-        await eventRegistrationOperations.destroyAsAdmin({ params: { registrationId: first.id }, bypassAuth: true })
+        await eventRegistrationOperations.destroyAsAdmin.internalCall({ params: { registrationId: first.id } })
 
-        const board = await eventSeatingOperations.readBoard({ params, bypassAuth: true })
+        const board = await eventSeatingOperations.readBoard.internalCall({ params })
         expect(board.plan.tables).toEqual([[null, second.id]])
     })
 
     test('refuses two guests in one seat', async () => {
         const { params, first, second } = await setUp('seat-full')
-        await expectRefused(eventSeatingOperations.savePlan({
+        await expectRefused(eventSeatingOperations.savePlan.internalCall({
             params,
             data: {
                 plan: {
@@ -305,15 +296,13 @@ describe('the plan', () => {
                 },
                 version: 0,
             },
-            bypassAuth: true,
         }))
-        await expectRefused(eventSeatingOperations.savePlan({
+        await expectRefused(eventSeatingOperations.savePlan.internalCall({
             params,
             data: {
                 plan: { seats: [1], placements: [{ registrationId: first.id, table: 0, seat: 1, locked: false }] },
                 version: 0,
             },
-            bypassAuth: true,
         }))
     })
 

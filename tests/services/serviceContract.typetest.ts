@@ -1,6 +1,6 @@
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -31,11 +31,11 @@ const shapes = defineContract('shapes', {
 })
 
 const shapeOperations = {
-    both: defineOperation(shapes.both, { operation: ({ params, data }) => `${params.id} ${data.name}` }),
-    onlyParams: defineOperation(shapes.onlyParams, { operation: ({ params }) => params.id }),
-    onlyData: defineOperation(shapes.onlyData, { operation: ({ data }) => data.name }),
-    neither: defineOperation(shapes.neither, { operation: () => true }),
-    twin: defineOperation(shapes.twin, { operation: ({ params }) => params.id }),
+    both: defineOperation(shapes.both, { read: false, operation: ({ params, data }) => `${params.id} ${data.name}` }),
+    onlyParams: defineOperation(shapes.onlyParams, { read: true, operation: ({ params }) => params.id }),
+    onlyData: defineOperation(shapes.onlyData, { read: false, operation: ({ data }) => data.name }),
+    neither: defineOperation(shapes.neither, { read: true, operation: () => true }),
+    twin: defineOperation(shapes.twin, { read: true, operation: ({ params }) => params.id }),
 }
 
 const shapeActions = {
@@ -46,12 +46,13 @@ const shapeActions = {
     twin: makeAction(shapeOperations.twin),
 }
 
-void shapeOperations.both({ params: { id: 1 }, data: { name: 'a' } })
-void shapeOperations.neither({})
+void shapeOperations.both({ params: { id: 1 }, data: { name: 'a' }, session: Session.empty() })
+void shapeOperations.neither({ session: Session.empty() })
 // @ts-expect-error The operation takes the data its entry declares.
-void shapeOperations.both({ params: { id: 1 } })
+void shapeOperations.both({ params: { id: 1 }, session: Session.empty() })
 
 defineOperation(shapes.onlyParams, {
+    read: true,
     // @ts-expect-error An entry with no data schema gives its operation no data.
     operation: ({ data }) => String(data),
 })
@@ -79,6 +80,7 @@ defineContract('misspelt', {
 // The transaction flag: an operation that opens a transaction gets the root client.
 
 const opensTransaction = defineOperation(shapes.neither, {
+    read: false,
     transaction: 'OPENS',
     operation: ({ prisma }) => {
         const client: PrismaClient = prisma
@@ -87,6 +89,7 @@ const opensTransaction = defineOperation(shapes.neither, {
 })
 
 defineOperation(shapes.neither, {
+    read: true,
     operation: ({ prisma }) => {
         // @ts-expect-error Without OPENS the client may be a transaction's.
         const client: PrismaClient = prisma
@@ -96,7 +99,7 @@ defineOperation(shapes.neither, {
 
 declare const transactionClient: Prisma.TransactionClient
 // @ts-expect-error An operation that opens a transaction is not called inside one.
-void opensTransaction({ prisma: transactionClient })
+void opensTransaction({ prisma: transactionClient, session: Session.empty() })
 
 // The join: an action sits under the key of the entry it was made from.
 
@@ -129,8 +132,8 @@ const otherContract = defineContract('other', {
     both: { params: id, authorizer: anyone },
 })
 const otherActions = {
-    onlyParams: makeAction(defineOperation(otherContract.onlyParams, { operation: ({ params }) => params.id })),
-    both: makeAction(defineOperation(otherContract.both, { operation: ({ params }) => params.id })),
+    onlyParams: makeAction(defineOperation(otherContract.onlyParams, { read: true, operation: ({ params }) => params.id })),
+    both: makeAction(defineOperation(otherContract.both, { read: true, operation: ({ params }) => params.id })),
 }
 
 defineCapabilities(shapes, {
@@ -155,7 +158,7 @@ const widerContract = defineContract('wider', {
 
 defineCapabilities(shapes, {
     // @ts-expect-error Made from a contract with one entry more.
-    onlyParams: makeAction(defineOperation(widerContract.onlyParams, { operation: ({ params }) => params.id })),
+    onlyParams: makeAction(defineOperation(widerContract.onlyParams, { read: true, operation: ({ params }) => params.id })),
 })
 
 // Two contracts of the very same entries, since a permission's name is not in an authorizer's type, told apart by their
@@ -163,8 +166,12 @@ defineCapabilities(shapes, {
 
 const quotes = defineContract('quotes', { destroy: { params: id, authorizer: Require.permission('OMEGAQUOTES_USE') } })
 const apiKeys = defineContract('apiKeys', { destroy: { params: id, authorizer: Require.permission('APIKEY_ADMIN') } })
-const quoteActions = { destroy: makeAction(defineOperation(quotes.destroy, { operation: ({ params }) => params.id })) }
-const apiKeyActions = { destroy: makeAction(defineOperation(apiKeys.destroy, { operation: ({ params }) => params.id })) }
+const quoteActions = {
+    destroy: makeAction(defineOperation(quotes.destroy, { read: false, operation: ({ params }) => params.id })),
+}
+const apiKeyActions = {
+    destroy: makeAction(defineOperation(apiKeys.destroy, { read: false, operation: ({ params }) => params.id })),
+}
 const quoteCapabilities = defineCapabilities(quotes, quoteActions)
 const apiKeyCapabilities = defineCapabilities(apiKeys, apiKeyActions)
 
@@ -191,9 +198,9 @@ declare const noName: never
 const either = defineContract(eitherName, quoteEntries)
 const pattern = defineContract(patternName, quoteEntries)
 const unnamed = defineContract(noName, quoteEntries)
-const eitherAction = makeAction(defineOperation(either.destroy, { operation: ({ params }) => params.id }))
-const patternAction = makeAction(defineOperation(pattern.destroy, { operation: ({ params }) => params.id }))
-const unnamedAction = makeAction(defineOperation(unnamed.destroy, { operation: ({ params }) => params.id }))
+const eitherAction = makeAction(defineOperation(either.destroy, { read: true, operation: ({ params }) => params.id }))
+const patternAction = makeAction(defineOperation(pattern.destroy, { read: true, operation: ({ params }) => params.id }))
+const unnamedAction = makeAction(defineOperation(unnamed.destroy, { read: true, operation: ({ params }) => params.id }))
 
 // @ts-expect-error The action of a contract named by one of the union's names.
 defineCapabilities(either, { destroy: quoteActions.destroy })
@@ -217,12 +224,14 @@ const authorizers = defineContract('authorizers', {
 })
 
 defineOperation(authorizers.ownedByUser, {
+    read: true,
     authorizerData: ({ params }) => ({ userId: params.id }),
     operation: () => null,
 })
 
 // The data may be read from the database, and may hold more than the authorizer needs.
 defineOperation(authorizers.ownedByUser, {
+    read: true,
     authorizerData: async ({ params, prisma }) => {
         const user = await prisma.user.findUniqueOrThrow({ where: { id: params.id }, select: { id: true, username: true } })
         return { userId: user.id, username: user.username }
@@ -231,27 +240,31 @@ defineOperation(authorizers.ownedByUser, {
 })
 
 // @ts-expect-error The authorizer needs a user id, so authorizerData cannot be left out.
-defineOperation(authorizers.ownedByUser, { operation: () => null })
+defineOperation(authorizers.ownedByUser, { read: true, operation: () => null })
 
 defineOperation(authorizers.ownedByUser, {
+    read: true,
     // @ts-expect-error The user id is a number.
     authorizerData: ({ params }) => ({ userId: String(params.id) }),
     operation: () => null,
 })
 
 defineOperation(authorizers.ownedByUser, {
+    read: true,
     // @ts-expect-error Not the data the authorizer needs.
     authorizerData: () => ({ groupId: 1 }),
     operation: () => null,
 })
 
 defineOperation(authorizers.ownedByUser, {
+    read: true,
     // @ts-expect-error The session is never the operation's to give.
     authorizerData: ({ params }) => ({ userId: params.id, session: Session.empty() }),
     operation: () => null,
 })
 
 defineOperation(authorizers.needsNoData, {
+    read: true,
     // @ts-expect-error The authorizer needs no data, so there is nothing to give it.
     authorizerData: () => ({ userId: 1 }),
     operation: () => null,
@@ -259,6 +272,7 @@ defineOperation(authorizers.needsNoData, {
 
 // An authorizer's filter reaches its operation as the second argument.
 defineOperation(authorizers.filtered, {
+    read: true,
     operation: ({ prisma }, prismaWhereFilter) => {
         expectTrue<Equal<typeof prismaWhereFilter, { id: number } | undefined>>()
         return prisma.user.count({ where: prismaWhereFilter })

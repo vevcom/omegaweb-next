@@ -10,6 +10,7 @@ import type { Prisma } from '@/prisma-generated-pn-client'
 
 export const mailAddressExternalOperations = {
     create: defineOperation(mailAddressExternalContract.create, {
+        read: false,
         operation: async ({ prisma, data }): Promise<MailAddressExternal> => {
             await assertNotAUsersEmail(prisma, data.address)
             return prisma.mailAddressExternal.create({ data })
@@ -25,6 +26,7 @@ export const mailAddressExternalOperations = {
     }),
 
     readMany: defineOperation(mailAddressExternalContract.readMany, {
+        read: true,
         authorizerData: async ({ prisma }) => ({
             mailingListOwnerVisibilities: await readMailingListOwnerMatrices({ prisma }),
         }),
@@ -32,6 +34,7 @@ export const mailAddressExternalOperations = {
     }),
 
     update: defineOperation(mailAddressExternalContract.update, {
+        read: false,
         operation: async ({ prisma, params, data }): Promise<MailAddressExternal> => {
             await assertNotAUsersEmail(prisma, data.address)
             return prisma.mailAddressExternal.update({
@@ -42,6 +45,7 @@ export const mailAddressExternalOperations = {
     }),
 
     destroy: defineOperation(mailAddressExternalContract.destroy, {
+        read: false,
         operation: async ({ prisma, params }): Promise<MailAddressExternal> =>
             prisma.mailAddressExternal.delete({
                 where: { id: params.id },

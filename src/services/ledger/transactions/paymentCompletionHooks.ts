@@ -61,7 +61,7 @@ export async function runNextPaymentCompletionHook(): Promise<boolean> {
                 where: { id: transaction.id },
                 data: { completionHookRanAt: new Date() },
             })
-            await manualReviewOperations.create({
+            await manualReviewOperations.create.internalCall({
                 params: {
                     transactionId: transaction.id,
                     problem: 'COMPLETION_HOOK_FAILED',
@@ -69,7 +69,6 @@ export async function runNextPaymentCompletionHook(): Promise<boolean> {
                     error,
                 },
                 prisma: tx,
-                bypassAuth: true,
             })
         })
     }

@@ -6,8 +6,6 @@ import { defineOperation } from '@/services/serviceOperation'
 import type { LedgerAccount, LedgerAccountType, Prisma } from '@/prisma-generated-pn-types'
 import type { Balance, BalanceRecord, ExpandedLedgerAccount } from './types'
 
-// Nested calls are not bypassed unless noted, since checking access again is cheap. bypassAuth is
-// only used where a nested operation would reject a caller the outer check allows.
 const ownershipIncluder = {
     user: { select: { id: true } },
     groups: { select: { groupId: true } },
@@ -68,6 +66,7 @@ export const ledgerAccountOperations = {
      * @returns The created account.
      */
     create: defineOperation(ledgerAccountContract.create, {
+        read: false,
         operation: async ({ prisma, data }): Promise<LedgerAccount> => prisma.ledgerAccount.create({
             data: {
                 type: 'GROUP',
@@ -97,6 +96,7 @@ export const ledgerAccountOperations = {
      * @returns The account details.
      */
     read: defineOperation(ledgerAccountContract.read, {
+        read: true,
         authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, params)],
         }),
@@ -129,6 +129,7 @@ export const ledgerAccountOperations = {
      * matches more than one filter (e.g. it's shared by two requested groups).
      */
     readMany: defineOperation(ledgerAccountContract.readMany, {
+        read: true,
         authorizerData: async ({ params, prisma }) => ({
             accounts: await resolveAccountsOwnership(prisma, params),
         }),
@@ -165,6 +166,7 @@ export const ledgerAccountOperations = {
      * @returns List of account details.
      */
     readAccessible: defineOperation(ledgerAccountContract.readAccessible, {
+        read: true,
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<ExpandedLedgerAccount[]> => {
             const types: LedgerAccountType[] = [
                 ...(params.includeGroupAccounts ? ['GROUP' as const] : []),
@@ -184,6 +186,7 @@ export const ledgerAccountOperations = {
     }),
 
     readPage: defineOperation(ledgerAccountContract.readPage, {
+        read: true,
         operation: async ({ params: { paging }, prisma }): Promise<(LedgerAccount & { balance: Balance })[]> => {
             const accounts = await prisma.ledgerAccount.findMany({
                 where: {
@@ -197,7 +200,7 @@ export const ledgerAccountOperations = {
             })
 
             const balances = accounts.length > 0
-                ? await ledgerAccountOperations.calculateBalances({
+                ? await ledgerAccountOperations.calculateBalances.internalCall({
                     params: { ledgerAccountIds: accounts.map(account => account.id) },
                 })
                 : {}
@@ -216,11 +219,12 @@ export const ledgerAccountOperations = {
      * @returns The updated account.
      */
     update: defineOperation(ledgerAccountContract.update, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, params)],
         }),
-        operation: async ({ prisma, params, data }): Promise<LedgerAccount> => {
-            const account = await ledgerAccountOperations.read({ params })
+        operation: async ({ prisma, params, data, caller }): Promise<LedgerAccount> => {
+            const account = await ledgerAccountOperations.read({ params, caller })
             return writeAccountUpdate(prisma, account.id, data)
         }
     }),
@@ -236,11 +240,12 @@ export const ledgerAccountOperations = {
      * @returns The updated account.
      */
     updateAsAdmin: defineOperation(ledgerAccountContract.updateAsAdmin, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, params)],
         }),
-        operation: async ({ prisma, params, data }): Promise<LedgerAccount> => {
-            const account = await ledgerAccountOperations.read({ params })
+        operation: async ({ prisma, params, data, caller }): Promise<LedgerAccount> => {
+            const account = await ledgerAccountOperations.read({ params, caller })
             return writeAccountUpdate(prisma, account.id, data)
         }
     }),
@@ -258,6 +263,7 @@ export const ledgerAccountOperations = {
      * @returns The balances of the ledger accounts.
      */
     calculateBalances: defineOperation(ledgerAccountContract.calculateBalances, {
+        read: true,
         authorizerData: async ({ params, prisma }) => ({
             accounts: await resolveAccountsOwnership(prisma, params),
         }),
@@ -265,7 +271,7 @@ export const ledgerAccountOperations = {
             // Skip resolving userIds/groupIds to ledger account IDs when ledgerAccountIds
             // alone was given, since there is then nothing to resolve.
             const ids = params.userIds?.length || params.groupIds?.length
-                ? (await ledgerAccountOperations.readMany({
+                ? (await ledgerAccountOperations.readMany.internalCall({
                     params: {
                         ledgerAccountIds: params.ledgerAccountIds,
                         userIds: params.userIds,
@@ -323,15 +329,16 @@ export const ledgerAccountOperations = {
      * @returns The balance of the ledger account.
      */
     calculateBalance: defineOperation(ledgerAccountContract.calculateBalance, {
+        read: true,
         authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, params)],
         }),
         operation: async ({ params }): Promise<Balance> => {
-            const account = await ledgerAccountOperations.read({
+            const account = await ledgerAccountOperations.read.internalCall({
                 params: { userId: params.userId, ledgerAccountId: params.ledgerAccountId },
             })
 
-            const balances = await ledgerAccountOperations.calculateBalances({
+            const balances = await ledgerAccountOperations.calculateBalances.internalCall({
                 params: { ledgerAccountIds: [account.id] },
             })
 

@@ -2,7 +2,7 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -27,12 +27,14 @@ const contract = defineContract('submitTest', {
 
 const capabilities = defineCapabilities(contract, {
     publish: makeAction(defineOperation(contract.publish, {
+        read: false,
         operation: async ({ data }) => {
             server.calls.push(data)
             await server.answers
         },
     })),
     copy: makeAction(defineOperation(contract.copy, {
+        read: false,
         operation: async ({ data }) => {
             server.calls.push(data)
             await server.answers

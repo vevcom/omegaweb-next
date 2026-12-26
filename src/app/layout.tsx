@@ -1,19 +1,17 @@
 import { SessionProvider } from '@/auth/session/useSession'
-import { authOptions } from '@/auth/nextAuth/authOptions'
 import EditModeProvider from '@/contexts/EditMode'
 import PopUpProvider from '@/contexts/PopUp'
 import { PageTitleProvider } from '@/contexts/PageTitle'
 import DomainContextProvider from '@/contexts/DomainContextProvider'
 import { DomainContext } from '@/lib/sites/context'
 import { domainContextOfRequest } from '@/app/domainContextOfRequest'
-import { ServerSession } from '@/auth/session/ServerSession'
+import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import ServiceWorkerRegister from '@/UI/ServiceWorkerRegister'
 import { Theme, lightThemes } from '@/lib/theme'
 import { Inter } from 'next/font/google'
 import '@/styles/tailwind.css'
 import '@/styles/globals.scss'
 import { config } from '@fortawesome/fontawesome-svg-core'
-import { getServerSession } from 'next-auth'
 import type { ReactNode } from 'react'
 import type { Metadata, Viewport } from 'next'
 
@@ -60,10 +58,10 @@ type PropTypes = {
  * their wrappers.
  */
 export default async function RootLayout({ children }: PropTypes) {
-    const nextAuthSession = await getServerSession(authOptions)
+    const nextAuthSession = await RenderCacheServerSession.nextAuthSession()
     const domainContext = await domainContextOfRequest()
 
-    const serverSession = await ServerSession.fromNextAuth()
+    const serverSession = await RenderCacheServerSession.fromNextAuth()
     const theme = serverSession.user?.theme ?? Theme.STANDARD
 
     return (

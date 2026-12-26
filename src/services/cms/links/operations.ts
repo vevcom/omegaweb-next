@@ -5,10 +5,12 @@ import logger from '@/lib/logger'
 import { ServiceError } from '@/services/error'
 
 const create = defineSubOperation(cmsLinkInternalContract.create, {
+    read: false,
     operation: ({ data, prisma }) => prisma.cmsLink.create({ data }),
 })
 
 const createSpecial = defineSubOperation(cmsLinkInternalContract.createSpecial, {
+    read: false,
     operation: ({ prisma, params: { special } }) => prisma.cmsLink.create({
         data: { url: './', text: 'Lenketekst', special },
     }),
@@ -19,6 +21,7 @@ export const cmsLinkOperations = {
     createSpecial,
 
     destroy: defineSubOperation(cmsLinkInternalContract.destroy, {
+        read: false,
         operation: async ({ params, prisma }) => {
             const cmsLink = await prisma.cmsLink.findUniqueOrThrow({
                 where: {
@@ -35,6 +38,7 @@ export const cmsLinkOperations = {
     }),
 
     update: defineSubOperation(cmsLinkContract.update, {
+        read: false,
         operation: ({ prisma, params, data }) =>
             prisma.cmsLink.update({
                 where: {
@@ -45,6 +49,7 @@ export const cmsLinkOperations = {
     }),
 
     readSpecial: defineSubOperation(cmsLinkContract.read, {
+        read: true,
         operation: async ({ prisma, params: { special } }) => {
             const cmsLink = await prisma.cmsLink.findUnique({
                 where: { special }
@@ -61,6 +66,7 @@ export const cmsLinkOperations = {
      * This is useful to do ownership checks for services using special links.
      */
     isSpecial: defineSubOperation(cmsLinkInternalContract.isSpecial, {
+        read: true,
         operation: async ({ params, prisma }) => {
             const link = await prisma.cmsLink.findUnique({
                 where: {

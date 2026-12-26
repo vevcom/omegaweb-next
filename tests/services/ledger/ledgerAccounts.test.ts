@@ -16,7 +16,7 @@ const sessionOf = (userId: number, permissions: Permission[]): SessionMaybeUser 
 })
 
 async function createUserWithAccount(username: string) {
-    const user = await userOperations.create({
+    const user = await userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -24,9 +24,8 @@ async function createUserWithAccount(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
-    const account = await ledgerAccountOperations.read({ params: { userId: user.id }, bypassAuth: true })
+    const account = await ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
     return { userId: user.id, accountId: account.id }
 }
 

@@ -39,7 +39,7 @@ async function createManualGroup(shortName: string) {
  * waiting list reads memberships from the database, so the session alone is not enough there.
  */
 async function createTestUser(username: string, { member = true } = {}) {
-    const user = await userOperations.create({
+    const user = await userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -47,7 +47,6 @@ async function createTestUser(username: string, { member = true } = {}) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
     if (member) {
         await prisma.membership.create({
@@ -82,7 +81,7 @@ async function createEvent({
     registrationStart?: Date,
     registrationEnd?: Date,
 }) {
-    const event = await eventOperations.create({
+    const event = await eventOperations.create.internalCall({
         params: {},
         data: {
             name: 'Testarrangement',
@@ -105,10 +104,9 @@ async function createEvent({
                 { conditions: [activeMembersOf(organisersGroupId)] },
             ],
         },
-        bypassAuth: true,
     })
     // Only administrators may register for a draft, and these tests register ordinary members.
-    await eventOperations.setPublished({ params: { id: event.id }, data: { published: true }, bypassAuth: true })
+    await eventOperations.setPublished.internalCall({ params: { id: event.id }, data: { published: true } })
     return event.id
 }
 
@@ -144,9 +142,8 @@ const updateNotes = (registrationId: number, note: string, session: ReturnType<t
         session,
     })
 
-const readOfUser = (user: UserFiltered, eventId: number) => eventRegistrationOperations.readOfUser({
+const readOfUser = (user: UserFiltered, eventId: number) => eventRegistrationOperations.readOfUser.internalCall({
     params: { eventId, userId: user.id },
-    bypassAuth: true,
 })
 
 const countRegistrations = (eventId: number, user?: UserFiltered) => prisma.eventRegistration.count({
@@ -172,7 +169,7 @@ async function createCommittee(shortName: string) {
 
 /** A paid event, open for registration and payment right now, hosted by a committee. */
 async function createPaidEvent({ committeeId, ledgerAccountId }: { committeeId: number, ledgerAccountId: number }) {
-    const event = await eventOperations.create({
+    const event = await eventOperations.create.internalCall({
         params: {},
         data: {
             name: 'Betalt testarrangement',
@@ -194,14 +191,12 @@ async function createPaidEvent({ committeeId, ledgerAccountId }: { committeeId: 
             quotaVisibilityRequirements: [{ conditions: [activeMembersOf(membersGroupId)] }],
             visibilityAdminRequirements: [{ conditions: [activeMembersOf(membersGroupId)] }],
         },
-        bypassAuth: true,
     })
-    await eventOperations.connectToLedgerAccount({
+    await eventOperations.connectToLedgerAccount.internalCall({
         params: { id: event.id },
         data: { ledgerAccountId },
-        bypassAuth: true,
     })
-    await eventOperations.setPublished({ params: { id: event.id }, data: { published: true }, bypassAuth: true })
+    await eventOperations.setPublished.internalCall({ params: { id: event.id }, data: { published: true } })
     return event.id
 }
 
@@ -518,10 +513,9 @@ describe('the registration of a user and its note', () => {
         const eventId = await createEvent({ places: 5, waitingList: true })
         const other = await createTestUser('notesguestother')
         const organiser = await createTestUser('notesguestorganiser')
-        const guest = await eventRegistrationOperations.createGuest({
+        const guest = await eventRegistrationOperations.createGuest.internalCall({
             params: { eventId },
             data: { name: 'Gjest Gjestesen', note: '' },
-            bypassAuth: true,
         })
 
         await expect(updateNotes(guest.id, 'Vegetar', sessionOf(other)))
@@ -565,7 +559,7 @@ describe('binding registration', () => {
     })
 
     test('an event cannot have binding registration without registration', async () => {
-        await expect(eventOperations.create({
+        await expect(eventOperations.create.internalCall({
             params: {},
             data: {
                 name: 'Testarrangement uten påmelding',
@@ -579,7 +573,6 @@ describe('binding registration', () => {
                 tagIds: [],
                 visibilityAdminRequirements: [{ conditions: [] }],
             },
-            bypassAuth: true,
         })).rejects.toThrow()
     })
 })
@@ -726,17 +719,14 @@ describe('unregistering from a paid event', () => {
         await expect(prisma.refund.findUnique({ where: { originalTransactionId: paidTransaction.id } }))
             .resolves.toMatchObject({ type: 'REVERSAL' })
 
-        const registrantAccount = await ledgerAccountOperations.read({
+        const registrantAccount = await ledgerAccountOperations.read.internalCall({
             params: { userId: registrant.id },
-            bypassAuth: true,
         })
-        expect(await ledgerAccountOperations.calculateBalance({
+        expect(await ledgerAccountOperations.calculateBalance.internalCall({
             params: { ledgerAccountId: registrantAccount.id },
-            bypassAuth: true,
         })).toMatchObject({ amount: 50_00 })
-        expect(await ledgerAccountOperations.calculateBalance({
+        expect(await ledgerAccountOperations.calculateBalance.internalCall({
             params: { ledgerAccountId: committee.ledgerAccountId },
-            bypassAuth: true,
         })).toMatchObject({ amount: 0 })
     })
 
@@ -851,7 +841,7 @@ describe('deleting an event', () => {
         const user = await createTestUser('destroyeventregistered')
         await register(user, eventId)
 
-        await eventOperations.destroy({ params: { id: eventId }, bypassAuth: true })
+        await eventOperations.destroy.internalCall({ params: { id: eventId } })
 
         expect(await prisma.event.findUnique({ where: { id: eventId } })).toBeNull()
         expect(await countRegistrations(eventId)).toBe(0)
@@ -872,7 +862,7 @@ describe('deleting an event', () => {
             session: manualPayerSessionOf(registrant),
         })
 
-        await expect(eventOperations.destroy({ params: { id: eventId }, bypassAuth: true }))
+        await expect(eventOperations.destroy.internalCall({ params: { id: eventId } }))
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         expect(await countRegistrations(eventId, registrant)).toBe(1)
     })
@@ -887,7 +877,7 @@ describe('deleting an event', () => {
             session: payerSessionOf(registrant),
         })
 
-        await expect(eventOperations.destroy({ params: { id: eventId }, bypassAuth: true }))
+        await expect(eventOperations.destroy.internalCall({ params: { id: eventId } }))
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         expect(await countRegistrations(eventId, registrant)).toBe(1)
     })

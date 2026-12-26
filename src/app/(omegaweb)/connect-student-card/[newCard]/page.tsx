@@ -1,6 +1,6 @@
 import ConnectStudentCardForm from './ConnectStudentCardForm'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { userOperations } from '@/services/users/operations'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -8,7 +8,7 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ newCard: string }>) => ({
         studentCard: params.newCard,
         currentStudentCard: session.user
-            ? (await userOperations.read({ params: { id: session.user.id } })).studentCard
+            ? (await userServerCapabilities.read({ params: { id: session.user.id } })).studentCard
             : null,
     }),
     metadata: () => ({ title: 'Registrer studentkort' }),

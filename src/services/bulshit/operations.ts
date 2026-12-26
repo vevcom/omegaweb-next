@@ -6,6 +6,7 @@ import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 
 export const bulshitOperations = {
     create: defineOperation(bulshitContract.create, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.bulshitPosterId }),
         operation: async ({ prisma, data, params }) => {
             await prisma.bulshit.create({
@@ -21,6 +22,7 @@ export const bulshitOperations = {
         }
     }),
     readPage: defineOperation(bulshitContract.readPage, {
+        read: true,
         operation: async ({ prisma, params }) =>
             prisma.bulshit.findMany({
                 // `timestamp` alone is not a total order - the dev seed gives a whole batch the

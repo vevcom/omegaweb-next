@@ -3,7 +3,7 @@ import { CreateFlairSubmitter, UpdateFlairImageSubmitter } from './AdminFlairSub
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { buttonClassName } from '@/components/UI/buttonClassName'
-import { flairOperations } from '@/services/flairs/operations'
+import { flairServerCapabilities } from '@/capabilities/flairs/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -17,7 +17,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('flairs', session)
-        const flairs = await flairOperations.readAll({})
+        const flairs = await flairServerCapabilities.readAll({})
         return { flairs }
     },
     metadata: () => ({ title: 'Administrer flairs' }),

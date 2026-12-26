@@ -8,6 +8,7 @@ import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 
 export const omegaquoteOperations = {
     create: defineOperation(omegaquoteContract.create, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.userPosterId }),
         operation: async ({ prisma, data, params }) => {
             const results = await prisma.omegaQuote.create({
@@ -33,6 +34,7 @@ export const omegaquoteOperations = {
         }
     }),
     readPage: defineOperation(omegaquoteContract.readPage, {
+        read: true,
         operation: async ({ prisma, params }) =>
             prisma.omegaQuote.findMany({
                 orderBy: {

@@ -11,7 +11,7 @@ import { Require } from '@/auth/authorizer/Require'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { implementChatSpaceName, implementChatSpaces } from '@/services/chat/spaces/implement'
 import { chatSpaceContract, chatSpaceNameContract } from '@/services/chat/spaces/subservice/contract'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
@@ -190,7 +190,7 @@ const lookalikeNameContract = defineSubContract('lookalikeChatSpaceName', {
 const lookalikeNameOwner = defineContract('lookalikeChatSpaceNameOwner', {
     chatSpaceName: lookalikeNameContract.implement({ authorizers: { update: permission } }),
 })
-const lookalikeNameUpdate = defineSubOperation(lookalikeNameContract.update, { operation: () => undefined })
+const lookalikeNameUpdate = defineSubOperation(lookalikeNameContract.update, { read: false, operation: () => undefined })
 const lookalikeNameCapabilities = defineCapabilities(lookalikeNameOwner, {
     chatSpaceName: {
         update: makeAction(lookalikeNameUpdate.implement(lookalikeNameOwner.chatSpaceName.update, {

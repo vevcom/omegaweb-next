@@ -65,6 +65,7 @@ describe('api keys', () => {
             data: {
                 name: 'Min api nøkkel',
             },
+            session: Session.empty(),
         })
         await expect(createdApiKeyPromise).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
         expect(await prisma.apiKey.count()).toEqual(0)
@@ -73,6 +74,7 @@ describe('api keys', () => {
             params: {
                 id: 1,
             },
+            session: Session.empty(),
         })
         await expect(readApiKeyPromise).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
@@ -83,6 +85,7 @@ describe('api keys', () => {
             data: {
                 permissions: ['APIKEY_ADMIN'],
             },
+            session: Session.empty(),
         })
         await expect(updateApiKeyPromise).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
     })
@@ -93,9 +96,8 @@ describe('api key sessions', () => {
     const inactiveKey = { errorCode: 'INVALID API KEY', errors: [{ message: 'API-nøkkelen er utløpt eller deaktivert' }] }
 
     async function createApiKey() {
-        const createdApiKey = await apiKeyOperations.create({
+        const createdApiKey = await apiKeyOperations.create.internalCall({
             data: { name: 'Sesjonsnøkkel' },
-            bypassAuth: true,
         })
         return { encodedKey: createdApiKey.key, ...decodeApiKey(createdApiKey.key) }
     }

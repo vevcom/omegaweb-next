@@ -5,6 +5,7 @@ import { ServiceError } from '@/services/error'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 
 const generateStandardLicense = defineSubOperation(licenseInternalContract.generateStandardLicense, {
+    read: false,
     operation: async ({ prisma, params }) => {
         const licenseConfig = getStandardLicenseConfig(params.standardLicenseName)
 
@@ -22,6 +23,7 @@ const generateStandardLicense = defineSubOperation(licenseInternalContract.gener
 })
 
 const readStandardLicense = defineSubOperation(licenseInternalContract.readStandardLicense, {
+    read: true,
     operation: async ({ prisma, params }) => {
         const license = await prisma.license.findUnique({
             where: { name: params.standardLicenseName },
@@ -49,14 +51,17 @@ const readStandardLicense = defineSubOperation(licenseInternalContract.readStand
 
 export const licenseOperations = {
     create: defineOperation(licenseContract.create, {
+        read: false,
         operation: async ({ prisma, data }) => await prisma.license.create({
             data,
         }),
     }),
     readAll: defineOperation(licenseContract.readAll, {
+        read: true,
         operation: async ({ prisma }) => await prisma.license.findMany()
     }),
     destroy: defineOperation(licenseContract.destroy, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const { name: licenseName } = await prisma.license.findUniqueOrThrow({
                 where: { id: params.id },
@@ -80,6 +85,7 @@ export const licenseOperations = {
         }
     }),
     update: defineOperation(licenseContract.update, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             await prisma.license.update({
                 where: {

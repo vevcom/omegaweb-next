@@ -1,12 +1,16 @@
+import { testSession } from 'tests/utils'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
+import { groupOperations } from '@/services/groups/operations'
 import { classOperations } from '@/services/groups/classes/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { userPrivateSelection } from '@/services/users/constants'
 import { afterEach, beforeEach, describe, expect, test } from '@jest/globals'
 import type { UserFiltered } from '@/services/users/types'
+import type { AnySession } from '@/auth/session/Session'
+import type { Permission } from '@/prisma-generated-pn-types'
 
 const adminSession = Session.fromJsObject({
     memberships: [],
@@ -37,7 +41,7 @@ beforeEach(async () => {
     })
     groupId = manualGroup.groupId
 
-    const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+    const { order } = await omegaOrderOperations.readCurrent.internalCall({})
     const created = await prisma.user.create({
         data: {
             username: 'group-admin-test',
@@ -108,5 +112,21 @@ describe('reading the members of a managed group', () => {
             session: sessionOfVisitor(),
         })
         await expect(read).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+    })
+})
+
+describe('reading the groups of a user', () => {
+    const readGroupsOfUser = (session: AnySession) => groupOperations.readGroupsOfUser({ params: { userId }, session })
+
+    test('the user reads their own with no permission', async () => {
+        await expect(readGroupsOfUser(testSession({ user }))).resolves.toMatchObject([{ id: groupId }])
+    })
+
+    test('another user does not, nor a visitor, whatever users and groups they may read', async () => {
+        const permissions: Permission[] = ['USERS_USE', 'MANUAL_GROUP_USE', 'CLASS_USE']
+        await expect(readGroupsOfUser(testSession({ user: { ...user, id: userId + 1 }, permissions })))
+            .rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(readGroupsOfUser(testSession({ permissions })))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
     })
 })

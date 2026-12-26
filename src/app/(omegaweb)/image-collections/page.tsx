@@ -11,7 +11,7 @@ import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
-import { dynamicImageOperations } from '@/services/images/dynamic/operations'
+import { dynamicImageServerCapabilities } from '@/capabilities/images/dynamic/serverCapabilities'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -26,7 +26,7 @@ const { page, generateMetadata } = serverPage({
         const details = { showOnlyCollectionsSessionAdministrates }
 
         const [collections, specialCollections] = await Promise.all([
-            dynamicImageOperations.readCollectionPage({
+            dynamicImageServerCapabilities.readCollectionPage({
                 params: {
                     paging: {
                         page: {

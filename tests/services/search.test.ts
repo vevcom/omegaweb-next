@@ -14,6 +14,12 @@ import { careerJobAdLinks } from '@/app/(careers)/career/job-ads/links'
 import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { companyPresentationLinks } from '@/app/(careers)/career/company-presentations/links'
+import { omegawebSearchCategories } from '@/services/omegawebSearch/constants'
+import { searchContract } from '@/services/search/contract'
+import { implementSearchAll } from '@/services/search/implement'
+import { defineContract } from '@/services/serviceContract'
+import { defineOperation } from '@/services/serviceOperation'
+import { Require } from '@/auth/authorizer/Require'
 import { testSession, activeMembersOf } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { Session } from '@/auth/session/Session'
@@ -22,6 +28,11 @@ import type { MembershipFiltered } from '@/services/groups/types'
 const COMPANY_NAME = 'Søketest Bedrift AS'
 const OTHER_COMPANY_NAME = 'Søketest Konsern AS'
 const JOB_AD_NAME = 'Søketest Stilling'
+
+const guardedContract = defineContract('searchTest', {
+    searchAll: searchContract.searchAll.implement({ authorizer: Require.permission('LEDGER_ADMIN') }),
+    handsCallerOn: { authorizer: Require.nothing() },
+})
 
 let currentOrder: number
 let memberGroup: number
@@ -40,7 +51,7 @@ beforeAll(async () => {
     const [company] = await Promise.all([COMPANY_NAME, OTHER_COMPANY_NAME].map(name => prisma.company.create({
         data: { name, description: 'En bedrift å søke etter.' },
     })))
-    const jobAd = await jobAdOperations.create({
+    const jobAd = await jobAdOperations.create.internalCall({
         data: {
             companyId: company.id,
             articleName: JOB_AD_NAME,
@@ -49,7 +60,6 @@ beforeAll(async () => {
             applicationDeadline: new Date(),
             rollingDueDate: false,
         },
-        bypassAuth: true,
     })
     jobAdId = jobAd.id
 
@@ -137,7 +147,7 @@ describe('global search', () => {
     test('the current events can be narrowed to part of a name, ignoring case', async () => {
         const group = await prisma.group.findFirstOrThrow()
         const HOUR = 60 * 60 * 1000
-        const createEvent = (name: string) => eventOperations.create({
+        const createEvent = (name: string) => eventOperations.create.internalCall({
             params: {},
             data: {
                 name,
@@ -150,14 +160,12 @@ describe('global search', () => {
                 tagIds: [],
                 visibilityAdminRequirements: [{ conditions: [activeMembersOf(group.id)] }],
             },
-            bypassAuth: true,
         })
         await createEvent('Søketest Julebord')
         await createEvent('Søketest Sommerfest')
 
-        const events = await eventOperations.readManyCurrent({
+        const events = await eventOperations.readManyCurrent.internalCall({
             params: { tags: null, name: 'søketest jule' },
-            bypassAuth: true,
         })
         expect(events.map(event => event.name)).toEqual(['Søketest Julebord'])
     })
@@ -168,6 +176,32 @@ describe('global search', () => {
             session: sessionOf([]),
         })
         expect(sections).toEqual([])
+    })
+
+    test('an internal call searches every category, whoever may', async () => {
+        const params = { query: 'søketest' }
+        const sections = await omegawebSearchOperations.searchAll.internalCall({ params })
+        expect(sections.map(section => section.category)).toEqual(omegawebSearchCategories)
+        const visitors = await omegawebSearchOperations.searchAll({ params, session: sessionOf([]) })
+        expect(visitors.length).toBeLessThan(sections.length)
+    })
+
+    test('the authorizer of the site\'s own entry decides who may search at all', async () => {
+        const providers = { companies: companyOperations.search() }
+        const guarded = implementSearchAll(guardedContract.searchAll, { providers })
+        const params = { query: 'søketest' }
+        await expect(guarded({ params, session: sessionOf(['COMPANY_USE']) }))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await expect(guarded({ params, session: sessionOf(['COMPANY_USE', 'LEDGER_ADMIN']) })).resolves.toHaveLength(1)
+    })
+
+    test('a caller handed on by a body is refused, and not searched for as anyone', async () => {
+        const handsCallerOn = defineOperation(guardedContract.handsCallerOn, {
+            read: false,
+            operation: ({ caller }) => omegawebSearchOperations.searchAll({ params: { query: 'søketest' }, caller }),
+        })
+        await expect(handsCallerOn({ session: sessionOf(['COMPANY_USE']) }))
+            .rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
     })
 
     test('the career site searches only the categories it has pages for', async () => {
@@ -185,7 +219,7 @@ describe('global search', () => {
         const group = await prisma.group.findFirstOrThrow()
         const tag = await prisma.eventTag.findUniqueOrThrow({ where: { special: 'COMPANY_PRESENTATION' } })
         const HOUR = 60 * 60 * 1000
-        const createEvent = (name: string, tagIds: number[]) => eventOperations.create({
+        const createEvent = (name: string, tagIds: number[]) => eventOperations.create.internalCall({
             params: {},
             data: {
                 name,
@@ -198,7 +232,6 @@ describe('global search', () => {
                 tagIds,
                 visibilityAdminRequirements: [{ conditions: [activeMembersOf(group.id)] }],
             },
-            bypassAuth: true,
         })
         const presentation = await createEvent('Søketest Bedpres', [tag.id])
         await createEvent('Søketest Fest', [])
@@ -241,16 +274,15 @@ describe('global search', () => {
 
 describe('search respects a provider\'s own visibility filter', () => {
     test('a restricted, published news article is found by a member, not by anyone else', async () => {
-        const news = await newsOperations.create({
+        const news = await newsOperations.create.internalCall({
             data: {
                 name: 'Søketest Nyhet',
                 description: 'En nyhet bare noen kan se.',
                 visibilityRegularRequirements: [{ conditions: [activeMembersOf(memberGroup)] }],
                 visibilityAdminRequirements: [{ conditions: [activeMembersOf(memberGroup)] }],
             },
-            bypassAuth: true,
         })
-        await newsOperations.setPublished({ params: { id: news.id }, data: { published: true }, bypassAuth: true })
+        await newsOperations.setPublished.internalCall({ params: { id: news.id }, data: { published: true } })
 
         const { rows: memberRows } = await newsOperations.search()({
             params: { query: 'søketest nyhet' },
@@ -273,7 +305,7 @@ describe('search respects a provider\'s own visibility filter', () => {
 
     test('a restricted, published event is found by a member, not by anyone else', async () => {
         const HOUR = 60 * 60 * 1000
-        const event = await eventOperations.create({
+        const event = await eventOperations.create.internalCall({
             params: {},
             data: {
                 name: 'Søketest Begrenset Arrangement',
@@ -286,7 +318,6 @@ describe('search respects a provider\'s own visibility filter', () => {
                 tagIds: [],
                 visibilityAdminRequirements: await createAdministrators('search-admins'),
             },
-            bypassAuth: true,
         })
         const variant = await eventVariantOperations.internal.create.internalCall({
             params: { eventId: event.id },
@@ -304,7 +335,7 @@ describe('search respects a provider\'s own visibility filter', () => {
                 visibilityRequirements: [{ conditions: [activeMembersOf(memberGroup)] }],
             },
         })
-        await eventOperations.setPublished({ params: { id: event.id }, data: { published: true }, bypassAuth: true })
+        await eventOperations.setPublished.internalCall({ params: { id: event.id }, data: { published: true } })
 
         const { rows: memberRows } = await eventOperations.search(omegaEventPages)({
             params: { query: 'søketest begrenset' },

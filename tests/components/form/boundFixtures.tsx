@@ -2,7 +2,7 @@
 import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import useAction from '@/hooks/capabilities/useAction'
 import { ServiceError } from '@/services/error'
 import { defineCapabilities, defineContract, defineSubContract, returns } from '@/services/serviceContract'
@@ -44,8 +44,9 @@ const noteContract = defineSubContract('boundTestNote', {
     update: { params: z.object({ noteId: z.number() }), data: z.object({ text: z.string() }) },
     readFrom: { params: z.object({ from: z.number() }), returns: returns<string[]>() },
 })
-const updateNote = defineSubOperation(noteContract.update, { operation: ({ data }) => data.text })
+const updateNote = defineSubOperation(noteContract.update, { read: false, operation: ({ data }) => data.text })
 const readNotes = defineSubOperation(noteContract.readFrom, {
+    read: true,
     operation: ({ params }) => ['a', 'b', 'c'].slice(params.from),
 })
 
@@ -63,10 +64,12 @@ const contract = defineContract('boundTest', {
 
 export const capabilities = defineCapabilities(contract, {
     rename: makeAction(defineOperation(contract.rename, {
+        read: false,
         authorizerData: () => ({ allowed: true }),
         operation: ({ data }) => data.name,
     })),
     readPage: makeAction(defineOperation(contract.readPage, {
+        read: true,
         authorizerData: () => ({ allowed: true }),
         operation: ({ params }) => {
             probes.pagesRead++

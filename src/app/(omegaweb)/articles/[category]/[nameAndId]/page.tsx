@@ -1,7 +1,7 @@
 import { articleCategoryClientCapabilities } from '@/capabilities/articleCategories/clientCapabilities'
 import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import { articleCategoryOperations } from '@/services/articleCategories/operations'
+import { articleCategoryServerCapabilities } from '@/capabilities/articleCategories/serverCapabilities'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { serverPage } from '@/app/ServerPage'
 import { articleAuthorizerData } from '@/components/Cms/Article/articleAuthorizerData'
@@ -13,8 +13,8 @@ const { page, generateMetadata } = serverPage({
         const categoryName = decodeURIComponent(params.category)
 
         const [articleCategory, article] = await Promise.all([
-            articleCategoryOperations.read({ params: { name: categoryName } }),
-            articleCategoryOperations.readArticleInCategory({
+            articleCategoryServerCapabilities.read({ params: { name: categoryName } }),
+            articleCategoryServerCapabilities.readArticleInCategory({
                 implementationParams: { articleCategoryName: categoryName },
                 params: { articleId },
             }),

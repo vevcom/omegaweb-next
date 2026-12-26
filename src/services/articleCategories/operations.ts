@@ -70,6 +70,7 @@ export const articleCategoryOperations = {
     visibility,
 
     create: defineOperation(articleCategoryContract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const visibilityRegular = await visibility.internal.create.internalCall({
@@ -104,6 +105,7 @@ export const articleCategoryOperations = {
     }),
 
     destroy: defineOperation(articleCategoryContract.destroy, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             // The articles cascade with the category, but their cover images would stay behind:
@@ -130,6 +132,7 @@ export const articleCategoryOperations = {
     }),
 
     update: defineOperation(articleCategoryContract.update, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
         }),
@@ -146,6 +149,7 @@ export const articleCategoryOperations = {
     }),
 
     addArticleToCategory: defineOperation(articleCategoryContract.addArticleToCategory, {
+        read: false,
         authorizerData: async ({ params, prisma }) => ({
             visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
         }),
@@ -181,6 +185,7 @@ export const articleCategoryOperations = {
 
     article,
     readAll: defineOperation(articleCategoryContract.readAll, {
+        read: true,
         operation: async ({ prisma }, prismaWhereFilter) => {
             const categories = await prisma.articleCategory.findMany({
                 where: prismaWhereFilter,
@@ -207,6 +212,7 @@ export const articleCategoryOperations = {
      * editing controls to show.
      */
     read: defineOperation(articleCategoryContract.read, {
+        read: true,
         authorizerData: async ({ params, prisma }) => ({
             visibility: await readDoubleLevelMatrixByName(prisma, params.name)
         }),

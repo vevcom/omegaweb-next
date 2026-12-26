@@ -15,7 +15,7 @@ import type { Site } from '@/lib/sites/site'
 export async function sendResetPasswordMail(email: string, site: Site) {
     const emailParsed = z.string().email().parse(email)
 
-    const user = await userOperations.readOrNull({ params: { email: emailParsed }, bypassAuth: true })
+    const user = await userOperations.readOrNull.internalCall({ params: { email: emailParsed } })
     if (!user) return email
 
     const jwt = generateResetPasswordJWT('resetpassword', user.id, user.email, resetPasswordExpiration)

@@ -28,7 +28,7 @@ function eventData(payment: { takesPayment?: boolean, price?: number }) {
 
 describe('variants taking payment', () => {
     test('a variant that takes no payment keeps no price', async () => {
-        const event = await eventOperations.create({ params: {}, data: eventData({ price: 100 }), bypassAuth: true })
+        const event = await eventOperations.create.internalCall({ params: {}, data: eventData({ price: 100 }) })
 
         await expect(variantOf(event.id)).resolves.toMatchObject({
             takesPayment: false, price: null, paymentStart: null, paymentEnd: null,
@@ -36,13 +36,12 @@ describe('variants taking payment', () => {
     })
 
     test('a variant that takes payment must have a price', async () => {
-        await expect(eventOperations.create({
+        await expect(eventOperations.create.internalCall({
             params: {},
             data: eventData({ takesPayment: true }),
-            bypassAuth: true,
         })).rejects.toThrow()
 
-        const event = await eventOperations.create({ params: {}, data: eventData({}), bypassAuth: true })
+        const event = await eventOperations.create.internalCall({ params: {}, data: eventData({}) })
         const variant = await variantOf(event.id)
         await expect(changeEventSetup(event.id, ([draft]) => {
             draft.takesPayment = true
@@ -51,7 +50,7 @@ describe('variants taking payment', () => {
     })
 
     test('payment is turned on with its price, and turning it off clears the price and the period', async () => {
-        const event = await eventOperations.create({ params: {}, data: eventData({}), bypassAuth: true })
+        const event = await eventOperations.create.internalCall({ params: {}, data: eventData({}) })
 
         // In kroner, as the form holds it.
         await changeEventSetup(event.id, ([draft]) => {
@@ -74,8 +73,8 @@ describe('variants taking payment', () => {
 
 describe('the channels of an event', () => {
     test('are renamed with it', async () => {
-        const event = await eventOperations.create({ params: {}, data: eventData({}), bypassAuth: true })
-        await eventOperations.saveSetup({ params: { id: event.id }, data: { name: 'Renamed event' }, bypassAuth: true })
+        const event = await eventOperations.create.internalCall({ params: {}, data: eventData({}) })
+        await eventOperations.saveSetup.internalCall({ params: { id: event.id }, data: { name: 'Renamed event' } })
 
         const channelIds = [event.notificationChannelId, event.infoNotificationChannelId, event.generalNotificationChannelId]
         const channels = await prisma.notificationChannel.findMany({

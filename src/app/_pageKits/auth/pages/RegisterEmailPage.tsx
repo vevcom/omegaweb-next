@@ -1,8 +1,8 @@
 import EmailRegistrationForm from '@/pageKits/auth/components/EmailRegistrationForm'
 import { authLinks } from '@/pageKits/auth/links'
 import { QueryParams } from '@/lib/queryParams/queryParams'
-import { userOperations } from '@/services/users/operations'
-import { authOperations } from '@/services/auth/operations'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
+import { authServerCapabilities } from '@/capabilities/auth/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { siteRedirect } from '@/app/domainContextOfRequest'
 import { notFound } from 'next/navigation'
@@ -18,13 +18,13 @@ export function registerEmailPage(config: AuthPagesConfig) {
             const callbackUrl = QueryParams.callbackUrl.decode(searchParams) ?? links.afterLogin()
             if (!session.user) notFound()
 
-            const updatedUser = await userOperations.read({ params: { id: session.user.id } })
+            const updatedUser = await userServerCapabilities.read({ params: { id: session.user.id } })
             if (updatedUser.acceptedTerms) await siteRedirect(callbackUrl)
             if (updatedUser.emailVerified) {
                 await siteRedirect(links.register({ callbackUrl }), { servedOn: 'auth-domain' })
             }
 
-            const feideLoginMatch = await authOperations.readFeideLoginMatch({
+            const feideLoginMatch = await authServerCapabilities.readFeideLoginMatch({
                 params: { userId: session.user.id },
             })
             return { updatedUser, feideLoginMatch, callbackUrl }

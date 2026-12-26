@@ -45,7 +45,7 @@ async function createManualGroup(shortName: string) {
 /** A user with real memberships in the groups, which the place-fixing pass reads. */
 async function createUser(groupIds: number[]) {
     userCounter++
-    const user = await userOperations.create({
+    const user = await userOperations.create.internalCall({
         data: {
             email: `quota-user-${userCounter}@omega.ntnu.no`,
             firstname: 'Kvote',
@@ -53,7 +53,6 @@ async function createUser(groupIds: number[]) {
             username: `quotauser${userCounter}`,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
     await prisma.membership.createMany({
         data: groupIds.map(groupId => ({ userId: user.id, groupId, admin: false, active: true, order: currentOrder })),
@@ -83,7 +82,7 @@ async function createEvent(
         waitingList?: boolean, canBeViewedBy?: EventCanView, allowMultiple?: boolean,
     } = {},
 ) {
-    const event = await eventOperations.create({
+    const event = await eventOperations.create.internalCall({
         params: {},
         data: {
             name: 'Kvotearrangement',
@@ -97,7 +96,6 @@ async function createEvent(
             tagIds: [],
             visibilityAdminRequirements: activeIn(organisers).requirements,
         },
-        bypassAuth: true,
     })
     const variants = []
     for (const spec of variantSpecs) {
@@ -123,8 +121,8 @@ async function createEvent(
         variants.push({ ...variant, quotas })
     }
     // An event without registration may not have a waiting list, so it is switched on once the quotas are there.
-    await eventOperations.saveSetup({ params: { id: event.id }, data: { waitingList }, bypassAuth: true })
-    await eventOperations.setPublished({ params: { id: event.id }, data: { published: true }, bypassAuth: true })
+    await eventOperations.saveSetup.internalCall({ params: { id: event.id }, data: { waitingList } })
+    await eventOperations.setPublished.internalCall({ params: { id: event.id }, data: { published: true } })
     return { eventId: event.id, variants }
 }
 
@@ -139,10 +137,10 @@ const register = (testUser: TestUser, eventId: number, variantId?: number) => ev
     session: sessionOf(testUser),
 })
 
-const readOfUser = (testUser: TestUser, eventId: number, variantId?: number) => eventRegistrationOperations.readOfUser({
-    params: { eventId, userId: testUser.user.id, variantId },
-    bypassAuth: true,
-})
+const readOfUser = (testUser: TestUser, eventId: number, variantId?: number) =>
+    eventRegistrationOperations.readOfUser.internalCall({
+        params: { eventId, userId: testUser.user.id, variantId },
+    })
 
 // The audience may be given as JSON from a form, which the promotions never do.
 const promotedUserIds = () => notifySpy.mock.calls.flatMap(([call]) => (
@@ -436,10 +434,9 @@ describe('several variants', () => {
         const user = await createUser([groupOne])
         const registration = await register(user, eventId, first.id)
 
-        await expect(eventRegistrationOperations.moveToQuota({
+        await expect(eventRegistrationOperations.moveToQuota.internalCall({
             params: { registrationId: registration.id },
             data: { quotaId: second.quotas[0].id },
-            bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
     })
     test('seated by an administrator from the waiting list, the user leaves the other waiting lists', async () => {
@@ -460,10 +457,9 @@ describe('several variants', () => {
         expect(await readOfUser(user, eventId, second.id)).toMatchObject({ state: 'WAITING_LIST' })
 
         // The reserved quota has a place the user does not pass, which an administrator gives them anyway.
-        await eventRegistrationOperations.moveToQuota({
+        await eventRegistrationOperations.moveToQuota.internalCall({
             params: { registrationId: waitingInSecond.id },
             data: { quotaId: second.quotas[1].id },
-            bypassAuth: true,
         })
 
         expect(await readOfUser(user, eventId, second.id)).toMatchObject({ state: 'IN_QUOTA', quotaId: second.quotas[1].id })
@@ -483,10 +479,9 @@ describe('several variants', () => {
         const waiting = await register(user, eventId, variant.id)
         expect(await readOfUser(user, eventId, variant.id)).toMatchObject({ state: 'WAITING_LIST' })
 
-        await eventRegistrationOperations.moveToQuota({
+        await eventRegistrationOperations.moveToQuota.internalCall({
             params: { registrationId: waiting.id },
             data: { quotaId: variant.quotas[1].id },
-            bypassAuth: true,
         })
 
         expect(promotedUserIds()).toEqual([user.user.id])
@@ -525,10 +520,9 @@ describe('administrating variants and quotas', () => {
         const registration = await register(user, eventId)
         expect(await readOfUser(user, eventId)).toMatchObject({ quotaId: upper.id })
 
-        await expect(eventRegistrationOperations.moveToQuota({
+        await expect(eventRegistrationOperations.moveToQuota.internalCall({
             params: { registrationId: registration.id },
             data: { quotaId: lower.id },
-            bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         expect(await readOfUser(user, eventId)).toMatchObject({ quotaId: upper.id })
     })
@@ -539,7 +533,7 @@ describe('administrating variants and quotas', () => {
             { name: 'Runde 2', quotas: [{ name: 'Alle', places: 3 }] },
         ])
 
-        const { variants: read } = await eventOperations.read({ params: { id: eventId }, bypassAuth: true })
+        const { variants: read } = await eventOperations.read.internalCall({ params: { id: eventId } })
 
         expect(read.map(variant => variant.id)).toEqual(variants.map(variant => variant.id))
         expect(read.map(variant => variant.order)).toEqual([0, 1])
@@ -562,7 +556,7 @@ describe('administrating variants and quotas', () => {
             params: { variantId }, data: { quotaIds: [second.id, first.id] },
         })
 
-        const read = await eventOperations.read({ params: { id: eventId }, bypassAuth: true })
+        const read = await eventOperations.read.internalCall({ params: { id: eventId } })
         expect(read.variants[0].quotas.map(quota => quota.id)).toEqual([second.id, first.id])
     })
 
@@ -609,7 +603,7 @@ describe('administrating variants and quotas', () => {
         expect(await prisma.eventQuota.findUnique({ where: { id: quota.id } })).toBeNull()
         expect(await prisma.visibility.findUnique({ where: { id: quota.visibilityId } })).toBeNull()
 
-        await eventRegistrationOperations.destroyAsAdmin({ params: { registrationId: registration.id }, bypassAuth: true })
+        await eventRegistrationOperations.destroyAsAdmin.internalCall({ params: { registrationId: registration.id } })
         await removeVariant(variantId)
         expect(await prisma.eventQuota.findUnique({ where: { id: spare.id } })).toBeNull()
         expect(await prisma.visibility.findUnique({ where: { id: spare.visibilityId } })).toBeNull()
@@ -621,8 +615,8 @@ describe('who sees an event with quotas', () => {
         await expect(createEvent([], { canBeViewedBy: 'CAN_REGISTER' })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
 
         const { eventId: openEvent } = await createEvent([])
-        await expect(eventOperations.saveSetup({
-            params: { id: openEvent }, data: { canBeViewedBy: 'CAN_REGISTER' }, bypassAuth: true,
+        await expect(eventOperations.saveSetup.internalCall({
+            params: { id: openEvent }, data: { canBeViewedBy: 'CAN_REGISTER' },
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
 
         // A quota without places is how an event for members only, without registration, is seen.
@@ -634,7 +628,7 @@ describe('who sees an event with quotas', () => {
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         await expect(removeVariant(variantId))
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
-        await eventOperations.saveSetup({ params: { id: eventId }, data: { canBeViewedBy: 'ALL' }, bypassAuth: true })
+        await eventOperations.saveSetup.internalCall({ params: { id: eventId }, data: { canBeViewedBy: 'ALL' } })
         await removeVariant(variantId)
         expect(await prisma.eventQuota.findUnique({ where: { id: quota.id } })).toBeNull()
     })
@@ -672,10 +666,9 @@ describe('notifications are written with the change they report', () => {
         const { eventId } = await createEvent([{ quotas: [{ name: 'Alle', places: 1 }] }])
         notifySpy.mockRejectedValueOnce(failure)
 
-        await expect(eventOperations.saveSetup({
+        await expect(eventOperations.saveSetup.internalCall({
             params: { id: eventId },
             data: { name: 'Nytt navn', location: 'Et annet sted', notifyAboutChange: true },
-            bypassAuth: true,
         })).rejects.toBe(failure)
 
         const event = await prisma.event.findUniqueOrThrow({
@@ -688,18 +681,17 @@ describe('notifications are written with the change they report', () => {
 
     test('a failed announcement leaves the event a draft, so publishing again announces it', async () => {
         const { eventId } = await createEvent([{ quotas: [{ name: 'Alle', places: 1 }] }])
-        await eventOperations.setPublished({ params: { id: eventId }, data: { published: false }, bypassAuth: true })
+        await eventOperations.setPublished.internalCall({ params: { id: eventId }, data: { published: false } })
         const announceSpy = jest.spyOn(eventNotificationOperations.internal.createOwnNotification, 'internalCall')
         announceSpy.mockRejectedValueOnce(failure)
 
-        await expect(eventOperations.setPublished({
+        await expect(eventOperations.setPublished.internalCall({
             params: { id: eventId },
             data: { published: true },
-            bypassAuth: true,
         })).rejects.toBe(failure)
         expect((await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).published).toBe(false)
 
-        await eventOperations.setPublished({ params: { id: eventId }, data: { published: true }, bypassAuth: true })
+        await eventOperations.setPublished.internalCall({ params: { id: eventId }, data: { published: true } })
         expect((await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).published).toBe(true)
         expect(announceSpy).toHaveBeenCalledTimes(2)
 

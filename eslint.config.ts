@@ -71,6 +71,17 @@ const noSubContractButItsType = {
     message: 'A sub-contract is imported by the contracts that implement it, and by the UI of its sub-service, '
         + 'which declares its forms with Submitter.fromContract.',
 }
+// A server component's operation is entered with the session of the request by its server capability.
+const noOperationInApp = {
+    group: [
+        '@/services/**/operations',
+        '@/careers/**/operations',
+        '@/cms/**/operations',
+    ],
+    allowTypeImports: true,
+    message: 'A server component calls an operation through fooServerCapabilities, of the service\'s '
+        + 'serverCapabilities.ts under @/capabilities.',
+}
 const noFormInternals = {
     group: [
         '**/Form/*',
@@ -83,19 +94,30 @@ const noFormInternals = {
     message: 'Only Form, FormContext and constants are imported from Form, and only Submitter from Submitter. '
         + 'The store and the rest of the folders are not for whoever declares a form.',
 }
-// The service context holds the session, which is no operation body's: only the log of the Prisma client reads it.
-const noServiceContext = {
-    group: ['**/serviceOperation', '@/services/serviceOperation'],
-    importNames: ['getContext'],
-    message: 'An operation is handed what it needs, and the session is its authorizer\'s. '
-        + 'Only the Prisma log reads the context.',
-}
 // Only an action reads the session of the request, which it hands to the authorizer of the operation it calls.
-// ServerPage reads it for a page and hands it to its callbacks.
+// ServerPage, RenderCacheServerSession and every server capability read it for a render, whose local cache no service
+// asks.
 const noSessionInServices = {
-    group: ['**/session/ServerSession', '@/auth/session/ServerSession', '**/app/ServerPage', '@/app/ServerPage'],
+    group: [
+        '**/session/ServerSession',
+        '@/auth/session/ServerSession',
+        '**/app/ServerPage',
+        '@/app/ServerPage',
+        '**/session/RenderCacheServerSession',
+        '@/auth/session/RenderCacheServerSession',
+        '**/lib/localCache',
+        '@/lib/localCache',
+        '**/serverCapabilities',
+        '@/capabilities/**/serverCapabilities',
+        '**/lib/capabilities/ServerCapabilities',
+        '@/lib/capabilities/ServerCapabilities',
+        '**/lib/capabilities/makeAction',
+        '@/lib/capabilities/makeAction',
+        '**/_capabilities/**/actions',
+        '@/capabilities/**/actions',
+    ],
     message: 'An operation is handed what it needs, and the session is its authorizer\'s. '
-        + 'Only serverAction.ts reads the session of the request.',
+        + 'An action reads the session of the request, in makeAction of @/lib/capabilities/makeAction.',
 }
 const noNextAuthSessionInServices = ['next-auth', 'next-auth/next'].map(name => ({
     name,
@@ -110,7 +132,7 @@ const noInternalSubContract = {
         + 'Another service calls its operations with internalCall and implements none of its entries.',
 }
 // Every file's, so an override of no-restricted-imports, which replaces the whole rule, spreads them.
-const restrictedImportsEverywhere = [noRelativeImports, noServiceContext, noInternalSubContract]
+const restrictedImportsEverywhere = [noRelativeImports, noInternalSubContract]
 // authorizerOfRequest reads a capability's authorizer and checks no types, so only what opens a capability uses it.
 const noAuthorizerOfRequest = {
     group: ['@/auth/authorizer/capabilities', '**/authorizer/capabilities', './capabilities'],
@@ -225,12 +247,12 @@ const noReachingIntoCapability = {
 // clientCapabilities.ts, which on the server is a function: a key read off it is undefined, and one read off that
 // throws. The namespace ClientCapabilities is no such export.
 const clientCapabilities = '/^[a-z]\\w*ClientCapabilities$/'
-const serverCapabilities = '/(?<!Client)Capabilit(y|ies)$/'
-const rootedInServerCapabilities = `:matches(${[
-    `Identifier[name=${serverCapabilities}]`,
+const plainCapabilities = '/(?<!Client|Server)Capabilit(y|ies)$/'
+const rootedInPlainCapabilities = `:matches(${[
+    `Identifier[name=${plainCapabilities}]`,
     ...Array.from(
         { length: 6 },
-        (_, depth) => `MemberExpression[${'object.'.repeat(depth + 1)}name=${serverCapabilities}]`,
+        (_, depth) => `MemberExpression[${'object.'.repeat(depth + 1)}name=${plainCapabilities}]`,
     ),
 ].join(', ')})`
 const clientCapabilitiesSyntax = [
@@ -259,8 +281,8 @@ const clientCapabilitiesSyntax = [
     {
         selector: [
             'CallExpression[callee.object.name=/^(ClientCapabilities|Submitter)$/]'
-                + `[callee.property.name=/^(bind|under|setCapability)$/] > ${rootedInServerCapabilities}.arguments`,
-            `JSXAttribute > JSXExpressionContainer.value > ${rootedInServerCapabilities}.expression`,
+                + `[callee.property.name=/^(bind|under|setCapability)$/] > ${rootedInPlainCapabilities}.arguments`,
+            `JSXAttribute > JSXExpressionContainer.value > ${rootedInPlainCapabilities}.expression`,
         ].map(handed => `${notOfClientFile} ${handed}`).join(', '),
         message: 'Outside a client file, fooCapabilities is the server\'s own object, which holds schemas and cannot '
             + 'cross to a client component, so the page fails when it renders. Hand fooClientCapabilities, of the '
@@ -270,7 +292,7 @@ const clientCapabilitiesSyntax = [
 // A service's client capabilities are made once, in its 'use client' file clientCapabilities.ts beside its
 // capabilities.ts, as the whole right side of an exported constant named for the service, from its whole capabilities.
 const clientCapabilitiesFrom = "CallExpression[callee.object.name='ClientCapabilities'][callee.property.name='from']"
-const wholeCapabilities = '/^[a-z]\\w*(?<!Client)Capabilities$/'
+const wholeCapabilities = '/^[a-z]\\w*(?<!Client|Server)Capabilities$/'
 const clientCapabilitiesFromSyntax = {
     outsideItsFile: {
         selector: clientCapabilitiesFrom,
@@ -298,6 +320,24 @@ const noRawInput = {
         + ":not(:has(JSXAttribute[name.name='type'] Literal[value='hidden']))",
     message: 'Use an input component from @/components/UI (TextInput, Checkbox, NumberInput, '
         + 'etc.) instead of a raw <input>. type="hidden" inputs are exempt.',
+}
+
+// A server capability runs its operation, which no browser can. Its types alone may be imported anywhere.
+const noServerCapabilitiesInClientFile = {
+    selector: "Program:has(> ExpressionStatement:first-child[directive='use client']) > "
+        + "ImportDeclaration[importKind!='type'][source.value=/[sS]erverCapabilities$/]",
+    message: 'A client file has no server capabilities. Use the service\'s fooClientCapabilities, of the '
+        + 'clientCapabilities.ts beside them, with useAction, useAllowed or a submitter.',
+}
+
+// The session of a render is read once, by RenderCacheServerSession. A route is no render and may read its own.
+const noSessionOfRequestInRender = {
+    selector: "ImportDeclaration[importKind!='type'][source.value=/\\bServerSession$/] > "
+        + ":matches(ImportSpecifier[importKind!='type'], ImportNamespaceSpecifier), "
+        + "ImportDeclaration[importKind!='type'][source.value=/^next-auth(.next)?$/] > "
+        + "ImportSpecifier[importKind!='type'][imported.name='getServerSession']",
+    message: 'A render reads the session once, for all that ask in it: call the same on RenderCacheServerSession, of '
+        + '@/auth/session/RenderCacheServerSession.',
 }
 
 const noBoundValueByHand = {
@@ -912,6 +952,30 @@ const eslintConfig = defineConfig([
         }
     },
     {
+        // The app layer calls no operation itself, but in what offers them: the capabilities and the routes.
+        files: ['src/app/**/*.{ts,tsx}'],
+        ignores: ['src/app/_capabilities/**', 'src/app/api/**', 'src/app/.well-known/**'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        ...restrictedImportsEverywhere,
+                        noResolvedHrefTagging,
+                        noContractOfAnotherServiceButSubContracts,
+                        noSubContractButItsType,
+                        noOperationInApp,
+                        noFormInternals,
+                        noAuthorizerOfRequest,
+                        noBareAuthorizerHooks,
+                        noBoundCapability,
+                    ],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
         // The UI of a sub-service declares its forms of its sub-contract with Submitter.fromContract.
         files: ['src/app/_components/**/*.{ts,tsx}'],
         rules: {
@@ -922,6 +986,7 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noOperationInApp,
                         noFormInternals,
                         noAuthorizerOfRequest,
                         noBareAuthorizerHooks,
@@ -943,6 +1008,7 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noOperationInApp,
                         noAuthorizerOfRequest,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
@@ -961,6 +1027,7 @@ const eslintConfig = defineConfig([
                         ...restrictedImportsEverywhere,
                         noResolvedHrefTagging,
                         noContractOfAnotherServiceButSubContracts,
+                        noOperationInApp,
                         noSubContractButItsType,
                         noAuthorizerOfRequest,
                         noBareAuthorizerHooks,
@@ -993,7 +1060,6 @@ const eslintConfig = defineConfig([
     },
     {
         files: ['src/services/**/*.{ts,tsx}'],
-        ignores: ['src/services/serverAction.ts'],
         rules: {
             'no-restricted-imports': [
                 'error',
@@ -1128,7 +1194,7 @@ const eslintConfig = defineConfig([
         rules: {
             'no-restricted-imports': [
                 'error',
-                { patterns: [...restrictedImportsEverywhere], paths: [noNextRouter, noNextRedirect] },
+                { patterns: [...restrictedImportsEverywhere, noOperationInApp], paths: [noNextRouter, noNextRedirect] },
             ],
         }
     },
@@ -1153,34 +1219,12 @@ const eslintConfig = defineConfig([
         }
     },
     {
-        // The one place the service context is read: the log of the Prisma client.
-        files: ['src/prisma/client.ts'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        noRelativeImports,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noSubContractButItsType,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
-            ],
-        }
-    },
-    {
         // The one place redirect is used: siteRedirect wraps it.
         files: ['src/app/domainContextOfRequest.ts'],
         rules: {
             'no-restricted-imports': [
                 'error',
-                { patterns: [...restrictedImportsEverywhere], paths: [noNextLink, noNextRouter] },
+                { patterns: [...restrictedImportsEverywhere, noOperationInApp], paths: [noNextLink, noNextRouter] },
             ],
         }
     },
@@ -1214,7 +1258,7 @@ const eslintConfig = defineConfig([
                     'src/services/**/!(ConfigVars|Validation).ts': 'CAMEL_CASE',
                     'src/hooks/**/*.ts': 'CAMEL_CASE',
                     'src/contexts/**/*.tsx': 'PASCAL_CASE',
-                    'src/lib/**/!(ClientCapabilities|ConfigVars|ow-server-only).{ts,tsx}': 'CAMEL_CASE',
+                    'src/lib/**/!(ClientCapabilities|ServerCapabilities|ConfigVars|ow-server-only).{ts,tsx}': 'CAMEL_CASE',
                     'tests/**/*.test.ts': 'CAMEL_CASE',
                     'src/prisma/schema/**/*.prisma': 'CAMEL_CASE',
                 },
@@ -1259,7 +1303,27 @@ const eslintConfig = defineConfig([
                 ...clientCapabilitiesSyntax,
                 clientCapabilitiesFromSyntax.outsideItsFile,
                 ...submittersInClientFiles,
+                noServerCapabilitiesInClientFile,
                 noBoundValueByHand,
+            ],
+        },
+    },
+    {
+        files: ['src/app/**/*.{ts,tsx}'],
+        ignores: ['src/app/api/**', 'src/app/.well-known/**'],
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                ...restrictedSyntax,
+                ...declaredFormSyntax,
+                ...formInternalsSyntax,
+                noReachingIntoCapability,
+                ...clientCapabilitiesSyntax,
+                clientCapabilitiesFromSyntax.outsideItsFile,
+                ...submittersInClientFiles,
+                noServerCapabilitiesInClientFile,
+                noBoundValueByHand,
+                noSessionOfRequestInRender,
             ],
         },
     },
@@ -1276,7 +1340,9 @@ const eslintConfig = defineConfig([
                 ...clientCapabilitiesSyntax,
                 clientCapabilitiesFromSyntax.outsideItsFile,
                 ...submittersInClientFiles,
+                noServerCapabilitiesInClientFile,
                 noBoundValueByHand,
+                noSessionOfRequestInRender,
                 noRawInput,
             ],
         },
@@ -1293,6 +1359,7 @@ const eslintConfig = defineConfig([
                 ...clientCapabilitiesSyntax,
                 clientCapabilitiesFromSyntax.inItsFile,
                 ...submittersInClientFiles,
+                noServerCapabilitiesInClientFile,
                 noBoundValueByHand,
             ],
         },
@@ -1310,6 +1377,7 @@ const eslintConfig = defineConfig([
                 ...clientCapabilitiesSyntax,
                 clientCapabilitiesFromSyntax.outsideItsFile,
                 ...submittersInClientFiles,
+                noServerCapabilitiesInClientFile,
             ],
         },
     },
@@ -1330,6 +1398,8 @@ const eslintConfig = defineConfig([
                 noReachingIntoCapability,
                 clientCapabilitiesFromSyntax.outsideItsFile,
                 ...submittersInClientFiles,
+                noServerCapabilitiesInClientFile,
+                noSessionOfRequestInRender,
                 noRawInput,
             ],
         },

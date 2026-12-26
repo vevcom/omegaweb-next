@@ -1,7 +1,9 @@
 import CreateHighlight from './CreateHighlight'
 import EditHighlight from './EditHighlight'
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
-import { careerFrontpageHighlightOperations } from '@/services/careers/frontpage/highlights/operations'
+import {
+    careerFrontpageHighlightServerCapabilities,
+} from '@/capabilities/careers/frontpage/highlights/serverCapabilities'
 import { isHighlightShowable } from '@/services/careers/frontpage/highlights/constants'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -20,8 +22,8 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await careerAdminNavDef.authorize('highlights', session)
         const [highlights, targets] = await Promise.all([
-            careerFrontpageHighlightOperations.readMany({}),
-            careerFrontpageHighlightOperations.readTargets({}),
+            careerFrontpageHighlightServerCapabilities.readMany({}),
+            careerFrontpageHighlightServerCapabilities.readTargets({}),
         ])
         return { highlights, targets }
     },

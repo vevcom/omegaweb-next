@@ -27,6 +27,7 @@ export const authOperations = {
     accountFlows: userAccountFlows,
 
     sendLinkFeideAccountEmail: defineOperation(authContract.sendLinkFeideAccountEmail, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, data, params }) => {
             // Only a user created by a Feide login that has not completed registration may ask
@@ -98,6 +99,7 @@ export const authOperations = {
      * the user has no Feide account.
      */
     readFeideLoginMatch: defineOperation(authContract.readFeideLoginMatch, {
+        read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
             const user = await prisma.user.findUniqueOrThrow({
@@ -121,6 +123,7 @@ export const authOperations = {
     }),
 
     verifyLinkFeideAccountToken: defineOperation(authContract.verifyLinkFeideAccountToken, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const claims = readLinkFeideAccountClaims(params.token)
 
@@ -140,6 +143,7 @@ export const authOperations = {
     }),
 
     linkFeideAccount: defineOperation(authContract.linkFeideAccount, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const claims = readLinkFeideAccountClaims(params.token)
@@ -158,6 +162,7 @@ export const authOperations = {
     }),
 
     adminLinkFeideAccount: defineOperation(authContract.adminLinkFeideAccount, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const fromUser = await prisma.user.findUniqueOrThrow({

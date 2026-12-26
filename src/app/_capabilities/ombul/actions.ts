@@ -1,6 +1,6 @@
 'use server'
 import { ombulOperations } from '@/services/ombul/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createOmbulAction = makeAction(ombulOperations.create)
 export const updateOmbulAction = makeAction(ombulOperations.update)

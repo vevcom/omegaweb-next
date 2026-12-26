@@ -3,7 +3,7 @@ import OmbulAdmin from './OmbulAdmin'
 import { ombulClientCapabilities } from '@/capabilities/ombul/clientCapabilities'
 import ButtonLink from '@/components/UI/ButtonLink'
 import { buttonClassName } from '@/components/UI/buttonClassName'
-import { ombulOperations } from '@/services/ombul/operations'
+import { ombulServerCapabilities } from '@/capabilities/ombul/serverCapabilities'
 import PdfDocument from '@/components/PdfDocument/PdfDocument'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
@@ -21,7 +21,7 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ yearAndName: string[] }>) => {
         if (params.yearAndName.length !== 2) notFound()
 
-        const ombul = await ombulOperations.read({
+        const ombul = await ombulServerCapabilities.read({
             params: {
                 id: decodeVevenUriHandleError(params.yearAndName[1]),
             },

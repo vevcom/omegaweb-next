@@ -6,6 +6,9 @@ import { defineOperation } from '@/services/serviceOperation'
 const article = implementSpecialArticle(cabinArticleContract.article, { special: 'CABIN_PAGE' })
 
 export const cabinArticleOperations = {
-    read: defineOperation(cabinArticleContract.read, { operation: () => article.internal.read.internalCall({}) }),
+    read: defineOperation(cabinArticleContract.read, {
+        read: true,
+        operation: () => article.internal.read.internalCall({}),
+    }),
     article,
 } as const

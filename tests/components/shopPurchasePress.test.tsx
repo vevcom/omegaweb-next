@@ -65,7 +65,7 @@ beforeAll(async () => {
     })
     const product = await prisma.product.create({ data: { name: 'Trykkbrus', image: { create: {} } } })
     await prisma.shopProduct.create({ data: { shopId, productId: product.id, price: 15_00, active: true } })
-    shop = await shopOperations.read({ params: { shopId }, bypassAuth: true })
+    shop = await shopOperations.read.internalCall({ params: { shopId } })
 })
 
 beforeEach(() => {

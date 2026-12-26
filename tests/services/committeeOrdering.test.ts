@@ -102,9 +102,8 @@ describe('ordering committee members', () => {
             data: { userIds },
             session,
         })
-        const readUserIds = async () => (await committeeOperations.readMembers({
+        const readUserIds = async () => (await committeeOperations.readMembers.internalCall({
             params: { groupId: committee.groupId },
-            bypassAuth: true,
         })).map(member => member.userId)
         expect(await readUserIds()).toEqual(userIds)
 
@@ -144,7 +143,7 @@ describe('ordering committee members', () => {
             data: { userIds: [outsider.id] },
             session,
         })
-        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order } = await omegaOrderOperations.readCurrent.internalCall({})
         const reorder = (userIds: number[], asWho = session) => committeeOperations.reorderMembers({
             params: { groupId: committee.groupId },
             data: { userIds },
@@ -162,9 +161,8 @@ describe('ordering committee members', () => {
             await expect(reorder(wrong)).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         }
         await reorder([member.id, leader.id], adminOf(leader, true))
-        expect((await committeeOperations.readMembers({
+        expect((await committeeOperations.readMembers.internalCall({
             params: { groupId: committee.groupId },
-            bypassAuth: true,
         })).map(membership => membership.userId)).toEqual([member.id, leader.id])
     })
 })

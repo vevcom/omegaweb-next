@@ -56,6 +56,7 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
         (await parent!.internal.read.internalCall({ prisma })).id
 
     const generateFromConfig = defineSubOperation(notificationChannelOwnerInternalContract.generateFromConfig, {
+        read: false,
         operation: async ({ prisma }): Promise<ExpandedNotificationChannel> => {
             const mailAlias = { connect: { address: aliasAddress(config.alias) } }
             const existing = await prisma.notificationChannel.findUnique({
@@ -98,6 +99,7 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
 
     /** The channel, created from the config when it does not exist yet. */
     const read = defineSubOperation(notificationChannelOwnerInternalContract.read, {
+        read: true,
         operation: async ({ prisma }): Promise<ExpandedNotificationChannel> => {
             const channel = await prisma.notificationChannel.findUnique({
                 where: { special },
@@ -108,6 +110,7 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
     })
 
     const createNotification = defineSubOperation(notificationChannelOwnerInternalContract.createNotification, {
+        read: false,
         operation: async ({ prisma, data }) => notificationChannelOperations.createNotification.internalCall({
             params: {
                 channelId: (await read.internalCall({ prisma })).id,
@@ -126,6 +129,7 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
         },
 
         read: defineSubOperation(notificationChannelContract.readSpecial, {
+            read: true,
             operation: ({ prisma }) => read.internalCall({ prisma }),
         }).implement(readEntry, { ownershipCheck: () => true }),
     } as const

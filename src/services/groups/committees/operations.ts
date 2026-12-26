@@ -25,6 +25,7 @@ import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 const readAll = defineOperation(committeeContract.readAll, {
+    read: true,
     operation: async ({ prisma }) => {
         const defaultCommitteeLogo = await readDefaultCommitteeLogo()
 
@@ -72,6 +73,7 @@ const search = implementSearchOperation(committeeContract.search, {
 })
 
 const read = defineOperation(committeeContract.read, {
+    read: true,
     operation: async ({ prisma, params }) => {
         const defaultCommitteeLogo = await readDefaultCommitteeLogo()
 
@@ -89,6 +91,7 @@ const read = defineOperation(committeeContract.read, {
 })
 
 const readArticle = defineOperation(committeeContract.readArticle, {
+    read: true,
     operation: async ({ prisma, params }) => (await prisma.committee.findUniqueOrThrow({
         where: params,
         select: {
@@ -105,11 +108,12 @@ const article = implementArticleOperations(committeeContract.article, {
         { shortName: implementationParams.shortName },
     ),
     ownedArticles: async ({ implementationParams }) => [
-        await readArticle({ params: { shortName: implementationParams.shortName }, bypassAuth: true }),
+        await readArticle.internalCall({ params: { shortName: implementationParams.shortName } }),
     ],
 })
 
 const readParagraph = defineOperation(committeeContract.readParagraph, {
+    read: true,
     operation: async ({ prisma, params }) => (await prisma.committee.findUniqueOrThrow({
         where: params,
         select: {
@@ -124,13 +128,13 @@ const updateParagraphContent = cmsParagraphOperations.updateContent.implement(co
         { shortName: implementationParams.shortName },
     ),
     ownershipCheck: async ({ implementationParams, params }) =>
-        (await readParagraph({
-            params: { shortName: implementationParams.shortName },
-            bypassAuth: true
+        (await readParagraph.internalCall({
+            params: { shortName: implementationParams.shortName }
         })).id === params.paragraphId,
 })
 
 const updateLogo = defineOperation(committeeContract.updateLogo, {
+    read: false,
     authorizerData: ({ params, prisma }) => readGroupOfCommittee(prisma, { shortName: params.shortName }),
     transaction: 'OPENS',
     operation: async ({ prisma, params, data }) => {
@@ -167,6 +171,7 @@ const updateLogo = defineOperation(committeeContract.updateLogo, {
 })
 
 const destroy = defineOperation(committeeContract.destroy, {
+    read: false,
     authorizerData: async ({ params, prisma }) => ({
         pensioned: await isCommitteePensioned(prisma, { id: params.id }),
     }),
@@ -206,6 +211,7 @@ const destroy = defineOperation(committeeContract.destroy, {
 })
 
 const create = defineOperation(committeeContract.create, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, data }) => {
         const logoImage = data.imageFile
@@ -228,7 +234,7 @@ const create = defineOperation(committeeContract.create, {
             data: { name: `Paragraph for ${data.name}` },
         })
 
-        const order = (await omegaOrderOperations.readCurrent({ bypassAuth: true })).order
+        const order = (await omegaOrderOperations.readCurrent.internalCall({})).order
         const { _max: { position: lastPosition } } = await prisma.committee.aggregate({ _max: { position: true } })
 
         return await prisma.committee.create({
@@ -266,6 +272,7 @@ const create = defineOperation(committeeContract.create, {
 })
 
 const update = defineOperation(committeeContract.update, {
+    read: false,
     authorizerData: async ({ params, prisma }) => ({
         pensioned: await isCommitteePensioned(prisma, { id: params.id }),
     }),
@@ -295,6 +302,7 @@ const update = defineOperation(committeeContract.update, {
  * they are left out of the list and keep their positions.
  */
 const reorder = defineOperation(committeeContract.reorder, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, data }) => {
         const committees = await prisma.committee.findMany({
@@ -345,7 +353,7 @@ export const committeeOperations = {
 } as const
 
 async function readDefaultCommitteeLogo() {
-    return standardImageCollectionOperations.readStandardImage({
+    return standardImageCollectionOperations.readStandardImage.internalCall({
         params: { standardImage: 'DEFAULT_COMMITTEE_LOGO' },
     })
 }

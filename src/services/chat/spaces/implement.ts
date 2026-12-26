@@ -59,6 +59,7 @@ export function implementChatSpaces<
         internal: {
             /** For the owner to call in the transaction that writes its own row. */
             create: defineSubOperation(chatSpaceOwnerInternalContract.create, {
+                read: false,
                 operation: ({ data }) => chatSpaceOperations.create.internalCall({ params: { purpose }, data }),
             }),
             read: chatSpaceOperations.read,

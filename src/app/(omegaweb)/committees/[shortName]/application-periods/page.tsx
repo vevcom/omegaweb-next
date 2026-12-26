@@ -1,6 +1,8 @@
 import { PeriodSection } from './PeriodSection'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
-import { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
+import {
+    committeeParticipationServerCapabilities,
+} from '@/capabilities/applications/committeeParticipation/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -9,7 +11,7 @@ const tableEntryClassName = 'border-2 border-[hsla(0,0%,70%,0.507)] p-[1em]'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ shortName: string }>) => {
         const committee = await getCommittee(params.shortName)
-        const committeePeriodes = await committeeParticipationOperations.readAll({
+        const committeePeriodes = await committeeParticipationServerCapabilities.readAll({
             params: { committeeId: committee.id },
         })
         return {

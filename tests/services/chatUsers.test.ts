@@ -17,7 +17,7 @@ async function createUser(username: string) {
             ledgerAccount: { create: { type: 'USER' } },
         },
     })
-    const user = await userOperations.read({ params: { id: created.id }, bypassAuth: true })
+    const user = await userOperations.read.internalCall({ params: { id: created.id } })
     return { user, session: Session.fromJsObject({ user, permissions: [], memberships: [] }) }
 }
 

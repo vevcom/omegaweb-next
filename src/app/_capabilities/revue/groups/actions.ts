@@ -1,6 +1,6 @@
 'use server'
 import { revueGroupOperations } from '@/services/revue/groups/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createRevueGroupAction = makeAction(revueGroupOperations.create)
 export const updateRevueGroupAction = makeAction(revueGroupOperations.update)

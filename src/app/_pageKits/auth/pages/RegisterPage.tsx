@@ -1,7 +1,7 @@
 import RegistrationForm from '@/pageKits/auth/components/RegistrationForm'
 import { authLinks } from '@/pageKits/auth/links'
 import { QueryParams } from '@/lib/queryParams/queryParams'
-import { userOperations } from '@/services/users/operations'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { siteRedirect } from '@/app/domainContextOfRequest'
 import { notFound } from 'next/navigation'
@@ -16,7 +16,7 @@ export function registerPage(config: AuthPagesConfig) {
         operation: async ({ searchParams, session }: PageOperationArgs) => {
             const callbackUrl = QueryParams.callbackUrl.decode(searchParams) ?? links.afterLogin()
             if (!session.user) notFound()
-            const updatedUser = await userOperations.read({ params: { id: session.user.id } })
+            const updatedUser = await userServerCapabilities.read({ params: { id: session.user.id } })
             if (updatedUser.acceptedTerms) await siteRedirect(callbackUrl)
             if (!updatedUser.emailVerified) {
                 await siteRedirect(links.registerEmail({ callbackUrl }), { servedOn: 'auth-domain' })

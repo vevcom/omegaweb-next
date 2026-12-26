@@ -1,6 +1,6 @@
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -20,8 +20,8 @@ const noteContract = defineSubContract('submitTypesNote', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    save: makeAction(defineOperation(contract.save, { operation: () => undefined })),
-    empty: makeAction(defineOperation(contract.empty, { operation: () => undefined })),
+    save: makeAction(defineOperation(contract.save, { read: false, operation: () => undefined })),
+    empty: makeAction(defineOperation(contract.empty, { read: true, operation: () => undefined })),
 })
 
 export const SaveSubmitter = Submitter.fromCapability({ capability: capabilities.save }, ({ Submit }) => <>

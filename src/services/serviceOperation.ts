@@ -4,7 +4,6 @@ import { parseData } from './parseData'
 import { actOf, runOnce } from './retryGuard'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { Require } from '@/auth/authorizer/Require'
-import { Session } from '@/auth/session/Session'
 import logger from '@/lib/logger'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { AsyncLocalStorage } from 'async_hooks'
@@ -78,7 +77,8 @@ export type ServiceOperationExecuteArgs<
  * The body of an operation. It is not handed the session: who is asking is the authorizer's to judge.
  * A body that needs to know of the caller, such as a user's id, takes it as a param, and the authorizer
  * checks it against the session, as `Require.userId()` does. So a body sees nothing of who asks but the
- * filter its authorizer may hand it, which `.visibilityFilter()` makes from the session.
+ * filter its authorizer may hand it, which `.visibilityFilter()` makes from the session. The body of an
+ * operation that is no read is also handed `caller`, which it cannot open, see {@link Caller}.
  */
 export type ServiceOperationOperation<
     OpensTransaction extends boolean,
@@ -87,14 +87,54 @@ export type ServiceOperationOperation<
     Return,
     PrismaWhereFilter extends object | undefined,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined,
+    IsRead extends boolean = boolean,
 > = (
     args:
         & ParamsObject<ParamsSchema, 'INFERRED'>
         & DataObject<DataSchema, 'INFERRED'>
         & ImplementationParamsObject<ImplementationParamsSchema, 'INFERRED'>
-        & Omit<ServiceOperationContext<OpensTransaction>, 'session'>
+        & Handed<OpensTransaction, IsRead>
     , prismaWhereFilter: PrismaWhereFilter | undefined
 ) => Awaitable<Return>
+
+/** What a body is handed beside its arguments: the client, and `caller` where its operation says `read: false`. */
+type Handed<OpensTransaction extends boolean, IsRead extends boolean> = [IsRead] extends [false]
+    ? { prisma: PrismaPossibleTransaction<OpensTransaction>, caller: Caller }
+    : { prisma: PrismaPossibleTransaction<OpensTransaction> }
+
+/**
+ * `read` with the body it decides, for either answer. The definers take the one their `read` says, which
+ * types the body, and the operation is made from this, which says by `read` what a body may be handed.
+ */
+type BodyOfEither<
+    OpensTransaction extends boolean,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    Return,
+    PrismaWhereFilter extends object | undefined,
+> =
+    | {
+        read: true,
+        operation: ServiceOperationOperation<
+            OpensTransaction, ParamsSchema, DataSchema, Return, PrismaWhereFilter, undefined, true
+        >,
+    }
+    | {
+        read: false,
+        operation: ServiceOperationOperation<
+            OpensTransaction, ParamsSchema, DataSchema, Return, PrismaWhereFilter, undefined, false
+        >,
+    }
+
+/**
+ * Refuses `read: true` where the entry takes data or the operation says anything of a transaction but
+ * `'NONE'`, since such a one writes.
+ */
+type NoReadThatWrites<
+    IsRead extends boolean,
+    Flag extends TransactionFlag,
+    DataSchema extends z.ZodTypeAny | undefined,
+> = [IsRead] extends [false] ? unknown : [Flag, DataSchema] extends ['NONE', undefined] ? unknown : { read: false }
 
 /**
  * How an operation relates to database transactions. NONE runs on whatever client it is given.
@@ -109,7 +149,7 @@ export type TransactionFlag = 'NONE' | 'OPENS' | 'RUNS_IN'
 /** Whether an operation with the flag opens a transaction, which decides the client it takes. */
 type OpensTransactionOf<Flag extends TransactionFlag> = 'OPENS' extends Flag ? true : false
 
-/** What `subOperationParts` makes an operation from: an entry's schemas, its flag and its body. */
+/** What `subOperationParts` makes an operation from: an entry's schemas, its flag and its body with its `read`. */
 type OperationParts<
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
@@ -120,7 +160,7 @@ type OperationParts<
     paramsSchema: ParamsSchema,
     dataSchema: DataSchema,
     transaction?: Flag,
-    operation: ServiceOperationOperation<OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter>
+    body: BodyOfEither<OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
 }
 
 export type ArgsAuthGetterAndOwnershipCheck<
@@ -132,7 +172,7 @@ export type ArgsAuthGetterAndOwnershipCheck<
     & ParamsObject<ParamsSchema, 'INFERRED'>
     & ImplementationParamsObject<ImplementationParamsSchema, 'INFERRED'>
     & DataObject<DataSchema, 'INFERRED'>
-    & Pick<ServiceOperationContext<OpensTransaction>, 'prisma'>
+    & ServiceOperationContext<OpensTransaction>
 
 export type AuthorizerGetter<
     OpensTransaction extends boolean,
@@ -210,32 +250,70 @@ export type PrismaPossibleTransaction<
 > = [OpensTransaction] extends [true] ? PrismaClient : Prisma.TransactionClient
 
 /**
- * The context a service operation is called in. Its body receives all of it but the session, which is
- * for the authorizer. See {@link ServiceOperationOperation}.
+ * The context a service operation is called in: the client, which the calls made inside it inherit. Whom a
+ * call is made for is no part of it, so nothing inherits that: every call says it, see {@link CallContext}.
  */
 export type ServiceOperationContext<OpensTransaction extends boolean = boolean> = {
     prisma: PrismaPossibleTransaction<OpensTransaction>,
-    session: SessionMaybeUser,
-    bypassAuth: boolean,
+}
+
+/** Whom a call is made for: the session its authorizer judges, or no one, and then no authorizer runs. */
+type CalledFor = { session: SessionMaybeUser } | 'INTERNAL_CALL'
+
+const callerMark: unique symbol = Symbol('caller')
+
+/**
+ * Whom an operation was called for, handed to the body of one that is no read, only to hand on. A call the
+ * body gives it to, `fooOperations.bar({ params, caller })`, is judged by bar's own authorizer for the session
+ * the body's operation was entered with, and by none where that was an internal call. It holds nothing, and
+ * no other file can make one or tell whom one stands for.
+ */
+export type Caller = { readonly [callerMark]: true }
+
+const calledForOfCaller = new WeakMap<Caller, CalledFor>()
+
+function callerStandingFor(calledFor: CalledFor): Caller {
+    const caller: Caller = { [callerMark]: true }
+    calledForOfCaller.set(caller, calledFor)
+    return caller
+}
+
+function calledForOf({ session, caller }: { session?: SessionMaybeUser, caller?: Caller }): CalledFor {
+    if (!caller) {
+        if (!session) throw new Smorekopp('SERVER ERROR', 'A call was handed neither a session nor a caller.')
+        return { session }
+    }
+    const calledFor = calledForOfCaller.get(caller)
+    if (!calledFor) throw new Smorekopp('SERVER ERROR', 'A call was handed a caller that no operation made.')
+    return calledFor
 }
 
 /**
- * Async local storage is used to store the context of the current service operation call.
+ * What a call says beside its arguments: whom it is made for, and the client where it is not the inherited
+ * one. An operation is entered with a `session`, a visitor's being `Session.empty()`, and a body hands on the
+ * `caller` it was handed. The third way to call one is `internalCall`, see {@link InternalCallContext}.
+ */
+type CallContext<OpensTransaction extends boolean> =
+    & Partial<ServiceOperationContext<OpensTransaction>>
+    & (
+        | { session: SessionMaybeUser, caller?: undefined }
+        | { caller: Caller, session?: undefined }
+    )
+
+/** What an internal call says beside its arguments: the client alone, since it is made for no one. */
+type InternalCallContext<OpensTransaction extends boolean> =
+    & Partial<ServiceOperationContext<OpensTransaction>>
+    & { session?: undefined, caller?: undefined }
+
+/**
+ * Async local storage is used to store the client of the current service operation call.
  * All service operations called within the context of another service operation will
- * inherit the context of the parent service operation, unless explicitly overridden.
+ * inherit its client, unless given another.
  *
  * Read more about async local storage here: https://nodejs.org/api/async_context.html
  */
 const asyncLocalStorage = new AsyncLocalStorage<ServiceOperationContext>()
 
-
-/**
- * Runs a callback with a specific service operation context.
- *
- * @param contextOverride Partial context to override the current context with.
- * @param callback The callback to run with the context.
- * @returns The return value of the callback.
- */
 /**
  * Whether the client is the root one, rather than the one of an interactive transaction. Prisma
  * marks the latter with this symbol, and nothing else it exposes tells the two apart: since Prisma 7
@@ -245,27 +323,24 @@ export function isPrismaClient(prisma: PrismaClient | Prisma.TransactionClient):
     return !(Symbol.for('prisma.client.transaction.scope_context') in prisma)
 }
 
-/**
- * What a caller sets of the context. Any client may be given, since it is checked against the
- * operation's transaction flag when the context is resolved.
- */
-export type ServiceContextOverride = Partial<
-    Omit<ServiceOperationContext, 'prisma'> & { prisma: PrismaClient | Prisma.TransactionClient }
->
+/** Any client may be given, since it is checked against the operation's transaction flag when the context is resolved. */
+type GivenClient = { prisma?: PrismaClient | Prisma.TransactionClient }
 
+/**
+ * Runs a callback with the client given, or with the inherited one, or the global one outside every context,
+ * which the operations called inside it inherit.
+ */
 export function withServiceContext<T, Flag extends TransactionFlag>(
-    contextOverride: ServiceContextOverride,
+    given: GivenClient,
     transaction: Flag | undefined,
     callback: (context: ServiceOperationContext<OpensTransactionOf<Flag>>) => T,
 ): T {
-    const localContext = asyncLocalStorage.getStore()
-
     const isAppropriateClient = (
         prisma: PrismaClient | Prisma.TransactionClient
     ): prisma is PrismaPossibleTransaction<OpensTransactionOf<Flag>> =>
         transaction !== 'OPENS' || isPrismaClient(prisma)
 
-    const prisma = contextOverride.prisma ?? localContext?.prisma ?? globalPrisma
+    const prisma = given.prisma ?? asyncLocalStorage.getStore()?.prisma ?? globalPrisma
     if (!isAppropriateClient(prisma)) {
         throw new Smorekopp(
             'SERVER ERROR',
@@ -274,28 +349,8 @@ export function withServiceContext<T, Flag extends TransactionFlag>(
         )
     }
 
-    const context: ServiceOperationContext<OpensTransactionOf<Flag>> = {
-        prisma,
-        session: contextOverride.session ?? localContext?.session ?? Session.empty(),
-        bypassAuth: contextOverride.bypassAuth ?? localContext?.bypassAuth ?? false,
-    }
-
+    const context: ServiceOperationContext<OpensTransactionOf<Flag>> = { prisma }
     return asyncLocalStorage.run(context, () => callback(context))
-}
-
-
-/**
- * Get the current service operation context.
- * This includes the current user/api session,
- * prisma client, and whether auth is bypassed.
- *
- * Only the log of the Prisma client reads it, and eslint refuses a static
- * import of it in every other file: the session is the authorizer's, see
- * {@link ServiceOperationOperation}.
- */
-export function getContext() {
-    const localContext = asyncLocalStorage.getStore()
-    return localContext
 }
 
 /**
@@ -321,8 +376,17 @@ export type ServiceOperation<
     <Unsafe extends 'UNSAFE' | 'SAFE' = 'SAFE'>(
         args:
             & ServiceOperationExecuteArgs<Unsafe, ParamsSchema, DataSchema, ImplementationParamsSchema>
-            & Partial<ServiceOperationContext<OpensTransaction>>
+            & CallContext<OpensTransaction>
     ): Promise<Return>,
+    /**
+     * The operation for server code that has itself decided who may: its authorizer is not run. An owner's
+     * implementation of a sub-operation still runs its ownership check and `beforeRun`.
+     */
+    internalCall: (
+        args:
+            & ServiceOperationExecuteArgs<'SAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
+            & InternalCallContext<OpensTransaction>
+    ) => Promise<Return>,
     paramsSchema?: ParamsSchema,
     dataSchema?: DataSchema,
     implementationParamsSchema?: ImplementationParamsSchema,
@@ -371,11 +435,12 @@ export function defineSubOperation<
     EntryFlag extends TransactionFlag = 'NONE',
     PrismaWhereFilter extends object | undefined = undefined,
     OwnerParamsSchema extends z.ZodTypeAny | undefined = undefined,
+    IsRead extends boolean = boolean,
 >(
     entry: SubContractEntry<SubMark, ParamsSchema, DataSchema, Result>,
     implementation: SubEntryImplementation<
-        EntryFlag, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema
-    >,
+        EntryFlag, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema, IsRead
+    > & NoReadThatWrites<IsRead, EntryFlag, DataSchema>,
 ): SubOperationOfEntry<SubMark, Return, EntryFlag, ParamsSchema, DataSchema, PrismaWhereFilter, OwnerParamsSchema>
 
 export function defineSubOperation<
@@ -386,7 +451,7 @@ export function defineSubOperation<
     PrismaWhereFilter extends object | undefined,
 >(
     entry: SubContractEntry<unknown, ParamsSchema, DataSchema>,
-    implementation: SubEntryImplementation<Flag, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
+    implementation: SubEntryImplementationOfEither<Flag, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
 ) {
     return subOperationOfEntry(entry, implementation)
 }
@@ -397,8 +462,11 @@ type SubEntryImplementation<
     DataSchema extends z.ZodTypeAny | undefined,
     Return,
     PrismaWhereFilter extends object | undefined,
-    OwnerParamsSchema extends z.ZodTypeAny | undefined = undefined,
+    OwnerParamsSchema extends z.ZodTypeAny | undefined,
+    IsRead extends boolean,
 > = {
+    /** As an operation says it, see {@link EntryImplementation}. */
+    read: IsRead,
     /** `'OPENS'` leaves the sub-operation no `implement`, since an owner's operation may be called inside a transaction. */
     transaction?: Flag,
     /**
@@ -413,9 +481,19 @@ type SubEntryImplementation<
      * owner to.
      */
     operation: ServiceOperationOperation<
-        OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema
+        OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema, IsRead
     >,
 }
+
+type SubEntryImplementationOfEither<
+    Flag extends TransactionFlag,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    Return,
+    PrismaWhereFilter extends object | undefined,
+> =
+    & { transaction?: Flag }
+    & BodyOfEither<OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter>
 
 /** Any owner's implementation params when the body reads none, and else the schema it reads. */
 type OwnerParamsBound<OwnerParamsSchema extends z.ZodTypeAny | undefined> =
@@ -476,12 +554,12 @@ function subOperationOfEntry<
     OwnerParamsSchema extends z.ZodTypeAny | undefined = undefined,
 >(
     entry: SubContractEntry<SubMark, ParamsSchema, DataSchema>,
-    { transaction, operation }: SubEntryImplementation<Flag, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
+    subImplementation: SubEntryImplementationOfEither<Flag, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
 ) {
     const { params: paramsSchema, data: dataSchema } = entry
     const parts = subOperationParts<Return, Flag, ParamsSchema, DataSchema, PrismaWhereFilter>({
-        transaction,
-        operation,
+        transaction: subImplementation.transaction,
+        body: subImplementation,
         paramsSchema,
         dataSchema,
     })
@@ -622,11 +700,11 @@ function subOperationParts<
             return paramsMatch && dataMatches && implementationParamsMatch
         }
 
-        const executeOperation = async ({
-            implementationParams, params, data, retryKey, ...context
-        }:
-            & ServiceOperationExecuteArgs<'UNSAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
-            & Partial<ServiceOperationContext<OpensTransaction>>
+        const executeOperation = async (
+            { implementationParams, params, data, retryKey, prisma: givenPrisma }:
+                & ServiceOperationExecuteArgs<'UNSAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
+                & GivenClient,
+            calledFor: CalledFor,
         ): Promise<Return | Given> => {
             const args = {
                 implementationParams,
@@ -693,13 +771,13 @@ function subOperationParts<
             }
 
             const run = async (
-                { prisma, bypassAuth, session }: ServiceOperationContext<OpensTransaction>
+                { prisma }: ServiceOperationContext<OpensTransaction>
             ): Promise<Return | Given> => {
                 // Then, authorize user.
                 // This has to be done after the validation because the
                 // authorizer might use the data to authorize the user.
                 const prismaWhereFilter: PrismaWhereFilter | undefined = await (async () => {
-                    if (!bypassAuth) {
+                    if (calledFor !== 'INTERNAL_CALL') {
                         if (!implementationArgs.authorizer) {
                             throw new Smorekopp(
                                 'UNAUTHENTICATED',
@@ -710,7 +788,7 @@ function subOperationParts<
                         const authorizer = await prismaErrorWrapper(
                             () => implementationArgs.authorizer({ ...args, prisma })
                         )
-                        const authResult = authorizer.auth(session)
+                        const authResult = authorizer.auth(calledFor.session)
 
                         if (!authResult.authorized) {
                             throw new Smorekopp(authResult.failureStatus, authResult.getErrorMessage)
@@ -741,11 +819,18 @@ function subOperationParts<
                     })
                 )
 
-                const body = () => prismaErrorWrapper(() =>
-                    serviceOperationConfig.operation({ ...args, prisma, bypassAuth }, prismaWhereFilter)
-                )
+                const { body: bodyOfEither } = serviceOperationConfig
+                const body = () => prismaErrorWrapper(() => (bodyOfEither.read
+                    ? bodyOfEither.operation({ ...args, prisma }, prismaWhereFilter)
+                    : bodyOfEither.operation(
+                        { ...args, prisma, caller: callerStandingFor(calledFor) },
+                        prismaWhereFilter,
+                    )
+                ))
                 const guard = implementationArgs.retryGuard
-                const act = guard && actOf(guard.name, session, retryKey, args)
+                const act = guard && calledFor !== 'INTERNAL_CALL'
+                    ? actOf(guard.name, calledFor.session, retryKey, args)
+                    : undefined
                 if (!guard || !act) return body()
                 if (isPrismaClient(prisma)) {
                     throw new Smorekopp('SERVER ERROR', `${act.operation} is guarded against retries outside a transaction.`)
@@ -755,7 +840,7 @@ function subOperationParts<
 
             // The context is resolved first, so the operation joins the caller's transaction when it is in one.
             return withServiceContext(
-                context,
+                { prisma: givenPrisma },
                 serviceOperationConfig.transaction,
                 resolved => {
                     if (serviceOperationConfig.transaction !== 'RUNS_IN' || !isPrismaClient(resolved.prisma)) {
@@ -770,28 +855,35 @@ function subOperationParts<
             )
         }
 
-        executeOperation.paramsSchema = serviceOperationConfig.paramsSchema
-        executeOperation.dataSchema = serviceOperationConfig.dataSchema
-        executeOperation.implementationParamsSchema = implementationArgs.implementationParamsSchema
-        executeOperation.retryGuard = implementationArgs.retryGuard !== undefined
+        const enterOperation = async ({ session, caller, ...args }:
+            & ServiceOperationExecuteArgs<'UNSAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
+            & CallContext<OpensTransaction>
+        ) => executeOperation(args, calledForOf({ session, caller }))
+        enterOperation.internalCall = (
+            args:
+                & ServiceOperationExecuteArgs<'SAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
+                & InternalCallContext<OpensTransaction>
+        ) => executeOperation(args, 'INTERNAL_CALL')
+        enterOperation.paramsSchema = serviceOperationConfig.paramsSchema
+        enterOperation.dataSchema = serviceOperationConfig.dataSchema
+        enterOperation.implementationParamsSchema = implementationArgs.implementationParamsSchema
+        enterOperation.retryGuard = implementationArgs.retryGuard !== undefined
 
-        return executeOperation
+        return enterOperation
     }
     return {
         /** As declared, so a type can tell the operations apart by it. */
         transaction: serviceOperationConfig.transaction,
         implement,
-        /**
-         * Implements the sub-operation right away with require-nothing authorizer and "no" ownership check.
-         */
+        /** Implements the sub-operation right away with no ownership check, and calls it internally. */
         internalCall: (
             args:
                 & ServiceOperationExecuteArgs<'SAFE', ParamsSchema, DataSchema, undefined>
-                & Partial<ServiceOperationContext<OpensTransaction>>
+                & InternalCallContext<OpensTransaction>
         ) => implement({
             authorizer: () => Require.nothing(),
             ownershipCheck: () => true,
-        })(args),
+        }).internalCall(args),
     }
 }
 
@@ -807,13 +899,17 @@ export function defineOperation<
     ResultSchema extends GuardedResultSchema | undefined = undefined,
     Return extends ResultBound<ResultSchema> = ResultBound<ResultSchema>,
     Flag extends TransactionFlag = 'NONE',
+    IsRead extends boolean = boolean,
 >(
     entry:
         & ContractEntry<Mark, ParamsSchema, DataSchema, EntryAuthorizer>
         & ImplementingNothing
         & { readonly result?: ResultSchema }
         & DataFor<ResultSchema, DataSchema>,
-    implementation: EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryAuthorizer> & FlagFor<ResultSchema>,
+    implementation:
+        & EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryAuthorizer, IsRead>
+        & FlagFor<ResultSchema>
+        & NoReadThatWrites<IsRead, Flag, DataSchema>,
 ): ServiceOperation<OpensTransactionOf<Flag>, GivenBy<ResultSchema, Return>, ParamsSchema, DataSchema, undefined>
     & Marked<Mark>
     & GuardOf<ResultSchema>
@@ -827,12 +923,13 @@ export function defineOperation<
     Given,
 >(
     entry: ContractEntry<unknown, ParamsSchema, DataSchema, EntryAuthorizer> & GuardedBy<Given>,
-    { transaction, authorizerData, operation }: EntryImplementation<Flag, Return, ParamsSchema, DataSchema, EntryAuthorizer>,
+    implementation: EntryImplementationOfEither<Flag, Return, ParamsSchema, DataSchema, EntryAuthorizer>,
 ) {
     const { params: paramsSchema, data: dataSchema } = entry
+    const { transaction, authorizerData } = implementation
     return subOperationParts<Return, Flag, ParamsSchema, DataSchema, AuthorizerFilter<EntryAuthorizer>>({
         transaction,
-        operation,
+        body: implementation,
         paramsSchema,
         dataSchema,
     }).implement({
@@ -848,12 +945,32 @@ type EntryImplementation<
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
     EntryAuthorizer extends AnyEntryAuthorizer,
+    IsRead extends boolean,
 > = {
+    /**
+     * Whether the operation only reads: it writes nothing, itself or through an operation it calls, but to
+     * have what should always be so put right, such as a missing special row made, by an `internalCall` of an
+     * operation that says `read: false`. A read's body is handed nothing of who asks and calls other
+     * operations with `internalCall` alone, and the body of any other is handed `caller`, to hand on to an
+     * operation it calls or not.
+     */
+    read: IsRead,
     transaction?: Flag,
     operation: ServiceOperationOperation<
-        OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, AuthorizerFilter<EntryAuthorizer>
+        OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, AuthorizerFilter<EntryAuthorizer>, undefined, IsRead
     >,
 } & AuthorizerDataConfig<ParamsSchema, DataSchema, EntryAuthorizer, OpensTransactionOf<Flag>, undefined>
+
+type EntryImplementationOfEither<
+    Flag extends TransactionFlag,
+    Return,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    EntryAuthorizer extends AnyEntryAuthorizer,
+> =
+    & { transaction?: Flag }
+    & BodyOfEither<OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, AuthorizerFilter<EntryAuthorizer>>
+    & AuthorizerDataConfig<ParamsSchema, DataSchema, EntryAuthorizer, OpensTransactionOf<Flag>, undefined>
 
 /**
  * Required when the authorizer needs data, and refused when it needs none. It may give more than the

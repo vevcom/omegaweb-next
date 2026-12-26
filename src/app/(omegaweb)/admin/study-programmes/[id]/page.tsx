@@ -1,6 +1,6 @@
 import { studyProgrammeClientCapabilities } from '@/capabilities/groups/studyProgrammes/clientCapabilities'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
-import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
+import { studyProgrammeServerCapabilities } from '@/capabilities/groups/studyProgrammes/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -25,11 +25,11 @@ const { page, generateMetadata } = serverPage({
         const id = Number(params.id)
         if (!Number.isInteger(id)) notFound()
 
-        const studyProgramme = await studyProgrammeOperations.read({ params: { id } })
+        const studyProgramme = await studyProgrammeServerCapabilities.read({ params: { id } })
 
         const [expandedGroups, members] = await Promise.all([
-            studyProgrammeOperations.readExpanded({}),
-            studyProgrammeOperations.readMembers({ params: { groupId: studyProgramme.groupId } }),
+            studyProgrammeServerCapabilities.groupType.readExpanded({}),
+            studyProgrammeServerCapabilities.groupType.readMembers({ params: { groupId: studyProgramme.groupId } }),
         ])
 
         const expanded = expandedGroups.find(group => group.id === studyProgramme.groupId)

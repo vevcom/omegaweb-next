@@ -23,13 +23,12 @@ import { Prisma as PrismaRuntime } from '@/prisma-generated-pn-client'
 import type { ExpandedLedgerTransaction } from './types'
 import type { ExpandedPayment } from '@/services/ledger/payments/types'
 
-// Nested calls to other operations are not bypassed unless noted: the checks involved are cheap,
-// so it is worth checking access again rather than assuming the outer check already covered it.
 export const ledgerTransactionOperations = {
     /**
      * Reads a single transaction including its ledger entries, payment and manual transfer (if any).
      */
     read: defineOperation(ledgerTransactionContract.read, {
+        read: true,
         authorizerData: async ({ params, prisma }) => ({
             accounts: await resolveTransactionAccounts(prisma, params.id),
         }),
@@ -47,6 +46,7 @@ export const ledgerTransactionOperations = {
      * transaction is the one paid for.
      */
     readStateByPayment: defineOperation(ledgerTransactionContract.readStateByPayment, {
+        read: true,
         authorizerData: async ({ params, prisma }) => {
             const transaction = await prisma.ledgerTransaction.findFirst({
                 where: { paymentId: params.paymentId },
@@ -72,10 +72,10 @@ export const ledgerTransactionOperations = {
      * Throws if the transaction has already resolved, even when that happens during the cancel.
      */
     cancel: defineOperation(ledgerTransactionContract.cancel, {
+        read: false,
         operation: async ({ prisma, params }) => {
-            const transaction: ExpandedLedgerTransaction = await ledgerTransactionOperations.read({
+            const transaction: ExpandedLedgerTransaction = await ledgerTransactionOperations.read.internalCall({
                 params: { id: params.id },
-                bypassAuth: true,
             })
 
             if (transaction.state !== 'PENDING') {
@@ -83,12 +83,11 @@ export const ledgerTransactionOperations = {
             }
 
             if (transaction.payment) {
-                // Bypassed: the authorizer above already established the caller may cancel this
+                // Internal: the authorizer above already established the caller may cancel this
                 // transaction (a party to it, or LEDGER_ADMIN) - that's the right bar for
                 // canceling its payment too, not the payments' own generic LEDGER_USE for cancel.
-                await paymentOperations.cancel({
+                await paymentOperations.cancel.internalCall({
                     params: { paymentId: transaction.payment.id },
-                    bypassAuth: true,
                 })
             }
 
@@ -107,9 +106,8 @@ export const ledgerTransactionOperations = {
                 throw new Smorekopp('BAD PARAMETERS', 'Bare en ventende transaksjon kan kanselleres.')
             }
 
-            const canceled: ExpandedLedgerTransaction = await ledgerTransactionOperations.read({
+            const canceled: ExpandedLedgerTransaction = await ledgerTransactionOperations.read.internalCall({
                 params: { id: params.id },
-                bypassAuth: true,
             })
             return canceled
         },
@@ -121,12 +119,12 @@ export const ledgerTransactionOperations = {
      * client secret), or null if the transaction has none.
      */
     initiate: defineOperation(ledgerTransactionContract.initiate, {
+        read: false,
         authorizerData: ({ params }) => ({ callerId: params.paidById }),
         transaction: 'OPENS',
-        operation: async ({ prisma, params }): Promise<ExpandedPayment | null> => {
-            const transaction = await ledgerTransactionOperations.read({
+        operation: async ({ prisma, params, caller }): Promise<ExpandedPayment | null> => {
+            const transaction = await ledgerTransactionOperations.read.internalCall({
                 params: { id: params.id },
-                bypassAuth: true,
             })
             if (!transaction.payment) return null
 
@@ -140,11 +138,12 @@ export const ledgerTransactionOperations = {
             try {
                 return await paymentOperations.initiate({
                     params: { paymentId: transaction.payment.id, paidById: params.paidById },
+                    caller,
                 })
             } catch (error) {
                 // Canceled so the payer can start over. If that fails too, the ledger sweeper cancels
                 // it once it is stale.
-                await ledgerTransactionOperations.cancel({ params: { id: params.id }, bypassAuth: true })
+                await ledgerTransactionOperations.cancel.internalCall({ params: { id: params.id } })
                     .catch(() => undefined)
                 throw error
             }
@@ -161,18 +160,18 @@ export const ledgerTransactionOperations = {
      * to look similar.
      */
     cancelOwn: defineOperation(ledgerTransactionContract.cancelOwn, {
+        read: false,
         transaction: 'RUNS_IN',
-        operation: async ({ prisma, params }): Promise<ExpandedLedgerTransaction> => ledgerTransactionOperations.cancel({
-            params,
-            prisma,
-            bypassAuth: true,
-        }),
+        operation: async ({ prisma, params }): Promise<ExpandedLedgerTransaction> => (
+            ledgerTransactionOperations.cancel.internalCall({ params, prisma })
+        ),
     }),
 
     /**
      * Read several ledger transactions including its ledger entries, payment and manual transfer (if any).
      */
     readPage: defineOperation(ledgerTransactionContract.readPage, {
+        read: true,
         authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: params.paging.details.accountId })],
         }),
@@ -198,12 +197,12 @@ export const ledgerTransactionOperations = {
      * Also, updates the fees if possible.
      */
     advance: defineOperation(ledgerTransactionContract.advance, {
+        read: false,
         operation: async ({ prisma, params }) => {
-            // Bypassed: the transaction can span two parties (e.g. buyer and shop group), and an
+            // Internal: the transaction can span two parties (e.g. buyer and shop group), and an
             // ownership check would reject whichever side isn't the caller.
-            let transaction: ExpandedLedgerTransaction = await ledgerTransactionOperations.read({
+            let transaction: ExpandedLedgerTransaction = await ledgerTransactionOperations.read.internalCall({
                 params: { id: params.id },
-                bypassAuth: true,
             })
 
             const creditFees = calculateCreditFees(transaction.ledgerEntries, transaction.payment)
@@ -239,11 +238,10 @@ export const ledgerTransactionOperations = {
             // Live balance, not limited to entries before this id: a later debit that already SUCCEEDED
             // (e.g. while this one sat on a slow checkout) must count too.
             const balances = transaction.ledgerEntries.length > 0
-                ? await ledgerAccountOperations.calculateBalances({
+                ? await ledgerAccountOperations.calculateBalances.internalCall({
                     params: {
                         ledgerAccountIds: transaction.ledgerEntries.map(entry => entry.ledgerAccountId),
                     },
-                    bypassAuth: true,
                 })
                 : {}
 
@@ -294,9 +292,8 @@ export const ledgerTransactionOperations = {
                 },
             })
 
-            transaction = await ledgerTransactionOperations.read({
+            transaction = await ledgerTransactionOperations.read.internalCall({
                 params: { id: params.id },
-                bypassAuth: true,
             })
 
             // A concurrent cancel() can commit between our claim and the update above (count 0), orphaning
@@ -317,6 +314,7 @@ export const ledgerTransactionOperations = {
      * manual transfer. Fees and the transaction's lifecycle are handled automatically.
      */
     create: defineOperation(ledgerTransactionContract.create, {
+        read: false,
         authorizerData: async ({ params, prisma }) => {
             const debitLedgerAccountIds = params.ledgerEntries
                 .filter(entry => entry.funds < 0)
@@ -327,7 +325,7 @@ export const ledgerTransactionOperations = {
                 accounts: await resolveAccountsOwnership(prisma, { ledgerAccountIds: debitLedgerAccountIds }),
             }
         },
-        operation: async ({ prisma, params }) => {
+        operation: async ({ prisma, params, caller }) => {
             // Calculate the balance for all accounts which are going to be deducted.
             const debitEntries = params.ledgerEntries.filter(entry => entry.funds < 0)
             // calculateBalances rejects an empty filter, so skip it when there are no debit
@@ -335,6 +333,7 @@ export const ledgerTransactionOperations = {
             const balances = debitEntries.length > 0
                 ? await ledgerAccountOperations.calculateBalances({
                     params: { ledgerAccountIds: debitEntries.map(entry => entry.ledgerAccountId) },
+                    caller,
                 })
                 : {}
 
@@ -374,11 +373,10 @@ export const ledgerTransactionOperations = {
                 },
             })
 
-            const transaction: ExpandedLedgerTransaction = await ledgerTransactionOperations.advance({
+            const transaction: ExpandedLedgerTransaction = await ledgerTransactionOperations.advance.internalCall({
                 params: {
                     id,
                 },
-                bypassAuth: true,
             })
 
             // Every transition to FAILED gives its reason (see determineTransactionState), which is the

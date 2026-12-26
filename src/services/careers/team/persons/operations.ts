@@ -8,6 +8,7 @@ import { ServiceError } from '@/services/error'
 
 export const careersTeamPersonOperations = {
     create: defineOperation(careersTeamPersonContract.create, {
+        read: false,
         operation: ({ prisma, params, data }) => prisma.careerTeamPerson.create({
             data: { ...data, departmentId: params.departmentId },
             include: careersTeamPersonIncluder,
@@ -15,6 +16,7 @@ export const careersTeamPersonOperations = {
     }),
 
     update: defineOperation(careersTeamPersonContract.update, {
+        read: false,
         operation: ({ prisma, params, data }) => prisma.careerTeamPerson.update({
             where: { id: params.personId },
             data,
@@ -23,6 +25,7 @@ export const careersTeamPersonOperations = {
     }),
 
     updateImage: defineOperation(careersTeamPersonContract.updateImage, {
+        read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             // The upload writes several resized files before the database, so it needs more than the
@@ -57,6 +60,7 @@ export const careersTeamPersonOperations = {
     }),
 
     destroy: defineOperation(careersTeamPersonContract.destroy, {
+        read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params }) => {
             await prisma.$transaction(tx => destroyPersons(tx, { id: params.personId }))
@@ -64,6 +68,7 @@ export const careersTeamPersonOperations = {
     }),
 
     move: defineOperation(careersTeamPersonContract.move, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const person = await prisma.careerTeamPerson.findUniqueOrThrow({

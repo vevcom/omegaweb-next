@@ -54,9 +54,10 @@ export const interestGroupOperations = {
     migrateGroup: migration.migrateGroup,
     pension: migration.pension,
     create: defineOperation(interestGroupContract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
-            const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+            const { order } = await omegaOrderOperations.readCurrent.internalCall({})
 
             const createdSection = await articleSection.internal.create.internalCall({ data: {}, prisma })
             return await prisma.interestGroup.create({
@@ -77,6 +78,7 @@ export const interestGroupOperations = {
     }),
 
     readMany: defineOperation(interestGroupContract.readMany, {
+        read: true,
         operation: ({ prisma }) => prisma.interestGroup.findMany({
             include: {
                 articleSection: {
@@ -112,6 +114,7 @@ export const interestGroupOperations = {
     }),
 
     read: defineOperation(interestGroupContract.read, {
+        read: true,
         operation: async ({ prisma, params: { id } }) => await prisma.interestGroup.findUniqueOrThrow({
             where: {
                 id,
@@ -126,6 +129,7 @@ export const interestGroupOperations = {
     }),
 
     update: defineOperation(interestGroupContract.update, {
+        read: false,
         authorizerData: ({ prisma, params }) => readGroupOfInterestGroup(prisma, params.id),
         operation: ({ prisma, params: { id }, data }) => prisma.interestGroup.update({
             where: { id },
@@ -134,6 +138,7 @@ export const interestGroupOperations = {
     }),
 
     destroy: defineOperation(interestGroupContract.destroy, {
+        read: false,
         authorizerData: async ({ prisma, params }) => ({
             pensioned: await isInterestGroupPensioned(prisma, params.id),
         }),

@@ -17,12 +17,12 @@ import NewsCard from '@/app/(omegaweb)/news/NewsCard'
 import OmbulRow from '@/app/(omegaweb)/ombul/OmbulRow'
 import OmegaquoteRow from '@/app/(omegaweb)/omegaquotes/OmegaquoteRow'
 import StandardImageServer from '@/components/Image/StandardImageServer'
-import { newsOperations } from '@/services/news/operations'
-import { promoOperations } from '@/services/promo/operations'
-import { jobAdOperations } from '@/services/careers/jobAds/operations'
-import { eventOperations } from '@/services/events/operations'
-import { ombulOperations } from '@/services/ombul/operations'
-import { omegaquoteOperations } from '@/services/omegaquotes/operations'
+import { newsServerCapabilities } from '@/capabilities/news/serverCapabilities'
+import { promoServerCapabilities } from '@/capabilities/promo/serverCapabilities'
+import { jobAdServerCapabilities } from '@/capabilities/careers/jobAds/serverCapabilities'
+import { eventServerCapabilities } from '@/capabilities/events/serverCapabilities'
+import { ombulServerCapabilities } from '@/capabilities/ombul/serverCapabilities'
+import { omegaquoteServerCapabilities } from '@/capabilities/omegaquotes/serverCapabilities'
 import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
 import { omegaquoteCapabilities } from '@/capabilities/omegaquotes/capabilities'
 import { withPageSession } from '@/app/ServerPage'
@@ -49,10 +49,10 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
         promo, news, jobAds, events, ombuls, omegaquotes, allowed,
     } = await withPageSession(async (session) => {
         const [newsRead, jobAdsRead, eventsRead, promoRead] = await Promise.all([
-            newsOperations.readCurrent({}),
-            jobAdOperations.readActive({}),
-            eventOperations.readManyCurrent({ params: { tags: null } }),
-            promoOperations.readActive({}),
+            newsServerCapabilities.readCurrent({}),
+            jobAdServerCapabilities.readActive({}),
+            eventServerCapabilities.readManyCurrent({ params: { tags: null } }),
+            promoServerCapabilities.readActive({}),
         ])
 
         // Ombul and omegaquotes are membership permissions rather than default ones, so a logged
@@ -62,11 +62,11 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
             readOmegaquotes: { capability: omegaquoteCapabilities.readPage },
         })
         const ombulsRead = sessionAllowed.readOmbul.authorized
-            ? (await ombulOperations.readAll({})).slice(0, MAX_NUMBER_OF_ELEMENTS)
+            ? (await ombulServerCapabilities.readAll({})).slice(0, MAX_NUMBER_OF_ELEMENTS)
             : []
 
         const omegaquotesRead = sessionAllowed.readOmegaquotes.authorized
-            ? await omegaquoteOperations.readPage({
+            ? await omegaquoteServerCapabilities.readPage({
                 params: {
                     paging: {
                         page: {

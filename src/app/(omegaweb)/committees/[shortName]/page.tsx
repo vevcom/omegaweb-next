@@ -1,6 +1,6 @@
 import getCommittee from './getCommittee'
 import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
-import { committeeOperations } from '@/services/groups/committees/operations'
+import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import UserCard from '@/components/User/UserCard'
@@ -18,8 +18,8 @@ const { page, generateMetadata } = serverPage({
         const committee = await getCommittee(params.shortName)
 
         const [paragraph, members] = await Promise.all([
-            committeeOperations.readParagraph({ params: { shortName: committee.shortName } }),
-            committeeOperations.readMembers({
+            committeeServerCapabilities.readParagraph({ params: { shortName: committee.shortName } }),
+            committeeServerCapabilities.groupType.readMembers({
                 params: {
                     groupId: committee.groupId,
                     active: true,

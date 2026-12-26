@@ -23,7 +23,7 @@ afterEach(async () => {
 })
 
 async function createTestUser(username: string) {
-    return userOperations.create({
+    return userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -31,7 +31,6 @@ async function createTestUser(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
 }
 
@@ -66,14 +65,12 @@ async function sessionWith(username: string, permissions: Permission[]) {
     })
 }
 
-const readPermissionsOfUser = (userId: number) => permissionOperations.readPermissionsOfUser({
+const readPermissionsOfUser = (userId: number) => permissionOperations.readPermissionsOfUser.internalCall({
     params: { userId },
-    bypassAuth: true,
 })
 
-const readPermissionsOfGroup = (groupId: number) => permissionOperations.readPermissionsOfGroup({
+const readPermissionsOfGroup = (groupId: number) => permissionOperations.readPermissionsOfGroup.internalCall({
     params: { groupId },
-    bypassAuth: true,
 })
 
 /** Pushes the user's updatedAt into the past, so a later session invalidation can be told apart. */
@@ -216,13 +213,15 @@ describe('updateDefaultPermissions', () => {
             data: { permissions: ['OMBUL_USE', 'JOBAD_USE'] },
             session,
         })
-        expect([...await permissionOperations.readDefaultPermissions({})].sort()).toEqual(['JOBAD_USE', 'OMBUL_USE'])
+        expect([...await permissionOperations.readDefaultPermissions({ session: Session.empty() })].sort())
+            .toEqual(['JOBAD_USE', 'OMBUL_USE'])
 
         await permissionOperations.updateDefaultPermissions({
             data: { permissions: ['JOBAD_USE', 'COMMITTEE_USE'] },
             session,
         })
-        expect([...await permissionOperations.readDefaultPermissions({})].sort()).toEqual(['COMMITTEE_USE', 'JOBAD_USE'])
+        expect([...await permissionOperations.readDefaultPermissions({ session: Session.empty() })].sort())
+            .toEqual(['COMMITTEE_USE', 'JOBAD_USE'])
 
         const permissions = await readPermissionsOfUser(user.id)
         expect(permissions).toEqual(expect.arrayContaining(['COMMITTEE_USE', 'JOBAD_USE']))
@@ -255,6 +254,6 @@ describe('updateDefaultPermissions', () => {
             session: Session.empty(),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 
-        expect(await permissionOperations.readDefaultPermissions({})).toEqual(['JOBAD_USE'])
+        expect(await permissionOperations.readDefaultPermissions({ session: Session.empty() })).toEqual(['JOBAD_USE'])
     })
 })

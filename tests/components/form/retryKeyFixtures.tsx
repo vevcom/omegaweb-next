@@ -1,7 +1,7 @@
 'use client'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -31,13 +31,16 @@ const contract = defineContract('retryKeyTest', {
 
 export const capabilities = defineCapabilities(contract, {
     create: makeAction(defineOperation(contract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: ({ data }) => ({ name: data.name, act: server.acts.push(data.name) }),
     })),
     plain: makeAction(defineOperation(contract.plain, {
+        read: false,
         operation: ({ data }) => void server.acts.push(data.name),
     })),
     upload: makeAction(defineOperation(contract.upload, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: ({ data }) => ({ acts: server.acts.push(data.names.join(' ')) }),
     })),

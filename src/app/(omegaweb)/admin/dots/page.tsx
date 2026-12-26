@@ -3,9 +3,9 @@ import ButtonLink from '@/components/UI/ButtonLink'
 import UserDots from '@/components/Dot/UserDots'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupsProvider from '@/contexts/Groups'
-import { dotOperations } from '@/services/dots/operations'
-import { userOperations } from '@/services/users/operations'
-import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { dotServerCapabilities } from '@/capabilities/dots/serverCapabilities'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
+import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
@@ -20,13 +20,15 @@ const { page, generateMetadata } = serverPage({
         const onlyActive = QueryParams.onlyActive.decode(searchParams) ?? false
 
         if (userId === null) {
-            const groups = await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+            const groups = await groupServerCapabilities.readExpandedOfAllTypes({
+                params: { groupTypes: groupTypesReadBy(session) },
+            })
             return { userId: null, onlyActive, groups } as const
         }
 
         const [user, dots] = await Promise.all([
-            userOperations.readBasic({ params: { id: userId } }),
-            dotOperations.readForUser({ params: { userId, onlyActive } }),
+            userServerCapabilities.readBasic({ params: { id: userId } }),
+            dotServerCapabilities.readForUser({ params: { userId, onlyActive } }),
         ])
 
         return { userId, onlyActive, user, dots } as const

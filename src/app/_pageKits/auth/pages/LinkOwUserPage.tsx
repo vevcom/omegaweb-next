@@ -2,7 +2,7 @@ import ConfirmLinkOwUserForm from '@/pageKits/auth/components/ConfirmLinkOwUserF
 import LinkOwUserForm from '@/pageKits/auth/components/LinkOwUserForm'
 import { authLinks } from '@/pageKits/auth/links'
 import { QueryParams } from '@/lib/queryParams/queryParams'
-import { authOperations } from '@/services/auth/operations'
+import { authServerCapabilities } from '@/capabilities/auth/serverCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { notFound } from 'next/navigation'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
@@ -23,7 +23,7 @@ export function linkOwUserPage(config: AuthPagesConfig) {
             // but a message with a way forward.
             if (token) {
                 const linkRequest = await withFallback(
-                    authOperations.verifyLinkFeideAccountToken({ params: { token } }),
+                    authServerCapabilities.verifyLinkFeideAccountToken({ params: { token } }),
                     null,
                 )
                 return { token, linkRequest }

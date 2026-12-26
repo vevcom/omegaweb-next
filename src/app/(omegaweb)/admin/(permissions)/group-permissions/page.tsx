@@ -1,6 +1,6 @@
 import PermissionCheckbox from './PermissionCheckbox'
 import { permissionConfig } from '@/services/permissions/constants'
-import { permissionOperations } from '@/services/permissions/operations'
+import { permissionServerCapabilities } from '@/capabilities/permissions/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -9,7 +9,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('group-permissions', session)
-        return permissionOperations.readPermissionMatrix({})
+        return permissionServerCapabilities.readPermissionMatrix({})
     },
     metadata: () => ({ title: 'Gruppetillatelser' }),
     render: ({ data: permissionMatrix }) => {

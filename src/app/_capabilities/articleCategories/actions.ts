@@ -1,6 +1,6 @@
 'use server'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createArticleCategoryAction = makeAction(articleCategoryOperations.create)
 export const destroyArticleCategoryAction = makeAction(articleCategoryOperations.destroy)

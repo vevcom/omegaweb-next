@@ -1,5 +1,5 @@
 import CommitteeCard from '@/components/Committee/CommitteeCard/CommitteeCard'
-import { committeeOperations } from '@/services/groups/committees/operations'
+import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import SearchBar from '@/UI/SearchBar'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
@@ -13,7 +13,7 @@ const { page, generateMetadata } = serverPage({
         const search = QueryParams.search.decode(searchParams) ?? ''
         return {
             search,
-            committees: (await committeeOperations.search()({ params: { query: search } })).rows,
+            committees: (await committeeServerCapabilities.search({ params: { query: search } })).rows,
         }
     },
     metadata: () => ({ title: 'Komitéer' }),

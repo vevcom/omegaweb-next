@@ -13,6 +13,7 @@ export const refundOperations = {
      * through Stripe that doesn't balance, so `refundTo` names the account that gets the rest.
      */
     reverseTransaction: defineOperation(refundContract.reverseTransaction, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const original = await prisma.ledgerTransaction.findUniqueOrThrow({
                 where: { id: params.originalTransactionId },
@@ -62,6 +63,7 @@ export const refundOperations = {
      * advance() guarantees nothing else can claim that payment.
      */
     reimburseUnappliedPayment: defineOperation(refundContract.reimburseUnappliedPayment, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const original = await prisma.ledgerTransaction.findUniqueOrThrow({
                 where: { id: params.originalTransactionId },
@@ -125,7 +127,7 @@ async function createCorrection(
     },
     { prisma }: { prisma: Prisma.TransactionClient },
 ): Promise<ExpandedLedgerTransaction> {
-    const refundTransaction: ExpandedLedgerTransaction = await ledgerTransactionOperations.create({
+    const refundTransaction: ExpandedLedgerTransaction = await ledgerTransactionOperations.create.internalCall({
         params: {
             purpose: 'REFUND',
             ledgerEntries,
@@ -133,7 +135,6 @@ async function createCorrection(
             description: reason,
         },
         prisma,
-        bypassAuth: true,
     })
 
     try {

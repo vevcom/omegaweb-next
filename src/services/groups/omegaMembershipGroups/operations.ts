@@ -20,10 +20,12 @@ const commonGroupOperations = implementGroupType(omegaMembershipGroupContract.gr
 const migration = implementStraightAwayMigration(omegaMembershipGroupContract.migration, GroupType.OMEGA_MEMBERSHIP_GROUP)
 
 const readMany = defineOperation(omegaMembershipGroupContract.readMany, {
+    read: true,
     operation: async ({ prisma }) => prisma.omegaMembershipGroup.findMany()
 })
 
 const read = defineOperation(omegaMembershipGroupContract.read, {
+    read: true,
     operation: async ({ prisma, params }) => prisma.omegaMembershipGroup.findUniqueOrThrow({
         where: params,
     })
@@ -43,6 +45,7 @@ const read = defineOperation(omegaMembershipGroupContract.read, {
  * returned.
  */
 const inferUserLevel = defineOperation(omegaMembershipGroupContract.inferUserLevel, {
+    read: true,
     operation: async ({ prisma, params }): Promise<OmegaMembershipLevel> => {
         const partOfOmega = await prisma.membership.findFirst({
             where: {
@@ -74,11 +77,11 @@ const inferUserLevel = defineOperation(omegaMembershipGroupContract.inferUserLev
  * fall together. Invalidating the user's session is left to the caller, on that same transaction.
  */
 const writeUserLevel = defineSubOperation(omegaMembershipGroupInternalContract.writeUserLevel, {
+    read: false,
     operation: async ({ prisma, params }) => {
-        const group = await read({
+        const group = await read.internalCall({
             params: { omegaMembershipLevel: params.omegaMembershipLevel },
             prisma,
-            bypassAuth: true,
         })
 
         if (params.onlyUpgrade) {
@@ -89,7 +92,7 @@ const writeUserLevel = defineSubOperation(omegaMembershipGroupInternalContract.w
             }
         }
 
-        const currentOmegaOrder = await omegaOrderOperations.readCurrent({ prisma, bypassAuth: true })
+        const currentOmegaOrder = await omegaOrderOperations.readCurrent.internalCall({ prisma })
 
         const becomesSysken = omegaMembershipGTEQ(params.omegaMembershipLevel, 'SYSKEN')
 
@@ -168,6 +171,7 @@ const writeUserLevel = defineSubOperation(omegaMembershipGroupInternalContract.w
  * drives it, and `createTrial` makes the same move as part of recording the trial that earned it.
  */
 const updateUserLevel = defineOperation(omegaMembershipGroupContract.updateUserLevel, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {
         await writeUserLevel.internalCall({ params, prisma })
@@ -191,15 +195,15 @@ const updateUserLevel = defineOperation(omegaMembershipGroupContract.updateUserL
  * user whose membership has gone missing is assumed to have been somewhere in omega, not outside it.
  */
 const readUserLevel = defineOperation(omegaMembershipGroupContract.readUserLevel, {
+    read: true,
     authorizerData: ({ params }) => ({ userId: params.userId }),
     operation: async ({ prisma, params }): Promise<{ level: OmegaMembershipLevel, order: number }> => {
         const omegaMemberships = await readActiveOmegaMemberships(prisma, params.userId)
 
         if (omegaMemberships.length === 1) return omegaMemberships[0]
 
-        const completedTrials = await admissionOperations.userCompletedTrials({
+        const completedTrials = await admissionOperations.userCompletedTrials.internalCall({
             params: { userId: params.userId },
-            bypassAuth: true,
         })
         const level = completedTrials ? 'SYSKEN' : 'SOELLE'
 
@@ -212,13 +216,12 @@ const readUserLevel = defineOperation(omegaMembershipGroupContract.readUserLevel
             rewrittenTo: level,
         })
 
-        await updateUserLevel({
+        await updateUserLevel.internalCall({
             params: {
                 userId: params.userId,
                 omegaMembershipLevel: level,
                 onlyUpgrade: false,
             },
-            bypassAuth: true,
         })
 
         const [rewritten] = await readActiveOmegaMemberships(prisma, params.userId)
@@ -235,19 +238,18 @@ const readUserLevel = defineOperation(omegaMembershipGroupContract.readUserLevel
  * carried over from omegaweb basic with the wrong year against it.
  */
 const updateUserOrder = defineOperation(omegaMembershipGroupContract.updateUserOrder, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         // A user whose memberships are in a broken state is put right first, and that writes.
-        const current = await readUserLevel({
+        const current = await readUserLevel.internalCall({
             params: { userId: params.userId },
-            bypassAuth: true,
         })
         if (current.order === data.order) return
 
         const [group, order] = await Promise.all([
-            read({
+            read.internalCall({
                 params: { omegaMembershipLevel: current.level },
-                bypassAuth: true,
             }),
             prisma.omegaOrder.findUnique({ where: { order: data.order } }),
         ])

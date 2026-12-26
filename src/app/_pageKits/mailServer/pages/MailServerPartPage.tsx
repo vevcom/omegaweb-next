@@ -7,9 +7,9 @@ import MailServerTag from '@/pageKits/mailServer/components/MailServerTag'
 import { mailServerLinks, mailServerPartArray } from '@/pageKits/mailServer/links'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { aliasOperations } from '@/services/mail/alias/operations'
-import { mailingListOperations } from '@/services/mail/list/operations'
-import { mailAddressExternalOperations } from '@/services/mail/mailAddressExternal/operations'
+import { mailAliasServerCapabilities } from '@/capabilities/mail/alias/serverCapabilities'
+import { mailingListServerCapabilities } from '@/capabilities/mail/list/serverCapabilities'
+import { mailAddressExternalServerCapabilities } from '@/capabilities/mail/mailAddressExternal/serverCapabilities'
 import { CreateMailAliasSubmitter } from '@/pageKits/mailServer/components/MailAliasSubmitters'
 import { CreateMailingListSubmitter } from '@/pageKits/mailServer/components/MailingListSubmitters'
 import { CreateMailAddressExternalSubmitter } from '@/pageKits/mailServer/components/MailAddressExternalSubmitters'
@@ -53,18 +53,22 @@ export const mailServerPartPage = (config: MailServerPagesConfig) => {
 
             const items = await (async () => {
                 if (part === 'alias') {
-                    const aliases = await aliasOperations.readMany({ params: { markOwnedByUserId: session.user?.id } })
+                    const aliases = await mailAliasServerCapabilities.readMany({
+                        params: { markOwnedByUserId: session.user?.id },
+                    })
                     return aliases.map(alias => (
                         { id: alias.id, label: alias.address, description: alias.description, owned: alias.owned }
                     ))
                 }
                 if (part === 'mailingList') {
-                    const lists = await mailingListOperations.readMany({ params: { markOwnedByUserId: session.user?.id } })
+                    const lists = await mailingListServerCapabilities.readMany({
+                        params: { markOwnedByUserId: session.user?.id },
+                    })
                     return lists.map(list => (
                         { id: list.id, label: list.name, description: list.description, owned: list.owned }
                     ))
                 }
-                const externals = await mailAddressExternalOperations.readMany({})
+                const externals = await mailAddressExternalServerCapabilities.readMany({})
                 return externals.map(external => (
                     { id: external.id, label: external.address, description: external.description ?? '', owned: false }
                 ))

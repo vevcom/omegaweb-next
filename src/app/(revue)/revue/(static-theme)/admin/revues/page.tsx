@@ -4,8 +4,8 @@ import { CreateRevueSubmitter } from '@/app/(revue)/_components/RevueSubmitters'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { Form } from '@/components/Form/Form'
-import { revueOperations } from '@/services/revue/operations'
-import { revueGroupOperations } from '@/services/revue/groups/operations'
+import { revueServerCapabilities } from '@/capabilities/revue/serverCapabilities'
+import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -15,8 +15,8 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await revueAdminNavDef.authorize('revues', session)
         return {
-            revues: await revueOperations.readMany({}),
-            groupsForNewRevue: await revueGroupOperations.readManyForNewRevue({}),
+            revues: await revueServerCapabilities.readMany({}),
+            groupsForNewRevue: await revueGroupServerCapabilities.readManyForNewRevue({}),
         }
     },
     metadata: () => ({ title: 'Revyer' }),

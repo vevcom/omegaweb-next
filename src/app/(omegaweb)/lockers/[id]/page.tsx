@@ -12,9 +12,9 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import BackLink from '@/components/HeaderItems/BackLink'
-import { lockerOperations } from '@/services/lockers/operations'
-import { lockerLocationOperations } from '@/services/lockers/locations/operations'
-import { groupOperations } from '@/services/groups/operations'
+import { lockerServerCapabilities } from '@/capabilities/lockers/serverCapabilities'
+import { lockerLocationServerCapabilities } from '@/capabilities/lockers/locations/serverCapabilities'
+import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { lockerReservationCapabilities } from '@/capabilities/lockers/reservations/capabilities'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
 import { inferGroupName } from '@/lib/groups/inferGroupName'
@@ -39,7 +39,7 @@ const { page, generateMetadata } = serverPage({
         // that is not a number, which the read turns down as BAD PARAMETERS. Every other failure
         // (not logged in, no access to lockers) is left for serverPage to handle.
         const locker = await withFallback(
-            lockerOperations.read({ params: { id: lockerId } }),
+            lockerServerCapabilities.read({ params: { id: lockerId } }),
             null,
             ['NOT FOUND', 'BAD PARAMETERS']
         )
@@ -51,12 +51,8 @@ const { page, generateMetadata } = serverPage({
             .auth(session).requireAuthorized().session
 
         const [groups, locations] = await Promise.all([
-            groupOperations.readGroupsOfUser.internalCall({
-                params: {
-                    userId: user.id,
-                },
-            }),
-            lockerLocationOperations.readAll({}),
+            groupServerCapabilities.readGroupsOfUser({ params: { userId: user.id } }),
+            lockerLocationServerCapabilities.readAll({}),
         ])
 
         // Groups the user has left are not offered: reserving on behalf of a group takes an active membership.

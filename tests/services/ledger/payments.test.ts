@@ -58,7 +58,7 @@ const stripeEvent = (type: Stripe.Event['type'], paymentIntentId: string) => ({
 }) as unknown as Stripe.Event
 
 async function createAccount(username: string) {
-    const user = await userOperations.create({
+    const user = await userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -66,22 +66,19 @@ async function createAccount(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
-    return ledgerAccountOperations.read({ params: { userId: user.id }, bypassAuth: true })
+    return ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
 }
 
-const balanceOf = (ledgerAccountId: number) => ledgerAccountOperations.calculateBalance({
+const balanceOf = (ledgerAccountId: number) => ledgerAccountOperations.calculateBalance.internalCall({
     params: { ledgerAccountId },
-    bypassAuth: true,
 })
 
 /** A Stripe deposit that has been sent to Stripe and is waiting for the webhook. */
 async function startStripeDeposit(ledgerAccountId: number) {
-    const transaction = await ledgerMovementOperations.createDeposit({
+    const transaction = await ledgerMovementOperations.createDeposit.internalCall({
         params: { ledgerAccountId },
         data: { provider: 'STRIPE', funds: DEPOSIT },
-        bypassAuth: true,
     })
     const stripePayment = transaction.payment
         ? await prisma.stripePayment.findUnique({ where: { paymentId: transaction.payment.id } })
@@ -102,7 +99,7 @@ const readTransaction = (id: number) => prisma.ledgerTransaction.findUniqueOrThr
  * `fromAccountId` must already hold at least `funds`.
  */
 async function createSucceededTransfer(fromAccountId: number, toAccountId: number, funds: number) {
-    return ledgerTransactionOperations.create({
+    return ledgerTransactionOperations.create.internalCall({
         params: {
             purpose: 'CABIN_BOOKING',
             ledgerEntries: [
@@ -110,37 +107,33 @@ async function createSucceededTransfer(fromAccountId: number, toAccountId: numbe
                 { ledgerAccountId: fromAccountId, funds: -funds },
             ],
         },
-        bypassAuth: true,
     })
 }
 
 /** A SUCCEEDED manual deposit, with nothing refunded against it yet. */
 async function createSucceededDeposit(ledgerAccountId: number, funds: number) {
-    const payment = await paymentOperations.createManual({
+    const payment = await paymentOperations.createManual.internalCall({
         params: { funds, manualFees: 0 },
-        bypassAuth: true,
     })
-    return ledgerTransactionOperations.create({
+    return ledgerTransactionOperations.create.internalCall({
         params: {
             purpose: 'DEPOSIT',
             ledgerEntries: [{ ledgerAccountId, funds }],
             paymentId: payment.id,
         },
-        bypassAuth: true,
     })
 }
 
 describe('creating payments', () => {
     test('a manual payment succeeds at once with the given fees, and is never sent to Stripe', async () => {
-        const payment = await paymentOperations.createManual({
+        const payment = await paymentOperations.createManual.internalCall({
             params: { funds: DEPOSIT, manualFees: 5_00 },
-            bypassAuth: true,
         })
 
         expect(payment).toMatchObject({ state: 'SUCCEEDED', funds: DEPOSIT, fees: 5_00 })
         expect(payment.manualPayment).not.toBeNull()
 
-        await expect(paymentOperations.initiate({ params: { paymentId: payment.id }, bypassAuth: true }))
+        await expect(paymentOperations.initiate.internalCall({ params: { paymentId: payment.id } }))
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         expect(stripeMocks.createIntent).not.toHaveBeenCalled()
     })
@@ -157,14 +150,13 @@ describe('creating payments', () => {
     })
 
     test('a Stripe payment waits until it is initiated, and is then sent to Stripe once', async () => {
-        const payment = await paymentOperations.create({
+        const payment = await paymentOperations.create.internalCall({
             params: { funds: DEPOSIT, descriptionLong: 'Innskudd', descriptionShort: 'Innskudd' },
-            bypassAuth: true,
         })
         expect(payment.state).toBe('PENDING')
         expect(stripeMocks.createIntent).not.toHaveBeenCalled()
 
-        const initiated = await paymentOperations.initiate({ params: { paymentId: payment.id }, bypassAuth: true })
+        const initiated = await paymentOperations.initiate.internalCall({ params: { paymentId: payment.id } })
 
         expect(initiated.state).toBe('PROCESSING')
         expect(initiated.stripePayment).toMatchObject({
@@ -174,22 +166,21 @@ describe('creating payments', () => {
         expect(stripeMocks.createIntent).toHaveBeenCalledTimes(1)
         expect(stripeMocks.createIntent.mock.calls[0][0]).toMatchObject({ amount: DEPOSIT, currency: 'nok' })
 
-        await expect(paymentOperations.initiate({ params: { paymentId: payment.id }, bypassAuth: true }))
+        await expect(paymentOperations.initiate.internalCall({ params: { paymentId: payment.id } }))
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         expect(stripeMocks.createIntent).toHaveBeenCalledTimes(1)
     })
 
     test('an initiation that a cancel got ahead of cancels the intent it made', async () => {
-        const payment = await paymentOperations.create({
+        const payment = await paymentOperations.create.internalCall({
             params: { funds: DEPOSIT },
-            bypassAuth: true,
         })
         stripeMocks.createIntent.mockImplementationOnce(async () => {
-            await paymentOperations.cancel({ params: { paymentId: payment.id }, bypassAuth: true })
+            await paymentOperations.cancel.internalCall({ params: { paymentId: payment.id } })
             return { id: 'pi_test_raced', client_secret: 'pi_test_raced_secret' } as never
         })
 
-        await expect(paymentOperations.initiate({ params: { paymentId: payment.id }, bypassAuth: true }))
+        await expect(paymentOperations.initiate.internalCall({ params: { paymentId: payment.id } }))
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
 
         expect(await prisma.payment.findUniqueOrThrow({ where: { id: payment.id }, include: { stripePayment: true } }))
@@ -204,10 +195,9 @@ describe('creating deposits', () => {
         const account = await createAccount('depositinitiatefails')
         stripeMocks.createIntent.mockRejectedValueOnce(new Error('Stripe is down'))
 
-        await expect(ledgerMovementOperations.createDeposit({
+        await expect(ledgerMovementOperations.createDeposit.internalCall({
             params: { ledgerAccountId: account.id },
             data: { provider: 'STRIPE', funds: DEPOSIT },
-            bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('UNKNOWN ERROR'))
 
         const [transaction] = await prisma.ledgerTransaction.findMany({
@@ -218,7 +208,7 @@ describe('creating deposits', () => {
 })
 
 describe('canceling payments', () => {
-    const cancelTransaction = (id: number) => ledgerTransactionOperations.cancel({ params: { id }, bypassAuth: true })
+    const cancelTransaction = (id: number) => ledgerTransactionOperations.cancel.internalCall({ params: { id } })
 
     test('canceling a pending deposit cancels its payment intent', async () => {
         const account = await createAccount('stripecancel')
@@ -566,9 +556,8 @@ describe('reversing transactions', () => {
         await createSucceededDeposit(payer.id, DEPOSIT)
         const transaction = await createSucceededTransfer(payer.id, destination.id, DEPOSIT)
 
-        const reversalTransaction = await refundOperations.reverseTransaction({
+        const reversalTransaction = await refundOperations.reverseTransaction.internalCall({
             params: { originalTransactionId: transaction.id, reason: 'full reversal' },
-            bypassAuth: true,
         })
 
         expect(await balanceOf(payer.id)).toEqual({ amount: DEPOSIT, fees: 0 })
@@ -589,19 +578,17 @@ describe('reversing transactions', () => {
 
         // In a transaction like every real caller, so a duplicate's correction rolls back when
         // its Refund row fails.
-        await prisma.$transaction(tx => refundOperations.reverseTransaction({
+        await prisma.$transaction(tx => refundOperations.reverseTransaction.internalCall({
             params: { originalTransactionId: transaction.id, reason: 'first attempt' },
             prisma: tx,
-            bypassAuth: true,
         }))
 
         expect(await balanceOf(payer.id)).toEqual({ amount: DEPOSIT, fees: 0 })
         expect(await balanceOf(destination.id)).toEqual({ amount: DEPOSIT, fees: 0 })
 
-        await expect(prisma.$transaction(tx => refundOperations.reverseTransaction({
+        await expect(prisma.$transaction(tx => refundOperations.reverseTransaction.internalCall({
             params: { originalTransactionId: transaction.id, reason: 'second attempt' },
             prisma: tx,
-            bypassAuth: true,
         }))).rejects.toThrow(new Smorekopp('DUPLICATE'))
 
         expect(await prisma.refund.count({ where: { originalTransactionId: transaction.id } })).toBe(1)
@@ -613,23 +600,20 @@ describe('reversing transactions', () => {
 
     test('only a SUCCEEDED transaction can be reversed this way', async () => {
         const account = await createAccount('reversewrongstate')
-        const payment = await paymentOperations.create({
+        const payment = await paymentOperations.create.internalCall({
             params: { funds: DEPOSIT },
-            bypassAuth: true,
         })
-        const transaction = await ledgerTransactionOperations.create({
+        const transaction = await ledgerTransactionOperations.create.internalCall({
             params: {
                 purpose: 'DEPOSIT',
                 ledgerEntries: [{ ledgerAccountId: account.id, funds: DEPOSIT }],
                 paymentId: payment.id,
             },
-            bypassAuth: true,
         })
         expect(transaction.state).toBe('PENDING')
 
-        await expect(refundOperations.reverseTransaction({
+        await expect(refundOperations.reverseTransaction.internalCall({
             params: { originalTransactionId: transaction.id, reason: 'not succeeded yet' },
-            bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
     })
 
@@ -640,9 +624,8 @@ describe('reversing transactions', () => {
         // ledger balance on its way in.
         const transaction = await createSucceededDeposit(committee.id, DEPOSIT)
 
-        await expect(refundOperations.reverseTransaction({
+        await expect(refundOperations.reverseTransaction.internalCall({
             params: { originalTransactionId: transaction.id, reason: 'no account named' },
-            bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
     })
 
@@ -651,13 +634,12 @@ describe('reversing transactions', () => {
         const payer = await createAccount('reverseoneaccountpayer')
         const transaction = await createSucceededDeposit(committee.id, DEPOSIT)
 
-        await refundOperations.reverseTransaction({
+        await refundOperations.reverseTransaction.internalCall({
             params: {
                 originalTransactionId: transaction.id,
                 reason: 'paid entirely through Stripe',
                 refundTo: payer.id,
             },
-            bypassAuth: true,
         })
 
         expect(await balanceOf(committee.id)).toEqual({ amount: 0, fees: 0 })
@@ -670,11 +652,10 @@ describe('reversing transactions', () => {
         await createSucceededDeposit(payer.id, 40_00)
         // Mirrors a real mixed payment: 40 of the 100 came from the payer's own balance, the
         // other 60 through Stripe, so the payer's own entry only covers part of the price.
-        const shortfallPayment = await paymentOperations.createManual({
+        const shortfallPayment = await paymentOperations.createManual.internalCall({
             params: { funds: 60_00, manualFees: 0 },
-            bypassAuth: true,
         })
-        const transaction = await ledgerTransactionOperations.create({
+        const transaction = await ledgerTransactionOperations.create.internalCall({
             params: {
                 purpose: 'CABIN_BOOKING',
                 ledgerEntries: [
@@ -683,16 +664,14 @@ describe('reversing transactions', () => {
                 ],
                 paymentId: shortfallPayment.id,
             },
-            bypassAuth: true,
         })
 
-        await refundOperations.reverseTransaction({
+        await refundOperations.reverseTransaction.internalCall({
             params: {
                 originalTransactionId: transaction.id,
                 reason: 'double-booked after a mixed payment',
                 refundTo: payer.id,
             },
-            bypassAuth: true,
         })
 
         // The flipped 40 from the payer's own balance plus the 60 that came in from outside.
@@ -714,20 +693,19 @@ describe('resolving a manual review', () => {
         await stripeWebhookCallback(disputeEvent)
 
         const review = await prisma.manualTransactionReview.findFirstOrThrow({ where: { paymentId } })
-        expect((await manualReviewOperations.readOpen({ bypassAuth: true }))
+        expect((await manualReviewOperations.readOpen.internalCall({}))
             .some(open => open.id === review.id)).toBe(true)
 
-        const resolved = await manualReviewOperations.resolve({
+        const resolved = await manualReviewOperations.resolve.internalCall({
             params: { reviewId: review.id },
             data: { resolutionDescription: 'Avvist hos Stripe, ingen handling nødvendig.' },
-            bypassAuth: true,
         })
 
         expect(resolved).toMatchObject({
             state: 'RESOLVED',
             resolutionDescription: 'Avvist hos Stripe, ingen handling nødvendig.',
         })
-        expect((await manualReviewOperations.readOpen({ bypassAuth: true }))
+        expect((await manualReviewOperations.readOpen.internalCall({}))
             .some(open => open.id === review.id)).toBe(false)
     })
 
@@ -743,16 +721,14 @@ describe('resolving a manual review', () => {
         await stripeWebhookCallback(disputeEvent)
 
         const review = await prisma.manualTransactionReview.findFirstOrThrow({ where: { paymentId } })
-        await manualReviewOperations.resolve({
+        await manualReviewOperations.resolve.internalCall({
             params: { reviewId: review.id },
             data: { resolutionDescription: 'first' },
-            bypassAuth: true,
         })
 
-        await expect(manualReviewOperations.resolve({
+        await expect(manualReviewOperations.resolve.internalCall({
             params: { reviewId: review.id },
             data: { resolutionDescription: 'second' },
-            bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
     })
 
@@ -768,10 +744,9 @@ describe('resolving a manual review', () => {
         await stripeWebhookCallback(disputeEvent)
         const review = await prisma.manualTransactionReview.findFirstOrThrow({ where: { paymentId } })
 
-        const resolve = (resolutionDescription: string) => manualReviewOperations.resolve({
+        const resolve = (resolutionDescription: string) => manualReviewOperations.resolve.internalCall({
             params: { reviewId: review.id },
             data: { resolutionDescription },
-            bypassAuth: true,
         })
         const results = await Promise.allSettled([resolve('first admin'), resolve('second admin')])
 
@@ -791,7 +766,7 @@ describe('reimbursing an unapplied payment', () => {
         const { transactionId, paymentIntentId } = await startStripeDeposit(account.id)
         const paymentCountBefore = await prisma.payment.count()
 
-        await ledgerTransactionOperations.cancel({ params: { id: transactionId }, bypassAuth: true })
+        await ledgerTransactionOperations.cancel.internalCall({ params: { id: transactionId } })
         // Stripe's own cancel call is mocked, so despite our side canceling, the intent still
         // reports success, which is the exact race this reimbursement path exists for.
         const response = await stripeWebhookCallback(stripeEvent('payment_intent.succeeded', paymentIntentId))
@@ -831,7 +806,7 @@ describe('reimbursing an unapplied payment', () => {
         const account = await createAccount('reimbursetwice')
         const { transactionId, paymentIntentId } = await startStripeDeposit(account.id)
 
-        await ledgerTransactionOperations.cancel({ params: { id: transactionId }, bypassAuth: true })
+        await ledgerTransactionOperations.cancel.internalCall({ params: { id: transactionId } })
         await stripeWebhookCallback(stripeEvent('payment_intent.succeeded', paymentIntentId))
         await reimburseUnclaimedPayments()
         await stripeWebhookCallback(stripeEvent('payment_intent.succeeded', paymentIntentId))
@@ -845,9 +820,8 @@ describe('reimbursing an unapplied payment', () => {
         const account = await createAccount('reimbursenothing')
         const transaction = await createSucceededDeposit(account.id, DEPOSIT)
 
-        await expect(refundOperations.reimburseUnappliedPayment({
+        await expect(refundOperations.reimburseUnappliedPayment.internalCall({
             params: { originalTransactionId: transaction.id, reason: 'nothing to reimburse' },
-            bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
     })
 })
@@ -855,28 +829,25 @@ describe('reimbursing an unapplied payment', () => {
 describe('a payment can only be claimed by one succeeding transaction', () => {
     test('a second transaction against an already-claimed payment fails instead of succeeding', async () => {
         const account = await createAccount('paymentclaim')
-        const payment = await paymentOperations.createManual({
+        const payment = await paymentOperations.createManual.internalCall({
             params: { funds: DEPOSIT, manualFees: 0 },
-            bypassAuth: true,
         })
 
-        const first = await ledgerTransactionOperations.create({
+        const first = await ledgerTransactionOperations.create.internalCall({
             params: {
                 purpose: 'DEPOSIT',
                 ledgerEntries: [{ ledgerAccountId: account.id, funds: DEPOSIT }],
                 paymentId: payment.id,
             },
-            bypassAuth: true,
         })
         expect(first.state).toBe('SUCCEEDED')
 
-        await expect(ledgerTransactionOperations.create({
+        await expect(ledgerTransactionOperations.create.internalCall({
             params: {
                 purpose: 'DEPOSIT',
                 ledgerEntries: [{ ledgerAccountId: account.id, funds: DEPOSIT }],
                 paymentId: payment.id,
             },
-            bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
 
         expect(await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } }))
@@ -930,9 +901,8 @@ describe('backfilling claimedByTransactionId', () => {
     })
 
     test('a payment with no succeeded transaction is left unclaimed by the backfill', async () => {
-        const payment = await paymentOperations.createManual({
+        const payment = await paymentOperations.createManual.internalCall({
             params: { funds: DEPOSIT, manualFees: 0 },
-            bypassAuth: true,
         })
 
         await runBackfill()
@@ -965,7 +935,7 @@ describe("advance()'s balance check sees debits regardless of transaction id ord
         const low = await transfer(DEPOSIT * 0.7)
         await transfer(DEPOSIT * 0.5)
 
-        const resolved = await ledgerTransactionOperations.advance({ params: { id: low.id }, bypassAuth: true })
+        const resolved = await ledgerTransactionOperations.advance.internalCall({ params: { id: low.id } })
 
         // Combined, the two debits (0.7 + 0.5 of the deposit) exceed the account's balance - a
         // check blind to the higher-id one would see only its own 0.7 against the full deposit

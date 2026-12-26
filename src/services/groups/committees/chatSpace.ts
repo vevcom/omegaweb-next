@@ -23,6 +23,7 @@ async function readLiveChatSpaceId(prisma: PrismaPossibleTransaction<false>, gro
 }
 
 const create = defineOperation(committeeContract.createChatSpace, {
+    read: false,
     authorizerData: async ({ params, prisma }) => ({
         groupId: params.groupId,
         pensioned: await isGroupPensioned(prisma, params.groupId),
@@ -60,6 +61,7 @@ export type CommitteeChatSpacePerson = MemberOfCommittee & {
 
 /** Null when the committee has no space. */
 const read = defineOperation(committeeContract.readChatSpace, {
+    read: true,
     authorizerData: ({ params }) => params,
     operation: async ({ prisma, params }) => {
         const spaceId = await readLiveChatSpaceId(prisma, params.groupId)

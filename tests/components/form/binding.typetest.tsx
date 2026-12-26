@@ -9,7 +9,7 @@ import { applicationPeriodCapabilities } from '@/capabilities/applications/perio
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { Require } from '@/auth/authorizer/Require'
 import { cmsImageContract } from '@/services/cms/images/contract'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -33,9 +33,9 @@ const noteContract = defineSubContract('bindingTestNote', {
     destroy: { params: noteParams },
 })
 const noteOperations = {
-    update: defineSubOperation(noteContract.update, { operation: ({ data }) => data.text }),
-    twin: defineSubOperation(noteContract.twin, { operation: ({ data }) => data.text }),
-    destroy: defineSubOperation(noteContract.destroy, { operation: () => undefined }),
+    update: defineSubOperation(noteContract.update, { read: false, operation: ({ data }) => data.text }),
+    twin: defineSubOperation(noteContract.twin, { read: false, operation: ({ data }) => data.text }),
+    destroy: defineSubOperation(noteContract.destroy, { read: true, operation: () => undefined }),
 }
 
 const contract = defineContract('bindingTest', {
@@ -67,13 +67,14 @@ const contract = defineContract('bindingTest', {
     }),
 })
 const capabilities = defineCapabilities(contract, {
-    create: makeAction(defineOperation(contract.create, { operation: ({ data }) => data.name })),
+    create: makeAction(defineOperation(contract.create, { read: false, operation: ({ data }) => data.name })),
     rename: makeAction(defineOperation(contract.rename, {
+        read: false,
         authorizerData: () => ({ allowed: true }),
         operation: ({ data }) => data.name,
     })),
-    destroyAll: makeAction(defineOperation(contract.destroyAll, { operation: () => undefined })),
-    plainNote: makeAction(defineOperation(contract.plainNote, { operation: ({ data }) => data.text })),
+    destroyAll: makeAction(defineOperation(contract.destroyAll, { read: true, operation: () => undefined })),
+    plainNote: makeAction(defineOperation(contract.plainNote, { read: false, operation: ({ data }) => data.text })),
     notes: {
         update: makeAction(noteOperations.update.implement(contract.notes.update, {
             authorizerData: () => ({ allowed: true }),

@@ -1,5 +1,5 @@
 import { CreateManualChatSpaceSubmitter } from './ManualChatSpaceSubmitters'
-import { manualChatSpaceOperations } from '@/services/manualChat/operations'
+import { manualChatSpaceServerCapabilities } from '@/capabilities/manualChat/serverCapabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -12,7 +12,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('chat-spaces', session)
-        return manualChatSpaceOperations.readAll({})
+        return manualChatSpaceServerCapabilities.readAll({})
     },
     metadata: () => ({ title: 'Chatområder' }),
     render: ({ data: spaces }) => (

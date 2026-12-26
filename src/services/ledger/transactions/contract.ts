@@ -34,7 +34,7 @@ export const ledgerTransactionContract = defineContract('ledgerTransactions', {
         authorizer: cancel,
     },
 
-    // Real callers (createPayment/createDeposit) pass bypassAuth after authorizing the resource.
+    // Real callers (createPayment/createDeposit) call it internally after authorizing the resource.
     // LEDGER_USE is a safety net, not an ownership check, so admins can still pay for others.
     initiate: {
         params: ledgerTransactionParamsFieldSchemas.pick({ id: true, paidById: true }),
@@ -60,7 +60,7 @@ export const ledgerTransactionContract = defineContract('ledgerTransactions', {
     },
 
     // A system recomputation step, not meant to be called directly by a user. Its real callers
-    // (create below, and the Stripe webhook) always pass bypassAuth. LEDGER_ADMIN here is a
+    // (create below, and the Stripe webhook) always skip this authorizer. LEDGER_ADMIN here is a
     // safety net for any other caller.
     advance: {
         params: transaction,

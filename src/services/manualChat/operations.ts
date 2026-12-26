@@ -31,10 +31,12 @@ async function assertIsLiveManualSpace(prisma: PrismaPossibleTransaction<false>,
 const userOverview = { id: true, username: true, firstname: true, lastname: true } as const
 
 const create = defineOperation(manualChatSpaceContract.create, {
+    read: false,
     operation: ({ prisma, data }) => implemented.internal.create.internalCall({ prisma, data }),
 })
 
 const readAll = defineOperation(manualChatSpaceContract.readAll, {
+    read: true,
     operation: async ({ prisma }) => {
         const spaces = await prisma.chatSpace.findMany({
             where: { purpose: 'MANUAL', destroyedAt: null },
@@ -55,6 +57,7 @@ const readAll = defineOperation(manualChatSpaceContract.readAll, {
 })
 
 const read = defineOperation(manualChatSpaceContract.read, {
+    read: true,
     authorizerData: adminsOf,
     operation: async ({ prisma, params }) => {
         const space = await assertIsLiveManualSpace(prisma, params.spaceId)
@@ -78,6 +81,7 @@ const read = defineOperation(manualChatSpaceContract.read, {
 
 /** The spaces a user is an admin of. */
 const readAdministered = defineOperation(manualChatSpaceContract.readAdministered, {
+    read: true,
     authorizerData: ({ params }) => ({ userId: params.userId }),
     operation: ({ prisma, params }) => prisma.chatSpace.findMany({
         where: { purpose: 'MANUAL', destroyedAt: null, manualAdmins: { some: { userId: params.userId } } },
@@ -87,6 +91,7 @@ const readAdministered = defineOperation(manualChatSpaceContract.readAdministere
 })
 
 const addAdmins = defineOperation(manualChatSpaceContract.addAdmins, {
+    read: false,
     operation: async ({ prisma, params, data }) => {
         await assertIsLiveManualSpace(prisma, params.spaceId)
         await prisma.manualChatSpaceAdmin.createMany({
@@ -98,6 +103,7 @@ const addAdmins = defineOperation(manualChatSpaceContract.addAdmins, {
 
 /** One who is an admin no longer stays a member of the space, until they are removed. */
 const removeAdmins = defineOperation(manualChatSpaceContract.removeAdmins, {
+    read: false,
     operation: async ({ prisma, params, data }) => {
         await prisma.manualChatSpaceAdmin.deleteMany({
             where: { spaceId: params.spaceId, userId: { in: data.userIds } },

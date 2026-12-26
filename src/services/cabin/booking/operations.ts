@@ -200,8 +200,7 @@ async function readDestinationLedgerAccountId(prisma: Prisma.TransactionClient) 
 async function reserve(prisma: Prisma.TransactionClient, { bookingType, bookingProducts, booker, ...booking }: Reservation) {
     await takeAdvisoryLock(prisma, 'cabinBooking')
 
-    const releasePeriod = await cabinReleasePeriodOperations.getCurrentReleasePeriod({
-        bypassAuth: true,
+    const releasePeriod = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({
         prisma,
     })
     if (releasePeriod === null) {
@@ -245,7 +244,7 @@ async function reserve(prisma: Prisma.TransactionClient, { bookingType, bookingP
         )
     }
 
-    const pricePeriods = await cabinPricePeriodOperations.readMany({ bypassAuth: true, prisma })
+    const pricePeriods = await cabinPricePeriodOperations.readMany.internalCall({ prisma })
     const totalPrice = calculateTotalCabinBookingPrice(calculateCabinBookingPrice({
         pricePeriods,
         products: products.map(({ product }) => product),
@@ -276,28 +275,33 @@ async function reserve(prisma: Prisma.TransactionClient, { bookingType, bookingP
 
 export const cabinBookingOperations = {
     createCabinBookingUserAttached: defineOperation(cabinBookingContract.createCabinBookingUserAttached, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => reserve(prisma, withUser('CABIN', params, data)),
     }),
 
     createBedBookingUserAttached: defineOperation(cabinBookingContract.createBedBookingUserAttached, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => reserve(prisma, withUser('BED', params, data)),
     }),
 
     createCabinBookingNoUser: defineOperation(cabinBookingContract.createCabinBookingNoUser, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => reserve(prisma, asGuest('CABIN', params, data)),
     }),
 
     createBedBookingNoUser: defineOperation(cabinBookingContract.createBedBookingNoUser, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => reserve(prisma, asGuest('BED', params, data)),
     }),
 
     readAvailability: defineOperation(cabinBookingContract.readAvailability, {
+        read: true,
         operation: async ({ prisma }) => {
             const bookings = await prisma.booking.findMany({
                 select: cabinBookingFilterSelection,
@@ -317,6 +321,7 @@ export const cabinBookingOperations = {
     }),
 
     readMany: defineOperation(cabinBookingContract.readMany, {
+        read: true,
         operation: ({ prisma }) => prisma.booking.findMany({
             orderBy: {
                 start: 'asc',
@@ -326,6 +331,7 @@ export const cabinBookingOperations = {
     }),
 
     read: defineOperation(cabinBookingContract.read, {
+        read: true,
         operation: ({ prisma, params }) => prisma.booking.findUniqueOrThrow({
             where: params,
             include: cabinBookingIncluder,
@@ -334,6 +340,7 @@ export const cabinBookingOperations = {
 
     /** The account cabin bookings are paid into, or null while none is linked. */
     readLedgerAccount: defineOperation(cabinBookingContract.readLedgerAccount, {
+        read: true,
         operation: ({ prisma }) => prisma.ledgerAccount.findUnique({
             where: { special: 'CABIN' },
             select: { id: true, name: true },
@@ -347,6 +354,7 @@ export const cabinBookingOperations = {
      * @param data.ledgerAccountId - The account to credit
      */
     connectToLedgerAccount: defineOperation(cabinBookingContract.connectToLedgerAccount, {
+        read: false,
         authorizerData: async ({ data, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: data.ledgerAccountId })],
         }),
@@ -379,6 +387,7 @@ export const cabinBookingOperations = {
      * cover the full price.
      */
     createPayment: defineOperation(cabinBookingContract.createPayment, {
+        read: false,
         authorizerData: async ({ params, prisma }) => {
             const booking = await prisma.booking.findUnique({
                 where: { id: params.bookingId },
@@ -392,7 +401,7 @@ export const cabinBookingOperations = {
             }
         },
         transaction: 'OPENS',
-        operation: async ({ prisma, params, data }): Promise<{ payment: ExpandedPayment | null }> => {
+        operation: async ({ prisma, params, data, caller }): Promise<{ payment: ExpandedPayment | null }> => {
             let payment: ExpandedPayment | undefined
             const transaction: ExpandedLedgerTransaction = await prisma.$transaction(async tx => {
                 const booking = await lockBooking(tx, params.bookingId)
@@ -446,17 +455,16 @@ export const cabinBookingOperations = {
                         descriptionShort: 'Hytta',
                     }
                     payment = data.provider === 'MANUAL'
-                        ? await paymentOperations.createManual({ params: paymentParams, prisma: tx })
-                        : await paymentOperations.create({ params: paymentParams, prisma: tx })
+                        ? await paymentOperations.createManual({ params: paymentParams, prisma: tx, caller })
+                        : await paymentOperations.create({ params: paymentParams, prisma: tx, caller })
                 }
 
                 // Outer authorizer (cabinBookingContract.createPayment) already covers whether this
                 // caller may pay for this booking, which read's own ownership check
                 // would otherwise re-reject an admin or a guest booking's owner for.
                 const payerAccount = params.amountFromBalance > 0
-                    ? await ledgerAccountOperations.read({
+                    ? await ledgerAccountOperations.read.internalCall({
                         params: { userId: booking.userId! },
-                        bypassAuth: true,
                         prisma: tx,
                     })
                     : undefined
@@ -476,6 +484,7 @@ export const cabinBookingOperations = {
                         description: data.provider === 'MANUAL' ? data.description : undefined,
                     },
                     prisma: tx,
+                    caller,
                 })
             })
 
@@ -485,9 +494,8 @@ export const cabinBookingOperations = {
             // Starts collecting the payment and returns its live clientSecret. If starting it fails,
             // initiate cancels the attempt, so the booking can be paid for again.
             return {
-                payment: await ledgerTransactionOperations.initiate({
+                payment: await ledgerTransactionOperations.initiate.internalCall({
                     params: { id: transaction.id, paidById: params.paidById },
-                    bypassAuth: true,
                 }),
             }
         },
@@ -499,6 +507,7 @@ export const cabinBookingOperations = {
      * it can never complete for dates that are no longer held. Releasing it again does nothing.
      */
     releaseReservation: defineOperation(cabinBookingContract.releaseReservation, {
+        read: false,
         authorizerData: async ({ params, prisma }) => {
             const booking = await prisma.booking.findUnique({
                 where: { id: params.bookingId },
@@ -525,12 +534,11 @@ export const cabinBookingOperations = {
                 throw new Smorekopp('BAD PARAMETERS', 'Denne reservasjonen er allerede betalt.')
             }
             if (attempt) {
-                // Bypassed: the authorizer above already established the caller holds this
+                // Internal: the authorizer above already established the caller holds this
                 // booking, which is the right bar for canceling a payment attempt on it.
-                await ledgerTransactionOperations.cancel({
+                await ledgerTransactionOperations.cancel.internalCall({
                     params: { id: attempt.id },
                     prisma,
-                    bypassAuth: true,
                 })
             }
 

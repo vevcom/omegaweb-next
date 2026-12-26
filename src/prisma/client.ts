@@ -1,6 +1,5 @@
 import logger from '@/lib/logger'
 import { PrismaClient } from '@/prisma-generated-pn-client'
-import { getContext } from '@/services/serviceOperation'
 import { PrismaPg } from '@prisma/adapter-pg'
 
 // To prevent hot reloading from creating new instances of PrismaClient it is stored in the global object.
@@ -33,59 +32,35 @@ function newPrisma() {
         )
     })
     prisma.$on('query', (e) => {
-        const context = getContext()
         // Sets select query to silly as it generates an unreasonable amount of logs.
         if (e.query.includes('SELECT')) {
             logger.silly('Prisma', {
                 query: e.query,
                 duration: e.duration,
-                userName: context?.session.user?.username,
-                userId: context?.session.user?.id,
-                apiKey: context?.session.apiKeyId,
-                bypassAuth: context?.bypassAuth
             })
         } else {
             logger.debug('Prisma', {
                 query: e.query,
                 duration: e.duration,
-                userName: context?.session.user?.username,
-                userId: context?.session.user?.id,
-                apiKey: context?.session.apiKeyId,
-                bypassAuth: context?.bypassAuth
             })
         }
     })
 
     prisma.$on('error', (e) => {
-        const context = getContext()
         logger.error('Prisma', {
             message: e.message,
-            userName: context?.session.user?.username,
-            userId: context?.session.user?.id,
-            apiKey: context?.session.apiKeyId,
-            bypassAuth: context?.bypassAuth
         })
     })
 
     prisma.$on('info', (e) => {
-        const context = getContext()
         logger.info('Prisma', {
             message: e.message,
-            userName: context?.session.user?.username,
-            userId: context?.session.user?.id,
-            apiKey: context?.session.apiKeyId,
-            bypassAuth: context?.bypassAuth
         })
     })
 
     prisma.$on('warn', (e) => {
-        const context = getContext()
         logger.warn('Prisma', {
             message: e.message,
-            userName: context?.session.user?.username,
-            userId: context?.session.user?.id,
-            apiKey: context?.session.apiKeyId,
-            bypassAuth: context?.bypassAuth
         })
     })
 

@@ -14,6 +14,7 @@ export const paymentOperations = {
      * in transactions: call `initiate` to actually begin collecting the payment.
      */
     create: defineOperation(paymentContract.create, {
+        read: false,
         operation: async ({ prisma, params }) => prisma.payment.create({
             data: {
                 provider: 'STRIPE',
@@ -27,6 +28,7 @@ export const paymentOperations = {
 
     /** Creates a manual payment, which succeeds at once with the fees the caller gives and is never collected. */
     createManual: defineOperation(paymentContract.createManual, {
+        read: false,
         operation: async ({ prisma, params }) => prisma.payment.create({
             data: {
                 provider: 'MANUAL',
@@ -45,11 +47,12 @@ export const paymentOperations = {
      * @warning Do not call this method for manual payments! It will fail.
      */
     initiate: defineOperation(paymentContract.initiate, {
+        read: false,
         authorizerData: ({ params }) => ({ callerId: params.paidById }),
         // This method does not actually open a transaction. However, it cannot be used
         // inside a transaction as it does external API calls which cannot be reversed.
         transaction: 'OPENS',
-        operation: async ({ prisma, params }) => {
+        operation: async ({ prisma, params, caller }) => {
             const payment = await prisma.payment.findUniqueOrThrow({
                 where: {
                     id: params.paymentId,
@@ -77,6 +80,7 @@ export const paymentOperations = {
                     ? undefined
                     : (await stripeCustomerOperations.readOrCreate({
                         params: { userId: params.paidById },
+                        caller,
                     })).customerId
 
                 const paymentIntent = await stripe.paymentIntents.create({
@@ -150,6 +154,7 @@ export const paymentOperations = {
      * something the caller is about to give up.
      */
     cancel: defineOperation(paymentContract.cancel, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const payment = await prisma.payment.findUniqueOrThrow({
                 where: { id: params.paymentId },

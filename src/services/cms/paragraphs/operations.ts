@@ -9,10 +9,12 @@ import { HtmlTooLongError, markdownToSafeHtml } from '@/lib/html/safeHtml'
 const tooLargeMessage = 'Avsnittet blir for stort. Del det opp, eller bruk færre lenker.'
 
 const create = defineSubOperation(cmsParagraphInternalContract.create, {
+    read: false,
     operation: async ({ data, prisma }) => await prisma.cmsParagraph.create({ data }),
 })
 
 const createSpecial = defineSubOperation(cmsParagraphInternalContract.createSpecial, {
+    read: false,
     operation: async ({ params, prisma }) => await prisma.cmsParagraph.create({ data: { special: params.special } }),
 })
 
@@ -21,6 +23,7 @@ export const cmsParagraphOperations = {
     createSpecial,
 
     destroy: defineSubOperation(cmsParagraphInternalContract.destroy, {
+        read: false,
         operation: async ({ params, prisma }) => {
             const paragraph = await prisma.cmsParagraph.findUniqueOrThrow({ where: { id: params.paragraphId } })
             if (paragraph.special) {
@@ -31,6 +34,7 @@ export const cmsParagraphOperations = {
     }),
 
     readSpecial: defineSubOperation(cmsParagraphContract.read, {
+        read: true,
         operation: async ({ params, prisma }) => {
             const paragraph = await prisma.cmsParagraph.findUnique({ where: { special: params.special } })
             if (paragraph) return paragraph
@@ -40,6 +44,7 @@ export const cmsParagraphOperations = {
     }),
 
     updateContent: defineSubOperation(cmsParagraphContract.updateContent, {
+        read: false,
         operation: async ({ params, prisma, data }) => {
             const safeHtml = await markdownToSafeHtml(data.markdown, {
                 strikethrough: true,
@@ -70,6 +75,7 @@ export const cmsParagraphOperations = {
      * This is useful to do ownership checks for services using special paragraphs.
      */
     isSpecial: defineSubOperation(cmsParagraphInternalContract.isSpecial, {
+        read: true,
         operation: async ({ params, prisma }) => {
             const paragraph = await prisma.cmsParagraph.findUnique({
                 where: {

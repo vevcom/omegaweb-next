@@ -1,4 +1,4 @@
-import { cabinBookingOperations } from '@/services/cabin/booking/operations'
+import { cabinBookingServerCapabilities } from '@/capabilities/cabin/booking/serverCapabilities'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
 import { serverPage } from '@/app/ServerPage'
@@ -18,7 +18,7 @@ function trHelper(key: string, value: React.ReactNode) {
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ booking: string }>) =>
-        cabinBookingOperations.read({
+        cabinBookingServerCapabilities.read({
             params: { id: parseInt(decodeURIComponent(params.booking), 10) },
         }),
     metadata: () => ({ title: 'Booking' }),

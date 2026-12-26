@@ -43,6 +43,7 @@ const unpaidVariant = { price: null, paymentStart: null, paymentEnd: null, reque
 
 /** Creates a variant last in the order of its event. */
 const create = defineSubOperation(eventVariantInternalContract.create, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         assertValidVariant(data)
@@ -75,6 +76,7 @@ const create = defineSubOperation(eventVariantInternalContract.create, {
 
 /** Changes a variant. One that ends up taking no payment loses its price and payment period. */
 const update = defineSubOperation(eventVariantInternalContract.update, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         const variant = await prisma.eventVariant.findUniqueOrThrow({ where: { id: params.id } })
@@ -93,6 +95,7 @@ const update = defineSubOperation(eventVariantInternalContract.update, {
 
 /** Removes a variant and its quotas, once no one is registered to it or waiting for it. */
 const destroy = defineSubOperation(eventVariantInternalContract.destroy, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {
         const variant = await prisma.eventVariant.findUniqueOrThrow({
@@ -112,6 +115,7 @@ const destroy = defineSubOperation(eventVariantInternalContract.destroy, {
 
 /** Puts the variants of an event in the order given, which must name each of them once. */
 const reorder = defineSubOperation(eventVariantInternalContract.reorder, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         const variants = await prisma.eventVariant.findMany({
@@ -141,6 +145,7 @@ const reorder = defineSubOperation(eventVariantInternalContract.reorder, {
  * the ids of the variants, in order.
  */
 const saveSetup = defineSubOperation(eventVariantInternalContract.saveSetup, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }): Promise<number[]> => {
         const existing = await prisma.eventVariant.findMany({ where: { eventId: params.eventId } })

@@ -9,7 +9,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
 import { Paging } from '@/contexts/paging/Paging'
 import CompanySelectionProvider from '@/contexts/CompanySelection'
-import { jobAdOperations } from '@/services/careers/jobAds/operations'
+import { jobAdServerCapabilities } from '@/capabilities/careers/jobAds/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
@@ -17,7 +17,7 @@ import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 export function jobAdsPage(config: JobAdPagesConfig) {
     const links = jobAdLinks(config)
     return serverPage({
-        operation: () => jobAdOperations.readActive({}),
+        operation: () => jobAdServerCapabilities.readActive({}),
         metadata: () => ({ title: 'Jobbannonser' }),
         render: ({ data: jobAds }) => (
             <PageWrapper

@@ -117,8 +117,8 @@ export const seedDevArticleCategoriesConfig = [
 export const seedDevArticleCategories = defineSeedOperation(async (prisma) => {
     await Promise.all(seedDevArticleCategoriesConfig.map(async category => {
         const categoryResult = await upsert({
-            checkExistence: () => articleCategoryOperations.read({ params: { name: category.name } }),
-            create: () => articleCategoryOperations.create({
+            checkExistence: () => articleCategoryOperations.read.internalCall({ params: { name: category.name } }),
+            create: () => articleCategoryOperations.create.internalCall({
                 // Readable by everyone and edited through the ARTICLE_CATEGORY_ADMIN permission
                 // rather than by any group: a requirement with no conditions can never be satisfied,
                 // so the admin level admits only those who bypass it with that permission.
@@ -129,7 +129,7 @@ export const seedDevArticleCategories = defineSeedOperation(async (prisma) => {
                     visibilityAdminRequirements: [{ conditions: [] }],
                 }
             }),
-            update: () => articleCategoryOperations.read({ params: { name: category.name } }),
+            update: () => articleCategoryOperations.read.internalCall({ params: { name: category.name } }),
         })
 
         for (const article of category.articles) {
@@ -167,37 +167,37 @@ async function createArticleInCategory(
     articleCategoryId: number,
     article: SeedArticleConfig
 ) {
-    const createdArticle = await articleCategoryOperations.addArticleToCategory({
+    const createdArticle = await articleCategoryOperations.addArticleToCategory.internalCall({
         params: { id: articleCategoryId }
     })
 
     await buildArticleFromConfig({
-        updateName: data => articleCategoryOperations.article.update({
+        updateName: data => articleCategoryOperations.article.update.internalCall({
             implementationParams: { articleCategoryId },
             params: { articleId: createdArticle.id },
             data
         }),
-        updateCoverImage: data => articleCategoryOperations.article.coverImage({
+        updateCoverImage: data => articleCategoryOperations.article.coverImage.internalCall({
             implementationParams: { articleCategoryId },
             params: { cmsImageId: createdArticle.coverImage.id },
             data
         }),
-        addSection: data => articleCategoryOperations.article.addSection({
+        addSection: data => articleCategoryOperations.article.addSection.internalCall({
             implementationParams: { articleCategoryId },
             params: { articleId: createdArticle.id },
             data
         }),
-        updateSectionParagraph: (paragraphId, data) => articleCategoryOperations.article.sections.cmsParagraph({
+        updateSectionParagraph: (paragraphId, data) => articleCategoryOperations.article.sections.cmsParagraph.internalCall({
             implementationParams: { articleCategoryId },
             params: { paragraphId },
             data
         }),
-        updateSectionImage: (cmsImageId, data) => articleCategoryOperations.article.sections.cmsImage({
+        updateSectionImage: (cmsImageId, data) => articleCategoryOperations.article.sections.cmsImage.internalCall({
             implementationParams: { articleCategoryId },
             params: { cmsImageId },
             data
         }),
-        updateSectionLink: (linkId, data) => articleCategoryOperations.article.sections.cmsLink({
+        updateSectionLink: (linkId, data) => articleCategoryOperations.article.sections.cmsLink.internalCall({
             implementationParams: { articleCategoryId },
             params: { linkId },
             data

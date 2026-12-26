@@ -1,7 +1,7 @@
 import { DestroyFlairSubmitter, UpdateFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/AdminFlairSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { flairOperations } from '@/services/flairs/operations'
+import { flairServerCapabilities } from '@/capabilities/flairs/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import Flair from '@/components/Flair/Flair'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -9,7 +9,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ id: string }>) =>
-        flairOperations.read({ params: { flairId: Number(params.id) } }),
+        flairServerCapabilities.read({ params: { flairId: Number(params.id) } }),
     metadata: (flair) => ({ title: `Rediger flair: ${flair.name}` }),
     render: ({ data: flair }) => (
         <PageWrapper>

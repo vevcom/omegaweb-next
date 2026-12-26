@@ -46,7 +46,7 @@ describe('an operation made from a contract entry runs the authorizer of its ent
 })
 
 function createTestUser(username: string) {
-    return userOperations.create({
+    return userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -54,6 +54,5 @@ function createTestUser(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
 }

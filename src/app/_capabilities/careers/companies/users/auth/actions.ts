@@ -1,6 +1,6 @@
 'use server'
 import { companyUserAuthOperations } from '@/services/careers/companies/users/auth/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const sendCompanyUserPasswordLinkAction = makeAction(companyUserAuthOperations.sendPasswordLink)
 export const sendCompanyUserResetPasswordEmailAction = makeAction(

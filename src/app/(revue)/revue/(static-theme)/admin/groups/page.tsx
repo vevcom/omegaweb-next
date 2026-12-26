@@ -7,10 +7,10 @@ import { Form } from '@/components/Form/Form'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { committeeOperations } from '@/services/groups/committees/operations'
-import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
-import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { revueGroupOperations } from '@/services/revue/groups/operations'
+import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
+import { revueSubGroupServerCapabilities } from '@/capabilities/groups/revueSubGroups/serverCapabilities'
+import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
+import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -20,10 +20,10 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await revueAdminNavDef.authorize('groups', session)
         const [revueGroups, subGroups, currentOrder, committees] = await Promise.all([
-            revueGroupOperations.readMany({}),
-            revueSubGroupOperations.readExpanded({}),
-            omegaOrderOperations.readCurrent({}),
-            withFallback(committeeOperations.readAll({}), null, ['UNAUTHENTICATED', 'UNAUTHORIZED']),
+            revueGroupServerCapabilities.readMany({}),
+            revueSubGroupServerCapabilities.groupType.readExpanded({}),
+            omegaOrderServerCapabilities.readCurrent({}),
+            withFallback(committeeServerCapabilities.readAll({}), null, ['UNAUTHENTICATED', 'UNAUTHORIZED']),
         ])
         return { revueGroups, subGroups, currentOrder, committees }
     },

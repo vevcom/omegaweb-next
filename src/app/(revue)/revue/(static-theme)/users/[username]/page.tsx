@@ -2,8 +2,8 @@ import { revueLinks } from '@/app/(revue)/links'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import UserProfile from '@/components/User/UserProfile'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { userOperations } from '@/services/users/operations'
-import { revueGroupOperations } from '@/services/revue/groups/operations'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
+import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import { groupTypesConfig } from '@/services/groups/constants'
 import { serverPage } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -12,8 +12,8 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
-        const profile = await userOperations.readProfile({ params: { username: params.username } })
-        const revueGroups = await revueGroupOperations.readManyOfUser({ params: { userId: profile.user.id } })
+        const profile = await userServerCapabilities.readProfile({ params: { username: params.username } })
+        const revueGroups = await revueGroupServerCapabilities.readManyOfUser({ params: { userId: profile.user.id } })
         return { profile, revueGroups, isOwnProfile: profile.user.id === session.user?.id }
     },
     metadata: ({ profile }) => ({ title: `${profile.user.firstname} ${profile.user.lastname}` }),

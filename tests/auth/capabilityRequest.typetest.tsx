@@ -7,7 +7,7 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { defineGroupedNavDef } from '@/lib/navDef/groupedNavDef'
 import { appHref } from '@/lib/sites/href'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -30,6 +30,7 @@ const contract = defineContract('capabilityRequest', {
 
 const capabilities = defineCapabilities(contract, {
     update: makeAction(defineOperation(contract.update, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: () => undefined,
     })),
@@ -40,6 +41,7 @@ const otherContract = defineContract('otherCapabilityRequest', {
 })
 const otherCapabilities = defineCapabilities(otherContract, {
     update: makeAction(defineOperation(otherContract.update, {
+        read: true,
         authorizerData: () => ({ userId: 1 }),
         operation: () => undefined,
     })),

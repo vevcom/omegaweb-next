@@ -1,7 +1,7 @@
 'use server'
 import { userOperations } from '@/services/users/operations'
 import { vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createUserAction = makeAction(userOperations.create)
 export const readUserPageAction = makeAction(userOperations.readPage)

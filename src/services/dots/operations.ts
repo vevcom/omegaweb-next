@@ -6,6 +6,7 @@ import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } f
 import type { DotExpanded } from './types'
 
 const numberOfActiveDotsForUser = defineSubOperation(dotInternalContract.numberOfActiveDotsForUser, {
+    read: true,
     operation: async ({ prisma, params }) => {
         const expandedDots = await readExpandedDotsOfUser(prisma, params.userId)
         return expandedDots.reduce((total, dot) => total + dot.valueLeft, 0)
@@ -13,6 +14,7 @@ const numberOfActiveDotsForUser = defineSubOperation(dotInternalContract.numberO
 })
 
 const createInternal = defineSubOperation(dotInternalContract.createInternal, {
+    read: false,
     operation: async ({ prisma, params, data: { reasonContext, ...data } }) => prisma.dot.create({
         data: {
             ...data,
@@ -24,6 +26,7 @@ const createInternal = defineSubOperation(dotInternalContract.createInternal, {
 
 /** Gives every one of the users a dot of the same value and reason. A user listed twice gets one. */
 const createManyInternal = defineSubOperation(dotInternalContract.createManyInternal, {
+    read: false,
     operation: async ({ prisma, params, data }) => {
         const reason = reasonWithContext(data.reason, data.reasonContext)
         return prisma.dot.createMany({
@@ -44,6 +47,7 @@ export const dotOperations = {
         numberOfActiveDotsForUser,
     },
     create: defineOperation(dotContract.create, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.accuserId }),
         operation: ({ prisma, params, data }) => createInternal.internalCall({
             prisma,
@@ -53,6 +57,7 @@ export const dotOperations = {
     }),
 
     update: defineOperation(dotContract.update, {
+        read: false,
         operation: async ({ prisma, params, data }) => prisma.dot.update({
             where: {
                 id: params.id,
@@ -62,6 +67,7 @@ export const dotOperations = {
     }),
 
     destroy: defineOperation(dotContract.destroy, {
+        read: false,
         operation: async ({ prisma, params }) => prisma.dot.delete({
             where: {
                 id: params.id,
@@ -77,6 +83,7 @@ export const dotOperations = {
      * @returns The dots in ascending order of expiry, i.e the dot that expires first comes first.
      */
     readForUser: defineOperation(dotContract.readForUser, {
+        read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }): Promise<DotExpanded[]> => {
             const expandedDots = await readExpandedDotsOfUser(prisma, params.userId)

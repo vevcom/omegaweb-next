@@ -1,7 +1,7 @@
 'use server'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createCommitteeAction = makeAction(committeeOperations.create)
 export const updateCommitteeAction = makeAction(committeeOperations.update)

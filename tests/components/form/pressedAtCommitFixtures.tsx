@@ -5,7 +5,7 @@ import { jobAdKinds } from '@/components/JobAds/JobAdKinds'
 import { onePickedKind } from '@/components/FormKinds/OnePickedKind'
 import { Form } from '@/components/Form/Form'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { notificationMethodSchema } from '@/services/notifications/channels/subservice/schemas'
@@ -46,22 +46,40 @@ const contract = defineContract('pressedAtCommitTest', {
 
 const capabilities = defineCapabilities(contract, {
     setPaid: makeAction(defineOperation(contract.setPaid, {
+        read: false,
         operation: ({ params, data }) => void received.push({ ...params, ...data }),
     })),
-    saveQuotas: makeAction(defineOperation(contract.saveQuotas, { operation: ({ data }) => void received.push(data) })),
-    pick: makeAction(defineOperation(contract.pick, { operation: ({ data }) => void received.push(data) })),
-    pickUsers: makeAction(defineOperation(contract.pickUsers, { operation: ({ data }) => void received.push(data) })),
-    choosePassword: makeAction(defineOperation(contract.choosePassword, {
+    saveQuotas: makeAction(defineOperation(contract.saveQuotas, {
+        read: false,
         operation: ({ data }) => void received.push(data),
     })),
-    upload: makeAction(defineOperation(contract.upload, { operation: ({ data }) => void received.push(data) })),
-    confirm: makeAction(defineOperation(contract.confirm, { operation: ({ data }) => void received.push(data) })),
+    pick: makeAction(defineOperation(contract.pick, { read: false, operation: ({ data }) => void received.push(data) })),
+    pickUsers: makeAction(defineOperation(contract.pickUsers, {
+        read: false,
+        operation: ({ data }) => void received.push(data),
+    })),
+    choosePassword: makeAction(defineOperation(contract.choosePassword, {
+        read: false,
+        operation: ({ data }) => void received.push(data),
+    })),
+    upload: makeAction(defineOperation(contract.upload, { read: false, operation: ({ data }) => void received.push(data) })),
+    confirm: makeAction(defineOperation(contract.confirm, {
+        read: false,
+        operation: ({ data }) => void received.push(data),
+    })),
     rename: makeAction(defineOperation(contract.rename, {
+        read: false,
         operation: ({ params, data }) => void received.push({ ...params, ...data }),
     })),
-    addGroups: makeAction(defineOperation(contract.addGroups, { operation: ({ data }) => void received.push(data) })),
-    offer: makeAction(defineOperation(contract.offer, { operation: ({ data }) => void received.push(data) })),
-    advertise: makeAction(defineOperation(contract.advertise, { operation: ({ data }) => void received.push(data) })),
+    addGroups: makeAction(defineOperation(contract.addGroups, {
+        read: false,
+        operation: ({ data }) => void received.push(data),
+    })),
+    offer: makeAction(defineOperation(contract.offer, { read: false, operation: ({ data }) => void received.push(data) })),
+    advertise: makeAction(defineOperation(contract.advertise, {
+        read: false,
+        operation: ({ data }) => void received.push(data),
+    })),
 })
 
 /** As the registration list's "Marker betalt": a hidden field whose value comes from the defaults, and a button. */

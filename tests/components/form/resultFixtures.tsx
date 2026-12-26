@@ -1,7 +1,7 @@
 'use client'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -13,8 +13,8 @@ const contract = defineContract('contract', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    create: makeAction(defineOperation(contract.create, { operation: ({ data }) => ({ key: data.name }) })),
-    rename: makeAction(defineOperation(contract.rename, { operation: ({ data }) => ({ name: data.name }) })),
+    create: makeAction(defineOperation(contract.create, { read: false, operation: ({ data }) => ({ key: data.name }) })),
+    rename: makeAction(defineOperation(contract.rename, { read: false, operation: ({ data }) => ({ name: data.name }) })),
 })
 
 const createConfig = { capability: capabilities.create }

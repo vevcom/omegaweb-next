@@ -1,3 +1,4 @@
+import { Session } from '@/auth/session/Session'
 import { eventTagOperations } from '@/services/events/tags/operations'
 import { testSession } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
@@ -13,11 +14,11 @@ describe('the event tags', () => {
             session: admin,
         })
         await eventTagOperations.create({ data: { name: 'Andre', description: '', color: blue }, session: admin })
-        const before = (await eventTagOperations.readAll({})).map(tag => tag.id)
+        const before = (await eventTagOperations.readAll({ session: Session.empty() })).map(tag => tag.id)
 
         await eventTagOperations.update({ params: { id: first.id }, data: { description: 'Endret' }, session: admin })
 
-        expect((await eventTagOperations.readAll({})).map(tag => tag.id)).toEqual(before)
+        expect((await eventTagOperations.readAll({ session: Session.empty() })).map(tag => tag.id)).toEqual(before)
     })
 
     test('are refused a name of spaces, made or updated', async () => {
@@ -36,6 +37,7 @@ describe('the event tags', () => {
         })
         await expect(eventTagOperations.update({ params: { id: tag.id }, data: { name: '   ' }, session: admin }))
             .rejects.toMatchObject(refusedAtName)
-        expect(await eventTagOperations.read({ params: { id: tag.id } })).toMatchObject({ name: 'Tredje' })
+        expect(await eventTagOperations.read({ params: { id: tag.id }, session: Session.empty() }))
+            .toMatchObject({ name: 'Tredje' })
     })
 })

@@ -1,6 +1,6 @@
 'use server'
 import { flairOperations } from '@/services/flairs/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createFlairAction = makeAction(flairOperations.create)
 export const updateFlairAction = makeAction(flairOperations.update)

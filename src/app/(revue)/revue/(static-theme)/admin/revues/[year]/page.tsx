@@ -4,8 +4,8 @@ import { revueLinks } from '@/app/(revue)/links'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
 import yearFromParam from '@/app/(revue)/revue/[year]/yearFromParam'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { revueOperations } from '@/services/revue/operations'
-import { revueGroupOperations } from '@/services/revue/groups/operations'
+import { revueServerCapabilities } from '@/capabilities/revue/serverCapabilities'
+import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -17,10 +17,10 @@ const sectionClassName = `
 const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ year: string }>) => {
         await revueAdminNavDef.authorize('revues', session)
-        const revue = await revueOperations.read({ params: { year: yearFromParam(params.year) } })
+        const revue = await revueServerCapabilities.read({ params: { year: yearFromParam(params.year) } })
         const [groupsInRevue, groups] = await Promise.all([
-            revueGroupOperations.readManyInRevue({ params: { revueId: revue.id } }),
-            revueGroupOperations.readMany({}),
+            revueGroupServerCapabilities.readManyInRevue({ params: { revueId: revue.id } }),
+            revueGroupServerCapabilities.readMany({}),
         ])
         return { revue, groupsInRevue, groups }
     },

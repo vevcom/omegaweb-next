@@ -3,7 +3,7 @@ import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { aliasOperations } from '@/services/mail/alias/operations'
 import { mailingListOperations } from '@/services/mail/list/operations'
 import { mailAddressExternalOperations } from '@/services/mail/mailAddressExternal/operations'
-import { mailOperations, mailTraversalReadOfType } from '@/services/mail/operations'
+import { mailOperations } from '@/services/mail/operations'
 import { userBasicSelection } from '@/services/users/constants'
 import { activeMembersOf } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
@@ -27,7 +27,7 @@ import type { MailFlowGroup, MailFlowPaths, MailListTypes, ViaType } from '@/ser
  * when no reader is asked for, which marks nothing as owned or administrated.
  */
 async function createGraph() {
-    const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+    const { order } = await omegaOrderOperations.readCurrent.internalCall({})
     const groupId = (await prisma.group.create({
         data: {
             groupType: 'MANUAL_GROUP',
@@ -64,66 +64,52 @@ async function createGraph() {
     await prisma.membership.create({ data: { userId: secondUserId, groupId, admin: false, active: true, order } })
     await prisma.membership.create({ data: { userId: archivedUserId, groupId, admin: false, active: true, order } })
 
-    const aliasAId = (await aliasOperations.create({
+    const aliasAId = (await aliasOperations.create.internalCall({
         data: { localPart: 'traversal-a', domain: 'omega.ntnu.no', description: '' },
-        bypassAuth: true,
     })).id
-    const aliasBId = (await aliasOperations.create({
+    const aliasBId = (await aliasOperations.create.internalCall({
         data: { localPart: 'traversal-b', domain: 'omega.ntnu.no', description: '' },
-        bypassAuth: true,
     })).id
-    const listOneId = (await mailingListOperations.create({
+    const listOneId = (await mailingListOperations.create.internalCall({
         data: {
             name: 'traversal-list-one',
             description: '',
             ownerRequirements: [{ conditions: [activeMembersOf(groupId)] }],
         },
-        bypassAuth: true,
     })).id
-    const listTwoId = (await mailingListOperations.create({
+    const listTwoId = (await mailingListOperations.create.internalCall({
         data: { name: 'traversal-list-two', description: '' },
-        bypassAuth: true,
     })).id
-    const externalId = (await mailAddressExternalOperations.create({
+    const externalId = (await mailAddressExternalOperations.create.internalCall({
         data: { address: 'traversal@gmail.com', description: '' },
-        bypassAuth: true,
     })).id
 
-    await mailOperations.createAliasMailingListRelation({
+    await mailOperations.createAliasMailingListRelation.internalCall({
         data: { mailAliasId: aliasAId, mailingListId: listOneId },
-        bypassAuth: true,
     })
-    await mailOperations.createAliasMailingListRelation({
+    await mailOperations.createAliasMailingListRelation.internalCall({
         data: { mailAliasId: aliasAId, mailingListId: listTwoId },
-        bypassAuth: true,
     })
-    await mailOperations.createAliasMailingListRelation({
+    await mailOperations.createAliasMailingListRelation.internalCall({
         data: { mailAliasId: aliasBId, mailingListId: listOneId },
-        bypassAuth: true,
     })
-    await mailOperations.createMailingListGroupRelation({
+    await mailOperations.createMailingListGroupRelation.internalCall({
         data: { mailingListId: listOneId, groupId },
-        bypassAuth: true,
     })
-    await mailOperations.createMailingListGroupRelation({
+    await mailOperations.createMailingListGroupRelation.internalCall({
         data: { mailingListId: listTwoId, groupId },
-        bypassAuth: true,
     })
-    await mailOperations.createMailingListUserRelation({
+    await mailOperations.createMailingListUserRelation.internalCall({
         data: { mailingListId: listOneId, userId: firstUserId },
-        bypassAuth: true,
     })
-    await mailOperations.createMailingListUserRelation({
+    await mailOperations.createMailingListUserRelation.internalCall({
         data: { mailingListId: listTwoId, userId: secondUserId },
-        bypassAuth: true,
     })
-    await mailOperations.createMailingListExternalRelation({
+    await mailOperations.createMailingListExternalRelation.internalCall({
         data: { mailingListId: listOneId, mailAddressExternalId: externalId },
-        bypassAuth: true,
     })
-    await mailOperations.createMailingListExternalRelation({
+    await mailOperations.createMailingListExternalRelation.internalCall({
         data: { mailingListId: listTwoId, mailAddressExternalId: externalId },
-        bypassAuth: true,
     })
 
     const readUser = (id: number) => prisma.user.findUniqueOrThrow({ where: { id }, select: userBasicSelection })
@@ -174,8 +160,16 @@ function both<Node extends object>(node: Node, ...via: ViaType[]): Node & MailFl
     return { ...node, direct: true, via }
 }
 
+const traversalReadOfType = {
+    alias: aliasOperations.readTraversal,
+    mailingList: mailingListOperations.readTraversal,
+    mailaddressExternal: mailAddressExternalOperations.readTraversal,
+    group: mailOperations.readGroupTraversal,
+    user: mailOperations.readUserTraversal,
+} as const satisfies Record<MailListTypes, unknown>
+
 function traverse(filter: MailListTypes, id: number, markOwnedByUserId?: number) {
-    return mailTraversalReadOfType[filter]({ params: { id, markOwnedByUserId }, bypassAuth: true })
+    return traversalReadOfType[filter].internalCall({ params: { id, markOwnedByUserId } })
 }
 
 describe('reading the mail traversal', () => {

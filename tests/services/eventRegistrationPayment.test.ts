@@ -8,8 +8,9 @@ import { eventRegistrationOperations } from '@/services/events/registration/oper
 import { requeueNextUnpaidRegistration } from '@/services/events/registration/requeueUnpaid'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
+import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { userOperations } from '@/services/users/operations'
-import { beforeAll, describe, expect, test } from '@jest/globals'
+import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { MembershipFiltered } from '@/services/groups/types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -47,9 +48,8 @@ async function createCommittee(shortName: string) {
             paragraph: { create: {} },
         },
     })
-    const account = await ledgerAccountOperations.create({
+    const account = await ledgerAccountOperations.create.internalCall({
         data: { name: shortName, groupIds: [committee.groupId] },
-        bypassAuth: true,
     })
     return { committeeId: committee.id, accountId: account.id }
 }
@@ -84,7 +84,7 @@ async function createPaidEvent({ ledgerAccountId }: { ledgerAccountId?: number }
         paymentStart: new Date(now.getTime() - HOUR),
         paymentEnd: new Date(now.getTime() + 24 * HOUR),
     }
-    const event = await eventOperations.create({
+    const event = await eventOperations.create.internalCall({
         params: {},
         data: {
             name: 'Betalt testarrangement',
@@ -107,16 +107,14 @@ async function createPaidEvent({ ledgerAccountId }: { ledgerAccountId?: number }
                 { conditions: [activeMembersOf(membersGroupId)] },
             ],
         },
-        bypassAuth: true,
     })
     if (ledgerAccountId) {
-        await eventOperations.connectToLedgerAccount({
+        await eventOperations.connectToLedgerAccount.internalCall({
             params: { id: event.id },
             data: { ledgerAccountId },
-            bypassAuth: true,
         })
     }
-    await eventOperations.setPublished({ params: { id: event.id }, data: { published: true }, bypassAuth: true })
+    await eventOperations.setPublished.internalCall({ params: { id: event.id }, data: { published: true } })
     if (!ledgerAccountId) {
         await changeEventSetup(event.id, ([variant]) => {
             Object.assign(variant, payment)
@@ -126,7 +124,7 @@ async function createPaidEvent({ ledgerAccountId }: { ledgerAccountId?: number }
 }
 
 async function createPayer(username: string) {
-    const user = await userOperations.create({
+    const user = await userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -134,24 +132,21 @@ async function createPayer(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
     // Seating reads memberships from the database, so the session alone is not enough.
     await prisma.membership.create({
         data: { userId: user.id, groupId: membersGroupId, admin: false, active: true, order: currentOrder },
     })
-    const account = await ledgerAccountOperations.read({ params: { userId: user.id }, bypassAuth: true })
-    await ledgerMovementOperations.createDeposit({
+    const account = await ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
+    await ledgerMovementOperations.createDeposit.internalCall({
         params: { ledgerAccountId: account.id },
         data: { provider: 'MANUAL', funds: STARTING_BALANCE, manualFees: 0 },
-        bypassAuth: true,
     })
     return user
 }
 
-const balanceOf = async (ledgerAccountId: number) => (await ledgerAccountOperations.calculateBalance({
+const balanceOf = async (ledgerAccountId: number) => (await ledgerAccountOperations.calculateBalance.internalCall({
     params: { ledgerAccountId },
-    bypassAuth: true,
 })).amount
 
 beforeAll(async () => {
@@ -181,12 +176,11 @@ describe('paying for an event', () => {
     test('an event may only be linked to a group account', async () => {
         const payer = await createPayer('eventpayuseraccount')
         const eventId = await createPaidEvent()
-        const userAccount = await ledgerAccountOperations.read({ params: { userId: payer.id }, bypassAuth: true })
+        const userAccount = await ledgerAccountOperations.read.internalCall({ params: { userId: payer.id } })
 
-        await expect(eventOperations.connectToLedgerAccount({
+        await expect(eventOperations.connectToLedgerAccount.internalCall({
             params: { id: eventId },
             data: { ledgerAccountId: userAccount.id },
-            bypassAuth: true,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
     })
 
@@ -238,10 +232,12 @@ describe('paying for an event', () => {
             data: {},
             session: payerSessionOf(payer),
         })
-        const deadlineOf = async (payer: UserFiltered, eventId: number) => (await eventRegistrationOperations.readOfUser({
-            params: { userId: payer.id, eventId },
-            bypassAuth: true,
-        }))?.paymentDeadline
+        const deadlineOf = async (payer: UserFiltered, eventId: number) => {
+            const registration = await eventRegistrationOperations.readOfUser.internalCall({
+                params: { userId: payer.id, eventId },
+            })
+            return registration?.paymentDeadline
+        }
 
         test('the one who kept their place cannot pay', async () => {
             const { eventId, seated } = await createEventWithWaitingList('eventpaykept', 'eventpaykeptwaiting')
@@ -257,9 +253,8 @@ describe('paying for an event', () => {
                 'eventpaypromoted',
             )
 
-            await eventRegistrationOperations.destroyAsAdmin({
+            await eventRegistrationOperations.destroyAsAdmin.internalCall({
                 params: { registrationId: seatedRegistration.id },
-                bypassAuth: true,
             })
             expect((await deadlineOf(waiting, eventId))?.getTime()).toBeGreaterThan(Date.now() + 23 * HOUR)
             const { payment } = await pay(waiting, eventId)
@@ -273,9 +268,8 @@ describe('paying for an event', () => {
                 'eventpaypromotedearly',
             )
 
-            await eventRegistrationOperations.destroyAsAdmin({
+            await eventRegistrationOperations.destroyAsAdmin.internalCall({
                 params: { registrationId: seatedRegistration.id },
-                bypassAuth: true,
             })
             await prisma.eventRegistration.update({
                 where: { id: waitingRegistrationId },
@@ -523,7 +517,7 @@ describe('paying for an event', () => {
 
         test('unregistering refunds a payment that came in while it waited', async () => {
             const { payer, eventId, registration } = await createRegistered('eventpayraceunregister')
-            const account = await ledgerAccountOperations.read({ params: { userId: payer.id }, bypassAuth: true })
+            const account = await ledgerAccountOperations.read.internalCall({ params: { userId: payer.id } })
             await eventRegistrationOperations.createPayment({
                 params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
                 data: {},
@@ -535,9 +529,8 @@ describe('paying for an event', () => {
 
             await whileLocked(
                 registration.id,
-                () => eventRegistrationOperations.destroyAsAdmin({
+                () => eventRegistrationOperations.destroyAsAdmin.internalCall({
                     params: { registrationId: registration.id },
-                    bypassAuth: true,
                 }),
                 tx => tx.ledgerTransaction.update({ where: { id: transactionId }, data: where }),
             )
@@ -568,6 +561,10 @@ describe('paying for an event', () => {
 })
 
 describe('who may pay for a place, and with what', () => {
+    afterEach(() => {
+        jest.restoreAllMocks()
+    })
+
     async function registeredPayer(username: string) {
         const payer = await createPayer(username)
         const eventId = await createPaidEvent({ ledgerAccountId: committeeAccountId })
@@ -616,9 +613,33 @@ describe('who may pay for a place, and with what', () => {
         expect(await attemptsOn(registrationId)).toBe(0)
     })
 
+    test('the registrant may not start a card payment without LEDGER_USE', async () => {
+        const { payer, eventId } = await registeredPayer('eventpaycard')
+        // The transaction asks for LEDGER_USE too, so it is taken out for the payment's own refusal to show.
+        jest.spyOn(ledgerTransactionOperations, 'create').mockRejectedValue(new Error('The payment was let through'))
+
+        await expect(eventRegistrationOperations.createPayment({
+            params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: 0 },
+            data: { provider: 'STRIPE' },
+            session: sessionOf(payer),
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    })
+
+    test('an event admin may not pay with the balance of the registrant', async () => {
+        const { payer, eventId, registrationId } = await registeredPayer('eventpaybalance')
+        const admin = await createPayer('eventpaybalanceadmin')
+
+        await expect(eventRegistrationOperations.createPayment({
+            params: { userId: payer.id, paidById: admin.id, eventId, amountFromBalance: EVENT_PRICE_ORE },
+            data: {},
+            session: Session.fromJsObject({ user: admin, permissions: ['LEDGER_USE', 'EVENT_ADMIN'], memberships: [] }),
+        })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        expect(await attemptsOn(registrationId)).toBe(0)
+    })
+
     test('no more is taken from the balance than the price', async () => {
         const { payer, eventId, registrationId } = await registeredPayer('eventpayabove')
-        const account = await ledgerAccountOperations.read({ params: { userId: payer.id }, bypassAuth: true })
+        const account = await ledgerAccountOperations.read.internalCall({ params: { userId: payer.id } })
 
         await expect(eventRegistrationOperations.createPayment({
             params: { userId: payer.id, paidById: payer.id, eventId, amountFromBalance: EVENT_PRICE_ORE + 1 },

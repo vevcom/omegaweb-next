@@ -5,7 +5,7 @@ import { newsCapabilities } from '@/capabilities/news/capabilities'
 import CurrentNews from '@/app/(omegaweb)/news/CurrentNews'
 import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import { newsOperations } from '@/services/news/operations'
+import { newsServerCapabilities } from '@/capabilities/news/serverCapabilities'
 import SlideInOnView from '@/components/SlideInOnView/SlideInOnView'
 import DraftBanner from '@/components/UI/DraftBanner'
 import WithGroups from '@/components/Group/WithGroups'
@@ -18,14 +18,14 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) => {
-        const news = await newsOperations.read({
+        const news = await newsServerCapabilities.read({
             params: { id: decodeVevenUriHandleError(params.nameAndId) },
         })
 
         // Readable only by those who administrate the news article - a visitor without that
         // access simply gets no editing tools.
         const doubleLevelVisibility = await withFallback(
-            newsOperations.visibility.readDoubleLevelMatrix({ implementationParams: { id: news.id } }),
+            newsServerCapabilities.visibility.readDoubleLevelMatrix({ implementationParams: { id: news.id } }),
             null
         )
 

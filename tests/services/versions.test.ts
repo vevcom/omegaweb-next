@@ -1,3 +1,4 @@
+import { Session } from '@/auth/session/Session'
 import { versionsOperations } from '@/services/versions/operations'
 import { Smorekopp } from '@/services/error'
 import { afterEach, beforeEach, describe, expect, test } from '@jest/globals'
@@ -70,7 +71,7 @@ describe('reading the versions', () => {
     test('reads back what was baked, newest first, with the notes as html', async () => {
         await bake('v1.1.0')
 
-        const versions = await versionsOperations.readAll({})
+        const versions = await versionsOperations.readAll({ session: Session.empty() })
         expect(versions.map(version => version.version)).toEqual(['v2.0.0', 'v1.1.0', 'v1.0.0'])
         expect(versions[1]).toMatchObject({
             version: 'v1.1.0',
@@ -81,32 +82,32 @@ describe('reading the versions', () => {
         expect(versions[1].notesHtml).toContain('<h2>What\'s Changed</h2>')
         expect(versions[1].notesHtml).toContain('<li>v1.1.0 by someone</li>')
 
-        expect(await versionsOperations.readCurrent({})).toEqual({
+        expect(await versionsOperations.readCurrent({ session: Session.empty() })).toEqual({
             version: 'v1.1.0',
             name: 'v1.1.0',
             releasedAt: new Date('2026-11-10T10:00:00Z'),
         })
-        expect(await versionsOperations.readRepositoryUrl({})).toBe(repositoryUrl)
+        expect(await versionsOperations.readRepositoryUrl({ session: Session.empty() })).toBe(repositoryUrl)
     })
 
     test('has no versions and no repository without a versions directory', async () => {
         process.env.VERSIONS_DIR = join(directory, 'missing')
-        expect(await versionsOperations.readAll({})).toEqual([])
-        expect(await versionsOperations.readCurrent({})).toBeNull()
-        expect(await versionsOperations.readRepositoryUrl({})).toBeNull()
+        expect(await versionsOperations.readAll({ session: Session.empty() })).toEqual([])
+        expect(await versionsOperations.readCurrent({ session: Session.empty() })).toBeNull()
+        expect(await versionsOperations.readRepositoryUrl({ session: Session.empty() })).toBeNull()
     })
 
     test('fails on a versions file that is not json', async () => {
         writeFileSync(join(directory, 'versions.json'), '{ "versions": ')
-        await expect(versionsOperations.readAll({})).rejects.toBeInstanceOf(Smorekopp)
+        await expect(versionsOperations.readAll({ session: Session.empty() })).rejects.toBeInstanceOf(Smorekopp)
     })
 
     test('reads the versions file again after a failed read', async () => {
         writeFileSync(join(directory, 'versions.json'), '{ "versions": ')
-        await expect(versionsOperations.readCurrent({})).rejects.toBeInstanceOf(Smorekopp)
+        await expect(versionsOperations.readCurrent({ session: Session.empty() })).rejects.toBeInstanceOf(Smorekopp)
 
         await bake('v2.0.0')
-        expect((await versionsOperations.readCurrent({}))?.version).toBe('v2.0.0')
+        expect((await versionsOperations.readCurrent({ session: Session.empty() }))?.version).toBe('v2.0.0')
     })
 
     test('fails on a versions file without exactly one current version', async () => {
@@ -122,7 +123,7 @@ describe('reading the versions', () => {
                 current: true,
             })),
         })
-        await expect(versionsOperations.readCurrent({})).rejects.toBeInstanceOf(Smorekopp)
+        await expect(versionsOperations.readCurrent({ session: Session.empty() })).rejects.toBeInstanceOf(Smorekopp)
     })
 
     test('fails on a notes file outside the versions directory', async () => {
@@ -140,7 +141,7 @@ describe('reading the versions', () => {
                 current: true,
             }],
         })
-        await expect(versionsOperations.readAll({})).rejects.toBeInstanceOf(Smorekopp)
+        await expect(versionsOperations.readAll({ session: Session.empty() })).rejects.toBeInstanceOf(Smorekopp)
     })
 
     test('fails on a repository url that is no web address', async () => {
@@ -149,7 +150,7 @@ describe('reading the versions', () => {
             repositoryUrl: 'ftp://example.com/repository',
             versions: [{ version: 'v1', name: 'v1', releasedAt: '2026-11-01T10:00:00Z', notesFile: 'v1.md', current: true }],
         })
-        await expect(versionsOperations.readRepositoryUrl({})).rejects.toBeInstanceOf(Smorekopp)
+        await expect(versionsOperations.readRepositoryUrl({ session: Session.empty() })).rejects.toBeInstanceOf(Smorekopp)
     })
 })
 

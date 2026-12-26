@@ -1,6 +1,6 @@
 'use server'
 import { cabinArticleOperations } from '@/services/cabin/article/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const updateCabinArticleAction = makeAction(cabinArticleOperations.article.update)
 export const addCabinArticleSectionAction = makeAction(cabinArticleOperations.article.addSection)

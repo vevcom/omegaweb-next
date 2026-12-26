@@ -5,7 +5,7 @@ import { CAREERS_SOCIALS } from '@/app/(careers)/_lib/careersSite'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { cmsLinkTextClassName, innerClassName } from '@/app/(careers)/_lib/careersClassNames'
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
-import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
+import { careersFrontpageServerCapabilities } from '@/capabilities/careers/frontpage/serverCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -63,7 +63,7 @@ export default function CareersFooter({ showOmegaLink, showCompanyLogin }: PropT
                             [&>a]:text-white/80 [&>a]:text-m [&>a]:font-normal
                             [&>a:hover]:text-white
                         `}
-                        readSpecialCmsLink={careersFrontpageOperations.cmsLinks.read}
+                        readSpecialCmsLink={careersFrontpageServerCapabilities.cmsLinks.read}
                         capability={ClientCapabilities.under(
                             ClientCapabilities.under(careersFrontpageClientCapabilities, 'cmsLinks'),
                             'update',

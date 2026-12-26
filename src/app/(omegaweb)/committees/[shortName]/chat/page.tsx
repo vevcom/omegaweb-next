@@ -3,7 +3,7 @@ import { CreateCommitteeChatSpaceSubmitter, DestroyCommitteeChatSpaceSubmitter }
 import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
-import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
+import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import { chatSpaceAuthorizerData } from '@/components/Chat/SpaceAdmin/chatSpaceAuthorizerData'
 import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import { Form } from '@/components/Form/Form'
@@ -17,7 +17,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ shortName: string }>) => {
         const committee = await getCommittee(params.shortName)
-        const chatSpace = await committeeChatSpaceOperations.read({ params: { groupId: committee.groupId } })
+        const chatSpace = await committeeServerCapabilities.readChatSpace({ params: { groupId: committee.groupId } })
         return { committee, chatSpace }
     },
     capabilities: ({ committee }) => ({

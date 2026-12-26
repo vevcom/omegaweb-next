@@ -14,7 +14,7 @@ let lockerUser: AnySession
 const visitor = testSession({})
 
 beforeAll(async () => {
-    const user = await userOperations.create({
+    const user = await userOperations.create.internalCall({
         data: {
             email: 'lockerlocations@omega.ntnu.no',
             firstname: 'Test',
@@ -22,7 +22,6 @@ beforeAll(async () => {
             username: 'lockerlocations',
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
     admin = testSession({ user, permissions: ['LOCKER_ADMIN'] })
     lockerUser = testSession({ user, permissions: ['LOCKER_USE'] })

@@ -11,13 +11,13 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
-import { manualChatSpaceOperations } from '@/services/manualChat/operations'
+import { manualChatSpaceServerCapabilities } from '@/capabilities/manualChat/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: ({ params }: PageOperationArgs<{ spaceId: string }>) =>
-        manualChatSpaceOperations.read({ params: { spaceId: Number(params.spaceId) } }),
+        manualChatSpaceServerCapabilities.read({ params: { spaceId: Number(params.spaceId) } }),
     capabilities: ({ admins }) => ({
         addMembers: {
             capability: manualChatSpaceCapabilities.chatSpace.addMembers,

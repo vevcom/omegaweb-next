@@ -57,15 +57,16 @@ export const oidcOperations = {
      * code and its state.
      */
     issueCode: defineOperation(oidcContract.issueCode, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.userId }),
-        operation: async ({ params, prisma }) => {
+        operation: async ({ params, prisma, caller }) => {
             const client = oidcClientOf(params.clientId)
             if (!client) throw new ServiceError('BAD PARAMETERS', 'Ukjent klient')
             if (!client.acceptsRedirectUri(params.redirectUri)) {
                 throw new ServiceError('BAD PARAMETERS', 'Klienten har ingen slik redirect_uri')
             }
             const scopes = params.scope.filter(scope => client.scopes.includes(scope))
-            await client.beforeCode?.(params.userId)
+            await client.beforeCode?.(params.userId, caller)
             // Expired codes are no use to anyone, so each new one sweeps them out.
             await prisma.oidcAuthorizationCode.deleteMany({ where: { expiresAt: { lt: new Date() } } })
             const code = randomBytes(32).toString('base64url')
@@ -91,6 +92,7 @@ export const oidcOperations = {
      * starts a session from it rather than taking tokens.
      */
     exchangeCode: defineOperation(oidcContract.exchangeCode, {
+        read: false,
         operation: ({ params, prisma }) => redeemCode(prisma, params),
     }),
 
@@ -100,6 +102,7 @@ export const oidcOperations = {
      * in and an access token for userinfo, which the webmail also hands the mail server.
      */
     token: defineOperation(oidcContract.token, {
+        read: false,
         operation: async ({ data, prisma }) => {
             const grant = await redeemCode(prisma, data)
             const claims = await userClaims(grant.userId, grant.scopes)
@@ -116,6 +119,7 @@ export const oidcOperations = {
 
     /** The userinfo response, OpenID Connect Core section 5.3: the claims of the user an access token is for. */
     userinfo: defineOperation(oidcContract.userinfo, {
+        read: true,
         operation: async ({ params }) => {
             const token = verifyAccessToken(params.accessToken)
             return { sub: String(token.userId), ...await userClaims(token.userId, token.scopes) }
@@ -127,6 +131,7 @@ export const oidcOperations = {
      * when it is one of ours, the provider's own frontpage otherwise.
      */
     endSession: defineOperation(oidcContract.endSession, {
+        read: true,
         operation: ({ params }) => ({
             redirectTo: params.postLogoutRedirectUri && isPostLogoutRedirectUri(params.postLogoutRedirectUri)
                 ? params.postLogoutRedirectUri
@@ -136,11 +141,13 @@ export const oidcOperations = {
 
     /** The discovery document, see discovery.ts. */
     discovery: defineOperation(oidcContract.discovery, {
+        read: true,
         operation: () => discoveryDocument(),
     }),
 
     /** The key set the tokens are verified with, see tokens.ts. */
     jwks: defineOperation(oidcContract.jwks, {
+        read: true,
         operation: () => jwks(),
     }),
 } as const

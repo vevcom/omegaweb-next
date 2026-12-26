@@ -77,6 +77,7 @@ export function implementVisibilityRead<
     return {
         internal: {
             readMatrix: defineSubOperation(visibilityOwnerInternalContract(readMatrix.implementationParams).readMatrix, {
+                read: true,
                 operation: ({ prisma, params }) => matrixOf({ prisma, params }),
             }),
             create: visibilityOperations.createWithRequirements,
@@ -84,6 +85,7 @@ export function implementVisibilityRead<
             destroy: visibilityOperations.destroy,
         },
         readMatrix: defineSubOperation(visibilityContract.readMatrix, {
+            read: true,
             implementationParams: readMatrix.implementationParams,
             operation: ({ prisma, implementationParams }) => matrixOf({ prisma, params: implementationParams }),
         }).implement(readMatrix, { ...options, ownershipCheck: () => true }),
@@ -150,10 +152,12 @@ type ImplementedVisibility<ImplementationParamsSchema extends z.ZodType<unknown>
 
 const doubleLevelVisibilityOperations = {
     updateRegularLevel: defineSubOperation(doubleLevelVisibilityContract.updateRegularLevel, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => visibilityOperations.update.internalCall({ prisma, params, data }),
     }),
     updateAdminLevel: defineSubOperation(doubleLevelVisibilityContract.updateAdminLevel, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => visibilityOperations.update.internalCall({ prisma, params, data }),
     }),
@@ -217,7 +221,7 @@ export function implementDoubleLevelVisibilityOperations<
     }
     const readMatrix = defineSubOperation(
         visibilityOwnerInternalContract(implementationParamsSchema).readDoubleLevelMatrix,
-        { operation: ({ prisma, params }) => doubleLevelMatrixOf(prisma, params) },
+        { read: true, operation: ({ prisma, params }) => doubleLevelMatrixOf(prisma, params) },
     )
     const ownsLevel = (level: 'regularLevel' | 'adminLevel') => async (
         { params, prisma, implementationParams }: UpdateArgs<ImplementationParamsSchema>,
@@ -233,6 +237,7 @@ export function implementDoubleLevelVisibilityOperations<
             destroy: visibilityOperations.destroy,
         },
         readDoubleLevelMatrix: defineSubOperation(doubleLevelVisibilityContract.readDoubleLevelMatrix, {
+            read: true,
             implementationParams: implementationParamsSchema,
             operation: ({ prisma, implementationParams }) => doubleLevelMatrixOf(prisma, implementationParams),
         }).implement(visibility.readDoubleLevelMatrix, {

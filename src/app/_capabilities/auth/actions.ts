@@ -1,6 +1,6 @@
 'use server'
 import { authOperations } from '@/services/auth/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const verifyEmailAction = makeAction(authOperations.accountFlows.verifyEmail)
 export const resetPasswordAction = makeAction(authOperations.accountFlows.resetPassword)

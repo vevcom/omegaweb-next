@@ -1,7 +1,7 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -24,8 +24,8 @@ const contract = defineContract('contract', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    create: makeAction(defineOperation(contract.create, { operation: ({ data }) => data.name })),
-    rename: makeAction(defineOperation(contract.rename, { operation: ({ data }) => data.name })),
+    create: makeAction(defineOperation(contract.create, { read: false, operation: ({ data }) => data.name })),
+    rename: makeAction(defineOperation(contract.rename, { read: false, operation: ({ data }) => data.name })),
 })
 
 export const CommitteeSubmitter = Submitter.fromCapability(

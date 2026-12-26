@@ -1,6 +1,5 @@
 import NewsCard from './NewsCard'
-import { newsOperations } from '@/services/news/operations'
-import { withPageSession } from '@/app/ServerPage'
+import { newsServerCapabilities } from '@/capabilities/news/serverCapabilities'
 import React from 'react'
 
 type PropTypes = {
@@ -12,7 +11,7 @@ type PropTypes = {
  * WARNING: This component must be server-side rendered
  */
 export default async function CurrentNews({ not }: PropTypes) {
-    const currentNews = await withPageSession(() => newsOperations.readCurrent({}))
+    const currentNews = await newsServerCapabilities.readCurrent({})
     const news = currentNews.filter(newsItem => newsItem.id !== not)
 
     return (

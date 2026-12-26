@@ -2,7 +2,7 @@ import UpcomingRegistrationRow from './UpcomingRegistrationRow'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
-import { eventRegistrationOperations } from '@/services/events/registration/operations'
+import { eventRegistrationServerCapabilities } from '@/capabilities/events/registration/serverCapabilities'
 import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -11,7 +11,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
         const { profile } = await getProfileForUserPage(params, 'registrations', session)
-        const registrations = await eventRegistrationOperations.readUpcomingOfUser({
+        const registrations = await eventRegistrationServerCapabilities.readUpcomingOfUser({
             params: { userId: profile.user.id },
         })
         return { profile, registrations }

@@ -13,7 +13,7 @@ import {
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { doubleLevelVisibilityContract, visibilityContract } from '@/services/visibility/contract'
@@ -142,6 +142,7 @@ defineCapabilities(alikeOwnerContract, {
 })
 
 const regularLevelUpdate = defineSubOperation(doubleLevelVisibilityContract.updateRegularLevel, {
+    read: false,
     operation: () => undefined,
 })
 const singleEntryOwner = defineContract('singleEntryOwner', {
@@ -171,8 +172,11 @@ defineCapabilities(alikeSingleEntryOwner, {
 const doubleLevelVisibility: DoubleLevelVisibilityMatrix = { regularLevel: emptyMatrix, adminLevel: emptyMatrix }
 
 const lookalikeOperations = {
-    updateRegularLevel: defineSubOperation(lookalikeContract.updateRegularLevel, { operation: () => undefined }),
-    updateAdminLevel: defineSubOperation(lookalikeContract.updateAdminLevel, { operation: () => undefined }),
+    updateRegularLevel: defineSubOperation(lookalikeContract.updateRegularLevel, {
+        read: false,
+        operation: () => undefined,
+    }),
+    updateAdminLevel: defineSubOperation(lookalikeContract.updateAdminLevel, { read: false, operation: () => undefined }),
 }
 const lookalikeCapabilities = defineCapabilities(lookalike, {
     updateRegularLevel: makeAction(lookalikeOperations.updateRegularLevel.implement(lookalike.updateRegularLevel, {
@@ -187,6 +191,7 @@ const lookalikeCapabilities = defineCapabilities(lookalike, {
 const lookalikeClientCapabilities = ClientCapabilities.from(lookalikeCapabilities)
 const plainCapabilities = defineCapabilities(plainGroup, {
     updateRegularLevel: makeAction(defineOperation(plainGroup.updateRegularLevel, {
+        read: false,
         authorizerData: () => ({ visibility: doubleLevelVisibility }),
         operation: () => undefined,
     })),

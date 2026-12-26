@@ -1,6 +1,6 @@
 'use server'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createManualGroupAction = makeAction(manualGroupOperations.create)
 export const updateManualGroupAction = makeAction(manualGroupOperations.update)

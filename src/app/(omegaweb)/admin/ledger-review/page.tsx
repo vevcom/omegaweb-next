@@ -1,5 +1,5 @@
 import ResolveManualReviewForm from './ResolveManualReviewForm'
-import { manualReviewOperations } from '@/services/ledger/transactions/manualReviews/operations'
+import { manualReviewServerCapabilities } from '@/capabilities/ledger/transactions/manualReviews/serverCapabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { displayAmount } from '@/lib/currency/convert'
 import Date from '@/components/Date/Date'
@@ -9,7 +9,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('ledger-review', session)
-        return manualReviewOperations.readOpen({})
+        return manualReviewServerCapabilities.readOpen({})
     },
     metadata: () => ({ title: 'Trenger oppfølging' }),
     render: ({ data: reviews }) => (

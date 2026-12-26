@@ -1,7 +1,7 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -62,7 +62,7 @@ const contract = defineContract('kindDefiners', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    save: makeAction(defineOperation(contract.save, { operation: ({ data }) => data.count })),
+    save: makeAction(defineOperation(contract.save, { read: false, operation: ({ data }) => data.count })),
 })
 
 declare const eitherNote: 'note' | 'labelledNote'

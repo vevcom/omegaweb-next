@@ -1,7 +1,7 @@
 'use client'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -16,8 +16,14 @@ const contract = defineContract('nested', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    order: makeAction(defineOperation(contract.order, { operation: ({ data }) => void received.order.push(data) })),
-    note: makeAction(defineOperation(contract.note, { operation: ({ data }) => void received.note.push(data) })),
+    order: makeAction(defineOperation(contract.order, {
+        read: false,
+        operation: ({ data }) => void received.order.push(data),
+    })),
+    note: makeAction(defineOperation(contract.note, {
+        read: false,
+        operation: ({ data }) => void received.note.push(data),
+    })),
 })
 
 export const OrderSubmitter = Submitter.fromCapability({

@@ -28,6 +28,7 @@ const visibility = implementVisibilityRead(eventQuotaContract.visibility, {
 
 /** Creates a quota with its visibility, last in the fill order of its variant. */
 const create = defineSubOperation(eventQuotaInternalContract.create, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         const last = await prisma.eventQuota.findFirst({
@@ -54,6 +55,7 @@ const create = defineSubOperation(eventQuotaInternalContract.create, {
 
 /** Changes the name and the places of a quota, and who may register through it when that is given. */
 const update = defineSubOperation(eventQuotaInternalContract.update, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data: { visibilityRequirements, ...fields } }) => {
         const quota = await prisma.eventQuota.update({ where: { id: params.id }, data: fields })
@@ -70,6 +72,7 @@ const update = defineSubOperation(eventQuotaInternalContract.update, {
 
 /** Removes a quota and its visibility, once no one is registered through it. */
 const destroy = defineSubOperation(eventQuotaInternalContract.destroy, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {
         const quota = await prisma.eventQuota.findUniqueOrThrow({
@@ -93,6 +96,7 @@ const destroy = defineSubOperation(eventQuotaInternalContract.destroy, {
 
 /** Puts the quotas of a variant in the fill order given, which must name each of them once. */
 const reorder = defineSubOperation(eventQuotaInternalContract.reorder, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         const quotas = await prisma.eventQuota.findMany({
@@ -121,6 +125,7 @@ const reorder = defineSubOperation(eventQuotaInternalContract.reorder, {
  * registered through. A quota given as it is already is left alone.
  */
 const saveSetup = defineSubOperation(eventQuotaInternalContract.saveSetup, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         const existing = await prisma.eventQuota.findMany({

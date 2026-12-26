@@ -67,7 +67,7 @@ export const seedDevJobAds = defineSeedOperation(async (prisma: PrismaClient) =>
             select: { id: true },
         }),
         create: async () => {
-            const createdJobAd = await jobAdOperations.create({
+            const createdJobAd = await jobAdOperations.create.internalCall({
                 data: {
                     ...jobAd,
                     companyId: company.id,

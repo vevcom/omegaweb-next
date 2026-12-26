@@ -4,7 +4,7 @@ import BulshitForm from './CreateBulshitForm'
 import { BulshitPaging } from '@/contexts/paging/BulshitPaging'
 import { Paging } from '@/contexts/paging/Paging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { bulshitOperations } from '@/services/bulshit/operations'
+import { bulshitServerCapabilities } from '@/capabilities/bulshit/serverCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 
 const pageSize = 20
@@ -12,7 +12,7 @@ const pageSize = 20
 const { page, generateMetadata } = serverPage({
     // Someone who may not read the page still gets it, empty - they may be allowed to create.
     operation: async () => withFallback(
-        bulshitOperations.readPage({
+        bulshitServerCapabilities.readPage({
             params: {
                 paging: {
                     page: {

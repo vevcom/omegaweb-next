@@ -1,7 +1,7 @@
 import { manualGroupClientCapabilities } from '@/capabilities/groups/manualGroups/clientCapabilities'
 import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
-import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
-import { omegaOrderOperations } from '@/services/omegaOrder/operations'
+import { manualGroupServerCapabilities } from '@/capabilities/groups/manualGroups/serverCapabilities'
+import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -20,15 +20,17 @@ const { page, generateMetadata } = serverPage({
         const id = Number(params.id)
         if (!Number.isInteger(id)) notFound()
 
-        const manualGroup = await manualGroupOperations.read({ params: { id } })
+        const manualGroup = await manualGroupServerCapabilities.read({ params: { id } })
 
         // The page reads the group's members, so it is guarded by `readMembers` rather than `read`:
         // `MANUAL_GROUP_USE` is a default permission, held by a visitor with no session at all.
-        const members = await manualGroupOperations.readMembers({ params: { groupId: manualGroup.groupId } })
+        const members = await manualGroupServerCapabilities.groupType.readMembers({
+            params: { groupId: manualGroup.groupId },
+        })
 
         const [expandedGroups, currentOrder] = await Promise.all([
-            manualGroupOperations.readExpanded({}),
-            omegaOrderOperations.readCurrent({}),
+            manualGroupServerCapabilities.groupType.readExpanded({}),
+            omegaOrderServerCapabilities.readCurrent({}),
         ])
 
         const expanded = expandedGroups.find(group => group.id === manualGroup.groupId)

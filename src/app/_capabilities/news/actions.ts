@@ -1,6 +1,6 @@
 'use server'
 import { newsOperations } from '@/services/news/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createNewsAction = makeAction(newsOperations.create)
 export const destroyNewsAction = makeAction(newsOperations.destroy)

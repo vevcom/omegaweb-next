@@ -25,6 +25,7 @@ const destroyPart = {
 } as const satisfies Record<ArticleSectionPart, (id: number) => Promise<void>>
 
 const create = defineSubOperation(articleSectionInternalContract.create, {
+    read: false,
     operation: ({ prisma, data }) =>
         prisma.articleSection.create({
             data,
@@ -33,6 +34,7 @@ const create = defineSubOperation(articleSectionInternalContract.create, {
 })
 
 const destroy = defineSubOperation(articleSectionInternalContract.destroy, {
+    read: false,
     operation: ({ prisma, params }) =>
         prisma.articleSection.delete({
             where: articleSectionWhere(params),
@@ -51,6 +53,7 @@ export const articleSectionOperations = {
      * @param data - The position and size data
      */
     update: defineSubOperation(articleSectionContract.update, {
+        read: false,
         operation: ({ prisma, params, data }) =>
             prisma.articleSection.update({
                 where: articleSectionWhere(params),
@@ -72,6 +75,7 @@ export const articleSectionOperations = {
      * @returns - The updated article section
      */
     addPart: defineSubOperation(articleSectionContract.addPart, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const where = articleSectionWhere(params)
@@ -110,6 +114,7 @@ export const articleSectionOperations = {
  */
 function removePart({ destroyOnEmpty }: { destroyOnEmpty: boolean }) {
     return defineSubOperation(articleSectionContract.removePart, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             const where = articleSectionWhere(params)
             const articleSection = await prisma.articleSection.findUnique({

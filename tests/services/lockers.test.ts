@@ -20,7 +20,7 @@ let currentOrder: number
 let groupId: number
 
 async function createTestUser(username: string) {
-    return userOperations.create({
+    return userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -28,7 +28,6 @@ async function createTestUser(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
 }
 
@@ -41,9 +40,8 @@ function sessionOf(user: UserFiltered | null, memberships: Omit<MembershipFilter
 }
 
 async function createLocker() {
-    const locker = await lockerOperations.create({
+    const locker = await lockerOperations.create.internalCall({
         data: { building: BUILDING, floor: FLOOR, id: ++nextLockerId },
-        bypassAuth: true,
     })
     return locker.id
 }
@@ -76,7 +74,7 @@ beforeAll(async () => {
         },
     })
     groupId = group.id
-    await lockerLocationOperations.create({ data: { building: BUILDING, floor: FLOOR }, bypassAuth: true })
+    await lockerLocationOperations.create.internalCall({ data: { building: BUILDING, floor: FLOOR } })
 })
 
 describe('reserving a locker', () => {

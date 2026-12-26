@@ -115,7 +115,7 @@ describe('the authorizers of the careers team, from its contract', () => {
     let department: { id: number, paragraphId: number }
 
     beforeAll(async () => {
-        const user = await userOperations.create({
+        const user = await userOperations.create.internalCall({
             data: {
                 email: 'careersteam@omega.ntnu.no',
                 firstname: 'Test',
@@ -123,7 +123,6 @@ describe('the authorizers of the careers team, from its contract', () => {
                 username: 'careersteam',
                 emailVerified: new Date().toISOString(),
             },
-            bypassAuth: true,
         })
         signedIn = testSession({ user, permissions: ['JOBAD_USE'] })
         department = await careersTeamOperations.createDepartment({ data: { name: 'Arrangement' }, session: teamEditor })

@@ -1,6 +1,6 @@
 'use server'
 import { revueFrontpageOperations } from '@/services/revue/frontpage/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 const { article } = revueFrontpageOperations.mainRevueInfo
 

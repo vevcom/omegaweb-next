@@ -44,12 +44,12 @@ export const userOperations = {
      * WARNING: This should not be used to create users registered by Feide.
      */
     create: defineOperation(userContract.create, {
+        read: false,
         operation: async ({ prisma, data }) => {
-            const omegaMembership = await omegaMembershipGroupOperations.read({
+            const omegaMembership = await omegaMembershipGroupOperations.read.internalCall({
                 params: { omegaMembershipLevel: 'DEN_GEMENE_HOB' },
-                bypassAuth: true,
             })
-            const omegaOrder = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+            const omegaOrder = await omegaOrderOperations.readCurrent.internalCall({})
 
             const user = await prisma.user.create({
                 data: {
@@ -89,6 +89,7 @@ export const userOperations = {
     }),
 
     read: defineOperation(userContract.read, {
+        read: true,
         authorizerData: ({ params }) => ({ userField: params }),
         operation: async ({ prisma, params }) => await prisma.user.findUniqueOrThrow({
             where: {
@@ -101,6 +102,7 @@ export const userOperations = {
     }),
 
     readBasic: defineOperation(userContract.readBasic, {
+        read: true,
         authorizerData: ({ params }) => ({ userField: params }),
         operation: async ({ prisma, params }) => await prisma.user.findUniqueOrThrow({
             where: {
@@ -113,6 +115,7 @@ export const userOperations = {
     }),
 
     readOrNull: defineOperation(userContract.readOrNull, {
+        read: true,
         authorizerData: ({ params }) => ({ userField: params }),
         operation: async ({ prisma, params }) => await prisma.user.findUnique({
             where: {
@@ -129,6 +132,7 @@ export const userOperations = {
      * their omega membership.
      */
     readProfile: defineOperation(userContract.readProfile, {
+        read: true,
         authorizerData: ({ params }) => ({ userField: { username: params.username } }),
         operation: async ({ prisma, params }) => {
             const { id: userId } = await prisma.user.findUniqueOrThrow({
@@ -136,14 +140,13 @@ export const userOperations = {
                 select: { id: true },
             })
 
-            const omegaMembership = await omegaMembershipGroupOperations.readUserLevel({
+            const omegaMembership = await omegaMembershipGroupOperations.readUserLevel.internalCall({
                 params: {
                     userId
                 },
-                bypassAuth: true,
             })
 
-            const defaultProfileImage = await standardImageCollectionOperations.readStandardImage({
+            const defaultProfileImage = await standardImageCollectionOperations.readStandardImage.internalCall({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
             })
             const user = await prisma.user.findUniqueOrThrow({
@@ -205,11 +208,10 @@ export const userOperations = {
                 ),
             }
 
-            const userClass = await classOperations.readClassOfUser({
+            const userClass = await classOperations.readClassOfUser.internalCall({
                 params: {
                     userId
                 },
-                bypassAuth: true,
             })
 
             return { user, groups, class: userClass, omegaMembership }
@@ -222,6 +224,7 @@ export const userOperations = {
      * Covers the active omega students only, see userPartitions.
      */
     readPage: defineOperation(userContract.readPage, {
+        read: true,
         operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.activeOmegaStudents),
     }),
 
@@ -230,6 +233,7 @@ export const userOperations = {
      * and for server code.
      */
     readUnarchivedPage: defineOperation(userContract.readUnarchivedPage, {
+        read: true,
         operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.unarchived),
     }),
 
@@ -237,6 +241,7 @@ export const userOperations = {
      * A page of the archived users, as readPage lists the active omega students.
      */
     readArchivedPage: defineOperation(userContract.readArchivedPage, {
+        read: true,
         operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.archived),
     }),
 
@@ -261,7 +266,7 @@ export const userOperations = {
                 orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }],
             })
 
-            const defaultProfileImage = await standardImageCollectionOperations.readStandardImage({
+            const defaultProfileImage = await standardImageCollectionOperations.readStandardImage.internalCall({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
             })
 
@@ -277,6 +282,7 @@ export const userOperations = {
     }),
 
     connectStudentCard: defineOperation(userContract.connectStudentCard, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params, data }) => {
             await prisma.user.update({
@@ -287,6 +293,7 @@ export const userOperations = {
     }),
 
     disconnectStudentCard: defineOperation(userContract.disconnectStudentCard, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params }) => {
             await prisma.user.update({
@@ -297,6 +304,7 @@ export const userOperations = {
     }),
 
     update: defineOperation(userContract.update, {
+        read: false,
         operation: ({ prisma, params, data }) => prisma.user.update({
             where: params,
             data,
@@ -304,6 +312,7 @@ export const userOperations = {
     }),
 
     updateProfile: defineOperation(userContract.updateProfile, {
+        read: false,
         authorizerData: ({ params }) => ({ userField: { username: params.username } }),
         operation: ({ prisma, data, params }) => prisma.user.update({
             where: params,
@@ -312,6 +321,7 @@ export const userOperations = {
     }),
 
     updateTheme: defineOperation(userContract.updateTheme, {
+        read: false,
         authorizerData: ({ params }) => ({ userField: { username: params.username } }),
         operation: async ({ prisma, params, data }) => {
             if (crypto
@@ -344,6 +354,7 @@ export const userOperations = {
     }),
 
     updatePassword: defineOperation(userContract.updatePassword, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, data, params }) => {
             const passwordHash = await hashAndEncryptPassword(data.password)
@@ -362,6 +373,7 @@ export const userOperations = {
     }),
 
     registerNewEmail: defineOperation(userContract.registerNewEmail, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params, data }) => {
             const storedUser = await prisma.user.findUniqueOrThrow({
@@ -437,6 +449,7 @@ export const userOperations = {
      * Completes the last step of user creation: registration. This can only be done once per user.
      */
     register: defineOperation(userContract.register, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         transaction: 'OPENS',
         operation: async ({ prisma, data, params }) => {
@@ -496,12 +509,11 @@ export const userOperations = {
 
                 // What someone studies is what decides where they come in; anything above that is
                 // earned through the admission system, so this only ever moves a user up.
-                const inferredLevel = await omegaMembershipGroupOperations.inferUserLevel({
+                const inferredLevel = await omegaMembershipGroupOperations.inferUserLevel.internalCall({
                     params: {
                         userId: params.id,
                     },
                     prisma: tx,
-                    bypassAuth: true,
                 })
 
                 await omegaMembershipGroupOperations.internal.writeUserLevel.internalCall({
@@ -520,6 +532,7 @@ export const userOperations = {
     }),
 
     readUserWithBalance: defineOperation(userContract.readUserWithBalance, {
+        read: true,
         authorizerData: async ({ params, prisma }) => ({
             userField: {
                 id: (await prisma.user.findFirst({
@@ -537,21 +550,19 @@ export const userOperations = {
                 }
             })
 
-            user.image ??= await standardImageCollectionOperations.readStandardImage({
+            user.image ??= await standardImageCollectionOperations.readStandardImage.internalCall({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
             })
 
-            // bypassAuth: the authorizer of readUserWithBalance already asks what the ledger's does (the
+            // Internal: the authorizer of readUserWithBalance already asks what the ledger's does (the
             // user themselves or LEDGER_ADMIN); ledgerAccountAuth.read/calculateBalance's own check would
             // otherwise reject an API-key caller (no session user) looking up someone else's
             // balance.
-            const account = await ledgerAccountOperations.read({
+            const account = await ledgerAccountOperations.read.internalCall({
                 params: { userId: user.id },
-                bypassAuth: true,
             })
-            const balance = await ledgerAccountOperations.calculateBalance({
+            const balance = await ledgerAccountOperations.calculateBalance.internalCall({
                 params: { ledgerAccountId: account.id },
-                bypassAuth: true,
             })
 
             return {
@@ -567,6 +578,7 @@ export const userOperations = {
      * they owned. The mail server sync then destroys their mailbox.
      */
     destroy: defineOperation(userContract.destroy, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const user = await prisma.user.delete({
@@ -594,6 +606,7 @@ export const userOperations = {
      * stays, so an admin can let them back in with unarchive.
      */
     archive: defineOperation(userContract.archive, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params }) => {
             await prisma.user.update({
@@ -604,6 +617,7 @@ export const userOperations = {
     }),
 
     unarchive: defineOperation(userContract.unarchive, {
+        read: false,
         operation: async ({ prisma, params }) => {
             await prisma.user.update({
                 where: { id: params.id, ...userPartitions.archived },
@@ -613,6 +627,7 @@ export const userOperations = {
     }),
 
     updateProfileImage: defineOperation(userContract.updateProfileImage, {
+        read: false,
         authorizerData: ({ params }) => ({ userField: { username: params.username } }),
         transaction: 'OPENS',
         // uploadImage resizes to 3 sizes, converts to avif and writes several files to store
@@ -665,6 +680,7 @@ export const userOperations = {
          * takes as members. Archived users are never among them.
          */
         readPageOf: defineSubOperation(userInternalContract.readPageOf, {
+            read: true,
             operation: ({ prisma, params: { withChatAccount, ...params } }) => readUserPage(prisma, params, {
                 AND: [userPartitions.unarchived, withChatAccount ? { chatUser: { deactivatedAt: null } } : {}],
             }),
@@ -766,7 +782,7 @@ async function readUserPage(
         // value is undefined behaviour in postgresql.
         orderBy
     })
-    const defaultProfileImage = await standardImageCollectionOperations.readStandardImage({
+    const defaultProfileImage = await standardImageCollectionOperations.readStandardImage.internalCall({
         params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
     })
     return users.map(user => {

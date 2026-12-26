@@ -6,10 +6,10 @@ import { ServiceError } from '@/services/error'
 
 export const cabinPricePeriodOperations = {
     create: defineOperation(cabinPricePeriodContract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
-            const currentReleaseDate = await cabinReleasePeriodOperations.getCurrentReleasePeriod({
-                bypassAuth: true,
+            const currentReleaseDate = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({
                 prisma,
             })
 
@@ -58,8 +58,9 @@ export const cabinPricePeriodOperations = {
     }),
 
     destroy: defineOperation(cabinPricePeriodContract.destroy, {
+        read: false,
         operation: async ({ prisma, params }) => {
-            const currentReleasePeriod = await cabinReleasePeriodOperations.getCurrentReleasePeriod({ bypassAuth: true })
+            const currentReleasePeriod = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
 
             const pricePeriod = await prisma.pricePeriod.findUniqueOrThrow({
                 where: params,
@@ -76,12 +77,14 @@ export const cabinPricePeriodOperations = {
     }),
 
     readMany: defineOperation(cabinPricePeriodContract.readMany, {
+        read: true,
         operation: async ({ prisma }) => prisma.pricePeriod.findMany()
     }),
 
     readPublicPeriods: defineOperation(cabinPricePeriodContract.readPublicPeriods, {
+        read: true,
         operation: async ({ prisma }) => {
-            const releaseDate = await cabinReleasePeriodOperations.getCurrentReleasePeriod({ bypassAuth: true })
+            const releaseDate = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
 
             const [currentPeriod, futurePeriods] = await Promise.all([
                 prisma.pricePeriod.findFirstOrThrow({
@@ -112,8 +115,9 @@ export const cabinPricePeriodOperations = {
     }),
 
     readUnreleasedPeriods: defineOperation(cabinPricePeriodContract.readUnreleasedPeriods, {
+        read: true,
         operation: async ({ prisma }) => {
-            const releaseDate = await cabinReleasePeriodOperations.getCurrentReleasePeriod({ bypassAuth: true })
+            const releaseDate = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
             return prisma.pricePeriod.findMany({
                 where: {
                     validFrom: {
@@ -130,8 +134,9 @@ export const cabinPricePeriodOperations = {
      * was priced by.
      */
     update: defineOperation(cabinPricePeriodContract.update, {
+        read: false,
         operation: async ({ prisma, data, params }) => {
-            const currentReleasePeriod = await cabinReleasePeriodOperations.getCurrentReleasePeriod({ bypassAuth: true })
+            const currentReleasePeriod = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
 
             const pricePeriod = await prisma.pricePeriod.findUniqueOrThrow({
                 where: params,

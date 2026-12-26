@@ -27,6 +27,7 @@ export function implementSpecialCollection<ReadMark, PageMark>(
      * service's transaction and sometimes not.
      */
     const generateFromConfig = defineSubOperation(specialCollectionInternalContract.generateFromConfig, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma }) => {
             const existing = await prisma.imageCollection.findUnique({
@@ -126,6 +127,7 @@ export function implementSpecialCollection<ReadMark, PageMark>(
     }
 
     const uploadImage = defineSubOperation(specialCollectionInternalContract.uploadImage, {
+        read: false,
         operation: async ({ prisma, data }) =>
             imageOperations.uploadImage.internalCall({
                 params: {
@@ -138,6 +140,7 @@ export function implementSpecialCollection<ReadMark, PageMark>(
     })
 
     const destroyImage = defineSubOperation(specialCollectionInternalContract.destroyImage, {
+        read: false,
         operation: async ({ prisma, params }) => {
             await assertImageInCollection(prisma, params.imageId)
             return imageOperations.destroyImage.internalCall({ params })
@@ -149,6 +152,7 @@ export function implementSpecialCollection<ReadMark, PageMark>(
 
         internal: {
             read: defineSubOperation(specialCollectionInternalContract.read, {
+                read: true,
                 operation: ({ prisma }) => readCollectionInternal({ prisma }),
             }),
             generateFromConfig,
@@ -157,9 +161,11 @@ export function implementSpecialCollection<ReadMark, PageMark>(
         },
 
         readCollection: defineSubOperation(specialCollectionContract.readCollection, {
+            read: true,
             operation: ({ prisma }) => readCollectionInternal({ prisma }),
         }).implement(collection.readCollection, { ownershipCheck: () => true }),
         readPageOfImagesInCollection: defineSubOperation(specialCollectionContract.readPageOfImagesInCollection, {
+            read: true,
             operation: async ({ prisma, params }) => imageOperations.readPageOfImagesInCollection.internalCall({
                 params: {
                     paging: params.paging,

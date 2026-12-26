@@ -4,13 +4,13 @@ import CreateOmegaquoteForm from './CreateOmegaquoteForm'
 import { OmegaquotePaging } from '@/contexts/paging/OmegaquotesPaging'
 import { Paging } from '@/contexts/paging/Paging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { omegaquoteOperations } from '@/services/omegaquotes/operations'
+import { omegaquoteServerCapabilities } from '@/capabilities/omegaquotes/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 
 const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
-    operation: async () => omegaquoteOperations.readPage({
+    operation: async () => omegaquoteServerCapabilities.readPage({
         params: {
             paging: {
                 page: {

@@ -2,8 +2,8 @@ import { UpdateCabinProductPriceForm } from './UpdateCabinProductPriceForm'
 import { CreateCabinProductPriceSubmitter } from '@/app/(omegaweb)/admin/cabin-product/CabinProductSubmitters'
 import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
-import { cabinProductOperations } from '@/services/cabin/product/operations'
-import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
+import { cabinProductServerCapabilities } from '@/capabilities/cabin/product/serverCapabilities'
+import { cabinPricePeriodServerCapabilities } from '@/capabilities/cabin/pricePeriod/serverCapabilities'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -16,10 +16,10 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ product: string }>) => {
         const [product, pricePeriods] = await Promise.all([
-            cabinProductOperations.read({
+            cabinProductServerCapabilities.read({
                 params: { id: parseInt(decodeURIComponent(params.product), 10) },
             }),
-            cabinPricePeriodOperations.readUnreleasedPeriods({}),
+            cabinPricePeriodServerCapabilities.readUnreleasedPeriods({}),
         ])
         return { product, pricePeriods }
     },

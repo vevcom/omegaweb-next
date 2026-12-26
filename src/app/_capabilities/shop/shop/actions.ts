@@ -1,6 +1,6 @@
 'use server'
 import { shopOperations } from '@/services/shop/shop/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createShopAction = makeAction(shopOperations.create)
 export const updateShopAction = makeAction(shopOperations.update)

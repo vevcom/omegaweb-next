@@ -3,7 +3,7 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { appHref } from '@/lib/sites/href'
 import { Smorekopp } from '@/services/error'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -23,6 +23,7 @@ const contract = defineContract('inParts', {
 
 const capabilities = defineCapabilities(contract, {
     upload: makeAction(defineOperation(contract.upload, {
+        read: false,
         operation: ({ data }) => {
             server.calls.push(data)
             const refused = data.names.findIndex(name => server.refuses.includes(name))

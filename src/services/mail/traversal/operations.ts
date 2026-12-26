@@ -41,6 +41,7 @@ export const mailTraversalOperations = {
 
 function readerOf(type: MailListTypes) {
     return defineSubOperation(mailTraversalContract.read, {
+        read: true,
         operation: async ({ prisma, params }): Promise<MailFlowObject> =>
             readerOfType[type](prisma, params.id, await readMembershipsToMark({
                 prisma,

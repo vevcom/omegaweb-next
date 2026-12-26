@@ -21,7 +21,7 @@ const mockActionSession: { current: AnySession } = { current: Session.empty() }
 jest.mock('../../src/auth/session/ServerSession', () => ({
     ServerSession: { fromNextAuth: () => Promise.resolve(mockActionSession.current) },
 }))
-const loadingActions = import('@/services/serverAction')
+const loadingActions = import('@/lib/capabilities/makeAction')
 
 const said = z.object({
     id: z.number(),
@@ -53,12 +53,21 @@ let posterId: number
 const pending: { failNext: boolean, holdNext?: { entered: () => void, released: Promise<void> } } = { failNext: false }
 
 const operations = {
-    create: defineOperation(contract.create, { transaction: 'RUNS_IN', operation: ({ data, prisma: tx }) => say(tx, data) }),
-    createElsewhere: defineOperation(contract.createElsewhere, {
+    create: defineOperation(contract.create, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: ({ data, prisma: tx }) => say(tx, data),
     }),
-    plain: defineOperation(contract.plain, { transaction: 'RUNS_IN', operation: ({ data, prisma: tx }) => say(tx, data) }),
+    createElsewhere: defineOperation(contract.createElsewhere, {
+        read: false,
+        transaction: 'RUNS_IN',
+        operation: ({ data, prisma: tx }) => say(tx, data),
+    }),
+    plain: defineOperation(contract.plain, {
+        read: false,
+        transaction: 'RUNS_IN',
+        operation: ({ data, prisma: tx }) => say(tx, data),
+    }),
 }
 
 let userA: Awaited<ReturnType<typeof readUser>>
@@ -374,7 +383,7 @@ function settled(promise: Promise<unknown>) {
 }
 
 async function createUser(username: string) {
-    return userOperations.create({
+    return userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
@@ -382,7 +391,6 @@ async function createUser(username: string) {
             username,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
 }
 

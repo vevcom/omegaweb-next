@@ -14,10 +14,13 @@ export const groupContract = defineContract('groups', {
             groupTypes.every(groupType => readExpanded[groupType].auth(session).authorized)
         )),
     },
+    readGroupsOfUser: {
+        params: groupParamsFieldSchemas.pick({ userId: true }),
+        authorizer: Require.userId(),
+    },
 })
 
 export const groupInternalContract = defineSubContract('groupsInternal', {
     readMembershipsOfUserOfAllTypes: { params: groupInternalParamsFieldSchemas.pick({ userId: true, order: true }) },
-    readGroupsOfUser: { params: groupInternalParamsFieldSchemas.pick({ userId: true }) },
     destroy: { params: groupInternalParamsFieldSchemas.pick({ groupId: true }) },
 })

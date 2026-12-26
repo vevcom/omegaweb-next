@@ -1,9 +1,9 @@
 import SideBar from './SideBar'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import GroupsProvider from '@/contexts/Groups'
-import { articleCategoryOperations } from '@/services/articleCategories/operations'
+import { articleCategoryServerCapabilities } from '@/capabilities/articleCategories/serverCapabilities'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
-import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverLayout } from '@/app/ServerPage'
@@ -11,14 +11,16 @@ import type { LayoutOperationArgs } from '@/app/ServerPage'
 
 export default serverLayout({
     operation: async ({ params, session }: LayoutOperationArgs<{ category: string }>) => {
-        const category = await articleCategoryOperations.read({ params: { name: decodeURIComponent(params.category) } })
+        const category = await articleCategoryServerCapabilities.read({
+            params: { name: decodeURIComponent(params.category) },
+        })
         // The side bar's settings change both levels of the visibility, under the authorizer of the update.
         const mayChangeVisibility = runCapability(session, {
             capability: articleCategoryCapabilities.update,
             authorizerData: { visibility: category.visibility },
         }).authorized
         const groups = mayChangeVisibility
-            ? await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+            ? await groupServerCapabilities.readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
             : null
         return { category, groups }
     },

@@ -10,6 +10,7 @@ export const stripeCustomerOperations = {
      * Otherwise, a new customer is created, associated in the DB, and returned.
      */
     readOrCreate: defineOperation(stripeCustomerContract.readOrCreate, {
+        read: false,
         authorizerData: ({ params: { userId } }) => ({ userId }),
         operation: async ({ params: { userId }, prisma }) => {
             // We query the user table and not the StripeCustomer table here
@@ -104,9 +105,10 @@ export const stripeCustomerOperations = {
      * If the user does not have a Stripe customer associated it will be created automatically.
      */
     createSession: defineOperation(stripeCustomerContract.createSession, {
+        read: false,
         authorizerData: ({ params: { userId } }) => ({ userId }),
-        operation: async ({ params: { userId } }) => {
-            const { customerId } = await stripeCustomerOperations.readOrCreate({ params: { userId } })
+        operation: async ({ params: { userId }, caller }) => {
+            const { customerId } = await stripeCustomerOperations.readOrCreate({ params: { userId }, caller })
 
             // I havent seen much about this customer session API on the internet.
             // I guess it must be rather new? Here is a link to the docs in case you wonder how it works:
@@ -149,9 +151,13 @@ export const stripeCustomerOperations = {
      * Creates a setup intent for adding a new payment method to the user's customer account in Stripe.
      */
     createSetupIntent: defineOperation(stripeCustomerContract.createSetupIntent, {
+        read: false,
         authorizerData: ({ params: { userId } }) => ({ userId }),
-        operation: async ({ params: { userId } }) => {
-            const customerId: string = (await stripeCustomerOperations.readOrCreate({ params: { userId } })).customerId
+        operation: async ({ params: { userId }, caller }) => {
+            const customerId: string = (await stripeCustomerOperations.readOrCreate({
+                params: { userId },
+                caller,
+            })).customerId
 
             const setupIntent = await stripe.setupIntents.create({ customer: customerId })
 
@@ -172,12 +178,12 @@ export const stripeCustomerOperations = {
      * Returns a filtered list of saved payment methods for the user.
      */
     readSavedPaymentMethods: defineOperation(stripeCustomerContract.readSavedPaymentMethods, {
+        read: false,
         authorizerData: ({ params: { userId } }) => ({ userId }),
         operation: async ({ params: { userId } }) => {
             // readOrCreate is strictly self-service, but this operation's own authorizer
-            // already allows LEDGER_ADMIN, so bypass it here rather than blocking admins.
-            const customerId: string = (await stripeCustomerOperations.readOrCreate({
-                bypassAuth: true,
+            // already allows LEDGER_ADMIN, so the call is internal rather than blocking admins.
+            const customerId: string = (await stripeCustomerOperations.readOrCreate.internalCall({
                 params: { userId },
             })).customerId
 
@@ -206,12 +212,12 @@ export const stripeCustomerOperations = {
      * Deletes (or "detaches" in Stripe lingo) a saved payment method from the user's customer account in Stripe.
      */
     deleteSavedPaymentMethod: defineOperation(stripeCustomerContract.deleteSavedPaymentMethod, {
+        read: false,
         authorizerData: ({ params: { userId } }) => ({ userId }),
         operation: async ({ params: { userId, paymentMethodId } }) => {
             // readOrCreate is strictly self-service, but this operation's own authorizer
-            // already allows LEDGER_ADMIN, so bypass it here rather than blocking admins.
-            const customerId: string = (await stripeCustomerOperations.readOrCreate({
-                bypassAuth: true,
+            // already allows LEDGER_ADMIN, so the call is internal rather than blocking admins.
+            const customerId: string = (await stripeCustomerOperations.readOrCreate.internalCall({
                 params: { userId },
             })).customerId
 

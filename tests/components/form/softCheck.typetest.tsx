@@ -1,6 +1,6 @@
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { defineSoftCheck } from '@/services/softCheck'
@@ -55,7 +55,7 @@ defineContract('softCheckTestRefused', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    savePlace: makeAction(defineOperation(contract.savePlace, { operation: ({ data }) => data.name })),
+    savePlace: makeAction(defineOperation(contract.savePlace, { read: false, operation: ({ data }) => data.name })),
 })
 
 export const PlaceSubmitter = Submitter.fromCapability({

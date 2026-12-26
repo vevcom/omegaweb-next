@@ -1,6 +1,6 @@
 import { Suspendful } from '@/app/Suspendful'
 import GroupsProvider from '@/contexts/Groups'
-import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import type { ReactNode } from 'react'
 
@@ -17,7 +17,9 @@ export default function WithGroups({ when = true, fallback, children }: {
     if (!when) return children
     return (
         <Suspendful
-            operation={({ session }) => readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })}
+            operation={({ session }) => groupServerCapabilities.readExpandedOfAllTypes({
+                params: { groupTypes: groupTypesReadBy(session) },
+            })}
             fallback={fallback}
             render={({ data }) => <GroupsProvider groups={data}>{children}</GroupsProvider>}
         />

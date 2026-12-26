@@ -19,6 +19,7 @@ const article = implementArticleOperations(revueContract.article, {
 export const revueOperations = {
     /** Makes a revue, with the groups given put in it at their orders. */
     create: defineOperation(revueContract.create, {
+        read: false,
         transaction: 'OPENS',
         operation: ({ prisma, data: { name, groups = [], ...revueData } }) => prisma.$transaction(async tx => {
             const createdArticle = await article.internal.create.internalCall({
@@ -41,6 +42,7 @@ export const revueOperations = {
 
     /** The newest revue comes first, which is the most current one. */
     readMany: defineOperation(revueContract.readMany, {
+        read: true,
         operation: ({ prisma }) => prisma.revue.findMany({
             include: revueCardIncluder,
             orderBy: { year: 'desc' },
@@ -48,6 +50,7 @@ export const revueOperations = {
     }),
 
     read: defineOperation(revueContract.read, {
+        read: true,
         operation: ({ prisma, params }) => prisma.revue.findUniqueOrThrow({
             where: { year: params.year },
             include: revueExpandedIncluder,
@@ -55,6 +58,7 @@ export const revueOperations = {
     }),
 
     update: defineOperation(revueContract.update, {
+        read: false,
         transaction: 'OPENS',
         operation: ({ prisma, params, data: { name, ...revueData } }) => prisma.$transaction(async tx => {
             if (name !== undefined) {
@@ -70,6 +74,7 @@ export const revueOperations = {
     }),
 
     destroy: defineOperation(revueContract.destroy, {
+        read: false,
         transaction: 'OPENS',
         operation: ({ prisma, params }) => prisma.$transaction(async tx => {
             const revue = await tx.revue.delete({ where: { id: params.revueId } })

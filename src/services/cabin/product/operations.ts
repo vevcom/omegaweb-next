@@ -10,12 +10,14 @@ import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operati
 export const cabinProductOperations = {
 
     create: defineOperation(cabinProductContract.create, {
+        read: false,
         operation: ({ prisma, data }) => prisma.cabinProduct.create({
             data,
         })
     }),
 
     createPrice: defineOperation(cabinProductContract.createPrice, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             const [pricePeriod, releasePeriod] = await Promise.all([
                 prisma.pricePeriod.findUniqueOrThrow({
@@ -23,7 +25,7 @@ export const cabinProductOperations = {
                         id: data.pricePeriodId,
                     }
                 }),
-                cabinReleasePeriodOperations.getCurrentReleasePeriod({ bypassAuth: true })
+                cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
             ])
 
             if (releasePeriod && pricePeriod.validFrom <= releasePeriod.releaseUntil) {
@@ -42,14 +44,16 @@ export const cabinProductOperations = {
     }),
 
     readMany: defineOperation(cabinProductContract.readMany, {
+        read: true,
         operation: ({ prisma }) => prisma.cabinProduct.findMany({
             include: cabinProductPriceIncluder,
         }),
     }),
 
     readActive: defineOperation(cabinProductContract.readActive, {
+        read: true,
         operation: async ({ prisma }) => {
-            const pricePeriods = await cabinPricePeriodOperations.readPublicPeriods({ bypassAuth: true })
+            const pricePeriods = await cabinPricePeriodOperations.readPublicPeriods.internalCall({})
 
             return await prisma.cabinProduct.findMany({
                 where: {
@@ -67,6 +71,7 @@ export const cabinProductOperations = {
     }),
 
     read: defineOperation(cabinProductContract.read, {
+        read: true,
         operation: ({ prisma, params }) => prisma.cabinProduct.findUniqueOrThrow({
             where: params,
             include: cabinProductPriceIncluder,

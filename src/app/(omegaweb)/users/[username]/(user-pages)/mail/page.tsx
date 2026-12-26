@@ -1,9 +1,9 @@
 import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
-import { aliasOperations } from '@/services/mail/alias/operations'
+import { mailAliasServerCapabilities } from '@/capabilities/mail/alias/serverCapabilities'
 import { validMailAddressDomains } from '@/services/mail/domains'
-import { vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { mailServerIsManaged, mailServerWebmail, mailboxesAreAvailable } from '@/lib/mailServerSync/constants'
 import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
@@ -29,8 +29,8 @@ const { page, generateMetadata } = serverPage({
         const { profile } = await getProfileForUserPage(params, 'mail', session)
         const userId = profile.user.id
         const [aliases, vevenMailAddress] = await Promise.all([
-            withFallback(aliasOperations.readReceived({ params: { userId } }), null, ['UNAUTHORIZED']),
-            vevenMailAddressOperations.read({ implementationParams: { userId } }),
+            withFallback(mailAliasServerCapabilities.readReceived({ params: { userId } }), null, ['UNAUTHORIZED']),
+            userServerCapabilities.vevenMailAddress.read({ implementationParams: { userId } }),
         ])
         return {
             userId,

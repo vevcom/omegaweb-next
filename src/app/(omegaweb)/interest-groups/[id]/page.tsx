@@ -1,7 +1,7 @@
 import { interestGroupClientCapabilities } from '@/capabilities/groups/interestGroups/clientCapabilities'
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
-import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
-import { omegaOrderOperations } from '@/services/omegaOrder/operations'
+import { interestGroupServerCapabilities } from '@/capabilities/groups/interestGroups/serverCapabilities'
+import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -21,11 +21,11 @@ const { page, generateMetadata } = serverPage({
         const id = Number(params.id)
         if (!Number.isInteger(id)) notFound()
 
-        const interestGroup = await interestGroupOperations.read({ params: { id } })
+        const interestGroup = await interestGroupServerCapabilities.read({ params: { id } })
         const [members, expandedGroups, currentOrder] = await Promise.all([
-            interestGroupOperations.readMembers({ params: { groupId: interestGroup.groupId } }),
-            interestGroupOperations.readExpanded({}),
-            omegaOrderOperations.readCurrent({}),
+            interestGroupServerCapabilities.groupType.readMembers({ params: { groupId: interestGroup.groupId } }),
+            interestGroupServerCapabilities.groupType.readExpanded({}),
+            omegaOrderServerCapabilities.readCurrent({}),
         ])
 
         const expanded = expandedGroups.find(group => group.id === interestGroup.groupId)

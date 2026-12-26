@@ -4,9 +4,9 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupsProvider from '@/contexts/Groups'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { runCapability } from '@/auth/authorizer/capabilities'
-import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
-import { omegaIdOperations } from '@/services/omegaid/operations'
+import { omegaIdServerCapabilities } from '@/capabilities/omegaid/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -20,8 +20,10 @@ const { page, generateMetadata } = serverPage({
 
         const searchesUsers = runCapability(session, { capability: userCapabilities.readPage }).authorized
         const [publicKey, groups] = await Promise.all([
-            omegaIdOperations.readPublicKey({}),
-            searchesUsers ? readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } }) : null,
+            omegaIdServerCapabilities.readPublicKey({}),
+            searchesUsers
+                ? groupServerCapabilities.readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+                : null,
         ])
         return { admission: params.admission, publicKey, groups }
     },

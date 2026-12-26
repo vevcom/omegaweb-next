@@ -16,9 +16,9 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { userCapabilities } from '@/capabilities/users/capabilities'
-import { userOperations } from '@/services/users/operations'
+import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
-import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
+import { studyProgrammeServerCapabilities } from '@/capabilities/groups/studyProgrammes/serverCapabilities'
 import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { DomainContext } from '@/lib/sites/context'
@@ -37,13 +37,13 @@ const { page, generateMetadata } = serverPage({
         // an administrator's job, so the form only shows for one - the actions check per programme
         // anyway.
         const studyProgrammes = runCapability(session, { capability: studyProgrammeCapabilities.update }).authorized
-            ? await studyProgrammeOperations.readMany({})
+            ? await studyProgrammeServerCapabilities.readMany({})
             : []
         const privateUser = runCapability(session, {
             capability: userCapabilities.read,
             authorizerData: { userField: { id: profile.user.id } },
         }).authorized
-            ? await userOperations.read({ params: { id: profile.user.id } })
+            ? await userServerCapabilities.read({ params: { id: profile.user.id } })
             : null
 
         return { profile, studyProgrammes, privateUser, ownAccount: session.user?.id === profile.user.id }

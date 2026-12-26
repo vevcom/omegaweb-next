@@ -8,13 +8,13 @@ type PropTypes =
     & Pick<PropTypesCmsParapraph, 'capability' | 'className'>
     & {
         special: SpecialCmsParagraphT,
-        readSpecialCmsParagraph: ReadSpecialCmsParagraph
+        readSpecialCmsParagraph: (args: { params: { special: SpecialCmsParagraphT } }) => ReturnType<ReadSpecialCmsParagraph>
     }
 
 /**
  * Reads a special paragraph and renders it with the standard CmsParagraph, given the owner's capability of it.
  * @param special - the special paragraph to read
- * @param readSpecialCmsParagraph - the read operation of the service that owns the paragraph
+ * @param readSpecialCmsParagraph - the server capability that reads it, of the service that owns the paragraph
  */
 export default async function SpecialCmsParagraph({
     special,

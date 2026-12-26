@@ -1,4 +1,5 @@
 import { domainContextOf, redirectUrlFor } from '@/app/domainContextOfRequest'
+import { Session } from '@/auth/session/Session'
 import { startSession } from '@/auth/sso/session'
 import { clearSsoStateCookie, readSsoStateCookie, ssoCookieOf } from '@/auth/sso/stateCookie'
 import { sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
@@ -60,6 +61,7 @@ export async function GET(request: NextRequest) {
                 code,
                 codeVerifier: stored.codeVerifier,
             },
+            session: Session.empty(),
         })
         if (grant.nonce !== stored.nonce) {
             logger.warn('A sign in came back with another nonce than it left with')

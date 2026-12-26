@@ -2,7 +2,7 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract, defineSubContract, returns } from '@/services/serviceContract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import useAction from '@/hooks/capabilities/useAction'
@@ -24,17 +24,20 @@ const tagContract = defineSubContract('returnsTestTag', {
 
 const tagOperations = {
     create: defineSubOperation(tagContract.create, {
+        read: false,
         operation: ({ data }) => ({ id: 1, name: data.name, createdAt: new Date() }),
     }),
-    rename: defineSubOperation(tagContract.rename, { operation: ({ data }) => data.name }),
+    rename: defineSubOperation(tagContract.rename, { read: false, operation: ({ data }) => data.name }),
 }
 
 defineSubOperation(tagContract.create, {
+    read: false,
     // @ts-expect-error An operation that gives another shape than its entry says.
     operation: ({ data }) => ({ name: data.name }),
 })
 
 defineSubOperation(tagContract.create, {
+    read: false,
     // @ts-expect-error The same, given in a promise.
     operation: () => Promise.resolve('tag'),
 })

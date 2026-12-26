@@ -3,8 +3,12 @@ import { CreateNotificationChannelSubmitter } from './ManualNotificationChannelS
 import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { manualNotificationChannelOperations } from '@/services/notifications/channels/manual/operations'
-import { specialNotificationChannelOperations } from '@/services/notifications/channels/special/operations'
+import {
+    manualNotificationChannelServerCapabilities,
+} from '@/capabilities/notifications/channels/manual/serverCapabilities'
+import {
+    specialNotificationChannelServerCapabilities,
+} from '@/capabilities/notifications/channels/special/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import RowLink from '@/components/Table/RowLink'
@@ -51,8 +55,8 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('notification-channels', session)
         const [special, manual] = await Promise.all([
-            specialNotificationChannelOperations.readMany({}),
-            manualNotificationChannelOperations.readMany({}),
+            specialNotificationChannelServerCapabilities.readMany({}),
+            manualNotificationChannelServerCapabilities.readMany({}),
         ])
         return [...special, ...manual]
     },

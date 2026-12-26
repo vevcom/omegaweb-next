@@ -1,4 +1,4 @@
-import { companyOperations } from '@/services/careers/companies/operations'
+import { companyServerCapabilities } from '@/capabilities/careers/companies/serverCapabilities'
 import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
 import { Paging } from '@/contexts/paging/Paging'
 import CompanyList from '@/components/Company/CompanyList'
@@ -22,7 +22,7 @@ type PropTypes = {
 export async function readCompanyBrowser(searchParams: PageOperationArgs['searchParams']) {
     const name = QueryParams.companyName.decode(searchParams) ?? undefined
     const serverRenderedData = await withFallback(
-        companyOperations.readPage({
+        companyServerCapabilities.readPage({
             params: {
                 paging: {
                     page: {

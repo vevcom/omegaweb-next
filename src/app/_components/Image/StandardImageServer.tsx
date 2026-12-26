@@ -1,6 +1,6 @@
 import Image, { SrcImage } from './Image'
-import { standardImageCollectionOperations } from '@/services/images/standard/operations'
-import { withFallback, withPageSession } from '@/app/ServerPage'
+import { standardImageCollectionServerCapabilities } from '@/capabilities/images/standard/serverCapabilities'
+import { withFallback } from '@/app/ServerPage'
 import { cache } from 'react'
 import type { PropTypes as ImagePropTypes } from './Image'
 import type { StandardImage as StandardImageT } from '@/prisma-generated-pn-types'
@@ -14,10 +14,10 @@ type PropTypes = Omit<ImagePropTypes, 'image'> & {
 const fallbackImage = '/images/fallback.jpg'
 
 /** Read once in a render for each standard image, however many places show it. */
-const standardImageOfRender = cache((standardImage: StandardImageT) => withPageSession(() => withFallback(
-    standardImageCollectionOperations.readStandardImage({ params: { standardImage } }),
+const standardImageOfRender = cache((standardImage: StandardImageT) => withFallback(
+    standardImageCollectionServerCapabilities.readStandardImage({ params: { standardImage } }),
     null
-)))
+))
 
 /**
  * WARNING: This component is only meant for the server

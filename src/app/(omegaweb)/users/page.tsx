@@ -6,7 +6,7 @@ import { CreateUserSubmitter } from '@/components/User/CreateUserSubmitters'
 import { Form } from '@/components/Form/Form'
 import UserListFiltersProvider from '@/contexts/UserListFilters'
 import UserListFiltersToggle from '@/components/User/UserList/UserListFiltersToggle'
-import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
@@ -15,7 +15,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ searchParams, session }: PageOperationArgs) => ({
         search: QueryParams.search.decode(searchParams) ?? '',
-        groups: await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } }),
+        groups: await groupServerCapabilities.readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } }),
     }),
     metadata: () => ({ title: 'Brukere' }),
     render: ({ data }) => (

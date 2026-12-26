@@ -10,6 +10,7 @@ export const browserPushSubscriptionOperations = {
      * most recently saved subscriptions are kept.
      */
     create: defineOperation(browserPushSubscriptionContract.create, {
+        read: false,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params, data }) => {
             await prisma.browserPushSubscription.upsert({
@@ -35,6 +36,7 @@ export const browserPushSubscriptionOperations = {
     }),
 
     destroy: defineOperation(browserPushSubscriptionContract.destroy, {
+        read: false,
         authorizerData: async ({ params, prisma }) => {
             const { userId } = await prisma.browserPushSubscription.findUniqueOrThrow({
                 where: { pushServiceUrl: params.pushServiceUrl },

@@ -1,8 +1,8 @@
 import '@ow-server-only'
 import { assertGroupValidity } from './assertGroupValidity'
-import { groupInternalContract } from './contract'
+import { groupContract, groupInternalContract } from './contract'
 import { membershipFilterSelection, readGroupsOfUserIncluder } from './constants'
-import { defineSubOperation } from '@/services/serviceOperation'
+import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { getMembershipFilter } from '@/auth/getMembershipFilter'
 import { invalidateManyUserSessionData } from '@/services/auth/invalidateSession'
 import type { MembershipFiltered } from './types'
@@ -23,6 +23,7 @@ export const groupOperations = {
      * against at the point it is read.
      */
     readMembershipsOfUserOfAllTypes: defineSubOperation(groupInternalContract.readMembershipsOfUserOfAllTypes, {
+        read: true,
         operation: async ({ prisma, params }): Promise<MembershipFiltered[]> => prisma.membership.findMany({
             where: {
                 userId: params.userId,
@@ -33,9 +34,12 @@ export const groupOperations = {
     }),
 
     /**
-     * Cross-type: every group the user is a member of, with its type relation resolved.
+     * Cross-type: every group the user is or has been a member of, those they have left too, with its type
+     * relation resolved.
      */
-    readGroupsOfUser: defineSubOperation(groupInternalContract.readGroupsOfUser, {
+    readGroupsOfUser: defineOperation(groupContract.readGroupsOfUser, {
+        read: true,
+        authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
             const memberships = await prisma.membership.findMany({
                 where: {
@@ -59,6 +63,7 @@ export const groupOperations = {
      * those sessions once the transaction has committed.
      */
     destroy: defineSubOperation(groupInternalContract.destroy, {
+        read: false,
         operation: async ({ prisma, params }) => {
             const memberships = await prisma.membership.findMany({
                 where: { groupId: params.groupId },

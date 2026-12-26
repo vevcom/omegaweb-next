@@ -1,6 +1,6 @@
 'use server'
 import { reportOperations } from '@/services/report/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const updateReportArticleAction = makeAction(reportOperations.article.update)
 export const addReportArticleSectionAction = makeAction(reportOperations.article.addSection)

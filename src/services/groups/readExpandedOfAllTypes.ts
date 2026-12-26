@@ -16,6 +16,7 @@ import type { ExpandedGroupsOfAllTypes } from './types'
  * tell "you have no access to these" apart from "there are none of these".
  */
 export const readExpandedOfAllTypes = defineOperation(groupContract.readExpandedOfAllTypes, {
+    read: true,
     authorizerData: ({ params }) => ({ groupTypes: params.groupTypes }),
     operation: async ({ prisma, params }): Promise<ExpandedGroupsOfAllTypes> => {
         const groups = await prisma.group.findMany({

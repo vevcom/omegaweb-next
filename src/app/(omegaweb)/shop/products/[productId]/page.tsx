@@ -2,7 +2,7 @@ import ProductForm from '@/app/(omegaweb)/shop/products/ProductForm'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { displayAmount } from '@/lib/currency/convert'
-import { productOperations } from '@/services/shop/product/operations'
+import { productServerCapabilities } from '@/capabilities/shop/product/serverCapabilities'
 import { productClientCapabilities } from '@/capabilities/shop/product/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { serverPage } from '@/app/ServerPage'
@@ -14,7 +14,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 /** One product of the catalogue: what it is, and the shops that sell it. */
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ productId: string }>) =>
-        productOperations.read({ params: { productId: Number(params.productId) } }),
+        productServerCapabilities.read({ params: { productId: Number(params.productId) } }),
     metadata: (product) => ({ title: product.name }),
     render: ({ data: product }) => (
         <PageWrapper>

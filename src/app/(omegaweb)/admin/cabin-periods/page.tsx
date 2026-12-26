@@ -1,7 +1,7 @@
 import PageStateWrapper from './PageStateWrapper'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
-import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
-import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/operations'
+import { cabinPricePeriodServerCapabilities } from '@/capabilities/cabin/pricePeriod/serverCapabilities'
+import { cabinReleasePeriodServerCapabilities } from '@/capabilities/cabin/releasePeriod/serverCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -11,9 +11,9 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('cabin-periods', session)
         // The nav item is shown to one who may read either, so each is read for one who may.
         const [releasePeriods, pricePeriods, currentReleasePeriod] = await Promise.all([
-            withFallback(cabinReleasePeriodOperations.readMany({}), null, ['UNAUTHORIZED']),
-            withFallback(cabinPricePeriodOperations.readMany({}), null, ['UNAUTHORIZED']),
-            withFallback(cabinReleasePeriodOperations.getCurrentReleasePeriod({}), null, ['UNAUTHORIZED']),
+            withFallback(cabinReleasePeriodServerCapabilities.readMany({}), null, ['UNAUTHORIZED']),
+            withFallback(cabinPricePeriodServerCapabilities.readMany({}), null, ['UNAUTHORIZED']),
+            withFallback(cabinReleasePeriodServerCapabilities.getCurrentReleasePeriod({}), null, ['UNAUTHORIZED']),
         ])
         return { releasePeriods, pricePeriods, currentReleasePeriod }
     },

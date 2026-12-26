@@ -13,7 +13,7 @@ async function setUp() {
     const group = await prisma.group.create({
         data: { groupType: 'MANUAL_GROUP', order, manualGroup: { create: { name: 'stats', shortName: 'stats' } } },
     })
-    const event = await eventOperations.create({
+    const event = await eventOperations.create.internalCall({
         params: {},
         data: {
             name: 'Statistikk',
@@ -23,9 +23,8 @@ async function setUp() {
             takesRegistration: false,
             visibilityAdminRequirements: [{ conditions: [activeMembersOf(group.id)] }],
         },
-        bypassAuth: true,
     })
-    await eventOperations.saveSetup({
+    await eventOperations.saveSetup.internalCall({
         params: { id: event.id },
         data: {
             variants: [{
@@ -36,13 +35,12 @@ async function setUp() {
                 quotas: [{ name: 'Alle', places: 2, visibilityRequirements: [] }],
             }],
         },
-        bypassAuth: true,
     })
     const variant = await prisma.eventVariant.findFirstOrThrow({
         where: { eventId: event.id },
         select: { id: true, quotas: { select: { id: true } } },
     })
-    const users = await Promise.all(['first', 'second', 'third'].map(name => userOperations.create({
+    const users = await Promise.all(['first', 'second', 'third'].map(name => userOperations.create.internalCall({
         data: {
             email: `event-stats-${name}@omega.ntnu.no`,
             firstname: 'Test',
@@ -50,7 +48,6 @@ async function setUp() {
             username: `event-stats-${name}`,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })))
     const quotaId = variant.quotas[0].id
     await prisma.eventRegistration.createMany({
@@ -77,7 +74,7 @@ async function setUp() {
 describe('eventOperations.readStatistics', () => {
     test('counts a variant, with the registrations in the order they came', async () => {
         const { eventId, groupId, order } = await setUp()
-        const [variant, ...others] = await eventOperations.readStatistics({ params: { id: eventId }, bypassAuth: true })
+        const [variant, ...others] = await eventOperations.readStatistics.internalCall({ params: { id: eventId } })
 
         expect(others).toHaveLength(0)
         expect(variant).toMatchObject({ places: 2, inQuota: 2, waiting: 1, paid: null, attended: 1 })

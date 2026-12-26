@@ -12,6 +12,7 @@ import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 /** Puts a revue group in a revue, with the order whose memberships of its group are the revue's. */
 const addToRevue = defineSubOperation(revueGroupInternalContract.addToRevue, {
+    read: false,
     operation: async ({ prisma, params, data }) => {
         if (!await prisma.omegaOrder.findUnique({ where: { order: data.order } })) {
             throw new ServiceError('BAD DATA', `Omega har ingen orden ${data.order}`)
@@ -25,6 +26,7 @@ const addToRevue = defineSubOperation(revueGroupInternalContract.addToRevue, {
 export const revueGroupOperations = {
     /** Makes a revue group, and puts it in the revue at Omega's current order when a revue is given. */
     create: defineOperation(revueGroupContract.create, {
+        read: false,
         transaction: 'OPENS',
         operation: ({ prisma, params: { revueId }, data }) => prisma.$transaction(async tx => {
             if (data.type === 'COMMITTEE') await assertNotARevueGroupYet(tx, data.committeeId)
@@ -37,7 +39,7 @@ export const revueGroupOperations = {
                 data: { name: data.name, type: data.type, ...kind, articleSectionId: articleSection.id },
             })
             if (revueId !== undefined) {
-                const { order } = await omegaOrderOperations.readCurrent({ prisma: tx, bypassAuth: true })
+                const { order } = await omegaOrderOperations.readCurrent.internalCall({ prisma: tx })
                 await addToRevue.internalCall({
                     prisma: tx,
                     params: { revueId },
@@ -49,10 +51,12 @@ export const revueGroupOperations = {
     }),
 
     addToRevue: defineOperation(revueGroupContract.addToRevue, {
+        read: false,
         operation: ({ prisma, params, data }) => addToRevue.internalCall({ prisma, params, data }),
     }),
 
     removeFromRevue: defineOperation(revueGroupContract.removeFromRevue, {
+        read: false,
         operation: ({ prisma, params }) => prisma.revueGroupInRevue.delete({
             where: { revueId_revueGroupId: params },
         }),
@@ -63,6 +67,7 @@ export const revueGroupOperations = {
      * the highest year, for choosing those a new revue starts with.
      */
     readManyForNewRevue: defineOperation(revueGroupContract.readManyForNewRevue, {
+        read: true,
         operation: async ({ prisma }) => {
             const [previousRevue, revueGroups] = await Promise.all([
                 prisma.revue.findFirst({
@@ -91,6 +96,7 @@ export const revueGroupOperations = {
     }),
 
     readMany: defineOperation(revueGroupContract.readMany, {
+        read: true,
         operation: ({ prisma }) => prisma.revueGroup.findMany({
             include: revueGroupKindIncluder,
             orderBy: { name: 'asc' },
@@ -99,6 +105,7 @@ export const revueGroupOperations = {
 
     /** A group with the revues it is in, for its admin page. */
     read: defineOperation(revueGroupContract.read, {
+        read: true,
         operation: ({ prisma, params }) => prisma.revueGroup.findUniqueOrThrow({
             where: { name: params.name },
             include: {
@@ -112,6 +119,7 @@ export const revueGroupOperations = {
     }),
 
     readManyInRevue: defineOperation(revueGroupContract.readManyInRevue, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const groupsInRevue = await prisma.revueGroupInRevue.findMany({
                 where: { revueId: params.revueId },
@@ -133,6 +141,7 @@ export const revueGroupOperations = {
 
     /** Who a group's members in a revue would be at an order, as names and titles, for choosing the order. */
     readMembersAtOrder: defineOperation(revueGroupContract.readMembersAtOrder, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const revueGroup = await prisma.revueGroup.findUniqueOrThrow({
                 where: { id: params.revueGroupId },
@@ -145,6 +154,7 @@ export const revueGroupOperations = {
 
     /** A group as a revue shows it, with its members of that revue as names and titles alone. */
     readInRevue: defineOperation(revueGroupContract.readInRevue, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const { revue, revueGroup, order } = await prisma.revueGroupInRevue.findFirstOrThrow({
                 where: { revue: { year: params.year }, revueGroup: { name: params.name } },
@@ -173,6 +183,7 @@ export const revueGroupOperations = {
     }),
 
     update: defineOperation(revueGroupContract.update, {
+        read: false,
         authorizerData: async ({ prisma, params }) => ({
             pensioned: await isSubGroupPensioned(prisma, params.revueGroupId),
         }),
@@ -181,6 +192,7 @@ export const revueGroupOperations = {
 
     /** A sub group goes with its revue group, its memberships too. A committee is never touched. */
     destroy: defineOperation(revueGroupContract.destroy, {
+        read: false,
         authorizerData: async ({ prisma, params }) => ({
             pensioned: await isSubGroupPensioned(prisma, params.revueGroupId),
         }),
@@ -211,6 +223,7 @@ export const revueGroupOperations = {
      * is of. Newest revue first. A user is in a group in a revue by the same rule as its members there.
      */
     readManyOfUser: defineOperation(revueGroupContract.readManyOfUser, {
+        read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
             const memberOfGroup = { group: { memberships: { some: { userId: params.userId } } } }
@@ -241,6 +254,7 @@ export const revueGroupOperations = {
 
     /** A group's members in a revue as `readInRevue` gives them, with the username that opens each profile. */
     readMemberProfilesInRevue: defineOperation(revueGroupContract.readMemberProfilesInRevue, {
+        read: true,
         operation: async ({ prisma, params }) => {
             const { revueGroup, order } = await prisma.revueGroupInRevue.findFirstOrThrow({
                 where: { revue: { year: params.year }, revueGroup: { name: params.name } },

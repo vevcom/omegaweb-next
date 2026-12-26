@@ -1,13 +1,13 @@
 import OmegaIdElement from './OmegaIdElement'
 import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import { generateOmegaIdAction } from '@/capabilities/omegaid/actions'
-import { ServerSession } from '@/auth/session/ServerSession'
+import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 
 /**
  * Warining: this is a component meant for the server side
  */
 export default async function OmegaId() {
-    const user = (await ServerSession.fromNextAuth()).user
+    const user = (await RenderCacheServerSession.fromNextAuth()).user
     if (!user) {
         return <p>Kunne ikke laste Omega-ID</p>
     }

@@ -5,8 +5,8 @@ import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { sortObjectsByName } from '@/lib/sortObjects'
 import { displayAmount } from '@/lib/currency/convert'
-import { productOperations } from '@/services/shop/product/operations'
-import { standardImageCollectionOperations } from '@/services/images/standard/operations'
+import { productServerCapabilities } from '@/capabilities/shop/product/serverCapabilities'
+import { standardImageCollectionServerCapabilities } from '@/capabilities/images/standard/serverCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import Image from '@/components/Image/Image'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -15,9 +15,9 @@ import { appHref } from '@/lib/sites/href'
 /** The product catalogue across every shop. Which shops sell a product is on its own page. */
 const { page, generateMetadata } = serverPage({
     operation: async () => ({
-        products: await productOperations.readMany({}),
+        products: await productServerCapabilities.readMany({}),
         defaultImage: await withFallback(
-            standardImageCollectionOperations.readStandardImage({ params: { standardImage: 'DEFAULT_IMAGE' } }),
+            standardImageCollectionServerCapabilities.readStandardImage({ params: { standardImage: 'DEFAULT_IMAGE' } }),
             null,
         ),
     }),

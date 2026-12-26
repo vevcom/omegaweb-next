@@ -15,6 +15,7 @@ export const lockerOperations = {
      * @returns The newly created locker object.
      */
     create: defineOperation(lockerContract.create, {
+        read: false,
         operation: async ({ prisma, data }) => await prisma.locker.create({
             data,
         })
@@ -28,6 +29,7 @@ export const lockerOperations = {
      * @returns The locker object.
      */
     read: defineOperation(lockerContract.read, {
+        read: false,
         operation: async ({ prisma, params: { id } }) => {
             await lockerReservationOperations.internal.deactivateExpiredReservations.internalCall({
                 prisma,
@@ -51,6 +53,7 @@ export const lockerOperations = {
      * @returns A list of locker objects.
      */
     readPage: defineOperation(lockerContract.readPage, {
+        read: false,
         operation: async ({ prisma, params }) => {
             await lockerReservationOperations.internal.deactivateExpiredReservations.internalCall({ prisma, params: {} })
 
@@ -74,6 +77,7 @@ export const lockerOperations = {
      * @returns The updated locker object.
      */
     update: defineOperation(lockerContract.update, {
+        read: false,
         operation: async ({ prisma, params, data }) => prisma.locker.update({
             where: {
                 id: params.id,
@@ -92,6 +96,7 @@ export const lockerOperations = {
      * @param id - The locker to delete.
      */
     destroy: defineOperation(lockerContract.destroy, {
+        read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             await lockerReservationOperations.internal.deactivateExpiredReservations.internalCall({

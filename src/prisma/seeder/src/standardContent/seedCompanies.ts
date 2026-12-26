@@ -59,12 +59,12 @@ async function upsertCompany(prisma: PrismaClient, company: SeedCompanyConfig) {
 }
 
 async function createCompany(prisma: PrismaClient, company: SeedCompanyConfig) {
-    const createdCompany = await companyOperations.create({
+    const createdCompany = await companyOperations.create.internalCall({
         data: { name: company.name, description: company.description }
     })
 
     if (company.sponsor) {
-        await companyOperations.updateSponsorTier({
+        await companyOperations.updateSponsorTier.internalCall({
             params: { id: createdCompany.id },
             data: { sponsorTier: company.sponsor.sponsorTier },
         })
@@ -96,7 +96,7 @@ async function uploadMissingLogo(prisma: PrismaClient, company: SeedCompanyConfi
 }
 
 async function uploadLogo(companyId: number, logo: StandardStoreFile) {
-    await companyOperations.updateLogo({
+    await companyOperations.updateLogo.internalCall({
         params: { id: companyId },
         data: { imageFile: await logo.file() },
     })

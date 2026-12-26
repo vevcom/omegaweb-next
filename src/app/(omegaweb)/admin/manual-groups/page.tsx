@@ -3,8 +3,8 @@ import DestroyManualGroup from './DestroyManualGroup'
 import { CreateManualGroupSubmitter, DestroyManualGroupSubmitter, UpdateManualGroupSubmitter } from './ManualGroupSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
-import { omegaOrderOperations } from '@/services/omegaOrder/operations'
+import { manualGroupServerCapabilities } from '@/capabilities/groups/manualGroups/serverCapabilities'
+import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import PopUp from '@/components/PopUp/PopUp'
@@ -20,9 +20,9 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('manual-groups', session)
         const [manualGroups, expandedGroups, currentOrder] = await Promise.all([
-            manualGroupOperations.readMany({}),
-            manualGroupOperations.readExpanded({}),
-            omegaOrderOperations.readCurrent({}),
+            manualGroupServerCapabilities.readMany({}),
+            manualGroupServerCapabilities.groupType.readExpanded({}),
+            omegaOrderServerCapabilities.readCurrent({}),
         ])
         return { manualGroups, expandedGroups, currentOrder }
     },

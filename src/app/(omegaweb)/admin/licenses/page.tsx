@@ -2,7 +2,7 @@ import { CreateLicenseSubmitter, DestroyLicenseSubmitter, UpdateLicenseSubmitter
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { SettingsHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
-import { licenseOperations } from '@/services/licenses/operations'
+import { licenseServerCapabilities } from '@/capabilities/licenses/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -12,7 +12,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('licenses', session)
-        return licenseOperations.readAll({})
+        return licenseServerCapabilities.readAll({})
     },
     metadata: () => ({ title: 'Lisenser' }),
     render: ({ data: licenses }) => (

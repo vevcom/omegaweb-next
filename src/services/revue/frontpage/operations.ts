@@ -8,6 +8,7 @@ const mainRevueInfo = implementSpecialArticle(revueFrontpageContract.mainRevueIn
 export const revueFrontpageOperations = {
     mainRevueInfo: {
         read: defineOperation(revueFrontpageContract.mainRevueInfo.read, {
+            read: true,
             operation: () => mainRevueInfo.internal.read.internalCall({}),
         }),
         article: mainRevueInfo,

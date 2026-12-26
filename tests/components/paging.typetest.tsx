@@ -3,7 +3,7 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
 import { Require } from '@/auth/authorizer/Require'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -37,13 +37,14 @@ const contract = defineContract('pagingTest', {
 const rows = [{ id: 1, name: 'Vår' }]
 
 const capabilities = defineCapabilities(contract, {
-    readPage: makeAction(defineOperation(contract.readPage, { operation: () => rows })),
+    readPage: makeAction(defineOperation(contract.readPage, { read: true, operation: () => rows })),
     readGroupPage: makeAction(defineOperation(contract.readGroupPage, {
+        read: true,
         authorizerData: () => ({ groupId: 1 }),
         operation: () => rows,
     })),
-    readOne: makeAction(defineOperation(contract.readOne, { operation: () => rows })),
-    readPageWithData: makeAction(defineOperation(contract.readPageWithData, { operation: () => rows })),
+    readOne: makeAction(defineOperation(contract.readOne, { read: true, operation: () => rows })),
+    readPageWithData: makeAction(defineOperation(contract.readPageWithData, { read: false, operation: () => rows })),
 })
 
 const clientCapabilities = ClientCapabilities.from(capabilities)

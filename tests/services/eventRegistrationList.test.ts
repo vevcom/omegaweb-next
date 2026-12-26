@@ -14,7 +14,7 @@ async function setUp(key: string) {
     const group = await prisma.group.create({
         data: { groupType: 'MANUAL_GROUP', order, manualGroup: { create: { name: key, shortName: key } } },
     })
-    const event = await eventOperations.create({
+    const event = await eventOperations.create.internalCall({
         params: {},
         data: {
             name: 'Badstue',
@@ -24,7 +24,6 @@ async function setUp(key: string) {
             takesRegistration: false,
             visibilityAdminRequirements: [{ conditions: [activeMembersOf(group.id)] }],
         },
-        bypassAuth: true,
     })
     const pool = (name: string) => ({
         name,
@@ -33,17 +32,16 @@ async function setUp(key: string) {
         takesPayment: false,
         quotas: [{ name: 'Alle', places: 5, visibilityRequirements: [] }],
     })
-    await eventOperations.saveSetup({
+    await eventOperations.saveSetup.internalCall({
         params: { id: event.id },
         data: { variants: [pool('Pulje 1'), pool('Pulje 2')] },
-        bypassAuth: true,
     })
     const [first, second] = await prisma.eventVariant.findMany({
         where: { eventId: event.id },
         orderBy: { order: 'asc' },
         select: { id: true, quotas: { select: { id: true } } },
     })
-    const user = (firstname: string, lastname: string) => userOperations.create({
+    const user = (firstname: string, lastname: string) => userOperations.create.internalCall({
         data: {
             email: `${key}-${firstname}@omega.ntnu.no`,
             firstname,
@@ -51,7 +49,6 @@ async function setUp(key: string) {
             username: `${key}-${firstname}`,
             emailVerified: new Date().toISOString(),
         },
-        bypassAuth: true,
     })
     const [kari, ola, per] = await Promise.all([user('Kari', 'Nordmann'), user('Ola', 'Nordmann'), user('Per', 'Hansen')])
     await prisma.eventRegistration.createMany({
@@ -67,11 +64,10 @@ async function setUp(key: string) {
     })
 
     const names = async (details: { type: REGISTRATION_READER_TYPE, variantId?: number, search?: string }) => {
-        const rows = await eventRegistrationOperations.readPage({
+        const rows = await eventRegistrationOperations.readPage.internalCall({
             params: {
                 paging: { page: { page: 0, pageSize: 50, cursor: null }, details: { eventId: event.id, ...details } },
             },
-            bypassAuth: true,
         })
         return rows.map(row => row.user?.firstname ?? row.contact?.name).sort()
     }

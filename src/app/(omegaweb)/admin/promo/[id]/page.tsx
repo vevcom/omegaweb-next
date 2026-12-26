@@ -8,14 +8,14 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import Image from '@/components/Image/Image'
-import { promoOperations } from '@/services/promo/operations'
+import { promoServerCapabilities } from '@/capabilities/promo/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ id: string }>) => {
-        const promo = await promoOperations.read({ params: { promoId: Number(params.id) } })
+        const promo = await promoServerCapabilities.read({ params: { promoId: Number(params.id) } })
         return { promo }
     },
     metadata: ({ promo }) => ({ title: `Rediger promo: ${promo.title}` }),

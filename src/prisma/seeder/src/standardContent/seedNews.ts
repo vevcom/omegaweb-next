@@ -57,7 +57,7 @@ async function upsertNews(prisma: PrismaClient, news: SeedNewsConfig) {
 }
 
 async function createNews(prisma: PrismaClient, news: SeedNewsConfig) {
-    const createdNews = await newsOperations.create({
+    const createdNews = await newsOperations.create.internalCall({
         // Standard content is administrated through the NEWS_ADMIN permission rather than by any
         // group: a requirement with no conditions can never be satisfied, so the admin level admits
         // only those who bypass it with that permission.
@@ -69,32 +69,32 @@ async function createNews(prisma: PrismaClient, news: SeedNewsConfig) {
     })
 
     await buildArticleFromConfig({
-        updateName: data => newsOperations.article.update({
+        updateName: data => newsOperations.article.update.internalCall({
             implementationParams: { newsId: createdNews.id },
             params: { articleId: createdNews.article.id },
             data
         }),
-        updateCoverImage: data => newsOperations.article.coverImage({
+        updateCoverImage: data => newsOperations.article.coverImage.internalCall({
             implementationParams: { newsId: createdNews.id },
             params: { cmsImageId: createdNews.article.coverImage.id },
             data
         }),
-        addSection: data => newsOperations.article.addSection({
+        addSection: data => newsOperations.article.addSection.internalCall({
             implementationParams: { newsId: createdNews.id },
             params: { articleId: createdNews.article.id },
             data
         }),
-        updateSectionParagraph: (paragraphId, data) => newsOperations.article.sections.cmsParagraph({
+        updateSectionParagraph: (paragraphId, data) => newsOperations.article.sections.cmsParagraph.internalCall({
             implementationParams: { newsId: createdNews.id },
             params: { paragraphId },
             data
         }),
-        updateSectionImage: (cmsImageId, data) => newsOperations.article.sections.cmsImage({
+        updateSectionImage: (cmsImageId, data) => newsOperations.article.sections.cmsImage.internalCall({
             implementationParams: { newsId: createdNews.id },
             params: { cmsImageId },
             data
         }),
-        updateSectionLink: (linkId, data) => newsOperations.article.sections.cmsLink({
+        updateSectionLink: (linkId, data) => newsOperations.article.sections.cmsLink.internalCall({
             implementationParams: { newsId: createdNews.id },
             params: { linkId },
             data

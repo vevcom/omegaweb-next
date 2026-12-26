@@ -21,8 +21,9 @@ const memberManagement = implementMemberManagement(studyProgrammeContract.member
 const migration = implementStraightAwayMigration(studyProgrammeContract.migration, GroupType.STUDY_PROGRAMME)
 
 const create = defineOperation(studyProgrammeContract.create, {
+    read: false,
     operation: async ({ prisma, data }) => {
-        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order } = await omegaOrderOperations.readCurrent.internalCall({})
 
         return prisma.studyProgramme.create({
             data: {
@@ -43,6 +44,7 @@ const create = defineOperation(studyProgrammeContract.create, {
  * ones as they are stored. Used when Feide tells us which programmes a user belongs to.
  */
 const upsertMany = defineOperation(studyProgrammeContract.upsertMany, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, data }) => {
         if (data.studyProgrammes.length === 0) return []
@@ -62,7 +64,7 @@ const upsertMany = defineOperation(studyProgrammeContract.upsertMany, {
 
         if (missing.length === 0) return existing
 
-        const { order } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order } = await omegaOrderOperations.readCurrent.internalCall({})
 
         const created = await Promise.all(
             missing.map(studyProgramme => prisma.studyProgramme.create({
@@ -83,16 +85,19 @@ const upsertMany = defineOperation(studyProgrammeContract.upsertMany, {
 })
 
 const readMany = defineOperation(studyProgrammeContract.readMany, {
+    read: true,
     operation: async ({ prisma }) => prisma.studyProgramme.findMany()
 })
 
 const read = defineOperation(studyProgrammeContract.read, {
+    read: true,
     operation: async ({ prisma, params }) => prisma.studyProgramme.findUniqueOrThrow({
         where: { id: params.id },
     })
 })
 
 const update = defineOperation(studyProgrammeContract.update, {
+    read: false,
     operation: async ({ prisma, params, data }) => prisma.studyProgramme.update({
         where: { id: params.id },
         data,
@@ -100,6 +105,7 @@ const update = defineOperation(studyProgrammeContract.update, {
 })
 
 const destroy = defineOperation(studyProgrammeContract.destroy, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {
         const studyProgramme = await prisma.studyProgramme.delete({
@@ -121,6 +127,7 @@ const destroy = defineOperation(studyProgrammeContract.destroy, {
  * keeps reporting the programme whether we act on it or not.
  */
 const readFeideReturnedForUser = defineOperation(studyProgrammeContract.readFeideReturnedForUser, {
+    read: true,
     operation: async ({ prisma, params }) => prisma.studyProgramme.findMany({
         where: {
             usersFeideHasAlreadyReturnedItFor: { some: { id: params.userId } },
@@ -134,6 +141,7 @@ const readFeideReturnedForUser = defineOperation(studyProgrammeContract.readFeid
  * again. Recording one that is already recorded changes nothing.
  */
 const recordFeideReturnedForUser = defineOperation(studyProgrammeContract.recordFeideReturnedForUser, {
+    read: false,
     operation: async ({ prisma, params, data }) => prisma.user.update({
         where: { id: params.userId },
         data: {

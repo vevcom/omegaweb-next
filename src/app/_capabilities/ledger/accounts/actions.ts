@@ -1,6 +1,6 @@
 'use server'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 
 export const createLedgerAccountAction = makeAction(ledgerAccountOperations.create)
 export const readLedgerAccountPageAction = makeAction(ledgerAccountOperations.readPage)

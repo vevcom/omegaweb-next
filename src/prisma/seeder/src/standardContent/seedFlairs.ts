@@ -60,7 +60,7 @@ async function upsertFlair(prisma: PrismaClient, flair: SeedFlairConfig) {
 
 async function createFlair(flair: SeedFlairConfig) {
     const uploadData = await flair.standardStoreFile.imageUploadData({ name: flair.name, alt: flair.name })
-    return flairOperations.create({
+    return flairOperations.create.internalCall({
         data: {
             name: flair.name,
             color: flair.color,

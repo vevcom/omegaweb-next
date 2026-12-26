@@ -3,7 +3,7 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { Require } from '@/auth/authorizer/Require'
 import { appHref } from '@/lib/sites/href'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { defineSoftCheck } from '@/services/softCheck'
@@ -21,8 +21,8 @@ const noteContract = defineSubContract('declaredTestNote', {
     destroy: { params: z.object({ noteId: z.number() }) },
 })
 const noteOperations = {
-    update: defineSubOperation(noteContract.update, { operation: ({ data }) => data.text }),
-    destroy: defineSubOperation(noteContract.destroy, { operation: () => undefined }),
+    update: defineSubOperation(noteContract.update, { read: false, operation: ({ data }) => data.text }),
+    destroy: defineSubOperation(noteContract.destroy, { read: true, operation: () => undefined }),
 }
 
 const contract = defineContract('declaredTest', {
@@ -56,13 +56,17 @@ const contract = defineContract('declaredTest', {
     }),
 })
 const capabilities = defineCapabilities(contract, {
-    create: makeAction(defineOperation(contract.create, { operation: ({ data }) => ({ id: data.name.length }) })),
+    create: makeAction(defineOperation(contract.create, {
+        read: false,
+        operation: ({ data }) => ({ id: data.name.length }),
+    })),
     rename: makeAction(defineOperation(contract.rename, {
+        read: false,
         authorizerData: () => ({ allowed: true }),
         operation: ({ data }) => data.name,
     })),
-    group: makeAction(defineOperation(contract.group, { operation: ({ data }) => data.name })),
-    place: makeAction(defineOperation(contract.place, { operation: () => undefined })),
+    group: makeAction(defineOperation(contract.group, { read: false, operation: ({ data }) => data.name })),
+    place: makeAction(defineOperation(contract.place, { read: false, operation: () => undefined })),
     notes: {
         update: makeAction(noteOperations.update.implement(contract.notes.update, {
             authorizerData: () => ({ allowed: true }),

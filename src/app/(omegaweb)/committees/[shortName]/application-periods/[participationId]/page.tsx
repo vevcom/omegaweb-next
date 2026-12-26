@@ -1,4 +1,6 @@
-import { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
+import {
+    committeeParticipationServerCapabilities,
+} from '@/capabilities/applications/committeeParticipation/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import ProfilePicture from '@/components/User/ProfilePicture'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -8,7 +10,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ shortName: string, participationId: string }>) => {
         const participationId = parseInt(params.participationId, 10)
-        return committeeParticipationOperations.read({ params: { participationId } })
+        return committeeParticipationServerCapabilities.read({ params: { participationId } })
     },
     render: ({ data: applications }) => {
         if (applications.length === 0) { return 'Fant ingen søknader' }

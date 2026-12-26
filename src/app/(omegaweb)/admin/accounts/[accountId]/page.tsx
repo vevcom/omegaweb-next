@@ -6,11 +6,11 @@ import {
     LedgerAccountTransactionSummary,
     transactionSummarySize,
 } from '@/components/Ledger/Accounts/LedgerAccountTransactionSummaryCard'
-import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
-import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
+import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
+import { ledgerTransactionServerCapabilities } from '@/capabilities/ledger/transactions/serverCapabilities'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
 import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capabilities'
@@ -30,8 +30,8 @@ const { page, generateMetadata } = serverPage({
             notFound()
         }
 
-        const ledgerAccount = await ledgerAccountOperations.read({ params: { ledgerAccountId: accountId } })
-        const balance = await ledgerAccountOperations.calculateBalance({ params: { ledgerAccountId: accountId } })
+        const ledgerAccount = await ledgerAccountServerCapabilities.read({ params: { ledgerAccountId: accountId } })
+        const balance = await ledgerAccountServerCapabilities.calculateBalance({ params: { ledgerAccountId: accountId } })
         return { ledgerAccount, balance }
     },
     capabilities: ({ ledgerAccount }, session) => ({
@@ -83,7 +83,9 @@ const { page, generateMetadata } = serverPage({
                 <Suspendful
                     operation={async ({ session }) => ({
                         allGroups: flattenExpandedGroups(
-                            await readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+                            await groupServerCapabilities.readExpandedOfAllTypes({
+                                params: { groupTypes: groupTypesReadBy(session) },
+                            })
                         ),
                     })}
                     section={LedgerAccountGroupsCard}
@@ -105,7 +107,7 @@ const { page, generateMetadata } = serverPage({
             {/* Add link to products overview */}
             <Suspendful
                 operation={async () => ({
-                    transactions: await ledgerTransactionOperations.readPage({
+                    transactions: await ledgerTransactionServerCapabilities.readPage({
                         params: {
                             paging: {
                                 page: { page: 0, pageSize: transactionSummarySize, cursor: null },

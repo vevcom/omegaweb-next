@@ -1,6 +1,6 @@
 import { ResetPasswordForm } from '@/pageKits/auth/components/userAccountFlowComponents'
 import { QueryParams } from '@/lib/queryParams/queryParams'
-import { authOperations } from '@/services/auth/operations'
+import { authServerCapabilities } from '@/capabilities/auth/serverCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -13,7 +13,7 @@ export function resetPasswordFormPage(config: AuthPagesConfig) {
             const token = QueryParams.token.decode(searchParams)
             if (!token) return { token: null, valid: false, email: null }
             const verified = await withFallback(
-                authOperations.accountFlows.verifyResetPasswordToken({ params: { token } }),
+                authServerCapabilities.accountFlows.verifyResetPasswordToken({ params: { token } }),
                 null,
             )
             return { token, valid: verified !== null, email: verified?.email ?? null }

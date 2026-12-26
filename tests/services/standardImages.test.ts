@@ -1,5 +1,8 @@
+import { testSession } from 'tests/utils'
+import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
+import { userOperations } from '@/services/users/operations'
 import { originalImageStore } from '@/services/images/subservice/imageFiles'
 import { StandardImage } from '@/prisma-generated-pn-types'
 import { describe, expect, test } from '@jest/globals'
@@ -16,9 +19,35 @@ describe('standard images', () => {
     test('one missing from the database is made again when it is read', async () => {
         await prisma.image.delete({ where: { standardImage: 'REVUE_LOGO' } })
 
-        await standardImageCollectionOperations.readStandardImage({ params: { standardImage: 'REVUE_LOGO' } })
+        await standardImageCollectionOperations.readStandardImage({
+            params: { standardImage: 'REVUE_LOGO' },
+            session: Session.empty(),
+        })
 
         expect(await prisma.image.count({ where: { standardImage: 'REVUE_LOGO' } })).toBe(1)
+    })
+
+    test('a read that reaches a missing one answers as the next does, and makes it once', async () => {
+        const user = await userOperations.create.internalCall({
+            data: {
+                email: 'uten-bilde@omega.ntnu.no',
+                firstname: 'Uten',
+                lastname: 'Bilde',
+                username: 'uten-bilde',
+                emailVerified: new Date().toISOString(),
+            },
+        })
+        const readProfile = () => userOperations.readProfile({
+            params: { username: user.username },
+            session: testSession({ user }),
+        })
+        await prisma.image.delete({ where: { standardImage: 'DEFAULT_PROFILE_IMAGE' } })
+
+        const profile = await readProfile()
+
+        const made = await prisma.image.findUniqueOrThrow({ where: { standardImage: 'DEFAULT_PROFILE_IMAGE' } })
+        expect(profile.user.image.id).toBe(made.id)
+        expect(await readProfile()).toEqual(profile)
     })
 
     test('one changed in the database is brought back to its config, its file and its meta', async () => {

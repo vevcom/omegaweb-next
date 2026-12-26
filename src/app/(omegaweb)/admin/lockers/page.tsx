@@ -6,7 +6,7 @@ import { Form } from '@/components/Form/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import SimpleTable from '@/components/Table/SimpleTable'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import { lockerLocationOperations } from '@/services/lockers/locations/operations'
+import { lockerLocationServerCapabilities } from '@/capabilities/lockers/locations/serverCapabilities'
 import { CreateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
@@ -15,7 +15,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('lockers', session)
-        return lockerLocationOperations.readAll({})
+        return lockerLocationServerCapabilities.readAll({})
     },
     metadata: () => ({ title: 'Administrer skap' }),
     render: ({ data: locations }) => {

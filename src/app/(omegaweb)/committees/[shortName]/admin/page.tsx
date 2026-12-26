@@ -14,8 +14,8 @@ import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
-import { committeeOperations } from '@/services/groups/committees/operations'
-import { omegaOrderOperations } from '@/services/omegaOrder/operations'
+import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
+import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -31,9 +31,9 @@ const { page, generateMetadata } = serverPage({
         // Every membership, not just the active ones of the current order: the management UI can
         // address any order the committee has memberships in.
         const [expandedGroups, members, currentOrder] = await Promise.all([
-            committeeOperations.readExpanded({}),
-            committeeOperations.readMembers({ params: { groupId: committee.groupId } }),
-            omegaOrderOperations.readCurrent({}),
+            committeeServerCapabilities.groupType.readExpanded({}),
+            committeeServerCapabilities.groupType.readMembers({ params: { groupId: committee.groupId } }),
+            omegaOrderServerCapabilities.readCurrent({}),
         ])
 
         const expanded = expandedGroups.find(group => group.id === committee.groupId)

@@ -25,8 +25,9 @@ describe('Require chain lacking data', () => {
     test('is not accepted by an operation that gives it no data', () => {
         const contract = defineContract('requireMissingDataTest', { read: { authorizer: groupAdmin } })
         // @ts-expect-error - `groupId` has not been supplied
-        defineOperation(contract.read, { operation: () => null })
+        defineOperation(contract.read, { read: true, operation: () => null })
         const operation = defineOperation(contract.read, {
+            read: true,
             authorizerData: () => ({ groupId: 1 }),
             operation: () => null,
         })

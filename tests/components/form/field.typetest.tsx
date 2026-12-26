@@ -1,7 +1,7 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -49,10 +49,10 @@ const contract = defineContract('contract', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    saveNote: makeAction(defineOperation(contract.saveNote, { operation: ({ data }) => data.title })),
-    saveCount: makeAction(defineOperation(contract.saveCount, { operation: ({ data }) => data.count })),
-    destroyNote: makeAction(defineOperation(contract.destroyNote, { operation: ({ params }) => params.id })),
-    saveEvent: makeAction(defineOperation(contract.saveEvent, { operation: ({ data }) => data.name })),
+    saveNote: makeAction(defineOperation(contract.saveNote, { read: false, operation: ({ data }) => data.title })),
+    saveCount: makeAction(defineOperation(contract.saveCount, { read: false, operation: ({ data }) => data.count })),
+    destroyNote: makeAction(defineOperation(contract.destroyNote, { read: true, operation: ({ params }) => params.id })),
+    saveEvent: makeAction(defineOperation(contract.saveEvent, { read: false, operation: ({ data }) => data.name })),
 })
 
 export const NoteSubmitter = Submitter.fromCapability({ capability: capabilities.saveNote }, ({ Field }) => <>

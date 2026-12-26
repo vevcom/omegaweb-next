@@ -1,7 +1,7 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { z } from 'zod'
@@ -17,7 +17,7 @@ const contract = defineContract('contract', {
 })
 
 const capabilities = defineCapabilities(contract, {
-    upload: makeAction(defineOperation(contract.upload, { operation: ({ data }) => data.files.length })),
+    upload: makeAction(defineOperation(contract.upload, { read: false, operation: ({ data }) => data.files.length })),
 })
 
 export const UploadSubmitter = Submitter.fromCapability({

@@ -1,9 +1,9 @@
 import OmegaIdContainer from './OmegaIdContainer'
-import { omegaIdOperations } from '@/services/omegaid/operations'
+import { omegaIdServerCapabilities } from '@/capabilities/omegaid/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async () => omegaIdOperations.readPublicKey({}),
+    operation: async () => omegaIdServerCapabilities.readPublicKey({}),
     render: ({ data: publicKey }) => <OmegaIdContainer publicKey={publicKey} />,
 })
 

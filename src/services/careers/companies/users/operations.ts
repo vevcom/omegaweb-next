@@ -32,6 +32,7 @@ async function ownershipOf(prisma: PrismaPossibleTransaction<false>, companyUser
 
 export const companyUserOperations = {
     readOfCompany: defineOperation(companyUserContract.readOfCompany, {
+        read: true,
         authorizerData: ({ params }) => ({ companyId: params.companyId }),
         operation: ({ prisma, params }): Promise<CompanyUserFiltered[]> => prisma.companyUser.findMany({
             where: { companyId: params.companyId },
@@ -41,6 +42,7 @@ export const companyUserOperations = {
     }),
 
     read: defineOperation(companyUserContract.read, {
+        read: true,
         authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
         operation: ({ prisma, params }): Promise<CompanyUserWithCompany> => prisma.companyUser.findUniqueOrThrow({
             where: { id: params.id },
@@ -53,6 +55,7 @@ export const companyUserOperations = {
      * are mailed the link to choose one by, which is how they sign in the first time.
      */
     create: defineOperation(companyUserContract.create, {
+        read: false,
         authorizerData: ({ params }) => ({ companyId: params.companyId }),
         operation: async ({ prisma, params, data }): Promise<CompanyUserFiltered> => {
             const { company, ...companyUser } = await refusingTakenEmail(
@@ -72,6 +75,7 @@ export const companyUserOperations = {
     }),
 
     update: defineOperation(companyUserContract.update, {
+        read: false,
         authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
         operation: ({ prisma, params, data }): Promise<CompanyUserFiltered> => prisma.companyUser.update({
             where: { id: params.id },
@@ -82,6 +86,7 @@ export const companyUserOperations = {
 
     /** Whether the company user is an admin of the company, and whether they may act for it at all. */
     updateRole: defineOperation(companyUserContract.updateRole, {
+        read: false,
         authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
         operation: ({ prisma, params, data }): Promise<CompanyUserFiltered> => prisma.companyUser.update({
             where: { id: params.id },
@@ -92,6 +97,7 @@ export const companyUserOperations = {
     }),
 
     destroy: defineOperation(companyUserContract.destroy, {
+        read: false,
         authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
         operation: async ({ prisma, params }) => {
             await prisma.companyUser.delete({ where: { id: params.id } })

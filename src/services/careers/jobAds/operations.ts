@@ -15,6 +15,7 @@ import type { SearchFindArgs } from '@/services/search/implement'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
 const read = defineOperation(jobAdContract.read, {
+    read: true,
     authorizerData: ({ prisma, params }) => prisma.jobAd.findUniqueOrThrow({
         where: { id: params.id },
         select: { companyId: true },
@@ -35,13 +36,14 @@ const read = defineOperation(jobAdContract.read, {
 const article = implementArticleOperations(jobAdContract.article, {
     authorizerData: () => ({}),
     ownedArticles: async ({ implementationParams }) => {
-        const jobAd = await read({ params: { id: implementationParams.jobAdId }, bypassAuth: true })
+        const jobAd = await read.internalCall({ params: { id: implementationParams.jobAdId } })
         return [jobAd.article]
     }
 })
 
 export const jobAdOperations = {
     create: defineOperation(jobAdContract.create, {
+        read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, data: { articleName, companyId, ...data } }) => {
             const jobAd = await prisma.$transaction(async tx => {
@@ -94,6 +96,7 @@ export const jobAdOperations = {
     read,
     /** Every job ad of the company, the active ones first. */
     readOfCompany: defineOperation(jobAdContract.readOfCompany, {
+        read: true,
         authorizerData: ({ params }) => ({ companyId: params.companyId }),
         operation: async ({ prisma, params }): Promise<SimpleJobAd[]> => {
             const jobAds = await prisma.jobAd.findMany({
@@ -111,6 +114,7 @@ export const jobAdOperations = {
      * @returns SimpleJobAd[] - all jobAds with coverImage
      */
     readActive: defineOperation(jobAdContract.readActive, {
+        read: true,
         operation: async ({ prisma }): Promise<SimpleJobAd[]> => {
             const jobAds = await prisma.jobAd.findMany({
                 orderBy: activeJobAdOrdering,
@@ -153,6 +157,7 @@ export const jobAdOperations = {
      * @param paging - the page to read, includes details to filter by name (articleName) and the type.
      */
     readInactivePage: defineOperation(jobAdContract.readInactivePage, {
+        read: true,
         operation: async ({ prisma, params }): Promise<SimpleJobAd[]> => {
             const jobAds = await prisma.jobAd.findMany({
                 ...cursorPagingSelection(params.paging.page),
@@ -172,6 +177,7 @@ export const jobAdOperations = {
         }
     }),
     update: defineOperation(jobAdContract.update, {
+        read: false,
         operation: async ({ prisma, params: { id }, data }) => await prisma.jobAd.update({
             where: { id },
             data,
@@ -180,6 +186,7 @@ export const jobAdOperations = {
     article,
     /** Destroys the job ad with its article and the article's cover image, so no article is left without an owner. */
     destroy: defineOperation(jobAdContract.destroy, {
+        read: false,
         operation: async ({ prisma, params: { id } }) => {
             const jobAd = await prisma.jobAd.delete({
                 where: { id },

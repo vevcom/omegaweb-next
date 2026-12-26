@@ -53,6 +53,7 @@ export const eventNotificationOperations = {
      * named rather than resolved by the worker, which knows nothing of payment.
      */
     createPaymentReminder: defineOperation(eventNotificationContract.createPaymentReminder, {
+        read: false,
         authorizerData: ({ params, prisma }) => readEventAccess(prisma, params.eventId),
         operation: async ({ prisma, params }): Promise<NotificationResult> => {
             const event = await prisma.event.findUniqueOrThrow({
@@ -95,6 +96,7 @@ export const eventNotificationOperations = {
          * already, since the channels are named after it, so reserve it before the event is inserted.
          */
         createChannels: defineSubOperation(eventNotificationInternalContract.createChannels, {
+            read: false,
             transaction: 'RUNS_IN',
             operation: async ({ params, data }): Promise<EventChannelIds> => {
                 const names = eventChannelNames(data.name, params.eventId)
@@ -119,6 +121,7 @@ export const eventNotificationOperations = {
 
         /** Names the channels of an event after its new name. */
         renameChannels: defineSubOperation(eventNotificationInternalContract.renameChannels, {
+            read: false,
             transaction: 'RUNS_IN',
             operation: async ({ prisma, params, data }): Promise<void> => {
                 const event = await prisma.event.findUniqueOrThrow({
@@ -140,6 +143,7 @@ export const eventNotificationOperations = {
 
         /** Deletes the channels of an event, once the event no longer points to them. */
         destroyChannels: defineSubOperation(eventNotificationInternalContract.destroyChannels, {
+            read: false,
             operation: async ({ params }): Promise<void> => {
                 await Promise.all([
                     channels.info.internal.destroy.internalCall({ params: { id: params.infoNotificationChannelId } }),
@@ -151,6 +155,7 @@ export const eventNotificationOperations = {
 
         /** Subscribes someone registering to the info channel of the event, unless they have settled it themselves. */
         subscribeToInfoChannel: defineSubOperation(eventNotificationInternalContract.subscribeToInfoChannel, {
+            read: false,
             operation: async ({ prisma, params }): Promise<void> => {
                 const event = await prisma.event.findUniqueOrThrow({
                     where: { id: params.eventId },

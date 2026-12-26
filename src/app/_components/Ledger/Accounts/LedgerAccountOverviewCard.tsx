@@ -3,7 +3,7 @@ import LedgerAccountFreezeButton from './LedgerAccountFreezeButton'
 import Card from '@/components/UI/Card'
 import DepositModal from '@/components/Ledger/Modals/DepositModal'
 import PayoutModal from '@/components/Ledger/Modals/PayoutModal'
-import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
+import { stripeCustomerServerCapabilities } from '@/capabilities/stripeCustomers/serverCapabilities'
 import { withFallback, withPageSession } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faWarning } from '@fortawesome/free-solid-svg-icons'
@@ -76,6 +76,6 @@ export default async function LedgerAccountOverview({
 }
 
 async function customerSessionClientSecretOf(userId: number) {
-    const customerSession = await withFallback(stripeCustomerOperations.createSession({ params: { userId } }), null)
+    const customerSession = await withFallback(stripeCustomerServerCapabilities.createSession({ params: { userId } }), null)
     return customerSession?.customerSessionClientSecret
 }

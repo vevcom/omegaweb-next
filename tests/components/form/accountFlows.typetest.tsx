@@ -10,7 +10,7 @@ import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
 import { accountFlowsContract } from '@/services/accountFlows/contract'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { appHref } from '@/lib/sites/href'
@@ -109,11 +109,18 @@ const plainContract = defineContract('plain', {
     verifyResetPasswordToken: { params: token, authorizer: Require.nothing() },
 })
 const plainCapabilities = defineCapabilities(plainContract, {
-    resetPassword: makeAction(defineOperation(plainContract.resetPassword, { operation: () => ({ accountId: 1 }) })),
+    resetPassword: makeAction(defineOperation(plainContract.resetPassword, {
+        read: false,
+        operation: () => ({ accountId: 1 }),
+    })),
     sendResetPasswordEmail: makeAction(defineOperation(plainContract.sendResetPasswordEmail, {
+        read: false,
         operation: ({ data }) => data.email,
     })),
-    verifyEmail: makeAction(defineOperation(plainContract.verifyEmail, { operation: () => ({ id: 1, email: '' }) })),
+    verifyEmail: makeAction(defineOperation(plainContract.verifyEmail, {
+        read: true,
+        operation: () => ({ id: 1, email: '' }),
+    })),
 })
 
 const { resetPassword, sendResetPasswordEmail, verifyResetPasswordToken } = authCapabilities.accountFlows

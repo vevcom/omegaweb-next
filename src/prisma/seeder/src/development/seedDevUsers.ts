@@ -133,7 +133,7 @@ export const seedDevUsers = defineSeedOperation(async (prisma: PrismaClient) => 
     // (and immediately destroy) a fresh profile image on every run.
     const profileImageJobs = newDevUserSpecs
         .filter(() => Math.random() < 0.10)
-        .map(spec => async () => userOperations.updateProfileImage({
+        .map(spec => async () => userOperations.updateProfileImage.internalCall({
             params: { username: spec.username },
             data: await spec.devProfileImage.imageUploadData({
                 name: spec.lastName,
@@ -272,7 +272,7 @@ export const seedDevUsers = defineSeedOperation(async (prisma: PrismaClient) => 
     })
 
     if (!existingHarambe) {
-        await userOperations.updateProfileImage({
+        await userOperations.updateProfileImage.internalCall({
             params: { username: 'harambe' },
             data: await standardStoreFiles.harambe.imageUploadData({ name: 'Harambe', alt: 'Bilde av Harambe' }),
         })

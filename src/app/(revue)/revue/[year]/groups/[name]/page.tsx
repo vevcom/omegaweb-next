@@ -6,8 +6,8 @@ import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/
 import yearFromParam from '@/app/(revue)/revue/[year]/yearFromParam'
 import { revueLinks } from '@/app/(revue)/links'
 import { omegaLinks } from '@/app/(omegaweb)/links'
-import { revueGroupOperations } from '@/services/revue/groups/operations'
-import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
+import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
+import { revueSubGroupServerCapabilities } from '@/capabilities/groups/revueSubGroups/serverCapabilities'
 import { groupTypesConfig } from '@/services/groups/constants'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
 import { articleSectionAuthorizerData } from '@/components/Cms/ArticleSection/articleSectionAuthorizerData'
@@ -24,16 +24,16 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ year: string, name: string }>) => {
         const groupParams = { year: yearFromParam(params.year), name: decodeURIComponent(params.name) }
-        const group = await revueGroupOperations.readInRevue({ params: groupParams })
+        const group = await revueGroupServerCapabilities.readInRevue({ params: groupParams })
         const memberProfiles = await withFallback(
-            revueGroupOperations.readMemberProfilesInRevue({ params: groupParams }),
+            revueGroupServerCapabilities.readMemberProfilesInRevue({ params: groupParams }),
             null,
             ['UNAUTHENTICATED', 'UNAUTHORIZED'],
         )
         const managedHere = group.type === 'REVUE_SUB_GROUP' && group.order === group.group.order
         const memberships = managedHere
             ? await withFallback(
-                revueSubGroupOperations.readMembers({ params: { groupId: group.group.id } }),
+                revueSubGroupServerCapabilities.groupType.readMembers({ params: { groupId: group.group.id } }),
                 null,
                 ['UNAUTHENTICATED', 'UNAUTHORIZED'],
             )

@@ -2,7 +2,7 @@ import UpdateStudyProgrammeForm from './UpdateStudyProgrammeForm'
 import StudyProgrammeTableBody from './StudyProgrammeTableBody'
 import { CreateStudyProgrammeSubmitter, UpdateStudyProgrammeSubmitter } from './StudyProgrammeSubmitters'
 import { Form } from '@/components/Form/Form'
-import { studyProgrammeOperations } from '@/services/groups/studyProgrammes/operations'
+import { studyProgrammeServerCapabilities } from '@/capabilities/groups/studyProgrammes/serverCapabilities'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
@@ -12,7 +12,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('study-programmes', session)
-        return studyProgrammeOperations.readMany({})
+        return studyProgrammeServerCapabilities.readMany({})
     },
     metadata: () => ({ title: 'Studieprogrammer' }),
     render: ({ data: studyprogrammes }) => (

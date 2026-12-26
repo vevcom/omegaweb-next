@@ -65,7 +65,7 @@ beforeAll(async () => {
         select: userPrivateSelection,
     })
 
-    const event = await eventOperations.create({
+    const event = await eventOperations.create.internalCall({
         params: {},
         data: {
             name: 'Exposure test',
@@ -79,19 +79,17 @@ beforeAll(async () => {
             tagIds: [],
             visibilityAdminRequirements: await createAdministrators('exposure-admins'),
         },
-        bypassAuth: true,
     })
     eventId = event.id
-    await eventOperations.setPublished({ params: { id: eventId }, data: { published: true }, bypassAuth: true })
-    await eventRegistrationOperations.createAsAdmin({
+    await eventOperations.setPublished.internalCall({ params: { id: eventId }, data: { published: true } })
+    await eventRegistrationOperations.createAsAdmin.internalCall({
         params: { eventId },
         data: { userId: target.id },
-        bypassAuth: true,
     })
 })
 
 afterAll(async () => {
-    await eventOperations.destroy({ params: { id: eventId }, bypassAuth: true })
+    await eventOperations.destroy.internalCall({ params: { id: eventId } })
     await prisma.user.deleteMany({ where: { username: { in: ['exposure-target', 'exposure-viewer'] } } })
 })
 

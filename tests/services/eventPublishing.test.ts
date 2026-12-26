@@ -33,20 +33,18 @@ const createDraft = (name: string) => eventOperations.create({
     session: creator,
 })
 
-const setPublished = (id: number, published = true) => eventOperations.setPublished({
+const setPublished = (id: number, published = true) => eventOperations.setPublished.internalCall({
     params: { id },
     data: { published },
-    bypassAuth: true,
 })
 
-const fillIn = (id: number) => eventOperations.saveSetup({
+const fillIn = (id: number) => eventOperations.saveSetup.internalCall({
     params: { id },
     data: {
         location: 'Lophtet',
         eventStart: new Date(Date.now() + 24 * HOUR),
         eventEnd: new Date(Date.now() + 26 * HOUR),
     },
-    bypassAuth: true,
 })
 
 describe('creating an event from a name', () => {
@@ -109,7 +107,7 @@ describe('creating an event from a name', () => {
 
 describe('a draft with no host', () => {
     async function createByUser(username: string) {
-        const user = await userOperations.create({
+        const user = await userOperations.create.internalCall({
             data: {
                 email: `${username}@omega.ntnu.no`,
                 firstname: 'Test',
@@ -117,7 +115,6 @@ describe('a draft with no host', () => {
                 username,
                 emailVerified: new Date().toISOString(),
             },
-            bypassAuth: true,
         })
         const session = Session.fromJsObject({ user, permissions: ['EVENT_CREATE'], memberships: [] })
         const event = await eventOperations.create({
@@ -243,9 +240,8 @@ describe('publishing', () => {
 
         await expect(setPublished(event.id)).rejects.toThrow('BAD PARAMETERS')
 
-        const account = await ledgerAccountOperations.create({
+        const account = await ledgerAccountOperations.create.internalCall({
             data: { name: 'publishing', groupIds: [groupId] },
-            bypassAuth: true,
         })
         await prisma.event.update({ where: { id: event.id }, data: { ledgerAccountId: account.id } })
         await expect(setPublished(event.id)).resolves.toMatchObject({ published: true })
@@ -254,7 +250,7 @@ describe('publishing', () => {
     test('an emptied place counts as unset', async () => {
         const event = await createDraft('Sted fjernes')
         await fillIn(event.id)
-        await eventOperations.saveSetup({ params: { id: event.id }, data: { location: '' }, bypassAuth: true })
+        await eventOperations.saveSetup.internalCall({ params: { id: event.id }, data: { location: '' } })
 
         await expect(setPublished(event.id)).rejects.toThrow('BAD PARAMETERS')
     })

@@ -67,7 +67,7 @@ export const seedDevRevues = defineSeedOperation(async (prisma: PrismaClient) =>
         orderBy: { id: 'asc' },
         take: 20,
     })
-    const { order: currentOrder } = await omegaOrderOperations.readCurrent({})
+    const { order: currentOrder } = await omegaOrderOperations.readCurrent.internalCall({})
 
     const seededRevues = await Promise.all(revues.map(async (revue, index) => ({
         id: await upsertRevue(prisma, revue),
@@ -80,7 +80,7 @@ export const seedDevRevues = defineSeedOperation(async (prisma: PrismaClient) =>
         await upsert({
             checkExistence: () => prisma.revueGroup.findUnique({ where: { name: subGroup.name } }),
             create: async () => {
-                const { id } = await revueGroupOperations.create({
+                const { id } = await revueGroupOperations.create.internalCall({
                     params: { revueId: newest.id },
                     data: { type: 'REVUE_SUB_GROUP', name: subGroup.name },
                 })
@@ -102,8 +102,8 @@ export const seedDevRevues = defineSeedOperation(async (prisma: PrismaClient) =>
     await upsert({
         checkExistence: () => prisma.revueGroup.findUnique({ where: { name: board.name } }),
         create: async () => {
-            const committee = await committeeOperations.create({ data: board.committee })
-            const { id } = await revueGroupOperations.create({
+            const committee = await committeeOperations.create.internalCall({ data: board.committee })
+            const { id } = await revueGroupOperations.create.internalCall({
                 params: { revueId: newest.id },
                 data: { type: 'COMMITTEE', name: board.name, committeeId: committee.id },
             })
@@ -121,7 +121,7 @@ export const seedDevRevues = defineSeedOperation(async (prisma: PrismaClient) =>
     })
 
     async function putInEarlierRevues(revueGroupId: number) {
-        await Promise.all(earlier.map(revue => revueGroupOperations.addToRevue({
+        await Promise.all(earlier.map(revue => revueGroupOperations.addToRevue.internalCall({
             params: { revueId: revue.id },
             data: { revueGroupId, order: revue.order },
         })))
@@ -131,7 +131,7 @@ export const seedDevRevues = defineSeedOperation(async (prisma: PrismaClient) =>
 function upsertRevue(prisma: PrismaClient, revue: typeof revues[number]) {
     return upsert({
         checkExistence: () => prisma.revue.findUnique({ where: { year: revue.year }, select: { id: true } }),
-        create: async () => (await revueOperations.create({
+        create: async () => (await revueOperations.create.internalCall({
             data: { year: revue.year, name: revue.name, ...revue.palette },
         })).id,
         update: async () => {
@@ -139,7 +139,7 @@ function upsertRevue(prisma: PrismaClient, revue: typeof revues[number]) {
                 where: { year: revue.year },
                 select: { id: true },
             })
-            await revueOperations.update({ params: { revueId }, data: revue.palette })
+            await revueOperations.update.internalCall({ params: { revueId }, data: revue.palette })
             return revueId
         },
     })
@@ -157,10 +157,10 @@ async function addMembers(operations: MemberOperations, { groupId, order, titles
 }) {
     const members = titles.map((title, index) => ({ title, userId: users[index].id }))
     const [admin, ...rest] = members.map(({ userId }) => userId)
-    await operations.addMembers({ params: { groupId, order }, data: { userIds: [admin], admin: true } })
-    await operations.addMembers({ params: { groupId, order }, data: { userIds: rest } })
+    await operations.addMembers.internalCall({ params: { groupId, order }, data: { userIds: [admin], admin: true } })
+    await operations.addMembers.internalCall({ params: { groupId, order }, data: { userIds: rest } })
     for (const { userId, title } of members) {
-        await operations.setMemberTitle({ params: { groupId, order }, data: { userId, title } })
+        await operations.setMemberTitle.internalCall({ params: { groupId, order }, data: { userId, title } })
     }
 }
 

@@ -26,10 +26,12 @@ const commonGroupOperations = implementGroupType(classContract.groupType, GroupT
 const migration = implementStraightAwayMigration(classContract.migration, GroupType.CLASS)
 
 const readMany = defineOperation(classContract.readMany, {
+    read: true,
     operation: async ({ prisma }) => prisma.class.findMany()
 })
 
 const read = defineOperation(classContract.read, {
+    read: true,
     operation: async ({ prisma, params }) => prisma.class.findUniqueOrThrow({
         where: params,
     })
@@ -47,6 +49,7 @@ const read = defineOperation(classContract.read, {
  * The most recent order wins, since that is the placement that was made last.
  */
 const readClassOfUser = defineOperation(classContract.readClassOfUser, {
+    read: true,
     operation: async ({ prisma, params }): Promise<{ level: ClassLevel, order: number } | null> => {
         const memberships = await prisma.membership.findMany({
             where: {
@@ -98,6 +101,7 @@ const readClassOfUser = defineOperation(classContract.readClassOfUser, {
  * exists - the user's class is still the later one.
  */
 const changeClassOfUser = defineOperation(classContract.changeClassOfUser, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         const targetClass = await prisma.class.findUniqueOrThrow({
@@ -194,9 +198,10 @@ const changeClassOfUser = defineOperation(classContract.changeClassOfUser, {
  * leaves nothing to create for them.
  */
 const bumpClasses = defineOperation(classContract.bumpClasses, {
+    read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma }) => {
-        const { order: currentOrder } = await omegaOrderOperations.readCurrent({ bypassAuth: true })
+        const { order: currentOrder } = await omegaOrderOperations.readCurrent.internalCall({})
 
         const classGroups = await prisma.class.findMany({
             select: { groupId: true, level: true },

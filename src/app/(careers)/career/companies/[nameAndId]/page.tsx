@@ -3,7 +3,7 @@ import CompanyJobAds from './CompanyJobAds'
 import Image from '@/components/Image/Image'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
-import { jobAdOperations } from '@/services/careers/jobAds/operations'
+import { jobAdServerCapabilities } from '@/capabilities/careers/jobAds/serverCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -14,7 +14,7 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) => {
         const company = await getCompany(params.nameAndId)
         const jobAds = await withFallback(
-            jobAdOperations.readOfCompany({ params: { companyId: company.id } }),
+            jobAdServerCapabilities.readOfCompany({ params: { companyId: company.id } }),
             [],
             ['UNAUTHENTICATED', 'UNAUTHORIZED']
         )
