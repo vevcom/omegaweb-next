@@ -8,6 +8,9 @@ export const eventKinds = {
     COMPANY_PRESENTATION: {
         name: 'Bedriftspresentasjon',
     },
+    SPEED_INTERVIEW: {
+        name: 'Speedintervju',
+    },
 } as const satisfies Record<EventKind, EventKindDefinition>
 
 export const eventKindOptions = Object.values(EventKind).map(kind => ({

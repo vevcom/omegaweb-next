@@ -1,9 +1,9 @@
 import '@ow-server-only'
 import { eventNotificationContract, eventNotificationInternalContract } from './contract'
 import { eventChannelDescriptions, eventChannelNames, eventInfoChannelMethods } from './constants'
-import { eventNotificationChannel } from '@/services/events/eventNotificationChannel'
+import { eventKindNotificationChannels } from './kindChannels'
 import { readEventAccess } from '@/services/events/access'
-import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
+import { eventHomeLinks } from '@/pageKits/events/links'
 import { implementNotificationChannelsForPurpose } from '@/services/notifications/channels/implementForPurpose'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { validTransactionFilter } from '@/services/ledger/transactions/constants'
@@ -16,11 +16,11 @@ import type { z } from 'zod'
 
 /** The channel operations per purpose of the channels an event owns. An event owns only its own. */
 const channels = {
+    // Each sits under another channel, which is named when it is made: the own channel under that of
+    // the event's kind, and the two under the own channel.
     own: implementForEvents('EVENT', 'notificationChannelId', {
-        parent: eventNotificationChannel,
         description: eventChannelDescriptions.own,
     }),
-    // The two sit under the event's own channel, which is named when they are made.
     info: implementForEvents('EVENT_INFO', 'infoNotificationChannelId', {
         description: eventChannelDescriptions.info,
         availableMethods: eventInfoChannelMethods,
@@ -83,7 +83,7 @@ export const eventNotificationOperations = {
                     title: `Husk å betale for ${event.name}`,
                     message: `Du har plass på ${event.name}, men har ikke betalt for den ennå. `
                         + 'Betal på arrangementets side.',
-                    url: omegaEventLinks.event(event),
+                    url: eventHomeLinks(event).event(event),
                     audience: { userIds },
                 },
             })
@@ -95,16 +95,19 @@ export const eventNotificationOperations = {
         createInfoNotification: channels.info.internal.createNotification,
 
         /**
-         * The three channels of an event, under the EVENT channel. The event's id must be known
-         * already, since the channels are named after it, so reserve it before the event is inserted.
+         * The three channels of an event, under the channel of its kind. The event's id must be
+         * known already, since the channels are named after it, so reserve it before the event is inserted.
          */
         createChannels: defineSubOperation(eventNotificationInternalContract.createChannels, {
             read: false,
             transaction: 'RUNS_IN',
-            operation: async ({ params, data }): Promise<EventChannelIds> => {
+            operation: async ({ prisma, params, data }): Promise<EventChannelIds> => {
                 const names = eventChannelNames(data.name, params.eventId)
+                const kindChannel = await eventKindNotificationChannels[data.kind].internal.read.internalCall({ prisma })
 
-                const own = await channels.own.internal.createAsConfigured.internalCall({ data: { name: names.own } })
+                const own = await channels.own.internal.createAsConfigured.internalCall({
+                    data: { name: names.own, parentId: kindChannel.id },
+                })
                 const [info, general] = await Promise.all([
                     channels.info.internal.createAsConfigured.internalCall({
                         data: { name: names.info, parentId: own.id },
