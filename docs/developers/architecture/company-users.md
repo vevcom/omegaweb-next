@@ -10,6 +10,8 @@ A session belongs to a user, to a company user or to no one, and never to two of
 
 `Require` has `.companyUser()`, `.companyUserId()`, `.companyMember()` and `.companyAdmin()`. The company and whether the user is its admin are on the session, as memberships are, so the checks ask no database. A company user who is turned away gets `UNAUTHORIZED`, not `UNAUTHENTICATED`, and is not sent to the login. The career site's `/profile` sends a company user to their own page under the company.
 
+The users of a company are managed by its own admin and by those with `COMPANY_ADMIN`. The search across companies, `searchAcrossCompanies` in `src/services/careers/companies/users/`, takes `COMPANY_ADMIN` alone, since it reads the users of other companies.
+
 ## Signing in
 
 A company user signs in with email and password at `/career/company-login`, in the career site's look and on the auth domain, as a user does. The login held there signs them in on every site, see [Authentication](authentication.md). A visitor finds it under "Logg inn" in the career site's navigation, beside the student's login, in its footer, and at the top of the career site's login form.

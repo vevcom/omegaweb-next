@@ -18,6 +18,11 @@ export const companyUserContract = defineContract('companyUsers', {
         params: id,
         authorizer: adminOrCompanyMember,
     },
+    // Reads the users of every company, so a company's own admin may not.
+    searchAcrossCompanies: {
+        params: companyUserParamsFieldSchemas.pick({ query: true }),
+        authorizer: Require.permission('COMPANY_ADMIN'),
+    },
     create: {
         params: companyId,
         data: companyUserDataFieldSchemas.pick({ email: true, firstname: true, lastname: true, admin: true }),
