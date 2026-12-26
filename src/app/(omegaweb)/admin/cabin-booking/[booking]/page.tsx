@@ -2,8 +2,8 @@ import { cabinBookingServerCapabilities } from '@/capabilities/cabin/booking/ser
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
 import { serverPage } from '@/app/ServerPage'
+import { eventHomeLinks } from '@/pageKits/events/links'
 import { displayDate } from '@/lib/dates/displayDate'
-import { formatVevenUri } from '@/lib/urlEncoding'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import React from 'react'
@@ -42,9 +42,7 @@ const { page, generateMetadata } = serverPage({
                         </SiteLink>)
                     }
                     {booking.event &&
-                        trHelper('Arrangement', <SiteLink
-                            href={appHref(`/event/${formatVevenUri(booking.event.name, booking.event.id)}`)}
-                        >
+                        trHelper('Arrangement', <SiteLink href={eventHomeLinks(booking.event).event(booking.event)}>
                             {booking.event.name}
                         </SiteLink>)
                     }
