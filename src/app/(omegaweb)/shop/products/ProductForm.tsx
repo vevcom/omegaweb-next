@@ -11,7 +11,12 @@ export default function ProductForm({
     product?: Product & { ShopProduct: unknown[] }
 }) {
     if (!product) {
-        return <Form.Form submitter={CreateProductSubmitter} submitText="Lag nytt produkt" refreshOnSuccess />
+        return <Form.Form
+            submitter={CreateProductSubmitter}
+            submitText="Lag nytt produkt"
+            refreshOnSuccess
+            closePopUpOnSuccess="createProduct"
+        />
     }
 
     return <Form.Form
