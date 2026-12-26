@@ -21,6 +21,7 @@ import { appHref } from '@/lib/sites/href'
 import { defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { Require } from '@/auth/authorizer/Require'
+import { companyPresentationPages } from '@/app/(careers)/career/company-presentations/config'
 import { speedInterviewLinks } from '@/app/(careers)/career/speed-interviews/links'
 import { testSession, activeMembersOf } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
@@ -319,7 +320,7 @@ describe('global search', () => {
             .toBe(omegaEventLinks.event(presentation))
     })
 
-    test('finds an event by the name of its company, on the pages of its kind', async () => {
+    test('finds an event by the name of its company, and names its kind where the pages show several', async () => {
         const company = await prisma.company.create({ data: { name: 'Firmasøk Teknikk AS', description: '' } })
         const group = await prisma.group.findFirstOrThrow()
         const createEvent = (name: string, kind: EventKind) => eventOperations.create.internalCall({
@@ -342,7 +343,12 @@ describe('global search', () => {
         ])
         expect(omega[0]?.results.map(result => result.label).sort()).toEqual(['Bedpres i skyen', 'Kurs i skyen'])
         expect(careers[0]?.results.map(result => result.label)).toEqual(['Bedpres i skyen'])
-        expect(careers[0]?.results[0]?.sublabel).toMatch(/^Firmasøk Teknikk AS, /)
+        expect(careers[0]?.results[0]?.sublabel).toMatch(/^Bedriftspresentasjon, Firmasøk Teknikk AS, /)
+        expect(omega[0]?.results.find(result => result.label === 'Kurs i skyen')?.sublabel)
+            .toMatch(/^Arrangement, Firmasøk Teknikk AS, /)
+
+        const { searchResults } = await eventOperations.search([companyPresentationPages])({ params, session })
+        expect(searchResults.map(result => result.sublabel)).toEqual([expect.stringMatching(/^Firmasøk Teknikk AS, /)])
     })
 
     test('job ad results link to the job ad pages of the site searched', async () => {

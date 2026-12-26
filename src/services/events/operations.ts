@@ -16,6 +16,7 @@ import { shownEventTags } from './tags/constants'
 import { eventVariantOperations } from './variants/operations'
 import { eventQuotaOperations } from './quotas/operations'
 import { eventNotificationOperations } from './notifications/operations'
+import { eventKinds } from './kinds'
 import { eventHomePages } from '@/pageKits/events/homePages'
 import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
 import { getLocationMapData } from '@/lib/maps/locationMap'
@@ -493,9 +494,11 @@ export const eventOperations = {
                 config.find(pages => pages.kindsToShow.includes(event.kind)) ?? eventHomePages[event.kind]
             ).event(event),
             label: event.name,
-            sublabel: event.company
-                ? `${event.company.name}, ${displayDate(event.eventStart, false)}`
-                : displayDate(event.eventStart, false),
+            sublabel: [
+                new Set(config.flatMap(pages => pages.kindsToShow)).size > 1 ? eventKinds[event.kind].name : null,
+                event.company?.name ?? null,
+                displayDate(event.eventStart, false),
+            ].filter(part => part !== null).join(', '),
             image: event.coverImage.image,
         }),
     }),
