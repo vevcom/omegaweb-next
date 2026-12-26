@@ -6,6 +6,7 @@ export const openDeregistrationSelection = {
     id: true,
     reason: true,
     requestedAt: true,
+    suggestedDots: true,
     user: { select: { firstname: true, lastname: true } },
     registration: {
         select: {
@@ -22,7 +23,7 @@ export const answeredDeregistrationSelection = {
     id: true,
     state: true,
     eventId: true,
-    user: { select: { email: true } },
+    user: { select: { id: true, email: true } },
     event: { select: { name: true, _count: { select: { variants: true } } } },
     registration: {
         select: {

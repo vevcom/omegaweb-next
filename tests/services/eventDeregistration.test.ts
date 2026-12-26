@@ -3,6 +3,8 @@ import { queriesWaitForALock, settled } from 'tests/eventLock'
 import { recordSentMail, refusedWith, testSession } from 'tests/utils'
 import { createAdministrators } from 'tests/eventSetup'
 import { prisma } from '@/prisma-pn-client-instance'
+import { displayDots } from '@/services/dots/display'
+import { eventDotRules } from '@/services/events/dotRules'
 import { eventDeregistrationOperations } from '@/services/events/deregistration/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventOperations } from '@/services/events/operations'
@@ -32,6 +34,7 @@ const eventStart = new Date(Math.floor(Date.now() / HOUR) * HOUR + 48 * HOUR)
 const PRICE_KRONER = 50
 const PRICE = PRICE_KRONER * 100
 const STARTING_BALANCE = 100_00
+const lateDots = eventDotRules.suggested.ORDINARY.LATE_DEREGISTRATION
 
 const answered = refusedWith('Ønsket er allerede behandlet.')
 const attended = refusedWith('Påmeldingen er markert som møtt, så den kan ikke meldes av.')
@@ -151,7 +154,7 @@ describe('asking to be deregistered', () => {
 
         await expect(ask(await createUser(), id)).rejects.toThrow()
         await expect(eventDeregistrationOperations.request({
-            params: { registrationId: guest.id },
+            params: { registrationId: guest.id, toldDots: 0 },
             data: { reason: '' },
             session: asAdministrator,
         })).rejects.toMatchObject(refusedWith('Bare arrangørene kan melde av en gjest.'))
@@ -187,7 +190,7 @@ describe('approving', () => {
         expect(mails()).toEqual([{
             to: user.email,
             subject: 'Du er meldt av arrangementet',
-            html: 'Arrangørene har godtatt at du meldes av Fest &amp; moro.',
+            html: 'Arrangørene har godtatt at du meldes av Fest &amp; moro. Du får ingen prikker for avmeldingen.',
         }])
 
         // Not final: they queue again as anyone does.
@@ -206,7 +209,7 @@ describe('approving', () => {
 
         expect(await balanceOf(user)).toBe(STARTING_BALANCE)
         expect(mails()[0].html).toBe(
-            'Arrangørene har godtatt at du meldes av Fest &amp; moro. '
+            'Arrangørene har godtatt at du meldes av Fest &amp; moro. Du får ingen prikker for avmeldingen. '
             + 'Det du betalte, er tilbake på kontoen din på nettsiden.'
         )
     })
@@ -224,7 +227,7 @@ describe('approving', () => {
         await approve((await requestOf(id)).id)
 
         expect(mails()[0].html).toBe(
-            'Arrangørene har godtatt at du meldes av Fest &amp; moro, Variant 1. '
+            'Arrangørene har godtatt at du meldes av Fest &amp; moro, Variant 1. Du får ingen prikker for avmeldingen. '
             + 'Det du har betalt utenom nettsiden, må arrangørene betale tilbake selv.'
         )
     })
@@ -310,7 +313,7 @@ describe('denying', () => {
     })
 })
 
-test('a request two administrators answer at once is answered once, with one refund and one mail', async () => {
+test('a request two administrators answer at once is answered once, with one refund, one dot and one mail', async () => {
     const { eventId } = await createEvent({ paid: true })
     const user = await createUser({ funded: true })
     const { id } = await register(eventId, user)
@@ -318,13 +321,144 @@ test('a request two administrators answer at once is answered once, with one ref
     await ask(user, id)
     const request = await requestOf(id)
 
-    const answers = await atOnce(eventId, [() => approve(request.id), () => approve(request.id), () => deny(request.id)])
+    const answers = await atOnce(eventId, [
+        () => approve(request.id, 2),
+        () => approve(request.id, 2),
+        () => deny(request.id),
+    ])
 
     const refused = answers.filter(answer => answer.status === 'rejected').map((answer): unknown => answer.reason)
     expect(refused).toEqual([expect.objectContaining(answered), expect.objectContaining(answered)])
     expect(sentMail).toHaveBeenCalledTimes(1)
     const { state } = await prisma.eventDeregistrationRequest.findUniqueOrThrow({ where: { id: request.id } })
     expect(await balanceOf(user)).toBe(state === 'APPROVED' ? STARTING_BALANCE : STARTING_BALANCE - PRICE)
+    expect(await dotsOf(user)).toHaveLength(state === 'APPROVED' ? 1 : 0)
+})
+
+describe('the dots of a deregistration', () => {
+    test('are suggested as the user was told when they asked, also once the event is moved', async () => {
+        const { eventId } = await createEvent()
+        const user = await createUser()
+        const { id } = await register(eventId, user)
+        expect(await dotsToldOf(eventId, user)).toBe(0)
+        await makeLate(eventId)
+        expect(await dotsToldOf(eventId, user)).toBe(lateDots)
+
+        await ask(user, id, '', lateDots)
+        await prisma.event.update({ where: { id: eventId }, data: { eventStart } })
+
+        expect(await dotsToldOf(eventId, user)).toBe(0)
+        expect(await dotsSuggestedAt(eventId)).toEqual([lateDots])
+    })
+
+    test('are told anew to one who was told another number, before their request is taken', async () => {
+        const { eventId } = await createEvent()
+        const user = await createUser()
+        const { id } = await register(eventId, user)
+        await makeLate(eventId)
+
+        await expect(ask(user, id)).rejects.toMatchObject(
+            refusedWith(`Avmeldingen gir nå trolig ${displayDots(lateDots)}. Last siden på nytt før du ber om den.`)
+        )
+        expect(await prisma.eventDeregistrationRequest.count({ where: { eventId } })).toBe(0)
+    })
+
+    test('are suggested anew to one who asks again after a denial', async () => {
+        const { eventId } = await createEvent()
+        const user = await createUser()
+        const { id } = await register(eventId, user)
+        await ask(user, id)
+        expect(await dotsSuggestedAt(eventId)).toEqual([0])
+        await deny((await requestOf(id)).id)
+        await makeLate(eventId)
+
+        await ask(user, id, '', lateDots)
+
+        expect(await dotsSuggestedAt(eventId)).toEqual([lateDots])
+    })
+
+    test('are none to one who just got the place from the waiting list', async () => {
+        const { eventId } = await createEvent()
+        const [first, user] = [await createUser(), await createUser()]
+        const { id: firstId } = await register(eventId, first)
+        const { id } = await register(eventId, user)
+        await makeLate(eventId)
+        await eventRegistrationOperations.destroyAsAdmin.internalCall({ params: { registrationId: firstId } })
+
+        expect(await dotsToldOf(eventId, user)).toBe(0)
+        await ask(user, id)
+        expect(await dotsSuggestedAt(eventId)).toEqual([0])
+    })
+
+    test('are as many as the administrator chooses, in their name, and in the mail', async () => {
+        const { eventId } = await createEvent()
+        const user = await createUser()
+        const { id } = await register(eventId, user)
+        await makeLate(eventId)
+        await ask(user, id, '', lateDots)
+
+        await approve((await requestOf(id)).id, 2)
+
+        expect(await dotsOf(user)).toEqual([
+            { value: 2, reason: 'Avmelding (Fest & moro)', accuserId: administrator.id },
+        ])
+        expect(mails()[0].html).toBe(
+            'Arrangørene har godtatt at du meldes av Fest &amp; moro. Du får 2 prikker for avmeldingen.'
+        )
+    })
+
+    test('are not given where the approval is refused or none are chosen', async () => {
+        const { eventId } = await createEvent()
+        const user = await createUser()
+        const { id } = await register(eventId, user)
+        await ask(user, id)
+        const request = await requestOf(id)
+
+        await expect(approve(request.id, eventDotRules.mostAtOnce + 1)).rejects.toThrow()
+        await takeAttendance(id)
+        await expect(approve(request.id, 2)).rejects.toMatchObject(attended)
+        await prisma.eventRegistration.update({ where: { id }, data: { attendedAt: null } })
+        await approve(request.id, 0)
+
+        expect(await dotsOf(user)).toEqual([])
+    })
+
+    test('may be given where what the user was told is not stored, as by the release before', async () => {
+        const { eventId } = await createEvent()
+        const user = await createUser()
+        const { id } = await register(eventId, user)
+        await prisma.eventDeregistrationRequest.create({ data: { eventId, userId: user.id, registrationId: id } })
+        expect(await dotsSuggestedAt(eventId)).toEqual([null])
+
+        await approve((await requestOf(id)).id, 1)
+
+        expect(await dotsOf(user)).toHaveLength(1)
+    })
+
+    test('are given while the user is being deleted, who is then not', async () => {
+        const { eventId } = await createEvent()
+        const user = await createUser()
+        const { id } = await register(eventId, user)
+        await ask(user, id)
+        const request = await requestOf(id)
+
+        const { approving, deleting } = await prisma.$transaction(async tx => {
+            await tx.$queryRaw`SELECT "id" FROM "EventRegistration" WHERE "id" = ${id} FOR UPDATE`
+            const approval = settled(approve(request.id, 2))
+            await queriesWaitForALock(1)
+            const deletion = settled(userOperations.destroy.internalCall({ params: { id: user.id } }))
+            await queriesWaitForALock(2)
+            return { approving: approval, deleting: deletion }
+        }, { timeout: 20_000 })
+
+        expect(await approving).toMatchObject({ ok: true })
+        // By the dot, and not by a deadlock.
+        expect(await deleting).toMatchObject({
+            ok: false,
+            error: refusedWith('Det du viser til finnes ikke, eller noe annet avhenger av det.'),
+        })
+        expect(await dotsOf(user)).toHaveLength(1)
+    })
 })
 
 describe('the requests of an event', () => {
@@ -359,10 +493,13 @@ describe('the requests of an event', () => {
         const session = testSession({ user })
 
         await expect(eventDeregistrationOperations.readOpenOfEvent({ params: { eventId }, session })).rejects.toThrow()
-        for (const answer of [eventDeregistrationOperations.approve, eventDeregistrationOperations.deny]) {
-            await expect(answer({ params: { requestId, decidedById: user.id }, session })).rejects.toThrow()
-            await expect(answer({ params: { requestId, decidedById: user.id }, session: asAdministrator })).rejects.toThrow()
+        const params = { requestId, decidedById: user.id }
+        for (const asker of [session, asAdministrator]) {
+            const approving = eventDeregistrationOperations.approve({ params, data: { dots: 1 }, session: asker })
+            await expect(approving).rejects.toThrow()
+            await expect(eventDeregistrationOperations.deny({ params, session: asker })).rejects.toThrow()
         }
+        expect(await dotsOf(user)).toEqual([])
         expect(await requestOf(id)).toMatchObject({ state: 'OPEN' })
     })
 })
@@ -537,17 +674,18 @@ function pay(eventId: number, user: UserFiltered) {
     })
 }
 
-function ask(user: UserFiltered, registrationId: number, reason = '') {
+function ask(user: UserFiltered, registrationId: number, reason = '', toldDots = 0) {
     return eventDeregistrationOperations.request({
-        params: { registrationId },
+        params: { registrationId, toldDots },
         data: { reason },
         session: testSession({ user }),
     })
 }
 
-function approve(requestId: number) {
+function approve(requestId: number, dots = 0) {
     return eventDeregistrationOperations.approve({
         params: { requestId, decidedById: administrator.id },
+        data: { dots },
         session: asAdministrator,
     })
 }
@@ -569,6 +707,29 @@ function takeAttendance(registrationId: number, tx?: Prisma.TransactionClient) {
 
 function requestOf(registrationId: number) {
     return prisma.eventDeregistrationRequest.findUniqueOrThrow({ where: { registrationId } })
+}
+
+/** Closes registration to an event that starts in half a day, so that giving a place up is late. */
+async function makeLate(eventId: number) {
+    await prisma.event.update({ where: { id: eventId }, data: { eventStart: new Date(Date.now() + 12 * HOUR) } })
+    await prisma.eventVariant.updateMany({ where: { eventId }, data: { registrationEnd: new Date(Date.now() - MINUTE) } })
+}
+
+async function dotsToldOf(eventId: number, user: UserFiltered) {
+    const own = await eventRegistrationOperations.readOfUser({
+        params: { eventId, userId: user.id },
+        session: testSession({ user }),
+    })
+    return own?.deregistrationDots
+}
+
+async function dotsSuggestedAt(eventId: number) {
+    const open = await eventDeregistrationOperations.readOpenOfEvent({ params: { eventId }, session: asAdministrator })
+    return open.map(request => request.suggestedDots)
+}
+
+function dotsOf(user: UserFiltered) {
+    return prisma.dot.findMany({ where: { userId: user.id }, select: { value: true, reason: true, accuserId: true } })
 }
 
 function mails() {
