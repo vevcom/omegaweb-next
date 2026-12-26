@@ -230,13 +230,31 @@ export type BeforeRun<
     args: ArgsAuthGetterAndOwnershipCheck<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>
 ) => Awaitable<void>
 
+/**
+ * A hook an implementation may run right after the body of an operation that is no read, on the same client. It gets
+ * what {@link BeforeRun} gets, and then the body's result, and what it returns is ignored. When it throws, the call fails
+ * with its error, and what the body wrote is rolled back with the transaction the call runs in, where there is one. The
+ * result it is handed is the one the caller gets, so it must not change it.
+ */
+export type AfterRun<
+    OpensTransaction extends boolean,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
+    Return,
+> = (
+    args: ArgsAuthGetterAndOwnershipCheck<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>,
+    result: Return,
+) => Awaitable<void>
+
 /** What an implementation gives, so that generic code can hand one on. */
 type ImplementationParts<
     OpensTransaction extends boolean,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
     ParamsSchema extends z.ZodTypeAny | undefined,
     DataSchema extends z.ZodTypeAny | undefined,
-    PrismaWhereFilter extends object | undefined
+    PrismaWhereFilter extends object | undefined,
+    Return,
 > = {
     /** The name of the entry it is made from, which its shared answers are kept by. */
     name: string,
@@ -246,6 +264,7 @@ type ImplementationParts<
     >,
     ownershipCheck: OwnershipCheck<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>,
     beforeRun?: BeforeRun<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>,
+    afterRun?: AfterRun<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema, Return>,
 }
 
 /**
@@ -404,7 +423,7 @@ export type ServiceOperation<
     ): Promise<Return>,
     /**
      * The operation for server code that has itself decided who may: its authorizer is not run. An owner's
-     * implementation of a sub-operation still runs its ownership check and `beforeRun`.
+     * implementation of a sub-operation still runs its ownership check, `beforeRun` and `afterRun`.
      */
     internalCall: (
         args:
@@ -542,7 +561,8 @@ type ReadingNoOwnerParams<OwnerParamsSchema extends z.ZodTypeAny | undefined> =
 /**
  * What an owner gives to implement a sub-operation from its entry. The schemas and the authorizer are
  * the entry's, and `authorizerData` is as for a plain operation, with the implementation params.
- * `beforeRun` runs after the authorizer and the ownership check.
+ * `beforeRun` runs after the authorizer and the ownership check, and `afterRun` after the body. A read takes no
+ * `afterRun`, since a read has no effect and a cache may answer it without running it.
  */
 type OwnerImplementation<
     OpensTransaction extends boolean,
@@ -550,9 +570,14 @@ type OwnerImplementation<
     DataSchema extends z.ZodTypeAny | undefined,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined,
     EntryAuthorizer extends AnyEntryAuthorizer,
+    Return,
+    IsRead extends boolean,
 > = {
     ownershipCheck: OwnershipCheck<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>,
     beforeRun?: BeforeRun<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema>,
+    afterRun?: [IsRead] extends [false]
+        ? AfterRun<OpensTransaction, ParamsSchema, DataSchema, ImplementationParamsSchema, Return>
+        : undefined,
 } & AuthorizerDataConfig<ParamsSchema, DataSchema, EntryAuthorizer, OpensTransaction, ImplementationParamsSchema>
 
 type SubOperationOfEntry<
@@ -619,7 +644,7 @@ function subOperationOfEntry<
             & { readonly result?: ResultSchema }
             & GuardableBy<ResultSchema, Flag, Return, DataSchema>,
         implementation: OwnerImplementation<
-            OpensTransactionOf<Flag>, ParamsSchema, DataSchema, ImplementationParamsSchema, EntryAuthorizer
+            OpensTransactionOf<Flag>, ParamsSchema, DataSchema, ImplementationParamsSchema, EntryAuthorizer, Return, IsRead
         >,
     ): ServiceOperation<
         OpensTransactionOf<Flag>, GivenBy<ResultSchema, Return>, ParamsSchema, DataSchema, ImplementationParamsSchema
@@ -636,10 +661,10 @@ function subOperationOfEntry<
             & ContractEntry<unknown, ParamsSchema, DataSchema, EntryAuthorizer, ImplementationParamsSchema>
             & GuardedBy<Given>,
         implementation: OwnerImplementation<
-            OpensTransactionOf<Flag>, ParamsSchema, DataSchema, ImplementationParamsSchema, EntryAuthorizer
+            OpensTransactionOf<Flag>, ParamsSchema, DataSchema, ImplementationParamsSchema, EntryAuthorizer, Return, false
         >,
     ) {
-        const { authorizerData, ownershipCheck, beforeRun } = implementation
+        const { authorizerData, ownershipCheck, beforeRun, afterRun } = implementation
         return parts.implement<ImplementationParamsSchema, Given>({
             name: ownerEntry.name,
             retryGuard: retryGuardOf(ownerEntry),
@@ -647,6 +672,7 @@ function subOperationOfEntry<
             authorizer: async args => ownerEntry.authorizer.data(authorizerData ? await authorizerData(args) : {}),
             ownershipCheck,
             beforeRun,
+            afterRun,
         })
     }
 
@@ -728,9 +754,15 @@ function subOperationParts<
 
     const implement = <ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined, Given = Return>(
         implementationArgs:
-            & ImplementationParts<OpensTransaction, ImplementationParamsSchema, ParamsSchema, DataSchema, PrismaWhereFilter>
+            & ImplementationParts<
+                OpensTransaction, ImplementationParamsSchema, ParamsSchema, DataSchema, PrismaWhereFilter, Return
+            >
             & { retryGuard?: RetryGuard<Given> }
     ): ServiceOperation<OpensTransaction, Return | Given, ParamsSchema, DataSchema, ImplementationParamsSchema> => {
+        if (isRead && implementationArgs.afterRun) {
+            throw new Smorekopp('SERVER ERROR', 'An implementation of a read was given an afterRun.')
+        }
+
         const expectedArgsArePresent = (
             args: ServiceOperationExecuteArgs<'UNSAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>,
             implementationParamsParse: z.SafeParseReturnType<unknown, unknown> | undefined,
@@ -875,6 +907,16 @@ function subOperationParts<
                         prismaWhereFilter,
                     )
                 ))
+                const bodyAndAfterRun = async () => {
+                    const result = await body()
+                    await prismaErrorWrapper(
+                        () => implementationArgs.afterRun?.({
+                            ...args,
+                            prisma,
+                        }, result)
+                    )
+                    return result
+                }
                 // What is read in a transaction may be what was just written in it, and a filter is of the one who asks.
                 const sharedCache = !prismaWhereFilter && isPrismaClient(prisma) ? SharedCache.inForce() : undefined
                 if (sharedCache && sharedAnswersKey) {
@@ -887,11 +929,11 @@ function subOperationParts<
                 const act = guard && calledFor !== 'INTERNAL_CALL'
                     ? actOf(guard.name, calledFor.session, retryKey, args)
                     : undefined
-                if (!guard || !act) return body()
+                if (!guard || !act) return bodyAndAfterRun()
                 if (isPrismaClient(prisma)) {
                     throw new Smorekopp('SERVER ERROR', `${act.operation} is guarded against retries outside a transaction.`)
                 }
-                return prismaErrorWrapper(() => runOnce(prisma, act, guard.result, body))
+                return prismaErrorWrapper(() => runOnce(prisma, act, guard.result, bodyAndAfterRun))
             }
 
             if (isRead) {

@@ -4,8 +4,8 @@ import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { actOf, forgetOldActs, retryGuardKeptMs, runOnce } from '@/services/retryGuard'
-import { defineContract } from '@/services/serviceContract'
-import { defineOperation } from '@/services/serviceOperation'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
+import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { userPrivateSelection } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
 import { Prisma } from '@/prisma-generated-pn-types'
@@ -165,6 +165,36 @@ describe('an operation guarded against retries', () => {
         await create('fails first', keyOf('fails-first'))
         await create('fails first', keyOf('fails-first'))
         expect(await timesSaid('fails first')).toBe(1)
+    })
+
+    test('the same key twice runs an owner\'s afterRun once, and again only after a try it failed', async () => {
+        const part = defineSubContract('retryGuardTestPart', { create: { data: z.object({ quote: z.string() }) } })
+        const owner = defineContract('retryGuardTestOwner', {
+            create: part.create.implement({
+                authorizer: Require.permission('BULSHIT_WRITE'),
+                retryGuard: true,
+                result: said,
+            }),
+        })
+        const afterRun = jest.fn<() => void>().mockImplementationOnce(() => {
+            throw new Smorekopp('BAD DATA')
+        })
+        const owned = defineSubOperation(part.create, {
+            read: false,
+            transaction: 'RUNS_IN',
+            operation: ({ data, prisma: tx }) => say(tx, data),
+        }).implement(owner.create, { ownershipCheck: () => true, afterRun })
+        const send = () => owned<'UNSAFE'>({
+            data: { quote: 'after run' }, session: sessionOf(userA), retryKey: keyOf('after-run'),
+        })
+
+        await expect(send()).rejects.toThrow(new Smorekopp('BAD DATA'))
+        expect(await timesSaid('after run')).toBe(0)
+
+        const first = await send()
+        expect(await send()).toEqual(first)
+        expect(await timesSaid('after run')).toBe(1)
+        expect(afterRun).toHaveBeenCalledTimes(2)
     })
 
     test('a kept result is given only to one who still passes the authorizer', async () => {
