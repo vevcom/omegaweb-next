@@ -17,17 +17,6 @@ import { omegaMembershipGroupServerCapabilities } from '@/capabilities/groups/om
 import { careersFrontpageServerCapabilities } from '@/capabilities/careers/frontpage/serverCapabilities'
 import { serverLayout, withFallback } from '@/app/ServerPage'
 import type { LayoutOperationArgs } from '@/app/ServerPage'
-import type { Metadata } from 'next'
-
-// The career pages carry Contactor's name, not Omega's, in the tab.
-export const metadata: Metadata = {
-    title: {
-        default: 'Contactor NTNU',
-        template: '%s | Contactor NTNU',
-    },
-    description: 'Contactor knytter bedrifter til studenter i kybernetikk og robotikk og elektronisk '
-        + 'systemdesign og innovasjon ved NTNU. Vi arrangerer bedriftspresentasjoner, stand og intervjudager.',
-}
 
 /**
  * The career pages as their own site inside Omega's, with their own navigation, footer, fonts

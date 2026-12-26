@@ -64,8 +64,7 @@ const programmeLinkClassName = `
 
 const { page, generateMetadata } = serverPage({
     operation: () => withFallback(careerFrontpageHighlightServerCapabilities.readCurrent({}), []),
-    // Absolute: the layout's "| Contactor NTNU" template only applies to the segments under it,
-    // and the frontpage is the site's own name.
+    // Absolute: the frontpage is the site, so the layout's template would read "Contactor NTNU | Contactor NTNU".
     metadata: () => ({ title: { absolute: 'Contactor NTNU' } }),
     render: ({ data: highlights }) => {
         const paragraphActions = {
