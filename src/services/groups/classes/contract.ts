@@ -1,4 +1,3 @@
-import { classAuth } from './auth'
 import { classDataFieldSchemas, classParamsFieldSchemas } from './schemas'
 import { groupStraightAwayMigrationContract, groupTypeContract } from '@/services/groups/subservice/contract'
 import { requireReadGroupMembers, requireReadMembershipsOfUser } from '@/services/groups/auth'
@@ -36,7 +35,7 @@ export const classContract = defineContract('classes', {
     },
     groupType: groupTypeContract.implement({
         authorizers: {
-            readExpanded: classAuth.readExpanded,
+            readExpanded: Require.permission('CLASS_USE'),
             readMembers: requireReadGroupMembers('CLASS_USE'),
             readMembershipsOfUser: requireReadMembershipsOfUser('CLASS_USE'),
         },

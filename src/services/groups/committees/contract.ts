@@ -87,7 +87,7 @@ export const committeeContract = defineContract('committees', {
     imageCollection: specialCollectionContract.implement({ authorizers: committeeAuth.imageCollection }),
     groupType: groupTypeContract.implement({
         authorizers: {
-            readExpanded: committeeAuth.readExpanded,
+            readExpanded: Require.permission('COMMITTEE_USE'),
             readMembers: committeeAuth.readMembers,
             readMembershipsOfUser: requireReadMembershipsOfUser('COMMITTEE_USE'),
         },

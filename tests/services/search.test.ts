@@ -1,6 +1,6 @@
 import { createAdministrators } from 'tests/eventSetup'
 import { prisma } from '@/prisma-pn-client-instance'
-import { Smorekopp } from '@/services/error'
+import { ServiceError, Smorekopp } from '@/services/error'
 import { omegawebSearchOperations } from '@/services/omegawebSearch/operations'
 import { careersSearchOperations } from '@/services/careers/search/operations'
 import { eventOperations } from '@/services/events/operations'
@@ -15,8 +15,9 @@ import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { companyPresentationLinks } from '@/app/(careers)/career/company-presentations/links'
 import { omegawebSearchCategories } from '@/services/omegawebSearch/constants'
-import { searchContract } from '@/services/search/contract'
-import { implementSearchAll } from '@/services/search/implement'
+import { categorySearchContract, searchContract } from '@/services/search/contract'
+import { implementSearchAll, implementSearchOperation } from '@/services/search/implement'
+import { appHref } from '@/lib/sites/href'
 import { defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { Require } from '@/auth/authorizer/Require'
@@ -195,13 +196,26 @@ describe('global search', () => {
         await expect(guarded({ params, session: sessionOf(['COMPANY_USE', 'LEDGER_ADMIN']) })).resolves.toHaveLength(1)
     })
 
-    test('a caller handed on by a body is refused, and not searched for as anyone', async () => {
+    test('an error of a category that is no refusal fails the search', async () => {
+        const fails = categorySearchContract.search.implement({ authorizer: Require.nothing() })
+        const { companies } = defineContract('searchTestFailing', { companies: fails })
+        const failing = implementSearchOperation(companies, {
+            find: () => { throw new ServiceError('NOT FOUND', 'Finnes ikke.') },
+            toSearchResult: () => ({ key: '', href: appHref('/'), label: '', image: null }),
+        })
+        const search = implementSearchAll(guardedContract.searchAll, { providers: { companies: failing() } })
+        await expect(search({ params: { query: 'søketest' }, session: sessionOf(['LEDGER_ADMIN']) }))
+            .rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+    })
+
+    test('a caller handed on by a body is searched for as the one it stands for', async () => {
         const handsCallerOn = defineOperation(guardedContract.handsCallerOn, {
             read: false,
             operation: ({ caller }) => omegawebSearchOperations.searchAll({ params: { query: 'søketest' }, caller }),
         })
-        await expect(handsCallerOn({ session: sessionOf(['COMPANY_USE']) }))
-            .rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
+        const session = sessionOf(['COMPANY_USE'])
+        await expect(handsCallerOn({ session }))
+            .resolves.toEqual(await omegawebSearchOperations.searchAll({ params: { query: 'søketest' }, session }))
     })
 
     test('the career site searches only the categories it has pages for', async () => {

@@ -1,11 +1,13 @@
 import '@ow-server-only'
 import { assertGroupValidity } from './assertGroupValidity'
 import { groupContract, groupInternalContract } from './contract'
-import { membershipFilterSelection, readGroupsOfUserIncluder } from './constants'
+import { groupsExpandedIncluder, membershipFilterSelection, readGroupsOfUserIncluder } from './constants'
+import { expandGroup } from './expandGroup'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { getMembershipFilter } from '@/auth/getMembershipFilter'
 import { invalidateManyUserSessionData } from '@/services/auth/invalidateSession'
-import type { MembershipFiltered } from './types'
+import type { GroupType } from '@/prisma-generated-pn-types'
+import type { ExpandedGroupsOfAllTypes, MembershipFiltered } from './types'
 
 /**
  * The few group operations that are inherently cross-type (building a session, resolving the groups
@@ -53,6 +55,35 @@ export const groupOperations = {
             })
 
             return memberships.map(membership => assertGroupValidity(membership.group))
+        },
+    }),
+
+    /**
+     * The expanded groups of the group types asked for, in one read however many types that is, and `null` for each
+     * other type.
+     */
+    readExpandedOfTypes: defineSubOperation(groupInternalContract.readExpandedOfTypes, {
+        read: true,
+        operation: async ({ prisma, params }): Promise<ExpandedGroupsOfAllTypes> => {
+            const groups = await prisma.group.findMany({
+                where: { groupType: { in: params.groupTypes } },
+                include: groupsExpandedIncluder,
+                orderBy: { id: 'asc' },
+            })
+            const expanded = groups.map(({ _count, ...group }) => expandGroup({ ...assertGroupValidity(group), _count }))
+            const ofType = (groupType: GroupType) => (
+                params.groupTypes.includes(groupType) ? expanded.filter(group => group.groupType === groupType) : null
+            )
+
+            return {
+                CLASS: ofType('CLASS'),
+                COMMITTEE: ofType('COMMITTEE'),
+                INTEREST_GROUP: ofType('INTEREST_GROUP'),
+                MANUAL_GROUP: ofType('MANUAL_GROUP'),
+                OMEGA_MEMBERSHIP_GROUP: ofType('OMEGA_MEMBERSHIP_GROUP'),
+                STUDY_PROGRAMME: ofType('STUDY_PROGRAMME'),
+                REVUE_SUB_GROUP: ofType('REVUE_SUB_GROUP'),
+            }
         },
     }),
 

@@ -15,7 +15,6 @@ import { MailListTypeArray } from '@/services/mail/constants'
 import { validMailAddressDomains } from '@/services/mail/domains'
 import { mailboxesAreAvailable } from '@/lib/mailServerSync/constants'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
-import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -99,7 +98,7 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
             withFallback(mailAliasServerCapabilities.readMany({ params: {} }), [], refusals),
             withFallback(mailingListServerCapabilities.readMany({ params: {} }), [], refusals),
             withFallback(mailAddressExternalServerCapabilities.readMany({}), [], refusals),
-            groupServerCapabilities.readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } }),
+            groupServerCapabilities.readExpandedOfAllTypes({}),
             readOwners(filter, id),
             filter === 'alias' ? mailAliasServerCapabilities.mailAddress.read({ implementationParams: { id } }) : null,
         ])

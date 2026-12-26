@@ -6,7 +6,6 @@ import GroupsProvider from '@/contexts/Groups'
 import { dotServerCapabilities } from '@/capabilities/dots/serverCapabilities'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
-import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { QueryParams } from '@/lib/queryParams/queryParams'
@@ -20,9 +19,7 @@ const { page, generateMetadata } = serverPage({
         const onlyActive = QueryParams.onlyActive.decode(searchParams) ?? false
 
         if (userId === null) {
-            const groups = await groupServerCapabilities.readExpandedOfAllTypes({
-                params: { groupTypes: groupTypesReadBy(session) },
-            })
+            const groups = await groupServerCapabilities.readExpandedOfAllTypes({})
             return { userId: null, onlyActive, groups } as const
         }
 

@@ -1,4 +1,4 @@
-import { revueAdminOrGroupAdmin, revueAdminOrGroupAdminUnlessPensioned, revueSubGroupAuth } from './auth'
+import { revueAdminOrGroupAdmin, revueAdminOrGroupAdminUnlessPensioned } from './auth'
 import { revueSubGroupParamsFieldSchemas } from './schemas'
 import {
     groupMemberManagementContract,
@@ -14,7 +14,7 @@ import { defineContract, defineSubContract } from '@/services/serviceContract'
 export const revueSubGroupContract = defineContract('revueSubGroups', {
     groupType: groupTypeContract.implement({
         authorizers: {
-            readExpanded: revueSubGroupAuth.readExpanded,
+            readExpanded: Require.nothing(),
             readMembers: requireReadManagedGroupMembers('REVUE_ADMIN'),
             readMembershipsOfUser: requireReadMembershipsOfUser('USERS_USE'),
         },

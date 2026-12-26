@@ -7,15 +7,14 @@ import { Form } from '@/components/Form/Form'
 import UserListFiltersProvider from '@/contexts/UserListFilters'
 import UserListFiltersToggle from '@/components/User/UserList/UserListFiltersToggle'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
-import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ searchParams, session }: PageOperationArgs) => ({
+    operation: async ({ searchParams }: PageOperationArgs) => ({
         search: QueryParams.search.decode(searchParams) ?? '',
-        groups: await groupServerCapabilities.readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } }),
+        groups: await groupServerCapabilities.readExpandedOfAllTypes({}),
     }),
     metadata: () => ({ title: 'Brukere' }),
     render: ({ data }) => (

@@ -1,15 +1,14 @@
 import '@ow-server-only'
 import { categorySearchContract, searchContract } from './contract'
 import { defaultSearchResultLimit, singleCategorySearchResultLimit } from './constants'
-import { defineSubOperation } from '@/services/serviceOperation'
-import { ParseError, Smorekopp } from '@/services/error'
+import { defineForward, defineSubOperation } from '@/services/serviceOperation'
+import { Smorekopp } from '@/services/error'
 import type { SearchAuthorizer } from './contract'
 import type { SearchCategory } from './constants'
-import type { SearchAllFields, SearchProvider, SearchResult, SearchReturn, SearchSection } from './types'
-import type { HandingFilter, PrismaPossibleTransaction, ServiceOperation } from '@/services/serviceOperation'
+import type { SearchAllFields, SearchResult, SearchReturn, SearchSection } from './types'
+import type { HandingFilter, PrismaPossibleTransaction, SaysRead, ServiceOperation } from '@/services/serviceOperation'
 import type { ImplementedEntry, Marked } from '@/services/serviceContract'
 import type { Awaitable } from '@/lib/awaitable'
-import type { SessionMaybeUser } from '@/auth/session/Session'
 
 export type SearchFindArgs<PrismaWhereFilter extends object | undefined, Config = void> = {
     prisma: PrismaPossibleTransaction<boolean>,
@@ -59,71 +58,44 @@ export function implementSearchOperation<
  * A site's global search, from its implementation of `searchContract.searchAll`: every category the
  * session may search among `providers`, or only the one asked for, which must be among them. A
  * category the session may not search is left out rather than failing the whole search.
- *
- * It is an operation with no body: it enters each category's search with the session it was itself
- * entered with, and its `internalCall` is an internal call of each. It refuses a `caller`, which only
- * serviceOperation.ts can open for the entry's authorizer to judge.
+ * It is a forward, so each category's own authorizer judges the one who searches.
  */
 export function implementSearchAll<Mark>(
     searchAll: ImplementedEntry<typeof searchContract.searchAll, Mark, SearchAuthorizer, undefined>,
-    fields: SearchAllFields,
-): ServiceOperation<false, SearchSection[], typeof searchContract.searchAll.params> & Marked<Mark>
-// The signature above gives the mark, which no value holds.
-export function implementSearchAll(
-    { authorizer }: ImplementedEntry<typeof searchContract.searchAll, unknown, SearchAuthorizer, undefined>,
     { providers }: SearchAllFields,
-): ServiceOperation<false, SearchSection[], typeof searchContract.searchAll.params> {
-    // The entry's params are every site's, so the categories of this site are checked here.
-    const paramsOfThisSearch = searchContract.searchAll.params.refine(
-        params => !params.category || params.category in providers,
-        { message: 'Kategorien finnes ikke i dette søket.', path: ['category'] },
-    )
+): ServiceOperation<false, SearchSection[], typeof searchContract.searchAll.params> & Marked<Mark> & SaysRead {
+    return defineForward(searchAll, {
+        // The entry's params are every site's, so the categories of this site are checked here.
+        paramsSchema: searchContract.searchAll.params.refine(
+            params => !params.category || params.category in providers,
+            { message: 'Kategorien finnes ikke i dette søket.', path: ['category'] },
+        ),
+        forward: async ({ params: { query, category: only }, enter }) => {
+            const limit = only ? singleCategorySearchResultLimit : defaultSearchResultLimit
 
-    const sectionsOf = async (unparsed: unknown, search: SearchOneCategory) => {
-        const parse = paramsOfThisSearch.safeParse(unparsed)
-        if (!parse.success) throw new ParseError(parse, 'params')
-        const { query, category: only } = parse.data
-        const limit = only ? singleCategorySearchResultLimit : defaultSearchResultLimit
-
-        const sections = await Promise.all(Object.entries(providers)
-            .filter(([category]) => !only || category === only)
-            .map(async ([category, provider]): Promise<SearchSection | null> => {
-                try {
-                    const { searchResults } = await search(provider, { query, limit })
-                    return { category: category as SearchCategory, results: searchResults }
-                } catch (error) {
-                    if (
-                        error instanceof Smorekopp &&
-                        (error.errorCode === 'UNAUTHORIZED' || error.errorCode === 'UNAUTHENTICATED')
-                    ) return null
-                    throw error
-                }
-            }))
-        return sections.filter(section => section !== null)
-    }
-
-    const enterSearchAll = async ({ params, prisma, session }: SearchAllArgs & { session?: SessionMaybeUser }) => {
-        if (!session) throw new Smorekopp('SERVER ERROR', 'The global search is entered with a session alone.')
-        const authResult = authorizer.data({}).auth(session)
-        if (!authResult.authorized) throw new Smorekopp(authResult.failureStatus, authResult.getErrorMessage)
-
-        return sectionsOf(params, (provider, categoryParams) => provider({ params: categoryParams, prisma, session }))
-    }
-    enterSearchAll.internalCall = ({ params, prisma }: SearchAllArgs) =>
-        sectionsOf(params, (provider, categoryParams) => provider.internalCall({ params: categoryParams, prisma }))
-    enterSearchAll.paramsSchema = searchContract.searchAll.params
-
-    return enterSearchAll
+            const sections = await Promise.all(Object.entries(providers)
+                .filter(([category]) => !only || category === only)
+                .map(async ([category, provider]): Promise<SearchSection | null> => {
+                    try {
+                        const { searchResults } = await enter(provider, { params: { query, limit } })
+                        return { category: category as SearchCategory, results: searchResults }
+                    } catch (error) {
+                        if (isRefusal(error)) return null
+                        throw error
+                    }
+                }))
+            return sections.filter(section => section !== null)
+        },
+    })
 }
 
-/** Unparsed, since an action hands on what the browser sent. */
-type SearchAllArgs = { params?: unknown, prisma?: PrismaPossibleTransaction<false> }
+function isRefusal(error: unknown) {
+    return error instanceof Smorekopp && (error.errorCode === 'UNAUTHORIZED' || error.errorCode === 'UNAUTHENTICATED')
+}
 
-type SearchOneCategory = (
-    provider: SearchProvider, params: { query: string, limit: number }
-) => ReturnType<SearchProvider>
-
-type SearchOperation<Row> = ServiceOperation<false, SearchReturn<Row>, typeof categorySearchContract.search.params>
+type SearchOperation<Row> =
+    & ServiceOperation<false, SearchReturn<Row>, typeof categorySearchContract.search.params>
+    & SaysRead
 
 /** An owner's search, as the factory hands it on once its signature has held its authorizer to the filter. */
 type ImplementedCategorySearch<Mark, PrismaWhereFilter extends object | undefined> =

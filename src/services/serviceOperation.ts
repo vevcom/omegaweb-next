@@ -24,7 +24,7 @@ import type { RetryGuard } from './retryGuard'
 import type { Authorizer } from '@/auth/authorizer/Authorizer'
 import type { RequireBuilder } from '@/auth/authorizer/Require'
 import type { z } from 'zod'
-import type { SessionMaybeUser } from '@/auth/session/Session'
+import type { SessionMaybeUser, UserGuaranteeOption } from '@/auth/session/Session'
 import type { Prisma, PrismaClient } from '@/prisma-generated-pn-client'
 import type { Awaitable } from '@/lib/awaitable'
 
@@ -288,6 +288,12 @@ function calledForOf({ session, caller }: { session?: SessionMaybeUser, caller?:
     return calledFor
 }
 
+/** By operation, whether its authorizer lets a session in. No other file can ask, see `mayEnter` of a forward. */
+const letsInOfOperation = new WeakMap<object, (session: SessionMaybeUser) => Promise<boolean>>()
+
+/** The operations that say `read: true`, and the forwards: all that `enter` of a forward hands a `caller`. */
+const enterableOperations = new WeakSet<object>()
+
 /**
  * What a call says beside its arguments: whom it is made for, and the client where it is not the inherited
  * one. An operation is entered with a `session`, a visitor's being `Session.empty()`, and a body hands on the
@@ -394,6 +400,14 @@ export type ServiceOperation<
     retryGuard?: boolean,
 }
 
+// Declared and never defined, so the mark is in the types alone and no value holds it.
+declare const readMark: unique symbol
+
+/** Carried by an operation that says `read: true` and by a forward, and so by all that a forward may enter. */
+export type SaysRead = { readonly [readMark]: true }
+
+type SaysReadWhere<IsRead extends boolean> = [IsRead] extends [true] ? SaysRead : unknown
+
 /**
  * Extracts the caller-facing `{ params: ... }` input type of a service operation (top-level, from
  * defineOperation, or `.implement()`-produced) - i.e. what a caller passes in to call it. Works off
@@ -441,7 +455,9 @@ export function defineSubOperation<
     implementation: SubEntryImplementation<
         EntryFlag, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema, IsRead
     > & NoReadThatWrites<IsRead, EntryFlag, DataSchema>,
-): SubOperationOfEntry<SubMark, Return, EntryFlag, ParamsSchema, DataSchema, PrismaWhereFilter, OwnerParamsSchema>
+): SubOperationOfEntry<
+    SubMark, Return, EntryFlag, ParamsSchema, DataSchema, PrismaWhereFilter, OwnerParamsSchema, IsRead
+>
 
 export function defineSubOperation<
     Return,
@@ -527,10 +543,11 @@ type SubOperationOfEntry<
     DataSchema extends z.ZodTypeAny | undefined,
     PrismaWhereFilter extends object | undefined,
     OwnerParamsSchema extends z.ZodTypeAny | undefined,
+    IsRead extends boolean,
 > = OpeningNoImplement<
     Flag,
     ReturnType<typeof subOperationOfEntry<
-        SubMark, Flag, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema
+        SubMark, Flag, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema, IsRead
     >>
 >
 
@@ -552,6 +569,7 @@ function subOperationOfEntry<
     Return,
     PrismaWhereFilter extends object | undefined,
     OwnerParamsSchema extends z.ZodTypeAny | undefined = undefined,
+    IsRead extends boolean = boolean,
 >(
     entry: SubContractEntry<SubMark, ParamsSchema, DataSchema>,
     subImplementation: SubEntryImplementationOfEither<Flag, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
@@ -588,6 +606,7 @@ function subOperationOfEntry<
     >
         & Marked<Mark>
         & GuardOf<ResultSchema>
+        & SaysReadWhere<IsRead>
     function implement<
         EntryAuthorizer extends AnyEntryAuthorizer,
         ImplementationParamsSchema extends z.ZodTypeAny | undefined,
@@ -700,6 +719,17 @@ function subOperationParts<
             return paramsMatch && dataMatches && implementationParamsMatch
         }
 
+        const authResultFor = async (
+            session: SessionMaybeUser,
+            args: Parameters<typeof implementationArgs.authorizer>[0],
+        ) => {
+            if (!implementationArgs.authorizer) {
+                throw new Smorekopp('UNAUTHENTICATED', 'This service operation is not externally callable.')
+            }
+            const authorizer = await prismaErrorWrapper(() => implementationArgs.authorizer(args))
+            return authorizer.auth(session)
+        }
+
         const executeOperation = async (
             { implementationParams, params, data, retryKey, prisma: givenPrisma }:
                 & ServiceOperationExecuteArgs<'UNSAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
@@ -776,28 +806,13 @@ function subOperationParts<
                 // Then, authorize user.
                 // This has to be done after the validation because the
                 // authorizer might use the data to authorize the user.
-                const prismaWhereFilter: PrismaWhereFilter | undefined = await (async () => {
-                    if (calledFor !== 'INTERNAL_CALL') {
-                        if (!implementationArgs.authorizer) {
-                            throw new Smorekopp(
-                                'UNAUTHENTICATED',
-                                'This service operation is not externally callable.'
-                            )
-                        }
-
-                        const authorizer = await prismaErrorWrapper(
-                            () => implementationArgs.authorizer({ ...args, prisma })
-                        )
-                        const authResult = authorizer.auth(calledFor.session)
-
-                        if (!authResult.authorized) {
-                            throw new Smorekopp(authResult.failureStatus, authResult.getErrorMessage)
-                        }
-
-                        return authResult.prismaWhereFilter
-                    }
-                    return undefined
-                })()
+                const authResult = calledFor === 'INTERNAL_CALL'
+                    ? undefined
+                    : await authResultFor(calledFor.session, { ...args, prisma })
+                if (authResult && !authResult.authorized) {
+                    throw new Smorekopp(authResult.failureStatus, authResult.getErrorMessage)
+                }
+                const prismaWhereFilter = authResult?.prismaWhereFilter
 
                 const ownershipCheckResult = await prismaErrorWrapper(
                     () => implementationArgs.ownershipCheck({
@@ -869,6 +884,19 @@ function subOperationParts<
         enterOperation.implementationParamsSchema = implementationArgs.implementationParamsSchema
         enterOperation.retryGuard = implementationArgs.retryGuard !== undefined
 
+        letsInOfOperation.set(enterOperation, session => withServiceContext(
+            {},
+            serviceOperationConfig.transaction,
+            async ({ prisma }) => {
+                const args = { params: undefined, data: undefined, implementationParams: undefined }
+                if (!expectedArgsArePresent(args, undefined)) {
+                    throw new Smorekopp('SERVER ERROR', 'Only an operation without arguments is asked whom it lets in.')
+                }
+                return (await authResultFor(session, { ...args, prisma })).authorized
+            },
+        ))
+        if (serviceOperationConfig.body.read) enterableOperations.add(enterOperation)
+
         return enterOperation
     }
     return {
@@ -913,6 +941,7 @@ export function defineOperation<
 ): ServiceOperation<OpensTransactionOf<Flag>, GivenBy<ResultSchema, Return>, ParamsSchema, DataSchema, undefined>
     & Marked<Mark>
     & GuardOf<ResultSchema>
+    & SaysReadWhere<IsRead>
 
 export function defineOperation<
     Flag extends TransactionFlag,
@@ -937,6 +966,89 @@ export function defineOperation<
         ownershipCheck: () => true,
         retryGuard: retryGuardOf(entry),
     })
+}
+
+/**
+ * The operation of a contract entry whose only work is to enter other reads, or ask whether it may, for the one it
+ * was itself entered for, so that the authorizer of each judges that one, and the body of each it enters gets its own
+ * filter. It is a read, and its body is handed no client, no session and no `caller`. The entry's own authorizer runs
+ * first, and needs no data and hands no filter, since nothing would give the one or read the other. An entry of an
+ * owner's that implements a sub-contract's is taken too, since a forward has no resource of its own whose ownership
+ * could be checked.
+ */
+export function defineForward<
+    Mark,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    Return,
+>(
+    entry: ContractEntry<Mark, ParamsSchema, undefined, ForwardAuthorizer>,
+    implementation: ForwardImplementation<ParamsSchema, Return>,
+): ServiceOperation<false, Return, ParamsSchema> & Marked<Mark> & SaysRead
+
+export function defineForward<Return>(
+    entry: ContractEntry<unknown, z.ZodTypeAny | undefined, undefined, ForwardAuthorizer>,
+    { paramsSchema, forward }: ForwardImplementation<z.ZodTypeAny | undefined, Return>,
+) {
+    const operation = subOperationParts<Return, 'NONE', z.ZodTypeAny | undefined, undefined, undefined>({
+        paramsSchema: paramsSchema ?? entry.params,
+        dataSchema: undefined,
+        body: {
+            // Only so that the caller is handed to the body here, which keeps it from the forward.
+            read: false,
+            operation: ({ caller, ...args }) => forward({
+                params: 'params' in args ? args.params : undefined,
+                ...enteringFor(caller),
+            }),
+        },
+    }).implement({
+        authorizer: () => entry.authorizer.data({}),
+        ownershipCheck: () => true,
+    })
+    enterableOperations.add(operation)
+    return operation
+}
+
+type ForwardAuthorizer = RequireBuilder<Record<never, never>, never, UserGuaranteeOption, UserGuaranteeOption>
+
+type ForwardImplementation<ParamsSchema extends z.ZodTypeAny | undefined, Return> = {
+    /** The entry's schema with further checks, for a forward that takes less than its entry says. */
+    paramsSchema?: SameParams<ParamsSchema>,
+    forward: (args: ParamsObject<ParamsSchema, 'INFERRED'> & Entering) => Awaitable<Return>,
+}
+
+type SameParams<ParamsSchema extends z.ZodTypeAny | undefined> = ParamsSchema extends z.ZodTypeAny
+    ? z.ZodType<z.output<ParamsSchema>, z.ZodTypeDef, z.input<ParamsSchema>>
+    : undefined
+
+/** What a forward does with whom it was entered for, whom it is not told. An internal call of it is let in everywhere. */
+type Entering = {
+    /** Calls the read for the one the forward was entered for, and throws its refusal as any call of it does. */
+    enter: <Return, ParamsSchema extends z.ZodTypeAny | undefined>(
+        operation: ServiceOperation<false, Return, ParamsSchema> & SaysRead,
+        args:
+            & ServiceOperationExecuteArgs<'SAFE', ParamsSchema, undefined, undefined>
+            & { session?: undefined, caller?: undefined, prisma?: undefined },
+    ) => Promise<Return>,
+    /** Whether the authorizer of a read that takes no params lets that one in. Its body is not run. */
+    mayEnter: (operation: ServiceOperation<false, unknown> & SaysRead) => Promise<boolean>,
+}
+
+function enteringFor(caller: Caller): Entering {
+    return {
+        enter: async (operation, args) => {
+            if (!enterableOperations.has(operation)) {
+                throw new Smorekopp('SERVER ERROR', 'A forward tried to enter what is no read.')
+            }
+            return operation({ ...args, caller })
+        },
+        mayEnter: async operation => {
+            const calledFor = calledForOf({ caller })
+            if (calledFor === 'INTERNAL_CALL') return true
+            const letsIn = letsInOfOperation.get(operation)
+            if (!letsIn) throw new Smorekopp('SERVER ERROR', 'A forward asked of what is no operation whether it may enter.')
+            return letsIn(calledFor.session)
+        },
+    }
 }
 
 type EntryImplementation<

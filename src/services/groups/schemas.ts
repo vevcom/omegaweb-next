@@ -1,4 +1,5 @@
 import { groupParamsFieldSchemas } from './subservice/schemas'
+import { GroupType } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 import type { MembershipSelectorType } from './types'
 
@@ -15,4 +16,5 @@ export const groupInternalParamsFieldSchemas = groupParamsFieldSchemas.extend({
      * 'ALL' - see `MembershipSelectorType`.
      */
     order: membershipSelectorSchema.optional(),
+    groupTypes: z.array(z.nativeEnum(GroupType)),
 })

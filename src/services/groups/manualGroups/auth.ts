@@ -7,7 +7,3 @@ export const adminOrGroupAdminUnlessPensioned = Require.allOf(
 )
 
 export const adminUnlessPensioned = Require.allOf(Require.permission('MANUAL_GROUP_ADMIN'), groupNotPensioned)
-
-export const manualGroupAuth = {
-    readExpanded: Require.permission('MANUAL_GROUP_USE'),
-} as const

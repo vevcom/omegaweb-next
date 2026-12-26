@@ -1,4 +1,4 @@
-import { adminOrGroupAdminUnlessPensioned, adminUnlessPensioned, manualGroupAuth } from './auth'
+import { adminOrGroupAdminUnlessPensioned, adminUnlessPensioned } from './auth'
 import { manualGroupDataFieldSchemas, manualGroupParamsFieldSchemas } from './schemas'
 import {
     groupMemberManagementContract,
@@ -41,7 +41,7 @@ export const manualGroupContract = defineContract('manualGroups', {
     },
     groupType: groupTypeContract.implement({
         authorizers: {
-            readExpanded: manualGroupAuth.readExpanded,
+            readExpanded: Require.permission('MANUAL_GROUP_USE'),
             readMembers: requireReadManagedGroupMembers('MANUAL_GROUP_USE'),
             readMembershipsOfUser: requireReadMembershipsOfUser('MANUAL_GROUP_USE'),
         },

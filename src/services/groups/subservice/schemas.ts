@@ -1,4 +1,3 @@
-import { GroupType } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 export const groupDataFieldSchemas = z.object({
@@ -34,5 +33,4 @@ export const groupParamsFieldSchemas = z.object({
      * Leave out to read memberships of every order, active and inactive alike.
      */
     active: z.boolean().optional(),
-    groupTypes: z.array(z.nativeEnum(GroupType)),
 })

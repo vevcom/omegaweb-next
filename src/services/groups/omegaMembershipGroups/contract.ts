@@ -1,4 +1,3 @@
-import { omegaMembershipGroupAuth } from './auth'
 import {
     omegaMembershipGroupDataFieldSchemas,
     omegaMembershipGroupParamsFieldSchemas,
@@ -44,7 +43,7 @@ export const omegaMembershipGroupContract = defineContract('omegaMembershipGroup
     },
     groupType: groupTypeContract.implement({
         authorizers: {
-            readExpanded: omegaMembershipGroupAuth.readExpanded,
+            readExpanded: Require.permission('OMEGA_MEMBERSHIP_GROUP_USE'),
             readMembers: requireReadGroupMembers('OMEGA_MEMBERSHIP_GROUP_USE'),
             readMembershipsOfUser: requireReadMembershipsOfUser('OMEGA_MEMBERSHIP_GROUP_USE'),
         },

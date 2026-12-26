@@ -5,7 +5,6 @@ import GroupsProvider from '@/contexts/Groups'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { runCapability } from '@/auth/authorizer/capabilities'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
-import { groupTypesReadBy } from '@/services/groups/readExpandedOfAllTypesAuth'
 import { omegaIdServerCapabilities } from '@/capabilities/omegaid/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { notFound } from 'next/navigation'
@@ -22,7 +21,7 @@ const { page, generateMetadata } = serverPage({
         const [publicKey, groups] = await Promise.all([
             omegaIdServerCapabilities.readPublicKey({}),
             searchesUsers
-                ? groupServerCapabilities.readExpandedOfAllTypes({ params: { groupTypes: groupTypesReadBy(session) } })
+                ? groupServerCapabilities.readExpandedOfAllTypes({})
                 : null,
         ])
         return { admission: params.admission, publicKey, groups }

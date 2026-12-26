@@ -752,10 +752,7 @@ describe('a revue sub group in the group system', () => {
             session: revueAdmin,
         })
 
-        const groups = await readExpandedOfAllTypes({
-            params: { groupTypes: ['REVUE_SUB_GROUP'] },
-            session: Session.empty(),
-        })
+        const groups = await readExpandedOfAllTypes({ session: Session.empty() })
         expect(groups.REVUE_SUB_GROUP?.find(group => group.id === groupId)).toMatchObject({ name: 'Orkesteret', members: 1 })
 
         const memberships = await revueSubGroupOperations.readMembershipsOfUser.internalCall({
