@@ -4,17 +4,14 @@ model OidcAuthorizationCode {
   id       Int    @id @default(autoincrement())
   // The sha256 of the code, so the code itself is nowhere but in the client's hands.
   codeHash String @unique
-  // Null for a login session of a company user. Nothing reads it: whose the code is, its login session says.
-  // It is still written, for the pods of the release before. The next release stops writing it and leaves it
-  // out of the client, and the one after that drops it.
-  user     User?  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId   Int?
+  // Only the release before writes it. It is dropped in the next release, so no query of this one may name it.
+  user     User?  @relation(fields: [userId], references: [id], onDelete: Cascade) @ignore
+  userId   Int?   @ignore
   // The login the session on the auth domain came from, which the client's session then carries.
   provider String
   // That session's login session, which the client's session is then of too.
-  // Empty on a code the release before issued, which starts no session. Required in a later release.
-  loginSession LoginSession? @relation(fields: [sid], references: [id], onDelete: Cascade)
-  sid          String?
+  loginSession LoginSession @relation(fields: [sid], references: [id], onDelete: Cascade)
+  sid          String
 
   clientId    String
   redirectUri String
