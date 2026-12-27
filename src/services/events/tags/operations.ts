@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { eventsNamedByTagInUse } from './constants'
 import { eventTagContract } from './contract'
+import { listInWords } from '@/lib/listInWords'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -76,6 +77,6 @@ function tagInUseMessage(count: number, named: { name: string }[]) {
     if (count === 1) return `Taggen brukes av arrangementet ${names[0]}. Ta den bort derfra før du sletter den.`
 
     const unnamed = count > named.length ? [`${count - named.length} til`] : []
-    const events = new Intl.ListFormat('nb').format([...names, ...unnamed])
+    const events = listInWords([...names, ...unnamed])
     return `Taggen brukes av ${count} arrangementer: ${events}. Ta den bort fra dem før du sletter den.`
 }
