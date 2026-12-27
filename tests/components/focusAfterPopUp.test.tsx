@@ -63,6 +63,13 @@ describe('a press outside a pop-up', () => {
         await page.pressOutside('tap')
         expect(page.focused().nodeName).toBe('BODY')
     })
+
+    test('by a tap clicks nothing beneath', async () => {
+        expect(await page.tapWhatGoes()).toEqual({ clicks: false })
+
+        expectClosed()
+        expectFocusOn('Administrer')
+    })
 })
 
 describe('a question asked inside a pop-up', () => {

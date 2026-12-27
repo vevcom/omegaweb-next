@@ -82,6 +82,17 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
             if (pressed instanceof FakeElement) pressed.focus()
             await hears('mouseup')
         },
+        /**
+         * Taps what is gone from the document once the tap has begun, so it alone hears the finger lifted, and says
+         * whether the browser goes on to click what lies there then.
+         */
+        tapWhatGoes: async () => {
+            const target = { nodeType: 1, ...listens() }
+            let clicks = true
+            await act(() => Promise.resolve(document.hears('touchstart', { type: 'touchstart', target })))
+            target.hears('touchend', { cancelable: true, preventDefault: () => { clicks = false } })
+            return { clicks }
+        },
         focused: document.focused,
         /** Presses Tab, which takes the focus to the next element in the document that Tab reaches, or to none. */
         pressTab: ({ shift = false } = {}) => act(async () => {
