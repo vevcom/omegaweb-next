@@ -31,6 +31,12 @@ Nothing else reads them, so a save never gives them again and never overwrites w
 
 The event's page is told only whether a number is missing, `phoneNumberMissing` of the `RegistrationEligibility`, and then shows `GivePhoneNumberSubmitter`, a form of the profile's own `updateProfile`, in place of the button that registers, also before registration opens.
 
+## A change of who holds a place
+
+**A change of who holds a place** goes through `changePlaces` (`registration/fixState.ts`), which takes the event's lock first, gives the change the time to wait for it that a sign-up has, and tells those taken off the waiting list once it is saved. The change fixes the places itself with `fixVariantPlaces`.
+
+What changes something else of the registrations under the lock goes through `underEventLock` (`registration/queue.ts`). `eventOperations.destroy` does neither, since it takes a linking event's lock before the event's.
+
 ## The channel of a kind
 
 **The channel of a kind** is the special notification channel the own channels of its events sit under, `eventKindNotificationChannels` in `src/services/events/notifications/kindChannels.ts`. `EVENT` is the ordinary events'. That of another kind has no `special`: `implementSpecialNotificationChannel` takes `eventKind` in its place, and its row is told by `NotificationChannel.eventKind`.
