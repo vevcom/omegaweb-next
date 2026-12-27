@@ -130,7 +130,12 @@ export default function Dropzone({ label, name, files, onChange, ...props }: Pro
                     <p>Til opplasting: {files.length} {files.length === 1 ? 'fil' : 'filer'}</p>
                     <p>Total størrelse: {byteToUnderstandable(files.reduce((acc, file) => acc + file.size, 0))}</p>
                     <p>
-                        <button type="button" className={trashClassName} onClick={handleRemoveAll}>
+                        <button
+                            type="button"
+                            className={trashClassName}
+                            aria-label="Fjern alle filer"
+                            onClick={handleRemoveAll}
+                        >
                             <FontAwesomeIcon icon={faTrash} />
                         </button>
                     </p>
@@ -152,7 +157,12 @@ export default function Dropzone({ label, name, files, onChange, ...props }: Pro
                             />
                             <p className="w-full mx-2">{file.name}</p>
                             <p className="w-full mx-2">{byteToUnderstandable(file.size)}</p>
-                            <button type="button" className={trashClassName} onClick={() => handleRemove(file)}>
+                            <button
+                                type="button"
+                                className={trashClassName}
+                                aria-label={`Fjern ${file.name}`}
+                                onClick={() => handleRemove(file)}
+                            >
                                 <FontAwesomeIcon icon={faTrash} />
                             </button>
                         </li>

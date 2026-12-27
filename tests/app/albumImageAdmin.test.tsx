@@ -37,8 +37,6 @@ let DynamicCollectionPanel: Awaited<typeof loading>[0]['default']
 let PopUpProvider: Awaited<typeof loading>[1]['default']
 let PageTitleProvider: Awaited<typeof loading>[2]['PageTitleProvider']
 
-// The button that opens the large view covers the image and has no name.
-const opensLargeView = ''
 let roots: Root[] = []
 let readers: number
 let administrators: number
@@ -88,9 +86,9 @@ describe('changing and deleting one image of an album', () => {
         for (const session of [activeIn(administrators), testSession({ permissions: ['IMAGE_ADMIN'] })]) {
             const page = await openedBy(session)
             expect(page.tiles()).toEqual([
-                [opensLargeView, 'Rediger Første'],
-                [opensLargeView, 'Rediger Andre'],
-                [opensLargeView, 'Rediger Tredje'],
+                ['Åpne Første', 'Rediger Første'],
+                ['Åpne Andre', 'Rediger Andre'],
+                ['Åpne Tredje', 'Rediger Tredje'],
             ])
 
             await page.press('Rediger Andre')
@@ -101,7 +99,7 @@ describe('changing and deleting one image of an album', () => {
     test('is not offered to one who may only see the album, nor to a visitor', async () => {
         for (const session of [activeIn(readers), Session.empty()]) {
             const page = await openedBy(session)
-            expect(page.tiles()).toEqual([[opensLargeView], [opensLargeView], [opensLargeView]])
+            expect(page.tiles()).toEqual([['Åpne Første'], ['Åpne Andre'], ['Åpne Tredje']])
         }
     })
 
@@ -149,7 +147,7 @@ test('the large view says that an image whose credit is stored empty is credited
     await prisma.image.updateMany({ where: { collectionId }, data: { credit: '' } })
     const page = await openedBy(Session.empty())
 
-    await page.press(opensLargeView)
+    await page.press('Åpne Første')
     expect(page.text()).toContain('Kreditert:ingen')
 })
 

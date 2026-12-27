@@ -83,7 +83,10 @@ function Overlay({ children }: { children: ReactNode }) {
     return (
         <PopUp
             popUpKey={popUpKey}
-            showButtonContent={<EditOverlay />}
+            showButtonContent={<>
+                <EditOverlay />
+                <span className="sr-only">Rediger</span>
+            </>}
             showButtonClass="
                 absolute top-0 left-0 w-full h-full border-none bg-transparent rounded-[inherit] overflow-hidden
             "
