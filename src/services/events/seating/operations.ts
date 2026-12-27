@@ -1,10 +1,9 @@
 import '@ow-server-only'
 import { eventSeatingContract, eventSeatingInternalContract } from './contract'
 import { placesOf } from './plan'
-import { registrationQueueTransaction } from '@/services/events/registration/constants'
 import { registrantName } from '@/services/events/registration/registrantName'
 import { readEventAccess } from '@/services/events/access'
-import { lockEvent, seatedInEvent } from '@/services/events/registration/queue'
+import { seatedInEvent, underEventLock } from '@/services/events/registration/queue'
 import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
 import { ServiceError } from '@/services/error'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
@@ -136,8 +135,7 @@ export const eventSeatingOperations = {
         authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
-            await prisma.$transaction(async tx => {
-                await lockEvent(tx, params.id)
+            await underEventLock(prisma, params.id, async tx => {
                 // Every save makes new tables, so the newest table id tells whether the board is stale.
                 const newest = await tx.eventTable.aggregate({ where: { eventId: params.id }, _max: { id: true } })
                 if ((newest._max.id ?? 0) !== data.version) {
@@ -179,7 +177,7 @@ export const eventSeatingOperations = {
                         data: { tableId: tableIdOf.get(table), seat, seatLocked: locked },
                     })
                 }
-            }, registrationQueueTransaction)
+            })
         },
     }),
 

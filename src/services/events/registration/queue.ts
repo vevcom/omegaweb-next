@@ -1,10 +1,11 @@
 import '@ow-server-only'
-import { REGISTRATION_READER_TYPE } from './constants'
+import { REGISTRATION_READER_TYPE, registrationQueueTransaction } from './constants'
 import { takeAdvisoryLockOnId } from '@/lib/advisoryLocks'
 import { orderByOf, sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { Page } from '@/lib/paging/types'
 import type { Prisma } from '@/prisma-generated-pn-types'
+import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { EventRegistrationPageCursor, EventRegistrationPageDetails } from './types'
 
 export type QueueSpot = { id: number, queuedAt: Date }
@@ -29,6 +30,18 @@ export const eventRegistrationQueueOrder = orderByOf(queueSortKeys)
  */
 export async function lockEvent(tx: Prisma.TransactionClient, eventId: number) {
     await takeAdvisoryLockOnId(tx, 'eventRegistrations', eventId)
+}
+
+/** Runs a change in a transaction that holds the lock of the event from its first query, and waits its turn for it. */
+export async function underEventLock<Changed>(
+    prisma: PrismaPossibleTransaction<true>,
+    eventId: number,
+    change: (tx: Prisma.TransactionClient) => Promise<Changed>,
+): Promise<Changed> {
+    return await prisma.$transaction(async tx => {
+        await lockEvent(tx, eventId)
+        return await change(tx)
+    }, registrationQueueTransaction)
 }
 
 export function registrationsOfEvent(eventId: number): Prisma.EventRegistrationWhereInput {
