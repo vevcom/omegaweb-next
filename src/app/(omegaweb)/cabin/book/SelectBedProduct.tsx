@@ -11,10 +11,6 @@ export default function SelectBedProducts({
     onChange: (product: number[]) => void
     amounts: number[],
 }) {
-    if (bedProducts.length === 0) {
-        throw new Error('Ingen produkter av den gitte typen')
-    }
-
     return <>
         {bedProducts.map((product, index) =>
             <NumberInput

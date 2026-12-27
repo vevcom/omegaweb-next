@@ -122,39 +122,104 @@ describe('the booking page, when the whole cabin', () => {
 
         await openPage()
         await page.press('Velg netter')
-        await page.press('Betal og book')
-
-        expect(await bookedProducts()).toEqual([{ cabinProductId, quantity: 1 }])
+        await expectCabinBooked()
     })
 })
 
-async function expectNoPriceFrom(night: Date) {
+describe('the booking page, when the whole cabin has a price and', () => {
+    let bedProductId: number
+
+    beforeEach(async () => {
+        const [current] = await cabinPricePeriodOperations.readPublicPeriods.internalCall({})
+        await priceCabin(current.id)
+        await prisma.cabinProductPrice.deleteMany({ where: { product: { type: 'BED' } } })
+        await prisma.cabinProduct.deleteMany({ where: { type: 'BED' } })
+        bedProductId = (await prisma.cabinProduct.create({ data: { name: 'Seng', type: 'BED', amount: 3 } })).id
+    })
+
+    test('no bed is a product, says the beds have no price and books the cabin', async () => {
+        await prisma.cabinProduct.delete({ where: { id: bedProductId } })
+
+        await expectNoPriceFrom(mockStay.start, 'BED')
+        await expectCabinBooked()
+    })
+
+    test('no bed has a price at all, says what the server does and books the cabin', async () => {
+        await expectNoPriceFrom(mockStay.start, 'BED')
+        await expectServerToSayTheSame('BED', bedProductId)
+        await expectCabinBooked()
+    })
+
+    test('a bed has a price in a period not released alone, says what the server does and books the cabin', async () => {
+        const { releaseUntil } = await prisma.releasePeriod.findFirstOrThrow({ orderBy: { releaseUntil: 'desc' } })
+        const unreleased = await prisma.pricePeriod.create({ data: { validFrom: releaseUntil } })
+        await priceProduct(bedProductId, unreleased.id)
+
+        await expectNoPriceFrom(mockStay.start, 'BED')
+        await expectServerToSayTheSame('BED', bedProductId)
+        await expectCabinBooked()
+    })
+
+    test('one bed type of two has a price, offers and books that one alone', async () => {
+        const [current] = await cabinPricePeriodOperations.readPublicPeriods.internalCall({})
+        const priced = await prisma.cabinProduct.create({ data: { name: 'Køyeseng', type: 'BED', amount: 3 } })
+        await priceProduct(priced.id, current.id)
+
+        await openPage()
+        await page.press('Velg netter')
+        await choose('BED')
+        expect(page.all('INPUT').map(input => propsOf(input).name)).not.toContain(`product-${bedProductId}`)
+
+        await expectBedBooked(priced.id)
+    })
+})
+
+async function expectNoPriceFrom(night: Date, bookingType: 'CABIN' | 'BED' = 'CABIN') {
     await openPage()
+    await choose(bookingType)
     await page.press('Velg netter')
 
     expect(page.text()).toContain(`Det finnes ingen pris for ${night.toISOString().slice(0, 10)}.`)
     expect(page.text()).not.toContain('Betal og book')
 }
 
-/** The server refuses the whole cabin for the same nights with what the page shows. */
-async function expectServerToSayTheSame() {
-    const refusal: unknown = await cabinBookingOperations.createCabinBookingUserAttached({
-        params: { userId, bookingProducts: [{ cabinProductId, quantity: 1 }] },
+/** The server refuses the product for the same nights with what the page shows. */
+async function expectServerToSayTheSame(bookingType: 'CABIN' | 'BED' = 'CABIN', productId = cabinProductId) {
+    const reservation = {
+        params: { userId, bookingProducts: [{ cabinProductId: productId, quantity: 1 }] },
         data: { ...mockStay, acceptedTerms: true, numberOfMembers: 0, numberOfNonMembers: 0 },
         session: mockSignedIn.session,
-    }).catch((error: unknown) => error)
+    }
+    const reserved: Promise<unknown> = bookingType === 'CABIN'
+        ? cabinBookingOperations.createCabinBookingUserAttached(reservation)
+        : cabinBookingOperations.createBedBookingUserAttached(reservation)
+    const refusal = await reserved.catch((error: unknown) => error)
 
     const [shown] = page.all('P').filter(paragraph => propsOf(paragraph).role === 'alert')
     expect(refusal).toMatchObject({ errorCode: 'BAD PARAMETERS', errors: [{ message: textOf(shown) }] })
 }
 
-async function expectBedBooked() {
-    const bed = await prisma.cabinProduct.findFirstOrThrow({ where: { type: 'BED' }, orderBy: { id: 'asc' } })
-    await page.typeIn(inputWith('value', 'BED'), 'BED')
+async function expectCabinBooked() {
+    await choose('CABIN')
+    await page.press('Betal og book')
+
+    expect(await bookedProducts()).toEqual([{ cabinProductId, quantity: 1 }])
+}
+
+async function expectBedBooked(bedProductId?: number) {
+    const bed = await prisma.cabinProduct.findFirstOrThrow({
+        where: { type: 'BED', id: bedProductId },
+        orderBy: { id: 'asc' },
+    })
+    await choose('BED')
     await page.typeIn(inputWith('name', `product-${bed.id}`), '1')
     await page.press('Betal og book')
 
     expect(await bookedProducts()).toEqual([{ cabinProductId: bed.id, quantity: 1 }])
+}
+
+function choose(bookingType: 'CABIN' | 'BED') {
+    return page.typeIn(inputWith('value', bookingType), bookingType)
 }
 
 async function openPage() {
@@ -171,9 +236,13 @@ async function openPage() {
     />)
 }
 
-function priceCabin(pricePeriodId: number, cronInterval = '* * *') {
+function priceCabin(pricePeriodId: number, cronInterval?: string) {
+    return priceProduct(cabinProductId, pricePeriodId, cronInterval)
+}
+
+function priceProduct(productId: number, pricePeriodId: number, cronInterval = '* * *') {
     return prisma.cabinProductPrice.create({
-        data: { description: '', price: 1000_00, memberShare: 0, cronInterval, cabinProductId, pricePeriodId },
+        data: { description: '', price: 1000_00, memberShare: 0, cronInterval, cabinProductId: productId, pricePeriodId },
     })
 }
 
