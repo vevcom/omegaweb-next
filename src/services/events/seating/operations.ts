@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { eventSeatingContract, eventSeatingInternalContract } from './contract'
 import { placesOf } from './plan'
 import { registrantName } from '@/services/events/registration/registrantName'
-import { readEventAccess } from '@/services/events/access'
+import { accessOfEvent } from '@/services/events/access'
 import { seatedInEvent, underEventLock } from '@/services/events/registration/queue'
 import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
 import { ServiceError } from '@/services/error'
@@ -14,7 +14,7 @@ import type { SeatingPlan } from './plan'
 export const eventSeatingOperations = {
     readBoard: defineOperation(eventSeatingContract.readBoard, {
         read: true,
-        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.id),
         operation: async ({ prisma, params }): Promise<SeatingBoard> => {
             const seating = await readSeating(prisma, params.id)
             const tables = await readTables(prisma, params.id)
@@ -42,7 +42,7 @@ export const eventSeatingOperations = {
     readOwn: defineOperation(eventSeatingContract.readOwn, {
         read: true,
         authorizerData: async ({ params, prisma }) => ({
-            ...await readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+            ...await accessOfEvent(prisma, params.id),
             userId: params.userId,
         }),
         operation: async ({ prisma, params }): Promise<OwnSeating | null> => {
@@ -73,7 +73,7 @@ export const eventSeatingOperations = {
     updateWishes: defineOperation(eventSeatingContract.updateWishes, {
         read: false,
         authorizerData: async ({ params, prisma }) => ({
-            ...await readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+            ...await accessOfEvent(prisma, params.id),
             userId: params.userId,
         }),
         transaction: 'OPENS',
@@ -108,7 +108,7 @@ export const eventSeatingOperations = {
 
     openWishes: defineOperation(eventSeatingContract.openWishes, {
         read: false,
-        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.id),
         operation: async ({ prisma, params, data }) => {
             if (data.wishesEnd < new Date()) throw new ServiceError('BAD PARAMETERS', 'Fristen må være frem i tid')
 
@@ -132,7 +132,7 @@ export const eventSeatingOperations = {
 
     savePlan: defineOperation(eventSeatingContract.savePlan, {
         read: false,
-        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.id),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             await underEventLock(prisma, params.id, async tx => {
@@ -183,7 +183,7 @@ export const eventSeatingOperations = {
 
     setPublished: defineOperation(eventSeatingContract.setPublished, {
         read: false,
-        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.id),
         operation: async ({ prisma, params, data }) => {
             const publishedAt = data.published ? new Date() : null
             await prisma.eventSeating.upsert({
