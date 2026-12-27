@@ -1,4 +1,5 @@
-import { validTransactionFilter } from '@/services/ledger/transactions/constants'
+import { paidSelection } from '@/services/events/registration/paymentStatus'
+import { slotTimesSelection } from '@/services/events/slots/constants'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 /** The event of a request, by which `placeOf` names what the registration was to. */
@@ -14,9 +15,8 @@ export const openDeregistrationSelection = {
     event: eventSelection,
     registration: {
         select: {
-            manuallyPaid: true,
-            ledgerTransactions: { where: validTransactionFilter, select: { id: true } },
-            slot: { select: { start: true, end: true } },
+            ...paidSelection,
+            slot: { select: slotTimesSelection },
             quota: { select: { variant: { select: { name: true, takesPayment: true } } } },
         },
     },
@@ -32,8 +32,7 @@ export const answeredDeregistrationSelection = {
         select: {
             id: true,
             attendedAt: true,
-            manuallyPaid: true,
-            ledgerTransactions: { where: validTransactionFilter, select: { id: true } },
+            ...paidSelection,
             quota: { select: { variant: { select: { id: true, name: true } } } },
         },
     },
