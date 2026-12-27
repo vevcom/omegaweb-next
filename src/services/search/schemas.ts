@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { SearchCategory } from './constants'
 
 export const searchParamsFieldSchemas = z.object({
-    query: z.string().trim().max(searchMaxLength),
+    query: z.string().trim().max(searchMaxLength, `Kan være høyst ${searchMaxLength} tegn`),
     limit: z.number().int().min(1)
         .optional(),
     /** The names of the options switched on in the search of one category. */
