@@ -38,10 +38,9 @@ const yearOptions = [2020, 2021, 2022, 2023].map(year => ({ value: year, key: St
 export default function Components() {
     return (
         <div className="
-            p-4 flex flex-col gap-4
+            flex flex-col gap-4
             [&>p]:text-base-content/80
         ">
-            <h1>Komponenter</h1>
             <p>Et lite utvalg av komponenter som finnes på veven.</p>
 
             <section className="

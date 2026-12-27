@@ -1,4 +1,5 @@
 import { CreateLicenseSubmitter, DestroyLicenseSubmitter, UpdateLicenseSubmitter } from './LicenseSubmitters'
+import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { SettingsHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
@@ -16,8 +17,7 @@ const { page, generateMetadata } = serverPage({
     },
     metadata: () => ({ title: 'Lisenser' }),
     render: ({ data: licenses }) => (
-        <div className="p-[1em]">
-            <h1>Lisenser</h1>
+        <PageWrapper>
             <p>Lisenser brukes for bilder</p>
             <table className="ohma-table">
                 <thead>
@@ -61,7 +61,7 @@ const { page, generateMetadata } = serverPage({
             </table>
 
             <Form.Form submitter={CreateLicenseSubmitter} title="Lag ny lisens" submitText="Lag" refreshOnSuccess />
-        </div>
+        </PageWrapper>
     ),
 })
 
