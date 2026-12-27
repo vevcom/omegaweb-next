@@ -7,7 +7,7 @@ import { changePlaces, fixVariantPlaces } from '@/services/events/registration/f
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { underEventLock } from '@/services/events/registration/queue'
 import { registrantName } from '@/services/events/registration/registrantName'
-import { readEventAccess } from '@/services/events/access'
+import { accessOfEvent } from '@/services/events/access'
 import { dotOperations } from '@/services/dots/operations'
 import { displayDots } from '@/services/dots/display'
 import { Smorekopp } from '@/services/error'
@@ -72,7 +72,7 @@ export const eventDeregistrationOperations = {
      */
     readOpenOfEvent: defineOperation(eventDeregistrationContract.readOpenOfEvent, {
         read: true,
-        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.eventId),
         operation: async ({ prisma, params }): Promise<OpenDeregistration[]> => {
             const requests = await prisma.eventDeregistrationRequest.findMany({
                 where: { eventId: params.eventId, state: 'OPEN', registration: { state: 'IN_QUOTA' } },
@@ -197,7 +197,7 @@ function refuseAttended(attendedAt: Date | null) {
 
 async function accessToAnswer(prisma: PrismaPossibleTransaction<false>, params: Decision) {
     const eventId = await eventIdOfRequest(prisma, params.requestId)
-    return { ...await readEventAccess.internalCall({ prisma, params: { id: eventId } }), userId: params.decidedById }
+    return { ...await accessOfEvent(prisma, eventId), userId: params.decidedById }
 }
 
 async function eventIdOfRequest(prisma: PrismaPossibleTransaction<false>, requestId: number) {

@@ -2,8 +2,8 @@ import '@ow-server-only'
 import { eventNotificationContract, eventNotificationInternalContract } from './contract'
 import { eventChannelDescriptions, eventChannelNames, eventInfoChannelMethods } from './constants'
 import { eventKindNotificationChannels } from './kindChannels'
-import { readEventAccess } from '@/services/events/access'
 import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
+import { accessOfEvent } from '@/services/events/access'
 import { implementNotificationChannelsForPurpose } from '@/services/notifications/channels/implementForPurpose'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { paidFilter } from '@/services/events/registration/paymentStatus'
@@ -39,10 +39,7 @@ export const eventNotificationOperations = {
     createNotification: channels.general.internal.createNotification.implement(
         eventNotificationContract.createNotification,
         {
-            authorizerData: ({ prisma, implementationParams }) => readEventAccess.internalCall({
-                prisma,
-                params: { id: implementationParams.eventId },
-            }),
+            authorizerData: ({ prisma, implementationParams }) => accessOfEvent(prisma, implementationParams.eventId),
             ownershipCheck: ({ prisma, params, implementationParams }) => channels.general.ownsChannel({
                 prisma,
                 channelId: params.channelId,
@@ -57,7 +54,7 @@ export const eventNotificationOperations = {
      */
     createPaymentReminder: defineOperation(eventNotificationContract.createPaymentReminder, {
         read: false,
-        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.eventId),
         operation: async ({ prisma, params }): Promise<NotificationResult> => {
             const event = await prisma.event.findUniqueOrThrow({
                 where: { id: params.eventId },
