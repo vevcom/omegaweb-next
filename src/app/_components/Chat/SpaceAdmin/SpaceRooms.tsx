@@ -53,11 +53,10 @@ export default function SpaceRooms({ capabilities, spaceId, rooms, spaceMembers 
                                 submitText="Slett"
                                 submitColor="error"
                                 refreshOnSuccess
-                                confirmation={{
-                                    confirm: true,
-                                    text: `Slette rommet ${room.name}? `
-                                        + 'Alle blir tatt ut av det, og meldingene blir borte.',
-                                }}
+                                confirmation={
+                                    `Slette rommet ${room.name}? `
+                                    + 'Alle blir tatt ut av det, og meldingene blir borte.'
+                                }
                             />
                         </div>
                         {room.isPrivate && (

@@ -42,10 +42,7 @@ export default function EditNews({ news, doubleLevelVisibility, visibilityEditor
                 <Form.Form
                     submitter={Submitter.bind(DestroyNewsSubmitter, { params: { id: news.id }, authorizerData })}
                     submitText="Slett nyhet"
-                    confirmation={{
-                        confirm: true,
-                        text: 'Er du sikker på at du vil slette denne nyheten? Dette kan ikke angres.'
-                    }}
+                    confirmation="Er du sikker på at du vil slette denne nyheten? Dette kan ikke angres."
                     submitColor="error"
                 />
             </div>
@@ -70,14 +67,13 @@ export default function EditNews({ news, doubleLevelVisibility, visibilityEditor
                     refreshOnSuccess
                     submitText={news.published ? 'Avpubliser' : 'Publiser'}
                     submitColor={news.published ? 'error' : 'success'}
-                    confirmation={{
-                        confirm: true,
-                        text: news.published
-                            ? 'Er du sikker på at du vil avpublisere denne nyheten? ' +
-                                'Den vil da bare være synlig for de som kan administrere den.'
-                            : 'Er du sikker på at du vil publisere denne nyheten? ' +
-                                'Det sender ut et varsel til alle som kan se den.'
-                    }}
+                    confirmation={
+                        news.published
+                            ? 'Er du sikker på at du vil avpublisere denne nyheten? '
+                                + 'Den vil da bare være synlig for de som kan administrere den.'
+                            : 'Er du sikker på at du vil publisere denne nyheten? '
+                                + 'Det sender ut et varsel til alle som kan se den.'
+                    }
                 />
             </div>
         </div>

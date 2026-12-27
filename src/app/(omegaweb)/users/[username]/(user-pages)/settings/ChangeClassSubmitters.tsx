@@ -15,11 +15,10 @@ export const ChangeClassSubmitter = Submitter.fromCapability(
             options={CLASS_LEVEL_ORDERING.map(level => ({ value: level, label: ClassLevelConfig[level].name }))}
         />
         <Values of={['level']}>{([level]) => (
-            <Form.SubmitButton confirmation={{
-                confirm: true,
-                text: `Sette brukeren i ${ClassLevelConfig[level ?? CLASS_LEVEL_ORDERING[0]].name}? `
-                    + 'Klassen brukeren står i nå blir stående som historikk.',
-            }}>
+            <Form.SubmitButton confirmation={
+                `Sette brukeren i ${ClassLevelConfig[level ?? CLASS_LEVEL_ORDERING[0]].name}? `
+                + 'Klassen brukeren står i nå blir stående som historikk.'
+            }>
                 {currentLevel ? 'Endre klasse' : 'Sett klasse'}
             </Form.SubmitButton>
         )}</Values>

@@ -92,11 +92,10 @@ function RemoveStudyProgrammeMembershipForm({ userId, programme }: {
         submitText="Fjern"
         submitColor="error"
         refreshOnSuccess
-        confirmation={{
-            confirm: true,
-            text: `Fjerne brukeren fra ${programme.name}? `
-                + 'Medlemskapet blir satt inaktivt, og Feide legger det ikke til igjen.',
-        }}
+        confirmation={
+            `Fjerne brukeren fra ${programme.name}? `
+            + 'Medlemskapet blir satt inaktivt, og Feide legger det ikke til igjen.'
+        }
     />
 }
 

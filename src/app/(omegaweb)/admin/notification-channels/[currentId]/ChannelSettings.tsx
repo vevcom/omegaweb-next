@@ -45,13 +45,10 @@ export default function ChannelSettings({
                 title="Slett kanal"
                 submitText="Slett kanal"
                 submitColor="error"
-                confirmation={{
-                    confirm: true,
-                    text: `
-                        Er du sikker på at du vil slette kanalen "${currentChannel.name}"?
-                        Abonnementene på den og varslene som er sendt i den slettes også. Dette kan ikke angres.
-                    `
-                }}
+                confirmation={`
+                    Er du sikker på at du vil slette kanalen "${currentChannel.name}"?
+                    Abonnementene på den og varslene som er sendt i den slettes også. Dette kan ikke angres.
+                `}
             />
         </div>
     </PageWrapper>

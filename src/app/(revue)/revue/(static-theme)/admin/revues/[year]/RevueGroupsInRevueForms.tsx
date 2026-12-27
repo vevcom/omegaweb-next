@@ -38,10 +38,7 @@ export default function RevueGroupsInRevueForms({ revueId, groupsInRevue, groups
                                 submitText="Ta ut"
                                 submitColor="error"
                                 buttonClassName="w-24!"
-                                confirmation={{
-                                    confirm: true,
-                                    text: `Ta ${group.name} ut av revyen? Gruppen og medlemmene dens blir som de er.`,
-                                }}
+                                confirmation={`Ta ${group.name} ut av revyen? Gruppen og medlemmene dens blir som de er.`}
                                 refreshOnSuccess
                             />
                         </li>
