@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { eventRegistrationQueueOrder, registrationsOfVariant } from './queue'
+import { eventRegistrationQueueOrder, registrationsOfVariant, underEventLock } from './queue'
 import { notifyPromotedFromWaitingList } from './notifyPromotedFromWaitingList'
 import { holdingSeatOn, requiredLinkedEventIdOf, requiredLinkedEventSelection } from './linkedEventSeat'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
@@ -33,6 +33,21 @@ export type PlaceChange = {
 }
 
 /**
+ * Makes a change to who holds the places of an event under its lock, and tells those it took off the waiting
+ * list once it is saved. The change calls `fixVariantPlaces` itself, since some have more to check or to do
+ * once the places are fixed, and says whom to tell as `promoted`. Gives what the change gave.
+ */
+export async function changePlaces<Changed extends { promoted: PromotedRegistration[] }>(
+    prisma: PrismaPossibleTransaction<true>,
+    eventId: number,
+    change: (tx: Prisma.TransactionClient) => Promise<Changed>,
+): Promise<Changed> {
+    const changed = await underEventLock(prisma, eventId, change)
+    await notifyPromoted(prisma, eventId, changed.promoted)
+    return changed
+}
+
+/**
  * Puts the registrations of a variant where they belong. A quota with more members than places
  * gives up its last ones, who queue again, though never one who has paid for the place: fewer
  * places than paid members is refused. Then each quota, in fill order, fills its free places
@@ -48,8 +63,8 @@ export type PlaceChange = {
  * its slots, and no one is taken off its waiting list without a free slot also where a server of the
  * release before slots has saved it more places.
  *
- * Run it under `lockEvent` after whatever changed the places or the registrations, and tell the
- * ones taken off the waiting list once the change is saved; see `notifyPromoted`.
+ * Run it after whatever changed the places or the registrations, in `changePlaces`, or under `lockEvent`
+ * by one who then tells the ones taken off the waiting list with `notifyPromoted`.
  */
 export async function fixVariantPlaces(
     tx: Prisma.TransactionClient,
