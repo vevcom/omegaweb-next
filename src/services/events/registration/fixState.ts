@@ -166,35 +166,18 @@ export async function fixVariantPlaces(
     })
 
     const requeued = evicted.filter(registration => waiting.includes(registration))
-    for (const registration of requeued) {
-        await eventSeatingOperations.internal.handOver.internalCall({
-            prisma: tx,
-            params: { registrationId: registration.id },
-        })
-    }
+    for (const registration of requeued) await sendToWaitingList(tx, variantId, registration.id)
 
     const joiningId = change.joining?.id
-    await Promise.all([
-        ...moves.map(({ registration, quotaId }) => tx.eventRegistration.update({
-            where: { id: registration.id },
-            data: {
-                state: 'IN_QUOTA',
-                quotaId,
-                waitingListVariantId: null,
-                promotedAt: promoted.includes(registration) && registration.id !== joiningId ? now : undefined,
-            },
-        })),
-        ...requeued.map(registration => tx.eventRegistration.update({
-            where: { id: registration.id },
-            data: {
-                state: 'WAITING_LIST',
-                quotaId: null,
-                waitingListVariantId: variantId,
-                promotedAt: null,
-                slotId: null,
-            },
-        })),
-    ])
+    await Promise.all(moves.map(({ registration, quotaId }) => tx.eventRegistration.update({
+        where: { id: registration.id },
+        data: {
+            state: 'IN_QUOTA',
+            quotaId,
+            waitingListVariantId: null,
+            promotedAt: promoted.includes(registration) && registration.id !== joiningId ? now : undefined,
+        },
+    })))
 
     const slotsGiven = slotsForSeated(variant.slots, quotas.flatMap(quota => quota.members), {
         joining: change.joining,
@@ -244,6 +227,30 @@ function slotsForSeated<SlotRow extends { id: number }>(
         given.set(registration.id, slot)
     }
     return given
+}
+
+/**
+ * Sends a registration with a place in the variant to its waiting list, without the seat, the slot and the time
+ * to pay that went with the place. It keeps its turn in the queue unless given another.
+ */
+export async function sendToWaitingList(
+    tx: Prisma.TransactionClient,
+    variantId: number,
+    registrationId: number,
+    queuedAt?: Date,
+) {
+    await eventSeatingOperations.internal.handOver.internalCall({ prisma: tx, params: { registrationId } })
+    await tx.eventRegistration.update({
+        where: { id: registrationId, quota: { variantId } },
+        data: {
+            state: 'WAITING_LIST',
+            quotaId: null,
+            waitingListVariantId: variantId,
+            queuedAt,
+            promotedAt: null,
+            slotId: null,
+        },
+    })
 }
 
 /**

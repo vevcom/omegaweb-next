@@ -1,7 +1,6 @@
 import '@ow-server-only'
-import { changePlaces, fixVariantPlaces } from './fixState'
+import { changePlaces, fixVariantPlaces, sendToWaitingList } from './fixState'
 import { PAYMENT_HOURS_AFTER_PROMOTION } from './paymentDeadline'
-import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { escapeHtml } from '@/lib/html/escapeHtml'
 import logger from '@/lib/logger'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -100,18 +99,7 @@ async function moveToBackOfQueue(registrationId: number, eventId: number, varian
             })
             if (!stillUnpaid) throw new KeepsPlace()
 
-            await eventSeatingOperations.internal.handOver.internalCall({ prisma: tx, params: { registrationId } })
-            await tx.eventRegistration.update({
-                where: { id: registrationId },
-                data: {
-                    state: 'WAITING_LIST',
-                    quotaId: null,
-                    waitingListVariantId: variantId,
-                    queuedAt: new Date(),
-                    promotedAt: null,
-                    slotId: null,
-                },
-            })
+            await sendToWaitingList(tx, variantId, registrationId, new Date())
             const promoted = await fixVariantPlaces(tx, variantId, { freedSlotId: stillUnpaid.slotId })
             if (promoted.length === 0 || promoted.some(registration => registration.id === registrationId)) {
                 throw new KeepsPlace()
