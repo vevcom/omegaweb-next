@@ -1,8 +1,13 @@
 import { Zpn } from '@/lib/fields/zpn'
+import { eventNameMaxLength } from '@/services/events/constants'
 import { DotEventReason } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 const valueNotPositive = 'Verdi må være et positivt heltall'
+
+const givenReasonMaxLength = 200
+/** The reason of a dot given for an event is stored with the event's name in parentheses after it. */
+const storedReasonMaxLength = givenReasonMaxLength + ' ()'.length + eventNameMaxLength
 
 export const dotDataFieldSchemas = z.object({
     value: Zpn.requiredNumber(
@@ -12,7 +17,8 @@ export const dotDataFieldSchemas = z.object({
             .max(100, 'Verdi kan ikke være større enn 100'),
         valueNotPositive,
     ),
-    reason: z.string().max(200, 'Begrunnelse kan ha maks 200 tegn').trim(),
+    reason: reasonOfAtMost(givenReasonMaxLength),
+    storedReason: reasonOfAtMost(storedReasonMaxLength),
     userId: z.number().int(),
 })
 
@@ -36,3 +42,7 @@ export const dotInternalDataFieldSchemas = dotDataFieldSchemas.extend({
         reason: z.nativeEnum(DotEventReason).nullable(),
     }),
 })
+
+function reasonOfAtMost(maxLength: number) {
+    return z.string().max(maxLength, `Begrunnelse kan ha maks ${maxLength} tegn`).trim()
+}
