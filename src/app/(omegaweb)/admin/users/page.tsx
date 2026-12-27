@@ -6,6 +6,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: ({ session }: PageOperationArgs) => authorizeAdminPage('users', session),
+    metadata: () => ({ title: 'Brukere' }),
     render: () => (
         <div className="
             w-full

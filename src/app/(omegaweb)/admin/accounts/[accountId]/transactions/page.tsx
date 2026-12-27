@@ -4,7 +4,7 @@ import { serverPage, withFallback } from '@/app/ServerPage'
 import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
-const { page } = serverPage({
+const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ accountId: string }>) => {
         const accountId = Number(params.accountId)
         if (!accountId) notFound()
@@ -16,9 +16,11 @@ const { page } = serverPage({
         )
         return { accountId, ownership: account?.ownership ?? { userId: null, groupIds: [] } }
     },
+    metadata: () => ({ title: 'Transaksjoner' }),
     render: ({ data }) => <div className="rounded-round p-(--card-padding)">
         <TransactionList accountId={data.accountId} ownership={data.ownership} />
     </div>,
 })
 
 export default page
+export { generateMetadata }
