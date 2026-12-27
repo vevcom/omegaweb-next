@@ -8,5 +8,6 @@ export default function CreateMailAddressExternal({ config }: { config: MailServ
         title="Opprett ny ekstern adresse"
         submitText="Opprett"
         navigateWith={config}
+        refreshOnSuccess
     />
 }

@@ -60,6 +60,7 @@ export default function EditMailingList({
             defaultValues={{ name: focusedMailingList.name, description: focusedMailingList.description }}
             title="Rediger e-postliste"
             submitText="Oppdater"
+            refreshOnSuccess
         />
 
         <mailingListOwners.Form

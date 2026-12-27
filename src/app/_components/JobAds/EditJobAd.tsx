@@ -59,6 +59,7 @@ function JobAdAdminTools({ jobAd, config }: Omit<PropTypes, 'children'>) {
                         }}
                         navigateWith={config}
                         submitText="Oppdater"
+                        refreshOnSuccess
                     />
                     <div className="mt-4 pt-4 border-t border-base-300">
                         <Form.Form

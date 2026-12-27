@@ -12,6 +12,7 @@ export default function CreateCommitteeForm() {
             <Form.Form
                 submitter={CreateCommitteeSubmitter}
                 defaultValues={{ imageLicenseId: null }}
+                refreshOnSuccess
             />
         </div>
     )

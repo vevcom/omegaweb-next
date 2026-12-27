@@ -69,6 +69,7 @@ export default function EditMailAlias({
             defaultValues={{ description: focusedAlias.description }}
             title="Rediger beskrivelse"
             submitText="Oppdater"
+            refreshOnSuccess
         />
 
         {mailboxes && <div className="flex flex-col gap-2">

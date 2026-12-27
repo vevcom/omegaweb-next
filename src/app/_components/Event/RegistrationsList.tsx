@@ -189,6 +189,7 @@ function DetailedTable({
                                     <DeclaredForm.Form
                                         submitter={Submitter.bind(destroy, { params: { registrationId: row.id } })}
                                         submitText="Slett"
+                                        refreshOnSuccess
                                         submitColor="error"
                                         buttonClassName="w-auto!"
                                         confirmation={{

@@ -32,6 +32,7 @@ export default function RevueGroupMetaForms({
                 defaultValues={{ name: group.name }}
                 title="Innstillinger"
                 submitText="Lagre"
+                refreshOnSuccess
                 closePopUpOnSuccess={closePopUpOnSuccess}
                 navigateWith={shownIn}
             />

@@ -48,6 +48,7 @@ const { page, generateMetadata } = serverPage({
                                         defaultValues={{ name: license.name, link: license.link }}
                                         title="Endre lisens"
                                         submitText="Endre"
+                                        refreshOnSuccess
                                     />
 
                                     <Form.Form

@@ -149,6 +149,7 @@ export default function LedgerTransactionDetails({ transaction, accountId }: Pro
             <Form.Form
                 submitter={Submitter.bind(CancelLedgerTransactionSubmitter, { params: { id: transaction.id } })}
                 submitText="Avbryt betaling"
+                refreshOnSuccess
                 submitColor="error"
                 confirmation={{
                     confirm: true,

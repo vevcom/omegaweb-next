@@ -10,5 +10,6 @@ export default function CreateMailingList({ config }: { config: MailServerPagesC
         title="Opprett ny e-postliste"
         submitText="Opprett"
         navigateWith={config}
+        refreshOnSuccess
     />
 }

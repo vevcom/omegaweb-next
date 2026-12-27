@@ -19,6 +19,7 @@ export default function CreateRevueGroupForms({ committees, closePopUpOnSuccess 
     const formProps = {
         className: 'min-w-[min(24rem,80vw)]',
         submitText: 'Legg til',
+        refreshOnSuccess: true,
         closePopUpOnSuccess,
         navigateWith,
     }
