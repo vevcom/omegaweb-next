@@ -44,10 +44,7 @@ export default function RevueMetaForms({ revue, closePopUpOnSuccess, on, hrefAft
             submitColor="error"
             closePopUpOnSuccess={closePopUpOnSuccess}
             navigateWith={hrefAfterDestroy}
-            confirmation={{
-                confirm: true,
-                text: `Vil du slette ${revue.name}? Gruppene og medlemmene deres blir som de er.`,
-            }}
+            confirmation={`Vil du slette ${revue.name}? Gruppene og medlemmene deres blir som de er.`}
         />
     </div>
 }

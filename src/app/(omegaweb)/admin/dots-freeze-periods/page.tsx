@@ -122,11 +122,10 @@ const { page, generateMetadata } = serverPage({
                                                             })}
                                                             submitText="Slett"
                                                             submitColor="error"
-                                                            confirmation={{
-                                                                confirm: true,
-                                                                text: 'Er du sikker på at du vil slette denne ' +
-                                                                    'frysperioden?'
-                                                            }}
+                                                            confirmation={
+                                                                'Er du sikker på at du vil slette denne '
+                                                                + 'frysperioden?'
+                                                            }
                                                             refreshOnSuccess
                                                         />
                                                         }

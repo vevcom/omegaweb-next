@@ -80,7 +80,11 @@ describe('a dialog that is not modal', () => {
 
 test('a question has the focus on «Nei» once it is open', async () => {
     await page.render(<PopUpProvider>
-        <ConfirmedSubmit success={false} askingButton={asking => <button {...asking}>Slett</button>} />
+        <ConfirmedSubmit
+            text="Sikker?"
+            success={false}
+            askingButton={asking => <button {...asking}>Slett</button>}
+        />
     </PopUpProvider>)
     const focused: { text: string, opened: number }[] = []
     const focus = jest.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function record(this: HTMLElement) {

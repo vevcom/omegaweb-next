@@ -68,10 +68,7 @@ export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }
                         submitColor="error"
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
-                        confirmation={{
-                            confirm: true,
-                            text: `Vil du fjerne ${person.name}?`,
-                        }}
+                        confirmation={`Vil du fjerne ${person.name}?`}
                     />
                 </div>
             </PopUp>

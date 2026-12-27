@@ -165,10 +165,7 @@ const { page, generateMetadata } = serverPage({
                                             closePopUpOnSuccess={
                                                 `committee-${part.committee.shortName}-apply`
                                             }
-                                            confirmation={{
-                                                confirm: true,
-                                                text: 'Er du sikker på at du vil slette søknaden?',
-                                            }}
+                                            confirmation="Er du sikker på at du vil slette søknaden?"
                                             submitColor="error"
                                             submitText="Slett søknad"
                                         />
@@ -228,13 +225,10 @@ const { page, generateMetadata } = serverPage({
                                 submitter={Submitter.bind(RemoveAllApplicationTextsSubmitter, {
                                     params: { name: period.name },
                                 })}
-                                confirmation={{
-                                    confirm: true,
-                                    text: `
-                                        Er du sikker på at du vil fjerne alle søknadstekster i denne perioden?
-                                        Dette kan ikke angres!
-                                    `,
-                                }}
+                                confirmation={`
+                                    Er du sikker på at du vil fjerne alle søknadstekster i denne perioden?
+                                    Dette kan ikke angres!
+                                `}
                                 submitColor="error"
                                 submitText="Fjern alle søknadstekster"
                                 closePopUpOnSuccess={`period-${period.name}-settings`}
@@ -251,13 +245,10 @@ const { page, generateMetadata } = serverPage({
                                 submitter={Submitter.bind(DestroyApplicationPeriodSubmitter, {
                                     params: { name: period.name },
                                 })}
-                                confirmation={{
-                                    confirm: true,
-                                    text: `
-                                        Er du sikker på at du vil slette denne søknadsperioden?
-                                        Dette kan ikke angres!
-                                    `,
-                                }}
+                                confirmation={`
+                                    Er du sikker på at du vil slette denne søknadsperioden?
+                                    Dette kan ikke angres!
+                                `}
                                 submitColor="error"
                                 submitText="Slett søknadsperiode"
                                 closePopUpOnSuccess={`period-${period.name}-settings`}

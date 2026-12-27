@@ -69,10 +69,7 @@ export default function EventPublishing({ event, access, pages, problems }: Prop
                     refreshOnSuccess
                     submitText="Slett arrangementet"
                     submitColor="error"
-                    confirmation={{
-                        confirm: true,
-                        text: 'Er du sikker på at du vil slette dette arrangementet?'
-                    }}
+                    confirmation="Er du sikker på at du vil slette dette arrangementet?"
                 />
             </AdminSection>
         </Form.Allowed>

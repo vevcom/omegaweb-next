@@ -116,10 +116,7 @@ export default function EditMailingList({
             navigateWith={pages}
             submitText="Slett e-postlisten"
             submitColor="error"
-            confirmation={{
-                confirm: true,
-                text: 'Er du sikker på at du vil slette denne e-postlisten? Dette kan ikke angres.',
-            }}
+            confirmation="Er du sikker på at du vil slette denne e-postlisten? Dette kan ikke angres."
         />
 
         <MailingListUsers

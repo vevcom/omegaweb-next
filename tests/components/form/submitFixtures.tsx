@@ -51,7 +51,7 @@ export const PublishSubmitter = Submitter.fromCapability({ capability: capabilit
 
 export const ConfirmedSubmitter = Submitter.fromCapability({ capability: capabilities.publish }, ({ Field, Submit }) => <>
     <Field kind="hidden" name="title" label="Tittel" />
-    <Submit sends={{ notify: true }} confirmation={{ confirm: true }}>Varsle</Submit>
+    <Submit sends={{ notify: true }} confirmation="Er du sikker?">Varsle</Submit>
 </>)
 
 export const OwnButtonBesideSubmitter = Submitter.fromCapability({ capability: capabilities.copy }, ({ Field, Submit }) => <>
