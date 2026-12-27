@@ -4,6 +4,7 @@ import ModeSwitch from '@/UI/ModeSwitch'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import Image from '@/components/Image/Image'
 import useKeyPress from '@/hooks/useKeyPress'
+import { preventClickOfTap } from '@/components/PopUp/preventClickOfTap'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import useCloseWithPage from '@/hooks/useCloseWithPage'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -162,7 +163,10 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
             clear()
         }
         const { closing, closeWithPage } = useCloseWithPage(close)
-        const ref = useClickOutsideRef(close)
+        const ref = useClickOutsideRef(event => {
+            preventClickOfTap(event)
+            close()
+        })
         useKeyPress('Escape', close)
 
         // What was typed or pointed at while the page was on its way would otherwise be there the next time.
