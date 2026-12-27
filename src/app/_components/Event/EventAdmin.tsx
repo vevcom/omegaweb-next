@@ -7,6 +7,7 @@ import EventSetupForm, { eventSetupTabs } from './EventSetupForm'
 import EventStatistics from './EventStatistics'
 import ManualRegistrationForm from './ManualRegistrationForm'
 import Tabs, { TabPanel } from '@/components/UI/Tabs'
+import type { Tab, TabDot } from '@/components/UI/Tabs'
 import type { PropTypes as SetupFormPropTypes } from './EventSetupForm'
 import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { OpenDeregistration } from '@/services/events/deregistration/types'
@@ -14,6 +15,7 @@ import type { SeatingBoard } from '@/services/events/seating/types'
 import type { VariantStatistics } from '@/services/events/statistics'
 import type { EventDetailed } from '@/services/events/types'
 import type { AppHref } from '@/lib/sites/href'
+import type { ReactElement } from 'react'
 
 type PropTypes = Omit<SetupFormPropTypes, 'event'> & {
     event: EventDetailed,
@@ -45,72 +47,66 @@ export default function EventAdmin({
     publishProblems,
     ...setup
 }: PropTypes) {
-    const canSaveSetup = allowed.saveSetup.authorized
     const canRegisterOthers = allowed.registerAsAdmin.authorized || allowed.registerGuest.authorized
-    const showRegisterOthers = event.takesRegistration && canRegisterOthers
     // One asked for while the registration was binding is still answered once it no longer is.
     const deregistering = event.bindingRegistration || deregistrations?.requests.length ? deregistrations : null
-    const showPublishing = allowed.setPublished.authorized || allowed.destroy.authorized
-    const canNotify = allowed.createNotification.authorized
-    const publishingDot = () => {
-        if (event.published) return { level: 'ok' as const, label: 'Publisert' }
-        return publishProblems.length > 0
-            ? { level: 'missing' as const, label: 'Noe mangler før det kan publiseres' }
-            : { level: 'warning' as const, label: 'Klart, men ikke publisert' }
-    }
+    const parts: { tabs: Tab[], panel: ReactElement | false | null }[] = [
+        {
+            tabs: eventSetupTabs,
+            panel: allowed.saveSetup.authorized && <EventSetupForm event={event} {...setup} />,
+        },
+        {
+            tabs: [{ key: 'others', label: 'Meld på andre' }],
+            panel: event.takesRegistration && canRegisterOthers && <ManualRegistrationForm
+                eventId={event.id}
+                variants={event.variants}
+                slotBoards={setup.slotBoards}
+                access={setup.access}
+            />,
+        },
+        {
+            tabs: [{ key: 'deregistrations', ...deregistrationsTab(deregistering?.requests.length ?? 0) }],
+            panel: deregistering && <EventDeregistrations {...deregistering} access={setup.access} />,
+        },
+        {
+            tabs: [{ key: 'statistics', label: 'Statistikk' }],
+            panel: statistics && <EventStatistics variants={statistics} eventStart={event.eventStart} />,
+        },
+        {
+            tabs: [{ key: 'seating', label: 'Bordplassering' }],
+            panel: seatingBoard && <EventSeating eventId={event.id} access={setup.access} board={seatingBoard} />,
+        },
+        {
+            tabs: [{ key: 'notifications', label: 'Varsle' }],
+            panel: allowed.createNotification.authorized
+                && <EventNotificationsAdmin event={event} eventHref={eventHref} access={setup.access} />,
+        },
+        {
+            tabs: [{ key: 'publishing', label: 'Publisering', dot: publishingDot(event.published, publishProblems) }],
+            panel: (allowed.setPublished.authorized || allowed.destroy.authorized) && <EventPublishing
+                event={event}
+                problems={publishProblems}
+                access={setup.access}
+                pages={setup.pages}
+            />,
+        },
+    ]
+    const shown = parts.filter(part => part.panel)
 
     return <div className="h-[calc(100svh-10rem)]">
-        <Tabs
-            label="Administrer arrangementet"
-            tabs={[
-                ...(canSaveSetup ? eventSetupTabs : []),
-                ...(showRegisterOthers ? [{ key: 'others', label: 'Meld på andre' }] : []),
-                ...(deregistering ? [{ key: 'deregistrations', ...deregistrationsTab(deregistering.requests.length) }] : []),
-                ...(statistics ? [{ key: 'statistics', label: 'Statistikk' }] : []),
-                ...(seatingBoard ? [{ key: 'seating', label: 'Bordplassering' }] : []),
-                ...(canNotify ? [{ key: 'notifications', label: 'Varsle' }] : []),
-                ...(showPublishing ? [{ key: 'publishing', label: 'Publisering', dot: publishingDot() }] : []),
-            ]}
-        >
-            {canSaveSetup && <TabPanel tab={eventSetupTabs.map(tab => tab.key)}>
-                <EventSetupForm event={event} {...setup} />
-            </TabPanel>}
-
-            {showRegisterOthers && <TabPanel tab="others">
-                <ManualRegistrationForm
-                    eventId={event.id}
-                    variants={event.variants}
-                    slotBoards={setup.slotBoards}
-                    access={setup.access}
-                />
-            </TabPanel>}
-
-            {deregistering && <TabPanel tab="deregistrations">
-                <EventDeregistrations {...deregistering} access={setup.access} />
-            </TabPanel>}
-
-            {statistics && <TabPanel tab="statistics">
-                <EventStatistics variants={statistics} eventStart={event.eventStart} />
-            </TabPanel>}
-
-            {seatingBoard && <TabPanel tab="seating">
-                <EventSeating eventId={event.id} access={setup.access} board={seatingBoard} />
-            </TabPanel>}
-
-            {canNotify && <TabPanel tab="notifications">
-                <EventNotificationsAdmin event={event} eventHref={eventHref} access={setup.access} />
-            </TabPanel>}
-
-            {showPublishing && <TabPanel tab="publishing">
-                <EventPublishing
-                    event={event}
-                    problems={publishProblems}
-                    access={setup.access}
-                    pages={setup.pages}
-                />
-            </TabPanel>}
+        <Tabs label="Administrer arrangementet" tabs={shown.flatMap(part => part.tabs)}>
+            {shown.map(({ tabs, panel }) => (
+                <TabPanel key={tabs[0].key} tab={tabs.map(tab => tab.key)}>{panel}</TabPanel>
+            ))}
         </Tabs>
     </div>
+}
+
+function publishingDot(published: boolean, problems: string[]): TabDot {
+    if (published) return { level: 'ok', label: 'Publisert' }
+    return problems.length > 0
+        ? { level: 'missing', label: 'Noe mangler før det kan publiseres' }
+        : { level: 'warning', label: 'Klart, men ikke publisert' }
 }
 
 function deregistrationsTab(open: number) {
