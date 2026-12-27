@@ -20,6 +20,7 @@ import {
 } from './linkedEventSeat'
 import {
     eventRegistrationQueueOrder,
+    lockRegistrationsOfEvent,
     queuedAhead,
     queuedBehind,
     queueSegmentOrder,
@@ -287,16 +288,13 @@ const removeAllOfVariant = defineSubOperation(eventRegistrationInternalContract.
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {
+        const { eventId } = await prisma.eventVariant.findUniqueOrThrow({
+            where: { id: params.variantId },
+            select: { eventId: true },
+        })
         // All the event's are locked before the first is paid back. A refund holds the event's account
         // until the save is done, and a payment waits for that account while it holds its registration.
-        await prisma.$queryRaw`
-            SELECT r."id" FROM "EventRegistration" r
-            LEFT JOIN "EventQuota" q ON q."id" = r."quotaId"
-            JOIN "EventVariant" v ON v."id" = COALESCE(q."variantId", r."waitingListVariantId")
-            WHERE v."eventId" = (SELECT "eventId" FROM "EventVariant" WHERE "id" = ${params.variantId})
-            ORDER BY r."id"
-            FOR UPDATE OF r
-        `
+        await lockRegistrationsOfEvent(prisma, eventId)
         const registrations = await prisma.eventRegistration.findMany({
             where: registrationsOfVariant(params.variantId),
             orderBy: { id: 'asc' },

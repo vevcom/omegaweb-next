@@ -7,7 +7,7 @@ import { requiredLinkedEventProblems } from './setupChecks'
 import { eventSetupCheckedOf } from './setupDraft'
 import { eventSearchOptions } from './searchOptions'
 import { registrationQueueTransaction } from './registration/constants'
-import { lockEvent, registrationsOfEvent } from './registration/queue'
+import { lockEvent, lockRegistrationsOfEvent, registrationsOfEvent } from './registration/queue'
 import { changePlaces, fixVariantPlaces, notifyPromoted } from './registration/fixState'
 import {
     lockRequiredLinkedEvent,
@@ -797,13 +797,7 @@ async function destroyEvent(prisma: Prisma.TransactionClient, eventId: number) {
             'Et speedintervju ble koblet til bedriftspresentasjonen i det samme. Prøv igjen.'
         )
     }
-    await prisma.$queryRaw`
-        SELECT r."id" FROM "EventRegistration" r
-        LEFT JOIN "EventQuota" q ON q."id" = r."quotaId"
-        LEFT JOIN "EventVariant" v ON v."id" = COALESCE(q."variantId", r."waitingListVariantId")
-        WHERE v."eventId" = ${eventId}
-        FOR UPDATE OF r
-    `
+    await lockRegistrationsOfEvent(prisma, eventId)
     const liveTransaction = await prisma.ledgerTransaction.findFirst({
         where: {
             eventRegistration: registrations,
