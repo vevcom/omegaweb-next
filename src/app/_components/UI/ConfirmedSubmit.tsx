@@ -2,7 +2,7 @@ import SubmitButtonContent from './SubmitButtonContent'
 import { PopUpDialog } from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
 import { PopUpContext } from '@/contexts/PopUp'
-import { useContext, useEffect, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import type { MouseEvent, ReactNode, Ref } from 'react'
 
@@ -66,6 +66,11 @@ export default function ConfirmedSubmit({
         if (!success) setAsked(false)
     }
 
+    const submitsAgain = useRef(false)
+    useLayoutEffect(() => {
+        submitsAgain.current = Boolean(pending)
+    }, [pending])
+
     // The confirmation asks a question that a successful submit has now answered - leaving it up
     // means the user has to dismiss a dialog for something that already happened.
     useEffect(() => {
@@ -79,8 +84,8 @@ export default function ConfirmedSubmit({
         const timeout = setTimeout(() => flushSync(close), CONFIRMATION_CLOSE_DELAY)
         return () => {
             clearTimeout(timeout)
-            // A change in the form ends the success before the delay has passed.
-            close()
+            // A change in the form ends the success before the delay has passed. A new "Ja" shows its wait here.
+            if (!submitsAgain.current) close()
         }
     }, [success])
 
