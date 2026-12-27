@@ -4,7 +4,9 @@ import { PageTitleProvider } from '@/contexts/PageTitle'
 import { DomainContext } from '@/lib/sites/context'
 import { Session } from '@/auth/session/Session'
 import { versionsOperations } from '@/services/versions/operations'
-import { afterAll, beforeAll, expect, jest, test } from '@jest/globals'
+import { mountedInFakeDocument, propsOf } from 'tests/fakeDocument'
+import { afterAll, beforeAll, describe, expect, jest, test } from '@jest/globals'
+import { act } from 'react'
 import { prerender } from 'react-dom/static'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -19,7 +21,15 @@ jest.mock('../../src/hooks/useDomainContext', () => ({
     __esModule: true,
     default: () => DomainContext.fromBrowser('omega.ntnu.no', '/versions'),
 }))
+jest.mock('react-intersection-observer', () => ({ useInView: () => [() => undefined, false] }))
 const loading = import('@/app/(omegaweb)/versions/page')
+const loadingList = Promise.all([
+    import('@/app/(omegaweb)/versions/VersionList'),
+    import('@/contexts/paging/VersionPaging'),
+    import('@/components/Paging/Paging'),
+])
+
+const startPage = { pageSize: 20, page: 1 }
 
 let directory: string
 
@@ -58,3 +68,61 @@ test('the page starts with the newest versions, the current one where the link o
     expect(shown).toContain('Notes of 6')
     expect(shown).not.toContain('Notes of 5<')
 })
+
+describe('a link to a version', () => {
+    test('beyond the first page reads on until the version is there, and scrolls to it', async () => {
+        const { sections, scrolledTo } = await openedAt('#v4.0.0')
+        expect(sections).toEqual(['v5.0.0', 'v4.0.0', 'v3.0.0', 'v2.0.0', 'v1.0.0'])
+        expect(scrolledTo).toEqual(['v4.0.0'])
+    })
+
+    test('beyond the first page does not move a reader who has scrolled meanwhile', async () => {
+        const { sections, scrolledTo } = await openedAt('#v4.0.0', { readerScrolls: true })
+        expect(sections).toContain('v4.0.0')
+        expect(scrolledTo).toEqual([])
+    })
+
+    test('on the first page reads no more, and leaves the scrolling to the browser', async () => {
+        expect(await openedAt('#v6.0.0')).toEqual({ sections: [], scrolledTo: [] })
+    })
+})
+
+/** The versions the list has read beyond those the server rendered, and those it has scrolled to. */
+async function openedAt(hash: string, { readerScrolls = false } = {}) {
+    const [{ default: VersionList }, { VersionPaging }, { Paging }] = await loadingList
+    const page = await mountedInFakeDocument(null)
+    const scrolledTo: string[] = []
+    Object.assign(window, {
+        location: { hash },
+        addEventListener: (name: string, listener: () => void) => {
+            if (readerScrolls && name === 'wheel') listener()
+        },
+    })
+    Object.assign(document, {
+        getElementById: (id: string) => (sectionIds().includes(id) ? { scrollIntoView: () => scrolledTo.push(id) } : null),
+    })
+    const serverRenderedData = await versionsOperations.readPage({
+        session: Session.empty(),
+        params: { paging: { page: { pageSize: 20, page: 0, cursor: null }, details: undefined } },
+    })
+    await page.render(
+        <Paging.Provider
+            paging={VersionPaging}
+            startPage={startPage}
+            details={undefined}
+            serverRenderedData={serverRenderedData}
+        >
+            <VersionList serverRendered={null} />
+        </Paging.Provider>
+    )
+    for (let round = 0; round < 100 && page.text().includes('Laster inn flere...'); round++) {
+        await act(() => new Promise(resolve => setTimeout(resolve, 20)))
+    }
+    const sections = sectionIds()
+    await page.unmount()
+    return { sections, scrolledTo }
+
+    function sectionIds() {
+        return page.all('SECTION').map(section => propsOf(section).id)
+    }
+}
