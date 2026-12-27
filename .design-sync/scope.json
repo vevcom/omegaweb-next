@@ -23,7 +23,7 @@
     "HelpHeaderItemPopUp":     { "group": "overlays", "src": "src/app/_components/HeaderItems/HeaderItemPopUp.tsx", "export": "HelpHeaderItemPopUp" },
     "SettingsHeaderItemPopUp": { "group": "overlays", "src": "src/app/_components/HeaderItems/HeaderItemPopUp.tsx", "export": "SettingsHeaderItemPopUp" },
     "UsersHeaderItemPopUp":    { "group": "overlays", "src": "src/app/_components/HeaderItems/HeaderItemPopUp.tsx", "export": "UsersHeaderItemPopUp" },
-    "TagHeasderItemPopUp":     { "group": "overlays", "src": "src/app/_components/HeaderItems/HeaderItemPopUp.tsx", "export": "TagHeasderItemPopUp" },
+    "TagHeaderItemPopUp":     { "group": "overlays", "src": "src/app/_components/HeaderItems/HeaderItemPopUp.tsx", "export": "TagHeaderItemPopUp" },
     "ArchiveHeaderItemPopUp":  { "group": "overlays", "src": "src/app/_components/HeaderItems/HeaderItemPopUp.tsx", "export": "ArchiveHeaderItemPopUp" },
     "EditOverlay":           { "group": "overlays", "src": "src/app/_components/Cms/EditOverlay.tsx", "export": "default" },
 
