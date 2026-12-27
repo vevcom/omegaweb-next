@@ -87,6 +87,17 @@ describe('a question answered with yes', () => {
         expect(page.asked()).toBe(false)
         jest.useRealTimers()
     })
+
+    test('is closed at once when a change ends the success', async () => {
+        const { page, store } = await mountedWithStore([])
+        store.mount('name', '')
+
+        await page.enterInField()
+        await page.press('Ja')
+        await act(() => Promise.resolve(store.succeed()))
+        await act(() => Promise.resolve(store.setValue('name', 'Fest')))
+        expect(page.asked()).toBe(false)
+    })
 })
 
 /** The unstyled button in a form whose check finds `issues`, and what holds the form's submit. */
