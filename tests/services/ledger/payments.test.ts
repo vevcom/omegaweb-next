@@ -14,12 +14,14 @@ import { reimburseUnclaimedPayments } from '@/services/ledger/sweeper'
 import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import Stripe from 'stripe'
+import type { AnySession } from '@/auth/session/Session'
 import type { Permission } from '@/prisma-generated-pn-types'
 
 const DEPOSIT = 100_00
 const STRIPE_FEE = 1_23
 
 let createdIntents = 0
+let createdCustomers = 0
 
 /**
  * Replaces the Stripe calls the payment flows make. tests/setup.ts has already loaded the shared
@@ -32,6 +34,12 @@ function mockStripe() {
             id: `pi_test_${createdIntents}`,
             client_secret: `pi_test_${createdIntents}_secret`,
         } as never)
+    })
+    Object.assign(stripe.customers, {
+        create: () => {
+            createdCustomers++
+            return Promise.resolve({ id: `cus_test_${createdCustomers}` })
+        },
     })
     const cancelIntent = jest.spyOn(stripe.paymentIntents, 'cancel').mockResolvedValue({} as never)
     // A succeeded intent, with the fee of its charge expanded as the webhook asks for it.
@@ -75,9 +83,9 @@ const balanceOf = (ledgerAccountId: number) => ledgerAccountOperations.calculate
 })
 
 /** A Stripe deposit that has been sent to Stripe and is waiting for the webhook. */
-async function startStripeDeposit(ledgerAccountId: number) {
+async function startStripeDeposit(ledgerAccountId: number, paidById?: number) {
     const transaction = await ledgerMovementOperations.createDeposit.internalCall({
-        params: { ledgerAccountId },
+        params: { ledgerAccountId, paidById },
         data: { provider: 'STRIPE', funds: DEPOSIT },
     })
     const stripePayment = transaction.payment
@@ -339,6 +347,55 @@ describe('reading the state of a payment\'s transaction', () => {
             params: { paymentId },
             session: sessionOf(stranger.ownership.userId!),
         })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+    })
+
+    describe('into an account that is not the payer\'s', () => {
+        const readState = (paymentId: number, session: AnySession) =>
+            ledgerTransactionOperations.readStateByPayment({ params: { paymentId }, session })
+
+        const ownerOf = ({ ownership: { userId } }: Awaited<ReturnType<typeof createAccount>>) => {
+            if (userId === null) throw new Error('The account is no user\'s.')
+            return userId
+        }
+
+        test('the payer and the owner of the account can read it, and nobody else', async () => {
+            const account = await createAccount('statebypaymentreceiver')
+            const payer = await createAccount('statebypaymentbycard')
+            const stranger = await createAccount('statebypaymentother')
+            const { paymentId, paymentIntentId } = await startStripeDeposit(account.id, ownerOf(payer))
+
+            await expect(readState(paymentId, sessionOf(ownerOf(payer)))).resolves.toBe('PENDING')
+            await expect(readState(paymentId, sessionOf(ownerOf(account)))).resolves.toBe('PENDING')
+            await expect(readState(paymentId, sessionOf(ownerOf(stranger))))
+                .rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+            await expect(readState(paymentId, Session.empty())).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+
+            await stripeWebhookCallback(stripeEvent('payment_intent.payment_failed', paymentIntentId))
+            await expect(readState(paymentId, sessionOf(ownerOf(payer)))).resolves.toBe('FAILED')
+        })
+
+        test('nobody but the owner of the account can read that of a visitor', async () => {
+            const account = await createAccount('statebypaymentvisited')
+            const stranger = await createAccount('statebypaymentpasserby')
+            const { paymentId } = await startStripeDeposit(account.id)
+
+            await expect(readState(paymentId, Session.empty())).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+            await expect(readState(paymentId, sessionOf(ownerOf(stranger))))
+                .rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        })
+
+        test('a payment outlives the payer, whom it then no longer names', async () => {
+            const account = await createAccount('statebypaymentkept')
+            const payer = await createAccount('statebypaymentremoved')
+            const payerId = ownerOf(payer)
+            const { paymentId } = await startStripeDeposit(account.id, payerId)
+
+            await userOperations.destroy.internalCall({ params: { id: payerId } })
+
+            await expect(readState(paymentId, sessionOf(payerId))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+            await expect(readState(paymentId, Session.empty())).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+            await expect(readState(paymentId, sessionOf(ownerOf(account)))).resolves.toBe('PENDING')
+        })
     })
 })
 

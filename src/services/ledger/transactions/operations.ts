@@ -51,10 +51,11 @@ export const ledgerTransactionOperations = {
             const transaction = await prisma.ledgerTransaction.findFirst({
                 where: { paymentId: params.paymentId },
                 orderBy: { id: 'asc' },
-                select: { id: true },
+                select: { id: true, payment: { select: { stripePayment: { select: { paidById: true } } } } },
             })
             return {
                 accounts: transaction ? await resolveTransactionAccounts(prisma, transaction.id) : [],
+                payerId: transaction?.payment?.stripePayment?.paidById ?? null,
             }
         },
         operation: async ({ prisma, params }) => {

@@ -123,6 +123,7 @@ export const paymentOperations = {
                                 update: {
                                     paymentIntentId: paymentIntent.id,
                                     clientSecret: paymentIntent.client_secret,
+                                    paidById: params.paidById,
                                 },
                             },
                             state: 'PROCESSING',
