@@ -2,6 +2,7 @@
 import EventLocationInput from './EventLocationInput'
 import { eventAdminVisibility, eventQuotaVisibility } from './eventVisibility'
 import { newFirstVariantSetup, newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
+import { placesOf } from '@/services/events/quotas/placesOf'
 import { eventVariantSetupFormSchema } from '@/services/events/variants/schemas'
 import { Form } from '@/components/Form/Form'
 import CompanyPicker from '@/components/Company/CompanyPicker'
@@ -151,7 +152,7 @@ function variantsInShape(
     if (shape === 'SHARED') {
         const places = first.quotas.some(quota => quota.places === undefined)
             ? undefined
-            : first.quotas.reduce((sum, quota) => sum + (quota.places ?? 0), 0)
+            : placesOf(first.quotas)
         return [{ ...first, quotas: [{ ...firstQuota, places }] }]
     }
     if (first.quotas.length > 1) return [first]

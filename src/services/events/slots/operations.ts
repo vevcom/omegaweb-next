@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { eventSlotInternalContract } from './contract'
 import { slotsOfSchedule } from './schedule'
 import { slotScheduleSelection } from './constants'
+import { placesOf } from '@/services/events/quotas/placesOf'
 import { registrationsOfVariant } from '@/services/events/registration/queue'
 import { changedFields } from '@/lib/changedFields'
 import { ServiceError } from '@/services/error'
@@ -71,7 +72,7 @@ const saveSchedule = defineSubOperation(eventSlotInternalContract.saveSchedule, 
         }
 
         if (!schedule) return
-        const places = variant.quotas.reduce((sum, quota) => sum + quota.places, 0)
+        const places = placesOf(variant.quotas)
         const slotCount = await prisma.eventSlot.count({ where: { variantId } })
         if (places !== slotCount) {
             throw new ServiceError(

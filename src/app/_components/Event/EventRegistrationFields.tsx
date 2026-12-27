@@ -6,6 +6,7 @@ import EventSlotScheduleFields, { slotsInWords } from './EventSlotScheduleFields
 import { hasRegistrants, shapeOf } from './EventSetupKinds'
 import { firstVariantSetup, slotsStartOf } from '@/services/events/firstSetup'
 import { newQuotaSetup, newVariantSetup, slotsOfSetup } from '@/services/events/setupDraft'
+import { placesOf } from '@/services/events/quotas/placesOf'
 import { Form } from '@/components/Form/Form'
 import Button from '@/components/UI/Button'
 import { useState } from 'react'
@@ -175,7 +176,7 @@ function VariantRegistration({ members, counts, suggestedSlotsStart, quotasAdded
 
 /** How many of the slots of a variant its several quotas have shared out between them. */
 function SharedOutSlots({ quotas, slotCount }: { quotas: QuotaSetup[], slotCount: number }) {
-    const places = quotas.reduce((sum, quota) => sum + (quota.places ?? 0), 0)
+    const places = placesOf(quotas)
     return <p className={`
         m-0 pt-2 text-s
         ${places === slotCount ? 'text-base-content/80' : 'text-warning'}

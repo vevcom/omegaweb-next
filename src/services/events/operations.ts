@@ -15,6 +15,7 @@ import {
 import { shownEventTags } from './tags/constants'
 import { eventVariantOperations } from './variants/operations'
 import { eventQuotaOperations } from './quotas/operations'
+import { placesOf } from './quotas/placesOf'
 import { eventSlotOperations } from './slots/operations'
 import { slotsOfSchedule } from './slots/schedule'
 import { slotScheduleSelection } from './slots/constants'
@@ -280,7 +281,7 @@ export const eventOperations = {
                     id: variant.id,
                     name: variant.name,
                     registrationStart: variant.registrationStart,
-                    places: variant.quotas.reduce((sum, quota) => sum + quota.places, 0),
+                    places: placesOf(variant.quotas),
                     registeredAt: ofVariant.map(registration => registration.createdAt),
                     inQuota: inQuota.length,
                     lastSeatedAt: inQuota[inQuota.length - 1]?.createdAt ?? null,
@@ -752,7 +753,7 @@ function withQuotaSummary<Quota extends RawQuota, Rest extends object>(
         ...variant,
         quotas: summarised,
         takesRegistration: quotas.some(quota => quota.places > 0),
-        places: quotas.reduce((sum, quota) => sum + quota.places, 0),
+        places: placesOf(quotas),
         numOfRegistrations: quotas.reduce((sum, quota) => sum + quota._count.registrations, 0),
         numOnWaitingList: _count.waitingListRegistrations,
     }

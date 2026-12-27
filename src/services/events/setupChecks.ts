@@ -1,5 +1,6 @@
 import { hasNoAdministrators } from './auth'
 import { isNoInstant } from './variants/schemas'
+import { placesOf } from './quotas/placesOf'
 import { slotsOrProblem, wholeMinute } from './slots/schedule'
 import { defineSoftCheck } from '@/services/softCheck'
 import type { SlotScheduleSetup } from './slots/types'
@@ -111,7 +112,7 @@ function slotFindings(
     if (!slots) return [{ path: [problem.field], message: problem.message }]
 
     const findings: { path: (string | number)[], message: string }[] = []
-    const places = variant.quotas.reduce((sum, quota) => sum + (quota.places ?? 0), 0)
+    const places = placesOf(variant.quotas)
     if (places !== slots.length) {
         findings.push({
             path: ['quotas', 0, 'places'],
