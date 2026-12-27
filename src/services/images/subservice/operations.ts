@@ -7,7 +7,6 @@ import { visibilityOperations } from '@/services/visibility/operations'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError, Smorekopp } from '@/services/error'
 import { StoreUnavailableError } from '@/services/store/locations'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 
 export const imageOperations = {
     destroyCollection: defineSubOperation(imageCollectionContract.destroyCollection, {
@@ -247,14 +246,16 @@ export const imageOperations = {
     readPageOfImagesInCollection: defineSubOperation(imageCollectionContract.readPageOfImagesInCollection, {
         read: true,
         operation: async ({ prisma, params }) => {
-            const { cursor, ...rest } = cursorPagingSelection(params.paging.page)
+            const { cursor, pageSize } = params.paging.page
             return await prisma.image.findMany({
                 where: {
                     collectionId: params.collectionId,
+                    // Prisma's own cursor gives nothing once the image it names is deleted.
+                    id: { gt: cursor?.imageId },
                 },
                 include: expandedImageIncluder,
-                ...rest,
-                cursor: cursor ? { id: cursor.imageId } : undefined,
+                orderBy: { id: 'asc' },
+                take: pageSize,
             })
         },
     }),

@@ -420,3 +420,57 @@ describe('the upload of many images to a collection', () => {
         ])
     })
 })
+
+describe('readPageOfImagesInCollection', () => {
+    const pageSize = 2
+    const readPage = async (last: { page: number, imageId: number } | null) => (
+        await imageOperations.readPageOfImagesInCollection.internalCall({
+            params: {
+                collectionId,
+                paging: {
+                    page: last
+                        ? { pageSize, page: last.page, cursor: { imageId: last.imageId } }
+                        : { pageSize, page: 0, cursor: null },
+                    details: undefined,
+                },
+            },
+        })
+    ).map(image => image.id)
+
+    test.each([
+        { deleted: 'the one before the cursor', index: 0 },
+        { deleted: 'the one of the cursor', index: 1 },
+        { deleted: 'the one after the cursor', index: 2 },
+    ])('gives each image once, in the order they were made, when $deleted is deleted after the first page', async ({
+        index,
+    }) => {
+        const imageIds: number[] = []
+        for (const name of ['1', '2', '3', '4', '5']) {
+            const { id } = await prisma.image.create({
+                data: {
+                    name,
+                    type: 'RASTER',
+                    extOriginal: 'png',
+                    alt: name,
+                    collection: { connect: { id: collectionId } },
+                    originalFile: {
+                        create: { name: `page-${collectionId}-${name}.png`, purpose: 'ORIGINAL_IMAGE', location: 'VOLUME' },
+                    },
+                },
+            })
+            imageIds.push(id)
+        }
+        // Postgres gives an updated row last when it is asked for no order.
+        await prisma.image.update({ where: { id: imageIds[2] }, data: { name: 'Endret' } })
+
+        const shown = await readPage(null)
+        expect(shown).toEqual(imageIds.slice(0, pageSize))
+        await imageOperations.destroyImage.internalCall({ params: { imageId: imageIds[index] } })
+
+        for (let page = 1, last = shown; last.length === pageSize; page++) {
+            last = await readPage({ page, imageId: last[last.length - 1] })
+            shown.push(...last)
+        }
+        expect(shown).toEqual(imageIds.filter((_, at) => at < pageSize || at !== index))
+    })
+})
