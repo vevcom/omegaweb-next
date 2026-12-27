@@ -1,6 +1,8 @@
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
+import { createActionError } from '@/services/actionError'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
+import { maxImageCountInOneBatch } from '@/services/images/subservice/constants'
 import { activeMembersOf, testSession } from 'tests/utils'
 import { below, mountedInFakeDocument, propsOf, textOf, until } from 'tests/fakeDocument'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
@@ -9,7 +11,14 @@ import type { AnySession } from '@/auth/session/Session'
 import type * as DynamicImageActions from '@/capabilities/images/dynamic/actions'
 
 let mockSession: AnySession = Session.empty()
+let mockUploadsLeft = Infinity
+let mockKeepsOneOfRefused = false
 const mockUpload = async () => {
+    if (mockUploadsLeft === 0) {
+        if (mockKeepsOneOfRefused) await createImage('Fjerde')
+        return createActionError('BAD DATA', 'Ikke et bilde')
+    }
+    mockUploadsLeft -= 1
     await createImage('Fjerde')
     return { success: true }
 }
@@ -60,6 +69,8 @@ beforeAll(async () => {
 })
 
 beforeEach(async () => {
+    mockUploadsLeft = Infinity
+    mockKeepsOneOfRefused = false
     const { id } = await prisma.imageCollection.create({
         data: {
             name: 'Vårball',
@@ -169,13 +180,32 @@ describe('what is uploaded to an album', () => {
             await page.type('Navn', 'Fjerde')
             await page.type('Alternativ tekst', 'Fjerde bilde')
         }
-        await page.choose(file)
+        await page.choose([file])
         await page.press('Last opp')
         await page.press('Lukk')
         expect(page.popUp()).toEqual([])
 
         await page.until(() => page.tiles().length === 4)
         expect(page.tiles()[3]).toEqual(['Åpne Fjerde', 'Rediger Fjerde'])
+    })
+
+    test.each([
+        { refused: 'a later part of it', saved: 1, count: maxImageCountInOneBatch + 1 },
+        { refused: 'its one part, an image of which was saved,', saved: 0, count: 2 },
+    ])('is shown also when $refused is refused, and the pop-up says why', async ({ saved, count }) => {
+        const page = await openedBy(activeIn(administrators))
+        mockUploadsLeft = saved
+        mockKeepsOneOfRefused = saved === 0
+
+        await page.press('Last opp bilder til Vårball')
+        await page.choose(Array.from(
+            { length: count },
+            (_, index) => new File(['bilde'], `${index}.png`, { type: 'image/png' }),
+        ))
+        await page.press('Last opp')
+
+        await page.until(() => page.tiles().flat().includes('Rediger Fjerde'))
+        expect(page.text()).toContain('Ikke et bilde')
     })
 })
 
@@ -253,7 +283,7 @@ async function openedBy(session: AnySession) {
             const { htmlFor } = propsOf(found('LABEL', label => textOf(label) === field))
             return page.typeIn(found('INPUT', input => propsOf(input).id === htmlFor), value)
         },
-        choose: (file: File) => page.chooseFiles(found('INPUT', input => propsOf(input).type === 'file'), [file]),
+        choose: (files: File[]) => page.chooseFiles(found('INPUT', input => propsOf(input).type === 'file'), files),
         press: page.press,
     }
 

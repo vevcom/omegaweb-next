@@ -425,7 +425,7 @@ type AnyInParts = { name: string, partsOf(list: unknown[]): unknown[][] }
 /**
  * Sends a list in parts, one call for each, in order, each with the other values as they are, and takes each part the
  * server saves out of the field, so a refused part stops the rest and leaves what was not saved. It gives what the
- * last call gave, or the refusal, and says how many parts are saved while it sends.
+ * last call gave, or the refusal, and leaves in the store how many parts were saved before that call.
  */
 export async function sendInParts<Data extends FormValues, Result>(
     store: FormStore,
@@ -443,7 +443,6 @@ export async function sendInParts<Data extends FormValues, Result>(
         store.takeSent(name, part)
         sent += 1
     }
-    store.setPartsSent(undefined)
     return answer ?? createActionError('UNKNOWN ERROR')
 }
 
@@ -491,7 +490,13 @@ export async function saveThroughSteps<Data extends FormValues, Result>(
         return undefined
     }
     const result = await sendValues(values)
+    const parts = store.partsSent()
+    if (parts) store.setPartsSent(undefined)
     if (!result.success) {
+        // What the server refused is the form's error, whatever comes of the steps, so each runs also after one that throws.
+        for (const step of parts ? ofThisSubmit : []) {
+            await runSteps([step], steps, ({ afterPartRefused }) => afterPartRefused?.())
+        }
         store.refuse(actionErrorMessages(result))
         return undefined
     }
@@ -541,7 +546,12 @@ type StepProps<Data, Result> = {
     beforeSave?: (values: Data) => Awaitable<string | void>,
     afterSave?: (result: Result, values: Data) => Awaitable<string | void>,
     /**
-     * Whether both its functions run also when the step is gone by then, as when the pop-up is closed while the save is
+     * Run in place of `afterSave` when the server refuses a part of a list sent in parts. The parts before it are saved,
+     * and some of its own items may be. It is for showing what was saved, and cannot refuse.
+     */
+    afterPartRefused?: () => Awaitable<void>,
+    /**
+     * Whether its functions run also when the step is gone by then, as when the pop-up is closed while the save is
      * under way. It is for what is outside the form.
      */
     runsWhenGone?: boolean,
