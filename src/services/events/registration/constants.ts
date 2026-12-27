@@ -113,8 +113,9 @@ export const upcomingRegistrationOfUserSelection = {
 /**
  * How long a sign-up, a sign-off or a switch of slot may wait for its turn and take, in milliseconds. They queue on the
  * lock of the event when its registration opens, and with Prisma's 2 and 5 seconds those at the back
- * of the queue were turned away and told to try again. A save of the setup has them too, since it
- * may pay back everyone registered.
+ * of the queue were turned away and told to try again. An administrator's change to the registrations or the
+ * seating, and a deletion of the event, wait in the same queue and have them too. So has a save of the setup,
+ * which may pay back everyone registered.
  */
 export const registrationQueueTransaction = { maxWait: 30_000, timeout: 30_000 } as const
 
