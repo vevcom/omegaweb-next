@@ -6,7 +6,7 @@ import type {
 } from './constants'
 import type { eventRegistrationPageParamsSchema } from './schemas'
 import type { ExpandedImage } from '@/services/images/subservice/types'
-import type { InferPagingDetails } from '@/lib/paging/schema'
+import type { InferPagingCursor, InferPagingDetails } from '@/lib/paging/schema'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { Slot } from '@/services/events/slots/types'
 
@@ -42,6 +42,8 @@ export type DotPunishment = {
 }
 
 export type EventRegistrationPageDetails = InferPagingDetails<typeof eventRegistrationPageParamsSchema>
+
+export type EventRegistrationPageCursor = InferPagingCursor<typeof eventRegistrationPageParamsSchema>
 
 /**
  * `attended` and `total` only count those who got a place, so the tally reads against the size of
