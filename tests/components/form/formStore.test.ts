@@ -135,6 +135,55 @@ describe('the store of a declared form', () => {
         expect(store.startSubmit()).toEqual({ quote: '' })
     })
 
+    test('submits a change made while the success of the last submit shows, whose check mark then goes', () => {
+        const store = createFormStore(nothingRefused)
+        store.mount('quote', '')
+        store.startSubmit()
+        store.succeed()
+
+        store.setValue('quote', 'Det ordner seg')
+        expect(store.submitState()).toBe('idle')
+        expect(store.startSubmit()).toEqual({ quote: 'Det ordner seg' })
+    })
+
+    test('submits what was typed while the last submit was under way, also from a button, as its success shows', () => {
+        const store = createFormStore(nothingRefused)
+        store.mount('quote', '')
+        store.startSubmit()
+        store.setValue('quote', 'Det ordner seg')
+        store.succeed()
+        expect(store.submitState()).toBe('succeeded')
+
+        store.submitFrom('publish', { published: true })
+        expect(store.submittedFrom()).toBe('publish')
+        expect(store.startSubmit()).toEqual({ quote: 'Det ordner seg', published: true })
+    })
+
+    test('takes no second submit as its success shows when only the defaults given have moved since', () => {
+        const store = createFormStore(nothingRefused, { places: '1' })
+        store.mount('places', '')
+        store.startSubmit()
+        store.takeDefaults({ places: '2' })
+        store.succeed()
+
+        expect(store.value('places')).toBe('2')
+        expect(store.startSubmit()).toBeUndefined()
+    })
+
+    test('takes no second submit as its success shows when only what a field shows by itself has moved since', () => {
+        const store = createFormStore(nothingRefused, { group: 'a', order: 1 })
+        store.mount('group', '')
+        store.mount('order', undefined)
+        store.setValue('group', 'b')
+        store.startSubmit()
+        store.setShown('order', 2)
+        store.succeed()
+
+        store.setShown('order', 3)
+        expect(store.submitState()).toBe('succeeded')
+        expect(store.startSubmit()).toBeUndefined()
+    })
+
     test('a date that is no instant, which an emptied date field holds, is saved as any value is', () => {
         const store = createFormStore(nothingRefused, { paymentStart: new Date('2026-12-01T12:00:00Z') })
         store.mount('paymentStart', undefined)
@@ -479,6 +528,7 @@ describe('a form that saves itself', () => {
                 'submitColor',
                 'submitState',
                 'subscribe',
+                'takesSubmit',
             ])
         expect(handed.saveStatus()).toBe('untouched')
     })

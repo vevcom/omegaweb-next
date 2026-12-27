@@ -68,7 +68,7 @@ An issue is shown at the field it names, and by the submit button when it names 
 
 A field left by pressing a button that submits the form, its own, a `Form.SubmitButton`, a `Submit` or the save bar's, or the button that opens its confirmation, is not checked on that leave, so its error does not come or go and move the button from under the pointer before the click lands. The press lasts from the mouse down on the button to the next mouse up, which a tap sends too. A moment after the mouse up, once the click has submitted or opened the confirmation, the fields left meanwhile are checked, unless a refused submit has already shown every issue, so a press dragged off the button and released checks them too. A field left by Tab onto the button is checked as any other.
 
-A submit while one is under way, or while the check mark of the last one shows, does nothing.
+A submit while one is under way does nothing, and neither does one while the check mark of the last one shows, unless the user has changed something since that one was sent. Defaults given again and a value a field shows by itself are no change of the user's. A change takes the check mark away, so the button says what it does again, and what was typed while the save was under way is sent by the next press. In a form that makes something and stays open, such as the one that registers a guest to an event, that press makes another.
 
 ## Where the state is
 

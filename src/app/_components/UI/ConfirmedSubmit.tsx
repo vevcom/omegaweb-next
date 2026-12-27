@@ -34,10 +34,20 @@ type RenderAskingButton = (props: AskingButtonProps) => ReactNode
  * A button that asks before the form around it is submitted, and the question. `askingButton` renders
  * the button, with a look of its own and what it is given here.
  */
-export default function ConfirmedSubmit({ text, pending, success, disabled, onSubmitClick, askingButton }: {
+export default function ConfirmedSubmit({
+    text,
+    pending,
+    success,
+    takesPress = !success,
+    disabled,
+    onSubmitClick,
+    askingButton,
+}: {
     text?: string,
     pending?: boolean,
     success: boolean,
+    /** Whether a "Ja" is taken while the success shows, as when something was typed since. */
+    takesPress?: boolean,
     disabled?: boolean,
     /** Run by the click that submits, before the form does, and not by the one that asks. */
     onSubmitClick?: () => void,
@@ -99,8 +109,17 @@ export default function ConfirmedSubmit({ text, pending, success, disabled, onSu
     // means the user has to dismiss a dialog for something that already happened.
     useEffect(() => {
         if (!success) return undefined
-        const timeout = setTimeout(() => setConfirmedOpen(false), CONFIRMATION_CLOSE_DELAY)
-        return () => clearTimeout(timeout)
+        let closed = false
+        const close = () => {
+            if (!closed) setConfirmedOpen(false)
+            closed = true
+        }
+        const timeout = setTimeout(close, CONFIRMATION_CLOSE_DELAY)
+        return () => {
+            clearTimeout(timeout)
+            // A change in the form ends the success before the delay has passed.
+            close()
+        }
     }, [success])
 
     const show = popUpContext?.show
@@ -150,7 +169,7 @@ export default function ConfirmedSubmit({ text, pending, success, disabled, onSu
                 {confirmedOpen ? questionWith(
                     <Button
                         className={answerClassName}
-                        aria-disabled={pending || success}
+                        aria-disabled={pending || !takesPress}
                         color={yesColor}
                         type="submit"
                         disabled={disabled}
@@ -174,10 +193,10 @@ export default function ConfirmedSubmit({ text, pending, success, disabled, onSu
                     {questionWith(
                         <Button
                             className={answerClassName}
-                            aria-disabled={pending || success}
+                            aria-disabled={pending || !takesPress}
                             color={yesColor}
                             type="button"
-                            disabled={disabled || pending || success}
+                            disabled={disabled || pending || !takesPress}
                             onClick={() => {
                                 answered.current = true
                                 realSubmitRef.current?.click()

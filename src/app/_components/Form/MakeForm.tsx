@@ -168,6 +168,7 @@ export function makeForm<
         const [kept, keep] = useState<Kept<Result>>({})
         const [steps] = useState<Steps<Data, Result>>(() => new Set())
         const submitState = useSyncExternalStore(store.subscribeToForm, store.submitState, store.submitState)
+        const takesSubmit = useSyncExternalStore(store.subscribeToForm, store.takesSubmit, store.takesSubmit)
         const generalErrors = useSyncExternalStore(store.subscribeToForm, store.generalErrors, store.generalErrors)
         const unsaved = useSyncExternalStore(store.subscribeToChanges, store.unsaved, store.unsaved)
         useLayoutEffect(() => {
@@ -176,17 +177,17 @@ export function makeForm<
         const popUp = useContext(PopUpContext)
         const overlayPopUp = useContext(OverlayPopUpContext)
         const closesPopUp = closePopUpOnSuccess ?? overlayPopUp ?? undefined
-        const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
-        // What is still to happen after a save belongs to this form, and a pop-up may be opened again before it has.
+        // What is still to happen after the last save, each in place of what the save before it left. It belongs to this
+        // form, and a pop-up may be opened again before it has.
         const refreshOwed = useRef(false)
-        const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-        useEffect(() => {
-            const pending = timers.current
-            return () => {
-                pending.forEach(clearTimeout)
-                // A pop-up closed by hand before its form's refresh was due still gets it.
-                if (refreshOwed.current) latest.current.refresh()
-            }
+        const closing = useRef<Timer>(undefined)
+        const clearing = useRef<Timer>(undefined)
+        const going = useRef<Timer>(undefined)
+        useEffect(() => () => {
+            clearTimeout(closing.current)
+            clearTimeout(clearing.current)
+            // A pop-up closed by hand before its form's refresh was due still gets it.
+            if (refreshOwed.current) latest.current.refresh()
         }, [])
         // A form that is taken away with a change it has not saved saves it, in a layout cleanup, which runs before its
         // fields' and so still sends them.
@@ -227,6 +228,8 @@ export function makeForm<
                 // A success before the pop-up has closed gives it the whole delay again.
                 clearTimeout(closing.current)
                 closing.current = setTimeout(() => {
+                    // A save made since closes the pop-up itself once it succeeds, and shows its refusal in it.
+                    if (store.submitState() === 'pending') return
                     refreshOwed.current = false
                     if (!leavesPage) {
                         refreshIfAsked()
@@ -234,13 +237,15 @@ export function makeForm<
                     }
                     popUp?.remove(closesPopUp)
                 }, closePopUpDelayMs ?? POP_UP_CLOSE_TIME)
-                timers.current.add(closing.current)
             }
-            timers.current.add(setTimeout(store.clearSuccess, SUCCESS_FEEDBACK_TIME))
+            clearTimeout(clearing.current)
+            clearing.current = setTimeout(store.clearSuccess, SUCCESS_FEEDBACK_TIME)
+            // Where the save before goes may be gone with this one, such as an address with the old name in it.
+            clearTimeout(going.current)
             // Not taken back when the form is gone, as it is when its pop-up closes or its page is refreshed away.
             if (navigateTo !== null) {
                 // In one transition, so a form that is still there on the new page is open once that is in place.
-                setTimeout(() => startTransition(() => {
+                going.current = setTimeout(() => startTransition(() => {
                     // The refresh also empties the router's cache, so back does not bring the page as it was.
                     if (leavesPage) refreshIfAsked()
                     push(navigateTo)
@@ -253,6 +258,7 @@ export function makeForm<
             color={submitColor}
             confirmation={confirmation}
             success={submitState === 'succeeded'}
+            takesPress={takesSubmit}
             pending={submitState === 'pending'}
             generalErrors={generalErrors}
             className={`
@@ -494,6 +500,8 @@ export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = 
 }
 
 type Kept<Result> = { result?: Result }
+
+type Timer = ReturnType<typeof setTimeout> | undefined
 
 /** What a submitter takes of the form itself, and how it presents itself, beside its body. */
 type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy & PresentedProps & {

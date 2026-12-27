@@ -94,6 +94,25 @@ describe('a placed submit button', () => {
     })
 })
 
+test('a button is unavailable as the success shows, unless something was typed while the save was under way', () => {
+    const buttons = <>
+        <Form.SubmitButton>Lagre</Form.SubmitButton>
+        <UnstyledSubmitButton>↑</UnstyledSubmitButton>
+    </>
+    const store = createFormStore(() => [])
+    store.mount('name', '')
+    store.startSubmit()
+    store.succeed()
+    expect(unavailable(store, buttons)).toEqual(['true', 'true'])
+
+    store.setValue('name', 'a')
+    store.startSubmit()
+    store.setValue('name', 'b')
+    expect(unavailable(store, buttons)).toEqual(['true', 'true'])
+    store.succeed()
+    expect(unavailable(store, buttons)).toEqual(['false', 'false'])
+})
+
 describe('a disabled submitter', () => {
     test('disables its own button, a placed one and the button that opens a confirmation', () => {
         const { RenameSubmitter } = fixtures
@@ -146,6 +165,10 @@ describe('the unstyled submit button and the error the shared button shows', () 
         expect(renderedUnder(store, <SubmitError />)).toBe('')
     })
 })
+
+function unavailable(store: FormStore, buttons: ReactNode) {
+    return Array.from(renderedUnder(store, buttons).matchAll(/aria-disabled="(\w+)"/g), ([, value]) => value)
+}
 
 function renderedUnder(store: FormStore, part: ReactNode, { disabled = false } = {}) {
     return renderToStaticMarkup(

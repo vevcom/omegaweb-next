@@ -14,6 +14,7 @@ export default function SubmitButton({
     children,
     generalErrors,
     success,
+    takesPress = !success,
     color,
     confirmation,
     className,
@@ -24,6 +25,8 @@ export default function SubmitButton({
     children: ReactNode,
     generalErrors?: ErrorMessage[],
     success: boolean,
+    /** Whether a press is taken while the success shows, as when something was typed since. */
+    takesPress?: boolean,
     color: Colors,
     confirmation?: Confirmation,
     className?: string,
@@ -47,6 +50,7 @@ export default function SubmitButton({
                     text={confirmation.text}
                     pending={pending}
                     success={success}
+                    takesPress={takesPress}
                     disabled={disabled}
                     onSubmitClick={onSubmitClick}
                     askingButton={asking => (
@@ -56,7 +60,7 @@ export default function SubmitButton({
             ) : (
                 <Button
                     className={buttonClassName}
-                    aria-disabled={pending || success}
+                    aria-disabled={pending || !takesPress}
                     color={success ? 'success' : color}
                     type="submit"
                     disabled={disabled}

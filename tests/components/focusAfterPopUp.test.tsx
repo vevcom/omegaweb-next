@@ -22,6 +22,7 @@ beforeEach(async () => {
         const [success, setSuccess] = useState(false)
         return <form onSubmit={() => setSuccess(true)}>
             <ConfirmedSubmit success={success} askingButton={asking => <button {...asking}>Slett</button>} />
+            <button type="button" onClick={() => setSuccess(false)}>Endre</button>
         </form>
     }
 
@@ -106,6 +107,13 @@ describe('a question asked inside a pop-up', () => {
             await untilClosed()
 
             expectFocusOn('Noe annet')
+        })
+
+        test('closes at once when a change ends the success', async () => {
+            await page.press('Ja')
+            await page.press('Endre')
+
+            expect(shownButtons()).toContain('Slett')
         })
     })
 })
