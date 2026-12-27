@@ -14,6 +14,9 @@ type FakeNode = {
 
 type Handler = (event: unknown) => unknown
 
+/** What was focused last, which has the focus for as long as it is in the document. */
+const lastFocused: { element: FakeNode | null } = { element: null }
+
 /**
  * Renders in a document of elements alone, with no layout and no events of its own, so a test does what a browser
  * would by the handlers React gave the elements.
@@ -55,10 +58,28 @@ export async function mountedInFakeDocument(content: ReactNode) {
             const button = labelled('BUTTON', label)
             const { disabled, type } = propsOf(button)
             if (disabled) return
+            if (button instanceof FakeElement) button.focus()
             await handlerOf(button, 'onClick')?.({})
             // A button is one that submits when it says nothing else.
             if (type === undefined || type === 'submit') submitAround(button)
         }),
+        /**
+         * Presses something, or the page itself. The document hears it first, and the focus moves after `mousedown`,
+         * which of a tap comes once the finger is lifted and of a swipe never.
+         */
+        pressOutside: async (by: 'mouse' | 'tap' | 'swipe', pressed: FakeNode = body) => {
+            const hears = (name: string) => act(() => Promise.resolve(document.hears(name, { target: pressed })))
+            await hears('pointerdown')
+            if (by !== 'mouse') {
+                await hears('touchstart')
+                await act(() => new Promise(resolve => setTimeout(resolve)))
+            }
+            if (by === 'swipe') return
+            await hears('mousedown')
+            if (pressed instanceof FakeElement) pressed.focus()
+            await hears('mouseup')
+        },
+        focused: document.focused,
         typeIn: (input: FakeNode, value: string) => act(async () => {
             const heard = showTyped(input, value)
             if (!heard) return
@@ -136,6 +157,8 @@ class FakeElement {
     classList = { add: () => undefined, remove: () => undefined }
     style = { setProperty: () => undefined }
     options: FakeNode[] = []
+    selectionStart = 0
+    selectionEnd = 0
     defaultValue = ''
     given: string | undefined
     children: FakeNode[] = []
@@ -186,7 +209,10 @@ class FakeElement {
     removeEventListener() {}
     setAttribute() {}
     removeAttribute() {}
-    focus() {}
+
+    focus() {
+        lastFocused.element = this
+    }
 
     getBoundingClientRect() {
         return { top: 0, left: 0, right: 0, bottom: 0 }
@@ -196,17 +222,27 @@ class FakeElement {
 function fakeDocument() {
     const listens = { addEventListener: () => undefined, removeEventListener: () => undefined }
     const view = { ...listens, HTMLIFrameElement: class {} }
+    const handlers = new Map<string, Set<Handler>>()
     const document = {
-        ...listens,
+        addEventListener: (name: string, handler: Handler) => {
+            handlers.set(name, (handlers.get(name) ?? new Set()).add(handler))
+        },
+        removeEventListener: (name: string, handler: Handler) => {
+            handlers.get(name)?.delete(handler)
+        },
+        hears: (name: string, event: unknown) => handlers.get(name)?.forEach(handler => handler(event)),
         nodeType: 9,
         defaultView: view,
-        activeElement: null,
         createTextNode: (text: string) => ({ nodeType: 3, nodeValue: text }),
         createElement: (nodeName: string) => new FakeElement(nodeName.toUpperCase(), document),
         createElementNS: (_: string, nodeName: string) => new FakeElement(nodeName, document),
     }
+    const body = new FakeElement('BODY', document)
+    const focused = (): FakeNode => {
+        const { element } = lastFocused
+        return element && body.contains(element) ? element : body
+    }
     Object.assign(view, { document })
-    const documentElement = new FakeElement('HTML', document)
-    Object.assign(document, { documentElement })
-    return { ...document, documentElement, body: new FakeElement('BODY', document) }
+    Reflect.defineProperty(document, 'activeElement', { get: focused })
+    return Object.assign(document, { documentElement: new FakeElement('HTML', document), body, focused })
 }

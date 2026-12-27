@@ -1,5 +1,6 @@
 'use client'
 
+import { focusAfterPress } from './focusAfterPress'
 import { popUpClassNames } from './popUpClassNames'
 import useKeyPress from '@/hooks/useKeyPress'
 import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
@@ -29,7 +30,11 @@ type DialogPropTypes = {
  */
 export function PopUpDialog({ children, triggerRef, close, ariaLabelledBy }: DialogPropTypes) {
     const closeButtonRef = useRef<HTMLButtonElement>(null)
-    const mainRef = useClickOutsideRef(close)
+    const closedByPress = useRef(false)
+    const mainRef = useClickOutsideRef(useCallback(() => {
+        closedByPress.current = true
+        close()
+    }, [close]))
     useKeyPress('Escape', close)
 
     useEffect(() => {
@@ -37,7 +42,11 @@ export function PopUpDialog({ children, triggerRef, close, ariaLabelledBy }: Dia
         const returnFocusTo = triggerRef.current
             ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
         closeButtonRef.current?.focus({ preventScroll: true })
-        return () => returnFocusTo?.focus({ preventScroll: true })
+        return () => {
+            returnFocusTo?.focus({ preventScroll: true })
+            // The browser takes the focus to what is pressed only after the press has closed the pop-up.
+            if (closedByPress.current) focusAfterPress(returnFocusTo)
+        }
     }, [triggerRef])
 
     return (

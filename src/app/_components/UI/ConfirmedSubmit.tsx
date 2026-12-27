@@ -1,5 +1,6 @@
 import SubmitButtonContent from './SubmitButtonContent'
 import { PopUpDialog } from '@/components/PopUp/PopUp'
+import { focusIfNowhere } from '@/components/PopUp/focusIfNowhere'
 import Button from '@/components/UI/Button'
 import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
 import { useContext, useEffect, useId, useRef, useState } from 'react'
@@ -55,6 +56,7 @@ export default function ConfirmedSubmit({ text, pending, success, disabled, onSu
     // the form's DOM, so a submit button rendered there has nothing to submit.
     const realSubmitRef = useRef<HTMLButtonElement>(null)
     const askingButtonRef = useRef<HTMLButtonElement>(null)
+    const noButtonRef = useRef<HTMLButtonElement>(null)
     const answered = useRef(false)
 
     const yes = <SubmitButtonContent pending={pending} success={success}>Ja</SubmitButtonContent>
@@ -64,6 +66,7 @@ export default function ConfirmedSubmit({ text, pending, success, disabled, onSu
             <p id={questionId}>{text || 'Er du sikker?'}</p>
             <div className="flex justify-center gap-2 mt-4">
                 <Button
+                    ref={noButtonRef}
                     className={answerClassName}
                     type="button"
                     color="neutral"
@@ -107,6 +110,15 @@ export default function ConfirmedSubmit({ text, pending, success, disabled, onSu
         show(popUpKey)
         return () => remove(popUpKey)
     }, [confirmedOpen, popUpKey, insidePopUp, show, remove])
+
+    // Inside a pop-up the question and the button that asks take each other's place, and the focus goes with the one
+    // that is taken away.
+    const asked = useRef(false)
+    useEffect(() => {
+        if (!insidePopUp || asked.current === confirmedOpen) return
+        asked.current = confirmedOpen
+        focusIfNowhere(confirmedOpen ? noButtonRef.current : askingButtonRef.current)
+    }, [confirmedOpen, insidePopUp])
 
     // Enter in a field presses the form's first submit button, so it asks too, and submits only for the dialog's "Ja".
     const submitOnceAnswered = (event: MouseEvent) => {
