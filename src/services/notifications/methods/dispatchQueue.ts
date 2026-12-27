@@ -69,7 +69,8 @@ function claimNextPushNotification() {
 
 /**
  * Claims one notification that has not been emailed yet and emails it. Run by the notification
- * worker (src/workers/definitions.ts).
+ * worker (src/workers/definitions.ts). One with mails left keeps its claim until that is stale, and is then
+ * claimed again for those.
  *
  * @returns whether a notification was claimed and dispatched - if so there may be more waiting,
  * so the caller should come straight back rather than waiting.
@@ -78,10 +79,13 @@ export async function dispatchNextEmailNotification(): Promise<boolean> {
     const notificationId = await claimNextEmailNotification()
     if (notificationId === null) return false
 
-    const result = await notificationMethodOperations.dispatchEmail.internalCall({
+    const { recipients, isOver } = await notificationMethodOperations.dispatchEmail.internalCall({
         params: { notificationId },
     })
-    logger.info(`Notification worker emailed notification ${notificationId} to ${result.recipients} recipients`)
+    // A try that brought nothing is not worth a line, since there may be one every few minutes for a day.
+    if (isOver || recipients > 0) {
+        logger.info(`Notification worker emailed notification ${notificationId} to ${recipients} recipients`)
+    }
     return true
 }
 

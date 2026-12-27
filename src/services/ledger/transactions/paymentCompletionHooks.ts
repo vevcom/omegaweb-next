@@ -11,11 +11,15 @@ import type { Awaitable } from '@/lib/awaitable'
  * Lets a domain react once a transaction for its purpose has SUCCEEDED, for example by sending a
  * confirmation. The payment completion worker runs it after the success has committed, in a
  * transaction of its own, so a failing hook only rolls back its own changes, never the payment.
+ *
+ * What tells someone of those changes, such as a mail, is returned and not done in the hook. It is run
+ * once they have committed, so that it can neither undo them nor use up the transaction's timeout. It is
+ * run once, and says itself what is done when it fails.
  */
 export type PaymentCompletionHook = (
     transaction: ExpandedLedgerTransaction,
     context: { prisma: Prisma.TransactionClient },
-) => Awaitable<void>
+) => Awaitable<(() => Promise<void>) | null>
 
 /**
  * Hooks per LedgerTransactionPurpose. Most purposes have none. See
@@ -45,14 +49,15 @@ export async function runNextPaymentCompletionHook(): Promise<boolean> {
     })
     if (!transaction) return false
 
+    let tell: (() => Promise<void>) | null | undefined
     try {
-        await prisma.$transaction(async tx => {
+        tell = await prisma.$transaction(async tx => {
             // Guarded on it not having run yet, so a transaction is never completed twice.
             const { count } = await tx.ledgerTransaction.updateMany({
                 where: { id: transaction.id, completionHookRanAt: null },
                 data: { completionHookRanAt: new Date() },
             })
-            if (count > 0) await paymentCompletionHooks[transaction.purpose]?.(transaction, { prisma: tx })
+            return count > 0 ? await paymentCompletionHooks[transaction.purpose]?.(transaction, { prisma: tx }) : null
         })
     } catch (error) {
         // Together, so a failed hook is never marked as run without also being flagged.
@@ -72,5 +77,7 @@ export async function runNextPaymentCompletionHook(): Promise<boolean> {
             })
         })
     }
+
+    await tell?.()
     return true
 }
