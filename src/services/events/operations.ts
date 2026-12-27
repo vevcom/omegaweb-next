@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { hasNoAdministrators } from './auth'
 import { eventContract, eventInternalContract } from './contract'
 import { archivedEvents, currentEvents } from './archive'
-import { assertSeenThroughQuotas, linksEvent, readEventAccess, readLinkedEvent, setsCompany } from './access'
+import { accessOfEvent, assertSeenThroughQuotas, linksEvent, readLinkedEvent, setsCompany } from './access'
 import { requiredLinkedEventProblems } from './setupChecks'
 import { eventSetupCheckedOf } from './setupDraft'
 import { eventSearchOptions } from './searchOptions'
@@ -74,10 +74,7 @@ const NO_ADMINISTRATORS = [{ conditions: [] }]
 
 // Who administrates an event is changed with the event, by saving its setup.
 const adminVisibility = implementVisibilityRead(eventContract.adminVisibility, {
-    authorizerData: ({ prisma, implementationParams }) => readEventAccess.internalCall({
-        prisma,
-        params: { id: implementationParams.id },
-    }),
+    authorizerData: ({ prisma, implementationParams }) => accessOfEvent(prisma, implementationParams.id),
     readVisibility: async ({ prisma, implementationParams, include }) => (
         await prisma.event.findUniqueOrThrow({
             where: { id: implementationParams.id },
@@ -89,7 +86,7 @@ const adminVisibility = implementVisibilityRead(eventContract.adminVisibility, {
 /** The event, which is not found when kinds are given and it is of none of them, as under pages that do not show it. */
 const read = defineOperation(eventContract.read, {
     read: true,
-    authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+    authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.id),
     operation: async ({ prisma, params }) => {
         const event = await prisma.event.findUniqueOrThrow({
             where: {
@@ -232,7 +229,7 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
 const connectToLedgerAccount = defineOperation(eventContract.connectToLedgerAccount, {
     read: false,
     authorizerData: async ({ params, data, prisma }) => ({
-        ...await readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+        ...await accessOfEvent(prisma, params.id),
         accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: data.ledgerAccountId })],
     }),
     operation: async ({ prisma, params, data }) => {
@@ -252,7 +249,7 @@ export const eventOperations = {
     /** Counts only, since those who administrate the event see the numbers without the people behind them. */
     readStatistics: defineOperation(eventContract.readStatistics, {
         read: true,
-        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.id),
         operation: async ({ prisma, params }): Promise<VariantStatistics[]> => {
             const variants = await prisma.eventVariant.findMany({
                 where: { eventId: params.id },
@@ -440,7 +437,7 @@ export const eventOperations = {
      */
     readLinked: defineOperation(eventContract.readLinked, {
         read: true,
-        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.id),
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<{
             linkedEvent: LinkedEvent | null,
             linkedFrom: LinkedEvent | null,
@@ -589,7 +586,7 @@ export const eventOperations = {
 
     updateName: defineOperation(eventContract.updateName, {
         read: false,
-        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.id),
         transaction: 'RUNS_IN',
         operation: ({ prisma, params, data }) => updateFields.internalCall({ prisma, params, data }),
     }),
@@ -606,7 +603,7 @@ export const eventOperations = {
     saveSetup: defineOperation(eventContract.saveSetup, {
         read: false,
         authorizerData: async ({ params, data, prisma }) => ({
-            ...await readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+            ...await accessOfEvent(prisma, params.id),
             setsCompany: await setsCompany(prisma, data.companyId, params.id),
             linksEvent: await linksEvent(prisma, data.linkedEventId),
         }),
@@ -683,9 +680,7 @@ export const eventOperations = {
     connectToLedgerAccount,
 
     updateCmsCoverImage: implementCmsImageUpdate(eventContract.updateCmsCoverImage, {
-        authorizerData: ({ prisma, implementationParams }) => (
-            readEventAccess.internalCall({ prisma, params: { id: implementationParams.eventId } })
-        ),
+        authorizerData: ({ prisma, implementationParams }) => accessOfEvent(prisma, implementationParams.eventId),
         ownershipCheck: isCoverImageOfEvent,
     }),
 
@@ -696,7 +691,7 @@ export const eventOperations = {
      */
     setPublished: defineOperation(eventContract.setPublished, {
         read: false,
-        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.id),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }, prismaWhereFilter) => {
             // Taken before the check, so that a save under way is through and what it saved is what is checked. A draft
@@ -733,13 +728,13 @@ export const eventOperations = {
     /** What stands in the way of publishing the event as it is saved, as publishing it would be refused with. */
     readPublishProblems: defineOperation(eventContract.readPublishProblems, {
         read: true,
-        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.id),
         operation: ({ prisma, params }, prismaWhereFilter) => publishProblemsOf(prisma, params.id, prismaWhereFilter),
     }),
 
     destroy: defineOperation(eventContract.destroy, {
         read: false,
-        authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.id),
         transaction: 'OPENS',
         operation: async ({ prisma, params }) => {
             const linkedFrom = await prisma.$transaction(
@@ -751,10 +746,7 @@ export const eventOperations = {
     }),
 
     updateParagraphContent: cmsParagraphOperations.updateContent.implement(eventContract.updateParagraphContent, {
-        authorizerData: ({ implementationParams, prisma }) => readEventAccess.internalCall({
-            prisma,
-            params: { id: implementationParams.eventId },
-        }),
+        authorizerData: ({ implementationParams, prisma }) => accessOfEvent(prisma, implementationParams.eventId),
         ownershipCheck: async ({ implementationParams, params }) =>
             (await read.internalCall({
                 params: { id: implementationParams.eventId },
@@ -955,7 +947,7 @@ async function publishProblemsOf(
             },
         },
     })
-    const access = await readEventAccess.internalCall({ prisma, params: { id: eventId } })
+    const access = await accessOfEvent(prisma, eventId)
     const problems = missingOf(eventContract.setPublished.softCheck, eventSetupCheckedOf(event, access.adminVisibility))
     const linkedEventId = requiredLinkedEventIdOf(event)
     if (linkedEventId === null) return problems
@@ -973,7 +965,7 @@ async function adoptHostAsAdministrators(
     visibilityId: number,
     committeeId: number,
 ) {
-    const access = await readEventAccess.internalCall({ prisma, params: { id: eventId } })
+    const access = await accessOfEvent(prisma, eventId)
     if (!hasNoAdministrators(access.adminVisibility)) return
     await adminVisibility.internal.update.internalCall({
         prisma,

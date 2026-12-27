@@ -35,6 +35,11 @@ export const readEventAccess = defineSubOperation(eventInternalContract.readAcce
     },
 })
 
+/** `readEventAccess` of an event, as most operations on one give it to their authorizer. */
+export async function accessOfEvent(prisma: PrismaPossibleTransaction<false>, eventId: number): Promise<EventAccess> {
+    return await readEventAccess.internalCall({ prisma, params: { id: eventId } })
+}
+
 /**
  * Whether a write of `companyId` puts a company on the event other than the one it has, for the
  * authorizers that write it. A new event, without `eventId`, has none.
@@ -60,7 +65,7 @@ export async function linksEvent(
     linkedEventId: number | null | undefined,
 ): Promise<EventAccess | null> {
     if (linkedEventId === null || linkedEventId === undefined) return null
-    return await readEventAccess.internalCall({ prisma, params: { id: linkedEventId } })
+    return await accessOfEvent(prisma, linkedEventId)
 }
 
 /** The one event found, as an event shows the one linked to it, or null. */
@@ -80,7 +85,7 @@ export async function readEventAccessOfVariant(prisma: PrismaPossibleTransaction
         where: { id: variantId },
         select: { eventId: true },
     })
-    return await readEventAccess.internalCall({ prisma, params: { id: eventId } })
+    return await accessOfEvent(prisma, eventId)
 }
 
 /** The event a quota belongs to, through its variant. */
