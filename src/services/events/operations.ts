@@ -34,6 +34,7 @@ import { slotScheduleSelection } from './slots/constants'
 import { eventNotificationOperations } from './notifications/operations'
 import { eventKinds } from './kinds'
 import { firstVariantSetup } from './firstSetup'
+import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventHomePages } from '@/pageKits/events/homePages'
 import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
 import { getLocationMapData } from '@/lib/maps/locationMap'
@@ -582,7 +583,7 @@ export const eventOperations = {
             ).event(event),
             label: event.name,
             sublabel: [
-                new Set(config.flatMap(pages => pages.kindsToShow)).size > 1 ? eventKinds[event.kind].name : null,
+                showsSeveralKinds(...config) ? eventKinds[event.kind].name : null,
                 event.company?.name ?? null,
                 displayDate(event.eventStart, false),
             ].filter(part => part !== null).join(', '),

@@ -20,7 +20,7 @@ export type EventPagesConfig = PagesMount & {
     authPages: AuthPagesConfig,
 }
 
-/** Whether the pages show several kinds, so that each event says its kind and a list is narrowed to kinds. */
-export function showsSeveralKinds(config: EventPagesConfig): boolean {
-    return config.kindsToShow.length > 1
+/** Whether the pages show several kinds between them, so that each event says its kind and a list is narrowed to kinds. */
+export function showsSeveralKinds(...configs: EventPagesConfig[]): boolean {
+    return new Set(configs.flatMap(config => config.kindsToShow)).size > 1
 }
