@@ -28,9 +28,12 @@ export default function LedgerTransactionRow({ transaction, accountId }: Props) 
 
     const fundsChange = transaction.ledgerEntries.find(entry => entry.ledgerAccountId === accountId)?.funds ?? null
 
+    const description = transaction.description ?? transactionPurposeNames[transaction.purpose]
+
     const rowClassName = `
         cursor-pointer
         hover:bg-base-300
+        has-focus-visible:outline-2 has-focus-visible:outline-primary has-focus-visible:-outline-offset-2
         [&_td]:text-base-content
         [&_b]:text-base-content
         ${stateStyle(transaction.state)}
@@ -41,7 +44,22 @@ export default function LedgerTransactionRow({ transaction, accountId }: Props) 
         customShowButton={open => (
             <tr className={rowClassName} onClick={open}>
                 <td>{displayDate(transaction.createdAt)}</td>
-                <td>{transaction.description ?? transactionPurposeNames[transaction.purpose]}</td>
+                <td>
+                    {/* The line through the row does not reach into a button, so it is drawn there too. */}
+                    <button
+                        type="button"
+                        className={`
+                            m-0 p-0 border-none bg-transparent outline-none cursor-pointer text-left text-inherit
+                            [font:inherit]
+                            ${stateStyle(transaction.state)}
+                        `}
+                        onClick={open}
+                        aria-haspopup="dialog"
+                        aria-label={`${description}, ${displayDate(transaction.createdAt)}`}
+                    >
+                        {description}
+                    </button>
+                </td>
                 <td>{transactionStateNames[transaction.state]}</td>
                 <td className="text-right"><b>{displayAmount(totalFunds)}</b></td>
                 <td className="text-right">
