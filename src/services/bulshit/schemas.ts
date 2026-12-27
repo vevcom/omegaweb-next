@@ -11,5 +11,6 @@ export const bulshitDataFieldSchemas = z.object({
 
 export const bulshitParamsFieldSchemas = z.object({
     id: z.number(),
+    timestamp: z.date(),
     bulshitPosterId: z.number(),
 })

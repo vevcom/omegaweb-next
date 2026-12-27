@@ -1,9 +1,9 @@
 import '@ow-server-only'
-import { lockerReservationIncluder } from './constants'
+import { lockerPageOrder, lockerReservationIncluder } from './constants'
 import { lockerContract } from './contract'
 import { lockerReservationOperations } from './reservations/operations'
 import { defineOperation } from '@/services/serviceOperation'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { ServiceError } from '@/services/error'
 
 export const lockerOperations = {
@@ -58,10 +58,7 @@ export const lockerOperations = {
             await lockerReservationOperations.internal.deactivateExpiredReservations.internalCall({ prisma, params: {} })
 
             return await prisma.locker.findMany({
-                ...cursorPagingSelection(params.paging.page),
-                orderBy: {
-                    id: 'asc'
-                },
+                ...sortedPageSelection(params.paging.page, lockerPageOrder),
                 include: lockerReservationIncluder,
             })
         }

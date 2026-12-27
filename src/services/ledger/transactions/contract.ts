@@ -50,6 +50,7 @@ export const ledgerTransactionContract = defineContract('ledgerTransactions', {
     readPage: {
         params: readPageInputSchemaObject(
             ledgerTransactionParamsFieldSchemas.pick({
+                createdAt: true,
                 id: true,
             }),
             ledgerTransactionParamsFieldSchemas.pick({
