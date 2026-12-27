@@ -4,7 +4,7 @@ import { resolveAccountOwnership, resolveAccountsOwnership } from './ownership'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { defineOperation } from '@/services/serviceOperation'
 import type { LedgerAccount, LedgerAccountType, Prisma } from '@/prisma-generated-pn-types'
-import type { Balance, BalanceRecord, ExpandedLedgerAccount } from './types'
+import type { Balance, BalanceRecord, ExpandedLedgerAccount, LedgerAccountWithMember } from './types'
 
 const ownershipIncluder = {
     user: { select: { id: true } },
@@ -100,16 +100,19 @@ export const ledgerAccountOperations = {
         authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, params)],
         }),
-        operation: async ({ prisma, params }): Promise<ExpandedLedgerAccount> => {
+        operation: async ({ prisma, params }): Promise<LedgerAccountWithMember> => {
             const account = await prisma.ledgerAccount.findFirstOrThrow({
                 where: {
                     id: params.ledgerAccountId,
                     user: params.userId !== undefined ? { id: params.userId } : undefined,
                 },
-                include: ownershipIncluder,
+                include: {
+                    ...ownershipIncluder,
+                    user: { select: { id: true, username: true, firstname: true, lastname: true, archived: true } },
+                },
             })
 
-            return expandLedgerAccount(account)
+            return { ...expandLedgerAccount(account), member: account.user }
         },
     }),
 
