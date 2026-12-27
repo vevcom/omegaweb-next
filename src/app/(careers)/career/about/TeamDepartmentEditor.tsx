@@ -59,12 +59,11 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
                         submitColor="error"
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
-                        confirmation={{
-                            confirm: true,
-                            text: department.personCount > 0
+                        confirmation={
+                            department.personCount > 0
                                 ? `Dette sletter ${department.name} og de ${department.personCount} personene i den.`
-                                : `Vil du slette ${department.name}?`,
-                        }}
+                                : `Vil du slette ${department.name}?`
+                        }
                     />
                 </div>
             </PopUp>

@@ -47,10 +47,7 @@ export const RemoveArticleFromCategorySubmitter = Submitter.fromCapability(
         <Step afterSave={afterSave} />
         <Form.UnstyledSubmitButton
             aria-label={`Slett artikkelen ${articleName}`}
-            confirmation={{
-                confirm: true,
-                text: `Er du sikker på at du vil slette artikkelen «${articleName}»? Dette kan ikke angres.`,
-            }}
+            confirmation={`Er du sikker på at du vil slette artikkelen «${articleName}»? Dette kan ikke angres.`}
             className="
                 w-[20px] h-[20px] bg-error border-none rounded-full cursor-pointer transition-[background] duration-500
                 flex justify-center items-center

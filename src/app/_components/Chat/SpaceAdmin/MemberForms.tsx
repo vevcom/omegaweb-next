@@ -20,7 +20,7 @@ export function RemoveMember({ capability, spaceId, userId, name }: {
         submitText="Fjern"
         submitColor="error"
         refreshOnSuccess
-        confirmation={{ confirm: true, text: `Fjerne ${name} fra chatområdet og rommene i det?` }}
+        confirmation={`Fjerne ${name} fra chatområdet og rommene i det?`}
     />
 }
 

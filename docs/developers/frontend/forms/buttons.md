@@ -8,7 +8,7 @@ The props of the form's own button are among those of the tag, see [Mounting a f
 
 ## A form that asks first
 
-**`confirmation`** makes the form ask before it submits, also when Enter in a field submits it. Outside a pop-up its dialog stands in front of the form, so it closes when the submit is refused, and the refusal is seen in the form.
+**`confirmation`** is the question asked before the form submits, also when Enter in a field submits it. It is left out, or `undefined`, where none is asked. Outside a pop-up its dialog stands in front of the form, so it closes when the submit is refused, and the refusal is seen in the form.
 
 ## A button in the body
 

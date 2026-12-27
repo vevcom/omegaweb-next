@@ -114,11 +114,10 @@ const { page, generateMetadata } = serverPage({
                                 submitText="Frigi skapet"
                                 submitColor="error"
                                 refreshOnSuccess
-                                confirmation={{
-                                    confirm: true,
-                                    text: `Er du sikker på at du vil frigi skap ${lockerId}? ` +
-                                        'Reservasjonen avsluttes nå, og skapet blir ledig for andre.',
-                                }}
+                                confirmation={
+                                    `Er du sikker på at du vil frigi skap ${lockerId}? `
+                                    + 'Reservasjonen avsluttes nå, og skapet blir ledig for andre.'
+                                }
                             />
                         )}
                     </section>
@@ -175,11 +174,10 @@ const { page, generateMetadata } = serverPage({
                                         className="mt-4"
                                         submitText="Slett skapet"
                                         submitColor="error"
-                                        confirmation={{
-                                            confirm: true,
-                                            text: `Er du sikker på at du vil slette skap ${lockerId}? ` +
-                                                'Tidligere reservasjoner av det slettes også.',
-                                        }}
+                                        confirmation={
+                                            `Er du sikker på at du vil slette skap ${lockerId}? `
+                                            + 'Tidligere reservasjoner av det slettes også.'
+                                        }
                                     />
                                 )}
                             </Form.Allowed>

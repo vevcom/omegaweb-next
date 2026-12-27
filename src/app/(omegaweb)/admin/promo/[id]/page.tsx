@@ -63,13 +63,10 @@ const { page, generateMetadata } = serverPage({
                 title="Slett promo"
                 submitText="Slett promo"
                 submitColor="error"
-                confirmation={{
-                    confirm: true,
-                    text: `
-                        Er du sikker på at du vil slette promoen "${promo.title}"?
-                        Dette kan ikke angres.
-                    `
-                }}
+                confirmation={`
+                    Er du sikker på at du vil slette promoen "${promo.title}"?
+                    Dette kan ikke angres.
+                `}
             />
         </PageWrapper>
     ),

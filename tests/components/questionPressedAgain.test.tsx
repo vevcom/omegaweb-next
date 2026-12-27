@@ -31,6 +31,7 @@ test('a question answered yes again as the check mark shows waits with the secon
         const [state, setState] = useState('idle')
         return <form onSubmit={() => setState('pending')}>
             <ConfirmedSubmit
+                text="Sikker?"
                 pending={state === 'pending'}
                 success={state === 'succeeded'}
                 takesPress
@@ -60,7 +61,12 @@ test('a question answered yes again as the check mark shows waits with the secon
 test.each([true, false])('a question outside a pop-up takes a yes as the check mark shows: %s', async takesPress => {
     const [{ default: PopUpProvider }, , { default: ConfirmedSubmit }] = await loading
     page = await mountedInFakeDocument(<PopUpProvider>
-        <ConfirmedSubmit success takesPress={takesPress} askingButton={asking => <button {...asking}>Slett</button>} />
+        <ConfirmedSubmit
+            text="Sikker?"
+            success
+            takesPress={takesPress}
+            askingButton={asking => <button {...asking}>Slett</button>}
+        />
     </PopUpProvider>)
     await page.press('Slett')
 

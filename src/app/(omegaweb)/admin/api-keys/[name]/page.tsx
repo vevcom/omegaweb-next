@@ -38,11 +38,10 @@ const { page, generateMetadata } = serverPage({
                     <Form.Form
                         submitter={Submitter.bind(DestroyApiKeySubmitter, { params: { id: apiKey.id } })}
                         submitText="Slett nøkkel"
-                        confirmation={{
-                            text: 'Er du sikker på at du vil slette denne nøkkelen? ' +
-                                'Vi anbefaler heller å deaktivere den.',
-                            confirm: true,
-                        }}
+                        confirmation={
+                            'Er du sikker på at du vil slette denne nøkkelen? '
+                            + 'Vi anbefaler heller å deaktivere den.'
+                        }
                         submitColor="error"
                     />
                 </div>

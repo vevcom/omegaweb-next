@@ -40,7 +40,7 @@ describe('the form\'s own submit button', () => {
             submitter={RenameSubmitter}
             submitText={<b>↑</b>}
             buttonClassName="w-auto!"
-            confirmation={{ confirm: true, text: 'Sikker?' }}
+            confirmation="Sikker?"
             props={{ inside: null }}
         />)
 
@@ -73,7 +73,7 @@ describe('a placed submit button', () => {
 
     test('asks its confirmation with a button marked as one that submits', () => {
         const { RenameSubmitter } = fixtures
-        const button = <Form.SubmitButton confirmation={{ confirm: true, text: 'Sikker?' }}>Slett</Form.SubmitButton>
+        const button = <Form.SubmitButton confirmation="Sikker?">Slett</Form.SubmitButton>
         const rendered = renderToStaticMarkup(
             <Form.Form submitter={RenameSubmitter} submitButton={false} props={{ inside: button }} />
         )
@@ -129,7 +129,7 @@ describe('a disabled submitter', () => {
             submitter={RenameSubmitter}
             disabled
             submitButton={false}
-            props={{ inside: <Form.SubmitButton confirmation={{ confirm: true }}>Slett</Form.SubmitButton> }}
+            props={{ inside: <Form.SubmitButton confirmation="Er du sikker?">Slett</Form.SubmitButton> }}
         />)
         const enabled = renderToStaticMarkup(
             <Form.Form submitter={RenameSubmitter} submitText="Lagre" props={{ inside: null }} />

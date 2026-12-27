@@ -21,7 +21,7 @@ export default function UnarchiveUserForm({ userId }: { userId: number }) {
             submitter={Submitter.bind(UnarchiveUserSubmitter, { params: { id: userId } })}
             submitText="Åpne igjen"
             submitColor="neutral"
-            confirmation={{ confirm: true, text: 'Brukeren kan da logge inn igjen.' }}
+            confirmation="Brukeren kan da logge inn igjen."
         />
     )
 }

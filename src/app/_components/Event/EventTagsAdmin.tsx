@@ -72,10 +72,7 @@ export default function EventTagsAdmin({
                                                 closePopUpOnSuccess={`EventTagPopUp${tag.id}`}
                                                 refreshOnSuccess
                                                 submitColor="error"
-                                                confirmation={{
-                                                    confirm: true,
-                                                    text: 'Er du sikker på at du vil slette denne taggen?'
-                                                }}
+                                                confirmation="Er du sikker på at du vil slette denne taggen?"
                                                 submitText="Slett"
                                             />
                                         </span>

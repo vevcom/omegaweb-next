@@ -42,12 +42,11 @@ export default function RevueGroupMetaForms({
                 submitColor="error"
                 closePopUpOnSuccess={closePopUpOnSuccess}
                 navigateWith={hrefAfterDestroy}
-                confirmation={{
-                    confirm: true,
-                    text: group.type === 'REVUE_SUB_GROUP'
+                confirmation={
+                    group.type === 'REVUE_SUB_GROUP'
                         ? `Vil du slette ${group.name} med alle medlemskapene, også de i andre revyer?`
-                        : `Vil du slette ${group.name} fra revysiden? Komiteen og medlemmene dens blir som de er.`,
-                }}
+                        : `Vil du slette ${group.name} fra revysiden? Komiteen og medlemmene dens blir som de er.`
+                }
             />
         </div>
     )

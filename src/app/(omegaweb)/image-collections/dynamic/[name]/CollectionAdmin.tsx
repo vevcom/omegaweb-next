@@ -133,12 +133,10 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, ref
                     submitter={Submitter.bind(destroy, { params: { collectionId } })}
                     submitText="Slett samling"
                     submitColor="error"
-                    confirmation={{
-                        confirm: true,
-                        text:
-                            'Er du sikker på at du vil slette samlingen? ' +
-                            'Dette sletter også alle bildene i samlingen.'
-                    }}
+                    confirmation={
+                        'Er du sikker på at du vil slette samlingen? '
+                        + 'Dette sletter også alle bildene i samlingen.'
+                    }
                 />
             </SettingsHeaderItemPopUp>
         </Form.Allowed>

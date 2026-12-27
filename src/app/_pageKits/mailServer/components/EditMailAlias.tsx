@@ -124,10 +124,7 @@ export default function EditMailAlias({
             navigateWith={config}
             submitText="Slett aliaset"
             submitColor="error"
-            confirmation={{
-                confirm: true,
-                text: 'Er du sikker på at du vil slette dette aliaset? Dette kan ikke angres.',
-            }}
+            confirmation="Er du sikker på at du vil slette dette aliaset? Dette kan ikke angres."
         />
     </>
 }

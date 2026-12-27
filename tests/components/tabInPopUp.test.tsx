@@ -31,7 +31,11 @@ beforeEach(async () => {
         <PopUp popUpKey="inner" showButtonContent="Åpne indre"><button>Indre</button></PopUp>
     </PopUpProvider>
     question = <PopUpProvider>
-        <ConfirmedSubmit success={false} askingButton={asking => <button {...asking}>Slett</button>} />
+        <ConfirmedSubmit
+            text="Sikker?"
+            success={false}
+            askingButton={asking => <button {...asking}>Slett</button>}
+        />
         <button>Bak</button>
     </PopUpProvider>
 })

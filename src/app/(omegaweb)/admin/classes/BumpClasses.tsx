@@ -7,10 +7,7 @@ export default function BumpClasses() {
             submitter={BumpClassesSubmitter}
             refreshOnSuccess
             submitText="Rykk opp klassene"
-            confirmation={{
-                confirm: true,
-                text: 'Dette rykker alle studenter opp én klasse. Er du sikker på at du vil fortsette?'
-            }}
+            confirmation="Dette rykker alle studenter opp én klasse. Er du sikker på at du vil fortsette?"
         />
     )
 }

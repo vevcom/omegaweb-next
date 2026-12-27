@@ -21,7 +21,11 @@ beforeEach(async () => {
     function Removal() {
         const [success, setSuccess] = useState(false)
         return <form onSubmit={() => setSuccess(true)}>
-            <ConfirmedSubmit success={success} askingButton={asking => <button {...asking}>Slett</button>} />
+            <ConfirmedSubmit
+                text="Sikker?"
+                success={success}
+                askingButton={asking => <button {...asking}>Slett</button>}
+            />
             <button type="button" onClick={() => setSuccess(false)}>Endre</button>
         </form>
     }

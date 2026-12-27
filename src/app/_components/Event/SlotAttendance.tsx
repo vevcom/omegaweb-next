@@ -74,10 +74,7 @@ export default function SlotAttendance({ variantId, title, attendance, registere
             defaultValues={{ finished: true }}
             submitText="Fullfør oppmøtet"
             buttonClassName="w-auto!"
-            confirmation={{
-                confirm: true,
-                text: 'De som ikke er markert som møtt, regnes da som ikke møtt. Ingen får prikker av det.',
-            }}
+            confirmation="De som ikke er markert som møtt, regnes da som ikke møtt. Ingen får prikker av det."
             refreshOnSuccess
         />}
     </section>

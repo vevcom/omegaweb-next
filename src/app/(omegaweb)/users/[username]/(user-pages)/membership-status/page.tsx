@@ -72,11 +72,10 @@ const { page, generateMetadata } = serverPage({
                                             submitText="Flytt hit"
                                             submitColor="neutral"
                                             refreshOnSuccess
-                                            confirmation={{
-                                                confirm: true,
-                                                text: 'Er du sikker? Opptaksprøver nullstilles om brukeren ' +
-                                                    'flyttes ned.',
-                                            }}
+                                            confirmation={
+                                                'Er du sikker? Opptaksprøver nullstilles om brukeren '
+                                                + 'flyttes ned.'
+                                            }
                                         />
                                     )}
                             </div>

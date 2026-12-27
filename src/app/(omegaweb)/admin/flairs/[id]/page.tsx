@@ -29,13 +29,10 @@ const { page, generateMetadata } = serverPage({
                 title="Slett flair"
                 submitText="Slett flair"
                 submitColor="error"
-                confirmation={{
-                    confirm: true,
-                    text: `
-                        Er du sikker på at du vil slette flairen "${flair.name}"?
-                        Dette kan ikke angres, og alle brukere som har denne flairen, vil miste den.
-                    `
-                }}
+                confirmation={`
+                    Er du sikker på at du vil slette flairen "${flair.name}"?
+                    Dette kan ikke angres, og alle brukere som har denne flairen, vil miste den.
+                `}
             />
         </PageWrapper>
     ),
