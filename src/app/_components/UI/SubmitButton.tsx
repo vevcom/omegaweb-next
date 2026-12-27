@@ -1,5 +1,6 @@
 import ConfirmedSubmit from './ConfirmedSubmit'
 import SubmitButtonContent from './SubmitButtonContent'
+import { questionOf } from './questionOf'
 import Button from '@/components/UI/Button'
 import { errorRoomClassName } from '@/components/Form/constants'
 import { useFormStatus } from 'react-dom'
@@ -37,6 +38,7 @@ export default function SubmitButton({
 }) {
     const formStatus = useFormStatus()
     pending ??= formStatus.pending
+    const question = questionOf(confirmation)
 
     const buttonClassName = `
         w-40 m-0 transition-colors duration-300 ease-in-out
@@ -45,9 +47,9 @@ export default function SubmitButton({
 
     return (
         <div>
-            {confirmation?.confirm ? (
+            {question !== undefined ? (
                 <ConfirmedSubmit
-                    text={confirmation.text}
+                    text={question}
                     pending={pending}
                     success={success}
                     takesPress={takesPress}

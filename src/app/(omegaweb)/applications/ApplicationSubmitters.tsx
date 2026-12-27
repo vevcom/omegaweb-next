@@ -44,7 +44,7 @@ export const UpdateApplicationPeriodSubmitter = Submitter.fromCapability(
                 {removed.length > 0 && <Form.Text className="text-error">
                     <p>Fjerner du en komité, slettes alle søknadene til komitéen!</p>
                 </Form.Text>}
-                <Form.SubmitButton confirmation={{ confirm: removed.length > 0, text: removalQuestion(removed) }}>
+                <Form.SubmitButton confirmation={removed.length > 0 ? removalQuestion(removed) : undefined}>
                     Oppdater
                 </Form.SubmitButton>
             </>

@@ -22,10 +22,9 @@ export default function ManuallyPaidToggle({ registrationId, manuallyPaid, regis
         submitColor={manuallyPaid ? 'error' : 'success'}
         buttonClassName="relative w-auto!"
         refreshOnSuccess
-        confirmation={manuallyPaid ? {
-            confirm: true,
-            text: `Er du sikker på at påmeldingen til ${registrantName} ikke lenger skal være markert som betalt? `
-                + 'Den regnes da som ubetalt.',
-        } : undefined}
+        confirmation={manuallyPaid ? (
+            `Er du sikker på at påmeldingen til ${registrantName} ikke lenger skal være markert som betalt? `
+            + 'Den regnes da som ubetalt.'
+        ) : undefined}
     />
 }
