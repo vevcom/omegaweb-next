@@ -3,13 +3,13 @@ import { GiveEventDotSubmitter } from './EventDotSubmitters'
 import GiveDotPopUp from './GiveDotPopUp'
 import GiveDotsToAbsentees from './GiveDotsToAbsentees'
 import AttendanceToggle from './AttendanceToggle'
+import ManuallyPaidToggle from './ManuallyPaidToggle'
 import MoveToQuotaForm from './MoveToQuotaForm'
 import MoveToSlotForm from './MoveToSlotForm'
 import {
     DestroyRegistrationAsAdminSubmitter,
     MoveRegistrationSubmitter,
     SetAttendanceSubmitter,
-    SetManuallyPaidSubmitter,
 } from './RegistrationListSubmitters'
 import { EventRegistrationPaging } from '@/contexts/paging/EventRegistrationPaging'
 import { Paging } from '@/components/Paging/Paging'
@@ -67,7 +67,6 @@ function DetailedTable({
     const quotasOfVariant = (variantId: number | undefined) =>
         event.variants.find(variant => variant.id === variantId)?.quotas ?? []
     const move = Submitter.bind(MoveRegistrationSubmitter, { authorizerData: access })
-    const setManuallyPaid = Submitter.bind(SetManuallyPaidSubmitter, { authorizerData: access })
     const destroy = Submitter.bind(DestroyRegistrationAsAdminSubmitter, { authorizerData: access })
     const setAttendance = Submitter.bind(SetAttendanceSubmitter, { authorizerData: { ...access, userId } })
     const giveDot = Submitter.bind(GiveEventDotSubmitter, { authorizerData: { ...access, userId } })
@@ -156,15 +155,11 @@ function DetailedTable({
                                 <td>{row.user ? row.user.allergies : 'Ukjent'}</td>
                                 <td>{row.note}</td>
                                 {event.takesPayment && <td>
-                                    {row.ledgerTransactions.length > 0 ? 'Ja' : <DeclaredForm.Form
-                                        submitter={Submitter.bind(setManuallyPaid, {
-                                            params: { registrationId: row.id },
-                                        })}
-                                        defaultValues={{ manuallyPaid: !row.manuallyPaid }}
-                                        submitText={row.manuallyPaid ? 'Fjern betalt' : 'Marker betalt'}
-                                        submitColor={row.manuallyPaid ? 'error' : 'success'}
-                                        buttonClassName="w-auto!"
-                                        refreshOnSuccess
+                                    {row.ledgerTransactions.length > 0 ? 'Ja' : <ManuallyPaidToggle
+                                        registrationId={row.id}
+                                        manuallyPaid={row.manuallyPaid}
+                                        registrantName={registrantName(row)}
+                                        access={access}
                                     />}
                                 </td>}
                                 <DeclaredForm.Allowed submitter={setAttendance}><td>
