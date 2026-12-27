@@ -141,6 +141,24 @@ describe('changing and deleting one image of an album', () => {
             orderBy: { id: 'asc' },
         })).toEqual([{ name: 'Første' }, { name: 'Tredje' }])
     })
+
+    test('is shown on the page also when the pop-up is closed before the answer', async () => {
+        const page = await openedBy(activeIn(administrators))
+
+        await page.press('Rediger Andre')
+        await page.type('Navn', 'Kaka')
+        await page.press('Oppdater')
+        await page.press('Lukk')
+        expect(page.popUp()).toEqual([])
+        await page.until(() => page.tiles()[1].includes('Rediger Kaka'))
+
+        await page.press('Rediger Første')
+        await page.press('Slett bilde')
+        await page.press('Ja')
+        await page.press('Lukk')
+        await page.until(() => page.tiles().length < 3)
+        expect(page.tiles().map(([, admin]) => admin)).toEqual(['Rediger Kaka', 'Rediger Tredje'])
+    })
 })
 
 test('the large view says that an image whose credit is stored empty is credited no one', async () => {
