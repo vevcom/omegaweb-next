@@ -1,16 +1,14 @@
 'use client'
 import CompanyChooser from './CompanyChooser'
 import SelectedCompany from './SelectedCompany'
-import Button from '@/components/UI/Button'
-import PopUp from '@/components/PopUp/PopUp'
+import PickInPopUp from '@/components/PopUp/PickInPopUp'
 import { CompanySelectionContext } from '@/contexts/CompanySelection'
-import { PopUpContext } from '@/contexts/PopUp'
 import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
 import { Paging } from '@/contexts/paging/Paging'
 import useAllowed from '@/hooks/capabilities/useAllowed'
 import { companyClientCapabilities } from '@/capabilities/careers/companies/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import { useContext, useId, useState } from 'react'
+import { useState } from 'react'
 import type { SelectableCompany } from '@/contexts/CompanySelection'
 import type { CompanyExpanded } from '@/services/careers/companies/types'
 
@@ -36,46 +34,41 @@ export default function CompanyPicker({ label, picked, known, onPick }: CompanyP
     picked: number | null,
     onPick: (companyId: number | null) => void,
 }) {
-    const popUpKey = useId()
-    const popUp = useContext(PopUpContext)
     const [learned, setLearned] = useState<SelectableCompany | null>(null)
     const allowed = useAllowed({ readCompanies: ClientCapabilities.under(companyClientCapabilities, 'readPage') })
     const company = picked === null ? null : (
         [learned, known].find(named => named?.id === picked) ?? { id: picked, name: `Bedrift ${picked}` }
     )
-    // A card takes a click on the company already picked as taking it away, which here only closes.
-    const pickAndClose = (chosen: SelectableCompany | null) => {
-        if (chosen) {
-            setLearned(chosen)
-            onPick(chosen.id)
-        }
-        popUp?.remove(popUpKey)
+    const pick = (chosen: SelectableCompany) => {
+        setLearned(chosen)
+        onPick(chosen.id)
     }
 
     return (
         <SelectedCompany label={label} company={company} none="Ingen bedrift">
-            {(allowed.readCompanies.authorized || company) && <div className="flex gap-4">
-                {allowed.readCompanies.authorized && <PopUp
-                    popUpKey={popUpKey}
-                    customShowButton={open => (
-                        <Button type="button" variant="text" onClick={open}>{company ? 'Bytt' : 'Velg bedrift'}</Button>
-                    )}
+            {(allowed.readCompanies.authorized || company) && <PickInPopUp
+                mayPick={allowed.readCompanies.authorized}
+                pickText={company ? 'Bytt' : 'Velg bedrift'}
+                onRemove={company && (() => onPick(null))}
+            >
+                {close => <Paging.Provider
+                    paging={CompanyPaging}
+                    serverRenderedData={noCompanies}
+                    startPage={firstPage}
+                    details={allCompanies}
                 >
-                    <Paging.Provider
-                        paging={CompanyPaging}
-                        serverRenderedData={noCompanies}
-                        startPage={firstPage}
-                        details={allCompanies}
-                    >
-                        <CompanySelectionContext.Provider
-                            value={{ selectedCompany: company, setSelectedCompany: pickAndClose }}
-                        >
-                            <CompanyChooser className="w-[min(80vw,60rem)] h-[70svh]" />
-                        </CompanySelectionContext.Provider>
-                    </Paging.Provider>
-                </PopUp>}
-                {company && <Button type="button" variant="text" onClick={() => onPick(null)}>Fjern</Button>}
-            </div>}
+                    <CompanySelectionContext.Provider value={{
+                        selectedCompany: company,
+                        // A card takes a click on the company already picked as taking it away, which here only closes.
+                        setSelectedCompany: chosen => {
+                            if (chosen) pick(chosen)
+                            close()
+                        },
+                    }}>
+                        <CompanyChooser className="w-[min(80vw,60rem)] h-[70svh]" />
+                    </CompanySelectionContext.Provider>
+                </Paging.Provider>}
+            </PickInPopUp>}
         </SelectedCompany>
     )
 }
