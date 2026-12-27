@@ -204,6 +204,26 @@ describe('the booking page with no bed chosen', () => {
         expectBedAskedFor()
     })
 
+    test('takes a whole number of beds alone, as the server does', async () => {
+        const bedInput = () => inputWith('name', `product-${bedProductId}`)
+        await choose('BED')
+        await page.press('Velg netter')
+
+        await page.typeIn(bedInput(), '0.5')
+        expect(propsOf(bedInput()).value).toBe(0)
+        expectBedAskedFor()
+
+        await page.typeIn(bedInput(), '2')
+        await page.typeIn(bedInput(), '2.5')
+        expect(propsOf(bedInput()).value).toBe(2)
+
+        await expect(cabinBookingOperations.createBedBookingUserAttached({
+            params: { userId, bookingProducts: [{ cabinProductId: bedProductId, quantity: 2.5 }] },
+            data: { ...mockStay, acceptedTerms: true, numberOfMembers: 0, numberOfNonMembers: 0 },
+            session: mockSignedIn.session,
+        })).rejects.toMatchObject({ errorCode: 'BAD PARAMETERS' })
+    })
+
     test('books the whole cabin', async () => {
         await choose('BED')
         await page.press('Velg netter')
