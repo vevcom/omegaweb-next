@@ -40,6 +40,6 @@ Of several mails sent at once, one the server refuses for good is logged and lef
 
 When the server was not there for any of them (`isAway`), or took none, a notification is tried again whole. When it took some, or was lost with some on their way, which it may then have, the worker remembers in memory whose mails are left and tries those alone. `emailDispatch` (`notifications/methods/constants.ts`) says when they are given up, and `weeklyDigest` when a weekly digest is.
 
-A system mail has connections of its own, so it does not wait for a notification to many.
+A system mail has connections of its own, so it does not wait for a notification to many. How many connections there are, how often one is opened, and how many mails go on each and in a second, keeps within what Stalwart takes (`transportOptions`, `MAX_CONNECTIONS`).
 
 **A mail that only tells of what is already decided is sent once that is committed**, never in its transaction, since a mail server that is slow or says no would undo it. A payment completion hook returns the sending of its mail for that (`PaymentCompletionHook`).

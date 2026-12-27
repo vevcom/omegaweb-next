@@ -82,7 +82,7 @@ class MailHandler {
     async sendBulkMail(mails: Mail.Options[]): Promise<BulkAnswer> {
         if (isTest || mails.length === 0) return { taken: mails.length, refused: 0, lost: 0, isAway: false, notNow: [] }
 
-        const { waitsMs, atOnce, maxMs } = bulkMailRetry
+        const { waitsMs, maxMs } = bulkMailRetry
         const { bulk, testAccount } = await this.getSetup()
         const giveUpAt = Date.now() + maxMs
         const send = (mail: Mail.Options) => handOver(bulk, mail, testAccount)
@@ -98,7 +98,7 @@ class MailHandler {
             const waitMs = waitsMs[roundsWithNone]
             await new Promise(resolve => setTimeout(resolve, waitMs))
             const round = left.slice(0, roundSize).map(({ mail }) => mail)
-            const retried = await handOverAll(round, atOnce, send, isInTime)
+            const retried = await handOverAll(round, MAX_CONNECTIONS.bulk, send, isInTime)
             taken += retried.taken
             refused = [...refused, ...retried.refused]
             // Those tried go behind those who wait, so that a few full mailboxes do not stand in the way.
