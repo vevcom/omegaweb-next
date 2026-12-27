@@ -5,6 +5,7 @@ import { userCapabilities } from '@/capabilities/users/capabilities'
 import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
 import { interestGroupDataFieldSchemas } from '@/services/groups/interestGroups/schemas'
 import { manualGroupDataFieldSchemas } from '@/services/groups/manualGroups/schemas'
+import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMembershipGroups/capabilities'
 import { ombulDataFieldSchemas } from '@/services/ombul/schemas'
 import { studyProgrammeDataFieldSchemas } from '@/services/groups/studyProgrammes/schemas'
 import { parseData } from '@/services/parseData'
@@ -92,6 +93,11 @@ test('the price of a cabin product is refused in Norwegian', () => {
             memberShare: ['Medlemsandelen må være mellom 0 og 100'],
         })
     }
+})
+
+test('an order left out or emptied is refused in Norwegian', () => {
+    const { data } = omegaMembershipGroupCapabilities.updateUserOrder
+    for (const order of [undefined, null]) expect(messagesOf(data, { order })).toEqual({ order: ['Må fylles ut'] })
 })
 
 test.each([

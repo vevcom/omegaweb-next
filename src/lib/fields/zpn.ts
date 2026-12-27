@@ -1,3 +1,4 @@
+import { requiredMessage } from './norwegianErrorMap'
 import { dateMatchCron } from '@/lib/dates/cron'
 import { z } from 'zod'
 
@@ -6,7 +7,7 @@ export namespace Zpn {
     export const date = ({ label }: { label: string }) => z.date({ errorMap: () => ({ message: `${label} er ugyldig` }) })
 
     /** A number a form requires. An emptied number field writes null, which is refused last, with `message`. */
-    export const requiredNumber = (number: z.ZodType<number>, message: string) =>
+    export const requiredNumber = (number: z.ZodType<number>, message = requiredMessage) =>
         number.nullable().refine((value): value is number => value !== null, message)
 
     export const simpleCronExpression = () => z.string().superRefine((inp, ctx) => {
