@@ -3,16 +3,19 @@ import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
-const quotaSelection = {
-    select: { id: true, name: true, variant: { select: { id: true, name: true } } },
+const variantSelection = { select: { id: true, name: true, order: true } } as const
+
+/** The place of a registration in the lists, with what `registrationPageCursor` makes their cursor from. */
+const listPlaceSelection = {
+    queuedAt: true,
+    quota: { select: { id: true, name: true, order: true, variant: variantSelection } },
+    waitingListVariant: variantSelection,
 } as const
-const waitingListVariantSelection = { select: { id: true, name: true } } as const
 
 export const eventRegistrationSelection = {
     id: true,
     state: true,
-    quota: quotaSelection,
-    waitingListVariant: waitingListVariantSelection,
+    ...listPlaceSelection,
     user: {
         select: {
             ...userCardSelection,
@@ -35,8 +38,7 @@ export const eventRegistrationQueueOrder = [
 export const eventRegistrationSelectionDetailed = {
     id: true,
     state: true,
-    quota: quotaSelection,
-    waitingListVariant: waitingListVariantSelection,
+    ...listPlaceSelection,
     note: true,
     attendedAt: true,
     manuallyPaid: true,
