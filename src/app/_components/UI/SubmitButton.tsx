@@ -70,7 +70,7 @@ export default function SubmitButton({
                 </Button>
             )}
 
-            <p className={`
+            <p role="alert" className={`
                 flex flex-col
                 ${errorRoomClassName}
                 text-error
