@@ -2,10 +2,12 @@ import { activeMembersOf } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
 import { bulshitOperations } from '@/services/bulshit/operations'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
+import { eventOperations } from '@/services/events/operations'
 import { imageOperations } from '@/services/images/subservice/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { lockerOperations } from '@/services/lockers/operations'
+import { newsOperations } from '@/services/news/operations'
 import { omegaquoteOperations } from '@/services/omegaquotes/operations'
 import { userOperations } from '@/services/users/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
@@ -121,6 +123,51 @@ describe('a list goes on when the last row of each page is deleted before the ne
             }),
             cursorOf: ({ createdAt, name }) => ({ createdAt, name }),
             remove: id => imageOperations.destroyCollection.internalCall({ params: { collectionId: id } }),
+        })
+    })
+
+    test('the archived events', async () => {
+        for (let index = 0; index < ages.length; index++) {
+            const eventStart = daysAgo(ages[index])
+            await eventOperations.create.internalCall({
+                params: {},
+                data: {
+                    kind: 'ORDINARY',
+                    name: `Sidevis ${index}`,
+                    location: 'Lophtet',
+                    eventStart,
+                    eventEnd: eventStart,
+                    visibilityAdminRequirements: [{ conditions: [] }],
+                },
+            })
+        }
+        await expectToGoOn({
+            read: (page: PageAfter<{ eventStart: Date, id: number }>) => eventOperations.readManyArchivedPage.internalCall({
+                params: { paging: { page, details: { name: 'Sidevis', tags: null, kinds: ['ORDINARY'] } } },
+            }),
+            cursorOf: ({ eventStart, id }) => ({ eventStart, id }),
+            remove: id => eventOperations.destroy.internalCall({ params: { id } }),
+        })
+    })
+
+    test('the old news', async () => {
+        for (let index = 0; index < ages.length; index++) {
+            const { articleId } = await newsOperations.create.internalCall({
+                data: {
+                    name: `Sidevis ${index}`,
+                    description: '',
+                    endDateTime: daysAgo(0),
+                    visibilityAdminRequirements: [{ conditions: [] }],
+                },
+            })
+            await prisma.article.update({ where: { id: articleId }, data: { createdAt: daysAgo(ages[index]) } })
+        }
+        await expectToGoOn({
+            read: (page: PageAfter<{ articleCreatedAt: Date, id: number }>) => newsOperations.readOldPage.internalCall({
+                params: { paging: { page, details: undefined } },
+            }),
+            cursorOf: ({ article, id }) => ({ articleCreatedAt: article.createdAt, id }),
+            remove: id => newsOperations.destroy.internalCall({ params: { id } }),
         })
     })
 

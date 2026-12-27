@@ -16,6 +16,7 @@ import {
 } from './registration/linkedEventSeat'
 import { isToldOf, notifySlotChanges } from './registration/notifySlotChanges'
 import {
+    eventArchivePageOrder,
     eventCompanySelection,
     eventLinkOmitted,
     eventListSelection,
@@ -39,7 +40,7 @@ import { getLocationMapData } from '@/lib/maps/locationMap'
 import { ServiceError } from '@/services/error'
 import { missingOf } from '@/services/softCheck'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { displayDate } from '@/lib/dates/displayDate'
 import { reserveId } from '@/lib/reserveId'
 import { cmsImageOperations } from '@/cms/images/operations'
@@ -522,20 +523,23 @@ export const eventOperations = {
     readManyArchivedPage: defineOperation(eventContract.readManyArchivedPage, {
         read: true,
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<EventExpanded[]> => {
+            const { page, details } = params.paging
+            const { where, ...selection } = sortedPageSelection(page, eventArchivePageOrder)
             const events = await prisma.event.findMany({
-                ...cursorPagingSelection(params.paging.page),
+                ...selection,
                 where: {
-                    ...archivedEvents(),
-                    name: {
-                        contains: params.paging.details.name,
-                        mode: 'insensitive'
-                    },
-                    eventTagEvents: eventTagSelector(params.paging.details.tags),
-                    kind: { in: params.paging.details.kinds },
-                    companyId: params.paging.details.companyId,
-                    ...prismaWhereFilter
+                    AND: [{
+                        ...archivedEvents(),
+                        name: {
+                            contains: details.name,
+                            mode: 'insensitive'
+                        },
+                        eventTagEvents: eventTagSelector(details.tags),
+                        kind: { in: details.kinds },
+                        companyId: details.companyId,
+                        ...prismaWhereFilter
+                    }, where],
                 },
-                orderBy: [{ eventStart: 'desc' }, { id: 'desc' }],
                 select: eventListSelection,
             })
             return events.map(withTagsAndVariantSummary)

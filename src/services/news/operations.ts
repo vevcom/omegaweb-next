@@ -4,13 +4,14 @@ import {
     defaultNewsArticleOldCutoff,
     newsArticleOrdering,
     newsArticleRelationsIncluder,
+    oldNewsPageOrder,
     simpleNewsArticleRelationsIncluder
 } from './constants'
 import { newNewsArticleNotificationChannel } from './newNewsArticleNotificationChannel'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
 import { defineOperation } from '@/services/serviceOperation'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { implementArticleOperations } from '@/cms/articles/implement'
 import { implementSearchOperation } from '@/services/search/implement'
 import type { SearchFindArgs } from '@/services/search/implement'
@@ -120,13 +121,10 @@ export const newsOperations = {
     readOldPage: defineOperation(newsContract.readOldPage, {
         read: true,
         operation: async ({ prisma, params }, prismaWhereFilter) => {
+            const { where, ...selection } = sortedPageSelection(params.paging.page, oldNewsPageOrder)
             const news = await prisma.newsArticle.findMany({
-                where: {
-                    endDateTime: { lt: new Date() },
-                    ...prismaWhereFilter,
-                },
-                ...cursorPagingSelection(params.paging.page),
-                orderBy: newsArticleOrdering,
+                ...selection,
+                where: { AND: [{ endDateTime: { lt: new Date() }, ...prismaWhereFilter }, where] },
                 include: simpleNewsArticleRelationsIncluder,
             })
             return news.map(withCoverImage)
