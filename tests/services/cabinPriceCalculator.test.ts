@@ -61,16 +61,14 @@ const bed: CabinProductExtended = {
 
 function priceOf({
     pricePeriods = [spring, summer],
-    products = [cabin],
-    productAmounts = [1],
+    products = [{ product: cabin, quantity: 1 }],
     start,
     end,
     numberOfMembers = 1,
     numberOfNonMembers = 0,
 }: {
     pricePeriods?: PricePeriod[],
-    products?: CabinProductExtended[],
-    productAmounts?: number[],
+    products?: { product: CabinProductExtended, quantity: number }[],
     start: string,
     end: string,
     numberOfMembers?: number,
@@ -79,7 +77,6 @@ function priceOf({
     return calculateCabinBookingPrice({
         pricePeriods,
         products,
-        productAmounts,
         startDate: date(start),
         endDate: date(end),
         numberOfMembers,
@@ -112,7 +109,7 @@ describe('cabin booking price', () => {
     })
 
     test('the member price applies only when enough of the party are members', () => {
-        const nights = { products: [bed], start: '2026-03-02', end: '2026-03-04' }
+        const nights = { products: [{ product: bed, quantity: 1 }], start: '2026-03-02', end: '2026-03-04' }
 
         const halfMembers = priceOf({ ...nights, numberOfMembers: 1, numberOfNonMembers: 1 })
         const thirdMembers = priceOf({ ...nights, numberOfMembers: 1, numberOfNonMembers: 2 })
@@ -123,8 +120,7 @@ describe('cabin booking price', () => {
 
     test('the quantity of a product is charged for every night', () => {
         const rows = priceOf({
-            products: [bed],
-            productAmounts: [3],
+            products: [{ product: bed, quantity: 3 }],
             start: '2026-03-02',
             end: '2026-03-05',
             numberOfMembers: 0,
@@ -136,8 +132,7 @@ describe('cabin booking price', () => {
 
     test('a product booked zero times is left out', () => {
         const rows = priceOf({
-            products: [cabin, bed],
-            productAmounts: [1, 0],
+            products: [{ product: cabin, quantity: 1 }, { product: bed, quantity: 0 }],
             start: '2026-03-02',
             end: '2026-03-03',
         })
@@ -148,8 +143,7 @@ describe('cabin booking price', () => {
     test('a product booked zero times needs no price for the nights', () => {
         // The bed has no summer prices.
         const rows = priceOf({
-            products: [cabin, bed],
-            productAmounts: [1, 0],
+            products: [{ product: cabin, quantity: 1 }, { product: bed, quantity: 0 }],
             start: '2026-06-02',
             end: '2026-06-03',
         })
@@ -163,8 +157,12 @@ describe('cabin booking price', () => {
     })
 
     test('refuses more of a product than there is, or less than none', () => {
-        expect(() => priceOf({ productAmounts: [2], start: '2026-03-02', end: '2026-03-03' })).toThrow()
-        expect(() => priceOf({ productAmounts: [-1], start: '2026-03-02', end: '2026-03-03' })).toThrow()
+        const priceOfCabins = (quantity: number) => (
+            priceOf({ products: [{ product: cabin, quantity }], start: '2026-03-02', end: '2026-03-03' })
+        )
+
+        expect(() => priceOfCabins(2)).toThrow()
+        expect(() => priceOfCabins(-1)).toThrow()
     })
 
     test('refuses a negative number of guests', () => {
@@ -178,6 +176,8 @@ describe('cabin booking price', () => {
 
     test('refuses a night the product has no price for', () => {
         // The bed has no summer prices.
-        expect(() => priceOf({ products: [bed], start: '2026-06-02', end: '2026-06-03' })).toThrow()
+        const products = [{ product: bed, quantity: 1 }]
+
+        expect(() => priceOf({ products, start: '2026-06-02', end: '2026-06-03' })).toThrow()
     })
 })

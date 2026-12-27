@@ -15,7 +15,7 @@ export type BookingPrice = ActionReturn<{ rows: CabinPriceCalculatorReturnType[]
  * without a price.
  */
 export function priceBooking({ startDate, endDate, ...chosen }: ChosenBooking): BookingPrice {
-    if (chosen.products.length > 0 && chosen.productAmounts.every(amount => amount === 0)) {
+    if (chosen.products.length > 0 && chosen.products.every(({ quantity }) => quantity === 0)) {
         return createActionError('BAD PARAMETERS', 'Velg minst én seng.')
     }
     if (!startDate || !endDate) return { success: true, data: { rows: [], total: 0 } }

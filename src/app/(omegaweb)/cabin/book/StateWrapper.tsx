@@ -233,13 +233,13 @@ function Booking({
     // what is left of it is not a stay anyone chose.
     if (!daysAreReserved && daysAreTaken(dateRange, blockingBookings)) letGoOfDays()
 
-    const productAmounts = useMemo(
-        () => (bookingType === 'BED' ? bedProducts.map(product => bedAmounts[product.id] ?? 0) : [1]),
-        [bookingType, bedProducts, bedAmounts]
-    )
+    const products = useMemo(() => selectedProducts.map(product => ({
+        product,
+        quantity: bookingType === 'BED' ? bedAmounts[product.id] ?? 0 : 1,
+    })), [bookingType, selectedProducts, bedAmounts])
 
-    const bookingProducts = selectedProducts
-        .map((product, index) => ({ cabinProductId: product.id, quantity: productAmounts[index] }))
+    const bookingProducts = products
+        .map(({ product, quantity }) => ({ cabinProductId: product.id, quantity }))
         .filter(product => product.quantity > 0)
 
     // What a press sends now, by value.
@@ -282,13 +282,12 @@ function Booking({
 
     const price = useMemo(() => priceBooking({
         pricePeriods,
-        products: selectedProducts,
-        productAmounts,
+        products,
         startDate: dateRange.start,
         endDate: dateRange.end,
         numberOfMembers,
         numberOfNonMembers,
-    }), [selectedProducts, productAmounts, dateRange, numberOfMembers, numberOfNonMembers, pricePeriods])
+    }), [products, dateRange, numberOfMembers, numberOfNonMembers, pricePeriods])
 
     if (session.loading || !reservationState.checked || !storageKey) {
         return <>Laster inn...</>
