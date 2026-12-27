@@ -9,7 +9,7 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import { appHref } from '@/lib/sites/href'
+import { articleCategoryHref } from '@/app/(omegaweb)/articles/articleCategoryHref'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCog } from '@fortawesome/free-solid-svg-icons'
 import type { ExpandedArticleCategoryWithVisibility } from '@/services/articleCategories/types'
@@ -56,7 +56,7 @@ export default function EditCategory({ category }: PropTypes) {
                         submitText="Oppdater"
                         props={{
                             afterSave: updated => {
-                                push(appHref(`/articles/${updated.name}`))
+                                push(articleCategoryHref(updated))
                                 refresh()
                             },
                         }}

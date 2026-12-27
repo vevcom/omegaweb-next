@@ -1,12 +1,12 @@
 import AddCategory from './AddCategory'
 import { CreateArticleCategorySubmitter } from './ArticleCategorySubmitters'
+import { articleCategoryHref } from './articleCategoryHref'
 import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ImageCard from '@/components/ImageCard/ImageCard'
 import { articleCategoryServerCapabilities } from '@/capabilities/articleCategories/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { appHref } from '@/lib/sites/href'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
@@ -39,7 +39,7 @@ const { page, generateMetadata } = serverPage({
                             <ImageCard
                                 key={category.id}
                                 title={category.name}
-                                href={appHref(`/articles/${category.name}`)}
+                                href={articleCategoryHref(category)}
                                 image={category.coverImage}
                             >
                                 {category.description}
