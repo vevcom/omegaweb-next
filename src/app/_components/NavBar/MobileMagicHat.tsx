@@ -2,6 +2,7 @@
 
 import useActiveNavHref from '@/hooks/useActiveNavHref'
 import { useSession } from '@/auth/session/useSession'
+import { omegaLinks } from '@/app/(omegaweb)/links'
 import type { ReactNode } from 'react'
 
 /** The mobile nav bar's profile button, highlighted on the login, logout and own profile pages. */
@@ -11,7 +12,7 @@ export default function MobileMagicHat({ children }: { children: ReactNode }) {
     const active = useActiveNavHref([
         '/login',
         '/logout',
-        ...(user ? [`/users/${user.username}`] : []),
+        ...(user ? [omegaLinks.user(user)] : []),
     ]) !== undefined
 
     return <div className={`

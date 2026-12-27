@@ -6,7 +6,7 @@ import { serverPage } from '@/app/ServerPage'
 import { eventHomeLinks } from '@/pageKits/events/links'
 import { displayDate } from '@/lib/dates/displayDate'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
+import { omegaLinks } from '@/app/(omegaweb)/links'
 import React from 'react'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -38,7 +38,7 @@ const { page, generateMetadata } = serverPage({
                     {trHelper('Type', booking.type)}
                     {booking.user &&
                         trHelper('Leietaker', <SiteLink
-                            href={appHref(`/users/${booking.user.username}`)}
+                            href={omegaLinks.user(booking.user)}
                         >
                             {booking.user.firstname} {booking.user.lastname}
                         </SiteLink>)

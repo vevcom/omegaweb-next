@@ -71,14 +71,14 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
         {
             key: 'omegaid',
             name: 'Omega-ID',
-            href: appHref(`/users/${username}/omegaid`),
+            href: omegaLinks.userPage({ username }, 'omegaid'),
             icon: faQrcode,
             needsCapabilities: () => [{ capability: omegaIdCapabilities.generate, authorizerData: { userId } }],
         },
         {
             key: 'registrations',
             name: 'Påmeldinger',
-            href: appHref(`/users/${username}/registrations`),
+            href: omegaLinks.userPage({ username }, 'registrations'),
             icon: faCalendarCheck,
             needsCapabilities: () => [
                 { capability: eventRegistrationCapabilities.readUpcomingOfUser, authorizerData: { userId } },
@@ -89,7 +89,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             // Your address and the aliases you receive mail on: yours alone, as the mail is. A user
             // admin gets in to change the address, and sees no aliases.
             name: 'E-post',
-            href: appHref(`/users/${username}/mail`),
+            href: omegaLinks.userPage({ username }, 'mail'),
             icon: faEnvelope,
             needsCapabilities: () => [
                 { capability: userCapabilities.vevenMailAddress.update },
@@ -99,7 +99,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
         {
             key: 'chat',
             name: 'Chat',
-            href: appHref(`/users/${username}/chat`),
+            href: omegaLinks.userPage({ username }, 'chat'),
             icon: faComments,
             needsCapabilities: () => [{ capability: chatUserCapabilities.readSpaces, authorizerData: { userId } }],
         },
@@ -107,7 +107,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             key: 'account',
             // The page only ever shows the session user's own account.
             name: 'Konto',
-            href: appHref(`/users/${username}/account`),
+            href: omegaLinks.userPage({ username }, 'account'),
             icon: faMoneyBill,
             needsCapabilities: () => [
                 { capability: stripeCustomerCapabilities.createSetupIntent, authorizerData: { userId } },
@@ -118,7 +118,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             // Reading the trials is the floor: the level itself is on the profile anyway, so it is the
             // trials - and being able to act on them - that make this page worth opening.
             name: 'Medlemsstatus',
-            href: appHref(`/users/${username}/membership-status`),
+            href: omegaLinks.userPage({ username }, 'membership-status'),
             icon: faIdCard,
             needsCapabilities: ({ session }) => [
                 { capability: omegaMembershipGroupCapabilities.updateUserLevel },
@@ -134,7 +134,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             key: 'groups',
             // Every group type guards its own memberships, and any one of them is something to show.
             name: 'Grupper',
-            href: appHref(`/users/${username}/groups`),
+            href: omegaLinks.userPage({ username }, 'groups'),
             icon: faUsers,
             needsCapabilities: () => [
                 { capability: omegaMembershipGroupCapabilities.groupType.readMembershipsOfUser, authorizerData: { userId } },
@@ -149,7 +149,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
         {
             key: 'dots',
             name: 'Prikker',
-            href: appHref(`/users/${username}/dots`),
+            href: omegaLinks.userPage({ username }, 'dots'),
             icon: faCircleDot,
             needsCapabilities: () => [
                 { capability: dotCapabilities.readForUser, authorizerData: { userId } },
@@ -167,7 +167,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
         {
             key: 'settings',
             name: 'Generelt',
-            href: appHref(`/users/${username}/settings`),
+            href: omegaLinks.userSettings({ username }),
             icon: faSliders,
             needsCapabilities: () => [
                 { capability: userCapabilities.updateProfile, authorizerData: { userField: { username } } },
@@ -182,7 +182,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
         {
             key: 'notifications',
             name: 'Varslinger',
-            href: appHref(`/users/${username}/notifications`),
+            href: omegaLinks.userNotifications({ username }),
             icon: faPaperPlane,
             needsCapabilities: () => [
                 { capability: notificationSubscriptionCapabilities.read, authorizerData: { userId } },
@@ -192,7 +192,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
         {
             key: 'theme',
             name: 'Tema',
-            href: appHref(`/users/${username}/theme`),
+            href: omegaLinks.userPage({ username }, 'theme'),
             icon: faSwatchbook,
             needsCapabilities: () => [
                 { capability: userCapabilities.updateTheme, authorizerData: { userField: { username } } },
@@ -201,7 +201,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
         {
             key: 'permissions',
             name: 'Tilganger',
-            href: appHref(`/users/${username}/permissions`),
+            href: omegaLinks.userPage({ username }, 'permissions'),
             icon: faKey,
             needsCapabilities: () => [{
                 capability: permissionCapabilities.readPermissionsOfUser,
@@ -211,7 +211,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
         {
             key: 'flairs',
             name: 'Kapper',
-            href: appHref(`/users/${username}/flairs`),
+            href: omegaLinks.userPage({ username }, 'flairs'),
             icon: faHatWizard,
             needsCapabilities: () => [{ capability: flairCapabilities.assignToUser }],
         },

@@ -1,5 +1,6 @@
 import { revuePages } from './config'
 import { defineLinks } from '@/lib/sites/defineLinks'
+import { userPath } from '@/lib/sites/userPath'
 import type { AppHref } from '@/lib/sites/href'
 import type { PagesMount } from '@/lib/sites/defineLinks'
 
@@ -14,5 +15,5 @@ export const revueLinks: RevueLinks = defineLinks<PagesMount, RevueLinks>(href =
     frontpage: () => href(),
     revue: revue => href(`/${revue.year}`),
     revueGroup: (revue, group) => href(`/${revue.year}/groups/${encodeURIComponent(group.name)}`),
-    user: user => href(`/users/${user.username}`),
+    user: user => href(userPath(user)),
 }))(revuePages)
