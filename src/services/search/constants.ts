@@ -1,3 +1,4 @@
+import { eventSearchOptions } from '@/services/events/searchOptions'
 import {
     faBriefcase,
     faBuilding,
@@ -8,6 +9,7 @@ import {
     faUsers,
 } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
+import type { SearchOptions } from './types'
 
 export const searchCategoryNames = [
     'users',
@@ -30,9 +32,11 @@ export const singleCategorySearchResultLimit = 20
 export const searchCategories: Record<SearchCategory, {
     label: string,
     icon: IconDefinition,
+    /** What a search of the category can be told to do otherwise, declared by its own service. */
+    options?: SearchOptions,
 }> = {
     users: { label: 'Brukere', icon: faUser },
-    events: { label: 'Arrangementer', icon: faCalendar },
+    events: { label: 'Arrangementer', icon: faCalendar, options: eventSearchOptions },
     committees: { label: 'Komitéer', icon: faUsers },
     interestGroups: { label: 'Interessegrupper', icon: faPeopleGroup },
     news: { label: 'Nyheter', icon: faNewspaper },

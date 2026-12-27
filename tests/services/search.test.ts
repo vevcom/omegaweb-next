@@ -257,6 +257,49 @@ describe('global search', () => {
             .rejects.toMatchObject({ errorCode: 'NOT FOUND' })
     })
 
+    test('an option is switched on in its own category alone, and one not declared there is refused', async () => {
+        const nobody = Require.nothing()
+        const { events, companies } = defineContract('searchTestOptions', {
+            events: categorySearchContract.search.implement({ authorizer: nobody }),
+            companies: categorySearchContract.search.implement({ authorizer: nobody }),
+        })
+        const given: Record<string, object> = {}
+        const toSearchResult = () => ({ key: '', href: appHref('/'), label: '', image: null })
+        const providers = {
+            events: implementSearchOperation(events, {
+                options: {
+                    includeArchive: { label: '', shortLabel: '' },
+                    leftOff: { label: '', shortLabel: '' },
+                },
+                find: ({ options }) => {
+                    given.events = options
+                    return []
+                },
+                toSearchResult,
+            })(),
+            companies: implementSearchOperation(companies, {
+                options: { includeArchive: { label: '', shortLabel: '' } },
+                find: ({ options }) => {
+                    given.companies = options
+                    return []
+                },
+                toSearchResult,
+            })(),
+        }
+        const search = implementSearchAll(guardedContract.searchAll, { providers })
+        const session = sessionOf(['LEDGER_ADMIN'])
+
+        await search({ params: { query: 'søketest', categoryOptions: { events: ['includeArchive'] } }, session })
+        expect(given).toEqual({
+            events: { includeArchive: true, leftOff: false },
+            companies: { includeArchive: false },
+        })
+        for (const categoryOptions of [{ events: ['finnesIkke'] }, { users: ['includeArchive'] }]) {
+            await expect(search({ params: { query: 'søketest', categoryOptions }, session }))
+                .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+        }
+    })
+
     test('a caller handed on by a body is searched for as the one it stands for', async () => {
         const handsCallerOn = defineOperation(guardedContract.handsCallerOn, {
             read: false,
@@ -318,6 +361,36 @@ describe('global search', () => {
         expect(hrefOf(omega, 'Søketest Speedintervju')).toBe(omegaEventLinks.event(speedInterview))
         expect(omega[0]?.results.find(result => result.label === 'Søketest Bedpres')?.href)
             .toBe(omegaEventLinks.event(presentation))
+    })
+
+    test('finds the events of the archive only when asked for them too', async () => {
+        const DAY = 24 * 60 * 60 * 1000
+        const visibilityAdminRequirements = await createAdministrators('archive-search-admins')
+        const createEvent = (name: string, eventStart: number, eventEnd: number) => eventOperations.create.internalCall({
+            params: {},
+            data: {
+                kind: 'COMPANY_PRESENTATION',
+                name,
+                eventStart: new Date(eventStart),
+                eventEnd: new Date(eventEnd),
+                visibilityAdminRequirements,
+            },
+        })
+        await createEvent('Arkivsøk i fjor', Date.now() - 365 * DAY, Date.now() - 364 * DAY)
+        await createEvent('Arkivsøk under veis', Date.now() - DAY, Date.now() + DAY)
+        await createEvent('Arkivsøk neste uke', Date.now() + 7 * DAY, Date.now() + 8 * DAY)
+
+        const session = sessionOf(['EVENT_ADMIN'])
+        for (const { searchAll } of [omegawebSearchOperations, careersSearchOperations]) {
+            const found = async (params: { category?: 'events', categoryOptions?: { events: string[] } }) => (
+                await searchAll({ params: { query: 'arkivsøk', ...params }, session })
+            ).find(section => section.category === 'events')?.results.map(result => result.label)
+
+            expect(await found({})).toEqual(['Arkivsøk neste uke', 'Arkivsøk under veis'])
+            expect(await found({ category: 'events' })).toEqual(['Arkivsøk neste uke', 'Arkivsøk under veis'])
+            expect(await found({ categoryOptions: { events: ['includeArchive'] } }))
+                .toEqual(['Arkivsøk neste uke', 'Arkivsøk under veis', 'Arkivsøk i fjor'])
+        }
     })
 
     test('finds an event by the name of its company, and names its kind where the pages show several', async () => {

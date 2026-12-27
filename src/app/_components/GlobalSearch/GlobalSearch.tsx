@@ -1,4 +1,5 @@
 'use client'
+import Checkbox from '@/UI/Checkbox'
 import ModeSwitch from '@/UI/ModeSwitch'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import Image from '@/components/Image/Image'
@@ -135,6 +136,7 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
 
         const { isOpen, setIsOpen } = useGlobalSearch()
         const [category, setCategory] = useState<Category>('all')
+        const [categoryOptions, setCategoryOptions] = useState<Partial<Record<SearchCategory, string[]>>>({})
         const [query, setQuery] = useState('')
         const [debouncedQuery, setDebouncedQuery] = useState('')
         const [activeIndex, setActiveIndex] = useState(0)
@@ -149,6 +151,7 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
 
         const clear = () => {
             setCategory('all')
+            setCategoryOptions({})
             setQuery('')
             setDebouncedQuery('')
             setActiveIndex(0)
@@ -199,7 +202,8 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
             let cancelled = false
             const searchCategory = category === 'all' || category === 'navigation' ? undefined : category
 
-            void searchAll({ params: { query: debouncedQuery, category: searchCategory } }).then(result => {
+            const params = { query: debouncedQuery, categoryOptions, category: searchCategory }
+            void searchAll({ params }).then(result => {
                 if (cancelled) return
                 setResultSections(result.success ? result.data : [])
                 setLoading(false)
@@ -208,7 +212,17 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
             return () => {
                 cancelled = true
             }
-        }, [debouncedQuery, category, sessionLoading, searchAll])
+        }, [debouncedQuery, categoryOptions, category, sessionLoading, searchAll])
+
+        const optionsInView = categories
+            .filter(name => category === 'all' || category === name)
+            .flatMap(owner => Object.entries(searchCategories[owner].options ?? {}).map(([name, labels]) => ({
+                owner,
+                name,
+                on: categoryOptions[owner]?.includes(name) ?? false,
+                ...labels,
+            })))
+        const firstOption = optionsInView.at(0)
 
         const trimmedQuery = query.trim().toLowerCase()
 
@@ -283,6 +297,14 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
             inputRef.current?.focus()
         }
 
+        const handleOptionChange = ({ owner, name }: { owner: SearchCategory, name: string }, on: boolean) => {
+            const others = (categoryOptions[owner] ?? []).filter(other => other !== name)
+            setCategoryOptions({ ...categoryOptions, [owner]: on ? [...others, name] : others })
+            setActiveIndex(0)
+            if (debouncedQuery) setLoading(true)
+            inputRef.current?.focus()
+        }
+
         const selectItem = (item: SearchItem) => {
             close()
             if (isAppPath(item.href)) router.push(item.href)
@@ -298,6 +320,9 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
                 event.preventDefault()
                 if (flatItems.length === 0) return
                 setActiveIndex(previous => Math.max(previous - 1, 0))
+            } else if (firstOption && event.key === 'Enter' && event.altKey) {
+                event.preventDefault()
+                handleOptionChange(firstOption, !firstOption.on)
             } else if (event.key === 'Enter') {
                 if (safeActiveIndex >= 0) {
                     event.preventDefault()
@@ -366,6 +391,14 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
                         ">
                             <ModeSwitch options={availableCategories} value={category} onChange={handleCategoryChange} />
                         </ScrollArea>
+                        {optionsInView.map(option => (
+                            <Checkbox
+                                key={`${option.owner}.${option.name}`}
+                                label={option.label}
+                                checked={option.on}
+                                onChange={event => handleOptionChange(option, event.target.checked)}
+                            />
+                        ))}
                     </div>
                     <div className="overflow-y-auto flex-1 min-h-0 flex flex-col gap-3">
                         {
@@ -440,6 +473,12 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
                         <span><kbd className={kbdClassName}>↑</kbd><kbd className={kbdClassName}>↓</kbd> Naviger</span>
                         <span><kbd className={kbdClassName}>↵</kbd> Velg</span>
                         <span><kbd className={kbdClassName}>Tab</kbd> Bytt fane</span>
+                        {firstOption && (
+                            <span>
+                                <kbd className={kbdClassName}>Alt</kbd><kbd className={kbdClassName}>↵</kbd>
+                                {` ${firstOption.shortLabel}`}
+                            </span>
+                        )}
                         <span><kbd className={kbdClassName}>Esc</kbd> Lukk</span>
                     </div>
                 </div>
