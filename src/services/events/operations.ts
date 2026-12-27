@@ -158,14 +158,6 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
         if ((data.eventStart ?? event.eventStart) > (data.eventEnd ?? event.eventEnd)) {
             throw new ServiceError('BAD PARAMETERS', 'Arrangementet må jo starte før det slutter')
         }
-        if (typeof data.linkedEventId === 'number' && data.linkedEventId !== event.linkedEventId) {
-            // Before the lock, so that it is only ever taken on a linked event by its linking event.
-            await assertKindsLink(prisma, event.kind, data.linkedEventId)
-            // Under the linked event's lock, so that the second of two linking it at once is refused here, and
-            // `destroy` sees every link to it once it holds that.
-            await lockEvent(prisma, data.linkedEventId)
-            await assertNotLinked(prisma, data.linkedEventId)
-        }
         if (data.requiresLinkedEventSeat && !eventKinds[event.kind].linksTo) {
             throw new ServiceError('BAD PARAMETERS', 'Bare et speedintervju kan kreve plass på en bedriftspresentasjon.')
         }
@@ -635,6 +627,10 @@ export const eventOperations = {
             const { savedEvent, promoted, toldOfSlot } = await prisma.$transaction(async tx => {
                 await lockEvent(tx, params.id)
                 if (basedOnUpdatedAt) await assertNotSavedSince(tx, params.id, basedOnUpdatedAt)
+                await lockLinkedEventOfSave(tx, params.id, {
+                    ...fields,
+                    removesEveryone: variants?.some(variant => variant.slotPlacing?.removeEveryone) ?? false,
+                })
                 // Linking takes access to the account, which the operation checks itself. It goes
                 // first, so that it is judged by who administrates the event before this save.
                 if (ledgerAccountSelection !== undefined && ledgerAccountSelection !== event.ledgerAccountId) {
@@ -1062,6 +1058,39 @@ async function assertNotSavedSince(prisma: PrismaPossibleTransaction<false>, eve
             'Arrangementet er lagret etter at skjemaet ble lastet. Trykk «Forkast» for å få det slik det er lagret nå, '
             + 'og gjør så endringene dine på nytt.'
         )
+    }
+}
+
+/**
+ * Takes the lock of the linked event the save links the event to, or starts to require a seat on, once the event's own
+ * is held. It comes before anyone is removed: a refund holds the account paid into, which the linked event may share,
+ * and the save would then wait for this lock while a removal there holds it and waits for the account. The linked event
+ * a seat was required on before the save is locked by `remove`, before its refund.
+ */
+async function lockLinkedEventOfSave(
+    tx: Prisma.TransactionClient,
+    eventId: number,
+    { linkedEventId, requiresLinkedEventSeat, removesEveryone }: {
+        linkedEventId?: number | null,
+        requiresLinkedEventSeat?: boolean,
+        removesEveryone: boolean,
+    },
+) {
+    const event = await tx.event.findUniqueOrThrow({
+        where: { id: eventId },
+        select: { kind: true, ...requiredLinkedEventSelection },
+    })
+    const linkedId = linkedEventId === undefined ? event.linkedEventId : linkedEventId
+    if (linkedId === null) return
+    if (linkedId !== event.linkedEventId) {
+        // Before the lock, so that it is only ever taken on a linked event by its linking event.
+        await assertKindsLink(tx, event.kind, linkedId)
+        // Under the linked event's lock, so that the second of two linking it at once is refused here, and
+        // `destroy` sees every link to it once it holds that.
+        await lockEvent(tx, linkedId)
+        await assertNotLinked(tx, linkedId)
+    } else if (removesEveryone && requiresLinkedEventSeat && !event.requiresLinkedEventSeat) {
+        await lockEvent(tx, linkedId)
     }
 }
 
