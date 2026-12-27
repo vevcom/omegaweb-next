@@ -97,7 +97,8 @@ function generateCalendarData(
 
     const ret: (Week | string)[] = []
 
-    let lastMonth = firstDayOfMonth.getUTCMonth() - 1
+    // The month before the first one, which is December before January.
+    let lastMonth = (firstDayOfMonth.getUTCMonth() + 11) % 12
 
     for (let i = 0; i < 100; i++) {
         const mondayDate = new Date(firstDayOfFirstWeek)
@@ -385,7 +386,8 @@ function daysNotOffered(from: Date, until: Date): BookingFiltered[] {
         },
         {
             type: 'CABIN',
-            start: new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth() - 1, startDate.getUTCDate())),
+            // The day before the first one shown, since a day a booking starts on is blocked by half.
+            start: new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth(), 0)),
             end: dateLessThan(today, startDate) ? startDate : today,
         },
     ]
