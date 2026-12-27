@@ -7,6 +7,8 @@ type FakeMailServerOptions = {
     /** The answer to a mail that is not taken, by its address and how many times that has been tried. */
     refusal?: (address: string, times: number) => string | undefined,
     maxConnections?: number,
+    /** How many mails it takes on one connection. */
+    maxMessages?: number,
     /** Whether it says nothing more at a stage, which is `GREETING`, `MESSAGE` as a mail has ended, or a command. */
     isSilent?: (stage: string, address: string) => boolean,
     /** Whether it is lost at a stage. */
@@ -23,6 +25,7 @@ export async function startFakeMailServer(
         delayMs = 0,
         refusal,
         maxConnections = Infinity,
+        maxMessages = Infinity,
         isSilent = () => false,
         isLostAt = () => false,
     }: FakeMailServerOptions = {}
@@ -42,6 +45,7 @@ export async function startFakeMailServer(
         let received = ''
         let recipient = ''
         let inMessage = false
+        let messages = 0
         const say = (line: string) => socket.writable && socket.write(`${line}\r\n`)
         const isGoneAt = (stage: string) => {
             if (isLostAt(stage, recipient)) socket.destroy()
@@ -69,7 +73,8 @@ export async function startFakeMailServer(
                 tried.push(recipient)
             }
             if (isGoneAt(command)) return
-            if (command === 'RCPT') {
+            if (command === 'MAIL' && ++messages > maxMessages) say('452 too many messages')
+            else if (command === 'RCPT') {
                 say(refusal?.(recipient, tried.filter(address => address === recipient).length) ?? '250 ok')
             } else say(inMessage ? '354 go on' : '250 ok')
         }
@@ -112,16 +117,18 @@ export const roundWaitMs = 11
 
 /**
  * Makes the app's mail handler the one it is in production, with two connections to the fake mail server for
- * each of its transporters and hardly a wait before it tries a mail again. A test run's own sends nothing.
+ * each of its transporters and hardly a wait before it tries a mail again. Unless `isPaced`, it sends as many mails and
+ * opens as many connections a second as it can. A test run's own sends nothing.
  *
  * @returns The handler, `nodemailer` as it makes its transporters, and `close`, which lets go of its connections.
  */
-export async function sendThrough({ port }: { port: number }) {
+export async function sendThrough({ port }: { port: number }, { isPaced = false } = {}) {
     jest.resetModules()
     const environment = jest.replaceProperty(process, 'env', { ...process.env, NODE_ENV: 'production' })
     const { default: nodemailer } = await import('nodemailer')
     const { mailHandlerSingleton } = await import('@/services/mail/send/mailHandler')
-    const { bulkMailRetry, transportOptions } = await import('@/services/mail/send/constants')
+    const { bulkMailRetry, mailTimeouts, transportOptions } = await import('@/services/mail/send/constants')
+    const { openConnectionWithin } = await import('@/services/mail/send/openConnection')
     environment.restore()
     jest.replaceProperty(bulkMailRetry, 'waitsMs', bulkMailRetry.waitsMs.map(() => roundWaitMs))
 
@@ -129,7 +136,13 @@ export async function sendThrough({ port }: { port: number }) {
     const pools: { close: () => void }[] = []
     const transports = jest.spyOn(nodemailer, 'createTransport').mockImplementation(() => {
         const pool = createTransport({
-            ...transportOptions(2), host: '127.0.0.1', port, secure: false, requireTLS: false, ignoreTLS: true,
+            ...transportOptions(2),
+            ...(isPaced ? {} : { rateLimit: undefined, getSocket: openConnectionWithin(mailTimeouts, 0) }),
+            host: '127.0.0.1',
+            port,
+            secure: false,
+            requireTLS: false,
+            ignoreTLS: true,
         })
         pools.push(pool)
         return pool

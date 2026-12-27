@@ -6,9 +6,12 @@ import { afterEach, describe, expect, jest, test } from '@jest/globals'
 let server: Awaited<ReturnType<typeof startFakeMailServer>>
 let sending: Awaited<ReturnType<typeof sendThrough>>
 
-async function start(options: Parameters<typeof startFakeMailServer>[0]) {
+async function start(
+    options: Parameters<typeof startFakeMailServer>[0],
+    pace?: Parameters<typeof sendThrough>[1],
+) {
     server = await startFakeMailServer(options)
-    sending = await sendThrough(server)
+    sending = await sendThrough(server, pace)
     return sending.handler
 }
 
@@ -228,6 +231,49 @@ describe('of a mail server that goes silent', () => {
         await waitForSilenceAtMost({ step: 1500, answerToMail: 1500 })
 
         expect(await handler.sendBulkMail(mailsTo('mine', 16))).toMatchObject({ taken: 16, refused: 0, notNow: [] })
+    })
+})
+
+test('no more mails are sent on a connection than the server takes there', async () => {
+    const handler = await start({ maxMessages: 10 })
+    await Promise.all(mailsTo('mine', 25).map(mail => handler.sendSingleMail(mail)))
+
+    expect(server.taken).toHaveLength(25)
+})
+
+describe('the mail server is not given more a second than it takes', () => {
+    test('of mails', async () => {
+        const handler = await start({}, { isPaced: true })
+        const begunAt = performance.now()
+
+        expect(await handler.sendBulkMail(mailsTo('mine', 11))).toMatchObject({ taken: 11 })
+        // The last waits until a second has passed. Without a limit, two connections take them all in 600 ms.
+        expect(performance.now() - begunAt).toBeGreaterThan(900)
+    })
+
+    test('of connections, though each mail refused needs a new one', async () => {
+        const handler = await start({ refusal: () => '550 no such address' }, { isPaced: true })
+        const begunAt = performance.now()
+
+        const [{ refused }] = await Promise.all([
+            handler.sendBulkMail(mailsTo('mine', 3)),
+            expect(handler.sendSingleMail(mailsTo('single', 1)[0])).rejects.toThrow('no such address'),
+        ])
+        expect(refused).toBe(3)
+        // Four connections, 600 ms between each and the next.
+        expect(performance.now() - begunAt).toBeGreaterThan(1700)
+    })
+
+    test('and closing while a mail waits for its connection to be opened leaves no mail unanswered', async () => {
+        const handler = await start({}, { isPaced: true })
+        const answers = Promise.allSettled(mailsTo('mine', 3).map(mail => handler.sendSingleMail(mail)))
+        await waitUntil(() => server.taken.length > 0)
+
+        await handler.close()
+
+        const taken = (await answers).filter(({ status }) => status === 'fulfilled')
+        expect(server.taken).toHaveLength(taken.length)
+        await waitUntil(() => server.countConnections() === 0)
     })
 })
 

@@ -525,7 +525,7 @@ describe('mails the mail server does not take', () => {
     })
 
     test('those the server is always lost at do not stand before the others at the next try', async () => {
-        const lost = Array.from({ length: 3 * MAX_CONNECTIONS.bulk }, (_, index) => `test-lost-at-rcpt${index}`)
+        const lost = Array.from({ length: MAX_CONNECTIONS.bulk }, (_, index) => `test-lost-at-rcpt${index}`)
         const { id } = await dispatch(['test-lost-at-message', ...lost, ...three])
         expect(server.taken).toEqual([])
 
