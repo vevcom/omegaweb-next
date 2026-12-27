@@ -15,6 +15,8 @@ import type { ReadablePaging } from '@/contexts/paging/MakePaging'
 type PropTypes<Data, Cursor, Details> = {
     paging: ReadablePaging<Data, Cursor, Details>,
     renderer: (data: Data, i: number) => React.ReactNode,
+    /** Loads on, also with the end out of view, until a row answers true or there are no more. */
+    readUntil?: (data: Data) => boolean,
     wrapper?: (children: React.ReactNode) => React.ReactNode,
     loadingInfoClassName?: string,
     /**
@@ -31,6 +33,7 @@ export default function EndlessScroll<Data, Cursor, Details>({
     paging,
     loadingInfoClassName,
     renderer,
+    readUntil,
     wrapper = children => <>{children}</>,
     loadingInfoWrapper
 }: PropTypes<Data, Cursor, Details>) {
@@ -40,10 +43,12 @@ export default function EndlessScroll<Data, Cursor, Details>({
         threshold: 0,
     })
 
+    const seeking = readUntil !== undefined && !state.data.some(readUntil)
+
     const loadMoreCallback = useCallback(async () => {
-        if (!inView) return
+        if (!inView && !seeking) return
         await loadMore()
-    }, [loadMore, inView])
+    }, [loadMore, inView, seeking])
 
     useEffect(() => {
         void loadMoreCallback()
