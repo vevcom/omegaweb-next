@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { openConnectionWithin } from './openConnection'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
 import type SMTPPool from 'nodemailer/lib/smtp-pool'
@@ -18,6 +19,27 @@ const tls = {
     ...(tlsServername ? { servername: tlsServername } : {}),
 }
 
+/**
+ * How long the mail server may be silent, after which the mail in hand counts as lost. nodemailer's own limits, up to
+ * ten minutes, are as long as a worker's whole tick may take.
+ */
+export const mailTimeouts = {
+    /** To look it up and connect. */
+    connect: 10 * 1000,
+    greeting: 10 * 1000,
+    /**
+     * From the greeting on, but for the answer to a mail. On an encrypted connection the whole content of a mail is to
+     * be sent within it, since the socket the limit is set on does not see how far the sending has come.
+     */
+    step: 30 * 1000,
+    /**
+     * From when the whole mail is sent until the server answers that it took it. The longest, since the server may look
+     * through the mail first, and one given up on may still be delivered and is sent again. With `maxMs` of
+     * `bulkMailRetry` it is within the `staleClaimMinutes` of a notification.
+     */
+    answerToMail: 2 * 60 * 1000,
+}
+
 // There is no login: our mail server signs people in through the app, so the app has no password to
 // send with. The server takes the app's mail on a listener that asks for no login, see
 // docs/developers/sending.md in mail-infrastructure.
@@ -28,6 +50,11 @@ export const transportOptions = (maxConnections: number): SMTPPool.Options => ({
     host: process.env.EMAIL_SERVER,
     port,
     secure,
+    getSocket: openConnectionWithin(mailTimeouts),
+    connectionTimeout: mailTimeouts.connect,
+    greetingTimeout: mailTimeouts.greeting,
+    // nodemailer's one limit for the rest, so the longest. The shorter one is kept by `openConnectionWithin`.
+    socketTimeout: mailTimeouts.answerToMail,
     // Only STARTTLS on non-implicit-TLS ports - secure:true (465) already encrypts from connect.
     ...(secure ? {} : { requireTLS: true }),
     ...(Object.keys(tls).length > 0 ? { tls } : {}),

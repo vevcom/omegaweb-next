@@ -1,6 +1,6 @@
 import { waitUntil } from 'tests/utils'
 import { roundWaitMs, sendThrough, startFakeMailServer } from 'tests/fakeMailServer'
-import { bulkMailRetry } from '@/services/mail/send/constants'
+import { bulkMailRetry, MAX_CONNECTIONS } from '@/services/mail/send/constants'
 import { afterEach, describe, expect, jest, test } from '@jest/globals'
 
 let server: Awaited<ReturnType<typeof startFakeMailServer>>
@@ -23,14 +23,14 @@ describe('a sending is answered once the mail server has taken or refused its ma
         const handler = await start({ delayMs: 20 })
         const others = handler.sendBulkMail(mailsTo('other', 30))
 
-        expect(await handler.sendBulkMail(mailsTo('mine', 5))).toEqual({ taken: 5, refused: 0, notNow: [] })
+        expect(await handler.sendBulkMail(mailsTo('mine', 5))).toMatchObject({ taken: 5, refused: 0, notNow: [] })
         expect(server.taken.filter(address => address.startsWith('mine'))).toHaveLength(5)
 
-        expect(await others).toEqual({ taken: 30, refused: 0, notNow: [] })
+        expect(await others).toMatchObject({ taken: 30, refused: 0, notNow: [] })
         expect(new Set(server.taken).size).toBe(35)
     })
 
-    test('with an error to each whose mails were lost with the mail server', async () => {
+    test('to each whose mails were not sent since the mail server went away', async () => {
         const handler = await start({ delayMs: 20 })
         const answers = Promise.allSettled([
             handler.sendBulkMail(mailsTo('other', 30)),
@@ -40,18 +40,23 @@ describe('a sending is answered once the mail server has taken or refused its ma
 
         await server.stop()
 
-        expect((await answers).map(({ status }) => status)).toEqual(['rejected', 'rejected', 'rejected'])
+        const [others, mine, single] = await answers
+        const nothing = { taken: 0, lost: 0, isAway: true }
+        expect(others).toMatchObject({ value: { ...nothing, notNow: { length: 30 } } })
+        expect(mine).toMatchObject({ value: { ...nothing, notNow: { length: 5 } } })
+        expect(single.status).toBe('rejected')
     })
 
-    test('with an error when the server is lost once it has taken some of them', async () => {
+    test('with those left when the server is lost once it has taken some of them', async () => {
         const handler = await start({ delayMs: 20 })
-        const [answer] = await Promise.all([
-            Promise.allSettled([handler.sendBulkMail(mailsTo('mine', 30))]),
+        const [{ taken, isAway, notNow }] = await Promise.all([
+            handler.sendBulkMail(mailsTo('mine', 30)),
             waitUntil(() => server.taken.length > 4).then(() => server.stop()),
         ])
 
         expect(server.taken.length).toBeLessThan(30)
-        expect(answer[0].status).toBe('rejected')
+        expect(taken + notNow.length).toBe(30)
+        expect(isAway).toBe(false)
     })
 
     test('with how many it refused for good, each tried once', async () => {
@@ -59,8 +64,8 @@ describe('a sending is answered once the mail server has taken or refused its ma
             refusal: address => (address === 'mine1@example.com' ? '550 no such address' : undefined),
         })
 
-        expect(await handler.sendBulkMail(mailsTo('mine', 5))).toEqual({ taken: 4, refused: 1, notNow: [] })
-        expect(await handler.sendBulkMail([mailsTo('mine', 2)[1]])).toEqual({ taken: 0, refused: 1, notNow: [] })
+        expect(await handler.sendBulkMail(mailsTo('mine', 5))).toMatchObject({ taken: 4, refused: 1, notNow: [] })
+        expect(await handler.sendBulkMail([mailsTo('mine', 2)[1]])).toMatchObject({ taken: 0, refused: 1, notNow: [] })
         expect(server.tried).toHaveLength(6)
         await expect(handler.sendSingleMail(mailsTo('mine', 2)[1])).rejects.toThrow('no such address')
     })
@@ -84,7 +89,7 @@ describe('of several mails, those the mail server answers to try again later', (
         const answer = await handler.sendBulkMail(mailsTo('mine', 5))
 
         expect(server.taken.toSorted()).toEqual(mailsTo('mine', 5).map(mail => mail.to))
-        expect(answer).toEqual({ taken: 5, refused: 0, notNow: [] })
+        expect(answer).toMatchObject({ taken: 5, refused: 0, notNow: [] })
     })
 
     test('are tried again when it had too many connections', async () => {
@@ -92,7 +97,7 @@ describe('of several mails, those the mail server answers to try again later', (
         const answer = await handler.sendBulkMail(mailsTo('mine', 10))
 
         expect(server.taken.toSorted()).toEqual(mailsTo('mine', 10).map(mail => mail.to))
-        expect(answer).toEqual({ taken: 10, refused: 0, notNow: [] })
+        expect(answer).toMatchObject({ taken: 10, refused: 0, notNow: [] })
     })
 
     test('are given to the caller when it never takes them', async () => {
@@ -101,7 +106,7 @@ describe('of several mails, those the mail server answers to try again later', (
         })
         const mails = mailsTo('mine', 5)
 
-        expect(await handler.sendBulkMail(mails)).toEqual({
+        expect(await handler.sendBulkMail(mails)).toMatchObject({
             taken: 4, refused: 0, notNow: [mails[1]], reason: expect.objectContaining({ responseCode: 451 }),
         })
         expect(server.tried).toHaveLength(8)
@@ -121,7 +126,7 @@ describe('of several mails, those the mail server answers to try again later', (
         const answer = await handler.sendBulkMail(mailsTo('mine', 40))
 
         expect(server.taken.toSorted()).toEqual(mailsTo('mine', 40).map(mail => mail.to).toSorted())
-        expect(answer).toEqual({ taken: 40, refused: 0, notNow: [] })
+        expect(answer).toMatchObject({ taken: 40, refused: 0, notNow: [] })
     })
 
     test('are tried a few at a time while it takes none', async () => {
@@ -142,7 +147,7 @@ describe('of several mails, those the mail server answers to try again later', (
         const rounds = waits.mock.calls.filter(([, ms]) => ms === roundWaitMs)
         waits.mockRestore()
 
-        expect(answer).toEqual({ taken: 45, refused: 0, notNow: [] })
+        expect(answer).toMatchObject({ taken: 45, refused: 0, notNow: [] })
         // Of 10, 20 and the last 10.
         expect(rounds).toHaveLength(3)
     })
@@ -171,6 +176,70 @@ test('mails not begun once a call has gone on for long enough are left to its ca
     expect(server.taken.toSorted()).toEqual(mailsTo('mine', 60).map(mail => mail.to).toSorted())
 })
 
+describe('of a mail server that goes silent', () => {
+    test.each([
+        'GREETING', 'EHLO', 'MAIL', 'RCPT', 'DATA', 'MESSAGE',
+    ])('at %s, a mail is lost after a while', async silentAt => {
+        const handler = await start({ isSilent: stage => stage === silentAt })
+        await waitForSilenceAtMost({ greeting: 50, step: 50, answerToMail: 50 })
+
+        await expect(handler.sendSingleMail(mailsTo('mine', 1)[0])).rejects.toMatchObject({ code: 'ETIMEDOUT' })
+    })
+
+    test('the answer to a whole mail is waited for longer than any other', async () => {
+        const handler = await start({
+            delayMs: 1500,
+            isSilent: (stage, address) => stage === 'RCPT' && address === 'mine1@example.com',
+        })
+        await waitForSilenceAtMost({ step: 1000 })
+        const [slow, silent] = mailsTo('mine', 2)
+
+        await handler.sendSingleMail(slow)
+        await expect(handler.sendSingleMail(silent)).rejects.toMatchObject({ code: 'ETIMEDOUT' })
+    })
+
+    test('not each of many mails waits out the silence', async () => {
+        const handler = await start({ isSilent: stage => stage === 'RCPT' })
+        await waitForSilenceAtMost({ step: 50 })
+
+        expect(await handler.sendBulkMail(mailsTo('mine', 100))).toMatchObject({
+            taken: 0, isAway: true, notNow: { length: 100 }, reason: { code: 'ETIMEDOUT' },
+        })
+        expect(server.tried.length).toBeLessThan(2 * MAX_CONNECTIONS.bulk)
+    })
+
+    test.each([
+        { stage: 'RCPT', lost: 0 },
+        { stage: 'MESSAGE', lost: 1 },
+    ])('at $stage for one address alone, the others are taken', async ({ stage: silentAt, lost }) => {
+        const handler = await start({
+            isSilent: (stage, address) => stage === silentAt && address === 'mine1@example.com',
+        })
+        // Longer than a connection that is not silent waits on a busy machine.
+        await waitForSilenceAtMost({ step: 1500, answerToMail: 1500 })
+        const mails = mailsTo('mine', 40)
+
+        expect(await handler.sendBulkMail(mails)).toMatchObject({ taken: 39, lost, isAway: false, notNow: [mails[1]] })
+        expect(server.taken).toHaveLength(39)
+    })
+
+    test('one that is only slow takes them all', async () => {
+        const handler = await start({ delayMs: 250 })
+        await waitForSilenceAtMost({ step: 1500, answerToMail: 1500 })
+
+        expect(await handler.sendBulkMail(mailsTo('mine', 16))).toMatchObject({ taken: 16, refused: 0, notNow: [] })
+    })
+})
+
+test('all of many mails are tried though the server is lost at every other of them', async () => {
+    const handler = await start({ isLostAt: (stage, address) => stage === 'RCPT' && /[13579]@/.test(address) })
+
+    expect(await handler.sendBulkMail(mailsTo('mine', 4 * MAX_CONNECTIONS.bulk))).toMatchObject({
+        taken: 2 * MAX_CONNECTIONS.bulk, notNow: { length: 2 * MAX_CONNECTIONS.bulk },
+    })
+    expect(server.tried).toHaveLength(4 * MAX_CONNECTIONS.bulk)
+})
+
 test('a mail after one that failed since the transporters could not be made makes them anew', async () => {
     const handler = await start({})
     sending.transports.mockImplementationOnce(() => {
@@ -187,6 +256,11 @@ test('a mail after one that failed since the transporters could not be made make
 function passTimeOnceTried(count: number) {
     const realNow = Date.now
     jest.spyOn(Date, 'now').mockImplementation(() => realNow() + (server.tried.length < count ? 0 : bulkMailRetry.maxMs))
+}
+
+async function waitForSilenceAtMost(limits: { greeting?: number, step?: number, answerToMail?: number }) {
+    const { mailTimeouts } = await import('@/services/mail/send/constants')
+    Object.assign(mailTimeouts, limits)
 }
 
 function mailsTo(name: string, count: number) {

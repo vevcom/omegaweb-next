@@ -14,11 +14,12 @@ import type { UserBasicWithEmail } from '@/services/users/types'
 import type Mail from 'nodemailer/lib/mailer'
 
 /**
- * The users whose mail the mail server would not take yet though it has taken those of others, by the id of the
- * notification, and since when. The database holds no such thing, so a worker that is started again sends the
- * notification to everyone.
+ * The users whose mail the mail server has not taken though it has, or may have, taken some of the notification, by
+ * the id of that, and since when. The first are those it was not asked to take, so that a few it goes silent for do not
+ * stand before the others. The database holds no such thing, so a worker that is started again sends the notification to
+ * everyone.
  */
-const leftOf = new Map<number, { userIds: Set<number>, since: number }>()
+const leftOf = new Map<number, { userIds: number[], since: number }>()
 
 /**
  * Sends a notification as one immediate email per recipient. The recipients are expected to be
@@ -31,8 +32,9 @@ const leftOf = new Map<number, { userIds: Set<number>, since: number }>()
  *
  * It throws, for the worker to try the notification again, when the mail server has taken none, also when
  * it refused them for good, since it may then be the server that is wrong and not the addresses. Once it
- * has taken some, only those left are tried again, see `leftOf`, which the log is told as they are left and
- * as they are given up and not at each try. `emailDispatch` says when they are given up.
+ * has taken some, or was lost with some on their way, only those left are tried again, see `leftOf`, which
+ * the log is told as they are left and as they are given up and not at each try. `emailDispatch` says when
+ * they are given up. A notification the server was not there for is not given up.
  *
  * @returns How many mails the mail server took, and whether that was the last of the notification.
  */
@@ -43,7 +45,7 @@ export async function sendNotificationEmails(
 ) {
     const senderAlias = senderAddress ?? defaultNotificationAlias()
     const left = leftOf.get(notification.id)
-    const recipients = left ? users.filter(user => left.userIds.has(user.id)) : users
+    const recipients = left ? inOrderOf(left.userIds, users, user => user.id) : users
 
     const mails = (await Promise.all(recipients.map(async user => {
         const parsed = notificationMailSchema.safeParse({
@@ -77,26 +79,27 @@ export async function sendNotificationEmails(
         return { userId: user.id, mail }
     }))).filter(mail => mail !== null)
 
-    const { taken, refused, notNow, reason } = await sendMailOperations.sendBulkMail.internalCall({
+    const { taken, refused, lost, isAway, notNow, reason } = await sendMailOperations.sendBulkMail.internalCall({
         data: mails.map(({ mail }) => mail),
     })
-    const hasTakenSome = taken > 0 || left !== undefined
-    const isDone = mails.length === 0 || (hasTakenSome && notNow.length === 0)
+    const mayHaveSome = taken + lost > 0
+    const isDone = mails.length === 0 || ((mayHaveSome || left) && notNow.length === 0)
     if (!isDone) {
-        const since = left?.since ?? (taken > 0 ? Date.now() : notification.createdAt.getTime())
-        const isTooOld = Date.now() - since >= emailDispatch.maxAgeHours * 60 * 60 * 1000
+        const since = left?.since ?? (mayHaveSome ? Date.now() : notification.createdAt.getTime())
+        const isTooOld = (left !== undefined || !isAway) && Date.now() - since >= emailDispatch.maxAgeHours * 60 * 60 * 1000
         if (!isTooOld) {
             if (!left) {
                 logger.warn(
                     `The mail server took ${taken} of ${mails.length} mails of notification ${notification.id}, `
-                    + `and ${hasTakenSome ? notNow.length : mails.length} are tried again`,
+                    + `and ${mayHaveSome ? notNow.length : mails.length} are tried again`,
                     { error: reason }
                 )
             }
-            if (!hasTakenSome) throw new ServiceError('UNKNOWN ERROR', 'E-posttjeneren tok ingen av e-postene.')
-            const addresses = new Set(notNow.map(mail => mail.to))
-            const userIds = mails.filter(({ mail }) => addresses.has(mail.to)).map(({ userId }) => userId)
-            leftOf.set(notification.id, { userIds: new Set(userIds), since })
+            if (!mayHaveSome && !left) {
+                throw new ServiceError('UNKNOWN ERROR', 'E-posttjeneren tok ingen av e-postene.')
+            }
+            const userIds = inOrderOf(notNow.map(({ to }) => to), mails, ({ mail }) => mail.to).map(({ userId }) => userId)
+            leftOf.set(notification.id, { userIds, since })
             return { taken, isOver: false }
         }
         logger.error(
@@ -106,4 +109,9 @@ export async function sendNotificationEmails(
     }
     leftOf.delete(notification.id)
     return { taken, isOver: true }
+}
+
+/** The items whose key is among `keys`, in the order of those. */
+function inOrderOf<Key, Item>(keys: Key[], items: Item[], keyOf: (item: Item) => Key) {
+    return keys.flatMap(key => items.filter(item => keyOf(item) === key))
 }

@@ -7,6 +7,10 @@ type FakeMailServerOptions = {
     /** The answer to a mail that is not taken, by its address and how many times that has been tried. */
     refusal?: (address: string, times: number) => string | undefined,
     maxConnections?: number,
+    /** Whether it says nothing more at a stage, which is `GREETING`, `MESSAGE` as a mail has ended, or a command. */
+    isSilent?: (stage: string, address: string) => boolean,
+    /** Whether it is lost at a stage. */
+    isLostAt?: (stage: string, address: string) => boolean,
 }
 
 /**
@@ -15,7 +19,13 @@ type FakeMailServerOptions = {
  * `maxConnections` is answered to try again later.
  */
 export async function startFakeMailServer(
-    { delayMs = 0, refusal, maxConnections = Infinity }: FakeMailServerOptions = {}
+    {
+        delayMs = 0,
+        refusal,
+        maxConnections = Infinity,
+        isSilent = () => false,
+        isLostAt = () => false,
+    }: FakeMailServerOptions = {}
 ) {
     const taken: string[] = []
     const tried: string[] = []
@@ -28,18 +38,25 @@ export async function startFakeMailServer(
         }
         sockets.add(socket)
         socket.on('close', () => sockets.delete(socket))
-        socket.write('220 fake\r\n')
 
         let received = ''
         let recipient = ''
         let inMessage = false
         const say = (line: string) => socket.writable && socket.write(`${line}\r\n`)
+        const isGoneAt = (stage: string) => {
+            if (isLostAt(stage, recipient)) socket.destroy()
+            return socket.destroyed || isSilent(stage, recipient)
+        }
+
+        if (isGoneAt('GREETING')) return
+        say('220 fake')
 
         /** Takes a message as it has ended, or answers a command. */
         function answer(part: string) {
             if (inMessage) {
                 inMessage = false
                 const address = recipient
+                if (isGoneAt('MESSAGE')) return
                 setTimeout(() => {
                     if (say('250 taken')) taken.push(address)
                 }, delayMs)
@@ -50,6 +67,9 @@ export async function startFakeMailServer(
             if (command === 'RCPT') {
                 recipient = part.replace(/^.*<(.*)>.*$/, '$1')
                 tried.push(recipient)
+            }
+            if (isGoneAt(command)) return
+            if (command === 'RCPT') {
                 say(refusal?.(recipient, tried.filter(address => address === recipient).length) ?? '250 ok')
             } else say(inMessage ? '354 go on' : '250 ok')
         }
@@ -100,14 +120,16 @@ export async function sendThrough({ port }: { port: number }) {
     const environment = jest.replaceProperty(process, 'env', { ...process.env, NODE_ENV: 'production' })
     const { default: nodemailer } = await import('nodemailer')
     const { mailHandlerSingleton } = await import('@/services/mail/send/mailHandler')
-    const { bulkMailRetry } = await import('@/services/mail/send/constants')
+    const { bulkMailRetry, transportOptions } = await import('@/services/mail/send/constants')
     environment.restore()
     jest.replaceProperty(bulkMailRetry, 'waitsMs', bulkMailRetry.waitsMs.map(() => roundWaitMs))
 
     const createTransport = nodemailer.createTransport.bind(nodemailer)
     const pools: { close: () => void }[] = []
     const transports = jest.spyOn(nodemailer, 'createTransport').mockImplementation(() => {
-        const pool = createTransport({ pool: true, host: '127.0.0.1', port, maxConnections: 2, ignoreTLS: true })
+        const pool = createTransport({
+            ...transportOptions(2), host: '127.0.0.1', port, secure: false, requireTLS: false, ignoreTLS: true,
+        })
         pools.push(pool)
         return pool
     })
