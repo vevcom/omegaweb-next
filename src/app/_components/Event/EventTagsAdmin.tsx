@@ -2,20 +2,19 @@ import EventTag from './EventTag'
 import { CreateEventTagSubmitter, DestroyEventTagSubmitter, UpdateEventTagSubmitter } from './EventTagSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { narrowedListOf, toggled } from '@/pageKits/events/filter'
+import { toggled } from '@/pageKits/events/filter'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { EventTag as EventTagT } from '@/prisma-generated-pn-types'
-import type { EventPages } from '@/pageKits/events/config'
 import type { EventListFilter } from '@/pageKits/events/links'
+import type { narrowedListOf } from '@/pageKits/events/filter'
 
 type PropTypes = {
     eventTags: EventTagT[]
     /** What the list is narrowed to now. Picking a tag links to the list with it added or removed. */
     filter: EventListFilter
-    pages: EventPages
-    /** Whether the tags filter the archive rather than the coming events. */
-    archive: boolean
+    /** The link to the list, narrowed to the filter it is given. */
+    linkTo: ReturnType<typeof narrowedListOf>
 }
 
 const pickedClassName = `
@@ -28,10 +27,8 @@ const pickedClassName = `
 export default function EventTagsAdmin({
     eventTags,
     filter,
-    pages,
-    archive,
+    linkTo,
 }: PropTypes) {
-    const linkTo = narrowedListOf(pages, archive)
     const pickedTagNames = filter.tagNames ?? []
     return (
         <div className="max-h-[80svh]">

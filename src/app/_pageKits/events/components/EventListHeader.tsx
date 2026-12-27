@@ -1,6 +1,7 @@
 import TagHeaderItem from '@/components/Event/TagHeaderItem'
 import PickedEventTags from '@/components/Event/PickedEventTags'
 import EventKindFilter from '@/components/Event/EventKindFilter'
+import { narrowedListOf } from '@/pageKits/events/filter'
 import type { ReactNode } from 'react'
 import type { EventTag } from '@/prisma-generated-pn-types'
 import type { EventPages } from '@/pageKits/events/config'
@@ -15,21 +16,21 @@ export default function EventListHeader({ pages, filter, eventTags, archive = fa
     archive?: boolean,
     children: ReactNode,
 }) {
+    const linkTo = narrowedListOf(pages, archive)
+
     return <div className="
         flex justify-between items-center w-full gap-[1em]
         max-mobile:flex-wrap
     ">
         <div className="flex flex-wrap items-center gap-[1em]">
-            <EventKindFilter pages={pages} filter={filter} archive={archive} />
-            <PickedEventTags pages={pages} filter={filter} eventTags={eventTags} archive={archive} />
+            <EventKindFilter pages={pages} linkTo={linkTo} filter={filter} />
+            <PickedEventTags linkTo={linkTo} filter={filter} eventTags={eventTags} />
         </div>
         <div className="
             flex items-center gap-[1em]
             max-mobile:ml-auto
         ">
-            {pages.config.tagFilter && (
-                <TagHeaderItem pages={pages} filter={filter} eventTags={eventTags} archive={archive} />
-            )}
+            {pages.config.tagFilter && <TagHeaderItem linkTo={linkTo} filter={filter} eventTags={eventTags} />}
             {children}
         </div>
     </div>
