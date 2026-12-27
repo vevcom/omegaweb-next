@@ -38,6 +38,12 @@ describe('the administrator\'s page of an account names its owner', () => {
         expect((await open(id)).title).toBe('Kioskkontoen')
     })
 
+    test.each([null, '', '  '])('a group\'s account with the name %j as a group\'s', async name => {
+        const { id } = await prisma.ledgerAccount.create({ data: { type: 'GROUP', name } })
+
+        expect((await open(id)).title).toBe('Gruppekonto')
+    })
+
     test('a member\'s account by the member, with a link to the profile', async () => {
         const { title, shown } = await open(await memberAccount('kontoeier'))
 

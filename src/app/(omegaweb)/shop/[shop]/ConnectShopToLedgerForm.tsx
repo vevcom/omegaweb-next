@@ -2,6 +2,7 @@
 import { ConnectShopToLedgerSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import { ledgerAccountName } from '@/services/ledger/accounts/ledgerAccountName'
 import type { LedgerAccount } from '@/prisma-generated-pn-types'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 import type { ExtendedShop } from '@/services/shop/shop/types'
@@ -20,7 +21,7 @@ export default function ConnectShopToLedgerForm({
     return <Form.Allowed submitter={connect}>
         <p>
             Konto: {shop.ledgerAccount
-                ? (shop.ledgerAccount.name ?? `Konto ${shop.ledgerAccount.id}`)
+                ? ledgerAccountName(shop.ledgerAccount)
                 : 'ingen. Kjøp fungerer ikke før butikken er knyttet til en konto.'}
         </p>
         {ledgerAccounts.length === 0

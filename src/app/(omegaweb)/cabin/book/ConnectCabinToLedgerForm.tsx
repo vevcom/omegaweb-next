@@ -2,6 +2,7 @@ import { ConnectCabinToLedgerSubmitter } from './CabinBookingSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
+import { ledgerAccountName } from '@/services/ledger/accounts/ledgerAccountName'
 import type { LedgerAccount } from '@/prisma-generated-pn-types'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
 
@@ -20,7 +21,7 @@ export default function ConnectCabinToLedgerForm({
         <SettingsHeaderItemPopUp scale={30} popUpKey="cabinSettings">
             <p>
                 Konto: {ledgerAccount
-                    ? (ledgerAccount.name ?? `Konto ${ledgerAccount.id}`)
+                    ? ledgerAccountName(ledgerAccount)
                     : 'ingen. Hytta kan ikke bookes før den er knyttet til en konto.'}
             </p>
             {ledgerAccounts.length === 0

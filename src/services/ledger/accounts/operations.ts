@@ -24,7 +24,7 @@ async function writeAccountUpdate(
     prisma: Prisma.TransactionClient,
     accountId: number,
     { addGroupIds, removeGroupIds, ...scalarData }: {
-        name?: string,
+        name?: string | null,
         payoutAccountNumber?: string,
         frozen?: boolean,
         addGroupIds?: number[],

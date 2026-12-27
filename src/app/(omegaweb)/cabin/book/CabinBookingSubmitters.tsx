@@ -6,6 +6,7 @@ import { PaymentFields, PaymentTotals } from '@/components/Ledger/Modals/Payment
 import { ledgerMovementKinds } from '@/components/Ledger/Modals/LedgerMovementKinds'
 import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { displayAmount } from '@/lib/currency/convert'
+import { ledgerAccountName } from '@/services/ledger/accounts/ledgerAccountName'
 import type { PaymentMethods } from '@/components/Ledger/Modals/usePaymentMethods'
 import type { LedgerAccount } from '@/prisma-generated-pn-types'
 
@@ -16,7 +17,7 @@ export const ConnectCabinToLedgerSubmitter = Submitter.fromCapability(
         name="ledgerAccountId"
         label="Konto"
         options={ledgerAccounts.map(account => ({
-            label: account.name ?? `Konto ${account.id}`,
+            label: ledgerAccountName(account),
             value: account.id,
         }))}
     />,

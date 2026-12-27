@@ -3,7 +3,8 @@ import { z } from 'zod'
 
 export const ledgerAccountDataFieldSchemas = z.object({
     // Display name for the account. Only meaningful for GROUP accounts (see LedgerAccount.name).
-    name: z.string().optional(),
+    // An emptied one is stored as none, and one left out is not changed.
+    name: z.string().trim().transform(name => name || null).optional(),
     groupIds: z.number().array().optional(),
     payoutAccountNumber: z.string().optional(),
     frozen: z.boolean(),

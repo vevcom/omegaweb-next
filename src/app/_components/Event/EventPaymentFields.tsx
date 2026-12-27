@@ -1,12 +1,8 @@
 'use client'
 import AdminSection from './AdminSection'
 import { Form } from '@/components/Form/Form'
+import { ledgerAccountName } from '@/services/ledger/accounts/ledgerAccountName'
 import type { EventSetupBody } from './EventSetupSubmitters'
-import type { LedgerAccount } from '@/prisma-generated-pn-types'
-
-type Account = Pick<LedgerAccount, 'id' | 'name'>
-
-const accountName = (account: Account) => account.name ?? `Konto ${account.id}`
 
 /** What each variant costs, and the account the event is paid into. */
 export default function EventPaymentFields({ members, props: { event, ledgerAccounts } }: EventSetupBody) {
@@ -36,13 +32,13 @@ export default function EventPaymentFields({ members, props: { event, ledgerAcco
                     label="Konto pengene går til"
                     options={[
                         { value: null, label: 'Velg konto' },
-                        ...accounts.map(account => ({ value: account.id, label: accountName(account) })),
+                        ...accounts.map(account => ({ value: account.id, label: ledgerAccountName(account) })),
                     ]}
                 />
                 : <div>
                     <p className="m-0 text-base-content/80">
                         {ledgerAccount
-                            ? `Betalingene går til kontoen ${accountName(ledgerAccount)}.`
+                            ? `Betalingene går til kontoen ${ledgerAccountName(ledgerAccount)}.`
                             : 'Du har ingen gruppekontoer å knytte arrangementet til.'}
                     </p>
                     {/* Where the check of the account is shown, since there is none to pick. */}

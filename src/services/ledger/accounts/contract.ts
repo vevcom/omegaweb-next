@@ -27,7 +27,7 @@ export const ledgerAccountContract = defineContract('ledgerAccounts', {
             payoutAccountNumber: true,
             frozen: true,
         }).partial().extend({
-            name: z.string().min(1, 'Navnet kan ikke være tomt'),
+            name: z.string().trim().min(1, 'Navnet kan ikke være tomt'),
         }),
         authorizer: Require.permission('LEDGER_ADMIN'),
     },
