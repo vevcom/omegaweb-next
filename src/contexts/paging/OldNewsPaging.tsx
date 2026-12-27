@@ -5,5 +5,5 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 export const OldNewsPaging = PagingContext.fromCapability({
     capability: ClientCapabilities.under(newsClientCapabilities, 'readOldPage'),
-    getCursor: ({ lastElement }) => ({ id: lastElement.id }),
+    getCursor: ({ lastElement: { article, id } }) => ({ articleCreatedAt: article.createdAt, id }),
 })

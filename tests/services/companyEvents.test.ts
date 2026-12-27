@@ -134,22 +134,23 @@ describe('the earlier events', () => {
         const older = await createEvent('Eldre', company.id, { startsIn: -5 * DAY })
         const oldest = await createEvent('Eldst', company.id, { startsIn: -9 * DAY })
         const pageSize = 2
-        const pageAfter = async (lastId?: number) => (await eventOperations.readManyArchivedPage({
+        const pageAfter = async (last?: { eventStart: Date, id: number }) => await eventOperations.readManyArchivedPage({
             params: {
                 paging: {
-                    page: lastId === undefined
-                        ? { page: 0, pageSize, cursor: null }
-                        : { page: 1, pageSize, cursor: { id: lastId } },
+                    page: last
+                        ? { page: 1, pageSize, cursor: { eventStart: last.eventStart, id: last.id } }
+                        : { page: 0, pageSize, cursor: null },
                     details: { tags: null, kinds, companyId: company.id },
                 },
             },
             session: Session.empty(),
-        })).map(event => event.id)
+        })
 
         const first = await pageAfter()
         const second = await pageAfter(first.at(-1))
         const third = await pageAfter(second.at(-1))
-        expect([first, second, third]).toEqual([[newest.id, sameSecond.id], [sameFirst.id, older.id], [oldest.id]])
+        const idsOfPages = [first, second, third].map(events => events.map(event => event.id))
+        expect(idsOfPages).toEqual([[newest.id, sameSecond.id], [sameFirst.id, older.id], [oldest.id]])
     })
 })
 
