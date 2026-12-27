@@ -12,7 +12,10 @@ export const dotContract = defineContract('dots', {
     /** A dot is given in the name of the one giving it, the accuser. */
     create: {
         params: dotParamsFieldSchemas.pick({ accuserId: true }),
-        data: dotDataFieldSchemas.pick({ value: true, reason: true, userId: true }),
+        data: dotDataFieldSchemas.pick({ value: true, userId: true }).extend({
+            // Only here, since a dot given for an event says why without the giver's own words.
+            reason: dotDataFieldSchemas.shape.reason.min(1, 'Begrunnelse må fylles ut'),
+        }),
         authorizer: Require.userId().permission('DOTS_ADMIN'),
     },
     update: {

@@ -31,6 +31,25 @@ describe('dots', () => {
         expect(dot).toMatchObject({ userId: user.id, accuserId: admin.id, value: 2, reason: 'Kom for sent' })
     })
 
+    test('are not given without a reason, nor with one of blanks alone', async () => {
+        const [admin, user] = await Promise.all(['dotadmin3', 'dotuser3'].map(createUser))
+        const give = (reason: string) => dotOperations.create({
+            params: { accuserId: admin.id },
+            data: { value: 1, reason, userId: user.id },
+            session: sessionOf(admin, ['DOTS_ADMIN']),
+        })
+
+        for (const reason of ['', '   ']) {
+            await expect(give(reason)).rejects.toMatchObject({
+                errorCode: 'BAD DATA',
+                parseError: { error: { issues: [{ path: ['reason'], message: 'Begrunnelse må fylles ut' }] } },
+            })
+        }
+        expect(await prisma.dot.count({ where: { userId: user.id } })).toBe(0)
+
+        expect(await give(' a ')).toMatchObject({ reason: 'a' })
+    })
+
     test('are changed and deleted by a dots admin alone', async () => {
         const [admin, user] = await Promise.all(['dotadmin2', 'dotuser2'].map(createUser))
         const { id } = await dotOperations.create({
