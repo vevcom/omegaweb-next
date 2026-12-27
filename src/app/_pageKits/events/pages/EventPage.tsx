@@ -291,6 +291,14 @@ export function eventPage(config: EventPagesConfig) {
         render: ({ data, allowed, session }) => {
             const { event, tags, committees, access, ledgerAccounts, dotPunishment } = data
             const severalVariants = event.variants.length > 1
+            const administration = {
+                saveSetup: allowed.saveSetup,
+                setPublished: allowed.setPublished,
+                destroy: allowed.destroy,
+                registerAsAdmin: allowed.registerAsAdmin,
+                registerGuest: allowed.registerGuest,
+                createNotification: allowed.createNotification,
+            }
 
             return (
                 <div className="w-full flex flex-wrap items-stretch gap-2">
@@ -356,10 +364,7 @@ export function eventPage(config: EventPagesConfig) {
                             ${styles.overlay}
                             absolute top-2 right-2 z-1 flex flex-wrap justify-end gap-2
                         `}>
-                            {(allowed.saveSetup.authorized || allowed.destroy.authorized
-                                || allowed.registerAsAdmin.authorized || allowed.registerGuest.authorized
-                                || allowed.createNotification.authorized
-                            ) && (
+                            {Object.values(administration).some(({ authorized }) => authorized) && (
                                 <AdminHeaderItemPopUp popUpKey="EventAdmin">
                                     <div className="min-w-[min(90vw,62rem)]">
                                         <WithGroups
@@ -390,14 +395,7 @@ export function eventPage(config: EventPagesConfig) {
                                                 requiresLinkedEventSeat={data.linked.requiresLinkedEventSeat}
                                                 publishProblems={data.publishProblems}
                                                 linkable={data.linkable}
-                                                allowed={allowedToJsObject({
-                                                    saveSetup: allowed.saveSetup,
-                                                    setPublished: allowed.setPublished,
-                                                    destroy: allowed.destroy,
-                                                    registerAsAdmin: allowed.registerAsAdmin,
-                                                    registerGuest: allowed.registerGuest,
-                                                    createNotification: allowed.createNotification,
-                                                })}
+                                                allowed={allowedToJsObject(administration)}
                                             />
                                         </WithGroups>
                                     </div>
