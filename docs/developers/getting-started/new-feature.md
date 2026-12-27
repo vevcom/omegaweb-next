@@ -92,7 +92,7 @@ export const licenseParamsFieldSchemas = z.object({
 })
 ```
 
-The messages are shown in the form, so they are in Norwegian. See [Naming](../architecture/services/naming.md).
+The messages are shown in the form, so they are in Norwegian. The common faults, such as a text that is too long, have a message already, so write one only where it says more. See [Naming](../architecture/services/naming.md).
 
 ## 5. The contract
 
