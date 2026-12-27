@@ -47,7 +47,7 @@ async function setSponsorTier(name: string, sponsorTier: CompanySponsorTier) {
     })
 }
 
-async function readPage(page: Page<number, { id: number }>) {
+async function readPage(page: Page<number, { sponsorTier: CompanySponsorTier, id: number }>) {
     return await companyOperations.readPage.internalCall({
         params: {
             paging: {
@@ -122,11 +122,8 @@ describe('company sponsor tiers', () => {
 
     test('paging past the sponsors keeps the order', async () => {
         const firstPage = await readPage({ pageSize: 2, page: 0, cursor: null })
-        const secondPage = await readPage({
-            pageSize: 2,
-            page: 1,
-            cursor: { id: firstPage[firstPage.length - 1].id },
-        })
+        const { sponsorTier, id } = firstPage[firstPage.length - 1]
+        const secondPage = await readPage({ pageSize: 2, page: 1, cursor: { sponsorTier, id } })
 
         expect(firstPage.map(company => company.name)).toEqual([
             `${NAME_MARKER} Delta AS`,
