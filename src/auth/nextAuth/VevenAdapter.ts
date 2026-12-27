@@ -45,7 +45,8 @@ async function generateUsername(prisma: PrismaClient, preferredUsername: string,
     const results = await prisma.user.findMany({
         where: {
             username: {
-                startsWith: preferredUsername
+                // Prisma makes this the pattern of a LIKE as it is, where these characters have a meaning.
+                startsWith: preferredUsername.replace(/[\\%_]/g, '\\$&')
             }
         },
         select: {
