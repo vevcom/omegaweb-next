@@ -36,7 +36,7 @@ const DestroyImageCollectionSubmitter = Submitter.fromCapability({
 const UploadImageSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.uploadImage,
 }, ({ Field, Step }) => ({ afterSave }: { afterSave: () => void }) => <>
-    <Step afterSave={afterSave} />
+    <Step runsWhenGone afterSave={afterSave} />
     <ImageUploadFields members={{ Field }} />
 </>)
 
@@ -44,7 +44,7 @@ const UploadManyImagesSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.uploadManyImages,
     inParts: { name: 'imageFiles', partsOf: imageBatches },
 }, ({ Field, Step, Progress }) => ({ afterSave }: { afterSave: () => void }) => <>
-    <Step afterSave={afterSave} />
+    <Step runsWhenGone afterSave={afterSave} />
     <Field kind="files" name="imageFiles" label="Last opp" />
     <Field kind="string" name="imageCredit" label="Kreditering" />
     <Field kind="license" name="imageLicenseId" label="Lisens" />

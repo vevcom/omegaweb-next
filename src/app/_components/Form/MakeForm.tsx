@@ -520,7 +520,10 @@ type StepOf<Data, Result> = (props: StepProps<Data, Result>) => ReactNode
 type StepProps<Data, Result> = {
     beforeSave?: (values: Data) => Awaitable<string | void>,
     afterSave?: (result: Result, values: Data) => Awaitable<string | void>,
-    /** Whether it runs also when its form is gone by then, as when the pop-up is closed while the save is under way. */
+    /**
+     * Whether both its functions run also when the step is gone by then, as when the pop-up is closed while the save is
+     * under way. It is for what is outside the form.
+     */
     runsWhenGone?: boolean,
 }
 

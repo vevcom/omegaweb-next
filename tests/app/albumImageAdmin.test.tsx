@@ -8,12 +8,17 @@ import { createRoot } from 'react-dom/client'
 import type { ReactNode } from 'react'
 import type { Root } from 'react-dom/client'
 import type { AnySession } from '@/auth/session/Session'
+import type * as DynamicImageActions from '@/capabilities/images/dynamic/actions'
 
 let mockSession: AnySession = Session.empty()
+const mockUpload = async () => {
+    await createImage('Fjerde')
+    return { success: true }
+}
 
 // The page of an album is mounted as it is, but for what a browser or a request alone gives: the session, the
-// router, what is in view and what is scrolled. The page is imported after the mocks, since an import at the top
-// is run before them.
+// router, what is in view and what is scrolled. An upload keeps the image without its file. The page is imported
+// after the mocks, since an import at the top is run before them.
 jest.mock('../../src/auth/session/useSession', () => ({ useSession: () => ({ loading: false, session: mockSession }) }))
 jest.mock('../../src/auth/session/ServerSession', () => ({
     ServerSession: { fromNextAuth: () => Promise.resolve(mockSession) },
@@ -27,6 +32,11 @@ jest.mock('react-intersection-observer', () => ({ useInView: () => [() => undefi
 jest.mock('../../src/app/_components/ScrollIndicator/ScrollArea', () => ({
     __esModule: true,
     default: ({ children }: { children: ReactNode }) => children,
+}))
+jest.mock('../../src/app/_capabilities/images/dynamic/actions', () => ({
+    ...jest.requireActual<typeof DynamicImageActions>('../../src/app/_capabilities/images/dynamic/actions'),
+    uploadImageToDynamicCollectionAction: () => mockUpload(),
+    uploadManyImagesToDynamicCollectionAction: () => mockUpload(),
 }))
 const loading = Promise.all([
     import('@/app/(omegaweb)/image-collections/dynamic/[name]/DynamicCollectionPanel'),
@@ -60,18 +70,7 @@ beforeEach(async () => {
         },
     })
     collectionId = id
-    for (const name of ['Første', 'Andre', 'Tredje']) {
-        await prisma.image.create({
-            data: {
-                name,
-                type: 'RASTER',
-                extOriginal: 'png',
-                alt: `${name} bilde`,
-                collection: { connect: { id: collectionId } },
-                originalFile: { create: { name: `album-${name}.png`, purpose: 'ORIGINAL_IMAGE', location: 'VOLUME' } },
-            },
-        })
-    }
+    for (const name of ['Første', 'Andre', 'Tredje']) await createImage(name)
 })
 
 afterEach(async () => {
@@ -161,6 +160,27 @@ describe('changing and deleting one image of an album', () => {
     })
 })
 
+describe('what is uploaded to an album', () => {
+    test.each(['many', 'one'] as const)('is shown also when the pop-up is closed before the answer, %s', async count => {
+        const page = await openedBy(activeIn(administrators))
+        const file = new File(['bilde'], 'fjerde.png', { type: 'image/png' })
+
+        await page.press('Last opp bilder til Vårball')
+        if (count === 'one') {
+            await page.press('Last opp ett bilde')
+            await page.type('Navn', 'Fjerde')
+            await page.type('Alternativ tekst', 'Fjerde bilde')
+        }
+        await page.choose(file)
+        await page.press('Last opp')
+        await page.press('Lukk')
+        expect(page.popUp()).toEqual([])
+
+        await page.until(() => page.tiles().length === 4)
+        expect(page.tiles()[3]).toEqual(['Åpne Fjerde', 'Rediger Fjerde'])
+    })
+})
+
 test('the large view says that an image whose credit is stored empty is credited no one', async () => {
     await prisma.image.updateMany({ where: { collectionId }, data: { credit: '' } })
     const page = await openedBy(Session.empty())
@@ -171,6 +191,19 @@ test('the large view says that an image whose credit is stored empty is credited
 
 function activeIn(groupId: number) {
     return testSession({ memberships: [{ groupId, order: 105, active: true, admin: false }] })
+}
+
+async function createImage(name: string) {
+    await prisma.image.create({
+        data: {
+            name,
+            type: 'RASTER',
+            extOriginal: 'png',
+            alt: `${name} bilde`,
+            collection: { connect: { id: collectionId } },
+            originalFile: { create: { name: `album-${name}.png`, purpose: 'ORIGINAL_IMAGE', location: 'VOLUME' } },
+        },
+    })
 }
 
 async function createGroup(shortName: string) {
@@ -191,6 +224,10 @@ async function openedBy(session: AnySession) {
         window: document.defaultView,
         document,
         HTMLElement: class {},
+        // A browser's, by which the field of several files hands its input those chosen.
+        DataTransfer: class {
+            items = { add: () => undefined }
+        },
     })
     if (!isElement(document.body)) throw new Error('The body is no element.')
     const root = createRoot(document.body)
@@ -238,6 +275,11 @@ async function openedBy(session: AnySession) {
             const input = found('INPUT', shown => propOf(shown, 'id') === id)
             return Promise.resolve(call(input, 'onChange', { target: { value } }))
         }),
+        choose: (file: File) => act(() => Promise.resolve(call(
+            found('INPUT', input => propOf(input, 'type') === 'file'),
+            'onChange',
+            { target: { files: [file] }, preventDefault: () => undefined },
+        ))),
         /** As a browser does: the click, and then the submit of the form around a button that submits. */
         press: (name: string) => act(() => {
             const button = found('BUTTON', shown => nameOf(shown) === name)
@@ -334,6 +376,7 @@ function elementsOnlyDocument() {
             onclick: null,
             ...listens,
             focus: () => undefined,
+            blur: () => undefined,
             contains: () => false,
             setAttribute: () => undefined,
             removeAttribute: () => undefined,
