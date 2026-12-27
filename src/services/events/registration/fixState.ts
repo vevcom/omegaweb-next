@@ -1,12 +1,12 @@
 import '@ow-server-only'
 import { eventRegistrationQueueOrder, registrationsOfVariant, underEventLock } from './queue'
+import { isPaid, paidSelection } from './paymentStatus'
 import { notifyPromotedFromWaitingList } from './notifyPromotedFromWaitingList'
 import { holdingSeatOn, requiredLinkedEventIdOf, requiredLinkedEventSelection } from './linkedEventSeat'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { Smorekopp } from '@/services/error'
 import logger from '@/lib/logger'
-import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import { eventQuotaOrder } from '@/services/events/constants'
 import { membershipFilterSelection } from '@/services/groups/constants'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
@@ -94,8 +94,7 @@ export async function fixVariantPlaces(
             state: true,
             slotId: true,
             queuedAt: true,
-            manuallyPaid: true,
-            ledgerTransactions: { where: validTransactionFilter, select: { id: true }, take: 1 },
+            ...paidSelection,
             contact: { select: { email: true } },
             user: { select: { memberships: { select: membershipFilterSelection } } },
         },
@@ -120,12 +119,10 @@ export async function fixVariantPlaces(
     // the linked event fixes no places of its linking event.
     const maySeat = (registration: Registration) => seatHolders === null || registration.state === 'IN_QUOTA'
         || registration.userId === null || seatHolders.has(registration.userId)
-    const hasPaid = (registration: Registration) =>
-        registration.manuallyPaid || registration.ledgerTransactions.length > 0
     const evicted = quotas.flatMap(quota => {
         const over = quota.members.length - quota.places
         if (over <= 0) return []
-        const leaving = quota.members.filter(member => !hasPaid(member)).slice(-over)
+        const leaving = quota.members.filter(member => !isPaid(member)).slice(-over)
         if (leaving.length < over) {
             throw new Smorekopp(
                 'BAD PARAMETERS',

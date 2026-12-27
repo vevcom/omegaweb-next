@@ -6,7 +6,7 @@ import { readEventAccess } from '@/services/events/access'
 import { eventHomeLinks } from '@/pageKits/events/links'
 import { implementNotificationChannelsForPurpose } from '@/services/notifications/channels/implementForPurpose'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
-import { validTransactionFilter } from '@/services/ledger/transactions/constants'
+import { paidFilter } from '@/services/events/registration/paymentStatus'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import type { eventOfChannels } from './schemas'
 import type { ChannelsOfPurposeConfig } from '@/services/notifications/channels/implementForPurpose'
@@ -67,9 +67,8 @@ export const eventNotificationOperations = {
                 where: {
                     userId: { not: null },
                     state: 'IN_QUOTA',
-                    manuallyPaid: false,
+                    NOT: paidFilter,
                     quota: { variant: { eventId: event.id, takesPayment: true } },
-                    ledgerTransactions: { none: validTransactionFilter },
                 },
                 select: { userId: true },
             })

@@ -14,6 +14,7 @@ import {
     requiredLinkedEventIdOf,
     requiredLinkedEventSelection,
 } from './registration/linkedEventSeat'
+import { isPaid, paidSelection } from './registration/paymentStatus'
 import { isToldOf, notifySlotChanges } from './registration/notifySlotChanges'
 import {
     eventArchivePageOrder,
@@ -276,10 +277,9 @@ export const eventOperations = {
                     createdAt: true,
                     state: true,
                     attendedAt: true,
-                    manuallyPaid: true,
+                    ...paidSelection,
                     waitingListVariantId: true,
                     quota: { select: { variantId: true } },
-                    ledgerTransactions: { where: validTransactionFilter, select: { id: true }, take: 1 },
                 },
             })
 
@@ -297,11 +297,7 @@ export const eventOperations = {
                     inQuota: inQuota.length,
                     lastSeatedAt: inQuota[inQuota.length - 1]?.createdAt ?? null,
                     waiting: ofVariant.length - inQuota.length,
-                    paid: variant.takesPayment
-                        ? inQuota.filter(registration => (
-                            registration.manuallyPaid || registration.ledgerTransactions.length > 0
-                        )).length
-                        : null,
+                    paid: variant.takesPayment ? inQuota.filter(isPaid).length : null,
                     attended: inQuota.filter(registration => registration.attendedAt !== null).length,
                 }
             })
