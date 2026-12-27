@@ -8,7 +8,7 @@ import {
     upcomingRegistrationOfUserSelection,
 } from './constants'
 import { eventRegistrationContract, eventRegistrationInternalContract } from './contract'
-import { changePlaces, fixVariantPlaces, leaveOtherWaitingLists } from './fixState'
+import { changePlaces, fixVariantPlaces, leaveOtherWaitingLists, sendToWaitingList } from './fixState'
 import { withPaymentDeadline } from './paymentDeadline'
 import { notifySlotChanges } from './notifySlotChanges'
 import {
@@ -316,18 +316,8 @@ const releaseSlots = defineSubOperation(eventRegistrationInternalContract.releas
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         for (const registrationId of data.toWaitingList) {
-            await eventSeatingOperations.internal.handOver.internalCall({ prisma, params: { registrationId } })
+            await sendToWaitingList(prisma, params.variantId, registrationId)
         }
-        await prisma.eventRegistration.updateMany({
-            where: { id: { in: data.toWaitingList }, quota: { variantId: params.variantId } },
-            data: {
-                state: 'WAITING_LIST',
-                quotaId: null,
-                waitingListVariantId: params.variantId,
-                promotedAt: null,
-                slotId: null,
-            },
-        })
         await prisma.eventRegistration.updateMany({
             where: { slot: { variantId: params.variantId } },
             data: { slotId: null },
