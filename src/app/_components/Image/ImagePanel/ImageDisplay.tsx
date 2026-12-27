@@ -4,12 +4,13 @@ import { SelectString } from '@/components/UI/Select'
 import Image from '@/components/Image/Image'
 import useKeyPress from '@/hooks/useKeyPress'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
+import { focusAfterPress } from '@/components/PopUp/focusAfterPress'
 import { imageSourceForResolution } from '@/lib/images/imageSource'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
 import { faChevronRight, faChevronLeft, faX } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { ImageResolution } from '@/lib/images/resolutionForWidth'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
@@ -50,7 +51,7 @@ const navButtonClassName = `
 /**
  * The large view of the image an ImagePanel is currently displaying. A pure viewer - navigation,
  * closing and what image to show are the panel's responsibility, and the image is administrated from
- * its tile.
+ * its tile. It takes the focus when it opens, and gives it back to what held it when it closes.
  * @param image - the image to display
  * @param loading - whether the panel is fetching (navigating right into a not-yet-loaded page)
  * @param onClose - called when the display is closed (close button, Escape or a click outside)
@@ -64,8 +65,29 @@ export default function ImageDisplay({ image, loading, onClose, onNavigateLeft, 
     useKeyPress('ArrowLeft', onNavigateLeft)
     useKeyPress('Escape', onClose)
 
-    const handleClickOutside = useCallback(() => onClose(), [onClose])
+    const closedByPress = useRef(false)
+    const handleClickOutside = useCallback(() => {
+        closedByPress.current = true
+        onClose()
+    }, [onClose])
     const panelRef = useClickOutsideRef(handleClickOutside)
+    const closeButtonRef = useRef<HTMLButtonElement>(null)
+    const nameId = useId()
+
+    useEffect(() => {
+        const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        return () => {
+            opener?.focus({ preventScroll: true })
+            // The browser takes the focus to what is pressed only after the press has closed the view.
+            if (closedByPress.current) focusAfterPress(opener)
+        }
+    }, [])
+
+    // Also as the image changes, since what held the focus may go with it, such as the link to its license.
+    useEffect(() => {
+        if (panelRef.current?.contains(document.activeElement)) return
+        closeButtonRef.current?.focus({ preventScroll: true })
+    }, [image, panelRef])
 
     const handleSizeChange = (size: string) => {
         if (
@@ -83,10 +105,16 @@ export default function ImageDisplay({ image, loading, onClose, onNavigateLeft, 
             <div
                 className="relative w-[95vw] h-[95dvh] flex flex-col gap-4 p-4 rounded-round bg-base-100"
                 ref={panelRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={nameId}
             >
                 <div className="shrink-0 flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                        <h2 className="font-secondary text-xl font-bold overflow-hidden text-ellipsis whitespace-nowrap">
+                        <h2
+                            id={nameId}
+                            className="font-secondary text-xl font-bold overflow-hidden text-ellipsis whitespace-nowrap"
+                        >
                             {image.name}
                         </h2>
                         <dl className="
@@ -123,7 +151,7 @@ export default function ImageDisplay({ image, loading, onClose, onNavigateLeft, 
                             </div>
                         </dl>
                     </div>
-                    <button onClick={onClose} className="shrink-0 close-btn" aria-label="Lukk">
+                    <button ref={closeButtonRef} onClick={onClose} className="shrink-0 close-btn" aria-label="Lukk">
                         <FontAwesomeIcon icon={faX}/>
                     </button>
                 </div>

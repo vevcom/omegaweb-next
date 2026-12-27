@@ -1,6 +1,7 @@
 import { default as ImageComponent } from '@/components/Image/Image'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCheck } from '@fortawesome/free-solid-svg-icons'
+import { useRef } from 'react'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { ReactNode } from 'react'
 
@@ -18,7 +19,17 @@ type PropTypes = {
  * selection is active. What administrates the image, when the panel is given it, places itself on the tile.
  */
 export default function ImagePanelImage({ image, selected, onOpenDisplay, onToggleSelect, admin }: PropTypes) {
-    const handleTileClick = onOpenDisplay ?? onToggleSelect
+    const tileRef = useRef<HTMLButtonElement>(null)
+
+    const handleTileClick = () => {
+        if (!onOpenDisplay) {
+            onToggleSelect?.()
+            return
+        }
+        // Safari does not focus a button when it is clicked, and the display gives the focus back to what held it.
+        tileRef.current?.focus({ preventScroll: true })
+        onOpenDisplay()
+    }
 
     return (
         <div className="
@@ -33,7 +44,8 @@ export default function ImagePanelImage({ image, selected, onOpenDisplay, onTogg
             hover:[&>*:first-child>img]:scale-110
         ">
             <ImageComponent hideCopyRight width={200} image={image} />
-            {handleTileClick && <button
+            {(onOpenDisplay ?? onToggleSelect) && <button
+                ref={tileRef}
                 className="
                     z-1 absolute top-0 left-0 w-full h-full opacity-0 border-none bg-transparent
                     hover:cursor-pointer

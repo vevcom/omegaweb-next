@@ -168,7 +168,12 @@ async function openedBy(session: AnySession) {
     mockSession = session
     const collection = await dynamicImageOperations.readCollection.internalCall({ params: { collectionId } })
     const document = elementsOnlyDocument()
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, window: document.defaultView, document })
+    Object.assign(globalThis, {
+        IS_REACT_ACT_ENVIRONMENT: true,
+        window: document.defaultView,
+        document,
+        HTMLElement: class {},
+    })
     if (!isElement(document.body)) throw new Error('The body is no element.')
     const root = createRoot(document.body)
     roots.push(root)
@@ -311,6 +316,7 @@ function elementsOnlyDocument() {
             onclick: null,
             ...listens,
             focus: () => undefined,
+            contains: () => false,
             setAttribute: () => undefined,
             removeAttribute: () => undefined,
             appendChild: (child: FakeNode) => children.push(child),

@@ -54,8 +54,9 @@ export async function mountedInFakeDocument(content: ReactNode) {
         render,
         unmount: () => act(() => Promise.resolve(root.unmount())),
         text: () => textOf(body),
-        press: (label: string) => act(async () => {
-            const button = labelled('BUTTON', label)
+        /** Presses a button, given itself when it has no label. */
+        press: (pressed: string | FakeNode) => act(async () => {
+            const button = typeof pressed === 'string' ? labelled('BUTTON', pressed) : pressed
             const { disabled, type } = propsOf(button)
             if (disabled) return
             if (button instanceof FakeElement) button.focus()
@@ -86,13 +87,14 @@ export async function mountedInFakeDocument(content: ReactNode) {
             await handlerOf(input, 'onChange')?.({ target: { value, valueAsNumber: parseFloat(value) } })
         }),
         pressEnterIn: (input: FakeNode) => act(() => Promise.resolve(submitAround(input))),
-        /** Lets a key go in an element, as each element around it hears it in turn until one stops it. */
+        /** Lets a key go in an element, as each element around it and then the window hears it until one stops it. */
         releaseKeyIn: (node: FakeNode, key: string) => act(async () => {
             let reachedWindow = true
             const event = { key, stopPropagation: () => { reachedWindow = false } }
             for (const heardBy of [node, ...ancestorsOf(node)]) {
                 if (reachedWindow) await handlerOf(heardBy, 'onKeyUp')?.(event)
             }
+            if (reachedWindow) document.defaultView.hears('keyup', event)
             return { reachedWindow }
         }),
     }
@@ -220,17 +222,9 @@ class FakeElement {
 }
 
 function fakeDocument() {
-    const listens = { addEventListener: () => undefined, removeEventListener: () => undefined }
-    const view = { ...listens, HTMLIFrameElement: class {} }
-    const handlers = new Map<string, Set<Handler>>()
+    const view = { ...listens(), HTMLIFrameElement: class {} }
     const document = {
-        addEventListener: (name: string, handler: Handler) => {
-            handlers.set(name, (handlers.get(name) ?? new Set()).add(handler))
-        },
-        removeEventListener: (name: string, handler: Handler) => {
-            handlers.get(name)?.delete(handler)
-        },
-        hears: (name: string, event: unknown) => handlers.get(name)?.forEach(handler => handler(event)),
+        ...listens(),
         nodeType: 9,
         defaultView: view,
         createTextNode: (text: string) => ({ nodeType: 3, nodeValue: text }),
@@ -245,4 +239,17 @@ function fakeDocument() {
     Object.assign(view, { document })
     Reflect.defineProperty(document, 'activeElement', { get: focused })
     return Object.assign(document, { documentElement: new FakeElement('HTML', document), body, focused })
+}
+
+function listens() {
+    const handlers = new Map<string, Set<Handler>>()
+    return {
+        addEventListener: (name: string, handler: Handler) => {
+            handlers.set(name, (handlers.get(name) ?? new Set()).add(handler))
+        },
+        removeEventListener: (name: string, handler: Handler) => {
+            handlers.get(name)?.delete(handler)
+        },
+        hears: (name: string, event: unknown) => handlers.get(name)?.forEach(handler => handler(event)),
+    }
 }
