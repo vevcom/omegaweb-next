@@ -1,10 +1,12 @@
 import { recordSentMail } from 'tests/utils'
+import { queriesWaitForALock, settled, whileLocked } from 'tests/eventLock'
 import { setQuotaPlaces } from 'tests/eventSetup'
 import { prisma } from '@/prisma/client'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { eventRegistrationQueueOrder } from '@/services/events/registration/queue'
+import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { userOperations } from '@/services/users/operations'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 
@@ -173,7 +175,7 @@ describe('moving registrations in the queue', () => {
                 },
             }))
         }
-        return { event, registrations }
+        return { event, quota, registrations }
     }
 
     async function queuedUserIds(eventId: number) {
@@ -220,6 +222,40 @@ describe('moving registrations in the queue', () => {
         })
         expect(await queuedUserIds(event.id)).toEqual([userIds[2], userIds[0], userIds[1]])
     })
+
+    test('what an administrator does waits its turn behind the sign-ups for more than five seconds', async () => {
+        const { event, quota, registrations } = await createEventWithQueue({ places: 1 })
+        const { event: deleted } = await createEventWithQueue()
+
+        const { waiting } = await whileLocked(event.id, () => whileLocked(deleted.id, async () => {
+            const started = [
+                settled(eventRegistrationOperations.createGuest.internalCall({
+                    params: { eventId: event.id },
+                    data: { name: 'Gjest', note: '' },
+                })),
+                settled(eventRegistrationOperations.move.internalCall({
+                    params: { registrationId: registrations[2].id, direction: 'UP' },
+                })),
+                settled(eventRegistrationOperations.moveToQuota.internalCall({
+                    params: { registrationId: registrations[0].id },
+                    data: { quotaId: quota.id },
+                })),
+                settled(eventSeatingOperations.savePlan.internalCall({
+                    params: { id: event.id },
+                    data: { plan: { seats: [2], placements: [] }, version: 0 },
+                })),
+                settled(eventOperations.destroy.internalCall({ params: { id: deleted.id } })),
+            ]
+            await queriesWaitForALock(started.length)
+            // Longer than a transaction may take by default.
+            await new Promise(resolve => setTimeout(resolve, 5500))
+            return { waiting: started }
+        }))
+
+        expect((await Promise.all(waiting)).map(({ ok }) => ok)).toEqual([true, true, true, true, true])
+        expect(await prisma.event.count({ where: { id: deleted.id } })).toBe(0)
+        expect((await queuedUserIds(event.id)).slice(0, 2)).toEqual([userIds[2], userIds[1]])
+    }, 30_000)
 
     test('cannot move past the ends of the queue', async () => {
         const { registrations } = await createEventWithQueue()
