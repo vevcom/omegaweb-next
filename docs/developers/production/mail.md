@@ -31,3 +31,15 @@ Outbound mail is sent by the app itself, with nodemailer, through the server the
 The connection is encrypted, and the server's certificate is verified. When the app reaches the server by another name than the certificate is for, as it does inside a cluster, `EMAIL_TLS_SERVERNAME` has to say which name that is, or no mail is sent. Only the mail server of development goes unverified.
 
 Senders may be on any domain in `sites.json`, so every domain mail is sent from needs SPF and DKIM records that cover how it leaves, or it lands in spam. How our mail leaves, and its records, are under vivat's [Outbound](https://github.com/vevcom/vivat/blob/main/docs/developers/mail/dns.md#outbound) and [DKIM and DMARC](https://github.com/vevcom/vivat/blob/main/docs/developers/mail/dns.md#dkim-and-dmarc).
+
+## How a mail is handed over
+
+**A mail sent through `sendMailOperations` is answered once the mail server has taken it**, so what a worker writes down as sent is sent (`src/services/mail/send/mailHandler.ts`). A system mail the server did not take is an error to the caller. A call that sends several answers with those not taken, which its caller has to look at.
+
+Of several mails sent at once, one the server refuses for good is logged and left out, and those it answers to try again later are tried again by the same call, a few at a time, for as long as it goes on taking some. The call begins no mail after the time `bulkMailRetry` gives it (`mail/send/constants.ts`), answers with which are still not taken, and fails when the server is lost on the way.
+
+When it fails, a notification is tried again whole. When the server took some and may take the others later, the worker remembers in memory whose mails are left and tries those alone. `emailDispatch` (`notifications/methods/constants.ts`) says when they are given up, and `weeklyDigest` when a weekly digest is.
+
+A system mail has connections of its own, so it does not wait for a notification to many.
+
+**A mail that only tells of what is already decided is sent once that is committed**, never in its transaction, since a mail server that is slow or says no would undo it. A payment completion hook returns the sending of its mail for that (`PaymentCompletionHook`).

@@ -5,7 +5,7 @@ import type { jest } from '@jest/globals'
 import type Mail from 'nodemailer/lib/mailer'
 
 let sendSingleMail: ReturnType<typeof recordSentMail>
-let sendBulkMail: jest.Mock<(mails: Mail.Options[]) => Promise<void>>
+let sendBulkMail: jest.Mock<(mails: Mail.Options[]) => ReturnType<typeof global.mailHandler.sendBulkMail>>
 
 beforeEach(() => {
     sendSingleMail = recordSentMail()

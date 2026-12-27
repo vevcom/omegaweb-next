@@ -22,13 +22,33 @@ const tls = {
 // send with. The server takes the app's mail on a listener that asks for no login, see
 // docs/developers/sending.md in mail-infrastructure.
 // This configuration is used in production and wherever EMAIL_SERVER is set. Otherwise ethereal is used.
-export const TRANSPORT_OPTIONS: SMTPPool.Options = {
+export const transportOptions = (maxConnections: number): SMTPPool.Options => ({
     pool: true,
-    maxConnections: 20, // default is 5, I think sanctus is very fast to maybe this will work :))
+    maxConnections,
     host: process.env.EMAIL_SERVER,
     port,
     secure,
     // Only STARTTLS on non-implicit-TLS ports - secure:true (465) already encrypts from connect.
     ...(secure ? {} : { requireTLS: true }),
     ...(Object.keys(tls).length > 0 ? { tls } : {}),
+})
+
+/** How many connections to the mail server each process may have for single mails and for those sent to many. */
+export const MAX_CONNECTIONS = { single: 5, bulk: 15 } as const
+
+/**
+ * How those of several mails that the mail server would not take yet are tried again, in rounds. Few are tried at
+ * once and in a round, since the server may limit how many it takes, and nodemailer makes a new connection after each no.
+ */
+export const bulkMailRetry = {
+    /** The wait before a round, by how many rounds in a row the server has taken none. After the last it is left. */
+    waitsMs: [1000, 5000, 15 * 1000],
+    atOnce: 5,
+    /** How many are tried in a round, doubled for as long as the server takes them all. */
+    roundSize: 10,
+    /**
+     * How long a call goes on beginning mails. Those begun last still take their time, and are to be done before the
+     * `staleClaimMinutes` of a notification have passed, after which another worker may send it too.
+     */
+    maxMs: 2 * 60 * 1000,
 }

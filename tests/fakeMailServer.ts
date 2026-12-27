@@ -1,0 +1,117 @@
+import { jest } from '@jest/globals'
+import net from 'node:net'
+import { once } from 'node:events'
+
+type FakeMailServerOptions = {
+    delayMs?: number,
+    /** The answer to a mail that is not taken, by its address and how many times that has been tried. */
+    refusal?: (address: string, times: number) => string | undefined,
+    maxConnections?: number,
+}
+
+/**
+ * A mail server on this machine alone, which delivers nothing. It keeps the addresses it was asked to take a
+ * mail to and those of the mails it has taken, and takes each once `delayMs` have passed. A connection beyond
+ * `maxConnections` is answered to try again later.
+ */
+export async function startFakeMailServer(
+    { delayMs = 0, refusal, maxConnections = Infinity }: FakeMailServerOptions = {}
+) {
+    const taken: string[] = []
+    const tried: string[] = []
+    const sockets = new Set<net.Socket>()
+    const server = net.createServer(socket => {
+        socket.on('error', () => {})
+        if (sockets.size >= maxConnections) {
+            socket.end('421 too many connections\r\n')
+            return
+        }
+        sockets.add(socket)
+        socket.on('close', () => sockets.delete(socket))
+        socket.write('220 fake\r\n')
+
+        let received = ''
+        let recipient = ''
+        let inMessage = false
+        const say = (line: string) => socket.writable && socket.write(`${line}\r\n`)
+
+        /** Takes a message as it has ended, or answers a command. */
+        function answer(part: string) {
+            if (inMessage) {
+                inMessage = false
+                const address = recipient
+                setTimeout(() => {
+                    if (say('250 taken')) taken.push(address)
+                }, delayMs)
+                return
+            }
+            const command = part.slice(0, 4).toUpperCase()
+            inMessage = command === 'DATA'
+            if (command === 'RCPT') {
+                recipient = part.replace(/^.*<(.*)>.*$/, '$1')
+                tried.push(recipient)
+                say(refusal?.(recipient, tried.filter(address => address === recipient).length) ?? '250 ok')
+            } else say(inMessage ? '354 go on' : '250 ok')
+        }
+
+        socket.on('data', data => {
+            received += data.toString()
+            for (;;) {
+                const end = inMessage ? '\r\n.\r\n' : '\r\n'
+                const index = received.indexOf(end)
+                if (index === -1) return
+                const part = received.slice(0, index)
+                received = received.slice(index + end.length)
+                answer(part)
+            }
+        })
+    })
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const address = server.address()
+    if (!address || typeof address === 'string') throw new Error('The fake mail server got no port')
+
+    return {
+        port: address.port,
+        taken,
+        tried,
+        /** Takes the server away, with every connection to it. */
+        stop: async () => {
+            if (!server.listening) return
+            const closed = once(server, 'close')
+            server.close()
+            sockets.forEach(socket => socket.destroy())
+            await closed
+        },
+    }
+}
+
+/** The wait before each round of mails tried again. nodemailer has no wait of just this length. */
+export const roundWaitMs = 11
+
+/**
+ * Makes the app's mail handler the one it is in production, with two connections to the fake mail server for
+ * each of its transporters and hardly a wait before it tries a mail again. A test run's own sends nothing.
+ *
+ * @returns The handler, `nodemailer` as it makes its transporters, and `close`, which lets go of its connections.
+ */
+export async function sendThrough({ port }: { port: number }) {
+    jest.resetModules()
+    const environment = jest.replaceProperty(process, 'env', { ...process.env, NODE_ENV: 'production' })
+    const { default: nodemailer } = await import('nodemailer')
+    const { mailHandlerSingleton } = await import('@/services/mail/send/mailHandler')
+    const { bulkMailRetry } = await import('@/services/mail/send/constants')
+    environment.restore()
+    jest.replaceProperty(bulkMailRetry, 'waitsMs', bulkMailRetry.waitsMs.map(() => roundWaitMs))
+
+    const createTransport = nodemailer.createTransport.bind(nodemailer)
+    const pools: { close: () => void }[] = []
+    const transports = jest.spyOn(nodemailer, 'createTransport').mockImplementation(() => {
+        const pool = createTransport({ pool: true, host: '127.0.0.1', port, maxConnections: 2, ignoreTLS: true })
+        pools.push(pool)
+        return pool
+    })
+    const handler = mailHandlerSingleton()
+    global.mailHandler = handler
+    return { handler, transports, close: () => pools.forEach(pool => pool.close()) }
+}
