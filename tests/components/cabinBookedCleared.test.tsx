@@ -65,11 +65,14 @@ jest.mock('../../src/app/_capabilities/cabin/booking/actions', () => {
         ) => {
             const { clockBehindMs, beforeAnswer } = mockServer
             if (clockBehindMs) jest.setSystemTime(Date.now() - clockBehindMs)
-            const answer = await actual.readCabinBookingPaymentDeadlineAction(...args)
-            if (clockBehindMs) jest.setSystemTime(Date.now() + clockBehindMs)
-            await beforeAnswer()
-            mockServer.timesAnswered += 1
-            return answer
+            try {
+                const answer = await actual.readCabinBookingPaymentDeadlineAction(...args)
+                if (clockBehindMs) jest.setSystemTime(Date.now() + clockBehindMs)
+                await beforeAnswer()
+                return answer
+            } finally {
+                mockServer.timesAnswered += 1
+            }
         },
     }
 })
@@ -204,6 +207,130 @@ describe('the booking page, after a booking', () => {
         expect(chosenDays()).toEqual(['12', '13', '14'])
         expect(numberOfBeds()).toBe(1)
         expect(await paidBookings()).toBe(0)
+    })
+})
+
+describe('the days chosen on the booking page, when a refresh brings', () => {
+    test.each([
+        ['the first night', 11, 13],
+        ['the last night', 13, 15],
+        ['every night', 12, 14],
+    ])('a booking over %s, are let go of with their price', async (_, start, end) => {
+        await chooseNights()
+        expect(page.text()).toContain('Total pris 200.00')
+
+        await bookElsewhere('CABIN', start, end)
+        await refreshPage()
+
+        expect(chosenDays()).toEqual([])
+        expect(page.text()).toContain('Total pris 0.00')
+        await pressDay('16')
+        await pressDay('18')
+        expect(chosenDays()).toEqual(['16', '17', '18'])
+        await bookAndPay()
+        expect(await paidBookings()).toBe(1)
+    })
+
+    test('bookings that end and start on the days the stay does, are kept and booked', async () => {
+        await chooseNights()
+        await bookElsewhere('CABIN', 11, 12)
+        await bookElsewhere('CABIN', 14, 16)
+        await refreshPage()
+
+        expect(chosenDays()).toEqual(['12', '13', '14'])
+        await bookAndPay()
+        expect(await paidBookings()).toBe(1)
+    })
+
+    test('a booking over the first day, with no last day chosen yet, are let go of', async () => {
+        await pressDay('12')
+        await bookElsewhere('CABIN', 11, 13)
+        await refreshPage()
+
+        expect(chosenDays()).toEqual([])
+    })
+
+    test('a booking from the first day\'s eve, with no last day chosen yet, are kept', async () => {
+        await pressDay('12')
+        await bookElsewhere('CABIN', 11, 12)
+        await refreshPage()
+
+        expect(chosenDays()).toEqual(['12'])
+    })
+
+    test('a booking of a bed, are kept for a bed and let go of for the whole cabin', async () => {
+        await chooseBedAndNights()
+        await bookElsewhere('BED', 12, 14)
+        await refreshPage()
+        expect(chosenDays()).toEqual(['12', '13', '14'])
+
+        await page.typeIn(inputWith('value', 'CABIN'), 'CABIN')
+        expect(chosenDays()).toEqual([])
+    })
+
+    test('a booking of the whole cabin, are let go of for a bed, and the bed is kept', async () => {
+        await chooseBedAndNights()
+        await bookElsewhere('CABIN', 13, 14)
+        await refreshPage()
+
+        expect(chosenDays()).toEqual([])
+        expect(numberOfBeds()).toBe(1)
+    })
+
+    test('the reservation made of them, are kept with their price, and let go of for another kind', async () => {
+        await reloadPage({ availableBalance: 0 })
+        await chooseNights()
+        const card = cardUnderWay()
+        const payment = await startPayingByCard()
+
+        await refreshPage({ availableBalance: 0 })
+        expect(chosenDays()).toEqual(['12', '13', '14'])
+        expect(page.text()).toContain('Total pris 200.00')
+
+        card.answer('Kortet ble avvist.')
+        await payment.over()
+        await page.press('Lukk')
+        await page.typeIn(inputWith('value', 'BED'), 'BED')
+        expect(chosenDays()).toEqual([])
+    })
+
+    test('no answer on the reservation made of them, are kept while its card is confirmed', async () => {
+        await reloadPage({ availableBalance: 0 })
+        await chooseNights()
+        cardUnderWay()
+        await startPayingByCard()
+        jest.setSystemTime(march(10).getTime() + 12 * 60 * 1000)
+
+        for (const answers of [false, true]) {
+            mockServer.answers = answers
+            await refreshPage({ availableBalance: 0 })
+            await wait(0)
+            expect(chosenDays()).toEqual(['12', '13', '14'])
+            expect(page.text()).toContain('Total pris 200.00')
+            expect(showsCard()).toBe(true)
+        }
+    })
+
+    test('a booking made after the reservation of them ran out, are let go of, and not before', async () => {
+        await reloadPage({ availableBalance: 0 })
+        await chooseNights()
+        const card = cardUnderWay()
+        const payment = await startPayingByCard()
+        await settlePayments(await bookingFrom(12), 'FAILED')
+        card.answer('Kortet ble avvist.')
+        await payment.over()
+        await page.press('Lukk')
+
+        jest.setSystemTime(march(10).getTime() + 12 * 60 * 1000)
+        await refreshPage()
+        await wait(0)
+        expect(chosenDays()).toEqual(['12', '13', '14'])
+
+        jest.setSystemTime(march(10).getTime() + 31 * 60 * 1000)
+        await bookElsewhere('CABIN', 12, 14)
+        await refreshPage()
+        await until(() => chosenDays().length === 0)
+        expect(page.text()).toContain('Total pris 0.00')
     })
 })
 

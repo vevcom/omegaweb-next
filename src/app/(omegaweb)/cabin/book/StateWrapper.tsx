@@ -4,6 +4,7 @@ import CabinPriceCalculator from './CabinPriceCalculator'
 import SelectBedProducts from './SelectBedProduct'
 import PayForReservation from './PayForReservation'
 import BookAndPay from './BookAndPay'
+import { daysAreTaken } from './bookingCollision'
 import { onWholeNumber } from './onWholeNumber'
 import { priceBooking } from './priceBooking'
 import { ReleaseReservationSubmitter } from './CabinBookingSubmitters'
@@ -54,9 +55,13 @@ function readStoredReservation(storageKey: string): CabinBookingReservation | nu
 
 /**
  * The stored reservation while it waits for payment, which the server decides, since it may have been paid for or
- * given up elsewhere. When the server gives no answer, it waits until the time it was stored with.
+ * given up elsewhere. When the server gives no answer, it waits until the time it was stored with, and one the page
+ * holds itself waits on, since it may be in the middle of its payment.
  */
-async function readWaitingReservation(storageKey: string): Promise<CabinBookingReservation | null> {
+async function readWaitingReservation(
+    storageKey: string,
+    held: HeldReservation[],
+): Promise<CabinBookingReservation | null> {
     const stored = readStoredReservation(storageKey)
     if (!stored) return null
 
@@ -67,7 +72,8 @@ async function readWaitingReservation(storageKey: string): Promise<CabinBookingR
     // It may have been given up while the server was asked.
     if (readStoredReservation(storageKey)?.bookingId !== bookingId) return null
     if (deadline.success && deadline.data) return { ...stored, expiresAt: deadline.data }
-    if (!deadline.success && stored.expiresAt.getTime() > Date.now()) return stored
+    const isHeld = held.some(({ reservation }) => reservation?.bookingId === bookingId)
+    if (!deadline.success && (isHeld || stored.expiresAt.getTime() > Date.now())) return stored
 
     clearStoredReservation(storageKey, bookingId)
     return null
@@ -147,7 +153,7 @@ function Booking({
     const [chosenBookingType, setBookingType] = useState<BookingType | null>(null)
     const bookingType = chosenBookingType ?? (canBookCabin ? 'CABIN' : 'BED')
     const [dateRange, setDateRange] = useState<DateRange>({})
-    const [timesBooked, setTimesBooked] = useState(0)
+    const [timesLetGo, setTimesLetGo] = useState(0)
 
     const selectedProducts = useMemo(() => {
         if (bookingType === 'BED') return bedProducts
@@ -181,6 +187,7 @@ function Booking({
     // A ref, held from before the server answers, since a press in a pop-up opened again may
     // come before that answer, or go on after it as the render it was made in left it.
     const held = useRef<HeldReservation[]>([])
+    const [reservedStay, setReservedStay] = useState<ReservedStay | null>(null)
 
     const session = useSession()
     const storageKey = session.loading ? null : reservationStorageKey(session.session.user?.id ?? null)
@@ -189,12 +196,14 @@ function Booking({
     // waiting would take away.
     const showWaiting = useEffectEvent((waiting: CabinBookingReservation | null) => {
         setReservationState({ checked: true, reservation: held.current.length > 0 ? null : waiting })
+        // One that waits no longer may be paid for in a pop-up still open, so its time must be out too.
+        if (!waiting && reservedStay && hasRunOut(reservedStay)) setReservedStay(null)
     })
 
     useEffect(() => {
         if (!storageKey) return undefined
         let current = true
-        void readWaitingReservation(storageKey).then(waiting => {
+        void readWaitingReservation(storageKey, held.current).then(waiting => {
             if (current) showWaiting(waiting)
         })
         return () => {
@@ -208,17 +217,29 @@ function Booking({
         [bookingType, cabinAvailability]
     )
 
+    const letGoOfDays = () => {
+        setDateRange({})
+        setTimesLetGo(times => times + 1)
+    }
+
+    // A refresh gives the reservation made of the days chosen as a booking over them too.
+    const daysAreReserved = reservedStay?.dateRange === dateRange && reservedStay.bookingType === bookingType
+
+    // Set while rendering, so a stay that is taken is never shown with a price. All of it is let go of, since
+    // what is left of it is not a stay anyone chose.
+    if (!daysAreReserved && daysAreTaken(dateRange, blockingBookings)) letGoOfDays()
+
     const calendar = useMemo(() => (
         <CabinCalendar
             // The calendar holds the days chosen itself, so it is made anew to have none.
-            key={`${bookingType}-${timesBooked}`}
+            key={`${bookingType}-${timesLetGo}`}
             startDate={new Date()}
             bookingUntil={releaseUntil}
             defaultDateRange={dateRange}
             intervalChangeCallback={setDateRange}
             bookings={blockingBookings}
         />
-    ), [bookingType, timesBooked, blockingBookings, releaseUntil, dateRange])
+    ), [bookingType, timesLetGo, blockingBookings, releaseUntil, dateRange])
 
     const productAmounts = useMemo(
         () => (bookingType === 'BED' ? bedProducts.map(product => bedAmounts[product.id] ?? 0) : [1]),
@@ -263,9 +284,8 @@ function Booking({
         // The same beds and nights chosen again are another booking. One reserved since still waits.
         held.current = held.current.filter(other => other.reservation?.bookingId !== bookingId)
         clearStoredReservation(storageKey, bookingId)
-        setDateRange({})
+        letGoOfDays()
         setBedAmounts({})
-        setTimesBooked(times => times + 1)
     }
 
     // Reserves the booking (first step of the reserve-then-pay flow) right before payment is
@@ -318,6 +338,9 @@ function Booking({
         // One that is made takes the place of those before it, and one that is refused leaves them.
         const letGo = answer.success ? before : [asked]
         held.current = held.current.filter(other => !letGo.includes(other))
+        if (answer.success && held.current.includes(asked)) {
+            setReservedStay({ reservation: answer.data, bookingType, dateRange })
+        }
         return answer
     }
 
@@ -461,7 +484,7 @@ function reservationOf(answer: Awaited<ReturnType<Reserve>>): ActionReturn<Cabin
     return { success: true, data: { bookingId: id, secret, totalPrice, expiresAt: transactionTimeout } }
 }
 
-function hasRunOut({ reservation }: HeldReservation) {
+function hasRunOut({ reservation }: Pick<HeldReservation, 'reservation'>) {
     return reservation !== null && reservation.expiresAt.getTime() <= Date.now()
 }
 
@@ -471,6 +494,8 @@ type HeldReservation = {
     /** Null until the server has answered. */
     reservation: CabinBookingReservation | null,
 }
+
+type ReservedStay = { reservation: CabinBookingReservation, bookingType: BookingType, dateRange: DateRange }
 
 type BookingProps = {
     cabinAvailability: BookingFiltered[],
