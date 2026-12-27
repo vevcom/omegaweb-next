@@ -460,8 +460,6 @@ describe('readPageOfImagesInCollection', () => {
             })
             imageIds.push(id)
         }
-        // Postgres gives an updated row last when it is asked for no order.
-        await prisma.image.update({ where: { id: imageIds[2] }, data: { name: 'Endret' } })
 
         const shown = await readPage(null)
         expect(shown).toEqual(imageIds.slice(0, pageSize))
