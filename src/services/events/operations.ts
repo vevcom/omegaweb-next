@@ -746,7 +746,10 @@ export const eventOperations = {
         authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
         transaction: 'OPENS',
         operation: async ({ prisma, params }) => {
-            const linkedFrom = await prisma.$transaction(tx => destroyEvent(tx, params.id))
+            const linkedFrom = await prisma.$transaction(
+                tx => destroyEvent(tx, params.id),
+                registrationQueueTransaction,
+            )
             if (linkedFrom) await notifyPromoted(prisma, linkedFrom.id, linkedFrom.promoted)
         }
     }),
