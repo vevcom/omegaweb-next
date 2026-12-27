@@ -268,7 +268,8 @@ function PagedUserList({
     }
 
     const handleGroupOrderSelect = (order: number | 'NULL', type: GroupSelectionType) => {
-        const groupOrder = order === 'NULL' ? null : order
+        // Said here, since the compiler does not check what is written at a key that is one of several.
+        const groupOrder: number | 'ACTIVE' = order === 'NULL' ? 'ACTIVE' : order
         setGroupSelection({
             ...groupSelection,
             [type]: {
