@@ -3,7 +3,7 @@ import { suggestedDotsOf } from './suggestedDots'
 import { answeredDeregistrationSelection, openDeregistrationSelection } from './constants'
 import { eventDeregistrationContract } from './contract'
 import { deregistrationAnswerMail } from './deregistrationAnswerMail'
-import { fixVariantPlaces, notifyPromoted } from '@/services/events/registration/fixState'
+import { changePlaces, fixVariantPlaces } from '@/services/events/registration/fixState'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { underEventLock } from '@/services/events/registration/queue'
 import { registrantName } from '@/services/events/registration/registrantName'
@@ -102,7 +102,7 @@ export const eventDeregistrationOperations = {
         transaction: 'OPENS',
         operation: async ({ prisma, params, data: { dots, message } }) => {
             const eventId = await eventIdOfRequest(prisma, params.requestId)
-            const { request, promoted } = await underEventLock(prisma, eventId, async tx => {
+            const { request } = await changePlaces(prisma, eventId, async tx => {
                 const open = await lockOpenRequest(tx, params.requestId)
                 refuseAttended(open.attendedAt)
                 // Let go of first, since a request goes with its registration.
@@ -119,7 +119,7 @@ export const eventDeregistrationOperations = {
                     prisma: tx,
                     params: { registrationId: open.registrationId },
                 })
-                const seated = await fixVariantPlaces(tx, open.variantId, { freedSlotId: slotId })
+                const promoted = await fixVariantPlaces(tx, open.variantId, { freedSlotId: slotId })
                 if (dots > 0) {
                     await dotOperations.internal.createInternal.internalCall({
                         prisma: tx,
@@ -132,10 +132,9 @@ export const eventDeregistrationOperations = {
                         },
                     })
                 }
-                return { request: open, promoted: seated }
+                return { request: open, promoted }
             })
 
-            await notifyPromoted(prisma, eventId, promoted)
             if (message !== null) {
                 await deregistrationAnswerMail.sendOrLog.internalCall({
                     data: { request, answer: { state: 'APPROVED', dots }, message },
