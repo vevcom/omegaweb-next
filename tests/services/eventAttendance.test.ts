@@ -321,10 +321,10 @@ describe('giving dots for an event', () => {
     const giveDots = (
         eventId: number,
         userIds: number[],
-        { value = 1, session = giverSession, accuserId = giverId } = {},
+        { value = 1, session = giverSession, accuserId = giverId, reason = 'Møtte ikke opp' } = {},
     ) => eventRegistrationOperations.createDotsForNonattendingUsers({
         params: { eventId, accuserId },
-        data: { value, reason: 'Møtte ikke opp', userIds },
+        data: { value, reason, userIds },
         session,
     })
 
@@ -410,6 +410,17 @@ describe('giving dots for an event', () => {
         }
         expect(await dotsOf(first.id)).toEqual([given])
         expect(await dotsOf(second.id)).toEqual([given])
+    })
+
+    test('those who did not show up are told so when the giver writes nothing', async () => {
+        const event = await createTestEvent('Dots wordless event')
+        const user = await createTestUser('dotwordless')
+        await register(event.id, user.id)
+        await haveStarted(event.id)
+
+        await giveDots(event.id, [user.id], { reason: '' })
+
+        expect(await dotsOf(user.id)).toMatchObject([{ reason: 'Møtte ikke opp (Dots wordless event)' }])
     })
 
     test('dots for not showing up are refused for one who showed up or is not registered, and none are given', async () => {
