@@ -8,6 +8,7 @@ import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { Smorekopp } from '@/services/error'
 import logger from '@/lib/logger'
 import { eventQuotaOrder } from '@/services/events/constants'
+import { slotTimesSelection } from '@/services/events/slots/constants'
 import { membershipFilterSelection } from '@/services/groups/constants'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -76,7 +77,7 @@ export async function fixVariantPlaces(
         select: {
             eventId: true,
             registrationType: true,
-            slots: { orderBy: { start: 'asc' }, select: { id: true, start: true, end: true } },
+            slots: { orderBy: { start: 'asc' }, select: { id: true, ...slotTimesSelection } },
             event: { select: { allowRegistrationInMultipleVariants: true, ...requiredLinkedEventSelection } },
             quotas: {
                 orderBy: eventQuotaOrder,
