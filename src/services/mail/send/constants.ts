@@ -40,6 +40,12 @@ export const mailTimeouts = {
     answerToMail: 2 * 60 * 1000,
 }
 
+/**
+ * Stalwart takes 5 new connections a second from one address, which the web and the worker may share. So each of them
+ * opens no more than 2 in any second.
+ */
+const MS_BETWEEN_CONNECTIONS = 600
+
 // There is no login: our mail server signs people in through the app, so the app has no password to
 // send with. The server takes the app's mail on a listener that asks for no login, see
 // docs/developers/sending.md in mail-infrastructure.
@@ -47,10 +53,15 @@ export const mailTimeouts = {
 export const transportOptions = (maxConnections: number): SMTPPool.Options => ({
     pool: true,
     maxConnections,
+    // Stalwart takes 10 mails on a connection. This limit and that of connections are its own defaults, as measured on
+    // v1.0.3. At 10 mails a second a pool needs a new connection once a second, which leaves openings for the other.
+    maxMessages: 10,
+    rateDelta: 1000,
+    rateLimit: 10,
     host: process.env.EMAIL_SERVER,
     port,
     secure,
-    getSocket: openConnectionWithin(mailTimeouts),
+    getSocket: openConnectionWithin(mailTimeouts, MS_BETWEEN_CONNECTIONS),
     connectionTimeout: mailTimeouts.connect,
     greetingTimeout: mailTimeouts.greeting,
     // nodemailer's one limit for the rest, so the longest. The shorter one is kept by `openConnectionWithin`.
@@ -61,16 +72,15 @@ export const transportOptions = (maxConnections: number): SMTPPool.Options => ({
 })
 
 /** How many connections to the mail server each process may have for single mails and for those sent to many. */
-export const MAX_CONNECTIONS = { single: 5, bulk: 15 } as const
+export const MAX_CONNECTIONS = { single: 2, bulk: 2 } as const
 
 /**
- * How those of several mails that the mail server would not take yet are tried again, in rounds. Few are tried at
- * once and in a round, since the server may limit how many it takes, and nodemailer makes a new connection after each no.
+ * How those of several mails that the mail server would not take yet are tried again, in rounds. Few are tried in a
+ * round, since the server may limit how many it takes, and nodemailer makes a new connection after each no.
  */
 export const bulkMailRetry = {
     /** The wait before a round, by how many rounds in a row the server has taken none. After the last it is left. */
     waitsMs: [1000, 5000, 15 * 1000],
-    atOnce: 5,
     /** How many are tried in a round, doubled for as long as the server takes them all. */
     roundSize: 10,
     /**
