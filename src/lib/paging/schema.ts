@@ -1,4 +1,5 @@
 import { maxPageSize } from './constants'
+import { outdatedPageMessage } from '@/lib/outdatedPageMessage'
 import { z } from 'zod'
 
 const pageSize = z.number().int().min(1).max(maxPageSize)
@@ -18,7 +19,9 @@ export function readPageInputSchema<Cursor, Details>(
             page: z.literal(0),
             cursor: z.literal(null),
         }),
-    ]).refine(
+    ], {
+        errorMap: () => ({ message: outdatedPageMessage }),
+    }).refine(
         data => data.cursor !== null || data.page === 0,
         {
             message: 'With null as cursor, page must be 0.',
