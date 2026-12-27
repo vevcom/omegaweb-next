@@ -22,3 +22,7 @@ export function onOneDay(slots: Slot[]) {
 export function slotTime(date: Date) {
     return osloDateTime(date).toFormat('HH:mm')
 }
+
+export function slotsInWords(count: number) {
+    return count === 1 ? '1 tidsluke' : `${count} tidsluker`
+}

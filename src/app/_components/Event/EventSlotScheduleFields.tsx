@@ -1,5 +1,5 @@
 'use client'
-import { slotClock, slotDay, slotTime } from '@/services/events/slots/display'
+import { slotClock, slotDay, slotsInWords, slotTime } from '@/services/events/slots/display'
 import type { EventSetupBody } from './EventSetupSubmitters'
 import type { Slot } from '@/services/events/slots/types'
 
@@ -62,10 +62,6 @@ export default function EventSlotScheduleFields({ members: { Field, Show }, slot
         </Show>
         {slots && <SlotsPreview slots={slots} />}
     </div>
-}
-
-export function slotsInWords(count: number) {
-    return count === 1 ? '1 tidsluke' : `${count} tidsluker`
 }
 
 /** The slots as they will be saved, in Oslo time, the day written out where it is not the first slot's. */

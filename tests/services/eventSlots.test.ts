@@ -357,6 +357,17 @@ describe('a slotted variant', () => {
         expect(await placesOf(variant.id)).toEqual([5, 3])
     })
 
+    test('is told that there is one slot when its schedule gives one', async () => {
+        const { eventId } = await createEventWithVariant('Én tidsluke', 'SLOTTED')
+
+        await expect(changeEventSetup(eventId, variants => {
+            Object.assign(variants[0], { slotMinutes: 10, breakMinutes: 0, totalMinutes: 10 })
+            variants[0].quotas[0].places = 2
+        })).rejects.toMatchObject(
+            refusedWith('Kvotene har 2 plasser til sammen, men det er 1 tidsluke. De må være like mange.')
+        )
+    })
+
     test('is refused without a schedule within its limits, at the field where it is put right', async () => {
         const { eventId } = await createEventWithVariant('Uten timeplan', 'LIST')
         const variant = { name: 'Påmelding', ...period, quotas: [{ name: 'Alle', places: 8, ...open }] }

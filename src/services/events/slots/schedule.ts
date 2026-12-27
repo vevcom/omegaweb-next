@@ -1,4 +1,5 @@
 import { defaultLongBreak, defaultSlotScheduleLengths, slotScheduleLimits } from './constants'
+import { slotsInWords } from './display'
 import type { Slot, SlotSchedule, SlotScheduleProblem, SlotScheduleSetup } from './types'
 
 const MINUTE_MS = 60 * 1000
@@ -115,7 +116,7 @@ export function slotsOrProblem(
         return refused('totalMinutes', 'Timeplanen gir ingen tidsluker. Gjør den lengre, eller tidslukene kortere.')
     }
     if (slots.length > max) {
-        return refused('totalMinutes', `Timeplanen gir ${slots.length} tidsluker, men det kan være maks ${max}.`)
+        return refused('totalMinutes', `Timeplanen gir ${slotsInWords(slots.length)}, men det kan være maks ${max}.`)
     }
     return { slots, schedule, problem: null }
 }

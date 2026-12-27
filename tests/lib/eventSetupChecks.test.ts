@@ -175,6 +175,13 @@ describe('the soft check of a slotted variant', () => {
         expect(findings(eventWith({ quotas: [{ places: 0 }] }))).toEqual([finding(0)])
     })
 
+    test('says that there is one slot where the schedule gives one', () => {
+        const oneSlot = { slotMinutes: 10, breakMinutes: 0, totalMinutes: 10, quotas: [{ places: 2 }] }
+        expect(findings(eventWith(oneSlot))).toEqual([[
+            'variants.0.quotas.0.places', 'missing', 'Kvotene har 2 plasser til sammen, men det er 1 tidsluke.',
+        ]])
+    })
+
     test('asks for slots within the time of the event, the end of the last one included', () => {
         const outside = ['variants.0.slotsStart', 'missing', 'Tidslukene ligger utenfor tiden arrangementet varer.']
         // Five slots of 25 minutes, the last from 1:40 to 2:05 into an event of two hours.

@@ -1,6 +1,7 @@
 import { hasNoAdministrators } from './auth'
 import { isNoInstant } from './variants/schemas'
 import { placesOf } from './quotas/placesOf'
+import { slotsInWords } from './slots/display'
 import { slotsOrProblem, wholeMinute } from './slots/schedule'
 import { defineSoftCheck } from '@/services/softCheck'
 import type { SlotScheduleSetup } from './slots/types'
@@ -116,7 +117,7 @@ function slotFindings(
     if (places !== slots.length) {
         findings.push({
             path: ['quotas', 0, 'places'],
-            message: `Kvotene har ${places} plasser til sammen, men det er ${slots.length} tidsluker.`,
+            message: `Kvotene har ${places} plasser til sammen, men det er ${slotsInWords(slots.length)}.`,
         })
     }
     // A schedule starts on a whole minute, so an event starting within that minute holds it.

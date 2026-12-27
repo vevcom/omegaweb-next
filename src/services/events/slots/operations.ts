@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { eventSlotContract, eventSlotInternalContract } from './contract'
+import { slotsInWords } from './display'
 import { sameSlots, slotsOfSchedule } from './schedule'
 import { slotScheduleSelection } from './constants'
 import { readEventAccessOfVariant } from '@/services/events/access'
@@ -82,7 +83,7 @@ const saveSchedule = defineSubOperation(eventSlotInternalContract.saveSchedule, 
         if (places !== slotCount) {
             throw new ServiceError(
                 'BAD PARAMETERS',
-                `Kvotene har ${places} plasser til sammen, men det er ${slotCount} tidsluker. De må være like mange.`
+                `Kvotene har ${places} plasser til sammen, men det er ${slotsInWords(slotCount)}. De må være like mange.`
             )
         }
         return changes
