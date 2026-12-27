@@ -128,6 +128,7 @@ function Booking({
     const [chosenBookingType, setBookingType] = useState<BookingType | null>(null)
     const bookingType = chosenBookingType ?? (canBookCabin ? 'CABIN' : 'BED')
     const [dateRange, setDateRange] = useState<DateRange>({})
+    const [timesBooked, setTimesBooked] = useState(0)
 
     const selectedProducts = useMemo(() => {
         if (bookingType === 'BED') return bedProducts
@@ -176,14 +177,15 @@ function Booking({
 
     const calendar = useMemo(() => (
         <CabinCalendar
-            key={bookingType}
+            // The calendar holds the days chosen itself, so it is made anew to have none.
+            key={`${bookingType}-${timesBooked}`}
             startDate={new Date()}
             bookingUntil={releaseUntil}
             defaultDateRange={dateRange}
             intervalChangeCallback={setDateRange}
             bookings={blockingBookings}
         />
-    ), [bookingType, blockingBookings, releaseUntil, dateRange])
+    ), [bookingType, timesBooked, blockingBookings, releaseUntil, dateRange])
 
     const productAmounts = useMemo(
         () => (bookingType === 'BED' ? bedProducts.map(product => bedAmounts[product.id] ?? 0) : [1]),
@@ -223,6 +225,14 @@ function Booking({
         reservationCache.current = null
         clearStoredReservation(storageKey)
         setReservationState({ checked: true, reservation: null })
+    }
+
+    const clearBooked = () => {
+        // The same beds and nights chosen again are another booking.
+        reservationCache.current = null
+        setDateRange({})
+        setBedAmounts({})
+        setTimesBooked(times => times + 1)
     }
 
     // Reserves the booking (first step of the reserve-then-pay flow) right before payment is
@@ -374,6 +384,7 @@ function Booking({
                 paidById={user?.id}
                 getReservation={getReservation}
                 onReservationCreated={createdReservation => storeReservation(storageKey, createdReservation)}
+                onBooked={clearBooked}
             >
                 <TextInput
                     name="firstname"
