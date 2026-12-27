@@ -63,6 +63,7 @@ function BookAndPayForm({
     customerSessionClientSecret,
     getReservation,
     onReservationCreated,
+    onBooked,
     paidById,
 }: Props) {
     const { paymentMethods, chooses, allowed } = usePaymentMethods(availablePaymentMethods)
@@ -180,7 +181,11 @@ function BookAndPayForm({
             return
         }
         setSuccess(true)
-        setTimeout(() => popUps?.remove(popUpKey), 2000)
+        // Told as the pop-up closes and not before, since the page may then take the pop-up away with its check mark.
+        setTimeout(() => {
+            popUps?.remove(popUpKey)
+            onBooked()
+        }, 2000)
         setTimeout(() => {
             pressUnderWay.current = false
             setSuccess(false)
@@ -246,6 +251,8 @@ type Props = {
     /** Reserves the booking to pay for, or gives the one reserved for an earlier press of the same inputs. */
     getReservation: () => Awaitable<ActionReturn<CabinBookingReservation>>,
     onReservationCreated: (reservation: CabinBookingReservation) => void,
+    /** Called as the pop-up closes after a booking that went through. */
+    onBooked: () => void,
     /** The user paying, or undefined for a visitor. */
     paidById: number | undefined,
 }
