@@ -1,4 +1,5 @@
 import Date from '@/components/Date/Date'
+import { bulshitOpening } from '@/services/bulshit/constants'
 import type { BulshitFiltered } from '@/services/bulshit/types'
 
 export type BulshitPropTypes = {
@@ -17,7 +18,7 @@ const bubbleClassName = `
 export default function Bulshit({ quote }: BulshitPropTypes) {
     return <div className="relative my-[1.5rem]">
         <div className={bubbleClassName}>
-            <p>&quot; Ryktes at { quote.quote }&quot;</p>
+            <p>&quot; { bulshitOpening } { quote.quote }&quot;</p>
         </div>
 
         <span className="ml-[2rem]">
