@@ -7,6 +7,7 @@ import {
     readChannelChainIds,
     recipientsWhere,
 } from '@/services/notifications/methods/recipients'
+import { bulkMailRetry, MAX_CONNECTIONS } from '@/services/mail/send/constants'
 import { buildWeeklyDigestText } from '@/services/notifications/methods/dispatchWeekly'
 import { userPrivateSelection } from '@/services/users/constants'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
@@ -425,6 +426,7 @@ describe('mails the mail server does not take', () => {
         }
         server = await startFakeMailServer({
             refusal: address => refusals[address] ?? (places-- > 0 ? undefined : '451 too many'),
+            isLostAt: (stage, address) => address.startsWith(`test-lost-at-${stage.toLowerCase()}`),
         })
         sending = await sendThrough(server)
     })
@@ -471,11 +473,11 @@ describe('mails the mail server does not take', () => {
         expect(dispatched).toBe(true)
     })
 
-    const usernames = ['test-one', 'test-other', 'test-third']
+    const three = ['test-one', 'test-other', 'test-third']
 
     test.each([1, 2])('a notification taken for %i of three is tried until taken for each, once', async takenAtFirst => {
         places = takenAtFirst
-        const { id, dispatched } = await dispatch(usernames)
+        const { id, dispatched } = await dispatch(three)
         expect(dispatched).toBe(false)
         const nothingNew = { answer: { status: 'fulfilled', value: { recipients: 0, isOver: false } }, dispatched: false }
         expect(await dispatchAgain(id)).toMatchObject(nothingNew)
@@ -484,12 +486,14 @@ describe('mails the mail server does not take', () => {
 
         places = Infinity
         expect(await dispatchAgain(id)).toMatchObject({ dispatched: true })
-        expect(server.taken.toSorted()).toEqual(usernames.map(username => `${username}@test.test`))
+        expect(server.taken.toSorted()).toEqual(three.map(username => `${username}@test.test`))
     })
 
-    test('one who is left is given up a day after the server took others, and the log is told of it twice', async () => {
+    test.each([
+        'test-later', 'test-lost-at-rcpt', 'test-lost-at-message',
+    ])('one who is left (%s) is given up a day after the server took others, and the log is told twice', async left => {
         const lines = [jest.spyOn(logger, 'warn'), jest.spyOn(logger, 'error')]
-        const { id } = await dispatch(['test-later', 'test-taken'], 25 * 60)
+        const { id } = await dispatch([left, 'test-taken'], 25 * 60)
         const realNow = Date.now
         const dispatchAfter = async (hours: number) => {
             const now = jest.spyOn(Date, 'now').mockImplementation(() => realNow() + hours * 60 * 60 * 1000)
@@ -505,8 +509,28 @@ describe('mails the mail server does not take', () => {
         expect(await dispatchAfter(25)).toMatchObject({ dispatched: true })
         // The one it was taken for is not sent it again.
         expect(server.taken).toEqual(['test-taken@test.test'])
+        expect(server.tried.filter(address => address.startsWith(left))).toHaveLength(4 + (left === 'test-later' ? 3 : 0))
         expect(lines.flatMap(line => line.mock.calls)).toHaveLength(2)
         lines.forEach(line => line.mockRestore())
+    })
+
+    test('a notification the server is always lost with is given up a day after it was first lost', async () => {
+        const { id, dispatched } = await dispatch(['test-lost-at-message'], 25 * 60)
+        expect(dispatched).toBe(false)
+
+        const realNow = Date.now
+        const now = jest.spyOn(Date, 'now').mockImplementation(() => realNow() + 25 * 60 * 60 * 1000)
+        expect(await dispatchAgain(id)).toMatchObject({ dispatched: true })
+        now.mockRestore()
+    })
+
+    test('those the server is always lost at do not stand before the others at the next try', async () => {
+        const lost = Array.from({ length: 3 * MAX_CONNECTIONS.bulk }, (_, index) => `test-lost-at-rcpt${index}`)
+        const { id } = await dispatch(['test-lost-at-message', ...lost, ...three])
+        expect(server.taken).toEqual([])
+
+        await dispatchAgain(id)
+        expect(server.taken.toSorted()).toEqual(three.map(username => `${username}@test.test`))
     })
 
     test.each([
@@ -532,9 +556,11 @@ describe('mails the mail server does not take', () => {
         expect(await prisma.weeklyMailOutboxEntry.findMany({ select: { userId: true } })).toEqual([{ userId }])
     })
 
-    test('a weekly digest refused for now is tried again after an hour and not before, for three days', async () => {
-        const { id } = await dispatch(['test-later'])
-        await queueDigest('test-later', id)
+    test.each([
+        'test-later', 'test-lost-at-message',
+    ])('a weekly digest not taken yet (%s) is tried again after an hour and not before, for three days', async username => {
+        const { id } = await dispatch([username])
+        await queueDigest(username, id)
         server.tried.length = 0
         const realNow = Date.now
         const runAfter = async (hours: number) => {
@@ -569,6 +595,33 @@ describe('mails the mail server does not take', () => {
         expect(await prisma.weeklyMailOutboxEntry.count({ where: { userId } })).toBe(2)
     })
 
+    test('weekly digests the server is always lost at do not stand before the others at the next run', async () => {
+        const lost = Array.from({ length: MAX_CONNECTIONS.bulk }, (_, index) => `test-lost-at-rcpt${index}`)
+        const { id } = await dispatch([...lost, 'test-taken'])
+        for (const username of [...lost, 'test-taken']) await queueDigest(username, id)
+        server.taken.length = 0
+
+        const run = () => notificationMethodOperations.sendWeeklyMail.internalCall({})
+        expect(await run()).toEqual({ digests: 0, failed: MAX_CONNECTIONS.bulk })
+        expect(await run()).toEqual({ digests: 1, failed: 0 })
+        expect(server.taken).toEqual(['test-taken@test.test'])
+    }, 30_000)
+
+    test('a run of the weekly digests ends once it has gone on for long enough, and the next takes the rest', async () => {
+        const many = Array.from({ length: MAX_CONNECTIONS.bulk + 3 }, (_, index) => `test-digest${index}`)
+        const { id } = await dispatch(many)
+        for (const username of many) await queueDigest(username, id)
+        server.tried.length = 0
+        const realNow = Date.now
+        const now = jest.spyOn(Date, 'now')
+            .mockImplementation(() => realNow() + (server.tried.length > 0 ? bulkMailRetry.maxMs : 0))
+
+        const run = () => notificationMethodOperations.sendWeeklyMail.internalCall({})
+        expect(await run()).toEqual({ digests: MAX_CONNECTIONS.bulk, failed: 0 })
+        now.mockRestore()
+        expect(await run()).toEqual({ digests: 3, failed: 0 })
+    }, 30_000)
+
     test('a notification and a weekly digest are kept to be tried again when the server is away', async () => {
         await server.stop()
 
@@ -581,6 +634,17 @@ describe('mails the mail server does not take', () => {
         expect(await notificationMethodOperations.sendWeeklyMail.internalCall({})).toEqual({ digests: 0, failed: 1 })
         expect(await prisma.weeklyMailOutboxEntry.count()).toBe(1)
     })
+
+    test('of many weekly digests only as many as there are connections are tried when the server is away', async () => {
+        await server.stop()
+        const usernames = Array.from({ length: MAX_CONNECTIONS.bulk + 3 }, (_, index) => `test-digest${index}`)
+        const { id } = await dispatch(usernames)
+        for (const username of usernames) await queueDigest(username, id)
+
+        expect(await notificationMethodOperations.sendWeeklyMail.internalCall({}))
+            .toEqual({ digests: 0, failed: MAX_CONNECTIONS.bulk })
+        expect(await prisma.weeklyMailOutboxEntry.count()).toBe(usernames.length)
+    }, 30_000)
 })
 
 describe('weekly digest text', () => {

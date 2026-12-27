@@ -35,7 +35,8 @@ export function buildWeeklyDigestText(user: UserBasicWithEmail, notifications: W
  * mail server refuses for good, is logged and skipped rather than thrown: it would fail the same
  * way on every retry, so its outbox rows must be let go.
  *
- * @returns What became of the digest. `NOT_NOW` is one the mail server may take later.
+ * @returns What became of the digest. `NOT_NOW` is one the mail server may take later, or was lost with.
+ * It throws when the server was not there.
  */
 export async function sendWeeklyEmailDigest(
     user: UserBasicWithEmail,
@@ -52,7 +53,7 @@ export async function sendWeeklyEmailDigest(
         return 'SKIPPED'
     }
 
-    const { refused, notNow, reason } = await sendMailOperations.sendBulkMail.internalCall({
+    const { refused, isAway, notNow, reason } = await sendMailOperations.sendBulkMail.internalCall({
         data: [{
             from: parsed.data.from,
             to: parsed.data.to,
@@ -70,9 +71,10 @@ export async function sendWeeklyEmailDigest(
         logger.warn(`Skipped the weekly digest of user ${user.id}, the mail server refused it for good`)
         return 'SKIPPED'
     }
+    if (isAway) throw reason
 
     if (notNow.length > 0) {
-        logger.warn(`The mail server would not take the weekly digest of user ${user.id} yet`, { error: reason })
+        logger.warn(`The mail server has not taken the weekly digest of user ${user.id} yet`, { error: reason })
         return 'NOT_NOW'
     }
 
