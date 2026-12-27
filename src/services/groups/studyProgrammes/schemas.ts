@@ -8,8 +8,8 @@ const optionalStringFromForm = z.preprocess(
 )
 
 export const studyProgrammeDataFieldSchemas = z.object({
-    name: z.string().min(1).trim(),
-    code: z.string().min(1).trim(),
+    name: z.string().trim().min(1),
+    code: z.string().trim().min(1),
     instituteCode: optionalStringFromForm,
     classLevel: z.nativeEnum(ClassLevel).nullable().optional(),
     yearsLength: z.number().int().nullable().optional(),

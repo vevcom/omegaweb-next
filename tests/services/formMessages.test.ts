@@ -2,6 +2,11 @@ import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilit
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { userCapabilities } from '@/capabilities/users/capabilities'
+import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
+import { interestGroupDataFieldSchemas } from '@/services/groups/interestGroups/schemas'
+import { manualGroupDataFieldSchemas } from '@/services/groups/manualGroups/schemas'
+import { ombulDataFieldSchemas } from '@/services/ombul/schemas'
+import { studyProgrammeDataFieldSchemas } from '@/services/groups/studyProgrammes/schemas'
 import { parseData } from '@/services/parseData'
 import { expect, test } from '@jest/globals'
 import type { z } from 'zod'
@@ -87,6 +92,20 @@ test('the price of a cabin product is refused in Norwegian', () => {
             memberShare: ['Medlemsandelen må være mellom 0 og 100'],
         })
     }
+})
+
+test.each([
+    ['the name of a manual group', manualGroupDataFieldSchemas.shape.name, 'Må fylles ut'],
+    ['the short name of a manual group', manualGroupDataFieldSchemas.shape.shortName, 'Må fylles ut'],
+    ['the name of a study programme', studyProgrammeDataFieldSchemas.shape.name, 'Må fylles ut'],
+    ['the code of a study programme', studyProgrammeDataFieldSchemas.shape.code, 'Må fylles ut'],
+    ['the name of an interest group', interestGroupDataFieldSchemas.shape.name, 'Navn må ha minst 3 tegn'],
+    ['the name of an ombul', ombulDataFieldSchemas.shape.name, 'Må være minst 2 tegn'],
+    ['the name of an album', imageDataFieldSchemas.shape.collectionName, 'Må være minst 2 tegn'],
+    ['the description of an album', imageDataFieldSchemas.shape.collectionDescription, 'Må være minst 2 tegn'],
+])('%s is counted without the spaces around it', (_, schema, tooShort) => {
+    expect(parseData(schema, '     ').error?.issues.map(({ message }) => message)).toEqual([tooShort])
+    expect(parseData(schema, '  Navn  ').data).toBe('Navn')
 })
 
 function messagesOf(schema: z.ZodTypeAny, values: unknown): Record<string, string[] | undefined> {
