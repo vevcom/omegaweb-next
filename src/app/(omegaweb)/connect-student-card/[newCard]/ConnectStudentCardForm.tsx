@@ -22,10 +22,9 @@ export default function ConnectStudentCardForm({
             submitter={Submitter.bind(ConnectStudentCardSubmitter, { params: { id: userId }, authorizerData: { userId } })}
             defaultValues={{ studentCard }}
             submitText="Registrer kort"
-            confirmation={{
-                confirm: replacesCard,
-                text: `Du har allerede registrert kortet ${currentStudentCard}. Vil du erstatte det?`,
-            }}
+            confirmation={
+                replacesCard ? `Du har allerede registrert kortet ${currentStudentCard}. Vil du erstatte det?` : undefined
+            }
         />
     )
 }

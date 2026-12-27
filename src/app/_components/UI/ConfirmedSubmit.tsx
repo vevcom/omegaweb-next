@@ -16,7 +16,8 @@ const CONFIRMATION_CLOSE_DELAY = 2000
 // The answers to a confirmation share a size, whatever the button that asks looks like.
 const answerClassName = 'w-24 m-0 transition-colors duration-300 ease-in-out'
 
-export type Confirmation = {
+/** The question asked before a form is submitted. None is asked where it is left out. */
+export type Confirmation = string | {
     confirm: boolean,
     text?: string,
 }
