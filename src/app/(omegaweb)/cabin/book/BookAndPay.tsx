@@ -172,18 +172,18 @@ function BookAndPayForm({
         setPending(true)
         setIssues([])
 
-        const refusal = await bookAndPay().catch(() => actionErrorMessages(createActionError('UNKNOWN ERROR')))
+        const booked = await bookAndPay().catch(() => createActionError('UNKNOWN ERROR'))
         setPending(false)
-        if (refusal) {
+        if (!booked.success) {
             pressUnderWay.current = false
-            setIssues(refusal)
+            setIssues(actionErrorMessages(booked))
             return
         }
         setSuccess(true)
         // Told as the pop-up closes and not before, since the page may then take the pop-up away with its check mark.
         setTimeout(() => {
             popUps?.remove(popUpKey)
-            onBooked()
+            onBooked(booked.data.bookingId)
         }, 2000)
         setTimeout(() => {
             pressUnderWay.current = false
@@ -192,14 +192,14 @@ function BookAndPayForm({
         }, SUCCESS_FEEDBACK_TIME)
     }
 
-    async function bookAndPay(): Promise<ErrorMessage[] | undefined> {
+    async function bookAndPay(): Promise<ActionReturn<CabinBookingReservation>> {
         if (paymentMethod === 'STRIPE' && stripePaymentRef.current) {
             const submitError = await stripePaymentRef.current.submit()
-            if (submitError) return [{ message: submitError }]
+            if (submitError) return createActionError('BAD PARAMETERS', submitError)
         }
 
         const reserved = await getReservation()
-        if (!reserved.success) return actionErrorMessages(reserved)
+        if (!reserved.success) return reserved
         const reservation = reserved.data
         onReservationCreated(reservation)
 
@@ -219,17 +219,19 @@ function BookAndPayForm({
                     : undefined,
             },
         })
-        if (!paid.success) return actionErrorMessages(paid)
+        if (!paid.success) return paid
 
         const payment = paid.data.payment
-        if (payment?.state !== 'PROCESSING') return undefined
+        if (payment?.state !== 'PROCESSING') return reserved
 
         const confirmError = await confirmPayment(payment, stripePaymentRef.current)
-        if (confirmError) return [{ message: confirmError }]
+        if (confirmError) return createActionError('BAD PARAMETERS', confirmError)
 
         const state = await waitForSettledTransaction(payment.id)
-        if (state === 'FAILED' || state === 'CANCELED') return [{ message: 'Betalingen gikk ikke gjennom.' }]
-        return undefined
+        if (state === 'FAILED' || state === 'CANCELED') {
+            return createActionError('BAD PARAMETERS', 'Betalingen gikk ikke gjennom.')
+        }
+        return reserved
     }
 }
 
@@ -251,7 +253,7 @@ type Props = {
     getReservation: () => Awaitable<ActionReturn<CabinBookingReservation>>,
     onReservationCreated: (reservation: CabinBookingReservation) => void,
     /** Called as the pop-up closes after a booking that went through. */
-    onBooked: () => void,
+    onBooked: (bookingId: number) => void,
     /** The user paying, or undefined for a visitor. */
     paidById: number | undefined,
 }

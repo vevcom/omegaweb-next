@@ -19,10 +19,11 @@ const lastFocused: { element: FakeNode | null } = { element: null }
 
 /**
  * Renders in a document of elements alone, with no layout and no events of its own, so a test does what a browser
- * would by the handlers React gave the elements.
+ * would by the handlers React gave the elements. The window has what is given as `windowParts` besides.
  */
-export async function mountedInFakeDocument(content: ReactNode) {
+export async function mountedInFakeDocument(content: ReactNode, windowParts: Pick<Partial<Window>, 'sessionStorage'> = {}) {
     const document = fakeDocument()
+    Object.assign(document.defaultView, windowParts)
     Object.assign(globalThis, {
         IS_REACT_ACT_ENVIRONMENT: true,
         window: document.defaultView,

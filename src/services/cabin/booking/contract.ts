@@ -107,6 +107,11 @@ export const cabinBookingContract = defineContract('cabinBooking', {
         // `{ booking, providedSecret, callerId }` supplied via `.data()`.
         authorizer: Require.allOf(requireBookingAccess('CABIN_ADMIN'), Require.callerIdOrNone()),
     },
+    readPaymentDeadline: {
+        params: bookingAccess,
+        // Needs `{ booking, providedSecret }` supplied via `.data()`.
+        authorizer: requireBookingHolder(),
+    },
     releaseReservation: {
         params: bookingAccess,
         // Only the holder of a reservation gives it up. Needs `{ booking, providedSecret }` supplied
