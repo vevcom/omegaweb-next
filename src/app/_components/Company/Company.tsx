@@ -135,6 +135,7 @@ function Details({ company, showSettings }: { company: CompanyExpanded, showSett
                     <SettingsHeaderItemPopUp
                         showButtonClass="text-base-content absolute top-0 right-0 z-2"
                         popUpKey={`Edit ${company.id}`}
+                        ariaLabel={`Innstillinger for ${company.name}`}
                     >
                         <CompanySettings company={company} closePopUpOnSuccess={`Edit ${company.id}`} />
                     </SettingsHeaderItemPopUp>

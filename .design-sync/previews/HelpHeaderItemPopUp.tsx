@@ -21,12 +21,12 @@ const panel = (
 )
 
 export const Trigger = () => (
-    <HelpHeaderItemPopUp popUpKey="help-trigger">{panel}</HelpHeaderItemPopUp>
+    <HelpHeaderItemPopUp popUpKey="help-trigger" ariaLabel="Hjelp">{panel}</HelpHeaderItemPopUp>
 )
 
 export const Opened = () => (
     <OpenOnMount>
-        <HelpHeaderItemPopUp popUpKey="help-opened">{panel}</HelpHeaderItemPopUp>
+        <HelpHeaderItemPopUp popUpKey="help-opened" ariaLabel="Hjelp">{panel}</HelpHeaderItemPopUp>
     </OpenOnMount>
 )
 
