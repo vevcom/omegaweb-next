@@ -13,12 +13,14 @@ import { render } from '@react-email/render'
  * out to many is a notification.
  */
 export const sendMailOperations = {
-    /** Sends fully specified mails, such as the rendered mails of the notification dispatchers. */
+    /**
+     * Sends fully specified mails, such as the rendered mails of the notification dispatchers, and gives how
+     * many the mail server took and refused for good, and those it would not take yet, see `sendBulkMail` of the
+     * mail handler.
+     */
     sendBulkMail: defineSubOperation(sendMailInternalContract.sendBulkMail, {
         read: false,
-        operation: async ({ data }) => {
-            await getMailHandler().sendBulkMail(data)
-        },
+        operation: ({ data }) => getMailHandler().sendBulkMail(data),
     }),
 
     /**
