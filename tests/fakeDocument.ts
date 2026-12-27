@@ -62,8 +62,9 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
         render,
         unmount: () => act(() => Promise.resolve(root.unmount())),
         text: () => textOf(body),
-        press: (label: string) => act(async () => {
-            const button = labelled('BUTTON', label)
+        /** Presses a button, given itself when it has no label. */
+        press: (pressed: string | FakeNode) => act(async () => {
+            const button = typeof pressed === 'string' ? labelled('BUTTON', pressed) : pressed
             const { disabled, type } = propsOf(button)
             if (disabled || isInert(button)) return
             const { prevented } = await tell(button, 'onClick')
@@ -212,6 +213,11 @@ class FakeElement {
 
     requestSubmit() {
         handlerOf(this, 'onSubmit')?.({ preventDefault: () => undefined })
+    }
+
+    /** Finds nothing, as there is no layout to look something up for. */
+    querySelector() {
+        return null
     }
 
     addEventListener() {}
