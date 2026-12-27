@@ -142,6 +142,15 @@ describe('a disabled submitter', () => {
     })
 })
 
+test('the error under the shared button is an alert', () => {
+    const store = createFormStore(() => [])
+    store.startSubmit()
+    store.refuse([{ message: 'Noe gikk galt' }])
+
+    expect(renderedUnder(store, <Form.SubmitButton>Lagre</Form.SubmitButton>))
+        .toMatch(/<p role="alert"[^>]*>Noe gikk galt<\/p>/)
+})
+
 describe('the unstyled submit button and the error the shared button shows', () => {
     test('the button submits the form with no look of its own, and is disabled with the form', () => {
         const store = createFormStore(() => [])
