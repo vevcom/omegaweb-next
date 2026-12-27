@@ -67,7 +67,7 @@ export default function OmbulCover(props: PropTypes) {
                 ) : (
                     <Image
                         width={250}
-                        sizes="(max-width: 800px) 50vw, 33vw"
+                        sizes="(max-width: 500px) 100vw, (max-width: 800px) 50vw, 33vw"
                         image={coverImage}
                         className={coverImgClassName}
                     />

@@ -35,6 +35,9 @@ const sponsorTierClass = {
     `,
 } satisfies Record<CompanySponsorTier, string>
 
+/** A square logo fills its card, which `CompanyList` makes the wider the fewer of them fit beside each other. */
+const squareLogoSizes = '(max-width: 400px) 300px, (max-width: 900px) 400px, 300px'
+
 type PropTypes = {
     company: CompanyExpanded,
     disableEdit?: boolean,
@@ -78,6 +81,7 @@ export default function Company({
                             image={company.logoImage}
                             alt={company.name}
                             width={logoWidth}
+                            sizes={squareLogo ? squareLogoSizes : undefined}
                             hideCredit
                             hideCopyRight
                             disableLinkingToLicense
