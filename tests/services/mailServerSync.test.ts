@@ -9,7 +9,7 @@ import { vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
 import { MailServerClient } from '@/lib/mailServerSync/client'
 import { syncMailServer } from '@/lib/mailServerSync/sync'
 import { mailboxAddressOf } from '@/lib/mailServerSync/mailboxes'
-import { forwardingAddressOf, forwardingDomainOf } from '@/lib/mailServerSync/forwarding'
+import { forwardingAddressOf, forwardingDomainOf, forwardingScript } from '@/lib/mailServerSync/forwarding'
 import { afterEach, describe, expect, test } from '@jest/globals'
 import type {
     JmapMethodCall,
@@ -735,6 +735,24 @@ describe('syncing mailboxes', () => {
         await syncMailServer({ client: server.client(), webmail })
         expect(server.setCalls).toEqual([])
         expect(server.uploads).toEqual([])
+    })
+
+    test('a delivery report is told by its report type, or by either of its senders alone', () => {
+        const script = forwardingScript({
+            address: 'styret@omega.ntnu.no', forwardTo: 'someone@test.test', webmailOrigin: webmail.origin,
+        })
+        expect(script).toContain(`
+if anyof (
+    envelope :is "from" "",
+    address :localpart :is "From" "mailer-daemon",
+    allof (
+        header :mime :contenttype :is "Content-Type" "multipart/report",
+        header :mime :param "report-type" :is "Content-Type" "delivery-status"
+    )
+) {
+    stop;
+}
+`)
     })
 
     test('more mailboxes than the server takes calls for in one request all get their script', async () => {

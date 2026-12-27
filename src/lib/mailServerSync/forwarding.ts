@@ -57,12 +57,16 @@ const SCRIPT_NAME_PREFIX = 'omegaweb-forward-'
 /**
  * The Sieve tests that tell a delivery report from other mail: it names no sender to report to, it
  * is from a mail server's own address, or it is in the format of a delivery report. One of them is
- * enough, since not every server that reports a failure does all three.
+ * enough, since not every server that reports a failure does all three. The format is told by the
+ * type and its report type, since another parameter, such as the boundary, may hold the same words.
  */
 const NOT_SENT_ON = [
     'envelope :is "from" ""',
     'address :localpart :is "From" "mailer-daemon"',
-    'header :matches "Content-Type" "multipart/report*delivery-status*"',
+    `allof (
+        header :mime :contenttype :is "Content-Type" "multipart/report",
+        header :mime :param "report-type" :is "Content-Type" "delivery-status"
+    )`,
 ]
 
 export type MailboxForwarding = {
