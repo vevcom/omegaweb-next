@@ -66,6 +66,7 @@ export function createFormStore(
     let submitState: SubmitState = 'idle'
     let submitting = values
     let submittingChanges = 0
+    let typedSinceSubmit = false
     // Counts the times the values were put back or taken anew, which makes anew the input of each uncontrolled kind.
     let generation = 0
     // After a refused submit the form is checked as its values change, so an error goes when it is put right.
@@ -168,7 +169,7 @@ export function createFormStore(
             const followsChange = autosave ? saveStatus === 'unsaved' || saveStatus === 'saving' : unsaved()
             if (!nothingYet && followsChange) {
                 write(path, value)
-                change(path)
+                change(path, { typed: false })
                 return
             }
             write(path, value)
@@ -272,6 +273,8 @@ export function createFormStore(
 
         unsaved,
 
+        takesSubmit,
+
         generation: () => generation,
 
         refusals: () => refusals,
@@ -296,11 +299,11 @@ export function createFormStore(
 
         /**
          * The submit to come is from this button, which sends `sends` beside the fields. The form holds them as values
-         * too, so defaults given before they are saved do not start it over. Does nothing while a submit is under way
-         * or its success still shows, as that one is not from it.
+         * too, so defaults given before they are saved do not start it over. Does nothing while
+         * no submit may start, as the one under way, or whose success shows, is not from it.
          */
         submitFrom: (button: string, sends: object) => {
-            if (submitState !== 'idle') return
+            if (!takesSubmit()) return
             submittedFrom = button
             sentByButton = { ...sends }
             nextSubmitFrom = { button, sends: sentByButton }
@@ -315,12 +318,13 @@ export function createFormStore(
 
         /**
          * Gives the values to submit and marks the submit as under way. Gives nothing while one is
-         * under way or its success still shows, so that a second click cannot save the same twice,
-         * or when the values are refused, whose issues are then shown. A submit that no button said it is from,
-         * as one from `Form.SubmitButton`, sends nothing a button sent before.
+         * under way, or while its success still shows and the user has changed nothing since, so
+         * that a second click cannot save the same twice, or when the values are refused, whose issues
+         * are then shown. A submit that no button said it is from, as one from `Form.SubmitButton`,
+         * sends nothing a button sent before.
          */
         startSubmit: (): FormValues | undefined => {
-            if (submitState !== 'idle') return undefined
+            if (!takesSubmit()) return undefined
             submittedFrom = nextSubmitFrom?.button
             sentByButton = nextSubmitFrom?.sends ?? {}
             nextSubmitFrom = undefined
@@ -334,6 +338,7 @@ export function createFormStore(
             submitting = Array.from(changedReaders.keys())
                 .reduce((made, path) => withPath(made, path, readValue(path)), values)
             submittingChanges = changes
+            typedSinceSubmit = false
             setSubmitState('pending')
             return submitted
         },
@@ -440,6 +445,14 @@ export function createFormStore(
         return changedReaders.size > 0 || !samePathValue(values, startingAsShown())
     }
 
+    /**
+     * What was typed while a submit was under way is not in it, so it may be submitted while the success still shows.
+     * Defaults given meanwhile, or a value a field shows by itself, are not typed, and a second click does not send them.
+     */
+    function takesSubmit() {
+        return submitState === 'idle' || (submitState === 'succeeded' && typedSinceSubmit && unsaved())
+    }
+
     /** Whether the soft check reads the value at this path, and so speaks for the field there. */
     function softChecks(path: string) {
         return softCheck?.keys.includes(path.split('.')[0]) ?? false
@@ -469,9 +482,12 @@ export function createFormStore(
         return settling.length > 0
     }
 
-    function change(path: string) {
+    function change(path: string, { typed } = { typed: true }) {
         changed.add(path)
         changes += 1
+        if (typed) typedSinceSubmit = true
+        // The success is of the values before the change, and what is typed may be submitted at once.
+        if (typed && submitState === 'succeeded') setSubmitState('idle')
         changeListeners.forEach(listener => listener())
         checkSoftly()
         if (refused) showIssues(check(submittedValues()))
