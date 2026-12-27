@@ -459,6 +459,8 @@ type StepOf<Data, Result> = (props: StepProps<Data, Result>) => ReactNode
 type StepProps<Data, Result> = {
     beforeSave?: (values: Data) => Awaitable<string | void>,
     afterSave?: (result: Result, values: Data) => Awaitable<string | void>,
+    /** Whether it runs also when its form is gone by then, as when the pop-up is closed while the save is under way. */
+    runsWhenGone?: boolean,
 }
 
 /** The steps a form has mounted, in the order they were, each with the functions it was last given. */
@@ -596,8 +598,8 @@ async function runSteps<Data, Result>(
     run: (step: StepProps<Data, Result>) => Awaitable<string | void>,
 ): Promise<string | undefined> {
     for (const step of ofThisSubmit) {
-        // A step taken away while an earlier one ran is no longer run.
-        if (!mounted.has(step)) continue
+        // A step taken away since is no longer run, unless what it does is for what is outside the form.
+        if (!mounted.has(step) && !step.current.runsWhenGone) continue
         try {
             const refusal = await run(step.current)
             if (typeof refusal === 'string') return refusal
