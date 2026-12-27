@@ -1,6 +1,6 @@
+import { paidSelection } from './paymentStatus'
 import { userBasicSelection, userCardSelection } from '@/services/users/constants'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
-import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import type { DotEventReason, Prisma } from '@/prisma-generated-pn-types'
 
 const variantSelection = { select: { id: true, name: true, order: true } } as const
@@ -35,7 +35,7 @@ export const eventRegistrationSelectionDetailed = {
     ...listPlaceSelection,
     note: true,
     attendedAt: true,
-    manuallyPaid: true,
+    ...paidSelection,
     slot: { select: { start: true, end: true } },
     user: {
         select: {
@@ -46,10 +46,6 @@ export const eventRegistrationSelectionDetailed = {
         },
     },
     contact: true,
-    ledgerTransactions: {
-        where: validTransactionFilter,
-        select: { id: true },
-    },
 } satisfies Prisma.EventRegistrationSelect
 
 /** What someone registered may be given a dot for. A deregistration's are given as it is approved. */
