@@ -24,8 +24,8 @@ import {
     lockEvent,
     queuedAhead,
     queuedBehind,
-    queueSegmentFilter,
     queueSegmentOrder,
+    queueSegmentPage,
     registrationsOfEvent,
     registrationsOfVariant,
     seatedInEvent,
@@ -44,7 +44,7 @@ import { readEventAccess, readEventAccessOfVariant } from '@/services/events/acc
 import { eventQuotaOrder, eventVariantOrder } from '@/services/events/constants'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { orderByOf } from '@/lib/paging/sortedPageSelection'
 import { paymentOperations } from '@/services/ledger/payments/operations'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { refundOperations } from '@/services/ledger/refunds/operations'
@@ -500,9 +500,7 @@ export const eventRegistrationOperations = {
             })
 
             const registrations = await prisma.eventRegistration.findMany({
-                ...cursorPagingSelection(params.paging.page),
-                where: queueSegmentFilter(params.paging.details),
-                orderBy: queueSegmentOrder(params.paging.details.type),
+                ...queueSegmentPage(params.paging),
                 select: eventRegistrationSelection,
             })
 
@@ -520,9 +518,7 @@ export const eventRegistrationOperations = {
             params: { id: params.paging.details.eventId },
         }),
         operation: async ({ prisma, params }) => await prisma.eventRegistration.findMany({
-            ...cursorPagingSelection(params.paging.page),
-            where: queueSegmentFilter(params.paging.details),
-            orderBy: queueSegmentOrder(params.paging.details.type),
+            ...queueSegmentPage(params.paging),
             select: eventRegistrationSelectionDetailed,
         }),
     }),
@@ -875,7 +871,7 @@ export const eventRegistrationOperations = {
         operation: async ({ prisma, params }): Promise<EventRegistrationNotAttended[]> => {
             const registrations = await prisma.eventRegistration.findMany({
                 where: { ...notAttendedFilter(params.eventId), userId: { not: null } },
-                orderBy: queueSegmentOrder(REGISTRATION_READER_TYPE.REGISTRATIONS),
+                orderBy: orderByOf(queueSegmentOrder(REGISTRATION_READER_TYPE.REGISTRATIONS)),
                 select: eventRegistrationNotAttendedSelection,
             })
             return registrations.flatMap(registration => (
