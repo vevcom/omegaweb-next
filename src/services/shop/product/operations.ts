@@ -108,15 +108,23 @@ export const productOperations = {
     updateCmsImage: cmsImageOperations.update.implement(productContract.updateCmsImage, {
         authorizerData: async args => ({
             ...await productAuthorizerData(args.prisma, args.implementationParams.productId),
-            ...await linkedImageAuthorizerData(args),
+            ...await linkedImageAuthorizerData(args, () => isPhotoOfProduct(args)),
         }),
-        ownershipCheck: async ({ implementationParams, params, prisma }) =>
-            (await prisma.product.findUniqueOrThrow({
-                where: { id: implementationParams.productId },
-                select: { imageId: true },
-            })).imageId === params.cmsImageId,
+        ownershipCheck: isPhotoOfProduct,
     }),
 } as const
+
+async function isPhotoOfProduct({ prisma, params, implementationParams }: {
+    prisma: Prisma.TransactionClient,
+    params: { cmsImageId: number },
+    implementationParams: { productId: number },
+}) {
+    const { imageId } = await prisma.product.findUniqueOrThrow({
+        where: { id: implementationParams.productId },
+        select: { imageId: true },
+    })
+    return imageId === params.cmsImageId
+}
 
 /**
  * The facts of the update authorizer: the visibility of the one shop selling the product, none when it is

@@ -2,7 +2,8 @@ import '@ow-server-only'
 import { cmsImageOperations } from './operations'
 import { cmsImageContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
-import { ServiceError } from '@/services/error'
+import { ServiceError, Smorekopp } from '@/services/error'
+import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import type { LinkedImageAuthorizerData } from './auth'
 import type { SpecialCmsAuthorizer } from '@/services/cms/types'
 import type { RequireBuilder } from '@/auth/authorizer/Require'
@@ -24,6 +25,9 @@ export function implementSpecialCmsImages<ReadMark, UpdateMark, UpdateAuthorizer
     const update: ImplementedEntry<
         typeof cmsImageContract.update, UpdateMark, LinkedImageAuthorizer, undefined
     > = images.update
+    const isOneOfSpecials = ({ params }: { params: { cmsImageId: number } }) => cmsImageOperations.isSpecial.internalCall({
+        params: { cmsImageId: params.cmsImageId, special: [...specials] },
+    })
     return {
         specials,
 
@@ -44,24 +48,44 @@ export function implementSpecialCmsImages<ReadMark, UpdateMark, UpdateAuthorizer
         }),
 
         update: cmsImageOperations.update.implement(update, {
-            authorizerData: linkedImageAuthorizerData,
-            ownershipCheck: ({ params }) => cmsImageOperations.isSpecial.internalCall({
-                params: { cmsImageId: params.cmsImageId, special: [...specials] },
-            }),
+            authorizerData: args => linkedImageAuthorizerData(args, () => isOneOfSpecials(args)),
+            ownershipCheck: isOneOfSpecials,
         }),
     } as const
 }
 
-/** The collection of the image an update links in, for the authorizer `cmsImageAuth.updateAuthorizer` made. */
-export async function linkedImageAuthorizerData({ prisma, data }: {
-    prisma: PrismaPossibleTransaction<false>,
-    data: { imageId?: number },
-}): Promise<LinkedImageAuthorizerData> {
-    return {
-        linkedImageCollection: await cmsImageOperations.readCollectionOfLinkedImage.internalCall({
-            prisma,
-            params: { imageId: data.imageId },
-        }),
+/**
+ * The collection of the image an update links in, for the authorizer `cmsImageAuth.updateAuthorizer` made. It is read
+ * before the caller is judged, so an id that is not there is no error here, but refused by the authorizer after the
+ * owner's own. The update's `ownershipCheck` is given here too, for the refusal to speak of the cms image before the
+ * linked one. It decides the words alone: whether the image may be linked is the authorizer's to say either way.
+ */
+export async function linkedImageAuthorizerData(
+    { prisma, data: { imageId } }: { prisma: PrismaPossibleTransaction<false>, data: { imageId?: number } },
+    ownershipCheck: () => Promise<boolean>,
+): Promise<LinkedImageAuthorizerData> {
+    if (imageId === undefined) return { linkedImageCollection: null }
+
+    const collection = await cmsImageOperations.readCollectionOfLinkedImage.internalCall({ prisma, params: { imageId } })
+    if (!await passes(ownershipCheck)) {
+        return { linkedImageCollection: { collection, refusal: 'CMS-bildet finnes ikke, eller hører ikke til her' } }
+    }
+    const refusal = collection
+        ? 'Du kan bare bruke bilder fra samlinger du administrerer'
+        : `Fant ikke bildet med ID ${imageId}`
+    return { linkedImageCollection: { collection, refusal } }
+}
+
+/** Whether the check lets the update through. Some refuse what is not there by not finding it. */
+async function passes(ownershipCheck: () => Promise<boolean>) {
+    try {
+        return await ownershipCheck()
+    } catch (error) {
+        const notFound = error instanceof Smorekopp
+            ? error.errorCode === 'NOT FOUND'
+            : error instanceof PrismaClientKnownRequestError && error.code === 'P2025'
+        if (notFound) return false
+        throw error
     }
 }
 

@@ -98,6 +98,9 @@ function implementArticles<
     const ownsArticle = async (args: Args & { params: { articleId: number } }) => (
         (await ownedArticles(args)).some(owned => owned.id === args.params.articleId)
     )
+    const ownsCoverImage = async (args: Args & { params: { cmsImageId: number } }) => (
+        (await ownedArticles(args)).some(owned => owned.coverImage.id === args.params.cmsImageId)
+    )
     const entry = { authorizerData, ownershipCheck: ownsArticle }
 
     return {
@@ -105,9 +108,11 @@ function implementArticles<
         addSection: articleOperations.addSection.implement(article.addSection, entry),
         reorderSections: articleOperations.reorderSections.implement(article.reorderSections, entry),
         coverImage: cmsImageOperations.update.implement(article.coverImage, {
-            authorizerData: async args => ({ ...await authorizerData(args), ...await linkedImageAuthorizerData(args) }),
-            ownershipCheck: async args => (await ownedArticles(args))
-                .some(owned => owned.coverImage.id === args.params.cmsImageId),
+            authorizerData: async args => ({
+                ...await authorizerData(args),
+                ...await linkedImageAuthorizerData(args, () => ownsCoverImage(args)),
+            }),
+            ownershipCheck: ownsCoverImage,
         }),
         sections: implementSections(article.sections, {
             ownedSections: async args => (await ownedArticles(args)).flatMap(owned => owned.articleSections),

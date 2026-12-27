@@ -696,12 +696,9 @@ export const eventOperations = {
                 prisma: args.prisma,
                 params: { id: args.implementationParams.eventId },
             }),
-            ...await linkedImageAuthorizerData(args),
+            ...await linkedImageAuthorizerData(args, () => isCoverImageOfEvent(args)),
         }),
-        ownershipCheck: async ({ implementationParams, params }) =>
-            (await read.internalCall({
-                params: { id: implementationParams.eventId },
-            })).coverImage.id === params.cmsImageId
+        ownershipCheck: isCoverImageOfEvent,
     }),
 
     /**
@@ -1119,4 +1116,12 @@ async function assertGroupAccount(prisma: PrismaPossibleTransaction<false>, ledg
     if (account.type !== 'GROUP') {
         throw new ServiceError('BAD PARAMETERS', 'Et arrangement kan bare knyttes til en gruppekonto.')
     }
+}
+
+async function isCoverImageOfEvent({ params, implementationParams }: {
+    params: { cmsImageId: number },
+    implementationParams: { eventId: number },
+}) {
+    const { coverImage } = await read.internalCall({ params: { id: implementationParams.eventId } })
+    return coverImage.id === params.cmsImageId
 }

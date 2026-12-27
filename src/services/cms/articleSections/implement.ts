@@ -59,12 +59,7 @@ export function implementSections<
     const ownsPart = async (part: ArticleSectionPart, id: number, args: Args) => (await ownedSections(args))
         .some(owned => owned[part]?.id === id)
     const entry = { authorizerData }
-    const image = {
-        authorizerData: async (args: Args & { data: { imageId?: number } }) => ({
-            ...await authorizerData(args),
-            ...await linkedImageAuthorizerData(args),
-        }),
-    }
+    const ownsImage = (args: Args & { params: { cmsImageId: number } }) => ownsPart('cmsImage', args.params.cmsImageId, args)
 
     return {
         update: articleSectionOperations.update.implement(section.update, { ...entry, ownershipCheck: ownsSection }),
@@ -75,8 +70,11 @@ export function implementSections<
             ownershipCheck: args => ownsPart('cmsParagraph', args.params.paragraphId, args),
         }),
         cmsImage: cmsImageOperations.update.implement(section.cmsImage, {
-            ...image,
-            ownershipCheck: args => ownsPart('cmsImage', args.params.cmsImageId, args),
+            authorizerData: async args => ({
+                ...await authorizerData(args),
+                ...await linkedImageAuthorizerData(args, () => ownsImage(args)),
+            }),
+            ownershipCheck: ownsImage,
         }),
         cmsLink: cmsLinkOperations.update.implement(section.cmsLink, {
             ...entry,

@@ -87,13 +87,12 @@ export const cmsImageOperations = {
     }),
 
     /**
-     * The collection of the image an update links in, or null when it links none, the data of the authorizer
-     * `cmsImageAuth.updateAuthorizer(itsAuthorizer)` that every implementer's entry holds.
+     * The collection of the image an update links in, or null when the image does not exist, for the data of the
+     * authorizer `cmsImageAuth.updateAuthorizer(itsAuthorizer)` that every implementer's entry holds.
      */
     readCollectionOfLinkedImage: defineSubOperation(cmsImageInternalContract.readCollectionOfLinkedImage, {
         read: true,
         operation: async ({ prisma, params }) => {
-            if (params.imageId === undefined) return null
             const image = await prisma.image.findUnique({
                 where: { id: params.imageId },
                 select: {
@@ -106,9 +105,7 @@ export const cmsImageOperations = {
                     },
                 },
             })
-            if (!image) throw new ServiceError('NOT FOUND', `Fant ikke bildet med ID ${params.imageId}`)
-
-            return {
+            return image && {
                 special: image.collection.special,
                 visibility: {
                     adminLevel: toMatrix(image.collection.visibilityAdmin),

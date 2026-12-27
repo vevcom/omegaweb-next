@@ -23,6 +23,6 @@ export const cmsImageInternalContract = defineSubContract('cmsImageInternal', {
     create: { data: nameAndImage },
     createSpecial: { params: special },
     destroy: { params: cmsImageId },
-    readCollectionOfLinkedImage: { params: cmsImageParamsFieldSchemas.pick({ imageId: true }).partial() },
+    readCollectionOfLinkedImage: { params: cmsImageParamsFieldSchemas.pick({ imageId: true }) },
     isSpecial: { params: cmsImageInternalParamsFieldSchemas.pick({ cmsImageId: true, special: true }) },
 })
