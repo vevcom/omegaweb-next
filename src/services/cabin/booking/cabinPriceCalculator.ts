@@ -112,24 +112,18 @@ function findPricesForProduct({
 export function calculateCabinBookingPrice({
     pricePeriods,
     products,
-    productAmounts,
     startDate,
     endDate,
     numberOfMembers,
     numberOfNonMembers,
 }: {
     pricePeriods: PricePeriod[],
-    products: CabinProductExtended[],
-    productAmounts: number[],
+    products: { product: CabinProductExtended, quantity: number }[],
     startDate: Date,
     endDate: Date,
     numberOfMembers: number,
     numberOfNonMembers: number
 }): CabinPriceCalculatorReturnType[] {
-    if (products.length !== productAmounts.length) {
-        throw new Error('The products and product amounts must be the same length')
-    }
-
     if (numberOfMembers < 0 || numberOfNonMembers < 0) {
         throw new Error('The number of members and non-members cannot be negative')
     }
@@ -140,14 +134,14 @@ export function calculateCabinBookingPrice({
 
     const ret: CabinPriceCalculatorReturnType[] = []
 
-    for (let i = 0; i < products.length; i++) {
-        if (productAmounts[i] < 0) {
+    for (const { product, quantity } of products) {
+        if (quantity < 0) {
             throw new Error('The product amount cannot be negative')
         }
-        if (products[i].amount < productAmounts[i]) {
+        if (product.amount < quantity) {
             throw new Error('The product amount cannot be greater than the product amount')
         }
-        if (productAmounts[i] === 0) continue
+        if (quantity === 0) continue
 
         const productPrices = findPricesForProduct({
             startDate,
@@ -155,11 +149,11 @@ export function calculateCabinBookingPrice({
             numberOfMembers,
             numberOfNonMembers,
             pricePeriods,
-            product: products[i]
+            product,
         })
 
         for (const price of productPrices) {
-            price.amount *= productAmounts[i]
+            price.amount *= quantity
             ret.push(price)
         }
     }
