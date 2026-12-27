@@ -5,6 +5,7 @@ import {
     createCabinBookingNoUserAction,
     createCabinBookingPaymentAction,
     createCabinBookingUserAttachedAction,
+    readCabinBookingPaymentDeadlineAction,
     releaseCabinBookingReservationAction,
     updateSpecialCmsParagraphCabinContractAction,
 } from './actions'
@@ -18,6 +19,7 @@ export const cabinBookingCapabilities = defineCapabilities(cabinBookingContract,
     createBedBookingNoUser: createBedBookingNoUserAction,
     connectToLedgerAccount: connectCabinToLedgerAccountAction,
     createPayment: createCabinBookingPaymentAction,
+    readPaymentDeadline: readCabinBookingPaymentDeadlineAction,
     releaseReservation: releaseCabinBookingReservationAction,
     cmsParagraphs: { updateContent: updateSpecialCmsParagraphCabinContractAction },
 })
