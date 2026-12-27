@@ -44,22 +44,19 @@ test('a period saved with every committee it has, or one more, is not asked abou
     expect(await formHolding([1, 2, 3])).not.toContain(warning)
     expect(await formHolding([1, 2, 3, 4])).not.toContain(warning)
 
-    expect(mockAsked.map(asked => asked?.confirm)).toEqual([false, false])
+    expect(mockAsked).toEqual([undefined, undefined])
 })
 
 test('a committee taken out of a period is asked about, with the number of applications that go', async () => {
     expect(await formHolding([2, 3])).toContain(warning)
     await formHolding([1, 4])
 
-    expect(mockAsked).toEqual([{
-        confirm: true,
-        text: 'Er du sikker på at du vil fjerne Vevkom (12 søknader) fra søknadsperioden? '
+    expect(mockAsked).toEqual([
+        'Er du sikker på at du vil fjerne Vevkom (12 søknader) fra søknadsperioden? '
             + 'Alle søknadene dit slettes, sammen med komitéens tekst og video for perioden. Dette kan ikke angres!',
-    }, {
-        confirm: true,
-        text: 'Er du sikker på at du vil fjerne Harcom (1 søknad) og Arrkom (ingen søknader) fra søknadsperioden? '
+        'Er du sikker på at du vil fjerne Harcom (1 søknad) og Arrkom (ingen søknader) fra søknadsperioden? '
             + 'Alle søknadene dit slettes, sammen med komitéenes tekster og videoer for perioden. Dette kan ikke angres!',
-    }])
+    ])
 })
 
 /** The form of the period as it is while those committees are ticked. */
