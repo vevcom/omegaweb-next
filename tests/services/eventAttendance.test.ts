@@ -1,3 +1,4 @@
+import { eventDotRules } from '@/services/events/dotRules'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { userOperations } from '@/services/users/operations'
@@ -399,16 +400,19 @@ describe('giving dots for an event', () => {
         expect(await dotsOf(absent.id)).toEqual([])
     })
 
-    test('more than four dots each are refused', async () => {
+    test('more dots each than may be given at once are refused', async () => {
+        const { mostAtOnce } = eventDotRules
         const event = await createTestEvent('Dots capped event')
         const absent = await createTestUser('dotabsentfour')
         await register(event.id, absent.id)
 
-        await expect(giveDots(event.id, [absent.id], { value: 5 })).rejects.toMatchObject({
+        await expect(giveDots(event.id, [absent.id], { value: mostAtOnce + 1 })).rejects.toMatchObject({
             errorCode: 'BAD DATA',
-            parseError: { error: { issues: [expect.objectContaining({ message: 'Kan gi høyst 4 prikker om gangen.' })] } },
+            parseError: { error: { issues: [expect.objectContaining({
+                message: `Kan gi høyst ${mostAtOnce} prikker om gangen.`,
+            })] } },
         })
-        expect(await giveDots(event.id, [absent.id], { value: 4 })).toEqual({ count: 1 })
+        expect(await giveDots(event.id, [absent.id], { value: mostAtOnce })).toEqual({ count: 1 })
     })
 
     test('dots for not showing up are refused to a plain member and to a visitor', async () => {

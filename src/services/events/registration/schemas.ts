@@ -1,6 +1,7 @@
-import { maxDotsForNotShowingUp, REGISTRATION_READER_TYPE } from './constants'
+import { REGISTRATION_READER_TYPE } from './constants'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { dotDataFieldSchemas } from '@/services/dots/schemas'
+import { eventDotRules } from '@/services/events/dotRules'
 import { eventParamsFieldSchemas } from '@/services/events/schemas'
 import { searchMaxLength } from '@/services/search/constants'
 import { PaymentProvider } from '@/prisma-generated-pn-types'
@@ -20,8 +21,8 @@ export const eventRegistrationDataFieldSchemas = z.object({
     placements: z.array(z.object({ registrationId: z.number().int(), slotId: z.number().int() })),
     /** The value of each dot given to those who did not show up, capped since they are given by the dozen. */
     value: dotDataFieldSchemas.shape.value.refine(
-        value => value <= maxDotsForNotShowingUp,
-        `Kan gi høyst ${maxDotsForNotShowingUp} prikker om gangen.`,
+        value => value <= eventDotRules.mostAtOnce,
+        `Kan gi høyst ${eventDotRules.mostAtOnce} prikker om gangen.`,
     ),
     reason: dotDataFieldSchemas.shape.reason,
     userIds: z.number().array().refine(userIds => userIds.length > 0, 'Velg minst én bruker'),

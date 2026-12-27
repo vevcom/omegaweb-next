@@ -2,6 +2,7 @@ import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { stripe } from '@/lib/stripe'
 import { prisma } from '@/prisma-pn-client-instance'
+import { eventDotRules } from '@/services/events/dotRules'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { eventQuotaOperations } from '@/services/events/quotas/operations'
@@ -365,8 +366,18 @@ describe('dots when registering', () => {
     const giveDots = (user: UserFiltered, value: number) => prisma.dot.create({
         data: { userId: user.id, accuserId: accuser.id, value, reason: 'Møtte ikke opp' },
     })
+    let steps: { restore: () => void }
 
-    test('a user with five active dots may not register at all', async () => {
+    beforeEach(() => {
+        steps = jest.replaceProperty(eventDotRules, 'atRegistration', [
+            { activeDots: 2, punishment: { type: 'timeout', punishmentMinutes: 10 } },
+            { activeDots: 5, punishment: { type: 'ban' } },
+        ])
+    })
+
+    afterEach(() => steps.restore())
+
+    test('a user with the dots of a ban may not register at all', async () => {
         const eventId = await createEvent({ places: 5, waitingList: true })
         const user = await createTestUser('registerbanned')
         await giveDots(user, 5)
@@ -375,7 +386,7 @@ describe('dots when registering', () => {
         expect(await countRegistrations(eventId)).toBe(0)
     })
 
-    test('a user with two dots must wait ten minutes past the registration start', async () => {
+    test('a user with the dots of a timeout must wait its minutes past the registration start', async () => {
         const justOpened = await createEvent({
             places: 5,
             waitingList: true,
