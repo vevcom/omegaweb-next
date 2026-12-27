@@ -46,6 +46,13 @@ export default function EventPublishing({ event, access, config, problems }: Pro
                     submitText={event.published ? 'Avpubliser' : 'Publiser'}
                     submitColor={event.published ? 'error' : 'success'}
                     disabled={!event.published && problems.length > 0}
+                    confirmation={{
+                        confirm: event.published,
+                        text: 'Er du sikker på at du vil avpublisere dette arrangementet? '
+                            + 'Det vil da bare være synlig for de som kan administrere det'
+                            + `${access.companyId === null ? '' : ' og bedriftens brukere'}. `
+                            + 'De påmeldte er fortsatt påmeldt, men kan ikke åpne arrangementet, og de får ikke beskjed.',
+                    }}
                     className="w-auto!"
                 />
             </AdminSection>
