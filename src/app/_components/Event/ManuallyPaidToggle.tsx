@@ -16,9 +16,11 @@ export default function ManuallyPaidToggle({ registrationId, manuallyPaid, regis
             authorizerData: access,
         })}
         defaultValues={{ manuallyPaid: !manuallyPaid }}
-        submitText={manuallyPaid ? 'Fjern betalt' : 'Marker betalt'}
+        submitText={<>
+            {manuallyPaid ? 'Fjern betalt' : 'Marker betalt'}<span className="sr-only"> for {registrantName}</span>
+        </>}
         submitColor={manuallyPaid ? 'error' : 'success'}
-        buttonClassName="w-auto!"
+        buttonClassName="relative w-auto!"
         refreshOnSuccess
         confirmation={manuallyPaid ? {
             confirm: true,
