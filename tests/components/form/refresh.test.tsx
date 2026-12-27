@@ -70,6 +70,7 @@ beforeEach(() => {
 afterEach(() => {
     jest.useRealTimers()
     mockHere.path = '/committees/a/admin'
+    fixtures.server.answer = () => Promise.resolve()
 })
 
 describe('a save that refreshes and navigates', () => {
@@ -186,6 +187,32 @@ describe('a change saved while the check mark of the save before shows', () => {
         expect(mockRouter.push.mock.calls).toEqual([['/committees/c']])
     })
 
+    test('goes nowhere while it is under way, also when the save before was to go, and then where it says', async () => {
+        const answer = await savedAndHeld('c')
+
+        await answer.saves()
+        await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME)
+        expect(mockRouter.push.mock.calls).toEqual([['/committees/c']])
+    })
+
+    test('goes where it says also when a third save is refused, and not where the first was to go', async () => {
+        const answer = await savedAndHeld('c')
+        await answer.saves()
+
+        fixtures.server.answer = () => Promise.reject(new Error('Refused by the test.'))
+        await savedAgain('d')
+        await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME)
+        expect(mockRouter.push.mock.calls).toEqual([['/committees/c']])
+    })
+
+    test('goes where the save before was to go when it is refused', async () => {
+        const answer = await savedAndHeld('c')
+
+        await answer.refuses()
+        await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME)
+        expect(mockRouter.push.mock.calls).toEqual([['/committees/a/admin']])
+    })
+
     test('keeps a pop-up given a delay of its own open until it has succeeded, and its whole delay after', async () => {
         const { RenameSubmitter } = fixtures
         const remove = jest.fn()
@@ -212,6 +239,38 @@ async function saved(form: ReactNode, name: string) {
     renderToStaticMarkup(form)
     mockStores[0].mount('name', '')
     await savedAgain(name)
+}
+
+/** Saves what goes to the page it is on and then `name`, whose answer is held past when the first save goes. */
+async function savedAndHeld(name: string) {
+    const { RenameAndGoSubmitter, server } = fixtures
+    await saved(<Form.Form submitter={RenameAndGoSubmitter} navigateWith="/committees" />, 'a/admin')
+    const answer = held()
+    server.answer = () => answer.given
+    const second = savedAgain(name)
+    await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME)
+    expect(mockStores[0].submitState()).toBe('pending')
+    expect(mockRouter.push).not.toHaveBeenCalled()
+    return {
+        saves: () => {
+            answer.saves()
+            return second
+        },
+        refuses: () => {
+            answer.refuses()
+            return second
+        },
+    }
+}
+
+function held() {
+    let saves = () => {}
+    let refuses = () => {}
+    const given = new Promise<void>((resolve, reject) => {
+        saves = resolve
+        refuses = () => reject(new Error('Refused by the test.'))
+    })
+    return { given, saves, refuses }
 }
 
 function savedAgain(name: string) {
