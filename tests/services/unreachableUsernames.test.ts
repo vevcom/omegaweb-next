@@ -72,6 +72,13 @@ test('the operations take a user who has such a name already, and give them anot
     expect(await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).toMatchObject({ username: 'maria' })
 })
 
+test('a taken username is seen as taken also when it holds a character with a meaning in a search', async () => {
+    const logIn = (email: string) => usernameGivenAtFeideLogin(email, { username: 'o\\la_%', lastname: 'Berg' })
+
+    expect(await logIn('ola@example.com')).toBe('o\\la_%')
+    expect(await logIn('ola@example.org')).toBe('o\\la_%b')
+})
+
 async function usernameGivenAtFeideLogin(email: string, user: { username: string, lastname: string }) {
     const adapter: { createUser?: (user: AdapterUser) => unknown } = VevenAdapter(prisma)
     await adapter.createUser?.({ id: '', email, emailVerified: null, firstname: 'Mari', ...user })
