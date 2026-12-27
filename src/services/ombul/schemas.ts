@@ -21,7 +21,7 @@ export const ombulDataFieldSchemas = z.object({
     issueNumber: z.number().nullish().refine(val =>
         typeof val !== 'number' || val <= 30, 'Maks 30'
     ),
-    name: z.string().min(2).max(25).trim(),
+    name: z.string().trim().min(2).max(25),
     description: z.string()
         .trim()
         .max(100)
