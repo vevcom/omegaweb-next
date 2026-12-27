@@ -3,10 +3,9 @@ import { suggestedDotsOf } from './suggestedDots'
 import { answeredDeregistrationSelection, openDeregistrationSelection } from './constants'
 import { eventDeregistrationContract } from './contract'
 import { tellAnswer } from './tellAnswer'
-import { registrationQueueTransaction } from '@/services/events/registration/constants'
 import { fixVariantPlaces, notifyPromoted } from '@/services/events/registration/fixState'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { lockEvent } from '@/services/events/registration/queue'
+import { underEventLock } from '@/services/events/registration/queue'
 import { registrantName } from '@/services/events/registration/registrantName'
 import { readEventAccess } from '@/services/events/access'
 import { dotOperations } from '@/services/dots/operations'
@@ -34,8 +33,7 @@ export const eventDeregistrationOperations = {
         operation: async ({ prisma, params: { registrationId, toldDots }, data }) => {
             const { eventId } = await seatOf(prisma, registrationId)
 
-            await prisma.$transaction(async tx => {
-                await lockEvent(tx, eventId)
+            await underEventLock(prisma, eventId, async tx => {
                 const seat = await seatOf(tx, registrationId)
                 const { userId, event, attendedAt, deregistrationRequest } = seat
                 if (!event.bindingRegistration) {
@@ -64,7 +62,7 @@ export const eventDeregistrationOperations = {
                     create: { eventId, userId, registrationId, ...asked },
                     update: { ...asked, state: 'OPEN', decidedAt: null, decidedById: null },
                 })
-            }, registrationQueueTransaction)
+            })
         },
     }),
 
@@ -103,7 +101,8 @@ export const eventDeregistrationOperations = {
         authorizerData: ({ params, prisma }) => accessToAnswer(prisma, params),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data: { dots, message } }) => {
-            const { request, promoted } = await prisma.$transaction(async tx => {
+            const eventId = await eventIdOfRequest(prisma, params.requestId)
+            const { request, promoted } = await underEventLock(prisma, eventId, async tx => {
                 const open = await lockOpenRequest(tx, params.requestId)
                 refuseAttended(open.attendedAt)
                 // Let go of first, since a request goes with its registration.
@@ -129,14 +128,14 @@ export const eventDeregistrationOperations = {
                             value: dots,
                             userId: open.userId,
                             reason: '',
-                            event: { id: open.eventId, name: open.eventName, reason: 'LATE_DEREGISTRATION' },
+                            event: { id: eventId, name: open.eventName, reason: 'LATE_DEREGISTRATION' },
                         },
                     })
                 }
                 return { request: open, promoted: seated }
-            }, registrationQueueTransaction)
+            })
 
-            await notifyPromoted(prisma, request.eventId, promoted)
+            await notifyPromoted(prisma, eventId, promoted)
             await tellAnswer(request, { state: 'APPROVED', dots }, message)
         },
     }),
@@ -194,22 +193,28 @@ function refuseAttended(attendedAt: Date | null) {
 }
 
 async function accessToAnswer(prisma: PrismaPossibleTransaction<false>, params: Decision) {
-    const { eventId } = await prisma.eventDeregistrationRequest.findUniqueOrThrow({
-        where: { id: params.requestId },
-        select: { eventId: true },
-    })
+    const eventId = await eventIdOfRequest(prisma, params.requestId)
     return { ...await readEventAccess.internalCall({ prisma, params: { id: eventId } }), userId: params.decidedById }
 }
 
+async function eventIdOfRequest(prisma: PrismaPossibleTransaction<false>, requestId: number) {
+    const { eventId } = await prisma.eventDeregistrationRequest.findUniqueOrThrow({
+        where: { id: requestId },
+        select: { eventId: true },
+    })
+    return eventId
+}
+
 async function denyRequest(prisma: PrismaPossibleTransaction<true>, params: Decision, message: AnswerMessage) {
-    const request = await prisma.$transaction(async tx => {
+    const eventId = await eventIdOfRequest(prisma, params.requestId)
+    const request = await underEventLock(prisma, eventId, async tx => {
         const open = await lockOpenRequest(tx, params.requestId)
         await tx.eventDeregistrationRequest.update({
             where: { id: params.requestId },
             data: { state: 'DENIED', decidedAt: new Date(), decidedById: params.decidedById },
         })
         return open
-    }, registrationQueueTransaction)
+    })
 
     await tellAnswer(request, { state: 'DENIED' }, message)
 }
@@ -219,16 +224,11 @@ function placeOf(event: { name: string, _count: { variants: number } }, variant:
 }
 
 /**
- * Locks the event of the request, then its user and the registration it is for, and gives the request as
- * it then stands. Refused once it is answered, so of two who answer at once the second is told here, and while
- * its registration waits, which its user can then leave by themselves.
+ * Locks the user of the request and then the registration it is for, and gives the request as it then
+ * stands. Refused once it is answered, so of two who answer at once the second is told here, and while
+ * its registration waits, which its user can then leave by themselves. Run it under `underEventLock`.
  */
 async function lockOpenRequest(tx: Prisma.TransactionClient, requestId: number) {
-    const { eventId } = await tx.eventDeregistrationRequest.findUniqueOrThrow({
-        where: { id: requestId },
-        select: { eventId: true },
-    })
-    await lockEvent(tx, eventId)
     // Deleting a user locks them and then their registrations. A dot locks its user, so without this an approval
     // would lock the two the other way round.
     await tx.$queryRaw`
@@ -257,7 +257,6 @@ async function lockOpenRequest(tx: Prisma.TransactionClient, requestId: number) 
     const { variant } = registration.quota
     return {
         id: requestId,
-        eventId,
         registrationId: registration.id,
         variantId: variant.id,
         attendedAt: registration.attendedAt,
