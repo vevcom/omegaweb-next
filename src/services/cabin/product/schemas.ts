@@ -16,8 +16,8 @@ export const cabinProductDataFieldSchemas = z.object({
             .min(0, 'Antallet kan ikke være negativt'),
         amountMissing,
     ),
-    name: z.string().min(2, 'Minimum lengde er 2 tegn'),
-    description: z.string().min(0).max(20, 'Maks lengde er 20 tegn'),
+    name: z.string().min(2),
+    description: z.string().min(0).max(20),
     price: Zpn.requiredNumber(
         z.number({ required_error: priceMissing }).min(0, 'Prisen kan ikke være negativ'),
         priceMissing,
