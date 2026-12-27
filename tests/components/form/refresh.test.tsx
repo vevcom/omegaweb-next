@@ -234,6 +234,43 @@ describe('a change saved while the check mark of the save before shows', () => {
     })
 })
 
+describe('a form with a save bar mounted again while a save of it is under way', () => {
+    test('waits for that save also when it was pressed twice', async () => {
+        const { RenameSubmitter, server } = fixtures
+        const answer = held()
+        server.answer = () => answer.given
+        const form = <Form.Form submitter={RenameSubmitter} saveBar defaultValues={{ name: 'pressed twice' }} />
+
+        const saving = saved(form, 'b')
+        await mockForms[0].onSubmit({ preventDefault: () => undefined })
+        expect(waits(form)).toBe(true)
+        answer.saves()
+        await saving
+    })
+
+    test('waits for the last save also when an earlier one is refused', async () => {
+        const { RenameSubmitter, server } = fixtures
+        const answers = { first: held(), second: held() }
+        server.answer = name => (name === 'first' ? answers.first : answers.second).given
+        const formOf = (name: string) => <Form.Form submitter={RenameSubmitter} saveBar defaultValues={{ name }} />
+
+        const first = saved(formOf('before'), 'first')
+        renderToStaticMarkup(formOf('read since'))
+        mockStores[1].mount('name', '')
+        mockStores[1].setValue('name', 'second')
+        const second = mockForms[1].onSubmit({ preventDefault: () => undefined })
+        answers.first.refuses()
+        await first
+        expect(waits(formOf('read since'))).toBe(true)
+        answers.second.saves()
+        await second
+    })
+})
+
+function waits(form: ReactNode) {
+    return / inert(=|>| )/.test(renderToStaticMarkup(form))
+}
+
 /** Renders the form, types the name and presses its button, which saves. */
 async function saved(form: ReactNode, name: string) {
     renderToStaticMarkup(form)
