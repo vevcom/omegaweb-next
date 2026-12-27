@@ -7,7 +7,7 @@ import { requiredLinkedEventProblems } from './setupChecks'
 import { eventSetupCheckedOf } from './setupDraft'
 import { eventSearchOptions } from './searchOptions'
 import { registrationQueueTransaction } from './registration/constants'
-import { lockEvent, registrationsOfEvent } from './registration/queue'
+import { lockEvent, registrationsOfEvent, underEventLock } from './registration/queue'
 import { fixVariantPlaces, notifyPromoted } from './registration/fixState'
 import {
     lockRequiredLinkedEvent,
@@ -627,8 +627,7 @@ export const eventOperations = {
                 select: { visibilityAdminId: true, ledgerAccountId: true },
             })
 
-            const { savedEvent, promoted, toldOfSlot } = await prisma.$transaction(async tx => {
-                await lockEvent(tx, params.id)
+            const { savedEvent, promoted, toldOfSlot } = await underEventLock(prisma, params.id, async tx => {
                 if (basedOnUpdatedAt) await assertNotSavedSince(tx, params.id, basedOnUpdatedAt)
                 await lockLinkedEventOfSave(tx, params.id, {
                     ...fields,
@@ -674,7 +673,7 @@ export const eventOperations = {
                 for (const variantId of variantIds) promotedBySave.push(...await fixVariantPlaces(tx, variantId))
                 await assertPlacingKept(tx, slotChanges)
                 return { savedEvent: saved, promoted: promotedBySave, toldOfSlot: changesToTell }
-            }, registrationQueueTransaction)
+            })
 
             await notifyPromoted(prisma, params.id, promoted)
             await notifySlotChanges(
