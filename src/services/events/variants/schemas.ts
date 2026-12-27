@@ -10,7 +10,7 @@ import type { SlotScheduleSetup } from '@/services/events/slots/types'
 const eventVariantDataFieldSchemas = z.object({
     name: z.string().trim().min(1, 'Varianten må ha et navn').max(50, 'Navnet kan ha maks 50 tegn'),
     registrationStart: z.date(),
-    description: z.string().trim().max(120, 'Maks 120 tegn').nullish()
+    description: z.string().trim().max(120).nullish()
         .transform(value => value || null),
     // Left out, a saved variant keeps its type and a new one is a list.
     registrationType: z.nativeEnum(EventRegistrationType).optional(),
