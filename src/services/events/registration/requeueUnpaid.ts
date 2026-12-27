@@ -13,7 +13,8 @@ import type { Prisma } from '@/prisma-generated-pn-types'
 /**
  * Only matters while someone is waiting for the place. Guests are left out since they cannot pay
  * online. A PENDING transaction waits for the ledger sweeper, so a payment in progress is not
- * cancelled under the payer. Once the event has started the places are settled.
+ * cancelled under the payer. Those registered cannot see an event that is not published, to pay for
+ * their place or the one they are given. Once the event has started the places are settled.
  */
 function unpaidPastDeadline(now: Date): Prisma.EventRegistrationWhereInput {
     const promotionWindowStart = new Date(now.getTime() - PAYMENT_HOURS_AFTER_PROMOTION * 60 * 60 * 1000)
@@ -25,7 +26,7 @@ function unpaidPastDeadline(now: Date): Prisma.EventRegistrationWhereInput {
             variant: {
                 requeueUnpaidRegistrations: true,
                 paymentEnd: { lt: now },
-                event: { eventStart: { gt: now } },
+                event: { published: true, eventStart: { gt: now } },
                 waitingListRegistrations: { some: {} },
             },
         },
