@@ -41,7 +41,7 @@ export type AnyInParts = { name: string, partsOf(list: unknown[]): unknown[][] }
 /**
  * Sends a list in parts, one call for each, in order, each with the other values as they are, and takes each part the
  * server saves out of the field, so a refused part stops the rest and leaves what was not saved. It gives what the
- * last call gave, or the refusal, and says how many parts are saved while it sends.
+ * last call gave, or the refusal, and leaves in the store how many parts were saved before that call.
  */
 export async function sendInParts<Data extends FormValues, Result>(
     store: FormStore,
@@ -59,7 +59,6 @@ export async function sendInParts<Data extends FormValues, Result>(
         store.takeSent(name, part)
         sent += 1
     }
-    store.setPartsSent(undefined)
     return answer ?? createActionError('UNKNOWN ERROR')
 }
 
