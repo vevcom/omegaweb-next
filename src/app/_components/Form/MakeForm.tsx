@@ -3,6 +3,7 @@ import { checkValues, leftBySave } from './checkValues'
 import { AllowedContent, EditableContent, OverlayPopUpContext, Presented } from './EditMode'
 import { makeField, useOwnStore } from './Field'
 import { createFormStore } from './formStore'
+import { samePathValue } from './paths'
 import { kinds as everyKind } from './Kinds/kinds'
 import { makeList } from './List'
 import { makeShow, makeValues } from './Show'
@@ -93,6 +94,8 @@ export function makeForm<
     const OwnStoreContext = createContext<FormStore | null>(null)
     const OwnResultContext = createContext<Kept<Result> | null>(null)
     const OwnStepsContext = createContext<Steps<Data, Result> | null>(null)
+    // The last save of each target from a form with a save bar, which outlasts the form, as when its pop-up is closed.
+    const lastSaves = new Map<string, LastSave>()
     // A table left out is every kind, which is the default of `Specs`.
     const table = kinds ?? (everyKind as unknown as Kinds<Specs>)
     // The store holds values by path, which the compiler cannot follow to the schema's input.
@@ -123,6 +126,7 @@ export function makeForm<
             disabled,
             errorRoom,
             saveBar,
+            target,
             submitButton = true,
             buttonClassName,
             className,
@@ -140,6 +144,11 @@ export function makeForm<
         const [refreshing, startRefresh] = useTransition()
         // From a success until the page or the pop-up the form stands in is gone.
         const [leaving, setLeaving] = useState(false)
+        // The save of an earlier form of the same target, given the same defaults, so this one is of the page before it.
+        const [awaited, setAwaited] = useState(() => {
+            const lastSave = saveBar ? lastSaves.get(target) : undefined
+            return samePathValue(lastSave?.startedFrom, defaultValues) ? lastSave : undefined
+        })
         // One act is one set of values until it succeeds, so a send whose answer was lost is sent again as the same act.
         const [retry] = useState(retryKeys)
         // A save the form makes by itself sends with what was given at the last render.
@@ -147,6 +156,20 @@ export function makeForm<
         useEffect(() => {
             latest.current = { decided, refreshOnSuccess, refresh, retry }
         })
+        useEffect(() => {
+            if (!awaited) return undefined
+            let gone = false
+            void awaited.over.then(() => {
+                if (gone) return
+                startRefresh(() => {
+                    latest.current.refresh()
+                    setAwaited(undefined)
+                })
+            })
+            return () => {
+                gone = true
+            }
+        }, [awaited])
         const [store] = useState(() => createFormStore(
             values => (dataSchema === undefined ? [] : checkSent(dataSchema, inParts, values)),
             defaultValues,
@@ -205,11 +228,19 @@ export function makeForm<
         const submit = async (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault()
             // A question stands outside the form, so its "Ja" submits it also while it is inert.
-            if (disabled || leaving) return
-            const saved = await saveThroughSteps(store, steps, values => (inParts
+            if (disabled || leaving || store.submitState() === 'pending') return
+            const answer = saveThroughSteps(store, steps, values => (inParts
                 ? sendInParts(store, inParts, values, part => sendPartAsAct(decided, part, retry))
                 : send(decided, values, retry)))
-            if (!saved) return
+            // Pending already, unless the values were refused before they were sent.
+            const ownSave = saveBar && store.submitState() === 'pending' ? saveFrom(defaultValues) : undefined
+            if (ownSave) lastSaves.set(target, ownSave)
+            const saved = await answer
+            if (!saved) {
+                if (ownSave && lastSaves.get(target) === ownSave) lastSaves.delete(target)
+                ownSave?.end()
+                return
+            }
             retry.succeeded()
 
             keep({ result: saved.result })
@@ -219,6 +250,7 @@ export function makeForm<
             // A pop-up given a time of its own is there to be read, and a form that takes no input cannot be copied from.
             const closesSoon = closesPopUp !== undefined && closePopUpDelayMs === undefined
             setLeaving(leavesPage || closesSoon)
+            if (!leavesPage) ownSave?.end()
             const refreshIfAsked = () => {
                 if (!refreshOnSuccess) return
                 if (saveBar) startRefresh(refresh)
@@ -255,16 +287,20 @@ export function makeForm<
                     if (leavesPage) refreshIfAsked()
                     push(navigateTo)
                     setLeaving(false)
+                    ownSave?.end()
                 }), SUCCESS_FEEDBACK_TIME)
             }
         }
+
+        const saving = submitState === 'pending' || awaited !== undefined
+        const takesNoInput = leaving || (Boolean(saveBar) && (saving || refreshing))
 
         const ownButton = <SubmitButton
             color={submitColor}
             confirmation={confirmation}
             success={submitState === 'succeeded'}
             takesPress={takesSubmit}
-            pending={submitState === 'pending'}
+            pending={saving}
             generalErrors={generalErrors}
             className={`
                 ${saveBar ? 'm-0' : ''}
@@ -314,7 +350,7 @@ export function makeForm<
                     onMouseDown={event => {
                         if (pressesSubmit(event)) holdUntilReleased(store)
                     }}
-                    inert={leaving || (Boolean(saveBar) && (submitState === 'pending' || refreshing))}
+                    inert={takesNoInput}
                 >
                     {content}
                     {!saveBar && submitButton && ownButton}
@@ -457,7 +493,15 @@ export async function saveThroughSteps<Data extends FormValues, Result>(
 /** What the form a submitter renders takes: what it is mounted with, and its capability decided for the session. */
 type DecidedFormProps<Data, NavigateWith, Result, Sent> =
     & FormProps<Data, NavigateWith>
-    & { decided: DecidedCapability<Sent, Result>, children?: ReactNode }
+    & {
+        decided: DecidedCapability<Sent, Result>,
+        /** What the form submits for, as `targetKeyOf` gives it. */
+        target: string,
+        children?: ReactNode,
+    }
+
+/** `over` is resolved by `end`, once a page read again has what was saved, or the save is refused. */
+type LastSave = { startedFrom: FormValues | undefined, over: Promise<void>, end: () => void }
 
 /**
  * What a function of what the action gave for the last submit of its form that succeeded renders,
@@ -597,6 +641,14 @@ export function targetKeyOf(target: unknown[]) {
     ))
 }
 
+function saveFrom(startedFrom: FormValues | undefined): LastSave {
+    let end: () => void = () => undefined
+    const over = new Promise<void>(resolve => {
+        end = resolve
+    })
+    return { startedFrom, over, end }
+}
+
 /**
  * Whether the mouse went down on a button that submits this form or asks before it does: its own, a
  * `Form.SubmitButton` or the button of its save bar. With touch the browser sends the same mouse down
@@ -712,13 +764,14 @@ export function formParts<Params, Data, NavigateWith, Result, Sent, Props>(
     }) {
         const given: { props?: Props } & PresentedProps = side
         const decided = useSubmission(capability, owner).decide(owner.params)
+        const target = targetKeyOf([owner.params, owner.implementationParams])
         return <Presented
-            key={targetKeyOf([owner.params, owner.implementationParams])}
+            key={target}
             verdict={decided}
             editMode={given.editMode}
             fallback={given.fallback}
         >
-            <DecidedForm {...side} decided={decided}>
+            <DecidedForm {...side} decided={decided} target={target}>
                 {typeof body === 'function' ? <Body render={body} own={given.props} /> : body}
             </DecidedForm>
         </Presented>
