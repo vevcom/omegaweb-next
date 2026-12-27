@@ -1,12 +1,8 @@
 'use client'
 
-import { focusAfterPress } from './focusAfterPress'
-import { focusLastIn } from './focusLastIn'
+import Dialog from './Dialog'
 import { popUpClassNames } from './popUpClassNames'
-import { preventClickOfTap } from './preventClickOfTap'
-import useKeyPress from '@/hooks/useKeyPress'
 import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
-import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import useDomainContext from '@/hooks/useDomainContext'
 import { appHref } from '@/lib/sites/href'
@@ -25,85 +21,36 @@ type DialogPropTypes = {
     ariaLabelledBy?: string,
 }
 
-/**
- * An open pop-up, shown through a portal where the PopUpProvider shows pop-ups. It mounts when the
- * pop-up opens and unmounts when it closes, which is when focus is moved into it and given back to
- * whatever opened it.
- */
+/** An open pop-up, shown through a portal where the PopUpProvider shows pop-ups. */
 export function PopUpDialog({ children, triggerRef, close, ariaLabelledBy }: DialogPropTypes) {
     const closeButtonRef = useRef<HTMLButtonElement>(null)
-    const closedByPress = useRef(false)
-    const mainRef = useClickOutsideRef(useCallback(event => {
-        preventClickOfTap(event)
-        closedByPress.current = true
-        close()
-    }, [close]))
-    useKeyPress('Escape', close)
-
-    useEffect(() => {
-        // Safari does not focus a button when it is clicked, so the pop-up's own trigger is preferred.
-        const returnFocusTo = triggerRef.current
-            ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
-        closeButtonRef.current?.focus({ preventScroll: true })
-        return () => {
-            returnFocusTo?.focus({ preventScroll: true })
-            // The browser takes the focus to what is pressed only after the press has closed the pop-up.
-            if (closedByPress.current) focusAfterPress(returnFocusTo)
-        }
-    }, [triggerRef])
 
     return (
-        <div className={popUpClassNames.popUp}>
-            {/*
-              * Tab leaves the dialog only by the empty elements before and after it, which send the focus round
-              * to its other end. One who comes from outside the dialog starts at its first control.
-              */}
-            <div
-                tabIndex={0}
-                aria-hidden
-                onFocus={({ relatedTarget }) => (
-                    mainRef.current?.contains(relatedTarget)
-                        ? focusLastIn(mainRef.current)
-                        : closeButtonRef.current?.focus()
-                )}
-            />
-            {/*
-              * Escape closes every pop-up through the window. Stopping it here, where it passes on its way
-              * there, closes only the innermost pop-up the focus is in. The dialog takes focus itself, so
-              * a click on its text keeps the focus inside.
-              */}
-            <div
-                className={popUpClassNames.main}
-                ref={mainRef}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby={ariaLabelledBy}
-                tabIndex={-1}
-                onKeyUp={event => {
-                    if (event.key !== 'Escape') return
-                    event.stopPropagation()
-                    close()
-                }}
-            >
-                <div className={popUpClassNames.overflow}>
-                    <button
-                        ref={closeButtonRef}
-                        type="button"
-                        className={popUpClassNames.closeBtn}
-                        onClick={close}
-                        aria-label="Lukk"
-                    >
-                        <FontAwesomeIcon icon={faXmark} />
-                    </button>
-                    <div>
-                        <InsidePopUpContext.Provider value={true}>
-                            { children }
-                        </InsidePopUpContext.Provider>
-                    </div>
+        <Dialog
+            close={close}
+            closeButtonRef={closeButtonRef}
+            triggerRef={triggerRef}
+            ariaLabelledBy={ariaLabelledBy}
+            className={popUpClassNames.main}
+            backdropClassName={popUpClassNames.popUp}
+        >
+            <div className={popUpClassNames.overflow}>
+                <button
+                    ref={closeButtonRef}
+                    type="button"
+                    className={popUpClassNames.closeBtn}
+                    onClick={close}
+                    aria-label="Lukk"
+                >
+                    <FontAwesomeIcon icon={faXmark} />
+                </button>
+                <div>
+                    <InsidePopUpContext.Provider value={true}>
+                        { children }
+                    </InsidePopUpContext.Provider>
                 </div>
             </div>
-            <div tabIndex={0} aria-hidden onFocus={() => closeButtonRef.current?.focus()} />
-        </div>
+        </Dialog>
     )
 }
 
