@@ -91,7 +91,7 @@ const { page, generateMetadata } = serverPage({
                                                 className="mt-[0.5em]"
                                                 key={`${membership.committee.shortName}-${membership.order}`}
                                             >
-                                                <SiteLink href={appHref(`/committees/${membership.committee.shortName}`)}>
+                                                <SiteLink href={omegaLinks.committee(membership.committee)}>
                                                     <p className="
                                                         rounded-[0.3em] p-[0.5em] bg-primary text-primary-content
                                                         inline-block
@@ -110,7 +110,7 @@ const { page, generateMetadata } = serverPage({
                                             {committeeMembershipsByOrder.map(membership =>
                                                 <SiteLink
                                                     key={`${membership.committee.shortName}-${membership.order}`}
-                                                    href={appHref(`/committees/${membership.committee.shortName}`)}
+                                                    href={omegaLinks.committee(membership.committee)}
                                                     className="no-underline group"
                                                 >
                                                     <p className="

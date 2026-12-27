@@ -9,6 +9,7 @@ import type { PagesMount } from '@/lib/sites/defineLinks'
 export type OmegaLinks = {
     frontpage: () => AppHref,
     committee: (committee: { shortName: string }) => AppHref,
+    committeePage: (committee: { shortName: string }, page: string) => AppHref,
     interestGroup: (interestGroup: { id: number }) => AppHref,
     user: (user: { username: string }) => AppHref,
     userPage: (user: { username: string }, page: string) => AppHref,
@@ -21,7 +22,8 @@ export type OmegaLinks = {
 
 export const omegaLinks: OmegaLinks = defineLinks<PagesMount, OmegaLinks>(href => ({
     frontpage: () => href(),
-    committee: committee => href(`/committees/${committee.shortName}`),
+    committee: committee => href(`/committees/${encodeURIComponent(committee.shortName)}`),
+    committeePage: (committee, page) => href(`/committees/${encodeURIComponent(committee.shortName)}/${page}`),
     interestGroup: interestGroup => href(`/interest-groups/${interestGroup.id}`),
     user: user => href(userPath(user)),
     userPage: (user, page) => href(userPath(user, page)),

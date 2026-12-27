@@ -34,6 +34,7 @@ import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
+import { omegaLinks } from '@/app/(omegaweb)/links'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const periodDateItemClassName = `
@@ -183,9 +184,7 @@ const { page, generateMetadata } = serverPage({
                             Logg inn for å søke
                         </ButtonLink>
                     }
-                    <ButtonLink
-                        href={appHref(`/committees/${part.committee.shortName}`)} color="neutral" className="m-0!"
-                    >
+                    <ButtonLink href={omegaLinks.committee(part.committee)} color="neutral" className="m-0!">
                         Les mer
                     </ButtonLink>
                     <CmsLink

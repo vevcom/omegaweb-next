@@ -1,6 +1,6 @@
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { displayDate } from '@/lib/dates/displayDate'
-import { appHref } from '@/lib/sites/href'
+import { omegaLinks } from '@/app/(omegaweb)/links'
 import type { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
 
 export type CommitteeParticipationPeriodType =
@@ -18,7 +18,9 @@ export function PeriodSection({ period, shortName }: { period: CommitteeParticip
     return (
         <tr>
             <td className={entriesClassName} >
-                <SiteLink href={appHref(`/committees/${shortName}/application-periods/${period.participationId}`)} >
+                <SiteLink
+                    href={omegaLinks.committeePage({ shortName }, `application-periods/${period.participationId}`)}
+                >
                     {period.name}
                 </SiteLink>
             </td>

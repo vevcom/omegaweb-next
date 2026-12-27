@@ -15,7 +15,7 @@ const { page, generateMetadata } = serverPage({
             params: { committeeId: committee.id },
         })
         return {
-            shortName: params.shortName,
+            shortName: committee.shortName,
             committeePeriodes: [...committeePeriodes].sort(
                 (periodOne, periodTwo) => periodTwo.startDate.getTime() - periodOne.startDate.getTime()
             ),
