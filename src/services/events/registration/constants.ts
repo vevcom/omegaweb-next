@@ -1,5 +1,6 @@
 import { paidSelection } from './paymentStatus'
 import { userBasicSelection, userCardSelection } from '@/services/users/constants'
+import { slotTimesSelection } from '@/services/events/slots/constants'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import type { DotEventReason, Prisma } from '@/prisma-generated-pn-types'
 
@@ -36,7 +37,7 @@ export const eventRegistrationSelectionDetailed = {
     note: true,
     attendedAt: true,
     ...paidSelection,
-    slot: { select: { start: true, end: true } },
+    slot: { select: slotTimesSelection },
     user: {
         select: {
             ...userCardSelection,
