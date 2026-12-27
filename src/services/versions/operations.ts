@@ -72,7 +72,7 @@ export const versionsOperations = {
     },
 } as const
 
-/** A cursor that names no version gives nothing, as one in the database does. */
+/** A cursor that names no version gives nothing. */
 function versionsOfPage(versions: BakedVersion[], { cursor, pageSize }: Page<number, { version: string }>) {
     if (!cursor) return versions.slice(0, pageSize)
     const last = versions.findIndex(({ version }) => version === cursor.version)

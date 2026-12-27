@@ -1,12 +1,17 @@
 import '@ow-server-only'
 import { jobAdContract } from './contract'
-import { activeJobAdOrdering, articleAndCompanyIncluder, simpleArticleAndCompanyIncluder } from './constants'
+import {
+    activeJobAdOrdering,
+    articleAndCompanyIncluder,
+    inactiveJobAdPageOrder,
+    simpleArticleAndCompanyIncluder,
+} from './constants'
 import { newJobAdNotificationChannel } from './newJobAdNotificationChannel'
 import { omegaJobAdRoutes } from '@/app/(omegaweb)/job-ads/routes'
 import { jobAdPageKit } from '@/pageKits/jobAds/kit'
 import { logoIncluder } from '@/services/careers/companies/constants'
 import { defineOperation } from '@/services/serviceOperation'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { implementArticleOperations } from '@/cms/articles/implement'
 import { implementSearchOperation } from '@/services/search/implement'
 import type { ExpandedJobAd, SimpleJobAd } from './types'
@@ -159,17 +164,21 @@ export const jobAdOperations = {
     readInactivePage: defineOperation(jobAdContract.readInactivePage, {
         read: true,
         operation: async ({ prisma, params }): Promise<SimpleJobAd[]> => {
+            const { page, details } = params.paging
+            const { where, ...selection } = sortedPageSelection(page, inactiveJobAdPageOrder)
             const jobAds = await prisma.jobAd.findMany({
-                ...cursorPagingSelection(params.paging.page),
+                ...selection,
                 where: {
-                    active: false,
-                    article: {
-                        name: {
-                            contains: params.paging.details.name || '',
-                            mode: 'insensitive',
-                        }
-                    },
-                    type: params.paging.details.type || undefined,
+                    AND: [{
+                        active: false,
+                        article: {
+                            name: {
+                                contains: details.name || '',
+                                mode: 'insensitive',
+                            }
+                        },
+                        type: details.type || undefined,
+                    }, where],
                 },
                 include: simpleArticleAndCompanyIncluder,
             })

@@ -1,6 +1,8 @@
 import { activeMembersOf } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
 import { bulshitOperations } from '@/services/bulshit/operations'
+import { companyOperations } from '@/services/careers/companies/operations'
+import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { eventOperations } from '@/services/events/operations'
 import { imageOperations } from '@/services/images/subservice/operations'
@@ -12,6 +14,7 @@ import { omegaquoteOperations } from '@/services/omegaquotes/operations'
 import { userOperations } from '@/services/users/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { Page } from '@/lib/paging/types'
+import type { CompanySponsorTier } from '@/prisma-generated-pn-types'
 import type { UserCursor, UserDetails } from '@/services/users/types'
 
 type PageAfter<Cursor> = Page<number, Cursor>
@@ -168,6 +171,43 @@ describe('a list goes on when the last row of each page is deleted before the ne
             }),
             cursorOf: ({ article, id }) => ({ articleCreatedAt: article.createdAt, id }),
             remove: id => newsOperations.destroy.internalCall({ params: { id } }),
+        })
+    })
+
+    test('the companies, of every tier', async () => {
+        const tiers: CompanySponsorTier[] = ['NONE', 'SPONSOR', 'MAIN', 'NONE', 'SPONSOR', 'NONE', 'SPONSOR']
+        await prisma.company.createMany({
+            data: tiers.map((sponsorTier, index) => ({ name: `Sidevis ${index}`, description: '', sponsorTier })),
+        })
+        await expectToGoOn({
+            read: (page: PageAfter<{ sponsorTier: CompanySponsorTier, id: number }>) => (
+                companyOperations.readPage.internalCall({ params: { paging: { page, details: { name: 'Sidevis' } } } })
+            ),
+            cursorOf: ({ sponsorTier, id }) => ({ sponsorTier, id }),
+            remove: id => companyOperations.destroy.internalCall({ params: { id } }),
+        })
+    })
+
+    test('the inactive job ads', async () => {
+        const company = await prisma.company.create({ data: { name: 'Utlyser AS', description: '' } })
+        for (let index = 0; index < ages.length; index++) {
+            const { id } = await jobAdOperations.create.internalCall({
+                data: {
+                    articleName: `Sidevis ${index}`,
+                    companyId: company.id,
+                    description: '',
+                    type: 'FULL_TIME',
+                    applicationDeadline: daysAgo(0),
+                },
+            })
+            await prisma.jobAd.update({ where: { id }, data: { active: false } })
+        }
+        await expectToGoOn({
+            read: (page: PageAfter<{ id: number }>) => jobAdOperations.readInactivePage.internalCall({
+                params: { paging: { page, details: { name: 'Sidevis', type: null } } },
+            }),
+            cursorOf: ({ id }) => ({ id }),
+            remove: id => jobAdOperations.destroy.internalCall({ params: { id } }),
         })
     })
 

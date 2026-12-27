@@ -1,7 +1,8 @@
 import { articleRelationsIncluder } from '@/cms/articles/constants'
 import { JobType } from '@/prisma-generated-pn-types'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { SortKeys } from '@/lib/paging/sortedPageSelection'
+import type { JobAd, Prisma } from '@/prisma-generated-pn-types'
 
 
 export const jobAdType = {
@@ -46,3 +47,11 @@ export const activeJobAdOrdering = [
     { company: { sponsorTier: 'asc' } },
     { article: { createdAt: 'desc' } },
 ] as const satisfies Prisma.JobAdOrderByWithRelationInput[]
+
+export const inactiveJobAdPageOrder: SortKeys<
+    Pick<JobAd, 'id'>,
+    Prisma.JobAdWhereInput,
+    Prisma.JobAdOrderByWithRelationInput
+> = [
+    { cursor: 'id', column: <At>(id: At) => ({ id }) },
+]

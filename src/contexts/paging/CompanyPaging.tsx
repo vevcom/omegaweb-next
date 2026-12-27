@@ -5,5 +5,5 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 export const CompanyPaging = PagingContext.fromCapability({
     capability: ClientCapabilities.under(companyClientCapabilities, 'readPage'),
-    getCursor: ({ lastElement }) => ({ id: lastElement.id }),
+    getCursor: ({ lastElement: { sponsorTier, id } }) => ({ sponsorTier, id }),
 })

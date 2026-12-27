@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { companyContract } from './contract'
 import {
+    companyPageOrder,
     companySponsorOrdering,
     logoIncluder,
     sponsorSelection,
@@ -9,7 +10,7 @@ import { companyLogoCollection } from './companyLogoCollection'
 import { defineOperation } from '@/services/serviceOperation'
 import { invalidateCompanySessionData } from '@/services/auth/invalidateSession'
 import { takeAdvisoryLock } from '@/lib/advisoryLocks'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { implementSearchOperation } from '@/services/search/implement'
 import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import { CompanySponsorTier } from '@/prisma-generated-pn-types'
@@ -40,17 +41,14 @@ export const companyOperations = {
     }),
     readPage: defineOperation(companyContract.readPage, {
         read: true,
-        operation: async ({ prisma, params }) => await prisma.company.findMany({
-            ...cursorPagingSelection(params.paging.page),
-            where: {
-                name: {
-                    contains: params.paging.details.name,
-                    mode: 'insensitive'
-                }
-            },
-            orderBy: companySponsorOrdering,
-            include: logoIncluder,
-        })
+        operation: async ({ prisma, params: { paging } }) => {
+            const { where, ...selection } = sortedPageSelection(paging.page, companyPageOrder)
+            return await prisma.company.findMany({
+                ...selection,
+                where: { AND: [{ name: { contains: paging.details.name, mode: 'insensitive' } }, where] },
+                include: logoIncluder,
+            })
+        }
     }),
     search: implementSearchOperation(companyContract.search, {
         find: ({ prisma, query, take }) => prisma.company.findMany({
