@@ -191,7 +191,7 @@ export const eventPage = eventPageKit.page({
                 null,
             )
             : null
-        // For placing those who hold a slot in new ones, and moving one to a free one.
+        // For placing those who hold a slot in new ones, moving one to a free one, and registering others in one.
         const slotBoards = Object.fromEntries(administers
             ? await Promise.all(event.variants
                 .filter(variant => variant.registrationType === 'SLOTTED')
@@ -388,9 +388,6 @@ export const eventPage = eventPageKit.page({
                                             requiresLinkedEventSeat={data.linked.requiresLinkedEventSeat}
                                             publishProblems={data.publishProblems}
                                             linkable={data.linkable}
-                                            slotsOfVariants={Object.fromEntries(data.variantViews.flatMap(view => (
-                                                view.slots ? [[view.variant.id, view.slots]] : []
-                                            )))}
                                             allowed={allowedToJsObject({
                                                 saveSetup: allowed.saveSetup,
                                                 setPublished: allowed.setPublished,

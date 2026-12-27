@@ -244,7 +244,6 @@ function administration(bindingRegistration: boolean, requests: OpenDeregistrati
         seatingBoard={null}
         deregistrations={requests && { requests, decidedById: administrator.id }}
         publishProblems={[]}
-        slotsOfVariants={{}}
     />
 }
 
