@@ -99,7 +99,7 @@ export const VisibilityHeaderItemPopUp = createIconPopUp(faEye)
 /**
  * Component that can be used to show a tag pop up for a page
  */
-export const TagHeasderItemPopUp = createIconPopUp(faTag)
+export const TagHeaderItemPopUp = createIconPopUp(faTag)
 
 /**
  * Component that can be used to show a archive pop up for a page
