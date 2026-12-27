@@ -138,6 +138,7 @@ function DetailedTable({
                                             registrationId={row.id}
                                             currentQuotaId={row.quota?.id ?? null}
                                             quotas={quotasOfVariant(row.quota?.variant.id ?? row.waitingListVariant?.id)}
+                                            registrantName={registrantName(row)}
                                             access={access}
                                         />}
                                     </div>
@@ -182,16 +183,19 @@ function DetailedTable({
                                         access={access}
                                         accuserId={userId}
                                         userId={row.user.id}
+                                        registrantName={registrantName(row)}
                                         popUpKey={`giveDot-${row.id}`}
                                     />}
                                 </td></DeclaredForm.Allowed>
                                 <td className={deleteColumnClassName}>
                                     <DeclaredForm.Form
                                         submitter={Submitter.bind(destroy, { params: { registrationId: row.id } })}
-                                        submitText="Slett"
+                                        submitText={<>
+                                            Slett<span className="sr-only"> påmeldingen til {registrantName(row)}</span>
+                                        </>}
                                         refreshOnSuccess
                                         submitColor="error"
-                                        buttonClassName="w-auto!"
+                                        buttonClassName="relative w-auto!"
                                         confirmation={{
                                             confirm: true,
                                             text: `Er du sikker på at du vil slette påmeldingen til ${registrantName(row)}?`

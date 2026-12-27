@@ -8,10 +8,11 @@ type PropTypes = {
     currentQuotaId: number | null,
     /** The quotas of the registration's variant. */
     quotas: { id: number, name: string }[],
+    registrantName: string,
     access: EventAccess,
 }
 
-export default function MoveToQuotaForm({ registrationId, currentQuotaId, quotas, access }: PropTypes) {
+export default function MoveToQuotaForm({ registrationId, currentQuotaId, quotas, registrantName, access }: PropTypes) {
     const choices = quotas.filter(quota => quota.id !== currentQuotaId)
     if (choices.length === 0) return null
 
@@ -20,6 +21,6 @@ export default function MoveToQuotaForm({ registrationId, currentQuotaId, quotas
         className="flex items-end gap-1"
         submitButton={false}
         refreshOnSuccess
-        props={{ choices }}
+        props={{ choices, registrantName }}
     />
 }
