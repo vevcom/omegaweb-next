@@ -252,6 +252,27 @@ test('a mail after one that failed since the transporters could not be made make
     expect(server.taken).toEqual(['second0@example.com'])
 })
 
+test('closing lets go of an idle connection at once, and of one with a mail in hand once that is taken', async () => {
+    const handler = await start({ delayMs: 200 })
+    await handler.sendSingleMail(mailsTo('idle', 1)[0])
+    const underWay = handler.sendBulkMail(mailsTo('mine', 1))
+    await waitUntil(() => server.tried.length === 2)
+
+    await handler.close()
+
+    await waitUntil(() => server.countConnections() === 1)
+    expect(server.taken).toEqual(['idle0@example.com'])
+    expect(await underWay).toMatchObject({ taken: 1, refused: 0, notNow: [] })
+    await waitUntil(() => server.countConnections() === 0)
+})
+
+test('closing makes no connections when no mail was sent', async () => {
+    const handler = await start({})
+    await handler.close()
+
+    expect(sending.transports).not.toHaveBeenCalled()
+})
+
 /** Moves the clock past the time a call goes on beginning mails, once the server has been asked to take so many. */
 function passTimeOnceTried(count: number) {
     const realNow = Date.now

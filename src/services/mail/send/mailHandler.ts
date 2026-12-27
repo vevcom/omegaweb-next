@@ -124,6 +124,16 @@ class MailHandler {
         }
     }
 
+    /**
+     * Closes the connections to the mail server for good, for a process that is ending. One with a mail in hand is closed
+     * once that is answered, and a mail still waiting for a connection fails.
+     */
+    async close() {
+        const setup = await this.setup?.catch(() => null)
+        setup?.single.close()
+        setup?.bulk.close()
+    }
+
     private getSetup() {
         // One that failed is not kept, so the next mail tries again.
         this.setup ??= setUp().catch((error: unknown) => {
