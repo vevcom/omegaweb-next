@@ -365,7 +365,7 @@ export function createFormStore(
                 .filter(([, setAt]) => setAt <= submittingChanges)
                 .forEach(([path]) => settleReader(path, readPath(submitting, path)))
             checkSoftly()
-            changeListeners.forEach(listener => listener())
+            notifyChange()
             setSubmitState('succeeded')
         },
 
@@ -384,7 +384,7 @@ export function createFormStore(
         takeSent: (path: string, part: unknown[]) => {
             submitting = withPath(submitting, path, withoutItems(readListIn(submitting, path), part))
             write(path, withoutItems(readList(path), part))
-            changeListeners.forEach(listener => listener())
+            notifyChange()
         },
 
         clearSuccess: () => {
@@ -406,7 +406,7 @@ export function createFormStore(
             if (samePathValue(defaults, lastDefaults)) {
                 if (settleReadersHolding(defaults)) {
                     checkSoftly()
-                    changeListeners.forEach(listener => listener())
+                    notifyChange()
                 }
                 return
             }
@@ -428,7 +428,7 @@ export function createFormStore(
                 return
             }
             checkSoftly()
-            changeListeners.forEach(listener => listener())
+            notifyChange()
         },
     }
 
@@ -488,7 +488,7 @@ export function createFormStore(
         if (typed) typedSinceSubmit = true
         // The success is of the values before the change, and what is typed may be submitted at once.
         if (typed && submitState === 'succeeded') setSubmitState('idle')
-        changeListeners.forEach(listener => listener())
+        notifyChange()
         checkSoftly()
         if (refused) showIssues(check(submittedValues()))
         if (!autosave) return
@@ -637,7 +637,7 @@ export function createFormStore(
         generation += 1
         checkSoftly()
         listeners.forEach(pathListeners => pathListeners.forEach(listener => listener()))
-        changeListeners.forEach(listener => listener())
+        notifyChange()
         notifyForm()
     }
 
@@ -770,6 +770,12 @@ export function createFormStore(
 
     function notifyPath(path: string) {
         listeners.get(path)?.forEach(listener => listener())
+    }
+
+    function notifyChange() {
+        changeListeners.forEach(listener => listener())
+        // Whether a submit is taken as the success shows follows what is unsaved, and the buttons listen to the form.
+        if (submitState === 'succeeded') notifyForm()
     }
 
     function notifyForm() {

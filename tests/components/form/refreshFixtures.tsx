@@ -23,6 +23,10 @@ const capabilities = defineCapabilities(contract, {
 
 export const RenameSubmitter = Submitter.fromCapability({ capability: capabilities.rename })
 
+export const RenameWithFieldSubmitter = Submitter.fromCapability({ capability: capabilities.rename }, ({ Field }) => (
+    <Field kind="string" name="name" label="Navn" />
+))
+
 /** Goes to the page of the name saved, under the path it is given. */
 export const RenameAndGoSubmitter = Submitter.fromCapability({
     capability: capabilities.rename,
