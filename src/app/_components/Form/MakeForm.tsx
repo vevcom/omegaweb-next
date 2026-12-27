@@ -206,11 +206,17 @@ export function makeForm<
         const closing = useRef<Timer>(undefined)
         const clearing = useRef<Timer>(undefined)
         const going = useRef<Timer>(undefined)
-        useEffect(() => () => {
-            clearTimeout(closing.current)
-            clearTimeout(clearing.current)
-            // A pop-up closed by hand before its form's refresh was due still gets it.
-            if (refreshOwed.current) latest.current.refresh()
+        const moveHeldBack = useRef<() => void>(undefined)
+        const gone = useRef(false)
+        useEffect(() => {
+            gone.current = false
+            return () => {
+                gone.current = true
+                clearTimeout(closing.current)
+                clearTimeout(clearing.current)
+                // A pop-up closed by hand before its form's refresh was due still gets it.
+                if (refreshOwed.current) latest.current.refresh()
+            }
         }, [])
         // A form that is taken away with a change it has not saved saves it, in a layout cleanup, which runs before its
         // fields' and so still sends them.
@@ -234,6 +240,8 @@ export function makeForm<
             if (!saved) {
                 if (ownSave && lastSaves.get(target) === ownSave) lastSaves.delete(target)
                 ownSave?.end()
+                moveHeldBack.current?.()
+                moveHeldBack.current = undefined
                 return
             }
             retry.succeeded()
@@ -274,16 +282,27 @@ export function makeForm<
             clearing.current = setTimeout(store.clearSuccess, SUCCESS_FEEDBACK_TIME)
             // Where the save before goes may be gone with this one, such as an address with the old name in it.
             clearTimeout(going.current)
+            moveHeldBack.current = undefined
             // Not taken back when the form is gone, as it is when its pop-up closes or its page is refreshed away.
             if (navigateTo !== null) {
                 // In one transition, so a form that is still there on the new page is open once that is in place.
-                going.current = setTimeout(() => startTransition(() => {
+                const move = () => startTransition(() => {
                     // The refresh also empties the router's cache, so back does not bring the page as it was.
                     if (leavesPage) refreshIfAsked()
                     push(navigateTo)
                     setLeaving(false)
                     ownSave?.end()
-                }), SUCCESS_FEEDBACK_TIME)
+                })
+                going.current = setTimeout(() => {
+                    // A save made since goes where it says itself once it succeeds, and leaves this move to make if refused.
+                    if (store.submitState() !== 'pending') move()
+                    else {
+                        moveHeldBack.current = () => {
+                            // The reader may have left the page of a form that is gone, and is not taken back to it.
+                            if (leavesPage || !gone.current) move()
+                        }
+                    }
+                }, SUCCESS_FEEDBACK_TIME)
             }
         }
 
