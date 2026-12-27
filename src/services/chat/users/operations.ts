@@ -32,14 +32,10 @@ export const chatUserOperations = {
             for (let attempt = 0; attempt < CHAT_LOCALPART_ATTEMPTS; attempt++) {
                 const localpart = chatLocalpartAt(user, attempt)
                 if (isReservedChatLocalpart(localpart)) continue
-                const taken = await prisma.chatUser.findUnique({ where: { localpart }, select: { id: true } })
-                if (taken) continue
-                // Two sign ins of the same user at once both end up here, and the second gets the first's row.
-                return prisma.chatUser.upsert({
-                    where: { userId: user.id },
-                    create: { userId: user.id, localpart },
-                    update: {},
-                })
+                // Skipped when the localpart is taken, and when the same user signs in twice at once and has a row by now.
+                await prisma.chatUser.createMany({ data: { userId: user.id, localpart }, skipDuplicates: true })
+                const chatUser = await prisma.chatUser.findUnique({ where: { userId: user.id } })
+                if (chatUser) return chatUser
             }
             throw new ServiceError('SERVER ERROR', `Fant ikke noe ledig brukernavn på chatten til ${user.username}`)
         },

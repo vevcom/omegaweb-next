@@ -61,13 +61,22 @@ describe('opting in to the chat', () => {
         await expect(prisma.chatUser.count({ where: { userId: user.id } })).resolves.toBe(1)
     })
 
-    test('gives the one account to a user who signs in twice at once', async () => {
-        const { user, session } = await createUser('chat-samtidig')
-        const [first, second] = await Promise.all([
-            chatUserOperations.optIn({ params: { userId: user.id }, session }),
-            chatUserOperations.optIn({ params: { userId: user.id }, session }),
-        ])
-        expect(second).toEqual(first)
+    test('gives the one account to a user who signs in many times at once', async () => {
+        for (let round = 0; round < 10; round++) {
+            const { user, session } = await createUser(`chat-samtidig-${round}`)
+            const [first, ...others] = await Promise.all(Array.from({ length: 8 }, () => (
+                chatUserOperations.optIn({ params: { userId: user.id }, session })
+            )))
+            for (const other of others) expect(other).toEqual(first)
+        }
+    })
+
+    test('gives two users whose usernames make the same localpart one each when they sign in at once', async () => {
+        const [first, second] = [await createUser('chat-bjørn'), await createUser('chat-bjoern')]
+        const accounts = await Promise.all([first, second].map(({ user, session }) => (
+            chatUserOperations.optIn({ params: { userId: user.id }, session })
+        )))
+        expect(accounts.map(({ localpart }) => localpart).sort()).toEqual(['chat-bjoern', 'chat-bjoern2'])
     })
 
     test('puts a number after a localpart another user has', async () => {
