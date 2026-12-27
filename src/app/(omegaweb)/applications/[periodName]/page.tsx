@@ -52,7 +52,7 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ periodName: string }>) => {
         const userId = session.user?.id
         const period = await applicationPeriodServerCapabilities.read({
-            params: { name: decodeURIComponent(params.periodName) },
+            params: { name: params.periodName },
         })
         const readsApplicationCounts = runCapability(session, {
             capability: applicationPeriodCapabilities.readApplicationCounts,

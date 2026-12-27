@@ -3,7 +3,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page } = serverPage({
     operation: ({ params }: PageOperationArgs<{ category: string }>) => ({
-        category: decodeURIComponent(params.category),
+        category: params.category,
     }),
     render: ({ data }) => (
         <div className="

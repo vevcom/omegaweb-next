@@ -50,6 +50,7 @@ export { generateMetadata }
 ```
 
 - `operation` loads everything the page needs, through server capabilities. It runs once per request, shared by the page and `generateMetadata`.
+- `params` arrive decoded in the `operation` of a page and of a layout, also for `generateMetadata`. A page never decodes them, since a name decoded twice is another name when it has a `%` in it.
 - A read happens in the `operation` of a `serverPage`, a `serverLayout` or a `Suspendful`, never in a bare async component: a component is handed what it shows, as the frontpage hands its footer the version and the sponsors. Some components still read for themselves, and [Other server components](#other-server-components-withpagesession) names every one. Nothing new does.
 - A service error thrown from `operation` renders `ServiceErrorView` in place of the page; `NOT FOUND` becomes `notFound()` and `UNAUTHENTICATED` redirects to login. Wrap calls whose failure should not take the page down in `withFallback(promise, fallback)`. It falls back on every service error; pass the error codes as a third argument to fall back only on those, for example `withFallback(promise, null, ['NOT FOUND'])`.
 - Access to the page is decided in `operation`, by the authorizers of the operations it calls, or explicitly: admin pages call `authorizeAdminPage(path, session)`. `capabilities` does not guard the page. It declares what the user may do on it, under keys named for what each allows, and `render` receives the results as `allowed`. See [Capabilities](../architecture/capabilities.md).
@@ -66,7 +67,7 @@ Layouts that load data are built with `serverLayout`, also from `@/app/ServerPag
 ```tsx
 export default serverLayout({
     operation: ({ params }: LayoutOperationArgs<{ category: string }>) =>
-        articleCategoryServerCapabilities.read({ params: { name: decodeURIComponent(params.category) } }),
+        articleCategoryServerCapabilities.read({ params: { name: params.category } }),
     render: ({ data: category, children }) => <SideBar category={category}>{children}</SideBar>,
 })
 ```

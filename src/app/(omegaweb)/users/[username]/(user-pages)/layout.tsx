@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PropTypes): Promise<Metadata>
 
 export default serverLayout({
     operation: async ({ params, session }: LayoutOperationArgs<{ username: string }>) => {
-        let username = decodeURIComponent(params.username)
+        let { username } = params
         if (username === 'me') {
             if (!session.user) return notFound()
             username = session.user.username

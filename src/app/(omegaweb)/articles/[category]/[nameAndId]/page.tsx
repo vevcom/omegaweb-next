@@ -10,12 +10,11 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ category: string, nameAndId: string }>) => {
         const articleId = decodeVevenUriHandleError(params.nameAndId)
-        const categoryName = decodeURIComponent(params.category)
 
         const [articleCategory, article] = await Promise.all([
-            articleCategoryServerCapabilities.read({ params: { name: categoryName } }),
+            articleCategoryServerCapabilities.read({ params: { name: params.category } }),
             articleCategoryServerCapabilities.readArticleInCategory({
-                implementationParams: { articleCategoryName: categoryName },
+                implementationParams: { articleCategoryName: params.category },
                 params: { articleId },
             }),
         ])

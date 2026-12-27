@@ -20,7 +20,7 @@ function trHelper(key: string, value: React.ReactNode) {
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ booking: string }>) =>
         cabinBookingServerCapabilities.read({
-            params: { id: parseInt(decodeURIComponent(params.booking), 10) },
+            params: { id: parseInt(params.booking, 10) },
         }),
     metadata: () => ({ title: 'Booking' }),
     render: ({ data: booking }) => (

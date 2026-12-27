@@ -9,9 +9,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ name: string }>) => {
-        const collectionName = decodeURIComponent(params.name)
-
-        const collection = await dynamicImageServerCapabilities.readCollection({ params: { collectionName } })
+        const collection = await dynamicImageServerCapabilities.readCollection({ params: { collectionName: params.name } })
 
         const doubleLevelVisibility = await dynamicImageServerCapabilities.visibility.readDoubleLevelMatrix({
             implementationParams: { collectionId: collection.id }

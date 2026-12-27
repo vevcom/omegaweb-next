@@ -36,7 +36,7 @@ const { page, generateMetadata } = serverPage({
         }
 
         const profile = await userServerCapabilities.readProfile({
-            params: { username: decodeURIComponent(params.username) },
+            params: { username: params.username },
         })
         const flairs = await flairServerCapabilities.readUserFlairs({ params: { userId: profile.user.id } })
         const isOwnProfile = profile.user.id === session.user?.id

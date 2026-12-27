@@ -11,7 +11,7 @@ const isSpecialCollection = (value: string): value is SpecialCollection =>
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ specialName: string }>) => {
-        const specialName = decodeURIComponent(params.specialName)
+        const { specialName } = params
         if (!isSpecialCollection(specialName)) notFound()
 
         const collection = await specialImagePanelServerCapabilities[specialName].readCollection({})

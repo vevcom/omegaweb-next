@@ -11,7 +11,7 @@ import type { LayoutOperationArgs } from '@/app/ServerPage'
 export default serverLayout({
     operation: async ({ params, session }: LayoutOperationArgs<{ category: string }>) => {
         const category = await articleCategoryServerCapabilities.read({
-            params: { name: decodeURIComponent(params.category) },
+            params: { name: params.category },
         })
         // The side bar's settings change both levels of the visibility, under the authorizer of the update.
         const mayChangeVisibility = runCapability(session, {

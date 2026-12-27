@@ -25,7 +25,7 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ product: string }>) => {
         const [product, pricePeriods] = await Promise.all([
             cabinProductServerCapabilities.read({
-                params: { id: parseInt(decodeURIComponent(params.product), 10) },
+                params: { id: parseInt(params.product, 10) },
             }),
             cabinPricePeriodServerCapabilities.readUnreleasedPeriods({}),
         ])

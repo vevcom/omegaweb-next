@@ -23,7 +23,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ year: string, name: string }>) => {
-        const groupParams = { year: yearFromParam(params.year), name: decodeURIComponent(params.name) }
+        const groupParams = { year: yearFromParam(params.year), name: params.name }
         const group = await revueGroupServerCapabilities.readInRevue({ params: groupParams })
         const memberProfiles = await withFallback(
             revueGroupServerCapabilities.readMemberProfilesInRevue({ params: groupParams }),

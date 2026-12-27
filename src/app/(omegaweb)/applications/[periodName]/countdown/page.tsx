@@ -7,7 +7,7 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ periodName: string }>) =>
         applicationPeriodServerCapabilities.read({
             params: {
-                name: decodeURIComponent(params.periodName)
+                name: params.periodName
             }
         }),
     render: ({ data: period }) => (

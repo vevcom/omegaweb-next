@@ -29,7 +29,7 @@ const sectionClassName = `
 const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ name: string }>) => {
         await revueAdminNavDef.authorize('groups', session)
-        const revueGroup = await revueGroupServerCapabilities.read({ params: { name: decodeURIComponent(params.name) } })
+        const revueGroup = await revueGroupServerCapabilities.read({ params: { name: params.name } })
         const subGroup = revueGroup.revueSubGroup?.group
         const [members, currentOrder] = await Promise.all([
             subGroup ? revueSubGroupServerCapabilities.groupType.readMembers({ params: { groupId: subGroup.id } }) : [],

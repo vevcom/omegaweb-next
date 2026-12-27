@@ -22,7 +22,7 @@ export type SearchParams = Record<string, string | string[] | undefined>
 export type ServerPageSession = AnySession
 
 /**
- * The arguments a serverPage operation receives. Pages with route params annotate their
+ * The arguments a serverPage operation receives, the params decoded. Pages with route params annotate their
  * operation callback with this to declare the params' shape:
  * `operation: ({ params }: PageOperationArgs<{ id: string }>) => ...`
  */
@@ -220,7 +220,7 @@ export function serverPage<
 
     const page = async (props: PageProps<Params>): Promise<ReactNode> => {
         try {
-            const loaded = await load(await serializeProps(props))
+            const loaded = await load(await serializeProps({ ...props, params: decodedParams(props.params) }))
             const pageTitle = metadata ? metadata(loaded.data).title : undefined
             return (
                 <>
@@ -236,7 +236,7 @@ export function serverPage<
     const generateMetadata = async (props: PageProps<Params>): Promise<Metadata> => {
         if (!metadata) return {}
         try {
-            const loaded = await load(await serializeProps({ ...props, params: props.params.then(encodedAsPageParams) }))
+            const loaded = await load(await serializeProps(props))
             return metadata(loaded.data)
         } catch (error) {
             await handleServiceError(error)
@@ -248,16 +248,14 @@ export function serverPage<
 }
 
 /**
- * Next hands a page its params percent-encoded but generateMetadata the same params decoded. They
- * are encoded here as the page gets them, so the operation sees one form and runs once.
+ * The params of a page or a layout, which Next hands over percent-encoded. It hands generateMetadata the
+ * same params decoded, and they are not to be decoded again: a name may hold a `%` of its own.
  */
-function encodedAsPageParams<Params extends object>(params: Params): Params {
-    const encoded = (value: unknown) => {
-        if (typeof value === 'string') return encodeURIComponent(value)
-        if (Array.isArray(value)) return value.map(part => encodeURIComponent(String(part)))
-        return value
-    }
-    return Object.fromEntries(Object.entries(params).map(([name, value]) => [name, encoded(value)])) as Params
+async function decodedParams<Params extends object>(params: Promise<Params>): Promise<Params> {
+    const decoded = (value: unknown) => (typeof value === 'string' ? decodeURIComponent(value) : value)
+    return Object.fromEntries(Object.entries(await params).map(([name, value]) => [
+        name, Array.isArray(value) ? value.map(decoded) : decoded(value),
+    ])) as Params
 }
 
 /**
@@ -300,7 +298,7 @@ type LayoutProps<Params extends object> = {
  * @example
  * export default serverLayout({
  *     operation: ({ params }: LayoutOperationArgs<{ category: string }>) =>
- *         articleCategoryServerCapabilities.read({ params: { name: decodeURIComponent(params.category) } }),
+ *         articleCategoryServerCapabilities.read({ params: { name: params.category } }),
  *     render: ({ data: category, children }) => <SideBar category={category}>{children}</SideBar>,
  * })
  */
@@ -323,7 +321,7 @@ export function serverLayout<
         try {
             const loaded = await withPageSession(async session => {
                 if (!allowUnregistered) await redirectUnregistered(session)
-                const data = await operation({ params: await params, session })
+                const data = await operation({ params: await decodedParams(params), session })
                 return { data, session, allowed: allowedOfPage(capabilities, data, session) }
             })
             return await render({ ...loaded, children })

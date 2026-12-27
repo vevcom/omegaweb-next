@@ -9,7 +9,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ name: string }>) =>
-        apiKeyServerCapabilities.read({ params: { name: decodeURIComponent(params.name) } }),
+        apiKeyServerCapabilities.read({ params: { name: params.name } }),
     metadata: () => ({ title: 'API-nøkkel' }),
     render: ({ data: apiKey }) => (
         <PageWrapper>
