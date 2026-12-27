@@ -5,7 +5,6 @@ import {
     eventRegistrationSelectionDetailed,
     eventRegistrationSelection,
     REGISTRATION_READER_TYPE,
-    registrationQueueTransaction,
     upcomingRegistrationOfUserSelection,
 } from './constants'
 import { eventRegistrationContract, eventRegistrationInternalContract } from './contract'
@@ -21,7 +20,6 @@ import {
 } from './linkedEventSeat'
 import {
     eventRegistrationQueueOrder,
-    lockEvent,
     queuedAhead,
     queuedBehind,
     queueSegmentOrder,
@@ -904,8 +902,8 @@ export const eventRegistrationOperations = {
             userId: params.accuserId,
         }),
         transaction: 'OPENS',
-        operation: async ({ prisma, params, data: { eventReason, ...data } }) => await prisma.$transaction(async tx => {
-            await lockEvent(tx, params.eventId)
+        operation: async ({ prisma, params, data }) => await underEventLock(prisma, params.eventId, async tx => {
+            const { eventReason, ...dot } = data
             if (!await allRegistered(tx, params.eventId, [params.userId])) {
                 throw new Smorekopp('DISSALLOWED', 'Denne brukeren er ikke påmeldt arrangementet.')
             }
@@ -923,12 +921,12 @@ export const eventRegistrationOperations = {
                 prisma: tx,
                 params: { accuserId: params.accuserId },
                 data: {
-                    ...data,
+                    ...dot,
                     userId: params.userId,
                     event: { id: event.id, name: event.name, reason: eventReason ?? null },
                 },
             })
-        }, registrationQueueTransaction),
+        }),
     }),
 
     /**
@@ -945,8 +943,7 @@ export const eventRegistrationOperations = {
             userId: params.accuserId,
         }),
         transaction: 'OPENS',
-        operation: async ({ prisma, params, data }) => await prisma.$transaction(async tx => {
-            await lockEvent(tx, params.eventId)
+        operation: async ({ prisma, params, data }) => await underEventLock(prisma, params.eventId, async tx => {
             if (!await allRegistered(tx, params.eventId, data.userIds)) {
                 throw new Smorekopp('DISSALLOWED', 'Noen av brukerne er ikke påmeldt arrangementet.')
             }
@@ -966,7 +963,7 @@ export const eventRegistrationOperations = {
                 params: { accuserId: params.accuserId },
                 data: { ...data, event: { id: event.id, name: event.name, reason: 'NO_SHOW' } },
             })
-        }, registrationQueueTransaction),
+        }),
     }),
 
     /**
