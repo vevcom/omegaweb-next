@@ -16,6 +16,7 @@ export default function ChangeName({ ombul }: { ombul: Pick<Ombul, 'id' | 'name'
             fallback={<h1>{ombul.name}</h1>}
             defaultValues={{ name: ombul.name }}
             submitButton={false}
+            refreshOnSuccess
         />
     )
 }

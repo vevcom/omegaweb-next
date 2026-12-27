@@ -6,5 +6,6 @@ export function UpdateCabinProductForm() {
         submitter={CreateCabinProductSubmitter}
         submitText="Opprett nytt produkt"
         defaultValues={{ type: 'BED', amount: 1 }}
+        refreshOnSuccess
     />
 }

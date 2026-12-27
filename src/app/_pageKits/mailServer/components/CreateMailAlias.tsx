@@ -19,6 +19,7 @@ export default function CreateMailAlias({
         submitText="Opprett"
         defaultValues={{ domain: defaultDomain }}
         navigateWith={pages}
+        refreshOnSuccess
         props={{ domains }}
     />
 }

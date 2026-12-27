@@ -6,5 +6,6 @@ export default function CreateShopForm() {
     return <Form.Form
         submitter={CreateShopSubmitter}
         submitText="Lag ny butikk"
+        refreshOnSuccess
     />
 }

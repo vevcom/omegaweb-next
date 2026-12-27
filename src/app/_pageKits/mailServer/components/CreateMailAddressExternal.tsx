@@ -8,5 +8,6 @@ export default function CreateMailAddressExternal({ pages }: { pages: MailServer
         title="Opprett ny ekstern adresse"
         submitText="Opprett"
         navigateWith={pages}
+        refreshOnSuccess
     />
 }

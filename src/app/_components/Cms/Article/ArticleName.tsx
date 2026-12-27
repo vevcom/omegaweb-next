@@ -22,6 +22,7 @@ export default function ArticleName({ article, capability }: {
             fallback={<h1 className={articleNameClassName}>{article.name}</h1>}
             defaultValues={{ name: article.name }}
             navigateWith={path}
+            refreshOnSuccess
             submitButton={false}
             className="w-auto!"
         />
