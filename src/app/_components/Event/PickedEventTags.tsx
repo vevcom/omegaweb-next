@@ -1,6 +1,5 @@
-import EventTag from './EventTag'
-import SiteLink from '@/components/SiteLink/SiteLink'
-import type { EventTag as EventTagT } from '@/prisma-generated-pn-types'
+import TagLink from './TagLink'
+import type { EventTag } from '@/prisma-generated-pn-types'
 import type { EventListFilter } from '@/pageKits/events/links'
 import type { narrowedListOf } from '@/pageKits/events/filter'
 
@@ -10,22 +9,14 @@ export default function PickedEventTags({ linkTo, filter, eventTags }: {
     linkTo: ReturnType<typeof narrowedListOf>,
     filter: EventListFilter,
     /** The tags to find the picked ones among. */
-    eventTags: EventTagT[],
+    eventTags: EventTag[],
 }) {
-    const pickedTagNames = filter.tagNames ?? []
-
     return <div className="
         flex items-center gap-[1em]
         max-mobile:flex-wrap
-        [&_a]:no-underline [&_a]:relative
-        [&_a:hover]:after:content-['✖'] [&_a:hover]:after:text-[4em] [&_a:hover]:after:text-base-content
-        [&_a:hover]:after:absolute [&_a:hover]:after:left-1/2 [&_a:hover]:after:top-1/2 [&_a:hover]:after:-translate-1/2
     ">
-        {eventTags.filter(tag => pickedTagNames.includes(tag.name)).map(tag => <SiteLink
-            key={tag.name}
-            to={linkTo({ ...filter, tagNames: pickedTagNames.filter(name => name !== tag.name) })}
-        >
-            <EventTag eventTag={tag} />
-        </SiteLink>)}
+        {eventTags.filter(tag => filter.tagNames?.includes(tag.name)).map(tag => (
+            <TagLink key={tag.name} tag={tag} filter={filter} linkTo={linkTo} />
+        ))}
     </div>
 }
