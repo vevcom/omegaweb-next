@@ -247,8 +247,7 @@ async function reserve(prisma: Prisma.TransactionClient, { bookingType, bookingP
     const pricePeriods = await cabinPricePeriodOperations.readMany.internalCall({ prisma })
     const totalPrice = calculateTotalCabinBookingPrice(calculateCabinBookingPrice({
         pricePeriods,
-        products: products.map(({ product }) => product),
-        productAmounts: products.map(({ quantity }) => quantity),
+        products,
         startDate: booking.start,
         endDate: booking.end,
         numberOfMembers: booking.numberOfMembers,

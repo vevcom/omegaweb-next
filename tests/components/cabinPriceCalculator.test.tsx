@@ -31,11 +31,10 @@ describe('the price of the beds on the cabin\'s booking page', () => {
     })
 })
 
-function priced(productAmounts: number[]) {
+function priced([beds, bunkBeds]: [number, number]) {
     const price = priceBooking({
         pricePeriods: [spring, summer],
-        products: [pricedInSpring, pricedInSummer],
-        productAmounts,
+        products: [{ product: pricedInSpring, quantity: beds }, { product: pricedInSummer, quantity: bunkBeds }],
         startDate: date('2026-03-02'),
         endDate: date('2026-03-03'),
         numberOfMembers: 0,
