@@ -104,7 +104,11 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
                             width={300}
                             tint="white"
                         />
-                        <SiteLink className={scrollDownClassName} href={externalHref('#firstSection')}>
+                        <SiteLink
+                            className={scrollDownClassName}
+                            href={externalHref('#firstSection')}
+                            aria-label="Til innholdet"
+                        >
                             <FontAwesomeIcon icon={faAngleDown} />
                         </SiteLink>
                     </div>

@@ -31,6 +31,7 @@ export function eventsArchivePage(config: EventPagesConfig) {
                     <EventListHeader config={config} filter={filter} eventTags={eventTags} archive>
                         <SiteLink
                             href={links.list(filter)}
+                            aria-label={`Til ${config.titles.current}`}
                             className="
                                 text-base-content
                                 [&_svg]:size-[30px]!

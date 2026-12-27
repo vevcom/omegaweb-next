@@ -58,7 +58,11 @@ export default function LoggedOutLandingPage({ footer }: { footer: FooterProps }
                             ${ctaLayout}
                         `} href={careerLinks.frontpage()} toMainDomainServingSite>For bedrifter</ButtonLink>
 
-                        <SiteLink className={scrollDownClassName} href={externalHref('#firstSection')}>
+                        <SiteLink
+                            className={scrollDownClassName}
+                            href={externalHref('#firstSection')}
+                            aria-label="Til innholdet"
+                        >
                             <FontAwesomeIcon icon={faAngleDown} />
                         </SiteLink>
                     </div>

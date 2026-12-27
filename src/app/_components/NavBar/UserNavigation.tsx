@@ -18,5 +18,5 @@ export default function UserNavigation({ isLoggedIn }: PropTypes) {
     return <SiteLink className="
         opacity-0 w-full h-full absolute top-0 left-0
         hover:cursor-pointer
-    " href={href} />
+    " href={href} aria-label={isLoggedIn ? 'Profil' : 'Logg inn'} />
 }
