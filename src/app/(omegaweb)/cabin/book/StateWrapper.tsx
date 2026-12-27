@@ -4,6 +4,7 @@ import CabinPriceCalculator from './CabinPriceCalculator'
 import SelectBedProducts from './SelectBedProduct'
 import PayForReservation from './PayForReservation'
 import BookAndPay from './BookAndPay'
+import { onWholeNumber } from './onWholeNumber'
 import { priceBooking } from './priceBooking'
 import { ReleaseReservationSubmitter } from './CabinBookingSubmitters'
 import RadioLarge from '@/components/UI/RadioLarge'
@@ -373,23 +374,13 @@ function Booking({
                 name="numberOfMembers"
                 label="Antall som er medlem i Omega"
                 value={numberOfMembers}
-                onChange={(e) => {
-                    const value = Number(e.target.value)
-                    if (value >= 0) {
-                        setNumberOfMembers(value)
-                    }
-                }}
+                onChange={onWholeNumber(setNumberOfMembers)}
             />
             <NumberInput
                 name="numberOfNonMembers"
                 label="Antall som ikke er medlem i Omega"
                 value={numberOfNonMembers}
-                onChange={(e) => {
-                    const value = Number(e.target.value)
-                    if (value >= 0) {
-                        setNumberOfNonMembers(value)
-                    }
-                }}
+                onChange={onWholeNumber(setNumberOfNonMembers)}
             />
         </>}
 

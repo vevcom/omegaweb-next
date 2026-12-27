@@ -124,6 +124,32 @@ describe('the booking page, when the whole cabin', () => {
         await page.press('Velg netter')
         await expectCabinBooked()
     })
+
+    test.each([
+        'numberOfMembers', 'numberOfNonMembers',
+    ] as const)('is booked, takes a whole %s alone, as the server does', async (name) => {
+        const [current] = await cabinPricePeriodOperations.readPublicPeriods.internalCall({})
+        await priceCabin(current.id)
+        const input = () => inputWith('name', name)
+        await openPage()
+        await page.press('Velg netter')
+
+        await page.typeIn(input(), '0.5')
+        expect(propsOf(input()).value).toBe(0)
+        await page.typeIn(input(), '2')
+        await page.typeIn(input(), '2.5')
+        await page.typeIn(input(), '-1')
+        expect(propsOf(input()).value).toBe(2)
+
+        await expect(cabinBookingOperations.createCabinBookingUserAttached({
+            params: { userId, bookingProducts: [{ cabinProductId, quantity: 1 }] },
+            data: { ...mockStay, acceptedTerms: true, numberOfMembers: 0, numberOfNonMembers: 0, [name]: 2.5 },
+            session: mockSignedIn.session,
+        })).rejects.toMatchObject({ errorCode: 'BAD DATA' })
+
+        await expectCabinBooked()
+        expect(await prisma.booking.findFirstOrThrow()).toMatchObject({ [name]: 2 })
+    })
 })
 
 describe('the booking page, when the whole cabin has a price and', () => {
