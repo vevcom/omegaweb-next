@@ -9,5 +9,6 @@ export const createBedBookingNoUserAction = makeAction(cabinBookingOperations.cr
 export const createCabinBookingPaymentAction = makeAction(cabinBookingOperations.createPayment)
 
 export const updateSpecialCmsParagraphCabinContractAction = makeAction(cabinBookingOperations.contract.updateContent)
+export const readCabinBookingPaymentDeadlineAction = makeAction(cabinBookingOperations.readPaymentDeadline)
 export const releaseCabinBookingReservationAction = makeAction(cabinBookingOperations.releaseReservation)
 export const connectCabinToLedgerAccountAction = makeAction(cabinBookingOperations.connectToLedgerAccount)
