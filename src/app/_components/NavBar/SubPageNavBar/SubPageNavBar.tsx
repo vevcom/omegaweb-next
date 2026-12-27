@@ -1,5 +1,6 @@
 'use client'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { isAtPage } from '@/lib/sites/pageAddress'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { usePathname } from 'next/navigation'
 import type { IconProp } from '@fortawesome/fontawesome-svg-core'
@@ -13,11 +14,7 @@ type SubPageNavBarProps = {
 }
 
 export function SubPageNavBarItem({ children, icon, href }:SubPageNavBarProps) {
-    const pathname = usePathname()
-    // A link is made from a name as it is stored, or from a param, which is as the address holds it.
-    const pageInAddress = pathname.split('/').pop() ?? ''
-    const thisPage = href?.split('/').pop()
-    const isOpen = thisPage === pageInAddress || thisPage === decodeURIComponent(pageInAddress)
+    const isOpen = isAtPage(usePathname(), href)
 
     return (
         <div className="

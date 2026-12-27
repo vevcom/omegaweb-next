@@ -26,7 +26,11 @@ test.each([
     expect(itemAt(address)).not.toBe(itemAt(`${address}/groups`))
 })
 
-test('a committee whose links are made from the address is marked as the open page on its own address alone', async () => {
+test.each([
+    '/committees/pr%C3%B8vkom',
+    '/committees/pr%c3%b8vkom',
+    '/committees/prøvkom',
+])('a committee whose links are made from the address is marked as the open page on %s alone', async address => {
     const { SubPageNavBarItem } = await loading
     const itemAt = (pathname: string) => {
         mockPathname = pathname
@@ -35,5 +39,5 @@ test('a committee whose links are made from the address is marked as the open pa
         )
     }
 
-    expect(itemAt('/committees/pr%C3%B8vkom')).not.toBe(itemAt('/committees/pr%C3%B8vkom/admin'))
+    expect(itemAt(address)).not.toBe(itemAt(`${address}/admin`))
 })

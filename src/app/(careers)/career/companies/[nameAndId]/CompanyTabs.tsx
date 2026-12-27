@@ -1,6 +1,7 @@
 'use client'
 import useDomainContext from '@/hooks/useDomainContext'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { isAtOrUnderPage, isAtPage } from '@/lib/sites/pageAddress'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { AppNavLink } from '@/lib/navDef/navDef'
 
@@ -14,7 +15,7 @@ export default function CompanyTabs({ links }: PropTypes) {
     const { path } = useDomainContext()
     const [overview] = links
     const isOnPage = (href: AppNavLink['href']) => (
-        href === overview.href ? path === href : path === href || path.startsWith(`${href}/`)
+        href === overview.href ? isAtPage(path, href) : isAtOrUnderPage(path, href)
     )
 
     return (
@@ -23,7 +24,7 @@ export default function CompanyTabs({ links }: PropTypes) {
                 <SiteLink
                     key={link.key}
                     href={link.href}
-                    aria-current={path === link.href ? 'page' : undefined}
+                    aria-current={isAtPage(path, link.href) ? 'page' : undefined}
                     className={`
                         -mb-px flex items-center gap-2 py-3 border-b-2 text-m font-semibold no-underline transition-colors
                         duration-300
