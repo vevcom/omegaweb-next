@@ -16,6 +16,7 @@ import { act, useImperativeHandle } from 'react'
 import type { ReactNode, Ref } from 'react'
 import type { StripePaymentRef } from '@/components/Stripe/StripePayment'
 import type { AnySession } from '@/auth/session/Session'
+import type { BookingType } from '@/prisma-generated-pn-types'
 import type StateWrapperComponent from '@/app/(omegaweb)/cabin/book/StateWrapper'
 import type * as BookingActions from '@/capabilities/cabin/booking/actions'
 
@@ -196,6 +197,352 @@ describe('the booking page, after a booking', () => {
         expect(await paidBookings()).toBe(2)
     })
 
+    test('that went through, keeps the days chosen anew while the payment was under way', async () => {
+        await chooseNights()
+
+        await bookAndPay({
+            meanwhile: async () => {
+                await page.press('Lukk')
+                await chooseOtherNights()
+            },
+        })
+        expect(await paidBookings()).toBe(1)
+        await wait(SUCCESS_FEEDBACK_TIME)
+
+        await expectOtherNightsBooked()
+    })
+
+    test('that went through, keeps the days chosen anew before the pop-up would have closed', async () => {
+        await chooseNights()
+        await bookAndPay()
+        await wait(1000)
+        await page.press('Lukk')
+        await chooseOtherNights()
+
+        await wait(SUCCESS_FEEDBACK_TIME)
+
+        await expectOtherNightsBooked()
+    })
+
+    test('of a bed that went through, keeps the number of beds chosen anew, and not the days booked', async () => {
+        await chooseBedAndNights()
+        await bookAndPay()
+        await page.press('Lukk')
+        await chooseBeds('2')
+
+        await wait(SUCCESS_FEEDBACK_TIME)
+
+        expect(numberOfBeds()).toBe(2)
+        expect(chosenDays()).toEqual([])
+    })
+
+    test('that went through, keeps the pop-up of another open, whose card may be refused and tried again', async () => {
+        await reloadPage({ availableBalance: 0 })
+        const [first, second] = [cardUnderWay(), cardUnderWay()]
+        await chooseNights()
+        const firstPayment = await startPayingByCard()
+        await page.press('Lukk')
+        await chooseOtherNights()
+        const secondPayment = await startPayingByCard()
+
+        await settlePayments(await bookingFrom(12), 'SUCCEEDED')
+        first.answer(null)
+        await firstPayment.over()
+        await wait(2000)
+        expect(showsCard()).toBe(true)
+
+        await settlePayments(await bookingFrom(20), 'FAILED')
+        second.answer('Kortet ble avvist.')
+        await secondPayment.over()
+        expect(page.text()).toContain('Kortet ble avvist.')
+
+        const third = cardUnderWay()
+        const { over } = await submitForm()
+        await until(() => mockConfirmCard.mock.calls.length > 2)
+        expect(mockConfirmCard).toHaveBeenCalledTimes(3)
+        third.answer('Kortet ble avvist.')
+        await over()
+        expect(await prisma.booking.count()).toBe(2)
+    })
+
+    describe.each([
+        ['other nights, with the bed left as it was', chooseOtherNights, ['20', '21', '22'], '1'],
+        ['the same nights, and two beds', () => chooseBeds('2'), ['12', '13', '14'], '2'],
+    ])('of a bed that went through, while another is made of %s,', (_, choose, nights, beds) => {
+        async function firstUnderWayAndOtherChosen() {
+            await reloadPage({ availableBalance: 0 })
+            await chooseBedAndNights()
+            const card = cardUnderWay()
+            const payment = await startPayingByCard()
+            const { id } = await prisma.booking.findFirstOrThrow()
+            await page.press('Lukk')
+            await choose()
+            return async () => {
+                await settlePayments(id, 'SUCCEEDED')
+                card.answer(null)
+                await payment.over()
+                await wait(2000)
+                expect(chosenDays()).toEqual(nights)
+                expect(numberOfBeds()).toBe(Number(beds))
+            }
+        }
+
+        test('keeps its pop-up, which shows that the card is refused', async () => {
+            const firstGoesThrough = await firstUnderWayAndOtherChosen()
+            const card = cardUnderWay()
+            const payment = await startPayingByCard()
+
+            await firstGoesThrough()
+            expect(showsCard()).toBe(true)
+
+            card.answer('Kortet ble avvist.')
+            await payment.over()
+            expect(page.text()).toContain('Kortet ble avvist.')
+        })
+
+        test('keeps its pop-up when it is open and not sent', async () => {
+            const firstGoesThrough = await firstUnderWayAndOtherChosen()
+            await page.press('Betal og book')
+            await until(showsCard)
+
+            await firstGoesThrough()
+
+            expect(showsCard()).toBe(true)
+            expect(page.text()).toContain(`Totalt for oppholdet: ${beds === '2' ? '400' : '200'}`)
+        })
+
+        test('keeps what it is made of when it is reserved and its pop-up is closed', async () => {
+            const firstGoesThrough = await firstUnderWayAndOtherChosen()
+            mockConfirmCard.mockResolvedValueOnce('Kortet ble avvist.')
+            await (await startPayingByCard()).over()
+            await page.press('Lukk')
+
+            await firstGoesThrough()
+        })
+    })
+
+    test('of a bed that went through, keeps another whose days were chosen anew and paid for again', async () => {
+        await reloadPage({ availableBalance: 0 })
+        await chooseBedAndNights()
+        const card = cardUnderWay()
+        const payment = await startPayingByCard()
+        await page.press('Lukk')
+        await chooseOtherNights()
+        await payAndBeDeclined(20)
+        await chooseNights()
+        await chooseOtherNights()
+        await payAndBeDeclined(20)
+
+        await settlePayments(await bookingFrom(12), 'SUCCEEDED')
+        card.answer(null)
+        await payment.over()
+        await wait(2000)
+
+        expect(await prisma.booking.count()).toBe(2)
+        expect(chosenDays()).toEqual(['20', '21', '22'])
+        expect(numberOfBeds()).toBe(1)
+    })
+
+    describe.each(['BED', 'CABIN'] as const)('of type %s that went through, with its pop-up opened again', type => {
+        test.each([
+            ['as it was', () => Promise.resolve()],
+            ['for the same days and beds chosen anew', async () => {
+                await chooseOtherNights()
+                await pressDay('12')
+                await pressDay('14')
+                if (type === 'BED') {
+                    await chooseBeds('2')
+                    await chooseBeds('1')
+                }
+            }],
+        ])('%s, closes it and has nothing chosen, so that it is not paid for twice', async (_, choose) => {
+            await reloadPage({ availableBalance: 0 })
+            if (type === 'BED') await chooseBedAndNights()
+            else await chooseNights()
+            const card = cardUnderWay()
+            const payment = await startPayingByCard()
+            await page.press('Lukk')
+            await choose()
+            expect(chosenDays()).toEqual(['12', '13', '14'])
+            await page.press('Betal og book')
+            await until(showsCard)
+
+            await settlePayments(await bookingFrom(12), 'SUCCEEDED')
+            card.answer(null)
+            await payment.over()
+            await wait(2000)
+
+            expect(page.all('FORM').length).toBe(0)
+            expect(chosenDays()).toEqual([])
+            if (type === 'BED') expect(numberOfBeds()).toBe(0)
+        })
+    })
+
+    describe('that is paid for by card, while', () => {
+        /** Begins to pay for a booking from the 12th, closes its pop-up, and gives what lets it go through. */
+        async function firstUnderWay(type: BookingType) {
+            await reloadPage({ availableBalance: 0 })
+            if (type === 'BED') await chooseBedAndNights()
+            else await chooseNights()
+            const card = cardUnderWay()
+            const payment = await startPayingByCard()
+            const id = await bookingFrom(12)
+            await page.press('Lukk')
+            return async () => {
+                await settlePayments(id, 'SUCCEEDED')
+                card.answer(null)
+                await payment.over()
+                await wait(2000)
+            }
+        }
+
+        async function openPopUp() {
+            await page.press('Betal og book')
+            await until(showsCard)
+        }
+
+        function expectNothingChosen() {
+            expect(page.all('FORM').length).toBe(0)
+            expect(chosenDays()).toEqual([])
+        }
+
+        test('another note was tried, declined and taken out, is not offered for payment again', async () => {
+            const firstGoesThrough = await firstUnderWay('BED')
+            await openPopUp()
+            await page.typeIn(inputWith('name', 'tenantNotes'), 'Hei')
+            mockConfirmCard.mockResolvedValueOnce('Kortet ble avvist.')
+            await (await submitForm()).over()
+            await page.typeIn(inputWith('name', 'tenantNotes'), '')
+
+            await firstGoesThrough()
+            expectNothingChosen()
+            expect(numberOfBeds()).toBe(0)
+        })
+
+        test('it is pressed again as it goes through, with another note tried between, is paid for once', async () => {
+            await reloadPage({ availableBalance: 0 })
+            await chooseBedAndNights()
+            const card = cardUnderWay()
+            const payment = await startPayingByCard()
+            const first = await bookingFrom(12)
+            await page.press('Lukk')
+            await openPopUp()
+            await page.typeIn(inputWith('name', 'tenantNotes'), 'Hei')
+            mockConfirmCard.mockResolvedValueOnce('Kortet ble avvist.')
+            await (await submitForm()).over()
+            await page.typeIn(inputWith('name', 'tenantNotes'), '')
+            await settlePayments(first, 'SUCCEEDED')
+            card.answer(null)
+            await payment.over()
+            await wait(500)
+
+            await (await submitForm()).over()
+            expect(mockConfirmCard).toHaveBeenCalledTimes(2)
+            expect(await prisma.booking.count()).toBe(2)
+            await wait(1500)
+            expectNothingChosen()
+            expect(numberOfBeds()).toBe(0)
+        })
+
+        test('it ran out and the same was pressed again and declined, is not offered for payment again', async () => {
+            const firstGoesThrough = await firstUnderWay('BED')
+            await wait(11 * 60 * 1000)
+            await openPopUp()
+            mockConfirmCard.mockResolvedValueOnce('Kortet ble avvist.')
+            await (await submitForm()).over()
+            expect(page.text()).toContain('Kortet ble avvist.')
+
+            await firstGoesThrough()
+            expectNothingChosen()
+            expect(numberOfBeds()).toBe(0)
+        })
+
+        test('two beds were tried, declined and made one again, is not offered for payment again', async () => {
+            const firstGoesThrough = await firstUnderWay('BED')
+            await chooseBeds('2')
+            mockConfirmCard.mockResolvedValueOnce('Kortet ble avvist.')
+            await (await startPayingByCard()).over()
+            await page.press('Lukk')
+            await chooseBeds('1')
+            await openPopUp()
+
+            await firstGoesThrough()
+            expectNothingChosen()
+            expect(numberOfBeds()).toBe(0)
+        })
+
+        test('one with its own note was declined, and its days chosen anew, leaves that one', async () => {
+            const firstGoesThrough = await firstUnderWay('BED')
+            await openPopUp()
+            await page.typeIn(inputWith('name', 'tenantNotes'), 'Hei')
+            mockConfirmCard.mockResolvedValueOnce('Kortet ble avvist.')
+            await (await submitForm()).over()
+            await page.press('Lukk')
+            await chooseOtherNights()
+            await pressDay('12')
+            await pressDay('14')
+            await openPopUp()
+
+            await firstGoesThrough()
+            expect(showsCard()).toBe(true)
+            expect(chosenDays()).toEqual(['12', '13', '14'])
+            expect(numberOfBeds()).toBe(1)
+        })
+
+        test('beds were typed and left for the whole cabin again, is not offered for payment again', async () => {
+            const firstGoesThrough = await firstUnderWay('CABIN')
+            await page.typeIn(inputWith('value', 'BED'), 'BED')
+            await chooseBeds('2')
+            await page.typeIn(inputWith('value', 'CABIN'), 'CABIN')
+            await openPopUp()
+
+            await firstGoesThrough()
+            expectNothingChosen()
+        })
+
+        test('the card of a second press is checked, reserves nothing for it once its pop-up is gone', async () => {
+            const firstGoesThrough = await firstUnderWay('BED')
+            await openPopUp()
+            await page.typeIn(inputWith('name', 'tenantNotes'), 'Hei')
+            const checking = held()
+            mockCheckCard.mockReturnValueOnce(checking.over.then(() => null))
+            const second = await submitForm()
+
+            await firstGoesThrough()
+            expectNothingChosen()
+            checking.letGo()
+            await second.over()
+            expect(await prisma.booking.count()).toBe(1)
+        })
+    })
+
+    test('of a bed that went through, keeps another that is still being reserved with its own note', async () => {
+        await reloadPage({ availableBalance: 0 })
+        await chooseBedAndNights()
+        const card = cardUnderWay()
+        const payment = await startPayingByCard()
+        const first = await bookingFrom(12)
+        await page.press('Lukk')
+        await page.press('Betal og book')
+        await until(showsCard)
+        await page.typeIn(inputWith('name', 'tenantNotes'), 'Hei')
+        const reserving = reservingUnderWay()
+        mockConfirmCard.mockResolvedValueOnce('Kortet ble avvist.')
+        const second = await submitForm()
+
+        await settlePayments(first, 'SUCCEEDED')
+        card.answer(null)
+        await payment.over()
+        await wait(2000)
+        expect(showsCard()).toBe(true)
+        expect(chosenDays()).toEqual(['12', '13', '14'])
+
+        reserving.letGo()
+        await second.over()
+        expect(page.text()).toContain('Kortet ble avvist.')
+        expect(numberOfBeds()).toBe(1)
+    })
+
     test('that was refused, keeps the days and the bed', async () => {
         await chooseBedAndNights()
         await bookElsewhere('CABIN', 12, 14)
@@ -292,6 +639,22 @@ describe('the days chosen on the booking page, when a refresh brings', () => {
         await page.press('Lukk')
         await page.typeIn(inputWith('value', 'BED'), 'BED')
         expect(chosenDays()).toEqual([])
+    })
+
+    test('the reservation made of them, are kept when they were chosen anew and are paid for again', async () => {
+        await reloadPage({ availableBalance: 0 })
+        await chooseNights()
+        await payAndBeDeclined(12)
+        await chooseOtherNights()
+        await chooseNights()
+        cardUnderWay()
+        await startPayingByCard()
+
+        await refreshPage({ availableBalance: 0 })
+
+        expect(chosenDays()).toEqual(['12', '13', '14'])
+        expect(page.text()).toContain('Total pris 200.00')
+        expect(await prisma.booking.count()).toBe(1)
     })
 
     test('no answer on the reservation made of them, are kept while its card is confirmed', async () => {
@@ -747,6 +1110,14 @@ async function startPayingByCard() {
     return sent
 }
 
+/** Pays by a card that is declined for the booking from the date, and closes the pop-up. */
+async function payAndBeDeclined(date: number) {
+    mockConfirmCard.mockResolvedValueOnce('Kortet ble avvist.')
+    await (await startPayingByCard()).over()
+    await settlePayments(await bookingFrom(date), 'FAILED')
+    await page.press('Lukk')
+}
+
 async function payFirstByCard() {
     const first = cardUnderWay()
     await chooseNights()
@@ -856,8 +1227,12 @@ async function pageAsRead({ availableBalance } = { availableBalance: balance }) 
 
 async function chooseBedAndNights() {
     await page.typeIn(inputWith('value', 'BED'), 'BED')
-    await page.typeIn(inputWith('name', `product-${bedProductId}`), '1')
+    await chooseBeds('1')
     await chooseNights()
+}
+
+function chooseBeds(amount: string) {
+    return page.typeIn(inputWith('name', `product-${bedProductId}`), amount)
 }
 
 async function chooseNights() {
@@ -877,6 +1252,13 @@ async function chooseOtherNightsAndBeRefused() {
     await (await pressWithCard()).over()
     expect(page.text()).toContain('Hytta er ikke tilgjengelig i den perioden.')
     await page.press('Lukk')
+}
+
+async function expectOtherNightsBooked() {
+    expect(chosenDays()).toEqual(['20', '21', '22'])
+    await bookAndPay()
+    expect(await prisma.booking.findMany({ select: { start: true, end: true }, orderBy: { start: 'asc' } }))
+        .toEqual([{ start: march(12), end: march(14) }, { start: march(20), end: march(22) }])
 }
 
 function pressDay(date: string) {

@@ -3,7 +3,7 @@ import CabinCalendar from './CabinCalendar'
 import CabinPriceCalculator from './CabinPriceCalculator'
 import SelectBedProducts from './SelectBedProduct'
 import PayForReservation from './PayForReservation'
-import BookAndPay from './BookAndPay'
+import BookAndPay, { bookAndPayPopUpKey } from './BookAndPay'
 import { daysAreTaken } from './bookingCollision'
 import { onWholeNumber } from './onWholeNumber'
 import { priceBooking } from './priceBooking'
@@ -21,7 +21,8 @@ import { readCabinBookingPaymentDeadlineAction } from '@/capabilities/cabin/book
 import { cabinBookingClientCapabilities } from '@/capabilities/cabin/booking/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { createActionError } from '@/services/actionError'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { PopUpContext } from '@/contexts/PopUp'
+import { useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { CabinBookingReservation } from './BookAndPay'
 import type { CabinProductExtended } from '@/services/cabin/product/types'
 import type { BookingFiltered } from '@/services/cabin/booking/types'
@@ -188,6 +189,9 @@ function Booking({
     // come before that answer, or go on after it as the render it was made in left it.
     const held = useRef<HeldReservation[]>([])
     const [reservedStay, setReservedStay] = useState<ReservedStay | null>(null)
+    const [booked, setBooked] = useState<BookedStay | null>(null)
+    const [timesBooked, setTimesBooked] = useState(0)
+    const popUps = useContext(PopUpContext)
 
     const session = useSession()
     const storageKey = session.loading ? null : reservationStorageKey(session.session.user?.id ?? null)
@@ -229,6 +233,41 @@ function Booking({
     // what is left of it is not a stay anyone chose.
     if (!daysAreReserved && daysAreTaken(dateRange, blockingBookings)) letGoOfDays()
 
+    const productAmounts = useMemo(
+        () => (bookingType === 'BED' ? bedProducts.map(product => bedAmounts[product.id] ?? 0) : [1]),
+        [bookingType, bedProducts, bedAmounts]
+    )
+
+    const bookingProducts = selectedProducts
+        .map((product, index) => ({ cabinProductId: product.id, quantity: productAmounts[index] }))
+        .filter(product => product.quantity > 0)
+
+    // What a press sends now, by value.
+    const inputsKey = JSON.stringify([
+        bookingProducts,
+        dateRange,
+        tenantNotes,
+        session.loading || session.session.user
+            ? { numberOfMembers, numberOfNonMembers }
+            : { firstname, lastname, email, mobile },
+    ])
+
+    // Let go of while rendering too, since what is chosen and open by now decides it. Compared by value, since the
+    // same days and beds chosen anew are paid for as well.
+    if (booked) {
+        setBooked(null)
+        const daysAreBooked = isSameStay(dateRange, booked.dateRange)
+        const bedsAreBooked = bedProducts.every(({ id }) => (bedAmounts[id] ?? 0) === (booked.bedAmounts[id] ?? 0))
+        // Of the same days, only beds can be booked beside each other.
+        const areOtherBeds = bookingType === 'BED' && booked.bookingType === 'BED' && !bedsAreBooked
+        const anotherIsOpen = popUps?.keyOfCurrentNode === bookAndPayPopUpKey && (!daysAreBooked || areOtherBeds)
+        if (!anotherIsOpen && !booked.otherPresses.includes(inputsKey)) {
+            if (daysAreBooked) letGoOfDays()
+            if (bedsAreBooked) setBedAmounts({})
+            setTimesBooked(times => times + 1)
+        }
+    }
+
     const calendar = useMemo(() => (
         <CabinCalendar
             // The calendar holds the days chosen itself, so it is made anew to have none.
@@ -240,11 +279,6 @@ function Booking({
             bookings={blockingBookings}
         />
     ), [bookingType, timesLetGo, blockingBookings, releaseUntil, dateRange])
-
-    const productAmounts = useMemo(
-        () => (bookingType === 'BED' ? bedProducts.map(product => bedAmounts[product.id] ?? 0) : [1]),
-        [bookingType, bedProducts, bedAmounts]
-    )
 
     const price = useMemo(() => priceBooking({
         pricePeriods,
@@ -284,8 +318,17 @@ function Booking({
         // The same beds and nights chosen again are another booking. One reserved since still waits.
         held.current = held.current.filter(other => other.reservation?.bookingId !== bookingId)
         clearStoredReservation(storageKey, bookingId)
-        letGoOfDays()
-        setBedAmounts({})
+        // This is called as it was when the booking was sent, so `dateRange`, `bedAmounts` and `inputsKey` are what was
+        // booked. Another press that sent the same would pay for it once more.
+        const otherPresses = held.current.map(other => other.inputsKey).filter(key => key !== inputsKey)
+        setBooked({ bookingType, dateRange, bedAmounts, otherPresses })
+    }
+
+    // The days as they are at the press, which are another object when the same ones were chosen anew.
+    const setStayReservedBy = (press: HeldReservation) => {
+        if (press.reservation && held.current.includes(press)) {
+            setReservedStay({ reservation: press.reservation, bookingType, dateRange })
+        }
     }
 
     // Reserves the booking (first step of the reserve-then-pay flow) right before payment is
@@ -300,10 +343,6 @@ function Booking({
             return createActionError('BAD PARAMETERS', 'Velg en periode.')
         }
 
-        const bookingProducts = selectedProducts
-            .map((product, index) => ({ cabinProductId: product.id, quantity: productAmounts[index] }))
-            .filter(product => product.quantity > 0)
-
         const baseData = {
             start: dateRange.start,
             end: dateRange.end,
@@ -314,12 +353,12 @@ function Booking({
             acceptedTerms: true,
         }
 
-        const inputsKey = JSON.stringify(user
-            ? { bookingProducts, baseData, numberOfMembers, numberOfNonMembers }
-            : { bookingProducts, baseData, firstname, lastname, email, mobile })
-
         const earlier = held.current.find(other => other.inputsKey === inputsKey && !hasRunOut(other))
-        if (earlier) return earlier.answer
+        if (earlier) {
+            const answer = await earlier.answer
+            setStayReservedBy(earlier)
+            return answer
+        }
 
         const before = held.current
         const asked: HeldReservation = {
@@ -335,12 +374,10 @@ function Booking({
 
         const answer = await asked.answer
         if (answer.success) asked.reservation = answer.data
-        // One that is made takes the place of those before it, and one that is refused leaves them.
-        const letGo = answer.success ? before : [asked]
+        // Those before it may still be paid for, so the same pressed again is to be known as theirs.
+        const letGo = answer.success ? before.filter(hasRunOut) : [asked]
         held.current = held.current.filter(other => !letGo.includes(other))
-        if (answer.success && held.current.includes(asked)) {
-            setReservedStay({ reservation: answer.data, bookingType, dateRange })
-        }
+        setStayReservedBy(asked)
         return answer
     }
 
@@ -419,6 +456,8 @@ function Booking({
 
         {price.success && (
             <BookAndPay
+                // Made anew to close the pop-up when it is open for what is booked.
+                key={timesBooked}
                 funds={price.data.total}
                 availablePaymentMethods={user ? ['STRIPE', 'MANUAL'] : ['STRIPE']}
                 availableBalance={user ? availableBalance : undefined}
@@ -488,6 +527,10 @@ function hasRunOut({ reservation }: Pick<HeldReservation, 'reservation'>) {
     return reservation !== null && reservation.expiresAt.getTime() <= Date.now()
 }
 
+function isSameStay(one: DateRange, other: DateRange) {
+    return one.start?.getTime() === other.start?.getTime() && one.end?.getTime() === other.end?.getTime()
+}
+
 type HeldReservation = {
     inputsKey: string,
     answer: Promise<ActionReturn<CabinBookingReservation>>,
@@ -496,6 +539,14 @@ type HeldReservation = {
 }
 
 type ReservedStay = { reservation: CabinBookingReservation, bookingType: BookingType, dateRange: DateRange }
+
+type BookedStay = {
+    bookingType: BookingType,
+    dateRange: DateRange,
+    bedAmounts: BedAmounts,
+    /** What the presses still held for other bookings sent. */
+    otherPresses: string[],
+}
 
 type BookingProps = {
     cabinAvailability: BookingFiltered[],
