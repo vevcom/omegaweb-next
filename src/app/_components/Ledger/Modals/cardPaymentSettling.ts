@@ -27,8 +27,8 @@ export async function confirmPayment(payment: ExpandedPayment, element: StripePa
  * will still settle it later. This is not so clean, but works for now.
  */
 export async function waitForSettledTransaction(paymentId: number) {
-    // Called as the action alone: the authorizer's data is the accounts of the transaction, which only
-    // the server knows, so it is the server that decides it.
+    // Called as the action alone: the authorizer's data is the accounts of the transaction and who pays,
+    // which only the server knows, so it is the server that decides it.
     const deadline = Date.now() + SETTLE_TIMEOUT_MS
     while (Date.now() < deadline) {
         const result = await readLedgerTransactionStateByPaymentAction({ params: { paymentId } })

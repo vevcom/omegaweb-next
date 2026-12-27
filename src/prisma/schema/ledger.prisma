@@ -308,6 +308,11 @@ model StripePayment {
   // The key the fronted uses to confirm the payment intent
   clientSecret    String? @unique
 
+  // The user paying, whose Stripe customer the intent is made as. Null for a visitor, for a user
+  // removed since, and until the intent is made.
+  paidBy   User? @relation(fields: [paidById], references: [id], onDelete: SetNull)
+  paidById Int?
+
   // Which ledger entries have used this payment
   // Useful in case payment goes through,
   // then user can be credited unused funds
