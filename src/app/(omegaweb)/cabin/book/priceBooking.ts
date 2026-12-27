@@ -10,8 +10,14 @@ import type { CabinPriceCalculatorReturnType } from '@/services/cabin/booking/ca
 
 export type BookingPrice = ActionReturn<{ rows: CabinPriceCalculatorReturnType[], total: number }>
 
-/** The price of what is chosen, 0 until the dates are, or why it has none, such as a night without a price. */
+/**
+ * The price of what is chosen, 0 until the dates are, or why it has none, such as no bed chosen or a night
+ * without a price.
+ */
 export function priceBooking({ startDate, endDate, ...chosen }: ChosenBooking): BookingPrice {
+    if (chosen.products.length > 0 && chosen.productAmounts.every(amount => amount === 0)) {
+        return createActionError('BAD PARAMETERS', 'Velg minst én seng.')
+    }
     if (!startDate || !endDate) return { success: true, data: { rows: [], total: 0 } }
 
     try {

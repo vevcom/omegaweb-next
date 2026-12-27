@@ -174,6 +174,57 @@ describe('the booking page, when the whole cabin has a price and', () => {
     })
 })
 
+describe('the booking page with no bed chosen', () => {
+    let bedProductId: number
+
+    beforeEach(async () => {
+        const [current] = await cabinPricePeriodOperations.readPublicPeriods.internalCall({})
+        await priceCabin(current.id)
+        await prisma.cabinProductPrice.deleteMany({ where: { product: { type: 'BED' } } })
+        await prisma.cabinProduct.deleteMany({ where: { type: 'BED' } })
+        bedProductId = (await prisma.cabinProduct.create({ data: { name: 'Seng', type: 'BED', amount: 3 } })).id
+        await priceProduct(bedProductId, current.id)
+        await openPage()
+    })
+
+    test('asks for one and offers no booking, before and after the nights are chosen', async () => {
+        await choose('BED')
+        expectBedAskedFor()
+
+        await page.press('Velg netter')
+        expectBedAskedFor()
+    })
+
+    test('offers the booking once a bed is chosen, and not when it is taken away again', async () => {
+        await page.press('Velg netter')
+        await expectBedBooked()
+        expect(page.text()).not.toContain('Velg minst én seng.')
+
+        await page.typeIn(inputWith('name', `product-${bedProductId}`), '0')
+        expectBedAskedFor()
+    })
+
+    test('books the whole cabin', async () => {
+        await choose('BED')
+        await page.press('Velg netter')
+        await expectCabinBooked()
+    })
+
+    test('is refused by the server too', async () => {
+        await expect(cabinBookingOperations.createBedBookingUserAttached({
+            params: { userId, bookingProducts: [] },
+            data: { ...mockStay, acceptedTerms: true, numberOfMembers: 0, numberOfNonMembers: 0 },
+            session: mockSignedIn.session,
+        })).rejects.toMatchObject({ errors: [{ message: 'Sengebookinger må inneholde minst ett produkt.' }] })
+    })
+
+    function expectBedAskedFor() {
+        expect(page.all('P').filter(paragraph => propsOf(paragraph).role === 'alert').map(textOf))
+            .toEqual(['Velg minst én seng.'])
+        expect(page.text()).not.toContain('Betal og book')
+    }
+})
+
 describe('the booking page refreshed after the beds are chosen', () => {
     let earlierBedId: number
     let chosenBedId: number
