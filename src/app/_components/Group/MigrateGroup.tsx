@@ -151,12 +151,11 @@ function Migration({
                 defaultValues={{ keep: kept }}
                 refreshOnSuccess
                 submitText={`Migrer til orden ${currentOmegaOrder}`}
-                confirmation={{
-                    confirm: true,
-                    text: `Migrere gruppen til orden ${currentOmegaOrder} med ${kept.length} medlem(mer), `
-                        + `hvorav ${admins.length} admin? `
-                        + 'Medlemskapene i forrige orden blir satt inaktive.'
-                }}
+                confirmation={
+                    `Migrere gruppen til orden ${currentOmegaOrder} med ${kept.length} medlem(mer), `
+                    + `hvorav ${admins.length} admin? `
+                    + 'Medlemskapene i forrige orden blir satt inaktive.'
+                }
             />
         </div>
     )

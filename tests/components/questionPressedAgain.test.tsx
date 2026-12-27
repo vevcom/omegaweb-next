@@ -31,6 +31,7 @@ test('a question answered yes again as the check mark shows waits with the secon
         const [state, setState] = useState('idle')
         return <form onSubmit={() => setState('pending')}>
             <ConfirmedSubmit
+                text="Sikker?"
                 pending={state === 'pending'}
                 success={state === 'succeeded'}
                 takesPress
@@ -62,6 +63,7 @@ test.each([true, false])('a question outside a pop-up takes a yes as the check m
     const onSubmitClick = jest.fn()
     page = await mountedInFakeDocument(<PopUpProvider>
         <ConfirmedSubmit
+            text="Sikker?"
             success
             takesPress={takesPress}
             onSubmitClick={onSubmitClick}

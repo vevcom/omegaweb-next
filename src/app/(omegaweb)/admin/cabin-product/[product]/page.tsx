@@ -123,10 +123,7 @@ const { page, generateMetadata } = serverPage({
                             submitText="Slett"
                             submitColor="error"
                             refreshOnSuccess
-                            confirmation={{
-                                confirm: true,
-                                text: 'Er du sikker på at du vil slette denne prisen?'
-                            }}
+                            confirmation="Er du sikker på at du vil slette denne prisen?"
                         />,
                 ])}
             />

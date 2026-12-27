@@ -97,10 +97,7 @@ export default function CompanyUserSettings({ companyUser, usersHref, viewerId }
                 navigateWith={usersHref}
                 submitText="Fjern bruker"
                 submitColor="error"
-                confirmation={{
-                    confirm: true,
-                    text: `Vil du fjerne ${companyUser.firstname} ${companyUser.lastname}?`,
-                }}
+                confirmation={`Vil du fjerne ${companyUser.firstname} ${companyUser.lastname}?`}
             />
         </>
     )

@@ -27,7 +27,7 @@ const capabilities = defineCapabilities(contract, {
 export const SaveSubmitter = Submitter.fromCapability({ capability: capabilities.save }, ({ Submit }) => <>
     <Submit sends={{ includeChildren: true }}>Lagre</Submit>
     <Submit sends={{ includeChildren: true, places: 3 }} color="neutral" className="w-auto!">Lagre</Submit>
-    <Submit sends={{ places: 3 }} confirmation={{ confirm: true }}>Lagre</Submit>
+    <Submit sends={{ places: 3 }} confirmation="Er du sikker?">Lagre</Submit>
     {/* @ts-expect-error A misspelt name. */}
     <Submit sends={{ includeChildern: true }}>Lagre</Submit>
     {/* @ts-expect-error A misspelt name beside a right one. */}

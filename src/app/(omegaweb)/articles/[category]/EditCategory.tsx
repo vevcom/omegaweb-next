@@ -77,12 +77,10 @@ export default function EditCategory({ category }: PropTypes) {
                         submitter={Submitter.bind(DestroyArticleCategorySubmitter, { params: { id: category.id } })}
                         submitText="Slett kategori"
                         submitColor="error"
-                        confirmation={{
-                            confirm: true,
-                            text:
-                                'Er du sikker på at du vil slette denne kategorien? ' +
-                                'Dette sletter også alle artiklene i kategorien.',
-                        }}
+                        confirmation={
+                            'Er du sikker på at du vil slette denne kategorien? '
+                            + 'Dette sletter også alle artiklene i kategorien.'
+                        }
                     />
                 </li>
             </Form.Allowed>

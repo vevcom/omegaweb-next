@@ -216,7 +216,7 @@ export const mounted = <>
         submitter={NoteSubmitter}
         submitText="Lagre"
         submitColor="neutral"
-        confirmation={{ confirm: true, text: 'Sikker?' }}
+        confirmation="Sikker?"
         defaultValues={{ title: 'Tittel', nickname: null, count: 2 }}
     />
     <Form.Form submitter={EventSubmitter} defaultValues={{ start: new Date(), hostId: null }} />

@@ -12,10 +12,7 @@ export default function CreateOrder({ allRequirementsFulfilled }: PropTypes) {
             refreshOnSuccess
             submitText="Inkrementer Omega"
             submitColor={allRequirementsFulfilled ? 'primary' : 'error'}
-            confirmation={{
-                confirm: true,
-                text: 'Dette er en alvorlig operasjon. Er du sikker på at du vil fortsette?'
-            }}
+            confirmation="Dette er en alvorlig operasjon. Er du sikker på at du vil fortsette?"
         />
     )
 }
