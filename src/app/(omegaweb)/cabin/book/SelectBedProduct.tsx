@@ -22,7 +22,7 @@ export default function SelectBedProducts({
                 value={amounts[product.id] ?? 0}
                 onChange={(e) => {
                     const value = Number(e.target.value)
-                    if (value >= 0 && value <= product.amount) {
+                    if (Number.isInteger(value) && value >= 0 && value <= product.amount) {
                         onChange({ ...amounts, [product.id]: value })
                     }
                 }}
