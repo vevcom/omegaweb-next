@@ -35,8 +35,9 @@ export default function ImagePanelImage({ image, selected, onOpenDisplay, onTogg
             <ImageComponent hideCopyRight width={200} image={image} />
             {handleTileClick && <button
                 className="
-                    z-1 absolute top-0 left-0 w-full h-full opacity-0 border-none bg-transparent
+                    z-1 absolute top-0 left-0 w-full h-full border-none bg-transparent
                     hover:cursor-pointer
+                    focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2
                 "
                 onClick={event => {
                     // Safari does not focus a button when it is clicked, and the display gives back the focus it took.
