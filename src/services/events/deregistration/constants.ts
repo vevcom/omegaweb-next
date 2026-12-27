@@ -26,7 +26,6 @@ export const openDeregistrationSelection = {
 export const answeredDeregistrationSelection = {
     id: true,
     state: true,
-    eventId: true,
     user: { select: { id: true, email: true } },
     event: eventSelection,
     registration: {
