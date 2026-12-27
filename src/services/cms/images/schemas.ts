@@ -2,7 +2,7 @@ import { SpecialCmsImage } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 export const cmsImageDataFieldSchemas = z.object({
-    name: z.string().max(200, 'Maks lengde er 200 tegn.').optional(),
+    name: z.string().max(200).optional(),
     imageId: z.number().optional(),
 })
 

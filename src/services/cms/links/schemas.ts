@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 export const cmsLinkDataFieldSchemas = z.object({
     name: z.string().optional(),
-    text: z.string().min(1, 'Lenketeksten kan ikke være tom').max(30, 'Maks lengde er 30 tegn'),
+    text: z.string().min(1, 'Lenketeksten kan ikke være tom').max(30),
     url: z.string().trim().refine(url => !url || isSafeLink(url), safeLinkMessage),
 })
 

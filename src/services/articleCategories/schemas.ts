@@ -8,8 +8,8 @@ import { z } from 'zod'
  * and so means no one but those bypassing with ARTICLE_CATEGORY_ADMIN.
  */
 export const articleCategoryDataFieldSchemas = z.object({
-    name: z.string().trim().min(2, 'Minimum lengde er 2.').max(18, 'Maks lengde er 18.'),
-    description: z.string().max(70, 'Maks lengde er 70.'),
+    name: z.string().trim().min(2).max(18),
+    description: z.string().max(70),
     visibilityAdminRequirements: visibilityRequirementsSchema.min(
         1,
         'Du må velge hvem som kan redigere artiklene i kategorien',
