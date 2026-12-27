@@ -9,7 +9,7 @@ import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
 const UpdateImageMetaSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.updateImageMeta,
 }, ({ Field, Step }) => ({ onUpdated }: { onUpdated: (image: ExpandedImage) => void }) => <>
-    <Step afterSave={onUpdated} />
+    <Step afterSave={onUpdated} runsWhenGone />
     <Field kind="string" name="imageName" label="Navn" />
     <Field kind="string" name="imageAlt" label="Alternativ tekst" />
     <Field kind="string" name="imageCredit" label="Kreditert" />
@@ -17,7 +17,9 @@ const UpdateImageMetaSubmitter = Submitter.fromCapability({
 
 const DestroyImageSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.destroyImage,
-}, ({ Step }) => ({ onDestroyed }: { onDestroyed: () => void }) => <Step afterSave={onDestroyed} />)
+}, ({ Step }) => ({ onDestroyed }: { onDestroyed: () => void }) => (
+    <Step afterSave={onDestroyed} runsWhenGone />
+))
 
 type PropTypes = {
     image: ExpandedImage,
