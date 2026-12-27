@@ -93,6 +93,10 @@ describe('the placing of those who hold a slot', () => {
         })),
         withoutSlot: [],
     })
+    const allPaid = ({ slots, withoutSlot }: SlotBoard): SlotBoard => ({
+        slots: slots.map(slot => ({ ...slot, holder: slot.holder && { ...slot.holder, paid: true } })),
+        withoutSlot,
+    })
     const show = (store: FormStore, slots: ReturnType<typeof slotAt>[] | null, board = boardOf(1, 2)) => render(
         store,
         <Field kind="slotPlacing" name="slotPlacing" label="De som har en tidsluke" slots={slots} board={board} />,
@@ -136,6 +140,13 @@ describe('the placing of those who hold a slot', () => {
             slotPlacing: { removeEveryone: false, chosen: inOne, placing: null },
         })
         expect(show(doubled, [slotAt(5), slotAt(20)])).toContain('To er plassert i samme tidsluke')
+    })
+
+    test('names all who have paid and are left waiting', () => {
+        const store = createFormStore(nothingRefused, {})
+
+        expect(show(store, [slotAt(5)], allPaid(boardOf(1, 2, 3, 4))))
+            .toContain('Påmeldt 2, Påmeldt 3 og Påmeldt 4 har betalt for plassen')
     })
 })
 

@@ -5,6 +5,7 @@ import { displaySlot, onOneDay, slotDay, slotsInWords } from '@/services/events/
 import OptionCards from '@/components/UI/OptionCards'
 import { SelectString } from '@/components/UI/Select'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
+import { listInWords } from '@/lib/listInWords'
 import { useLayoutEffect } from 'react'
 import type { Slot, SlotBoard, SlotPlacingSetup } from '@/services/events/slots/types'
 
@@ -96,7 +97,7 @@ export default function EventSlotPlacing({ held, slots, board, onChoose, onFollo
             empty:hidden
         ">
             {twoInOneSlot && 'To er plassert i samme tidsluke. '}
-            {paidWaiting.length > 0 && `${paidWaiting.map(placement => placement.name).join(' og ')} har betalt for `
+            {paidWaiting.length > 0 && `${listInWords(paidWaiting.map(placement => placement.name))} har betalt for `
                 + 'plassen og kan ikke settes på ventelisten. Gi dem en tidsluke, eller meld dem av.'}
         </p>
     </div>
