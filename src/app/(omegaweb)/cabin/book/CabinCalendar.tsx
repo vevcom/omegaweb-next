@@ -1,5 +1,6 @@
 'use client'
-import { dateInInterval, dateLessThan, datesEqual, getWeekNumber } from '@/lib/dates/comparison'
+import { bookingCollides, dateInBooking } from './bookingCollision'
+import { dateLessThan, datesEqual, getWeekNumber } from '@/lib/dates/comparison'
 import { osloDay } from '@/lib/dates/oslo'
 import React, { useState } from 'react'
 import type { BookingFiltered } from '@/services/cabin/booking/types'
@@ -188,23 +189,6 @@ function generateCalendarData(
 
 
     return ret
-}
-
-function dateInBooking(date: Date, bookings: BookingFiltered[], dateIsStart: boolean) {
-    for (const booking of bookings) {
-        if (dateInInterval(date, booking.start, booking.end, dateIsStart, !dateIsStart)) {
-            return true
-        }
-    }
-    return false
-}
-
-function bookingCollides(dateRange: DateRange, bookings: BookingFiltered[]) {
-    if (!dateRange.start || !dateRange.end) return false
-
-    const startDate = dateRange.start
-    const endDate = dateRange.end
-    return bookings.some(booking => dateLessThan(booking.start, endDate) && dateLessThan(startDate, booking.end))
 }
 
 function preventBookingCollision(dateRange: DateRange, bookings: BookingFiltered[], lastChangeWasStart: boolean) {
