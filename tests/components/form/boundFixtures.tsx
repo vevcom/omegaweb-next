@@ -151,6 +151,21 @@ export function ScrolledRows({ onRefetch }: { onRefetch: (refetch: () => Promise
     </Paging.Provider>
 }
 
+const startOver = (refetch: () => Promise<unknown>) => void refetch()
+
+/** The list, started over as it is first shown, where its end asks for a page from the rows before. */
+export function RowsStartedOver() {
+    return <Paging.Provider
+        paging={PagingContext.bind(RowPaging, { authorizerData: { allowed: true } })}
+        serverRenderedData={noRows}
+        startPage={startPage}
+        details={undefined}
+    >
+        <Refetch onRefetch={startOver} />
+        <Paging.EndlessScroll paging={RowPaging} renderer={row => <p key={row.id}>rad {row.id}</p>} />
+    </Paging.Provider>
+}
+
 function Refetch({ onRefetch }: { onRefetch: (refetch: () => Promise<unknown>) => void }) {
     const refetch = Paging.useRefetch(RowPaging)
     useEffect(() => {

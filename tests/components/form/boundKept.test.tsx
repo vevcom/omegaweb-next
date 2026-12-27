@@ -3,7 +3,7 @@ import { EditModeContext } from '@/contexts/EditMode'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { actionErrorText, createActionError } from '@/services/actionError'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
-import { act } from 'react'
+import { act, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import type * as FormStoreModule from '@/components/Form/formStore'
 import type { FormStore } from '@/components/Form/formStore'
@@ -220,6 +220,27 @@ describe('a paging of a plain entry, bound where it is mounted', () => {
         await act(() => new Promise(resolve => setTimeout(resolve, 50)))
         expect(page.text()).toContain('rad 0rad 1rad 2')
         expect(page.text()).not.toContain('Listen er stengt')
+    })
+
+    test('reads a page once and adds it once when the end of its list asks twice, as in strict mode', async () => {
+        const { ScrolledRows, probes } = fixtures
+        const page = mounted()
+
+        // React runs the effects twice only of what is put in place under a page that is there already.
+        await page.render(null)
+        await page.render(<StrictMode><ScrolledRows onRefetch={() => undefined} /></StrictMode>)
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect(page.text().match(/rad \d/g)).toEqual(['rad 0', 'rad 1', 'rad 2'])
+        expect(probes.pagesRead).toBe(4)
+    })
+
+    test('adds no page to a list that has started over since the page was asked for', async () => {
+        const { RowsStartedOver } = fixtures
+        const page = mounted()
+
+        await page.render(<RowsStartedOver />)
+        await act(() => new Promise(resolve => setTimeout(resolve, 50)))
+        expect(page.text().match(/rad \d/g)).toEqual(['rad 0', 'rad 1', 'rad 2'])
     })
 })
 
