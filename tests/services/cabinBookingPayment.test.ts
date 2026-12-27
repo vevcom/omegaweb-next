@@ -64,6 +64,14 @@ function releaseReservation(booking: { id: number, secret: string }) {
     })
 }
 
+/** Asked as a visitor who holds the secret. */
+function readPaymentDeadline(booking: { id: number, secret: string }) {
+    return cabinBookingOperations.readPaymentDeadline({
+        params: { bookingId: booking.id, secret: booking.secret },
+        session: Session.empty(),
+    })
+}
+
 /** The error an operation is refused with. */
 function refusal(message: string) {
     return { errorCode: 'BAD PARAMETERS', errors: [{ message: expect.stringContaining(message) }] }
@@ -138,6 +146,32 @@ describe('cabin booking payment and release', () => {
 
         expect(release.status).toBe('fulfilled')
         await expect(readBookingState(booking.id)).resolves.toEqual({ canceled: true, liveAttempts: 0 })
+    })
+
+    test('a reservation waits for payment until it is paid for, released or has run out', async () => {
+        const [unpaid, underWay, paid, released, runOut] = await Promise.all(
+            [10, 13, 16, 19, 22].map(date => createReservation(new Date(Date.UTC(2031, 1, date))))
+        )
+        await createPayment(underWay)
+        await createPayment(paid)
+        await prisma.ledgerTransaction.updateMany({ where: { bookingId: paid.id }, data: { state: 'SUCCEEDED' } })
+        await releaseReservation(released)
+        await prisma.booking.update({ where: { id: runOut.id }, data: { transactionTimeout: new Date(Date.now() - 1) } })
+
+        const heldUntil = (await prisma.booking.findUniqueOrThrow({ where: { id: underWay.id } })).transactionTimeout
+        expect(await Promise.all([unpaid, underWay, paid, released, runOut].map(readPaymentDeadline)))
+            .toEqual([unpaid.transactionTimeout, heldUntil, null, null, null])
+    })
+
+    test('one holding another booking\'s secret is not told whether it waits', async () => {
+        const booking = await createReservation(new Date('2031-03-10'))
+        const other = await createReservation(new Date('2031-03-20'))
+
+        await expect(cabinBookingOperations.readPaymentDeadline({
+            params: { bookingId: booking.id, secret: other.secret },
+            session: Session.empty(),
+        })).rejects.toMatchObject(holderRefusal('UNAUTHENTICATED'))
+        expect(await readPaymentDeadline(booking)).toEqual(booking.transactionTimeout)
     })
 
     test('a second payment attempt is refused while one is pending', async () => {

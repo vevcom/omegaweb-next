@@ -3,6 +3,7 @@ import { testSession } from 'tests/utils'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
 import PopUpProvider from '@/contexts/PopUp'
 import { DomainContext } from '@/lib/sites/context'
+import { stripe } from '@/lib/stripe'
 import { prisma } from '@/prisma-pn-client-instance'
 import { cabinBookingOperations } from '@/services/cabin/booking/operations'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
@@ -11,34 +12,96 @@ import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
 import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
-import { act } from 'react'
+import { act, useImperativeHandle } from 'react'
+import type { ReactNode, Ref } from 'react'
+import type { StripePaymentRef } from '@/components/Stripe/StripePayment'
 import type { AnySession } from '@/auth/session/Session'
 import type StateWrapperComponent from '@/app/(omegaweb)/cabin/book/StateWrapper'
+import type * as BookingActions from '@/capabilities/cabin/booking/actions'
 
 const march = (date: number) => new Date(Date.UTC(2026, 2, date))
 const balance = 10_000_00
+const waitsForPayment = 'Du har en reservasjon som venter på betaling.'
+const realNow = performance.now.bind(performance)
+
+jest.setTimeout(30_000)
 
 const mockSignedIn: { session: AnySession } = { session: testSession({}) }
+const mockServer = {
+    answers: true,
+    clockBehindMs: 0,
+    beforeAnswer: () => Promise.resolve(),
+    beforeReserving: () => Promise.resolve(),
+    timesAnswered: 0,
+}
 const mockDomain = DomainContext.fromAppPath('omega.ntnu.no', '/cabin/book')
 const mockRefresh = jest.fn()
+const mockCheckCard = jest.fn<StripePaymentRef['submit']>()
+const mockConfirmCard = jest.fn<StripePaymentRef['confirmPayment']>()
 
 // The session, the router and the domain are read from providers a page has. The page is imported after the mocks.
 jest.mock('../../src/auth/session/useSession', () => ({
     useSession: () => ({ loading: false, session: mockSignedIn.session }),
 }))
 jest.mock('../../src/auth/session/ServerSession', () => ({
-    ServerSession: { fromNextAuth: () => Promise.resolve(mockSignedIn.session) },
+    ServerSession: {
+        fromNextAuth: () => (mockServer.answers
+            ? Promise.resolve(mockSignedIn.session)
+            : Promise.reject(new TypeError('Failed to fetch'))),
+    },
 }))
+jest.mock('../../src/app/_capabilities/cabin/booking/actions', () => {
+    const actual = jest.requireActual<typeof BookingActions>('../../src/app/_capabilities/cabin/booking/actions')
+    return {
+        ...actual,
+        createBedBookingUserAttachedAction: async (
+            ...args: Parameters<typeof actual.createBedBookingUserAttachedAction>
+        ) => {
+            await mockServer.beforeReserving()
+            return actual.createBedBookingUserAttachedAction(...args)
+        },
+        readCabinBookingPaymentDeadlineAction: async (
+            ...args: Parameters<typeof actual.readCabinBookingPaymentDeadlineAction>
+        ) => {
+            const { clockBehindMs, beforeAnswer } = mockServer
+            if (clockBehindMs) jest.setSystemTime(Date.now() - clockBehindMs)
+            const answer = await actual.readCabinBookingPaymentDeadlineAction(...args)
+            if (clockBehindMs) jest.setSystemTime(Date.now() + clockBehindMs)
+            await beforeAnswer()
+            mockServer.timesAnswered += 1
+            return answer
+        },
+    }
+})
 jest.mock('../../src/hooks/useSiteRouter', () => ({ __esModule: true, default: () => ({ refresh: mockRefresh }) }))
 jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => mockDomain }))
+jest.mock('../../src/app/_components/Stripe/StripeProvider', () => ({
+    __esModule: true,
+    default: ({ children }: { children: ReactNode }) => children,
+}))
+jest.mock('../../src/app/_components/Stripe/StripePayment', () => ({
+    __esModule: true,
+    default: function MockCard({ ref }: { ref: Ref<StripePaymentRef> }) {
+        useImperativeHandle(ref, () => ({
+            submit: mockCheckCard,
+            confirmPayment: mockConfirmCard,
+            confirmSetup: () => Promise.resolve(null),
+        }))
+        return <p>Kort</p>
+    },
+}))
 const loading = import('@/app/(omegaweb)/cabin/book/StateWrapper')
 let StateWrapper: typeof StateWrapperComponent
 
+let userId: number
+let memberSession: AnySession
 let bedProductId: number
+let stored: Map<string, string>
 let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
 
 beforeAll(async () => {
     StateWrapper = (await loading).default
+    replaceStripe()
     const user = await userOperations.create.internalCall({
         data: {
             email: 'cabin-cleared@omega.ntnu.no',
@@ -48,7 +111,8 @@ beforeAll(async () => {
             emailVerified: new Date().toISOString(),
         },
     })
-    mockSignedIn.session = testSession({ user, permissions: ['CABIN_USE', 'LEDGER_USE'] })
+    userId = user.id
+    memberSession = testSession({ user, permissions: ['CABIN_USE', 'LEDGER_USE'] })
     const account = await ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
     await ledgerMovementOperations.createDeposit.internalCall({
         params: { ledgerAccountId: account.id },
@@ -71,6 +135,16 @@ beforeEach(async () => {
     // React renders, and the database is waited for, by what is not faked here.
     jest.useFakeTimers({ now: march(10), doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] })
     mockRefresh.mockClear()
+    mockCheckCard.mockReset().mockResolvedValue(null)
+    mockConfirmCard.mockReset()
+    Object.assign(mockServer, {
+        answers: true,
+        clockBehindMs: 0,
+        beforeAnswer: () => Promise.resolve(),
+        beforeReserving: () => Promise.resolve(),
+    })
+    mockSignedIn.session = memberSession
+    stored = new Map()
     await openPage()
 })
 
@@ -121,17 +195,7 @@ describe('the booking page, after a booking', () => {
 
     test('that was refused, keeps the days and the bed', async () => {
         await chooseBedAndNights()
-        await prisma.booking.create({
-            data: {
-                type: 'CABIN',
-                start: march(12),
-                end: march(14),
-                numberOfMembers: 0,
-                numberOfNonMembers: 0,
-                totalPrice: 0,
-                secret: 'another',
-            },
-        })
+        await bookElsewhere('CABIN', 12, 14)
 
         await bookAndPay()
         expect(page.text()).toContain('Hytta er ikke tilgjengelig i den perioden.')
@@ -143,21 +207,524 @@ describe('the booking page, after a booking', () => {
     })
 })
 
-async function openPage() {
+describe('the reservation the booking page holds', () => {
+    test('is let go of once the booking is paid for, as the pop-up closes', async () => {
+        await chooseNights()
+        await bookAndPay()
+        await wait(2000)
+
+        expect(stored.size).toBe(0)
+        await reloadPage()
+        expect(page.text()).not.toContain(waitsForPayment)
+    })
+
+    test('is not shown by a reload right after the payment, before the pop-up has closed', async () => {
+        await chooseNights()
+        await bookAndPay()
+
+        await reloadPage()
+
+        await expectNoneHeld()
+    })
+
+    test('is found by a reload while it waits, and let go of once paid for there', async () => {
+        await reserveAndStore()
+        await reloadPage()
+        expect(page.text()).toContain(waitsForPayment)
+
+        await bookAndPay({ opening: 'Fullfør betaling' })
+        expect(await paidBookings()).toBe(1)
+        await wait(2000)
+        expect(mockRefresh).toHaveBeenCalledTimes(1)
+        await refreshPage()
+
+        await expectNoneHeld()
+    })
+
+    test('is let go of when it was paid for in another tab', async () => {
+        const { id: bookingId, secret, totalPrice } = await reserveAndStore()
+        await cabinBookingOperations.createPayment({
+            params: { bookingId, secret, paidById: userId, amountFromBalance: totalPrice },
+            data: {},
+            session: mockSignedIn.session,
+        })
+
+        await reloadPage()
+
+        await expectNoneHeld()
+    })
+
+    test('is let go of when it was canceled elsewhere', async () => {
+        const { id } = await reserveAndStore()
+        await prisma.booking.update({ where: { id }, data: { canceled: new Date() } })
+
+        await reloadPage()
+
+        await expectNoneHeld()
+    })
+
+    test('is let go of when it has run out by the server, whatever the browser remembers', async () => {
+        const { id } = await reserveAndStore()
+        await prisma.booking.update({ where: { id }, data: { transactionTimeout: new Date(Date.now() - 1) } })
+
+        await reloadPage()
+
+        await expectNoneHeld()
+    })
+
+    test('is kept as long as the server holds it, also past the time it was stored with', async () => {
+        const { id } = await reserveAndStore()
+        await prisma.booking.update({ where: { id }, data: { transactionTimeout: march(11) } })
+        jest.setSystemTime(march(10).getTime() + 20 * 60 * 1000)
+
+        await reloadPage()
+
+        expect(page.text()).toContain(waitsForPayment)
+    })
+
+    test('is shown until the time it was stored with when the server gives no answer', async () => {
+        await reserveAndStore()
+        mockServer.answers = false
+
+        await reloadPage()
+        expect(page.text()).toContain(waitsForPayment)
+        jest.setSystemTime(march(10).getTime() + 20 * 60 * 1000)
+        await reloadPage()
+        await expectNoneHeld()
+    })
+
+    test('is shown while the server holds it, also when the clock of the browser is ten minutes ahead', async () => {
+        await reserveAndStore()
+        mockServer.clockBehindMs = 10 * 60 * 1000
+        jest.setSystemTime(march(10).getTime() + mockServer.clockBehindMs)
+
+        await reloadPage()
+
+        expect(page.text()).toContain(waitsForPayment)
+    })
+
+    describe('of a second booking, reserved while the first is paid for,', () => {
+        beforeEach(async () => {
+            await reloadPage({ availableBalance: 0 })
+            const [first, second] = [cardUnderWay(), cardUnderWay()]
+            await chooseNights()
+            const firstPayment = await startPayingByCard()
+            await page.press('Lukk')
+            await chooseOtherNights()
+            const secondPayment = await startPayingByCard()
+
+            await settlePayments(await bookingFrom(12), 'SUCCEEDED')
+            first.answer(null)
+            await firstPayment.over()
+            await wait(2000)
+            expect(storedReservation()).toMatchObject({ bookingId: await bookingFrom(20) })
+
+            await settlePayments(await bookingFrom(20), 'FAILED')
+            second.answer('Kortet ble avvist.')
+            await secondPayment.over()
+            await reloadPage()
+            expect(page.text()).toContain(waitsForPayment)
+        })
+
+        test('is still held once the first has gone through, and can be paid for', async () => {
+            await bookAndPay({ opening: 'Fullfør betaling' })
+            expect(await paidBookings()).toBe(2)
+        })
+
+        test('is still held once the first has gone through, and can be given up', async () => {
+            await page.press('Avbryt og start på nytt')
+
+            await expectNoneHeld()
+            expect(await prisma.booking.findFirst({ where: { start: march(20), canceled: { not: null } } })).not.toBeNull()
+        })
+    })
+
+    test('is not taken for one waiting by a refresh while its card is confirmed', async () => {
+        await reloadPage({ availableBalance: 0 })
+        await payFirstByCard()
+        await wait(2000)
+        await pressDay('20')
+        await pressDay('22')
+        const second = cardUnderWay()
+        const secondPayment = await startPayingByCard()
+
+        await refreshPage({ availableBalance: 0 })
+        expect(page.text()).not.toContain(waitsForPayment)
+        expect(showsCard()).toBe(true)
+
+        second.answer('Kortet ble avvist.')
+        await secondPayment.over()
+        expect(page.text()).toContain('Kortet ble avvist.')
+        expect(showsCard()).toBe(true)
+    })
+
+    test('is kept when the server answers late that the one before it is paid for', async () => {
+        await reloadPage({ availableBalance: 0 })
+        await payFirstByCard()
+        const answer = held()
+        mockServer.beforeAnswer = () => answer.over
+        await page.render(await pageAsRead({ availableBalance: 0 }))
+        await wait(2000)
+        await pressDay('20')
+        await pressDay('22')
+        cardUnderWay()
+        await startPayingByCard()
+
+        const { timesAnswered } = mockServer
+        answer.letGo()
+        await until(() => mockServer.timesAnswered > timesAnswered)
+
+        expect(storedReservation()).toMatchObject({ bookingId: await bookingFrom(20) })
+    })
+
+    test.each([
+        ['is still under way', false],
+        ['has come while the card of the second is checked', true],
+    ])('is the one of a second press for the same bed, whose first reservation %s', async (_, reservedFirst) => {
+        await reloadPage({ availableBalance: 0 })
+        await chooseBedAndNights()
+        mockConfirmCard.mockResolvedValue('Kortet ble avvist.')
+        const [reserving, checking] = [held(), held()]
+        mockServer.beforeReserving = () => reserving.over
+        mockCheckCard.mockResolvedValueOnce(null).mockReturnValueOnce(checking.over.then(() => null))
+
+        await page.press('Betal og book')
+        await until(showsCard)
+        const first = await submitForm()
+        await page.press('Lukk')
+        await page.press('Betal og book')
+        await until(showsCard)
+        const second = await submitForm()
+        if (reservedFirst) {
+            reserving.letGo()
+            await first.over()
+            checking.letGo()
+        } else {
+            checking.letGo()
+            await wait(0)
+            reserving.letGo()
+        }
+        await first.over()
+        await second.over()
+
+        expect(await prisma.booking.count()).toBe(1)
+        expect(await prisma.ledgerTransaction.count({ where: { bookingId: { not: null } } })).toBe(1)
+    })
+
+    describe('when a press for other nights is refused,', () => {
+        beforeEach(async () => {
+            await reloadPage({ availableBalance: 0 })
+            await bookElsewhere('CABIN', 20, 22)
+        })
+
+        test.each([
+            ['a bed, whose card is under way', chooseBedAndNights, false],
+            ['a bed, whose card was declined', chooseBedAndNights, true],
+            ['the whole cabin, whose card was declined', chooseNights, true],
+        ])('is the one of a press for the first nights again, of %s', async (_, choose, declined) => {
+            await choose()
+            const card = cardUnderWay()
+            const payment = await startPayingByCard()
+            if (declined) {
+                await settlePayments(await bookingFrom(12), 'FAILED')
+                card.answer('Kortet ble avvist.')
+                await payment.over()
+            }
+            await page.press('Lukk')
+
+            await chooseOtherNightsAndBeRefused()
+            await chooseNights()
+            mockConfirmCard.mockResolvedValueOnce('Kortet ble avvist.')
+            await (await pressWithCard()).over()
+
+            expect(page.text()).toContain(declined
+                ? 'Kortet ble avvist.'
+                : 'Denne reservasjonen har allerede en betaling under behandling.')
+            expect(await prisma.booking.count({ where: { start: march(12) } })).toBe(1)
+            expect(await prisma.ledgerTransaction.count({ where: { bookingId: { not: null } } })).toBe(declined ? 2 : 1)
+        })
+
+        test('is the one of a press for the first nights again, also while it is still being made', async () => {
+            mockConfirmCard.mockResolvedValue('Kortet ble avvist.')
+            await chooseBedAndNights()
+            const reserving = reservingUnderWay()
+            const first = await pressWithCard()
+            await page.press('Lukk')
+
+            await chooseOtherNightsAndBeRefused()
+            await chooseNights()
+            const again = await pressWithCard()
+            reserving.letGo()
+            await first.over()
+            await again.over()
+
+            expect(await prisma.booking.count({ where: { start: march(12) } })).toBe(1)
+        })
+
+        test('is not one that was paid for while the other was asked for', async () => {
+            await chooseBedAndNights()
+            const card = cardUnderWay()
+            const payment = await startPayingByCard()
+            await page.press('Lukk')
+            await chooseOtherNights()
+            const reserving = reservingUnderWay()
+            const other = await pressWithCard()
+            await page.press('Lukk')
+            await settlePayments(await bookingFrom(12), 'SUCCEEDED')
+            card.answer(null)
+            await payment.over()
+            await wait(2000)
+            reserving.letGo()
+            await other.over()
+
+            await chooseBedAndNights()
+            mockConfirmCard.mockResolvedValueOnce('Kortet ble avvist.')
+            await (await pressWithCard()).over()
+
+            expect(await prisma.booking.count({ where: { start: march(12) } })).toBe(2)
+        })
+
+        test('is not one that was itself refused while the other was asked for', async () => {
+            await chooseBedAndNights()
+            const { id } = await bookElsewhere('CABIN', 12, 14)
+            const reservingFirst = reservingUnderWay()
+            const first = await pressWithCard()
+            await page.press('Lukk')
+            await chooseOtherNights()
+            const reservingOther = reservingUnderWay()
+            const other = await pressWithCard()
+            await page.press('Lukk')
+            reservingFirst.letGo()
+            await first.over()
+            reservingOther.letGo()
+            await other.over()
+
+            await prisma.booking.delete({ where: { id } })
+            await chooseNights()
+            mockConfirmCard.mockResolvedValueOnce('Kortet ble avvist.')
+            await (await pressWithCard()).over()
+
+            expect(await prisma.booking.count({ where: { start: march(12) } })).toBe(1)
+        })
+    })
+
+    test('is left as it was by a press refused for its note, whose refusal a refresh leaves too', async () => {
+        await reloadPage({ availableBalance: 0 })
+        await chooseNights()
+        mockConfirmCard.mockResolvedValue('Kortet ble avvist.')
+        const payment = await startPayingByCard()
+        await payment.over()
+        await settlePayments(await bookingFrom(12), 'FAILED')
+
+        await page.typeIn(inputWith('name', 'tenantNotes'), 'Vi kommer sent.')
+        await submitPopUp()
+        expect(page.text()).toContain('Hytta er ikke tilgjengelig i den perioden.')
+        await refreshPage({ availableBalance: 0 })
+        await wait(0)
+        expect(page.text()).not.toContain(waitsForPayment)
+        expect(page.text()).toContain('Hytta er ikke tilgjengelig i den perioden.')
+
+        await page.typeIn(inputWith('name', 'tenantNotes'), '')
+        await submitPopUp()
+        expect(page.text()).toContain('Kortet ble avvist.')
+        expect(await prisma.booking.count()).toBe(1)
+    })
+
+    test('is not brought back by an answer that comes after it was given up', async () => {
+        await reserveAndStore()
+        await reloadPage()
+        const answer = held()
+        mockServer.beforeAnswer = () => answer.over
+        await page.render(await pageAsRead())
+        await page.press('Avbryt og start på nytt')
+        await until(() => !page.text().includes(waitsForPayment))
+
+        const { timesAnswered } = mockServer
+        answer.letGo()
+        await until(() => mockServer.timesAnswered > timesAnswered)
+        await wait(0)
+
+        await expectNoneHeld()
+    })
+
+    test('is kept when the card is refused, also when the card was chosen last', async () => {
+        mockSignedIn.session = testSession({
+            user: memberSession.user,
+            permissions: ['CABIN_USE', 'LEDGER_USE', 'LEDGER_ADMIN'],
+        })
+        mockConfirmCard.mockResolvedValue('Kortet ble avvist.')
+        await reserveAndStore()
+        await reloadPage({ availableBalance: 0 })
+
+        await page.press('Fullfør betaling')
+        await page.typeIn(inputWith('value', 'MANUAL'), 'MANUAL')
+        await page.typeIn(inputWith('value', 'STRIPE'), 'STRIPE')
+        await until(showsCard)
+        await submitPopUp()
+
+        expect(page.text()).toContain('Kortet ble avvist.')
+        expect(stored.size).toBe(1)
+    })
+})
+
+/** No test reaches Stripe: the calls the page can make are answered here, and any other throws. */
+function replaceStripe() {
+    let intents = 0
+    Object.assign(stripe.customers, {
+        create: () => Promise.resolve({ id: 'cus_test' }),
+        retrieve: () => Promise.resolve({ id: 'cus_test' }),
+        update: () => Promise.resolve({ id: 'cus_test' }),
+    })
+    Object.assign(stripe.paymentIntents, {
+        create: () => {
+            intents += 1
+            return Promise.resolve({ id: `pi_${intents}`, client_secret: `pi_${intents}_secret` })
+        },
+        cancel: (id: string) => Promise.resolve({ id }),
+        retrieve: (id: string) => Promise.resolve({ id, status: 'canceled' }),
+    })
+    const refuses = new Proxy({}, { get: () => { throw new Error('Stripe was called.') } })
+    Object.assign(stripe, { _requestSender: refuses })
+}
+
+/** Has the next card confirmed wait for the answer it is given: a message it is refused with, or null. */
+function cardUnderWay() {
+    let answer: (refusal: string | null) => void = () => undefined
+    mockConfirmCard.mockReturnValueOnce(new Promise(resolve => { answer = resolve }))
+    return { answer: (refusal: string | null) => answer(refusal) }
+}
+
+/** Has the next bed reserved wait until it is let go. */
+function reservingUnderWay() {
+    const { over, letGo } = held()
+    mockServer.beforeReserving = () => {
+        mockServer.beforeReserving = () => Promise.resolve()
+        return over
+    }
+    return { letGo }
+}
+
+/** Opens the pop-up and submits it with the card shown. */
+async function pressWithCard() {
+    await page.press('Betal og book')
+    await until(showsCard)
+    return submitForm()
+}
+
+/** Opens the pop-up and submits it, and comes back as the card is being confirmed. */
+async function startPayingByCard() {
+    const confirmed = mockConfirmCard.mock.calls.length
+    const sent = await pressWithCard()
+    await until(() => mockConfirmCard.mock.calls.length > confirmed)
+    expect(mockConfirmCard).toHaveBeenCalledTimes(confirmed + 1)
+    return sent
+}
+
+async function payFirstByCard() {
+    const first = cardUnderWay()
+    await chooseNights()
+    const payment = await startPayingByCard()
+    await settlePayments(await bookingFrom(12), 'SUCCEEDED')
+    first.answer(null)
+    await payment.over()
+}
+
+/** What Stripe's webhook would do. */
+function settlePayments(bookingId: number, state: 'SUCCEEDED' | 'FAILED') {
+    return prisma.ledgerTransaction.updateMany({ where: { bookingId }, data: { state } })
+}
+
+async function bookingFrom(date: number) {
+    return (await prisma.booking.findFirstOrThrow({ where: { start: march(date) } })).id
+}
+
+function storedReservation(): unknown {
+    return JSON.parse(stored.get(`cabinBookingReservation:${userId}`) ?? 'null')
+}
+
+function showsCard() {
+    return page.all('P').some(node => textOf(node) === 'Kort')
+}
+
+function bookElsewhere(type: 'CABIN' | 'BED', start: number, end: number) {
+    return prisma.booking.create({
+        data: {
+            type,
+            start: march(start),
+            end: march(end),
+            numberOfMembers: 0,
+            numberOfNonMembers: 0,
+            totalPrice: 0,
+            secret: `another from ${start}`,
+        },
+    })
+}
+
+/** Reserves the cabin as an earlier press did, and has the browser remember it. */
+async function reserveAndStore() {
+    const { id: cabinProductId } = await prisma.cabinProduct.findFirstOrThrow({ where: { type: 'CABIN' } })
+    const reservation = await cabinBookingOperations.createCabinBookingUserAttached({
+        params: { userId, bookingProducts: [{ cabinProductId, quantity: 1 }] },
+        data: { start: march(12), end: march(14), acceptedTerms: true, numberOfMembers: 0, numberOfNonMembers: 0 },
+        session: mockSignedIn.session,
+    })
+    stored.set(`cabinBookingReservation:${userId}`, JSON.stringify({
+        bookingId: reservation.id,
+        secret: reservation.secret,
+        totalPrice: reservation.totalPrice,
+        expiresAt: reservation.transactionTimeout,
+    }))
+    return reservation
+}
+
+async function expectNoneHeld() {
+    await until(() => stored.size === 0 && !page.text().includes(waitsForPayment))
+    expect(stored.size).toBe(0)
+    expect(page.text()).not.toContain(waitsForPayment)
+    expect(days()).not.toEqual([])
+}
+
+async function reloadPage(given?: { availableBalance: number }) {
+    await page.unmount()
+    await openPage(given)
+}
+
+/** Refreshes the page, and waits for what it asks of a reservation it has stored. */
+async function refreshPage(given?: { availableBalance: number }) {
+    const { timesAnswered } = mockServer
+    const asks = stored.size > 0
+    await page.render(await pageAsRead(given))
+    if (asks) await until(() => mockServer.timesAnswered > timesAnswered)
+}
+
+async function openPage(given?: { availableBalance: number }) {
+    const sessionStorage = {
+        length: 0,
+        key: () => null,
+        clear: () => stored.clear(),
+        getItem: (key: string) => stored.get(key) ?? null,
+        setItem: (key: string, value: string) => { stored.set(key, value) },
+        removeItem: (key: string) => { stored.delete(key) },
+    }
+    page = await mountedInFakeDocument(await pageAsRead(given), { sessionStorage })
+    await until(() => !page.text().includes('Laster inn...'))
+}
+
+async function pageAsRead({ availableBalance } = { availableBalance: balance }) {
     const [cabinAvailability, pricePeriods, cabinProducts] = await Promise.all([
         cabinBookingOperations.readAvailability.internalCall({}),
         cabinPricePeriodOperations.readPublicPeriods.internalCall({}),
         cabinProductOperations.readActive.internalCall({}),
     ])
-    page = await mountedInFakeDocument(<PopUpProvider>
+    return <PopUpProvider>
         <StateWrapper
             cabinAvailability={cabinAvailability}
             releaseUntil={march(30)}
             cabinProducts={cabinProducts}
             pricePeriods={pricePeriods}
-            availableBalance={balance}
+            availableBalance={availableBalance}
         />
-    </PopUpProvider>)
+    </PopUpProvider>
 }
 
 async function chooseBedAndNights() {
@@ -171,6 +738,20 @@ async function chooseNights() {
     await pressDay('14')
 }
 
+/** With 12 to 14 chosen, the first press moves the end and the second the start. */
+async function chooseOtherNights() {
+    await pressDay('22')
+    await pressDay('20')
+    expect(chosenDays()).toEqual(['20', '21', '22'])
+}
+
+async function chooseOtherNightsAndBeRefused() {
+    await chooseOtherNights()
+    await (await pressWithCard()).over()
+    expect(page.text()).toContain('Hytta er ikke tilgjengelig i den perioden.')
+    await page.press('Lukk')
+}
+
 function pressDay(date: string) {
     const day = days().find(node => textOf(node) === date)
     const onMouseDown = day && propsOf(day).onMouseDown
@@ -179,8 +760,22 @@ function pressDay(date: string) {
 }
 
 /** Opens the pop-up and submits it, and waits for what it sends. */
-async function bookAndPay({ meanwhile }: { meanwhile?: () => Promise<unknown> } = {}) {
-    await page.press('Betal og book')
+async function bookAndPay({ opening = 'Betal og book', meanwhile }: {
+    opening?: string,
+    meanwhile?: () => Promise<unknown>,
+} = {}) {
+    await page.press(opening)
+    await submitPopUp(meanwhile)
+}
+
+async function submitPopUp(meanwhile?: () => Promise<unknown>) {
+    const { over } = await submitForm()
+    await meanwhile?.()
+    await over()
+}
+
+/** Submits the pop-up and lets what it sends go on, until what is given back says it is over. */
+async function submitForm() {
     const [form] = page.all('FORM')
     const { onSubmit } = propsOf(form)
     if (!isHandler(onSubmit)) throw new Error('The pop-up has no form to submit.')
@@ -189,14 +784,27 @@ async function bookAndPay({ meanwhile }: { meanwhile?: () => Promise<unknown> } 
         sent = onSubmit({ preventDefault: () => undefined })
         return Promise.resolve()
     })
-    await meanwhile?.()
-    await act(async () => {
-        await sent
-    })
+    return { over: () => act(async () => { await sent }) }
 }
 
 function wait(ms: number) {
     return act(() => jest.advanceTimersByTimeAsync(ms))
+}
+
+/** What waits until it is let go. */
+function held() {
+    let letGo: () => void = () => undefined
+    const over = new Promise<void>(resolve => { letGo = resolve })
+    return { over, letGo: () => letGo() }
+}
+
+/** Lets what the page has asked for come, for ten seconds at most by a clock that is not faked. */
+async function until(reached: () => boolean) {
+    const start = realNow()
+    while (!reached()) {
+        if (realNow() - start > 10_000) throw new Error('What was waited for did not come within ten seconds.')
+        await act(() => new Promise(resolve => { setImmediate(resolve) }))
+    }
 }
 
 function chosenDays() {

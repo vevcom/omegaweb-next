@@ -171,10 +171,6 @@ async function readBookingProducts(
 }
 
 /**
- * The account every booking is paid into: the one marked CABIN, chosen through connectToLedgerAccount
- * below. Until one is, bookings can neither be reserved nor paid for.
- */
-/**
  * Reads the booking with its row locked for the rest of the transaction, so a payment attempt and
  * a release of the same booking run one after the other instead of interleaving.
  */
@@ -183,6 +179,10 @@ async function lockBooking(tx: Prisma.TransactionClient, bookingId: number) {
     return await tx.booking.findUniqueOrThrow({ where: { id: bookingId } })
 }
 
+/**
+ * The account every booking is paid into: the one marked CABIN, chosen through connectToLedgerAccount
+ * below. Until one is, bookings can neither be reserved nor paid for.
+ */
 async function readDestinationLedgerAccountId(prisma: Prisma.TransactionClient) {
     const account = await prisma.ledgerAccount.findUnique({ where: { special: 'CABIN' }, select: { id: true } })
     if (!account) {
@@ -502,23 +502,34 @@ export const cabinBookingOperations = {
     }),
 
     /**
+     * Until when a reservation waits for payment, or null for one that does not: it is paid for,
+     * canceled or has run out. One with a payment under way still waits, and can be released.
+     */
+    readPaymentDeadline: defineOperation(cabinBookingContract.readPaymentDeadline, {
+        read: true,
+        authorizerData: ({ params, prisma }) => bookingHolderData(prisma, params),
+        operation: async ({ prisma, params }) => {
+            const waiting = await prisma.booking.findFirst({
+                where: {
+                    id: params.bookingId,
+                    canceled: null,
+                    transactionTimeout: { gt: new Date() },
+                    ledgerTransactions: { none: { state: 'SUCCEEDED' } },
+                },
+                select: { transactionTimeout: true },
+            })
+            return waiting?.transactionTimeout ?? null
+        },
+    }),
+
+    /**
      * Gives up a reservation that was never paid for, so its dates free up right away instead of
      * once its payment window runs out. A payment attempt still under way is canceled with it, so
      * it can never complete for dates that are no longer held. Releasing it again does nothing.
      */
     releaseReservation: defineOperation(cabinBookingContract.releaseReservation, {
         read: false,
-        authorizerData: async ({ params, prisma }) => {
-            const booking = await prisma.booking.findUnique({
-                where: { id: params.bookingId },
-                select: { userId: true, secret: true },
-            })
-
-            return {
-                booking: booking ?? { userId: null, secret: '' },
-                providedSecret: params.secret,
-            }
-        },
+        authorizerData: ({ params, prisma }) => bookingHolderData(prisma, params),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const booking = await lockBooking(prisma, params.bookingId)
@@ -546,3 +557,14 @@ export const cabinBookingOperations = {
         },
     }),
 } as const
+
+async function bookingHolderData(
+    prisma: Prisma.TransactionClient,
+    { bookingId, secret }: { bookingId: number, secret: string },
+) {
+    const booking = await prisma.booking.findUnique({
+        where: { id: bookingId },
+        select: { userId: true, secret: true },
+    })
+    return { booking: booking ?? { userId: null, secret: '' }, providedSecret: secret }
+}
