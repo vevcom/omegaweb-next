@@ -21,6 +21,7 @@ import { retryKeys } from '@/lib/retryKey/retryKeys'
 import { softIssuesOf } from '@/services/softCheck'
 import {
     createContext,
+    startTransition,
     useContext,
     useEffect,
     useLayoutEffect,
@@ -117,7 +118,7 @@ export function makeForm<
             confirmation,
             refreshOnSuccess,
             closePopUpOnSuccess,
-            closePopUpDelayMs = POP_UP_CLOSE_TIME,
+            closePopUpDelayMs,
             autosave,
             disabled,
             errorRoom,
@@ -137,6 +138,8 @@ export function makeForm<
         const { path } = useDomainContext()
         // In a transition, which lasts until the refreshed page is in place.
         const [refreshing, startRefresh] = useTransition()
+        // From a success until the page or the pop-up the form stands in is gone.
+        const [leaving, setLeaving] = useState(false)
         // One act is one set of values until it succeeds, so a send whose answer was lost is sent again as the same act.
         const [retry] = useState(retryKeys)
         // A save the form makes by itself sends with what was given at the last render.
@@ -207,6 +210,9 @@ export function makeForm<
             const navigateTo = navigateOnSuccess?.(saved.values, props.navigateWith, saved.result) ?? null
             // A save may move the page it is on, so the page is refreshed with the push away from it and not before.
             const leavesPage = navigateTo !== null && !samePage(navigateTo, path)
+            // A pop-up given a time of its own is there to be read, and a form that takes no input cannot be copied from.
+            const closesSoon = closesPopUp !== undefined && closePopUpDelayMs === undefined
+            setLeaving(leavesPage || closesSoon)
             const refreshIfAsked = () => {
                 if (!refreshOnSuccess) return
                 if (saveBar) startRefresh(refresh)
@@ -222,19 +228,24 @@ export function makeForm<
                 clearTimeout(closing.current)
                 closing.current = setTimeout(() => {
                     refreshOwed.current = false
-                    if (!leavesPage) refreshIfAsked()
+                    if (!leavesPage) {
+                        refreshIfAsked()
+                        setLeaving(false)
+                    }
                     popUp?.remove(closesPopUp)
-                }, closePopUpDelayMs)
+                }, closePopUpDelayMs ?? POP_UP_CLOSE_TIME)
                 timers.current.add(closing.current)
             }
             timers.current.add(setTimeout(store.clearSuccess, SUCCESS_FEEDBACK_TIME))
             // Not taken back when the form is gone, as it is when its pop-up closes or its page is refreshed away.
             if (navigateTo !== null) {
-                setTimeout(() => {
+                // In one transition, so a form that is still there on the new page is open once that is in place.
+                setTimeout(() => startTransition(() => {
                     // The refresh also empties the router's cache, so back does not bring the page as it was.
                     if (leavesPage) refreshIfAsked()
                     push(navigateTo)
-                }, SUCCESS_FEEDBACK_TIME)
+                    setLeaving(false)
+                }), SUCCESS_FEEDBACK_TIME)
             }
         }
 
@@ -292,7 +303,7 @@ export function makeForm<
                     onMouseDown={event => {
                         if (pressesSubmit(event)) holdUntilReleased(store)
                     }}
-                    inert={Boolean(saveBar) && (submitState === 'pending' || refreshing)}
+                    inert={leaving || (Boolean(saveBar) && (submitState === 'pending' || refreshing))}
                 >
                     {content}
                     {!saveBar && submitButton && ownButton}
@@ -495,7 +506,10 @@ type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy &
     refreshOnSuccess?: boolean,
     /** The pop-up closed after a success, which is the overlay's when the form stands in one, also with no key given. */
     closePopUpOnSuccess?: PopUpKeyType,
-    /** How long after a success the pop-up of `closePopUpOnSuccess` closes, two seconds when left out. */
+    /**
+     * How long after a success the pop-up of `closePopUpOnSuccess` stays open to be read, where the form still takes
+     * input. Left out, the pop-up closes after two seconds, in which the form takes none.
+     */
     closePopUpDelayMs?: number,
     /**
      * What the fields start as. Given again with other values, such as by a page refreshed after a

@@ -43,6 +43,7 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
     }
     /** What the browser does with the form an element stands in, if any, when it submits. */
     const submitAround = (node: FakeNode) => {
+        if (isInert(node)) return
         const form = ancestorsOf(node).find(ancestor => ancestor.nodeName === 'FORM')
         if (form) handlerOf(form, 'onSubmit')?.({ preventDefault: () => undefined })
     }
@@ -64,13 +65,14 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
         press: (label: string) => act(async () => {
             const button = labelled('BUTTON', label)
             const { disabled, type } = propsOf(button)
-            if (disabled) return
+            if (disabled || isInert(button)) return
             const { prevented } = await tell(button, 'onClick')
             // A button is one that submits when it says nothing else.
             if (prevented) return
             if (type === undefined || type === 'submit') submitAround(button)
         }),
         typeIn: (input: FakeNode, value: string) => act(async () => {
+            if (isInert(input)) return
             const heard = showTyped(input, value)
             if (!heard) return
             await handlerOf(input, 'onChange')?.({ target: { value, valueAsNumber: parseFloat(value) } })
@@ -127,6 +129,11 @@ function ancestorsOf(node: FakeNode): FakeNode[] {
 
 function isInBody(node: FakeNode) {
     return ancestorsOf(node).some(ancestor => ancestor.nodeName === 'BODY')
+}
+
+/** Whether an element stands in a part of the page that takes no input and holds no focus. */
+function isInert(node: FakeNode) {
+    return [node, ...ancestorsOf(node)].some(around => Boolean(propsOf(around).inert))
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
