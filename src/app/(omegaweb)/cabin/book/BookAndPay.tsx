@@ -28,7 +28,7 @@ import type { StripePaymentRef } from '@/components/Stripe/StripePayment'
 const StripePayment = lazy(() => import('@/components/Stripe/StripePayment'))
 const StripeProvider = lazy(() => import('@/components/Stripe/StripeProvider'))
 
-const popUpKey = 'cabinBookingPaymentModal'
+export const bookAndPayPopUpKey = 'cabinBookingPaymentModal'
 
 const paymentMethodNames: Record<PaymentProvider, string> = {
     STRIPE: 'Stripe',
@@ -43,7 +43,7 @@ const paymentMethodNames: Record<PaymentProvider, string> = {
  */
 export default function BookAndPay(props: Props) {
     return <PopUp
-        popUpKey={popUpKey}
+        popUpKey={bookAndPayPopUpKey}
         modal={false}
         customShowButton={(open) => <Button onClick={open} color="primary">Betal og book</Button>}
     >
@@ -84,6 +84,7 @@ function BookAndPayForm({
         : paymentMethods[0]
     const paymentMethod = coveredByBalance ? undefined : resolvedMethod
 
+    const formRef = useRef<HTMLFormElement>(null)
     const stripePaymentRef = useRef<StripePaymentRef>(null)
 
     const [pending, setPending] = useState(false)
@@ -102,7 +103,7 @@ function BookAndPayForm({
     })
     const slot = (input: ReactNode) => <FormInputSlot input={input} errors={[]} pending={pending} />
 
-    return <form className="relative w-full" onSubmit={submit}>
+    return <form ref={formRef} className="relative w-full" onSubmit={submit}>
         {inputs.map((input, index) => (
             <FormInputSlot key={index} input={input} errors={issuesAt(inputNames[index])} pending={pending} />
         ))}
@@ -183,7 +184,8 @@ function BookAndPayForm({
         setSuccess(true)
         // Told as the pop-up closes and not before, since the page may then take the pop-up away with its check mark.
         setTimeout(() => {
-            popUps?.remove(popUpKey)
+            // Closed by hand, the pop-up open now is that of another booking.
+            if (formRef.current) popUps?.remove(bookAndPayPopUpKey)
             onBooked(booked.data.bookingId)
         }, 2000)
         setTimeout(() => {
@@ -197,6 +199,8 @@ function BookAndPayForm({
         if (paymentMethod === 'STRIPE' && stripePaymentRef.current) {
             const submitError = await stripePaymentRef.current.submit()
             if (submitError) return createActionError('BAD PARAMETERS', submitError)
+            // Without its pop-up the card cannot be confirmed, so nothing is reserved for it.
+            if (!formRef.current) return createActionError('BAD PARAMETERS')
         }
 
         const reserved = await getReservation()
