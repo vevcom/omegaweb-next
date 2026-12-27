@@ -46,6 +46,7 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
     }
     /** What the browser does with the form an element stands in, if any, when it submits. */
     const submitAround = (node: FakeNode) => {
+        if (isInert(node)) return
         const form = ancestorsOf(node).find(ancestor => ancestor.nodeName === 'FORM')
         if (form) handlerOf(form, 'onSubmit')?.({ preventDefault: () => undefined })
     }
@@ -59,7 +60,7 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
         press: (pressed: string | FakeNode) => act(async () => {
             const button = typeof pressed === 'string' ? labelled('BUTTON', pressed) : pressed
             const { disabled, type } = propsOf(button)
-            if (disabled) return
+            if (disabled || isInert(button)) return
             if (button instanceof FakeElement) button.focus()
             await handlerOf(button, 'onClick')?.({})
             // A button is one that submits when it says nothing else.
@@ -92,6 +93,7 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
             if (reached) await handlerOf(reached, 'onFocus')?.({ relatedTarget: from })
         }),
         typeIn: (input: FakeNode, value: string) => act(async () => {
+            if (isInert(input)) return
             const heard = showTyped(input, value)
             if (!heard) return
             await handlerOf(input, 'onChange')?.({ target: { value, valueAsNumber: parseFloat(value) } })
@@ -148,6 +150,11 @@ function handlerOf(node: FakeNode, name: string) {
 
 function ancestorsOf(node: FakeNode): FakeNode[] {
     return node.parentNode ? [node.parentNode, ...ancestorsOf(node.parentNode)] : []
+}
+
+/** Whether an element stands in a part of the page that takes no input and holds no focus. */
+function isInert(node: FakeNode) {
+    return [node, ...ancestorsOf(node)].some(around => Boolean(propsOf(around).inert))
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -255,7 +262,7 @@ function fakeDocument() {
     const body = new FakeElement('BODY', document)
     const focused = (): FakeNode => {
         const { element } = lastFocused
-        return element && body.contains(element) ? element : body
+        return element && body.contains(element) && !isInert(element) ? element : body
     }
     Object.assign(view, { document })
     Reflect.defineProperty(document, 'activeElement', { get: focused })
