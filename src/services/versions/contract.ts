@@ -1,12 +1,18 @@
 import { versionsDataFieldSchemas, versionsParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
+import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
+import { z } from 'zod'
 
 export const versionsContract = defineContract('versions', {
     readCurrent: {
         authorizer: Require.nothing(),
     },
-    readAll: {
+    readPage: {
+        params: readPageInputSchemaObject(
+            versionsParamsFieldSchemas.pick({ version: true }),
+            z.undefined(),
+        ),
         authorizer: Require.nothing(),
     },
     readRepositoryUrl: {

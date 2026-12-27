@@ -38,4 +38,5 @@ export const versionsDataFieldSchemas = z.object({
 
 export const versionsParamsFieldSchemas = z.object({
     directory: z.string().min(1),
+    version: z.string(),
 })
