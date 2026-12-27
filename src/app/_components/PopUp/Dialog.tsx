@@ -1,7 +1,7 @@
 'use client'
 
 import { focusAfterPress } from './focusAfterPress'
-import { focusLastIn } from './focusLastIn'
+import { focusFirstIn, focusLastIn } from './focusInside'
 import { preventClickOfTap } from './preventClickOfTap'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import useKeyPress from '@/hooks/useKeyPress'
@@ -12,10 +12,10 @@ type PropTypes = {
     children: ReactNode,
     /** Called by Escape and by a press outside the dialog. */
     close: () => void,
-    /** The button that closes the dialog, first in it, which has the focus as it opens. */
+    /** The button that closes the dialog, which has the focus as it opens. */
     closeButtonRef: RefObject<HTMLButtonElement | null>,
-    /** What opened the dialog, when it is known, and otherwise what had the focus is taken to be it. */
-    triggerRef: RefObject<HTMLButtonElement | null>,
+    /** What opened the dialog. When it is not given, what had the focus is taken to be it. */
+    triggerRef?: RefObject<HTMLButtonElement | null>,
     ariaLabelledBy?: string,
     className: string,
     backdropClassName: string,
@@ -44,7 +44,7 @@ export default function Dialog({
 
     useEffect(() => {
         // Safari does not focus a button when it is clicked, so the dialog's own trigger is preferred.
-        const returnFocusTo = triggerRef.current
+        const returnFocusTo = triggerRef?.current
             ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
         closeButtonRef.current?.focus({ preventScroll: true })
         return () => {
@@ -66,7 +66,7 @@ export default function Dialog({
                 onFocus={({ relatedTarget }) => (
                     dialogRef.current?.contains(relatedTarget)
                         ? focusLastIn(dialogRef.current)
-                        : closeButtonRef.current?.focus()
+                        : focusFirstIn(dialogRef.current)
                 )}
             />
             {/*
@@ -89,7 +89,7 @@ export default function Dialog({
             >
                 {children}
             </div>
-            <div tabIndex={0} aria-hidden onFocus={() => closeButtonRef.current?.focus()} />
+            <div tabIndex={0} aria-hidden onFocus={() => focusFirstIn(dialogRef.current)} />
         </div>
     )
 }

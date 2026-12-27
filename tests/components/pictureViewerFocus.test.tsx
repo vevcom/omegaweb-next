@@ -60,7 +60,23 @@ describe('the large view of a picture', () => {
         expect(page.all('A')).toHaveLength(0)
         expect(nameOfFocused()).toBe('Lukk')
     })
+
+    test('keeps Tab inside, from the last control to the first and back', async () => {
+        await page.press('Forrige bilde')
+        expect(await met(4)).toEqual(['Neste bilde', 'SELECT', 'A', 'Lukk'])
+        expect(await met(3, { shift: true })).toEqual(['A', 'SELECT', 'Neste bilde'])
+    })
 })
+
+/** What has the focus after each of some presses of Tab. */
+async function met(presses: number, { shift }: { shift?: boolean } = {}) {
+    const names: unknown[] = []
+    while (names.length < presses) {
+        await page.pressTab({ shift })
+        names.push(nameOfFocused())
+    }
+    return names
+}
 
 function focus(element: object) {
     if (element instanceof HTMLElement) element.focus()
