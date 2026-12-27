@@ -240,6 +240,11 @@ class FakeElement {
         return below(this).filter(node => node instanceof FakeElement)
     }
 
+    /** Finds nothing, as there is no layout to look something up for. */
+    querySelector() {
+        return null
+    }
+
     get tabIndex() {
         const { tabIndex } = propsOf(this)
         if (typeof tabIndex === 'number') return tabIndex
