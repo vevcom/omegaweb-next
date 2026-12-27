@@ -37,6 +37,7 @@ export default function EditNews({ news, doubleLevelVisibility, visibilityEditor
                         description: news.description || '',
                     }}
                     submitText="Oppdater"
+                    refreshOnSuccess
                 />
                 <Form.Form
                     submitter={Submitter.bind(DestroyNewsSubmitter, { params: { id: news.id }, authorizerData })}

@@ -13,6 +13,7 @@ export default function AddNotificationChannel({ channels }: PropTypes) {
         submitter={CreateNotificationChannelSubmitter}
         title="Legg til varslingskanal"
         submitText="Legg til"
+        refreshOnSuccess
         defaultValues={{
             parentId: channels.find(channel => channel.special === 'ROOT')?.id,
             availableMethods: allNotificationMethodsOn,

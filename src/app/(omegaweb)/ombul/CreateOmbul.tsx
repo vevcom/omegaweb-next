@@ -32,6 +32,7 @@ export default function CreateOmbul({ latestOmbul }: PropTypes) {
             submitter={CreateOmbulSubmitter}
             defaultValues={{ year: nextYear, issueNumber: nextIssue }}
             submitButton={false}
+            refreshOnSuccess
             className="
                 min-w-[60vw] grid grid-cols-[1fr_1fr] grid-rows-[auto_auto] gap-10
                 max-mobile:grid-cols-1

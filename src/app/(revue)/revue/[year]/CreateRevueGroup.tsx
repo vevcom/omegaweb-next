@@ -30,6 +30,7 @@ export default function CreateRevueGroup({ revue }: PropTypes) {
                 submitter={Submitter.bind(CreateRevueSubGroupSubmitter, { params: { revueId: revue.id } })}
                 title="Ny undergruppe"
                 submitText="Legg til"
+                refreshOnSuccess
                 closePopUpOnSuccess={popUpKey}
                 navigateWith={{ year: revue.year }}
             />
