@@ -1,4 +1,5 @@
 import { dateLessThan, dateLessThanOrEqualTo } from '@/lib/dates/comparison'
+import { osloDay } from '@/lib/dates/oslo'
 import { PaymentProvider } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
@@ -35,5 +36,5 @@ export const cabinBookingParamsFieldSchemas = z.object({
 })
 
 export const startsBeforeEndAndNotInThePast = (data: { start: Date, end: Date }) =>
-    dateLessThan(data.start, data.end) && dateLessThanOrEqualTo(new Date(), data.start)
+    dateLessThan(data.start, data.end) && dateLessThanOrEqualTo(osloDay(new Date()), data.start)
 export const datesMessage = 'Startdatoen må være før sluttdatoen, og kan ikke være i fortiden.'
