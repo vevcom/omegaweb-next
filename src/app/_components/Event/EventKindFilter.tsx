@@ -1,23 +1,21 @@
-import { eventListLink } from '@/pageKits/events/links'
 import { toggled } from '@/pageKits/events/filter'
 import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventKinds } from '@/services/events/kinds'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { EventPagesConfig } from '@/pageKits/events/config'
-import type { EventListFilter } from '@/pageKits/events/links'
+import type { EventLinks, EventListFilter } from '@/pageKits/events/links'
 
 /**
  * The kinds a list of events is narrowed to, where the pages show several. A kind links to the list
  * with it added or removed, and "Alle" to the list of every kind.
  */
-export default function EventKindFilter({ config, filter, archive = false }: {
+export default function EventKindFilter({ config, listHref, filter }: {
     config: EventPagesConfig,
+    /** The link to the list, narrowed to the filter it is given. */
+    listHref: EventLinks['list'],
     filter: EventListFilter,
-    /** Whether the list is the archive rather than the coming events. */
-    archive?: boolean,
 }) {
     if (!showsSeveralKinds(config)) return null
-    const listHref = eventListLink(config, archive)
     const pickedKinds = filter.kinds ?? []
     const nonePicked = pickedKinds.length === 0
 
