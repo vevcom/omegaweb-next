@@ -12,6 +12,7 @@ import {
 } from './constants'
 import { activeJobAdOrdering } from '@/services/careers/jobAds/constants'
 import { eventHomePages } from '@/pageKits/events/homePages'
+import { listInWords } from '@/lib/listInWords'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import type { CareerFrontpageHighlightTargets, ExpandedCareerFrontpageHighlight } from './types'
@@ -106,7 +107,7 @@ async function assertCanBeHighlighted(
         })
         if (!event) {
             const kinds = highlightableEvent.kind.in.map(kind => eventHomePages[kind].config.titles.current.toLowerCase())
-            throw new ServiceError('BAD PARAMETERS', `Bare publiserte ${kinds.join(' og ')} kan fremheves`)
+            throw new ServiceError('BAD PARAMETERS', `Bare publiserte ${listInWords(kinds)} kan fremheves`)
         }
         if (end > event.eventEnd) {
             throw new ServiceError('BAD PARAMETERS', 'Fremhevingen kan ikke slutte etter arrangementet')
