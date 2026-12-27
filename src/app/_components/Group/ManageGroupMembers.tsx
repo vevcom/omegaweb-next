@@ -269,6 +269,10 @@ function GroupMembers({
                         submitText={member.admin ? 'Fjern admin' : 'Gjør til admin'}
                         submitColor="neutral"
                         refreshOnSuccess
+                        confirmation={member.admin ? {
+                            confirm: true,
+                            text: `Fjerne ${member.name} som administrator av gruppen i orden ${selectedOrder}?`,
+                        } : undefined}
                     />
                 </span>
             </Form.Allowed>}
