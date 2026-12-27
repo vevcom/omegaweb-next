@@ -44,6 +44,9 @@ export const eventRegistrationParamsFieldSchemas = z.object({
     direction: z.enum(['UP', 'DOWN']),
     amountFromBalance: z.number().nonnegative().default(0),
     kinds: eventParamsFieldSchemas.shape.kinds,
+    queuedAt: z.date(),
+    variantOrder: z.number().int(),
+    quotaOrder: z.number().int(),
     paidById: z.number().optional(),
     asAdmin: z.boolean(),
     // The one linked event a refusal for want of a seat may name, the one the registering user was found to see.
@@ -52,10 +55,14 @@ export const eventRegistrationParamsFieldSchemas = z.object({
 
 /**
  * A page of one segment of the registration queue of an event - the registrations that took the
- * places of the event, or the ones on the waiting list past them.
+ * places of the event, or the ones on the waiting list past them. The cursor is what the last one
+ * shown was sorted by, see `registrationPageCursor`.
  */
 export const eventRegistrationPageParamsSchema = readPageInputSchemaObject(
     eventRegistrationParamsFieldSchemas.pick({
+        variantOrder: true,
+        quotaOrder: true,
+        queuedAt: true,
         id: true,
     }),
     eventRegistrationParamsFieldSchemas.pick({
