@@ -1,8 +1,8 @@
 import { z } from 'zod'
 
 export const companyUserAuthDataFieldSchemas = z.object({
-    email: z.string().trim().toLowerCase().email('Ugyldig e-postadresse')
-        .max(200, 'Maks lengde er 200 tegn'),
+    email: z.string().trim().toLowerCase().email()
+        .max(200),
     currentPassword: z.string().max(50).optional(),
 })
 
