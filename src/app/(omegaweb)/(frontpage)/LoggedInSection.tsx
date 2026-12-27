@@ -29,8 +29,9 @@ export default function LoggedInSection({
     const spanClass = span === 'half'
         ? 'flex-[1_1_calc(50%-var(--gap))] max-mobile:basis-full'
         : 'flex-[1_1_100%]'
-    // The rows height is fixed so the half islands line up; the empty placeholder matches it.
-    const layoutClass = layout === 'rows' ? 'row-list mb-0! h-76' : 'image-card-list'
+    // The rows height is fixed so the half islands line up; the empty placeholder matches it. Stacked, they
+    // have no neighbour to line up with, and a row may be taller.
+    const layoutClass = layout === 'rows' ? 'row-list mb-0! h-76 max-mobile:h-auto max-mobile:min-h-76' : 'image-card-list'
 
     return <section className={`
         min-w-0 bg-base-100 rounded-round p-6

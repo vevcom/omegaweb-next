@@ -1,4 +1,5 @@
 import Image from '@/components/Image/Image'
+import { eventRowTime, shortMonths } from '@/components/Event/eventRowTime'
 import { eventLinks } from '@/pageKits/events/links'
 import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventKinds } from '@/services/events/kinds'
@@ -13,13 +14,10 @@ type PropTypes = {
     config: EventPagesConfig
 }
 
-const months = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des']
-
-const clockTime = (date: Date) => osloDateTime(date).toFormat('HH:mm')
-
 export default function UpcomingRegistrationRow({ registration, config }: PropTypes) {
     const { event, variant } = registration
     const start = osloDateTime(event.eventStart)
+    const time = eventRowTime(event)
 
     return (
         <SiteLink href={eventLinks(config).event(event)} className="list-row">
@@ -31,11 +29,12 @@ export default function UpcomingRegistrationRow({ registration, config }: PropTy
 
             <div className="list-row-lead">
                 <b>{start.day}</b>
-                <span>{months[start.month - 1]}</span>
+                <span>{shortMonths[start.month - 1]}</span>
             </div>
 
             <div className="list-row-main">
                 <h2>{event.name}</h2>
+                <p className="list-row-details">{[time, event.location].filter(Boolean).join(' · ')}</p>
                 <p>
                     {showsSeveralKinds(config) && <>{eventKinds[event.kind].name} · </>}
                     {event._count.variants > 1 && <>{variant.name} · </>}
@@ -47,7 +46,7 @@ export default function UpcomingRegistrationRow({ registration, config }: PropTy
 
             <div className="list-row-meta">
                 {event.location && <span>{event.location}</span>}
-                <span>{clockTime(event.eventStart)}–{clockTime(event.eventEnd)}</span>
+                <span className="whitespace-normal!">{time}</span>
             </div>
         </SiteLink>
     )

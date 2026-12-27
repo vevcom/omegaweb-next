@@ -24,6 +24,8 @@ export default function EventCard({ event, config }: PropTypes) {
     const attendance = `${Math.max(0, Math.min(attendanceRatio, 1)) * 100}%`
     const now = new Date()
     const registrationOpens = upcomingRegistrationStart(event.variants, now)
+    const time = eventRowTime(event)
+    const registered = event.takesRegistration && `${event.numOfRegistrations} / ${event.places}`
 
     return <SiteLink href={eventLinks(config).event(event)} className="list-row">
         <div className="list-row-thumb list-row-thumb-contain">
@@ -39,6 +41,8 @@ export default function EventCard({ event, config }: PropTypes) {
 
         <div className="list-row-main">
             <h2>{event.name}</h2>
+            {/* The place is last, since it is the one that may be cut off. */}
+            <p className="list-row-details">{[time, registered, event.location].filter(Boolean).join(' · ')}</p>
             {event.company && <CompanyLogoAndName company={event.company} />}
             <div className="flex items-center gap-2 list-none">
                 {!event.published && <span className="text-sm font-semibold text-warning">Utkast</span>}
@@ -56,10 +60,8 @@ export default function EventCard({ event, config }: PropTypes) {
 
         <div className="list-row-meta">
             {event.location && <span>{event.location}</span>}
-            <span className="whitespace-normal!">{eventRowTime(event)}</span>
-            {event.takesRegistration && (
-                <span className="text-base-content font-medium">{event.numOfRegistrations} / {event.places}</span>
-            )}
+            <span className="whitespace-normal!">{time}</span>
+            {registered && <span className="text-base-content font-medium">{registered}</span>}
         </div>
 
         {event.takesRegistration && (
