@@ -24,7 +24,7 @@ const sessionWith = (permissions: Permission[]) => Session.fromJsObject({
     user: null,
 })
 
-/** The authorizer rule a refused call answers with, which the forms show. */
+/** What the authorizer answers a refused call with, which the forms show. */
 const rejectsSaying = (call: Promise<unknown>, rule: string) => expect(call).rejects.toMatchObject({
     errorCode: 'UNAUTHORIZED',
     errors: expect.arrayContaining([expect.objectContaining({ message: expect.stringContaining(rule) })]),
