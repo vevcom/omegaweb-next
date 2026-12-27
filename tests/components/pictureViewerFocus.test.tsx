@@ -45,6 +45,12 @@ describe('the large view of a picture', () => {
         expect(nameOfFocused()).toBe('tile 2')
     })
 
+    test('is all a tap outside closes, which is no click on what lies beneath', async () => {
+        expect(await page.tapWhatGoes()).toEqual({ clicks: false })
+
+        expectClosed()
+    })
+
     test('lets the focus be as the picture changes, and takes it back when what held it is gone', async () => {
         await page.press('Forrige bilde')
         expect(nameOfFocused()).toBe('Forrige bilde')

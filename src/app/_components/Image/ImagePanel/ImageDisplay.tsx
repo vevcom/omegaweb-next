@@ -5,6 +5,7 @@ import Image from '@/components/Image/Image'
 import useKeyPress from '@/hooks/useKeyPress'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import { focusAfterPress } from '@/components/PopUp/focusAfterPress'
+import { preventClickOfTap } from '@/components/PopUp/preventClickOfTap'
 import { imageSourceForResolution } from '@/lib/images/imageSource'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
@@ -66,7 +67,8 @@ export default function ImageDisplay({ image, loading, onClose, onNavigateLeft, 
     useKeyPress('Escape', onClose)
 
     const closedByPress = useRef(false)
-    const handleClickOutside = useCallback(() => {
+    const handleClickOutside = useCallback((event: Event) => {
+        preventClickOfTap(event)
         closedByPress.current = true
         onClose()
     }, [onClose])

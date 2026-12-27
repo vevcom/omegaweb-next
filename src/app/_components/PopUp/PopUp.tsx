@@ -3,6 +3,7 @@
 import { focusAfterPress } from './focusAfterPress'
 import { focusLastIn } from './focusLastIn'
 import { popUpClassNames } from './popUpClassNames'
+import { preventClickOfTap } from './preventClickOfTap'
 import useKeyPress from '@/hooks/useKeyPress'
 import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
@@ -33,7 +34,7 @@ export function PopUpDialog({ children, triggerRef, close, ariaLabelledBy }: Dia
     const closeButtonRef = useRef<HTMLButtonElement>(null)
     const closedByPress = useRef(false)
     const mainRef = useClickOutsideRef(useCallback(event => {
-        if (event.type === 'touchstart') preventClickOfTap(event.target)
+        preventClickOfTap(event)
         closedByPress.current = true
         close()
     }, [close]))
@@ -235,17 +236,4 @@ export default function PopUp({
             container
         )
     }</>
-}
-
-/**
- * Keeps the tap under way from ending in a click, which would land on what the pop-up covered. The touch ends where it
- * began, also when that has left the document with the pop-up, so nothing above it hears the end.
- */
-function preventClickOfTap(target: EventTarget | null) {
-    const preventClick = (event: Event) => {
-        if (event.cancelable) event.preventDefault()
-    }
-    target?.addEventListener('touchend', preventClick, { once: true })
-    // One that is cancelled has no end, and the next tap there is another.
-    target?.addEventListener('touchcancel', () => target.removeEventListener('touchend', preventClick), { once: true })
 }
