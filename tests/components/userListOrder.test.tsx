@@ -1,11 +1,10 @@
-import { mountedInFakeDocument, propsOf } from 'tests/fakeDocument'
+import { mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
 import { testSession } from 'tests/utils'
 import { DomainContext } from '@/lib/sites/context'
 import { Permission } from '@/prisma-generated-pn-types'
-import { prisma } from '@/prisma-pn-client-instance'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
 import { userParamsFieldSchemas } from '@/services/users/schemas'
-import { expect, jest, test } from '@jest/globals'
+import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 
 // The end of a list is always in view.
@@ -30,29 +29,77 @@ jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default
 jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 const loading = import('@/components/User/UserList/UserList')
 
-test('«Alle aktive» after an order asks for the active members of the group again', async () => {
+const read = jest.fn<UserPageReader['read']>(() => Promise.resolve({ success: true, data: [] }))
+let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
+let early: { id: number, name: string }
+let late: { id: number, name: string }
+
+beforeEach(async () => {
     const { default: UserList } = await loading
-    const { groupId, group: { order } } = await prisma.class.findFirstOrThrow({ include: { group: true } })
     const groups = await readExpandedOfAllTypes({ session: mockSession })
-    const name = groups.CLASS?.find(group => group.id === groupId)?.name
-    if (!name) throw new Error('No class to pick.')
-    const read = jest.fn<UserPageReader['read']>(() => Promise.resolve({ success: true, data: [] }))
-    const lastAsked = () => read.mock.lastCall?.[0].details.groups
+    const [one, other] = groups.CLASS ?? []
+    if (!one || !other) throw new Error('Too few classes to pick from.')
+    early = one
+    late = other
+    page = await mountedInFakeDocument(<UserList
+        groups={{
+            ...groups,
+            CLASS: [{ ...one, firstOrder: 104, order: 105 }, { ...other, firstOrder: 105, order: 106 }],
+        }}
+        readPage={{ sessionLoading: false, read }}
+    />)
+})
 
-    const page = await mountedInFakeDocument(<UserList groups={groups} readPage={{ sessionLoading: false, read }} />)
-    const pick = async (field: string, option: string) => {
-        const label = page.labelled('LABEL', field)
-        const trigger = page.all('BUTTON').find(button => propsOf(button).id === propsOf(label).htmlFor)
-        if (!trigger) throw new Error(`No field "${field}".`)
-        await page.press(trigger)
-        await page.press(option)
-    }
-    await pick('Klasse', name)
-    await pick('Orden', String(order))
-    expect(lastAsked()).toEqual([{ groupId, groupOrder: order }])
-
-    await pick('Orden', 'Alle aktive')
-    expect(lastAsked()).toEqual([{ groupId, groupOrder: 'ACTIVE' }])
-    expect(userParamsFieldSchemas.shape.groups.safeParse(lastAsked()).success).toBe(true)
+afterEach(async () => {
     await page.unmount()
 })
+
+test('«Alle aktive» after an order asks for the active members of the group again', async () => {
+    await pick('Klasse', early.name)
+    await pick('Orden', '105')
+    expect(lastAsked()).toEqual([{ groupId: early.id, groupOrder: 105 }])
+
+    await pick('Orden', 'Alle aktive')
+    expect(lastAsked()).toEqual([{ groupId: early.id, groupOrder: 'ACTIVE' }])
+    expect(userParamsFieldSchemas.shape.groups.safeParse(lastAsked()).success).toBe(true)
+})
+
+test('a class picked again after «Alle» is asked for without the order it had, which is not shown', async () => {
+    await pick('Klasse', early.name)
+    await pick('Orden', '105')
+    await pick('Klasse', 'Alle')
+    expect(lastAsked()).toEqual([])
+
+    await pick('Klasse', early.name)
+    expect(lastAsked()).toEqual([{ groupId: early.id, groupOrder: 'ACTIVE' }])
+    expect(textOf(fieldOf('Orden'))).toBe('Alle aktive')
+})
+
+test('another class keeps an order it has, and is asked for without one it does not have', async () => {
+    await pick('Klasse', early.name)
+    await pick('Orden', '105')
+    await pick('Klasse', late.name)
+    expect(lastAsked()).toEqual([{ groupId: late.id, groupOrder: 105 }])
+    expect(textOf(fieldOf('Orden'))).toBe('105')
+
+    await pick('Orden', '106')
+    await pick('Klasse', early.name)
+    expect(lastAsked()).toEqual([{ groupId: early.id, groupOrder: 'ACTIVE' }])
+    expect(textOf(fieldOf('Orden'))).toBe('Alle aktive')
+})
+
+function lastAsked() {
+    return read.mock.lastCall?.[0].details.groups
+}
+
+async function pick(field: string, option: string) {
+    await page.press(fieldOf(field))
+    await page.press(option)
+}
+
+function fieldOf(name: string) {
+    const label = page.labelled('LABEL', name)
+    const field = page.all('BUTTON').find(button => propsOf(button).id === propsOf(label).htmlFor)
+    if (!field) throw new Error(`No field "${name}".`)
+    return field
+}
