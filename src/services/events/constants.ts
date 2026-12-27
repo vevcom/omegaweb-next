@@ -4,6 +4,8 @@ import { EventCanView } from '@/prisma-generated-pn-types'
 import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { Event, Prisma } from '@/prisma-generated-pn-types'
 
+export const eventNameMaxLength = 70
+
 export const eventCanBeViewedBy = {
     ALL: { label: 'Alle' },
     CAN_REGISTER: { label: 'Alle som kan melde seg på' }

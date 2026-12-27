@@ -1,3 +1,4 @@
+import { eventNameMaxLength } from './constants'
 import { eventVariantSetupFormSchema } from './variants/schemas'
 import { locationMapSchema } from '@/lib/maps/locationMap'
 import { convertAmount } from '@/lib/currency/convert'
@@ -9,7 +10,8 @@ import { z } from 'zod'
 
 export const eventDataFieldSchemas = z.object({
     kind: z.nativeEnum(EventKind),
-    name: z.string().min(5, 'Navnet må være minst 5 tegn').max(70, 'Navnet må være maks 70 tegn'),
+    name: z.string().min(5, 'Navnet må være minst 5 tegn')
+        .max(eventNameMaxLength, `Navnet må være maks ${eventNameMaxLength} tegn`),
     location: z.string().min(2, 'Stedet må være minst 2 tegn').max(100, 'Stedet må være maks 100 tegn')
         .or(z.literal('').transform(() => null)),
     locationMap: locationMapSchema.nullable().optional(),
