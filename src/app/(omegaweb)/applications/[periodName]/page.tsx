@@ -211,7 +211,11 @@ const { page, generateMetadata } = serverPage({
             <PageWrapper headerItem={
                 // Whoever may change the period may also empty or delete it: the three have one authorizer.
                 <Form.Allowed submitter={UpdateApplicationPeriodSubmitter}>
-                    <SettingsHeaderItemPopUp popUpKey={`period-${period.name}-settings`} scale={35}>
+                    <SettingsHeaderItemPopUp
+                        popUpKey={`period-${period.name}-settings`}
+                        ariaLabel={`Innstillinger for ${period.name}`}
+                        scale={35}
+                    >
                         <CreateUpdateApplicationPeriodForm
                             committees={committees}
                             closePopUpOnSuccess={`period-${period.name}-settings`}

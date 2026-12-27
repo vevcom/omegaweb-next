@@ -22,7 +22,7 @@ export default function LockerLocationSettings({ location }: PropTypes) {
 
     return (
         <Form.Allowed submitter={UpdateLockerLocationSubmitter}>
-            <SettingsHeaderItemPopUp popUpKey={popUpKey}>
+            <SettingsHeaderItemPopUp popUpKey={popUpKey} ariaLabel={`Innstillinger for ${name}`}>
                 <div className="flex flex-col gap-4 min-w-[min(360px,80vw)]">
                     <Form.Form
                         submitter={Submitter.bind(UpdateLockerLocationSubmitter, { params: { id: location.id } })}

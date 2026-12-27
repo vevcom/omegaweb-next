@@ -21,7 +21,7 @@ export default function TagHeaderItem({
     archive = false,
 }: PropTypes) {
     return (
-        <TagHeasderItemPopUp popUpKey="TagEventPopUp">
+        <TagHeasderItemPopUp popUpKey="TagEventPopUp" ariaLabel="Filtrer på tagger">
             <PopUpProvider>
                 <EventTagsAdmin
                     eventTags={eventTags}

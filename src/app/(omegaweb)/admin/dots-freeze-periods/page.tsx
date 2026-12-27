@@ -94,6 +94,7 @@ const { page, generateMetadata } = serverPage({
                                                 <td>
                                                     <SettingsHeaderItemPopUp
                                                         popUpKey={`dotFreezePeriodSettings ${freezePeriod.id}`}
+                                                        ariaLabel={`Innstillinger for frysperioden «${freezePeriod.reason}»`}
                                                     >
                                                         {allowed.updateFreezePeriod.authorized &&
                                                         <Form.Form

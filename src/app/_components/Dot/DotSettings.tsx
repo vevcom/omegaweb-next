@@ -15,7 +15,10 @@ type PropTypes = {
  */
 export default function DotSettings({ dot }: PropTypes) {
     return (
-        <SettingsHeaderItemPopUp popUpKey={`dotSettings ${dot.id}`}>
+        <SettingsHeaderItemPopUp
+            popUpKey={`dotSettings ${dot.id}`}
+            ariaLabel={`Innstillinger for prikken «${dot.reason}»`}
+        >
             <Form.Form
                 submitter={Submitter.bind(UpdateDotSubmitter, { params: { id: dot.id } })}
                 defaultValues={{ value: dot.value, reason: dot.reason }}

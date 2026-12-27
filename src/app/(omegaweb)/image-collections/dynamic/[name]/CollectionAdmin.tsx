@@ -72,7 +72,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, ref
     const uploadAndEdit = <>
         {/* One image and many are uploaded under one authorizer, the admin level, so the single's gate shows both. */}
         <Form.Allowed submitter={upload}>
-            <UploadHeaderItemPopUp popUpKey="UploadImages">
+            <UploadHeaderItemPopUp popUpKey="UploadImages" ariaLabel={`Last opp bilder til ${collection.name}`}>
                 <div className="
                     flex flex-col gap-4 w-[min(50vw,560px)] max-w-full
                     max-mobile:w-full
@@ -116,7 +116,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, ref
         <Form.Allowed anyOf={[update, destroy]}>
             {/* The settings variant defaults to a smaller button than the other two, so it is
               * matched to them explicitly. */}
-            <SettingsHeaderItemPopUp scale={40} popUpKey="Edit">
+            <SettingsHeaderItemPopUp scale={40} popUpKey="Edit" ariaLabel={`Innstillinger for ${collection.name}`}>
                 <Form.Form
                     submitter={Submitter.bind(update, { params: { collectionId } })}
                     navigateWith={{ name: collection.name }}
@@ -158,7 +158,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, ref
         >
             <div className={itemsClass}>
                 {uploadAndEdit}
-                <VisibilityHeaderItemPopUp popUpKey="Visibility">
+                <VisibilityHeaderItemPopUp popUpKey="Visibility" ariaLabel={`Synlighet for ${collection.name}`}>
                     <div className="flex flex-col gap-4">
                         <imageCollectionVisibility.Forms
                             implementationParams={{ collectionId }}

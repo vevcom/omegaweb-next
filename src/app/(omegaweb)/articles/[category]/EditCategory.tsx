@@ -39,6 +39,7 @@ export default function EditCategory({ category }: PropTypes) {
             <Form.Allowed submitter={update}>
                 <PopUp
                     popUpKey="editCategory"
+                    ariaLabel={`Innstillinger for ${category.name}`}
                     showButtonClass="
                         w-[30px] h-[30px] absolute top-[2em] right-[1em]
                         max-mobile:top-[1em]

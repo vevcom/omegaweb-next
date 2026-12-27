@@ -18,7 +18,7 @@ export default function ConnectCabinToLedgerForm({
     })
 
     return <Form.Allowed submitter={connect}>
-        <SettingsHeaderItemPopUp scale={30} popUpKey="cabinSettings">
+        <SettingsHeaderItemPopUp scale={30} popUpKey="cabinSettings" ariaLabel="Konto for hytta">
             <p>
                 Konto: {ledgerAccount
                     ? ledgerAccountName(ledgerAccount)
