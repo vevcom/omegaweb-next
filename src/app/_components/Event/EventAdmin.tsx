@@ -11,7 +11,6 @@ import type { PropTypes as SetupFormPropTypes } from './EventSetupForm'
 import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { OpenDeregistration } from '@/services/events/deregistration/types'
 import type { SeatingBoard } from '@/services/events/seating/types'
-import type { SlotOfVariant } from '@/services/events/slots/types'
 import type { VariantStatistics } from '@/services/events/statistics'
 import type { EventDetailed } from '@/services/events/types'
 import type { AppHref } from '@/lib/sites/href'
@@ -30,8 +29,6 @@ type PropTypes = Omit<SetupFormPropTypes, 'event'> & {
     deregistrations: { requests: OpenDeregistration[], decidedById: number } | null,
     /** What publishing the event as it is saved would be refused with. */
     publishProblems: string[],
-    /** The slots of each slotted variant, by its id. */
-    slotsOfVariants: Record<number, SlotOfVariant[]>,
 }
 
 /**
@@ -46,7 +43,6 @@ export default function EventAdmin({
     seatingBoard,
     deregistrations,
     publishProblems,
-    slotsOfVariants,
     ...setup
 }: PropTypes) {
     const canSaveSetup = allowed.saveSetup.authorized
@@ -84,7 +80,7 @@ export default function EventAdmin({
                 <ManualRegistrationForm
                     eventId={event.id}
                     variants={event.variants}
-                    slotsOfVariants={slotsOfVariants}
+                    slotBoards={setup.slotBoards}
                     access={setup.access}
                 />
             </TabPanel>}
