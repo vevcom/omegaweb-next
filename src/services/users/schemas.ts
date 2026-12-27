@@ -20,15 +20,15 @@ export const userDataFieldSchemas = z.object({
     mobile: z.string().regex(/^\+?\d{4,20}$/, { message: 'Skriv kun tall, uten mellomrom.' }),
     firstname: z.string().max(50).min(2),
     lastname: z.string().max(50).min(2),
-    allergies: z.string().max(150, 'Maks lengde er 150 tegn').optional().nullable(),
-    relationshipStatusText: z.string().max(150, 'Maks lengde er 150 tegn').optional(),
+    allergies: z.string().max(150).optional().nullable(),
+    relationshipStatusText: z.string().max(150).optional(),
     relationshipStatus: z.nativeEnum(RelationshipStatus).optional(),
     theme: z.nativeEnum(Theme),
-    password: z.string().max(50, 'Maks lengde er 50 tegn').min(12, {
+    password: z.string().max(50).min(12, {
         // eslint-disable-next-line
         message: 'Passordet må ha minst 12 tegn, en stor og en liten bokstav, et tall, en rune, to emojier, en musikknote, en magisk sopp og en dråpe smørekopp-blod (avsky).'
     }),
-    confirmPassword: z.string().max(50, 'Maks lengde er 50 tegn').min(12, 'Minimum lengde er 12 tegn'),
+    confirmPassword: z.string().max(50).min(12),
     currentPassword: z.string().max(50).optional(),
     imageConsent: z.boolean().optional(),
     imageFile: imageFileSchemaOf(profileImageExtensions),
@@ -51,7 +51,7 @@ export const userParamsFieldSchemas = z.object({
     lastname: z.string(),
     email: z.string().trim().toLowerCase(),
     studentCard: z.string(),
-    partOfName: z.string().max(100, 'Maks lengde er 100 tegn'),
+    partOfName: z.string().max(100, 'Kan være høyst 100 tegn'),
     groups: z.array(groupFilter),
     selectedGroup: groupFilter.nullable().optional(),
     sort: z.object({
