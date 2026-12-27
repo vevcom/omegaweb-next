@@ -47,6 +47,10 @@ export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceM
                         submitText="Fjern"
                         submitColor="error"
                         refreshOnSuccess
+                        confirmation={{
+                            confirm: true,
+                            text: `Fjerne ${nameOf(pickedMember)} fra rommet ${room.name}?`,
+                        }}
                     />
                 </div>
             ))}
