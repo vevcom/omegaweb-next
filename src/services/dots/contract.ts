@@ -20,7 +20,9 @@ export const dotContract = defineContract('dots', {
     },
     update: {
         params: dotId,
-        data: dotDataFieldSchemas.pick({ value: true, reason: true }).partial(),
+        data: dotDataFieldSchemas.pick({ value: true }).extend({
+            reason: dotDataFieldSchemas.shape.storedReason,
+        }).partial(),
         authorizer: Require.permission('DOTS_ADMIN'),
     },
     destroy: {
