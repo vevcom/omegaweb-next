@@ -23,6 +23,7 @@ import type { CabinBookingReservation } from './BookAndPay'
 import type { CabinProductExtended } from '@/services/cabin/product/types'
 import type { BookingFiltered } from '@/services/cabin/booking/types'
 import type { DateRange } from './CabinCalendar'
+import type { BedAmounts } from './SelectBedProduct'
 import type { BookingType, PricePeriod } from '@/prisma-generated-pn-types'
 import type { ActionReturn } from '@/services/actionTypes'
 
@@ -132,7 +133,7 @@ function Booking({
         if (bookingType === 'BED') return bedProducts
         return cabinProduct ? [cabinProduct] : []
     }, [bookingType, cabinProduct, bedProducts])
-    const [bedAmounts, setBedAmounts] = useState<number[]>(Array(bedProducts.length).fill(0))
+    const [bedAmounts, setBedAmounts] = useState<BedAmounts>({})
 
     const [numberOfMembers, setNumberOfMembers] = useState(0)
     const [numberOfNonMembers, setNumberOfNonMembers] = useState(0)
@@ -185,8 +186,8 @@ function Booking({
     ), [bookingType, blockingBookings, releaseUntil, dateRange])
 
     const productAmounts = useMemo(
-        () => (bookingType === 'BED' ? bedAmounts : [1]),
-        [bookingType, bedAmounts]
+        () => (bookingType === 'BED' ? bedProducts.map(product => bedAmounts[product.id] ?? 0) : [1]),
+        [bookingType, bedProducts, bedAmounts]
     )
 
     const price = useMemo(() => priceBooking({
@@ -236,11 +237,9 @@ function Booking({
             return createActionError('BAD PARAMETERS', 'Velg en periode.')
         }
 
-        const bookingProducts = bookingType === 'BED'
-            ? bedProducts
-                .map((product, index) => ({ cabinProductId: product.id, quantity: bedAmounts[index] }))
-                .filter(product => product.quantity > 0)
-            : selectedProducts.map(product => ({ cabinProductId: product.id, quantity: 1 }))
+        const bookingProducts = selectedProducts
+            .map((product, index) => ({ cabinProductId: product.id, quantity: productAmounts[index] }))
+            .filter(product => product.quantity > 0)
 
         const baseData = {
             start: dateRange.start,

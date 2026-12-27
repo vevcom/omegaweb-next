@@ -174,6 +174,92 @@ describe('the booking page, when the whole cabin has a price and', () => {
     })
 })
 
+describe('the booking page refreshed after the beds are chosen', () => {
+    let earlierBedId: number
+    let chosenBedId: number
+    let currentPeriodId: number
+
+    beforeEach(async () => {
+        const [current] = await cabinPricePeriodOperations.readPublicPeriods.internalCall({})
+        currentPeriodId = current.id
+        await prisma.cabinProductPrice.deleteMany({ where: { product: { type: 'BED' } } })
+        await prisma.cabinProduct.deleteMany({ where: { type: 'BED' } })
+        earlierBedId = (await prisma.cabinProduct.create({ data: { name: 'Seng', type: 'BED', amount: 3 } })).id
+        chosenBedId = (await prisma.cabinProduct.create({ data: { name: 'Køyeseng', type: 'BED', amount: 3 } })).id
+        await priceProduct(chosenBedId, currentPeriodId)
+    })
+
+    test('with the same beds, keeps the number and the dates and books them', async () => {
+        await openPageWithTwoBedsChosen()
+
+        await refreshPage()
+
+        await expectTwoBedsBooked()
+    })
+
+    test('with one more bed after the one chosen, keeps the number at the one chosen and books it', async () => {
+        await openPageWithTwoBedsChosen()
+
+        const later = await prisma.cabinProduct.create({ data: { name: 'Madrass', type: 'BED', amount: 3 } })
+        await priceProduct(later.id, currentPeriodId)
+        await refreshPage()
+
+        expect(numberOf(later.id)).toBe(0)
+        await expectTwoBedsBooked()
+    })
+
+    test('with one more bed before the one chosen, keeps the number at the one chosen and books it', async () => {
+        await openPageWithTwoBedsChosen()
+
+        await priceProduct(earlierBedId, currentPeriodId)
+        await refreshPage()
+
+        expect(numberOf(earlierBedId)).toBe(0)
+        await expectTwoBedsBooked()
+    })
+
+    test('without a bed that stood before the one chosen, keeps the number at the one chosen and books it', async () => {
+        await priceProduct(earlierBedId, currentPeriodId)
+        await openPageWithTwoBedsChosen()
+        await page.typeIn(inputWith('name', `product-${earlierBedId}`), '1')
+
+        await prisma.cabinProductPrice.deleteMany({ where: { cabinProductId: earlierBedId } })
+        await refreshPage()
+
+        await expectTwoBedsBooked()
+    })
+
+    test('with a bed after the one chosen in place of one before it, books the one chosen', async () => {
+        await priceProduct(earlierBedId, currentPeriodId)
+        await openPageWithTwoBedsChosen()
+
+        await prisma.cabinProductPrice.deleteMany({ where: { cabinProductId: earlierBedId } })
+        const later = await prisma.cabinProduct.create({ data: { name: 'Madrass', type: 'BED', amount: 3 } })
+        await priceProduct(later.id, currentPeriodId)
+        await refreshPage()
+
+        await expectTwoBedsBooked()
+    })
+
+    async function openPageWithTwoBedsChosen() {
+        await openPage()
+        await choose('BED')
+        await page.press('Velg netter')
+        await page.typeIn(inputWith('name', `product-${chosenBedId}`), '2')
+    }
+
+    async function expectTwoBedsBooked() {
+        expect(numberOf(chosenBedId)).toBe(2)
+        await page.press('Betal og book')
+
+        expect(await bookedProducts()).toEqual([{ cabinProductId: chosenBedId, quantity: 2 }])
+    }
+
+    function numberOf(bedProductId: number) {
+        return propsOf(inputWith('name', `product-${bedProductId}`)).value
+    }
+})
+
 async function expectNoPriceFrom(night: Date, bookingType: 'CABIN' | 'BED' = 'CABIN') {
     await openPage()
     await choose(bookingType)
@@ -223,17 +309,25 @@ function choose(bookingType: 'CABIN' | 'BED') {
 }
 
 async function openPage() {
+    page = await mountedInFakeDocument(await pageAsRead())
+}
+
+async function refreshPage() {
+    await page.render(await pageAsRead())
+}
+
+async function pageAsRead() {
     const [cabinAvailability, pricePeriods, cabinProducts] = await Promise.all([
         cabinBookingOperations.readAvailability.internalCall({}),
         cabinPricePeriodOperations.readPublicPeriods.internalCall({}),
         cabinProductOperations.readActive.internalCall({}),
     ])
-    page = await mountedInFakeDocument(<StateWrapper
+    return <StateWrapper
         cabinAvailability={cabinAvailability}
         releaseUntil={date(60)}
         cabinProducts={cabinProducts}
         pricePeriods={pricePeriods}
-    />)
+    />
 }
 
 function priceCabin(pricePeriodId: number, cronInterval?: string) {
