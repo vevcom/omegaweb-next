@@ -1,4 +1,4 @@
-import { TagHeasderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
+import { TagHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PopUpProvider from '@/contexts/PopUp'
 import EventTagsAdmin from '@/components/Event/EventTagsAdmin'
 import React from 'react'
@@ -18,10 +18,10 @@ export default function TagHeaderItem({
     linkTo,
 }: PropTypes) {
     return (
-        <TagHeasderItemPopUp popUpKey="TagEventPopUp" ariaLabel="Filtrer på tagger">
+        <TagHeaderItemPopUp popUpKey="TagEventPopUp" ariaLabel="Filtrer på tagger">
             <PopUpProvider>
                 <EventTagsAdmin eventTags={eventTags} filter={filter} linkTo={linkTo} />
             </PopUpProvider>
-        </TagHeasderItemPopUp>
+        </TagHeaderItemPopUp>
     )
 }

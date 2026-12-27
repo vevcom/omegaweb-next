@@ -100,7 +100,7 @@ values baked into the components; don't hardcode px type.
 DateInput, ColorInput, FileInput, Checkbox, RadioLarge, Slider, Dropzone,
 SelectString, SelectNumber, SearchableDropdown) · `overlays` (PopUp, Dropdown,
 EditOverlay, AddHeaderItemPopUp, HelpHeaderItemPopUp, SettingsHeaderItemPopUp,
-UsersHeaderItemPopUp, TagHeasderItemPopUp, ArchiveHeaderItemPopUp) · `feedback`
+UsersHeaderItemPopUp, TagHeaderItemPopUp, ArchiveHeaderItemPopUp) · `feedback`
 (ProgressBar, SlideInOnView) · `data-display` (SimpleTable, DateDisplay,
 CountDown) · `layout` (PageWrapper, SocialIcons) · `navigation` (NavBarItem, Menu,
 SideBarNavItem, AdminNav, NavBarTitle, NavTooltip, SubPageNavBar,

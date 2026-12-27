@@ -62,8 +62,6 @@ forgotten `tsc` silently produced a 12-component bundle instead of the full set.
   `PageTitleProvider` and `PopUpProvider`. Not a reimplementation — it imports them.
 - **`MobileNavBar` is not synced**: it transitively imports `StandardImageServer`,
   which pulls in the service layer.
-- **`TagHeasderItemPopUp` keeps its typo** — that is the real export name in
-  `HeaderItems/HeaderItemPopUp.tsx`. Renaming would desync the DS from the app.
 
 ## Themes
 

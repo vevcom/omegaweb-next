@@ -1,4 +1,4 @@
-import { TagHeasderItemPopUp, Button, TextInput } from '@ohma/ui'
+import { TagHeaderItemPopUp, Button, TextInput } from '@ohma/ui'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 
@@ -20,15 +20,15 @@ const panel = (
 )
 
 export const Trigger = () => (
-    <TagHeasderItemPopUp popUpKey="tag-trigger" ariaLabel="Merkelapper">{panel}</TagHeasderItemPopUp>
+    <TagHeaderItemPopUp popUpKey="tag-trigger" ariaLabel="Merkelapper">{panel}</TagHeaderItemPopUp>
 )
 
 export const Opened = () => (
     <OpenOnMount>
-        <TagHeasderItemPopUp popUpKey="tag-opened" ariaLabel="Merkelapper">{panel}</TagHeasderItemPopUp>
+        <TagHeaderItemPopUp popUpKey="tag-opened" ariaLabel="Merkelapper">{panel}</TagHeaderItemPopUp>
     </OpenOnMount>
 )
 
 export const CustomLabel = () => (
-    <TagHeasderItemPopUp popUpKey="tag-label" label="Merkelapper">{panel}</TagHeasderItemPopUp>
+    <TagHeaderItemPopUp popUpKey="tag-label" label="Merkelapper">{panel}</TagHeaderItemPopUp>
 )
