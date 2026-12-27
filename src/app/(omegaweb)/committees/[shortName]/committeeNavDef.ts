@@ -6,6 +6,8 @@ import { faCog, faComments, faHome, faInfo, faScroll, faUsers } from '@fortaweso
 
 /** The pages of a committee, in the order they are shown. */
 export function committeeNavDef({ shortName, groupId }: { shortName: string, groupId: number }) {
+    const page = <const Key extends string>(key: Key) => ({ key, href: omegaLinks.committeePage({ shortName }, key) })
+
     return defineNavDef([
         {
             key: 'frontpage',
@@ -15,9 +17,8 @@ export function committeeNavDef({ shortName, groupId }: { shortName: string, gro
             needsCapabilities: () => [{ capability: committeeCapabilities.read }],
         },
         {
-            key: 'admin',
+            ...page('admin'),
             name: 'Innstillinger',
-            href: omegaLinks.committeePage({ shortName }, 'admin'),
             icon: faCog,
             needsCapabilities: () => [{ allOf: [
                 { capability: committeeCapabilities.groupType.readExpanded },
@@ -25,9 +26,8 @@ export function committeeNavDef({ shortName, groupId }: { shortName: string, gro
             ] }],
         },
         {
-            key: 'application-periods',
+            ...page('application-periods'),
             name: 'Søknadsperioder',
-            href: omegaLinks.committeePage({ shortName }, 'application-periods'),
             icon: faScroll,
             needsCapabilities: () => [{
                 capability: committeeParticipationCapabilities.readAll,
@@ -35,25 +35,22 @@ export function committeeNavDef({ shortName, groupId }: { shortName: string, gro
             }],
         },
         {
-            key: 'members',
+            ...page('members'),
             name: 'Medlemmer',
-            href: omegaLinks.committeePage({ shortName }, 'members'),
             icon: faUsers,
             needsCapabilities: () => [
                 { capability: committeeCapabilities.groupType.readMembers, authorizerData: { groupId } },
             ],
         },
         {
-            key: 'chat',
+            ...page('chat'),
             name: 'Chat',
-            href: omegaLinks.committeePage({ shortName }, 'chat'),
             icon: faComments,
             needsCapabilities: () => [{ capability: committeeCapabilities.readChatSpace, authorizerData: { groupId } }],
         },
         {
-            key: 'about',
+            ...page('about'),
             name: 'Om',
-            href: omegaLinks.committeePage({ shortName }, 'about'),
             icon: faInfo,
             needsCapabilities: () => [{ capability: committeeCapabilities.readArticle }],
         },
