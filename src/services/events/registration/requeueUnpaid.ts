@@ -1,8 +1,7 @@
 import '@ow-server-only'
-import { registrationQueueTransaction } from './constants'
 import { fixVariantPlaces, notifyPromoted } from './fixState'
 import { PAYMENT_HOURS_AFTER_PROMOTION } from './paymentDeadline'
-import { lockEvent } from './queue'
+import { underEventLock } from './queue'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { escapeHtml } from '@/lib/html/escapeHtml'
 import logger from '@/lib/logger'
@@ -94,8 +93,7 @@ export async function requeueNextUnpaidRegistration() {
 /** Returns who got a place from the move, or null if the registration stays where it is. */
 async function moveToBackOfQueue(registrationId: number, eventId: number, variantId: number) {
     try {
-        return await prisma.$transaction(async tx => {
-            await lockEvent(tx, eventId)
+        return await underEventLock(prisma, eventId, async tx => {
             // createPayment holds this row lock, not the event's, so it settles who got there first.
             await tx.$queryRaw`SELECT id FROM "EventRegistration" WHERE id = ${registrationId} FOR UPDATE`
             const stillUnpaid = await tx.eventRegistration.findFirst({
@@ -121,7 +119,7 @@ async function moveToBackOfQueue(registrationId: number, eventId: number, varian
                 throw new SeatedAgain()
             }
             return promoted
-        }, registrationQueueTransaction)
+        })
     } catch (error) {
         if (error instanceof SeatedAgain) return null
         throw error
