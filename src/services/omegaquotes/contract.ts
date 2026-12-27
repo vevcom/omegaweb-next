@@ -20,6 +20,7 @@ export const omegaquoteContract = defineContract('omegaquotes', {
     readPage: {
         params: readPageInputSchemaObject(
             omegaquoteParamsFieldSchemas.pick({
+                timestamp: true,
                 id: true,
             }),
             z.undefined(),

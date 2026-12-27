@@ -1,12 +1,13 @@
 import '@ow-server-only'
 import { imageCollectionContract, imageCollectionInternalContract } from './contract'
-import { expandedImageIncluder } from './constants'
+import { expandedImageIncluder, imagePageOrder } from './constants'
 import { createRasterVariants, originalImageStore, placeholderDataUrlOf } from './imageFiles'
 import { uniqueCollectionWhere } from './collections'
 import { visibilityOperations } from '@/services/visibility/operations'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError, Smorekopp } from '@/services/error'
 import { StoreUnavailableError } from '@/services/store/locations'
+import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 
 export const imageOperations = {
     destroyCollection: defineSubOperation(imageCollectionContract.destroyCollection, {
@@ -246,16 +247,11 @@ export const imageOperations = {
     readPageOfImagesInCollection: defineSubOperation(imageCollectionContract.readPageOfImagesInCollection, {
         read: true,
         operation: async ({ prisma, params }) => {
-            const { cursor, pageSize } = params.paging.page
+            const { where, ...selection } = sortedPageSelection(params.paging.page, imagePageOrder)
             return await prisma.image.findMany({
-                where: {
-                    collectionId: params.collectionId,
-                    // Prisma's own cursor gives nothing once the image it names is deleted.
-                    id: { gt: cursor?.imageId },
-                },
+                ...selection,
+                where: { AND: [{ collectionId: params.collectionId }, where] },
                 include: expandedImageIncluder,
-                orderBy: { id: 'asc' },
-                take: pageSize,
             })
         },
     }),

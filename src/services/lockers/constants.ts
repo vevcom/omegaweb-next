@@ -1,4 +1,5 @@
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { SortKeys } from '@/lib/paging/sortedPageSelection'
+import type { Locker, Prisma } from '@/prisma-generated-pn-types'
 
 export const lockerReservationIncluder = {
     LockerReservation: {
@@ -29,3 +30,11 @@ export const lockerReservationIncluder = {
         }
     }
 } satisfies Prisma.LockerInclude
+
+export const lockerPageOrder: SortKeys<
+    Pick<Locker, 'id'>,
+    Prisma.LockerWhereInput,
+    Prisma.LockerOrderByWithRelationInput
+> = [
+    { cursor: 'id', column: <At>(id: At) => ({ id }) },
+]

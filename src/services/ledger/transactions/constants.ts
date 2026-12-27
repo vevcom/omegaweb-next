@@ -1,4 +1,5 @@
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { SortKeys } from '@/lib/paging/sortedPageSelection'
+import type { LedgerTransaction, Prisma } from '@/prisma-generated-pn-types'
 
 // How long a PENDING transaction, such as an abandoned Stripe checkout, stays open before the
 // ledger sweeper cancels it.
@@ -53,3 +54,12 @@ export const expandedLedgerTransactionIncluder = {
         },
     },
 } as const satisfies Prisma.LedgerTransactionInclude
+
+export const ledgerTransactionPageOrder: SortKeys<
+    Pick<LedgerTransaction, 'createdAt' | 'id'>,
+    Prisma.LedgerTransactionWhereInput,
+    Prisma.LedgerTransactionOrderByWithRelationInput
+> = [
+    { cursor: 'createdAt', direction: 'desc', column: <At>(createdAt: At) => ({ createdAt }) },
+    { cursor: 'id', direction: 'desc', column: <At>(id: At) => ({ id }) },
+]

@@ -10,5 +10,5 @@ import type { UserCursor, UserDetails, UserPagingReturn } from '@/services/users
 export type UserPageReader = PagingReader<UserPagingReturn, UserCursor, UserDetails>
 
 export const UserPaging = PagingContext.fromReader<UserPagingReturn, UserCursor, UserDetails>({
-    getCursor: ({ lastElement }) => ({ id: lastElement.id }),
+    getCursor: ({ lastElement: { lastname, firstname, username } }) => ({ lastname, firstname, username }),
 })
