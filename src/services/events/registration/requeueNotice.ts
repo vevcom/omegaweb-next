@@ -2,7 +2,7 @@ import type { PaymentStatus } from './paymentStatus'
 
 export type RequeueNotice = 'BEFORE_DEADLINE' | 'AFTER_DEADLINE'
 
-/** Follows when requeueNextUnpaidRegistration may move a registration. */
+/** Follows when requeueNextUnpaidRegistration may move a registration of an event that is published. */
 export function requeueNotice({ requeueUnpaidRegistrations, status, deadline, paymentEnd, eventStart, registeredAt, now }: {
     requeueUnpaidRegistrations: boolean,
     status: PaymentStatus,
