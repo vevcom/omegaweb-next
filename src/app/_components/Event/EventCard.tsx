@@ -1,4 +1,5 @@
 import SmallEventTag from './SmallEventTag'
+import { eventRowTime, shortMonths } from './eventRowTime'
 import { eventLinks } from '@/pageKits/events/links'
 import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventKinds } from '@/services/events/kinds'
@@ -18,15 +19,9 @@ type PropTypes = {
     config: EventPagesConfig
 }
 
-const months = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des']
-
-const twoDigitHour = (date: Date) => String(osloDateTime(date).hour).padStart(2, '0')
-
 export default function EventCard({ event, config }: PropTypes) {
     const attendanceRatio = event.places > 0 ? event.numOfRegistrations / event.places : 0
     const attendance = `${Math.max(0, Math.min(attendanceRatio, 1)) * 100}%`
-    const from = event.registrationStart ?? event.eventStart
-    const to = event.registrationEnd ?? event.eventEnd
     const now = new Date()
     const registrationOpens = upcomingRegistrationStart(event.variants, now)
 
@@ -39,7 +34,7 @@ export default function EventCard({ event, config }: PropTypes) {
 
         <div className="list-row-lead">
             <b>{osloDateTime(event.eventStart).day}</b>
-            <span>{months[osloDateTime(event.eventStart).month - 1]}</span>
+            <span>{shortMonths[osloDateTime(event.eventStart).month - 1]}</span>
         </div>
 
         <div className="list-row-main">
@@ -61,7 +56,7 @@ export default function EventCard({ event, config }: PropTypes) {
 
         <div className="list-row-meta">
             {event.location && <span>{event.location}</span>}
-            <span>{twoDigitHour(from)}–{twoDigitHour(to)}</span>
+            <span className="whitespace-normal!">{eventRowTime(event)}</span>
             {event.takesRegistration && (
                 <span className="text-base-content font-medium">{event.numOfRegistrations} / {event.places}</span>
             )}
