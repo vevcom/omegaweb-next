@@ -5,31 +5,43 @@ import { eventRegistrationCapabilities } from '@/capabilities/events/registratio
 import { displaySlot } from '@/services/events/slots/display'
 import type { SlotOnBoard } from '@/services/events/slots/types'
 
+// The label holds the name of the registrant, which is cut off where it has no room and not laid over the select.
+const selectWithNameClassName = `
+    shrink-0
+    [&_label]:right-4 [&_label]:truncate
+    [&_select]:pr-8
+`
+
 export const MoveRegistrationSubmitter = Submitter.fromCapability({ capability: eventRegistrationCapabilities.move })
 
 export const MoveToQuotaSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.moveToQuota },
-    ({ Field }) => ({ choices }: { choices: { id: number, name: string }[] }) => <>
-        {/* The select showed its name as its label before it was declared. */}
-        <Field
-            kind="select"
-            name="quotaId"
-            label="quotaId"
-            options={choices.map(quota => ({ value: quota.id, label: quota.name }))}
-        />
-        <Form.SubmitButton className="w-auto!">Flytt</Form.SubmitButton>
+    ({ Field }) => ({ choices, registrantName }: { choices: { id: number, name: string }[], registrantName: string }) => <>
+        <div className={`
+            w-32
+            ${selectWithNameClassName}
+        `}>
+            <Field
+                kind="select"
+                name="quotaId"
+                label={`Ny kvote for ${registrantName}`}
+                options={choices.map(quota => ({ value: quota.id, label: quota.name }))}
+            />
+        </div>
+        <Form.SubmitButton className="relative w-auto!">
+            Flytt<span className="sr-only"> {registrantName} til kvoten</span>
+        </Form.SubmitButton>
     </>,
 )
 
 export const MoveToSlotSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.moveToSlotAsAdmin },
     ({ Field }) => ({ free, registrantName }: { free: SlotOnBoard[], registrantName: string }) => <>
-        {/* Wide enough for a slot in full, with the name of the registrant cut off and not laid over it. */}
-        <div className="
-            w-52 shrink-0
-            [&_label]:right-4 [&_label]:truncate
-            [&_select]:pr-8
-        ">
+        {/* Wide enough for a slot in full. */}
+        <div className={`
+            w-52
+            ${selectWithNameClassName}
+        `}>
             <Field
                 kind="select"
                 name="slotId"
@@ -38,7 +50,9 @@ export const MoveToSlotSubmitter = Submitter.fromCapability(
                 errorRoom={false}
             />
         </div>
-        <Form.SubmitButton className="w-auto!">Flytt</Form.SubmitButton>
+        <Form.SubmitButton className="relative w-auto!">
+            Flytt<span className="sr-only"> {registrantName} til tidsluken</span>
+        </Form.SubmitButton>
     </>,
 )
 
