@@ -1,6 +1,7 @@
 'use client'
 
 import { focusAfterPress } from './focusAfterPress'
+import { focusLastIn } from './focusLastIn'
 import { popUpClassNames } from './popUpClassNames'
 import useKeyPress from '@/hooks/useKeyPress'
 import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
@@ -52,6 +53,19 @@ export function PopUpDialog({ children, triggerRef, close, ariaLabelledBy }: Dia
     return (
         <div className={popUpClassNames.popUp}>
             {/*
+              * Tab leaves the dialog only by the empty elements before and after it, which send the focus round
+              * to its other end. One who comes from outside the dialog starts at its first control.
+              */}
+            <div
+                tabIndex={0}
+                aria-hidden
+                onFocus={({ relatedTarget }) => (
+                    mainRef.current?.contains(relatedTarget)
+                        ? focusLastIn(mainRef.current)
+                        : closeButtonRef.current?.focus()
+                )}
+            />
+            {/*
               * Escape closes every pop-up through the window. Stopping it here, where it passes on its way
               * there, closes only the innermost pop-up the focus is in. The dialog takes focus itself, so
               * a click on its text keeps the focus inside.
@@ -86,6 +100,7 @@ export function PopUpDialog({ children, triggerRef, close, ariaLabelledBy }: Dia
                     </div>
                 </div>
             </div>
+            <div tabIndex={0} aria-hidden onFocus={() => closeButtonRef.current?.focus()} />
         </div>
     )
 }

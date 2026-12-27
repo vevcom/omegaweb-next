@@ -81,6 +81,15 @@ export async function mountedInFakeDocument(content: ReactNode) {
             await hears('mouseup')
         },
         focused: document.focused,
+        /** Presses Tab, which takes the focus to the next element in the document that Tab reaches, or to none. */
+        pressTab: ({ shift = false } = {}) => act(async () => {
+            const from = document.focused()
+            const ahead = shift ? below(body).reverse() : below(body)
+            const reached = ahead.slice(ahead.indexOf(from) + 1)
+                .find(node => node instanceof FakeElement && node.tabIndex >= 0 && !propsOf(node).disabled)
+            lastFocused.element = reached ?? null
+            if (reached) await handlerOf(reached, 'onFocus')?.({ relatedTarget: from })
+        }),
         typeIn: (input: FakeNode, value: string) => act(async () => {
             const heard = showTyped(input, value)
             if (!heard) return
@@ -207,13 +216,24 @@ class FakeElement {
         return node === this || below(this).includes(node)
     }
 
+    /** Every element inside this one, whatever is asked for. */
+    querySelectorAll() {
+        return below(this).filter(node => node instanceof FakeElement)
+    }
+
+    get tabIndex() {
+        const { tabIndex } = propsOf(this)
+        if (typeof tabIndex === 'number') return tabIndex
+        return ['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(this.nodeName) ? 0 : -1
+    }
+
     addEventListener() {}
     removeEventListener() {}
     setAttribute() {}
     removeAttribute() {}
 
     focus() {
-        lastFocused.element = this
+        if (!propsOf(this).disabled) lastFocused.element = this
     }
 
     getBoundingClientRect() {
