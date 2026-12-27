@@ -122,19 +122,16 @@ function Booking({
     const canBookCabin = canBook.CABIN
     const canBookBed = canBook.BED
     const cabinProduct = cabinProducts.find(product => product.type === 'CABIN')
-    if (!cabinProduct) {
-        throw new Error('Ingen produkt med type CABIN.')
-    }
     const bedProducts = useMemo(() => cabinProducts.filter(product => product.type === 'BED'), [cabinProducts])
 
     const [chosenBookingType, setBookingType] = useState<BookingType | null>(null)
     const bookingType = chosenBookingType ?? (canBookCabin ? 'CABIN' : 'BED')
     const [dateRange, setDateRange] = useState<DateRange>({})
 
-    const selectedProducts = useMemo(
-        () => (bookingType === 'CABIN' ? [cabinProduct] : bedProducts),
-        [bookingType, cabinProduct, bedProducts]
-    )
+    const selectedProducts = useMemo(() => {
+        if (bookingType === 'BED') return bedProducts
+        return cabinProduct ? [cabinProduct] : []
+    }, [bookingType, cabinProduct, bedProducts])
     const [bedAmounts, setBedAmounts] = useState<number[]>(Array(bedProducts.length).fill(0))
 
     const [numberOfMembers, setNumberOfMembers] = useState(0)
@@ -243,7 +240,7 @@ function Booking({
             ? bedProducts
                 .map((product, index) => ({ cabinProductId: product.id, quantity: bedAmounts[index] }))
                 .filter(product => product.quantity > 0)
-            : [{ cabinProductId: cabinProduct.id, quantity: 1 }]
+            : selectedProducts.map(product => ({ cabinProductId: product.id, quantity: 1 }))
 
         const baseData = {
             start: dateRange.start,

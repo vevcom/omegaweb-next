@@ -53,7 +53,7 @@ function matchPriceForDay({
     })
 
     if (filtered.length === 0) {
-        throw new ServiceError('BAD PARAMETERS', `Det finnes ingen pris for ${day.toISOString().slice(0, 10)}.`)
+        throw noPriceFor(day)
     }
 
     const sorted = filtered.sort((a, b) => a.price - b.price)
@@ -175,4 +175,8 @@ export function calculateTotalCabinBookingPrice(priceData: CabinPriceCalculatorR
     }
 
     return ret
+}
+
+export function noPriceFor(night: Date) {
+    return new ServiceError('BAD PARAMETERS', `Det finnes ingen pris for ${night.toISOString().slice(0, 10)}.`)
 }

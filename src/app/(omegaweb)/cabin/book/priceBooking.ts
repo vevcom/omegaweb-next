@@ -1,4 +1,8 @@
-import { calculateCabinBookingPrice, calculateTotalCabinBookingPrice } from '@/services/cabin/booking/cabinPriceCalculator'
+import {
+    calculateCabinBookingPrice,
+    calculateTotalCabinBookingPrice,
+    noPriceFor,
+} from '@/services/cabin/booking/cabinPriceCalculator'
 import { createActionError } from '@/services/actionError'
 import { ServiceError } from '@/services/error'
 import type { ActionReturn } from '@/services/actionTypes'
@@ -11,6 +15,9 @@ export function priceBooking({ startDate, endDate, ...chosen }: ChosenBooking): 
     if (!startDate || !endDate) return { success: true, data: { rows: [], total: 0 } }
 
     try {
+        // The page is given no product that is without a price in every period it shows.
+        if (chosen.products.length === 0) throw noPriceFor(startDate)
+
         const rows = calculateCabinBookingPrice({ ...chosen, startDate, endDate })
         return { success: true, data: { rows, total: calculateTotalCabinBookingPrice(rows) } }
     } catch (error) {
