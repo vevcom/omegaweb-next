@@ -115,8 +115,9 @@ async function main() {
     try {
         await runWorkers(names.map(name => workers[name]))
     } finally {
-        // Its connection would keep the process alive.
+        // Their connections would keep the process alive.
         SharedCache.stopForProcess()
+        await global.mailHandler?.close()
     }
 }
 

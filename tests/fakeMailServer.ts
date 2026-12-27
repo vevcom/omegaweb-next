@@ -95,6 +95,7 @@ export async function startFakeMailServer(
         port: address.port,
         taken,
         tried,
+        countConnections: () => sockets.size,
         /** Takes the server away, with every connection to it. */
         stop: async () => {
             if (!server.listening) return
