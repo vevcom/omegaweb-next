@@ -13,7 +13,7 @@ export const weeklyDigest = {
     /** The day the digests go out, as a luxon weekday in Oslo time (1 = Monday, ..., 7 = Sunday). */
     osloWeekday: 1,
     subject: 'Ukentlig oppsummering fra Omegas nettsider',
-    /** How long a digest the mail server would not take yet waits before it is tried again. */
+    /** How long a digest the mail server has not taken waits before it is tried again. */
     retryMinutes: 60,
     /** How long after it was queued such a digest is let go. Later in the week the next one is near. */
     retryDays: 3,
