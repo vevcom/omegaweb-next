@@ -72,7 +72,7 @@ export default function EventSetupForm(props: PropTypes) {
         submitText="Lagre"
         className="flex flex-col min-h-full"
         saveBar
-        confirmation={question === null ? undefined : { confirm: true, text: question }}
+        confirmation={question ?? undefined}
         refreshOnSuccess
         navigateWith={{ pages, id: event.id, kind: event.kind }}
         defaultValues={{

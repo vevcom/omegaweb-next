@@ -2,6 +2,7 @@
 import { useReading, useSubmitter, useSubmitterWithButton } from './submitterContext'
 import { ErrorLaidOverHere } from '@/components/Form/FormContext'
 import ConfirmedSubmit from '@/components/UI/ConfirmedSubmit'
+import { questionOf } from '@/components/UI/questionOf'
 import type { Confirmation } from '@/components/UI/ConfirmedSubmit'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
@@ -23,9 +24,10 @@ export function UnstyledSubmitButton({
 
     // Disabled only by the form, since a button disabled while it submits takes the focus from whoever pressed it.
     const look = { ...attributes, children, disabled: submitter.disabled, 'aria-disabled': !takesSubmit }
-    if (!confirmation?.confirm) return <button type="submit" {...look} />
+    const question = questionOf(confirmation)
+    if (question === undefined) return <button type="submit" {...look} />
     return <ConfirmedSubmit
-        text={confirmation.text}
+        text={question}
         pending={submitState === 'pending'}
         success={submitState === 'succeeded'}
         takesPress={takesSubmit}
