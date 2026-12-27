@@ -1,10 +1,10 @@
 import '@ow-server-only'
 import { omegaquoteContract } from './contract'
-import { omegaQuoteFilterSelection } from './constants'
+import { omegaQuoteFilterSelection, omegaquotePageOrder } from './constants'
 import { newOmegaquoteNotificationChannel } from './newOmegaquoteNotificationChannel'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { defineOperation } from '@/services/serviceOperation'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 
 export const omegaquoteOperations = {
     create: defineOperation(omegaquoteContract.create, {
@@ -37,10 +37,7 @@ export const omegaquoteOperations = {
         read: true,
         operation: async ({ prisma, params }) =>
             prisma.omegaQuote.findMany({
-                orderBy: {
-                    timestamp: 'desc',
-                },
-                ...cursorPagingSelection(params.paging.page),
+                ...sortedPageSelection(params.paging.page, omegaquotePageOrder),
                 select: omegaQuoteFilterSelection,
             })
     }),

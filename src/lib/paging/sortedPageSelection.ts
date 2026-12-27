@@ -2,17 +2,18 @@ import '@ow-server-only'
 import type { Page } from '@/lib/paging/types'
 
 /**
- * One key a list is sorted by, ascending. `column` puts what it is given at the column of the key, as
- * `<At>(at: At) => ({ quota: { order: at } })`, so the order and the comparison with the cursor are of the same column.
+ * One key a list is sorted by, ascending unless it says otherwise. `column` puts what it is given at the column of the key,
+ * as `<At>(at: At) => ({ quota: { order: at } })`, so the order and the comparison with the cursor are of the same column.
  * The column is null for no row of the list, since a comparison leaves such a row out.
  */
 type SortKey<Cursor, Where, OrderBy, Name extends keyof Cursor = keyof Cursor> = {
     [Key in Name]: {
         /** The value of the cursor the column is compared with. */
         cursor: Key,
+        direction?: 'desc',
         column: {
-            (direction: 'asc'): OrderBy,
-            (value: Cursor[Key] | { gt: Cursor[Key] }): Where,
+            (direction: 'asc' | 'desc'): OrderBy,
+            (value: Cursor[Key] | { gt: Cursor[Key] } | { lt: Cursor[Key] }): Where,
         },
     }
 }[Name]
@@ -26,7 +27,7 @@ export type SortKeys<Cursor, Where, OrderBy> = SortKey<Cursor, Where, OrderBy>[]
  * has been deleted or has left the list.
  */
 export function sortedPageSelection<Cursor, Where, OrderBy>(
-    { cursor, pageSize }: Page<number, Cursor>,
+    { cursor, pageSize }: Page<number, NoInfer<Cursor>>,
     keys: SortKeys<Cursor, Where, OrderBy>,
 ): { where: { OR?: { AND: Where[] }[] }, orderBy: OrderBy[], take: number } {
     return {
@@ -41,7 +42,7 @@ export function sortedPageSelection<Cursor, Where, OrderBy>(
 }
 
 export function orderByOf<Cursor, Where, OrderBy>(keys: SortKeys<Cursor, Where, OrderBy>): OrderBy[] {
-    return keys.map(({ column }) => column('asc'))
+    return keys.map(({ column, direction }) => column(direction ?? 'asc'))
 }
 
 function equalTo<Cursor, Where, OrderBy, Name extends keyof Cursor>(
@@ -52,8 +53,8 @@ function equalTo<Cursor, Where, OrderBy, Name extends keyof Cursor>(
 }
 
 function after<Cursor, Where, OrderBy, Name extends keyof Cursor>(
-    { column, cursor: name }: SortKey<Cursor, Where, OrderBy, Name>,
+    { column, cursor: name, direction }: SortKey<Cursor, Where, OrderBy, Name>,
     cursor: Cursor,
 ) {
-    return column({ gt: cursor[name] })
+    return column(direction === 'desc' ? { lt: cursor[name] } : { gt: cursor[name] })
 }

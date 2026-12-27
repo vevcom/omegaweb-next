@@ -16,7 +16,7 @@ export const dynamicImageContract = defineContract('dynamicImages', {
     },
     readCollectionPage: {
         params: readPageInputSchemaObject(
-            dynamicImageParamsFieldSchemas.pick({ id: true }),
+            dynamicImageParamsFieldSchemas.pick({ createdAt: true, name: true }),
             dynamicImageParamsFieldSchemas.pick({ showOnlyCollectionsSessionAdministrates: true }),
         ),
         authorizer: Require.permission('IMAGE_ADMIN').or()

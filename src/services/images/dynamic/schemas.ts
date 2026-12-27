@@ -10,6 +10,7 @@ export const dynamicImageDataFieldSchemas = z.object({
 
 export const dynamicImageParamsFieldSchemas = z.object({
     collectionId: z.number(),
-    id: z.number(),
+    createdAt: z.date(),
+    name: z.string(),
     showOnlyCollectionsSessionAdministrates: z.boolean(),
 })

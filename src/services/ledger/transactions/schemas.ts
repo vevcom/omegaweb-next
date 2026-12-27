@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 export const ledgerTransactionParamsFieldSchemas = z.object({
     id: z.number(),
+    createdAt: z.date(),
     accountId: z.number(),
     purpose: z.nativeEnum(LedgerTransactionPurpose),
     ledgerEntries: z.object({

@@ -26,15 +26,16 @@ import { defineOperation, defineSubOperation } from '@/services/serviceOperation
 import { ServiceError } from '@/services/error'
 import { endedLoginSessions, invalidateOneUserSessionData, staleLoginSessions } from '@/services/auth/invalidateSession'
 import { getMembershipFilter } from '@/auth/getMembershipFilter'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { decryptAndComparePassword, hashAndEncryptPassword } from '@/auth/passwordHash'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import logger from '@/lib/logger'
 import crypto from 'node:crypto'
-import type { UserPagingReturn } from './types'
+import type { UserCursor, UserDetails, UserPagingReturn } from './types'
 import type { userReadPageParamsSchema } from './schemas'
+import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
 
@@ -708,18 +709,7 @@ async function readUserPage(
     usersCovered: Prisma.UserWhereInput,
 ): Promise<UserPagingReturn[]> {
     const { page, details } = params.paging
-    const sortDirection = details.sort?.direction ?? 'asc'
-    // The username is always included as the final tiebreaker so the
-    // ordering stays fully deterministic for cursor-based pagination.
-    const orderBy = details.sort?.field === 'username' ? [
-        { username: sortDirection },
-        { lastname: sortDirection },
-        { firstname: sortDirection },
-    ] : [
-        { lastname: sortDirection },
-        { firstname: sortDirection },
-        { username: sortDirection },
-    ]
+    const { where, ...selection } = sortedPageSelection(page, userPageOrder(details.sort))
 
     if (details.groups.length > maxNumberOfGroupsInFilter) {
         throw new ServiceError('BAD PARAMETERS', 'For mange grupper i filteret')
@@ -731,7 +721,7 @@ async function readUserPage(
     const groups = [...details.groups, ...(details.selectedGroup ? [details.selectedGroup] : [])]
 
     const users = await prisma.user.findMany({
-        ...cursorPagingSelection(page),
+        ...selection,
         select: {
             ...userCardSelection,
             image: { include: expandedImageIncluder },
@@ -776,13 +766,10 @@ async function readUserPage(
                             ...getMembershipFilter(group.groupOrder, group.groupId),
                         }
                     }
-                }))
+                })),
+                where,
             ],
         },
-        // We have to sort with at least one unique field to have a
-        // consistent order. Sorting rows by fieds that have the same
-        // value is undefined behaviour in postgresql.
-        orderBy
     })
     const defaultProfileImage = await standardImageCollectionOperations.readStandardImage.internalCall({
         params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
@@ -812,4 +799,19 @@ async function readUserPage(
             }
         }
     })
+}
+
+/** By username alone, which is unique, or by name and then username. */
+function userPageOrder(
+    sort: UserDetails['sort'],
+): SortKeys<UserCursor, Prisma.UserWhereInput, Prisma.UserOrderByWithRelationInput> {
+    const direction = sort?.direction === 'desc' ? 'desc' : undefined
+    const byUsername: ReturnType<typeof userPageOrder> = [
+        { cursor: 'username', direction, column: <At>(username: At) => ({ username }) },
+    ]
+    return sort?.field === 'username' ? byUsername : [
+        { cursor: 'lastname', direction, column: <At>(lastname: At) => ({ lastname }) },
+        { cursor: 'firstname', direction, column: <At>(firstname: At) => ({ firstname }) },
+        ...byUsername,
+    ]
 }
