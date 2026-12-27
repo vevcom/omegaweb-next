@@ -1,11 +1,13 @@
 import {
     createDynamicImageCollectionAction,
     destroyDynamicImageCollectionAction,
+    destroyImageInDynamicCollectionAction,
     readDynamicImageCollectionsPageAction,
     readImagesPageInDynamicCollectionAction,
     updateDynamicImageCollectionAction,
     updateDynamicImageCollectionAdminLevelVisibilityAction,
     updateDynamicImageCollectionRegularLevelVisibilityAction,
+    updateImageMetaInDynamicCollectionAction,
     uploadImageToDynamicCollectionAction,
     uploadManyImagesToDynamicCollectionAction,
 } from './actions'
@@ -25,5 +27,7 @@ export const dynamicImageCapabilities = defineCapabilities(dynamicImageContract,
         uploadImage: uploadImageToDynamicCollectionAction,
         uploadManyImages: uploadManyImagesToDynamicCollectionAction,
         readPageOfImagesInCollection: readImagesPageInDynamicCollectionAction,
+        updateImageMeta: updateImageMetaInDynamicCollectionAction,
+        destroyImage: destroyImageInDynamicCollectionAction,
     },
 })

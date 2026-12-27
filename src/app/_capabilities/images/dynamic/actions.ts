@@ -17,3 +17,6 @@ export const uploadManyImagesToDynamicCollectionAction =
     makeAction(dynamicImageOperations.imageCollection.uploadManyImages)
 export const readImagesPageInDynamicCollectionAction =
     makeAction(dynamicImageOperations.imageCollection.readPageOfImagesInCollection)
+export const updateImageMetaInDynamicCollectionAction =
+    makeAction(dynamicImageOperations.imageCollection.updateImageMeta)
+export const destroyImageInDynamicCollectionAction = makeAction(dynamicImageOperations.imageCollection.destroyImage)
