@@ -10,6 +10,7 @@ import { placesOf } from '@/services/events/quotas/placesOf'
 import { slotsInWords } from '@/services/events/slots/display'
 import { Form } from '@/components/Form/Form'
 import Button from '@/components/UI/Button'
+import { listInWords } from '@/lib/listInWords'
 import { useLayoutEffect, useState } from 'react'
 import type { RegistrationCounts } from './EventSetupKinds'
 import type { EventSetupBody } from './EventSetupSubmitters'
@@ -80,7 +81,7 @@ function AskToRemove({ variants, askBeforeSave }: {
     ))
     const count = removals.reduce((sum, removal) => sum + removal.count, 0)
     const question = removals.length === 0 ? null : `Lagringen melder av alle de ${count} påmeldte til `
-        + `${removals.map(removal => removal.name).join(' og ')}, også de på ventelisten, og gir tilbake det de har betalt. `
+        + `${listInWords(removals.map(removal => removal.name))}, også de på ventelisten, og gir tilbake det de har betalt. `
         + 'Er noen markert som betalt, må dere betale tilbake selv.'
     useLayoutEffect(() => askBeforeSave(question), [question, askBeforeSave])
     return null
