@@ -59,6 +59,14 @@ test('an application sent just before the deadline is in the number, also when i
     expect(page.text()).toBe('5 søknader')
 })
 
+test('the number is shown as soon when an application comes in before each count', async () => {
+    mockCount.mockImplementation(() => Promise.resolve({ success: true, data: ++stored }))
+    const page = await opened()
+    await page.waitUntil(700)
+
+    expect(page.text()).toMatch(/søknader$/)
+})
+
 test('the counting ends once a count begun a minute after the deadline is in', async () => {
     const page = await opened()
     await page.waitUntil(59_000)
