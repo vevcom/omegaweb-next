@@ -20,7 +20,7 @@ The errors that belong to no field are shown where the button would be, and with
 
 ## `saveBar`
 
-**`saveBar`** puts the button in a bar at the bottom that says whether anything is unsaved and offers to discard it, which puts back what the form started from or last saved, and makes anew only the inputs of the uncontrolled kinds and the rows of the lists. A form with a save bar takes no input while a save and its refresh are under way. After a save what was saved is what the form starts from, and when it is given `defaultValues` that differ from the last ones, such as by a page refreshed after the save, it takes them if nothing is unsaved, and otherwise discard puts them back.
+**`saveBar`** puts the button in a bar at the bottom that says whether anything is unsaved and offers to discard it, which puts back what the form started from or last saved, and makes anew only the inputs of the uncontrolled kinds and the rows of the lists. A form with a save bar takes no input while a save and its refresh are under way. Nor does one mounted again for the same target while the save of the one before it is, such as in a pop-up closed and opened meanwhile: its button waits until it holds what was saved, so its next save is not refused for the one before. After a save what was saved is what the form starts from, and when it is given `defaultValues` that differ from the last ones, such as by a page refreshed after the save, it takes them if nothing is unsaved, and otherwise discard puts them back.
 
 ## `revertToDefaultsOnError`
 
