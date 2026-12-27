@@ -9,6 +9,12 @@ import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownershi
 const ownsEveryAccount = ledgerAccountAccess('LEDGER_ADMIN')
 const partyToAnyAccount = ledgerAccountAccess('LEDGER_ADMIN', { mode: 'ANY' })
 
+// One who pays by card alone for what another account is credited is party to no account of the transaction.
+// Needs `{ payerId: number | null }` beside the accounts.
+const partyOrPayer = partyToAnyAccount.or().ownership<{ payerId: number | null }>(
+    ({ session, payerId }) => session.user !== null && session.user.id === payerId
+)
+
 // Users never need to: the ledger sweeper cancels an abandoned attempt once it is stale.
 const cancel = Require.permission('LEDGER_ADMIN')
 
@@ -26,7 +32,7 @@ export const ledgerTransactionContract = defineContract('ledgerTransactions', {
 
     readStateByPayment: {
         params: ledgerTransactionParamsFieldSchemas.pick({ paymentId: true }).required(),
-        authorizer: partyToAnyAccount,
+        authorizer: partyOrPayer,
     },
 
     cancel: {
