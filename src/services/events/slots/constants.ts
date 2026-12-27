@@ -22,6 +22,9 @@ export const defaultLongBreak = {
     longBreakMinutes: 10,
 } as const
 
+/** When a slot is, a `Slot`. */
+export const slotTimesSelection = { start: true, end: true } as const satisfies Prisma.EventSlotSelect
+
 export const slotScheduleSelection = {
     start: true,
     slotMinutes: true,
