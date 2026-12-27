@@ -52,10 +52,7 @@ export default function OmbulAdmin({ ombul }: PropTypes) {
                     submitter={Submitter.bind(DestroyOmbulSubmitter, { params: { id: ombul.id } })}
                     submitText="Slett"
                     submitColor="error"
-                    confirmation={{
-                        confirm: true,
-                        text: 'Er du sikker på at du vil slette ombulen? Dette kan ikke angres.',
-                    }}
+                    confirmation="Er du sikker på at du vil slette ombulen? Dette kan ikke angres."
                 />
             </div>
             <div>

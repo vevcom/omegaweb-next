@@ -51,10 +51,7 @@ export default function EditHighlight({ highlight, targets, name }: PropTypes) {
                     submitColor="error"
                     refreshOnSuccess
                     closePopUpOnSuccess={popUpKey}
-                    confirmation={{
-                        confirm: true,
-                        text: `Vil du fjerne fremhevingen av ${name}?`,
-                    }}
+                    confirmation={`Vil du fjerne fremhevingen av ${name}?`}
                 />
             </div>
         </PopUp>

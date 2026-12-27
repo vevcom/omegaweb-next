@@ -18,10 +18,7 @@ const DeletePaymentMethodSubmitter = Submitter.fromCapability(
                 transition-[background] duration-500 flex justify-center items-center
                 hover:bg-[color-mix(in_srgb,white,black_10%)]
             "
-            confirmation={{
-                confirm: true,
-                text: `Er du sikker på at du vil fjerne ${methodName}? Det må legges inn på nytt for å lagres igjen.`,
-            }}
+            confirmation={`Er du sikker på at du vil fjerne ${methodName}? Det må legges inn på nytt for å lagres igjen.`}
         >
             <FontAwesomeIcon icon={faXmark}/>
         </Form.UnstyledSubmitButton>

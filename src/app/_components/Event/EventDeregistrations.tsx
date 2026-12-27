@@ -47,7 +47,7 @@ export default function EventDeregistrations({ requests, decidedById, access }: 
                         defaultValues={{ dots: request.suggestedDots ?? 0 }}
                         submitText="Godta"
                         submitColor="success"
-                        confirmation={{ confirm: true, text: `Er du sikker på at du vil melde av ${request.name}?` }}
+                        confirmation={`Er du sikker på at du vil melde av ${request.name}?`}
                         refreshOnSuccess
                     />
                     <Form.Form

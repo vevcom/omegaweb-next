@@ -66,12 +66,11 @@ function JobAdAdminTools({ jobAd, mount }: Omit<PropTypes, 'children'>) {
                             submitter={Submitter.bind(DestroyJobAdSubmitter, { params: { id: jobAd.id } })}
                             navigateWith={mount}
                             submitText="Slett annonse"
-                            confirmation={{
-                                confirm: true,
-                                text: 'Er du sikker på at du vil slette denne annonsen? ' +
-                                'Dette kan ikke angres. Vi anbefaler å sette annonsen ' +
-                                'til inaktiv i stedet.'
-                            }}
+                            confirmation={
+                                'Er du sikker på at du vil slette denne annonsen? '
+                                + 'Dette kan ikke angres. Vi anbefaler å sette annonsen '
+                                + 'til inaktiv i stedet.'
+                            }
                             submitColor="error"
                         />
                     </div>

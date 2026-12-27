@@ -48,10 +48,7 @@ export default function InterestGroupSettings({
                     closePopUpOnSuccess={popUpKey}
                     submitText="Slett"
                     submitColor="error"
-                    confirmation={{
-                        confirm: true,
-                        text: `Er du sikker på at du vil slette ${interestGroupName}?`
-                    }}
+                    confirmation={`Er du sikker på at du vil slette ${interestGroupName}?`}
                 />
             </SettingsHeaderItemPopUp>
         </Form.Editable>

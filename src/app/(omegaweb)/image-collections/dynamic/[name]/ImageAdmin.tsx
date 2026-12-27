@@ -62,12 +62,10 @@ export default function ImageAdmin({ image, doubleLevelVisibility, onUpdated, on
                         props={{ onDestroyed }}
                         submitText="Slett bilde"
                         submitColor="error"
-                        confirmation={{
-                            confirm: true,
-                            text:
-                                `Er du sikker på at du vil slette bildet «${image.name}»? Dette kan ikke angres. ` +
-                                'Brukes bildet i en artikkel eller på en side, forsvinner det derfra også.',
-                        }}
+                        confirmation={
+                            `Er du sikker på at du vil slette bildet «${image.name}»? Dette kan ikke angres. `
+                            + 'Brukes bildet i en artikkel eller på en side, forsvinner det derfra også.'
+                        }
                     />
                 </div>
             </SettingsHeaderItemPopUp>

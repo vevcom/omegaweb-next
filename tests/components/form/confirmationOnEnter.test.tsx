@@ -15,7 +15,7 @@ import type { ErrorMessage } from '@/services/error'
 jest.mock('../../../src/hooks/useSiteRouter', () => ({ __esModule: true, default: () => ({}) }))
 jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 
-const confirmation = { confirm: true, text: 'Sikker?' }
+const confirmation = 'Sikker?'
 const browserAccepts = jest.fn(() => true)
 const shared = <SubmitButton color="error" success={false} confirmation={confirmation}>Slett</SubmitButton>
 const unstyled = unstyledOf(createFormStore(() => []))

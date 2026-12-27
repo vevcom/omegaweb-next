@@ -57,11 +57,10 @@ export const RemoveGroupFromLedgerAccountSubmitter = Submitter.fromCapability(
                 cursor-pointer transition-[background] duration-500 flex justify-center items-center
                 hover:bg-base-200
             "
-            confirmation={{
-                confirm: true,
-                text: `Er du sikker på at du vil fjerne ${groupName} fra kontoen? `
-                    + 'Medlemmene mister tilgangen gruppen gir dem til kontoen.',
-            }}
+            confirmation={
+                `Er du sikker på at du vil fjerne ${groupName} fra kontoen? `
+                + 'Medlemmene mister tilgangen gruppen gir dem til kontoen.'
+            }
         >
             <FontAwesomeIcon icon={faXmark} className="text-base-content" />
         </Form.UnstyledSubmitButton>

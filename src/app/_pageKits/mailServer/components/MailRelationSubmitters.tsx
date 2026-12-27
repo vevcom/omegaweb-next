@@ -129,10 +129,7 @@ function RemoveButton({ label }: { label: string }) {
                 hover:text-error
             "
             aria-label={`Fjern ${label}`}
-            confirmation={{
-                confirm: true,
-                text: `Er du sikker på at du vil fjerne koblingen til ${label}? E-post sendes ikke lenger den veien.`,
-            }}
+            confirmation={`Er du sikker på at du vil fjerne koblingen til ${label}? E-post sendes ikke lenger den veien.`}
         >
             <FontAwesomeIcon icon={faXmark} />
         </Form.UnstyledSubmitButton>

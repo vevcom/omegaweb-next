@@ -289,11 +289,10 @@ function GroupMembers({
                             submitText="Fjern"
                             submitColor="error"
                             refreshOnSuccess
-                            confirmation={{
-                                confirm: true,
-                                text: `Fjerne ${member.name} fra gruppen i orden `
-                                    + `${selectedOrder}? Medlemskapet blir satt inaktivt.`
-                            }}
+                            confirmation={
+                                `Fjerne ${member.name} fra gruppen i orden `
+                                + `${selectedOrder}? Medlemskapet blir satt inaktivt.`
+                            }
                         />
                     )}
                     <Form.Form
@@ -302,7 +301,7 @@ function GroupMembers({
                         submitText="Slett"
                         submitColor="neutral"
                         refreshOnSuccess
-                        confirmation={{ confirm: true, text: destroyConfirmation(member, selectedOrder) }}
+                        confirmation={destroyConfirmation(member, selectedOrder)}
                     />
                 </span>
             </Form.Allowed>

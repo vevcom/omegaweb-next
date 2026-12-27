@@ -66,10 +66,7 @@ export default function PageStateWrapper({
                         submitText="Slett"
                         submitColor="error"
                         refreshOnSuccess
-                        confirmation={{
-                            confirm: true,
-                            text: 'Er du sikker på at du vil slette dette slippet?'
-                        }}
+                        confirmation="Er du sikker på at du vil slette dette slippet?"
                     />
             ])}
         />}
@@ -105,11 +102,10 @@ export default function PageStateWrapper({
                         submitText="Slett"
                         submitColor="error"
                         refreshOnSuccess
-                        confirmation={{
-                            confirm: true,
-                            text: 'Er du sikker på at du vil slette denne prisperioden? '
-                                + 'Dette sletter alle priser knyttet til perioden.'
-                        }}
+                        confirmation={
+                            'Er du sikker på at du vil slette denne prisperioden? '
+                            + 'Dette sletter alle priser knyttet til perioden.'
+                        }
                     />
             ])}
         />}

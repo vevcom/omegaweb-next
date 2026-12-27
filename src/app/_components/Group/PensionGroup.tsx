@@ -58,14 +58,13 @@ export default function PensionGroup({
                         refreshOnSuccess
                         submitText={pensioned ? 'Gjenopprett gruppen' : 'Pensjoner gruppen'}
                         submitColor={pensioned ? 'primary' : 'error'}
-                        confirmation={{
-                            confirm: true,
-                            text: pensioned
+                        confirmation={
+                            pensioned
                                 ? `Gjenopprette ${groupName}? Gruppen blir satt i orden ${currentOmegaOrder}, `
                                     + 'men får ingen medlemmer tilbake.'
                                 : `Pensjonere ${groupName}? Alle aktive medlemskap blir satt inaktive, og `
-                                    + 'gruppen kan ikke endres før den eventuelt gjenopprettes.',
-                        }}
+                                    + 'gruppen kan ikke endres før den eventuelt gjenopprettes.'
+                        }
                     />
                 </div>
             </GroupFrame>
