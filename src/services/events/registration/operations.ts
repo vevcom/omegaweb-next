@@ -44,6 +44,7 @@ import { standardImageCollectionOperations } from '@/services/images/standard/op
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { readEventAccess, readEventAccessOfVariant } from '@/services/events/access'
 import { eventQuotaOrder, eventVariantOrder } from '@/services/events/constants'
+import { slotTimesSelection } from '@/services/events/slots/constants'
 import { eventDotRules } from '@/services/events/dotRules'
 import { hasStarted } from '@/services/events/setupChecks'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
@@ -68,8 +69,6 @@ import type {
     SlotAttendance,
     UpcomingRegistrationOfUser,
 } from './types'
-
-const slotTimes = { select: { start: true, end: true } } as const
 
 const readDotPunishmentOfUser = defineOperation(eventRegistrationContract.readDotPunishmentOfUser, {
     read: true,
@@ -240,7 +239,12 @@ const moveToSlot = defineSubOperation(eventRegistrationInternalContract.moveToSl
         const moved = await underEventLock(prisma, eventId, async tx => {
             const registration = await tx.eventRegistration.findUniqueOrThrow({
                 where: { id: registrationId },
-                select: { slotId: true, userId: true, contact: { select: { email: true } }, slot: slotTimes },
+                select: {
+                    slotId: true,
+                    userId: true,
+                    contact: { select: { email: true } },
+                    slot: { select: slotTimesSelection },
+                },
             })
             if (!registration.slot) {
                 throw new Smorekopp('BAD PARAMETERS', 'Påmeldingen har ingen tidsluke å bytte.')
@@ -261,7 +265,7 @@ const moveToSlot = defineSubOperation(eventRegistrationInternalContract.moveToSl
             const { slot } = await tx.eventRegistration.update({
                 where: { id: registrationId },
                 data: { slotId: data.slotId },
-                select: { slot: slotTimes },
+                select: { slot: { select: slotTimesSelection } },
             })
             return {
                 registrationId,
@@ -663,7 +667,7 @@ export const eventRegistrationOperations = {
                 // and may take the registration itself back. Then the move did nothing.
                 const moved = await tx.eventRegistration.findUniqueOrThrow({
                     where: { id: params.registrationId },
-                    select: { quotaId: true, slot: { select: { start: true, end: true } } },
+                    select: { quotaId: true, slot: { select: slotTimesSelection } },
                 })
                 if (moved.quotaId !== data.quotaId) {
                     throw new Smorekopp(
@@ -804,8 +808,7 @@ export const eventRegistrationOperations = {
                         orderBy: { start: 'asc' },
                         select: {
                             id: true,
-                            start: true,
-                            end: true,
+                            ...slotTimesSelection,
                             registration: { select: eventRegistrationAttendanceSelection },
                         },
                     },

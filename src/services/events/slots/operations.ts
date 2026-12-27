@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { eventSlotContract, eventSlotInternalContract } from './contract'
 import { slotsInWords } from './display'
 import { sameSlots, slotsOfSchedule } from './schedule'
-import { slotHolderForCompanySelection, slotScheduleSelection } from './constants'
+import { slotHolderForCompanySelection, slotScheduleSelection, slotTimesSelection } from './constants'
 import { readEventAccessOfVariant } from '@/services/events/access'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { placesOf } from '@/services/events/quotas/placesOf'
@@ -64,7 +64,7 @@ const saveSchedule = defineSubOperation(eventSlotInternalContract.saveSchedule, 
             const slots = schedule ? slotsOfSchedule(schedule) : []
             const savedSlots = await prisma.eventSlot.findMany({
                 where: { variantId },
-                select: { start: true, end: true },
+                select: slotTimesSelection,
                 orderBy: { start: 'asc' },
             })
             if (!sameSlots(savedSlots, slots)) changes = await replaceSlots(prisma, variantId, slots, placing)
@@ -101,7 +101,7 @@ export const eventSlotOperations = {
             const slots = await prisma.eventSlot.findMany({
                 where: { variantId: params.variantId },
                 orderBy: { start: 'asc' },
-                select: { id: true, start: true, end: true, registration: { select: { id: true } } },
+                select: { id: true, ...slotTimesSelection, registration: { select: { id: true } } },
             })
             return slots.map(({ registration, ...slot }) => ({ ...slot, free: registration === null }))
         },
@@ -117,8 +117,7 @@ export const eventSlotOperations = {
                 orderBy: { start: 'asc' },
                 select: {
                     id: true,
-                    start: true,
-                    end: true,
+                    ...slotTimesSelection,
                     registration: {
                         select: {
                             id: true,
@@ -166,8 +165,7 @@ export const eventSlotOperations = {
                         orderBy: { start: 'asc' },
                         select: {
                             id: true,
-                            start: true,
-                            end: true,
+                            ...slotTimesSelection,
                             registration: { select: slotHolderForCompanySelection },
                         },
                     },
@@ -272,7 +270,7 @@ async function readHolders(prisma: Prisma.TransactionClient, variantId: number) 
             id: true,
             userId: true,
             contact: { select: { email: true } },
-            slot: { select: { start: true, end: true } },
+            slot: { select: slotTimesSelection },
         },
     })
     return registrations.flatMap(({ slot, ...holder }) => (slot ? [{ ...holder, slot }] : []))
