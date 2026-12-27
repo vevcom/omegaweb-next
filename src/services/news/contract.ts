@@ -58,7 +58,10 @@ export const newsContract = defineContract('news', {
         authorizer: visibleNews,
     },
     readOldPage: {
-        params: readPageInputSchemaObject(newsId, z.undefined()),
+        params: readPageInputSchemaObject(
+            newsParamsFieldSchemas.pick({ articleCreatedAt: true, id: true }),
+            z.undefined(),
+        ),
         authorizer: visibleNews,
     },
     search: categorySearchContract.search.implement({ authorizer: visibleNews }),
