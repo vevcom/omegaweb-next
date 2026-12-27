@@ -82,21 +82,6 @@ function generateCalendarData(
 ): (Week | string)[] {
     const startDate = osloDay(from)
     const endDate = osloDay(until)
-    const today = osloDay(new Date())
-    const bookingsAdjusted = bookings ?? []
-
-    // This will mark everything outside the booking period as booked
-    bookingsAdjusted.push({
-        type: 'CABIN',
-        start: endDate,
-        end: new Date(Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth() + 1, endDate.getUTCDate()))
-    })
-    const earliesBookableDay = dateLessThan(today, startDate) ? startDate : today
-    bookingsAdjusted.push({
-        type: 'CABIN',
-        start: new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth() - 1, startDate.getUTCDate())),
-        end: earliesBookableDay,
-    })
     const firstDayOfMonth = new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth(), 1))
 
     const stopAtMonth = new Date(Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth() + 1, 1))
@@ -140,7 +125,7 @@ function generateCalendarData(
 
             let bookingSelection: undefined | Selection
 
-            bookingsAdjusted.forEach(booking => {
+            bookings.forEach(booking => {
                 if (datesEqual(thisDate, booking.start)) {
                     if (bookingSelection === undefined) {
                         bookingSelection = Selection.START
@@ -262,7 +247,7 @@ export default function CabinCalendar({
     bookingUntil,
     intervalChangeCallback,
     defaultDateRange,
-    bookings,
+    bookings = [],
 }: {
     startDate: Date,
     bookingUntil: Date,
@@ -272,18 +257,21 @@ export default function CabinCalendar({
 }) {
     const [dateRange, setDateRange] = useState<DateRange>(defaultDateRange ?? {})
     const [lastChangeWasStart, setLastChangeWasStart] = useState(false)
-    const [weeks, setWeeks] = useState(generateCalendarData(startDate, bookingUntil, dateRange, bookings ?? []))
+    // Asked for at each press too, since midnight may have passed since the calendar was rendered.
+    const blockedNow = () => [...bookings, ...daysNotOffered(startDate, bookingUntil)]
+    const weeks = generateCalendarData(startDate, bookingUntil, dateRange, blockedNow())
 
     function callback(day: Day) {
         if (datesEqual(day.date, dateRange.start) || datesEqual(day.date, dateRange.end)) return
 
+        const blocked = blockedNow()
 
         let newDateRange: DateRange = {}
         let shouldChangeStart = !lastChangeWasStart
         if (dateRange.start && day.date < dateRange.start) shouldChangeStart = true
         if (dateRange.end && day.date > dateRange.end) shouldChangeStart = false
 
-        if (dateInBooking(day.date, bookings ?? [], shouldChangeStart)) return
+        if (dateInBooking(day.date, blocked, shouldChangeStart)) return
 
         if (shouldChangeStart) {
             newDateRange = {
@@ -297,12 +285,11 @@ export default function CabinCalendar({
             }
         }
 
-        newDateRange = preventBookingCollision(newDateRange, bookings ?? [], shouldChangeStart)
+        newDateRange = preventBookingCollision(newDateRange, blocked, shouldChangeStart)
 
         setDateRange(newDateRange)
         if (intervalChangeCallback) intervalChangeCallback(newDateRange)
         setLastChangeWasStart(shouldChangeStart)
-        setWeeks(generateCalendarData(startDate, bookingUntil, newDateRange, bookings ?? []))
     }
 
     return <div
@@ -383,4 +370,23 @@ function CalendarDay({
             <div className="w-1/2 h-full float-right" />
         </div>
     </div>
+}
+
+/** The days before today and those after the release, as bookings of the cabin, so none of them is chosen. */
+function daysNotOffered(from: Date, until: Date): BookingFiltered[] {
+    const startDate = osloDay(from)
+    const endDate = osloDay(until)
+    const today = osloDay(new Date())
+    return [
+        {
+            type: 'CABIN',
+            start: endDate,
+            end: new Date(Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth() + 1, endDate.getUTCDate())),
+        },
+        {
+            type: 'CABIN',
+            start: new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth() - 1, startDate.getUTCDate())),
+            end: dateLessThan(today, startDate) ? startDate : today,
+        },
+    ]
 }
