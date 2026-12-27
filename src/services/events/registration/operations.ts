@@ -408,7 +408,7 @@ export const eventRegistrationOperations = {
                     data.quotaId ?? null,
                     slotId,
                 )
-            })
+            }, registrationQueueTransaction)
 
             await notifyPromoted(prisma, params.eventId, promoted)
             return registration
@@ -579,45 +579,47 @@ export const eventRegistrationOperations = {
         authorizerData: async ({ params, prisma }) => (
             await registrationOwnerAndAccess(prisma, params.registrationId)
         ).access,
-        transaction: 'RUNS_IN',
+        transaction: 'OPENS',
         operation: async ({ prisma, params }) => {
             const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
 
-            await lockEvent(prisma, eventId)
-            const registration = await prisma.eventRegistration.findUniqueOrThrow({
-                where: { id: params.registrationId },
-                select: { id: true, queuedAt: true, state: true },
-            })
-            if (registration.state !== 'WAITING_LIST') {
-                throw new Smorekopp('BAD PARAMETERS', 'Bare ventelisten har en kø å flytte i.')
-            }
-            const up = params.direction === 'UP'
+            await prisma.$transaction(async tx => {
+                await lockEvent(tx, eventId)
+                const registration = await tx.eventRegistration.findUniqueOrThrow({
+                    where: { id: params.registrationId },
+                    select: { id: true, queuedAt: true, state: true },
+                })
+                if (registration.state !== 'WAITING_LIST') {
+                    throw new Smorekopp('BAD PARAMETERS', 'Bare ventelisten har en kø å flytte i.')
+                }
+                const up = params.direction === 'UP'
 
-            const neighbour = await prisma.eventRegistration.findFirst({
-                where: {
-                    ...waitingInVariant(variantId),
-                    ...(up ? queuedAhead(registration) : queuedBehind(registration)),
-                },
-                orderBy: up
-                    ? [{ queuedAt: 'desc' }, { id: 'desc' }]
-                    : eventRegistrationQueueOrder,
-                select: { id: true, queuedAt: true },
-            })
-            if (!neighbour) {
-                throw new Smorekopp(
-                    'BAD PARAMETERS',
-                    up ? 'Påmeldingen er allerede først i køen.' : 'Påmeldingen er allerede sist i køen.'
-                )
-            }
+                const neighbour = await tx.eventRegistration.findFirst({
+                    where: {
+                        ...waitingInVariant(variantId),
+                        ...(up ? queuedAhead(registration) : queuedBehind(registration)),
+                    },
+                    orderBy: up
+                        ? [{ queuedAt: 'desc' }, { id: 'desc' }]
+                        : eventRegistrationQueueOrder,
+                    select: { id: true, queuedAt: true },
+                })
+                if (!neighbour) {
+                    throw new Smorekopp(
+                        'BAD PARAMETERS',
+                        up ? 'Påmeldingen er allerede først i køen.' : 'Påmeldingen er allerede sist i køen.'
+                    )
+                }
 
-            const ahead = up ? neighbour : registration
-            const behind = up ? registration : neighbour
-            // On equal times the id decides, so trading them would change nothing.
-            const times = ahead.queuedAt.getTime() === behind.queuedAt.getTime()
-                ? await untieQueue(prisma, variantId)
-                : new Map([[ahead.id, ahead.queuedAt], [behind.id, behind.queuedAt]])
-            await prisma.eventRegistration.update({ where: { id: behind.id }, data: { queuedAt: times.get(ahead.id) } })
-            await prisma.eventRegistration.update({ where: { id: ahead.id }, data: { queuedAt: times.get(behind.id) } })
+                const ahead = up ? neighbour : registration
+                const behind = up ? registration : neighbour
+                // On equal times the id decides, so trading them would change nothing.
+                const times = ahead.queuedAt.getTime() === behind.queuedAt.getTime()
+                    ? await untieQueue(tx, variantId)
+                    : new Map([[ahead.id, ahead.queuedAt], [behind.id, behind.queuedAt]])
+                await tx.eventRegistration.update({ where: { id: behind.id }, data: { queuedAt: times.get(ahead.id) } })
+                await tx.eventRegistration.update({ where: { id: ahead.id }, data: { queuedAt: times.get(behind.id) } })
+            }, registrationQueueTransaction)
         },
     }),
 
@@ -694,7 +696,7 @@ export const eventRegistrationOperations = {
                     throw new Smorekopp('BAD PARAMETERS', 'Ingen tidsluke er ledig.')
                 }
                 return leftWaiting ? [...promotedByMove, { ...registration, slot: moved.slot }] : promotedByMove
-            })
+            }, registrationQueueTransaction)
 
             await notifyPromoted(prisma, eventId, promoted)
         },

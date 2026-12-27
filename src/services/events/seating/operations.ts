@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { eventSeatingContract, eventSeatingInternalContract } from './contract'
 import { placesOf } from './plan'
+import { registrationQueueTransaction } from '@/services/events/registration/constants'
 import { registrantName } from '@/services/events/registration/registrantName'
 import { readEventAccess } from '@/services/events/access'
 import { lockEvent, seatedInEvent } from '@/services/events/registration/queue'
@@ -178,7 +179,7 @@ export const eventSeatingOperations = {
                         data: { tableId: tableIdOf.get(table), seat, seatLocked: locked },
                     })
                 }
-            })
+            }, registrationQueueTransaction)
         },
     }),
 
