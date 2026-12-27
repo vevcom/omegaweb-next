@@ -489,6 +489,33 @@ describe('giving dots for an event', () => {
         ])
     })
 
+    test('a dot is changed whatever the length of the reason it was given', async () => {
+        const event = await createTestEvent('Dots long event '.padEnd(70, 'x'))
+        const users = [await createTestUser('dotlongone'), await createTestUser('dotlongtwo')]
+        for (const user of users) await register(event.id, user.id)
+        await haveStarted(event.id)
+        const words = 'a'.repeat(200)
+        await giveDot(event.id, users[0].id, { reason: words })
+        await giveDots(event.id, [users[1].id], { reason: words })
+
+        const given = await prisma.dot.findMany({ where: { eventId: event.id } })
+        expect(given).toHaveLength(2)
+        for (const { id, reason } of given) {
+            expect(reason).toBe(`${words} (${event.name})`)
+            const change = (data: { value?: number, reason?: string }) => (
+                dotOperations.update.internalCall({ params: { id }, data })
+            )
+            expect(await change({ value: 7, reason })).toMatchObject({ value: 7, reason })
+
+            const longest = 'b'.repeat(reason.length)
+            expect(await change({ reason: longest })).toMatchObject({ value: 7, reason: longest })
+            await expect(change({ reason: `${longest}b` })).rejects.toMatchObject({
+                errorCode: 'BAD DATA',
+                parseError: { error: { issues: [{ path: ['reason'], message: 'Begrunnelse kan ha maks 273 tegn' }] } },
+            })
+        }
+    })
+
     test('a dot for a deregistration is not given by hand', async () => {
         const event = await createTestEvent('Dots by hand event')
         const user = await createTestUser('dotbyhand')
