@@ -258,12 +258,12 @@ function PagedUserList({
     }
 
     const handleGroupSelect = (groupId: number | 'NULL', type: GroupSelectionType) => {
+        const group = flattenExpandedGroups(groups).find(({ id }) => id === groupId)
+        const { groupOrder } = groupSelection[type]
+        const hasOrder = orderOptions(group).some(({ value }) => value === groupOrder)
         setGroupSelection({
             ...groupSelection,
-            [type]: {
-                ...groupSelection[type],
-                group: flattenExpandedGroups(groups).find(group => group.id === groupId) ?? null,
-            }
+            [type]: { group: group ?? null, groupOrder: hasOrder ? groupOrder : 'ACTIVE' },
         })
     }
 
@@ -317,6 +317,7 @@ function PagedUserList({
                         {
                             groupSelection.COMMITTEE.group && <Dropdown
                                 label="Orden"
+                                value={orderValue(groupSelection.COMMITTEE.groupOrder)}
                                 onChange={order => handleGroupOrderSelect(order, 'COMMITTEE')}
                                 options={getOrdereOptions(groupSelection.COMMITTEE.group)}
                             />
@@ -331,6 +332,7 @@ function PagedUserList({
                         {
                             groupSelection.CLASS.group && <Dropdown
                                 label="Orden"
+                                value={orderValue(groupSelection.CLASS.groupOrder)}
                                 onChange={order => handleGroupOrderSelect(order, 'CLASS')}
                                 options={getOrdereOptions(groupSelection.CLASS.group)}
                             />
@@ -345,6 +347,7 @@ function PagedUserList({
                         {
                             groupSelection.STUDY_PROGRAMME.group && <Dropdown
                                 label="Orden"
+                                value={orderValue(groupSelection.STUDY_PROGRAMME.groupOrder)}
                                 onChange={order => handleGroupOrderSelect(order, 'STUDY_PROGRAMME')}
                                 options={getOrdereOptions(groupSelection.STUDY_PROGRAMME.group)}
                             />
@@ -359,6 +362,7 @@ function PagedUserList({
                         {
                             groupSelection.OMEGA_MEMBERSHIP_GROUP.group && <Dropdown
                                 label="Orden"
+                                value={orderValue(groupSelection.OMEGA_MEMBERSHIP_GROUP.groupOrder)}
                                 onChange={order => handleGroupOrderSelect(order, 'OMEGA_MEMBERSHIP_GROUP')}
                                 options={getOrdereOptions(groupSelection.OMEGA_MEMBERSHIP_GROUP.group)}
                             />
@@ -472,6 +476,11 @@ function useOwnReader({ authorized, sessionLoading, run }: ActionState<
 >) {
     const read = useCallback<UserPageReader['read']>(paging => run({ params: { paging } }), [run])
     return { authorized, reader: { sessionLoading, read } }
+}
+
+/** The order asked for as the option of it. */
+function orderValue(order: number | 'ACTIVE') {
+    return order === 'ACTIVE' ? 'NULL' : order
 }
 
 /** Enter in a filter narrows the list, and submits no form the list is in. */
