@@ -5,7 +5,7 @@ import HorizontalSelector from '@/components/UI/HorizontalSelector'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { displaySlot } from '@/services/events/slots/display'
 import { useState } from 'react'
-import type { SlotOfVariant } from '@/services/events/slots/types'
+import type { SlotBoard } from '@/services/events/slots/types'
 import type { EventAccess } from '@/services/events/types'
 
 const registerGuestConfig = { capability: eventRegistrationCapabilities.createGuest }
@@ -40,8 +40,8 @@ type Variant = { id: number, name: string, quotas: { id: number, name: string }[
 type PropTypes = {
     eventId: number,
     variants: Variant[],
-    /** The slots of each slotted variant, by its id. */
-    slotsOfVariants: Record<number, SlotOfVariant[]>,
+    /** The slots of each slotted variant by its id, with who holds them. */
+    slotBoards: Record<number, SlotBoard>,
     access: EventAccess,
 }
 
@@ -92,11 +92,11 @@ function RegisterOthers({ eventId, access, ...placement }: PropTypes) {
  * registration in. A quota or a slot of another variant is not offered, nor a slot taken since it
  * was picked, so the select shows the first option then.
  */
-function PlacementFields({ Field, variants, slotsOfVariants, variantId }:
+function PlacementFields({ Field, variants, slotBoards, variantId }:
     Pick<PlacementBody['members'], 'Field'> & PlacementProps & { variantId: number | undefined }
 ) {
     const variant = variants.find(candidate => candidate.id === variantId) ?? variants[0]
-    const freeSlots = slotsOfVariants[variant.id]?.filter(slot => slot.free)
+    const freeSlots = slotBoards[variant.id]?.slots.filter(slot => slot.holder === null)
     return <div className="
         grid grid-cols-2 gap-x-4
         max-mobile:grid-cols-1
@@ -128,7 +128,7 @@ function PlacementFields({ Field, variants, slotsOfVariants, variantId }:
     </div>
 }
 
-type PlacementProps = Pick<PropTypes, 'variants' | 'slotsOfVariants'>
+type PlacementProps = Pick<PropTypes, 'variants' | 'slotBoards'>
 
 /** What the placement is given, whose field the member's form's fits too. */
 type PlacementBody = Submitter.BodyOf<typeof registerGuestConfig, PlacementProps>
