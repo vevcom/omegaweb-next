@@ -80,7 +80,9 @@ export function recordSentMail() {
     const sendSingleMail = jest.fn<(mail: Mail.Options) => Promise<void>>(async () => {})
     global.mailHandler = {
         sendSingleMail,
-        sendBulkMail: jest.fn(async () => {}),
+        sendBulkMail: jest.fn((mails: Mail.Options[]) => (
+            Promise.resolve({ taken: mails.length, refused: 0, notNow: [] })
+        )),
     } as unknown as typeof global.mailHandler
     return sendSingleMail
 }

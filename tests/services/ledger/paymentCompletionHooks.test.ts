@@ -5,8 +5,10 @@ import { paymentOperations } from '@/services/ledger/payments/operations'
 import { runNextPaymentCompletionHook } from '@/services/ledger/transactions/paymentCompletionHooks'
 import { blocksCalendar } from '@/services/cabin/booking/operations'
 import { userOperations } from '@/services/users/operations'
+import logger from '@/lib/logger'
 import { recordSentMail } from 'tests/utils'
-import { beforeEach, describe, expect, test } from '@jest/globals'
+import { manualReviewOperations } from '@/services/ledger/transactions/manualReviews/operations'
+import { beforeEach, describe, expect, jest, test } from '@jest/globals'
 
 const PRICE = 50_00
 const dayMs = 24 * 60 * 60 * 1000
@@ -115,21 +117,71 @@ describe('payment completion', () => {
         expect(sentMail).toHaveBeenCalledTimes(1)
     })
 
+    test('the confirmation is sent once the booking is saved, so a slow mail server cannot undo it', async () => {
+        const booking = await createReservation(new Date('2031-06-10'))
+        await payForBooking(booking.id, 'completionslowmail')
+        const whenSent: unknown[] = []
+        sentMail.mockImplementationOnce(async () => {
+            whenSent.push(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }))
+        })
+
+        await runNextPaymentCompletionHook()
+
+        expect(whenSent).toMatchObject([{ transactionTimeout: null }])
+    })
+
+    test('a booking stands when its confirmation is not sent, which is flagged once and not retried', async () => {
+        const booking = await createReservation(new Date('2031-07-10'))
+        const transaction = await payForBooking(booking.id, 'completionnomail')
+        sentMail.mockRejectedValueOnce(new Error('SMTP is down'))
+
+        expect(await runNextPaymentCompletionHook()).toBe(true)
+        expect(await runNextPaymentCompletionHook()).toBe(false)
+
+        expect(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }))
+            .toMatchObject({ transactionTimeout: null, canceled: null })
+        expect(sentMail).toHaveBeenCalledTimes(1)
+        expect(await prisma.manualTransactionReview.findMany({ where: { transactionId: transaction.id } }))
+            .toMatchObject([{ problem: 'COMPLETION_HOOK_FAILED', problemDescription: expect.stringContaining('står') }])
+    })
+
+    test('a confirmation neither sent nor flagged is logged with whose booking it is', async () => {
+        const booking = await createReservation(new Date('2031-08-10'))
+        await payForBooking(booking.id, 'completionnoreview')
+        sentMail.mockRejectedValueOnce(new Error('SMTP is down'))
+        jest.spyOn(manualReviewOperations.create, 'internalCall').mockRejectedValueOnce(new Error('It failed'))
+        const logged = jest.spyOn(logger, 'error')
+
+        expect(await runNextPaymentCompletionHook()).toBe(true)
+
+        expect(logged.mock.calls.map(([message]) => message))
+            .toContainEqual(expect.stringContaining(`booking ${booking.id} of guest ${booking.guestUserId}`))
+        expect(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }))
+            .toMatchObject({ transactionTimeout: null, canceled: null })
+    })
+
     test('a failing hook is rolled back, flagged once and not retried', async () => {
         const booking = await createReservation(new Date('2031-03-10'))
         const transaction = await payForBooking(booking.id, 'completionfails')
-        sentMail.mockRejectedValueOnce(new Error('SMTP is down'))
+        // Its dates are taken by another booking, and flagging that for an admin fails.
+        await prisma.booking.update({
+            where: { id: booking.id },
+            data: { transactionTimeout: new Date(Date.now() - 60 * 1000) },
+        })
+        const other = await createReservation(new Date('2031-03-11'))
+        await prisma.booking.update({ where: { id: other.id }, data: { transactionTimeout: null } })
+        jest.spyOn(manualReviewOperations.create, 'internalCall').mockRejectedValueOnce(new Error('It failed'))
 
         expect(await runNextPaymentCompletionHook()).toBe(true)
         expect(await runNextPaymentCompletionHook()).toBe(false)
 
         // Marked as run even though it failed, so it isn't tried again.
         expect((await completionOf(transaction.id)).completionHookRanAt).toEqual(expect.any(Date))
-        // Clearing the window happened before the mail failed, and went back with it.
-        expect(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }))
-            .toMatchObject({ transactionTimeout: booking.transactionTimeout })
+        // The cancellation happened before the failure, and went back with it.
+        expect(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } })).toMatchObject({ canceled: null })
         expect(await prisma.manualTransactionReview.findMany({ where: { transactionId: transaction.id } }))
             .toMatchObject([{ problem: 'COMPLETION_HOOK_FAILED' }])
+        expect(sentMail).not.toHaveBeenCalled()
         // The payment itself still stands.
         expect(await prisma.ledgerTransaction.findUniqueOrThrow({ where: { id: transaction.id } }))
             .toMatchObject({ state: 'SUCCEEDED' })
