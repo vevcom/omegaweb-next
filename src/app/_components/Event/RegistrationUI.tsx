@@ -198,7 +198,7 @@ export default function RegistrationUI({
             }))}
             buttonClassName={wideButtonClassName}
             confirmation={mayRegister && event.bindingRegistration
-                ? { confirm: true, text: bindingConfirmation(eligibility.placeAvailable) }
+                ? bindingConfirmation(eligibility.placeAvailable)
                 : undefined}
             disabled={!mayRegister}
             fallback={mayNotRegister}
