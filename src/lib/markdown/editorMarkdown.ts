@@ -22,7 +22,8 @@ type Wrapper = Extract<PhrasingContent, { type: 'link' | 'strong' | 'emphasis' |
  * The markdown is CommonMark with GitHub's strikethrough, which says everything the editor can make,
  * and is what the server renders with `markdownToSafeHtml(markdown, { strikethrough: true })`.
  * Text is escaped where markdown would read it as syntax, so what was typed is stored as it was typed.
- * Markdown has no empty paragraph, so a blank line in the editor is not stored.
+ * Markdown has no empty paragraph, so a blank line in the editor is not stored, and no blanks at the ends of a
+ * line, so they are not stored either.
  */
 export function markdownToEditorContent(markdown: string): JSONContent {
     const root = fromMarkdown(markdown, {
@@ -199,7 +200,8 @@ function listItemToMarkdown(item: JSONContent): ListItem {
  * so bold text with a link in it is one strong node around the link and not two. A mark this does not know
  * leaves its text plain.
  */
-function inlineToMarkdown(nodes: JSONContent[]): PhrasingContent[] {
+function inlineToMarkdown(content: JSONContent[]): PhrasingContent[] {
+    const nodes = withoutBlanksAtLineEnds(content)
     const root: { children: PhrasingContent[] } = { children: [] }
     const open: { mark: Mark, node: Wrapper }[] = []
     const innermost = () => open.at(-1)?.node ?? root
@@ -226,7 +228,72 @@ function inlineToMarkdown(nodes: JSONContent[]): PhrasingContent[] {
             innermost().children.push({ type: 'text', value: node.text ?? '' })
         }
     }
-    return root.children
+    return withBlanksOutsideMarks(root.children)
+}
+
+// A no-break space is kept, since the page shows it wherever it stands.
+function withoutBlanksAtLineEnds(nodes: JSONContent[]): JSONContent[] {
+    const withoutLeading = withoutBlanksFromLineEdge(nodes, /^[ \t]+/)
+    return withoutBlanksFromLineEdge([...withoutLeading].reverse(), /[ \t]+$/).reverse()
+}
+
+/** Takes the blanks matched off what comes first in each line, in the order the nodes are given. */
+function withoutBlanksFromLineEdge(nodes: JSONContent[], blanks: RegExp): JSONContent[] {
+    let atEdge = true
+    return nodes.flatMap(node => {
+        if (node.type === 'hardBreak') {
+            atEdge = true
+            return [node]
+        }
+        if (!atEdge || node.marks?.some(mark => mark.type === 'code')) {
+            atEdge = false
+            return [node]
+        }
+        const text = (node.text ?? '').replace(blanks, '')
+        atEdge = text === ''
+        return text ? [{ ...node, text }] : []
+    })
+}
+
+/**
+ * Bold, italic and struck text cannot start or end with a blank or a line break in markdown, which would be
+ * written as a character reference, so those at its ends are moved out of it.
+ */
+function withBlanksOutsideMarks(nodes: PhrasingContent[]): PhrasingContent[] {
+    return nodes.flatMap((node): PhrasingContent[] => {
+        switch (node.type) {
+            case 'link':
+                return [{ ...node, children: withBlanksOutsideMarks(node.children) }]
+            case 'strong':
+            case 'emphasis':
+            case 'delete': {
+                const children = withBlanksOutsideMarks(node.children).flatMap(withBlanksApart)
+                const first = children.findIndex(child => !isBlank(child))
+                if (first < 0) return children
+                const end = children.findLastIndex(child => !isBlank(child)) + 1
+                return [
+                    ...children.slice(0, first),
+                    { ...node, children: children.slice(first, end) },
+                    ...children.slice(end),
+                ]
+            }
+            default:
+                return [node]
+        }
+    })
+}
+
+function withBlanksApart(node: PhrasingContent): PhrasingContent[] {
+    if (node.type !== 'text') return [node]
+    const start = node.value.length - node.value.trimStart().length
+    const end = Math.max(start, node.value.trimEnd().length)
+    return [node.value.slice(0, start), node.value.slice(start, end), node.value.slice(end)]
+        .filter(value => value !== '')
+        .map(value => ({ type: 'text', value }))
+}
+
+function isBlank(node: PhrasingContent) {
+    return node.type === 'break' || (node.type === 'text' && node.value.trim() === '')
 }
 
 function markToMarkdown(mark: Mark): Wrapper | null {
