@@ -35,7 +35,7 @@ const createPastEvent = async (name: string, eventStart: Date) => {
     })
 }
 
-const readArchivePage = async (after?: { id: number }) => {
+const readArchivePage = async (after?: { eventStart: Date, id: number }) => {
     const page = after ? { page: 1, pageSize: 2, cursor: after } : { page: 0 as const, pageSize: 2, cursor: null }
     const events = await eventOperations.readManyArchivedPage.internalCall({
         params: {
@@ -56,8 +56,8 @@ describe('the event archive', () => {
         const firstPage = await readArchivePage()
         expect(firstPage).toEqual(['Arkivtest nyest', 'Arkivtest samme start B'])
 
-        const lastOfFirstPage = await prisma.event.findFirstOrThrow({ where: { name: firstPage[1] } })
-        const secondPage = await readArchivePage({ id: lastOfFirstPage.id })
+        const { eventStart, id } = await prisma.event.findFirstOrThrow({ where: { name: firstPage[1] } })
+        const secondPage = await readArchivePage({ eventStart, id })
         expect(secondPage).toEqual(['Arkivtest samme start A', 'Arkivtest eldst'])
     })
 })

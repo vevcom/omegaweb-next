@@ -120,7 +120,7 @@ export const eventContract = defineContract('events', {
     }),
     readManyArchivedPage: {
         params: readPageInputSchemaObject(
-            eventParamsFieldSchemas.pick({ id: true }),
+            eventParamsFieldSchemas.pick({ eventStart: true, id: true }),
             eventParamsFieldSchemas.pick({ name: true, tags: true, kinds: true, companyId: true }),
         ),
         authorizer: visibleEvents,
