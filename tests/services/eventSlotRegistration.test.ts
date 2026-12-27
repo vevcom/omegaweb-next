@@ -315,6 +315,7 @@ describe('leaving a slotted variant', () => {
                 requeueUnpaidRegistrations: true,
             },
         })
+        await prisma.event.update({ where: { id: eventId }, data: { published: true } })
 
         expect(await requeueNextUnpaidRegistration()).toBe(true)
 
