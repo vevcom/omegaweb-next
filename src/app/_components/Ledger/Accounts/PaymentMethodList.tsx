@@ -20,7 +20,7 @@ const DeletePaymentMethodSubmitter = Submitter.fromCapability(
             "
             confirmation={{
                 confirm: true,
-                text: 'Er du sikker på at du vil fjerne dette kortet? Det må legges inn på nytt for å lagres igjen.',
+                text: `Er du sikker på at du vil fjerne ${methodName}? Det må legges inn på nytt for å lagres igjen.`,
             }}
         >
             <FontAwesomeIcon icon={faXmark}/>
