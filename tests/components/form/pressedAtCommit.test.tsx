@@ -147,7 +147,7 @@ describe('a form pressed in the commit that shows it, before its passive effects
 
         await sentAndRefused()
         expect(mockStores[0].errors('quotas').map(issue => issue.message))
-            .toEqual(['Gjest: Number must be greater than 0'])
+            .toEqual(['Gjest: Må være større enn 0'])
     })
 
     test('sends the first option a select with no value shows, and a dropdown the same', async () => {

@@ -23,7 +23,7 @@ const oneOf = (wireName: string, allowed: string, message: string) =>
 /** The parameters of the protocol, as the client sends them, see RFC 6749 and OpenID Connect Core. */
 export const oidcParamsFieldSchemas = z.object({
     clientId: parameter(oidcWireNames.clientId),
-    redirectUri: parameter(oidcWireNames.redirectUri).pipe(z.string().url()),
+    redirectUri: parameter(oidcWireNames.redirectUri).pipe(z.string().url('Invalid url')),
     responseType: oneOf(
         oidcWireNames.responseType,
         oidcProtocol.responseType,
