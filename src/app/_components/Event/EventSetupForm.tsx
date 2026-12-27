@@ -3,6 +3,7 @@ import { EventSetupSubmitter } from './EventSetupSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PopUpProvider from '@/contexts/PopUp'
+import { withNothingPicked } from '@/services/events/auth'
 import { variantSetupsOf } from '@/services/events/setupDraft'
 import { readLocationMap } from '@/lib/maps/locationMap'
 import { useState } from 'react'
@@ -66,7 +67,7 @@ export default function EventSetupForm(props: PropTypes) {
     return <PopUpProvider><Form.Form
         submitter={Submitter.bind(EventSetupSubmitter, {
             params: { id: event.id },
-            authorizerData: { ...access, setsCompany: false, linksEvent: null },
+            authorizerData: withNothingPicked(access),
         })}
         submitText="Lagre"
         className="flex flex-col min-h-full"

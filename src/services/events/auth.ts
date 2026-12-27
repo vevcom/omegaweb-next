@@ -107,6 +107,14 @@ export const mayLinkEvent = Require.custom<{ linksEvent: EventAccess | null }>(
     { errorMessage: 'Du kan bare koble til en bedriftspresentasjon du administrerer.' },
 )
 
+/**
+ * The data of the authorizer that saves the setup, before anything is picked that `mayPutCompany`
+ * or `mayLinkEvent` ask more for. The server reads them from what is saved.
+ */
+export function withNothingPicked(access: EventAccess) {
+    return { ...access, setsCompany: false, linksEvent: null }
+}
+
 /** `hasNoAdministrators` as a where clause on a visibility. */
 const noAdministrators: Prisma.VisibilityWhereInput = {
     OR: [{ requirements: { none: {} } }, { requirements: { some: { conditions: { none: {} } } } }],

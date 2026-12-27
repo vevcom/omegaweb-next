@@ -38,6 +38,7 @@ import { eventSlotServerCapabilities } from '@/capabilities/events/slots/serverC
 import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
 import { stripeCustomerServerCapabilities } from '@/capabilities/stripeCustomers/serverCapabilities'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
+import { withNothingPicked } from '@/services/events/auth'
 import { hasNoTime } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
@@ -80,7 +81,7 @@ export function eventPage(config: EventPagesConfig) {
 
             const administers = runCapability(session, {
                 capability: eventCapabilities.saveSetup,
-                authorizerData: { ...access, setsCompany: false, linksEvent: null },
+                authorizerData: withNothingPicked(access),
             }).authorized
             const ledgerAccounts = administers
                 ? await withFallback(ledgerAccountServerCapabilities.readAccessible({
@@ -221,7 +222,7 @@ export function eventPage(config: EventPagesConfig) {
             destroy: { capability: eventCapabilities.destroy, authorizerData: data.access },
             saveSetup: {
                 capability: eventCapabilities.saveSetup,
-                authorizerData: { ...data.access, setsCompany: false, linksEvent: null },
+                authorizerData: withNothingPicked(data.access),
             },
             setPublished: { capability: eventCapabilities.setPublished, authorizerData: data.access },
             connectToLedgerAccount: {

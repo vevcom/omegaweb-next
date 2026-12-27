@@ -1,4 +1,4 @@
-import { canSeeEvent, creatorHoldsDraft, visibilitiesShowingEvent } from '@/services/events/auth'
+import { canSeeEvent, creatorHoldsDraft, visibilitiesShowingEvent, withNothingPicked } from '@/services/events/auth'
 // eslint-disable-next-line no-restricted-imports -- A test of the authorizer itself, which nothing else hands out.
 import { eventRegistrationContract } from '@/services/events/registration/contract'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
@@ -83,7 +83,7 @@ describe('the users of the event\'s company', () => {
         const { saveSetup } = runCapabilities(companyUserOf(5), {
             saveSetup: {
                 capability: eventCapabilities.saveSetup,
-                authorizerData: { ...draft, setsCompany: false, linksEvent: null },
+                authorizerData: withNothingPicked(draft),
             },
         })
         expect(canSeeEvent.data(draft).auth(companyUserOf(5)).authorized).toBe(true)
