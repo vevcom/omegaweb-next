@@ -162,13 +162,61 @@ describe('a save that refreshes and navigates', () => {
     })
 })
 
+describe('a change saved while the check mark of the save before shows', () => {
+    test('has a check mark for its whole time, which the one before does not end', async () => {
+        const { RenameSubmitter } = fixtures
+
+        await saved(<Form.Form submitter={RenameSubmitter} />, 'b')
+        await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME - 1)
+        await savedAgain('c')
+        await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME - 1)
+        expect(mockStores[0].submitState()).toBe('succeeded')
+
+        await jest.advanceTimersByTimeAsync(1)
+        expect(mockStores[0].submitState()).toBe('idle')
+    })
+
+    test('goes where it says, and not first to the page the save before stayed on', async () => {
+        const { RenameAndGoSubmitter } = fixtures
+
+        await saved(<Form.Form submitter={RenameAndGoSubmitter} navigateWith="/committees" />, 'a/admin')
+        await jest.advanceTimersByTimeAsync(1000)
+        await savedAgain('c')
+        await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME)
+        expect(mockRouter.push.mock.calls).toEqual([['/committees/c']])
+    })
+
+    test('keeps a pop-up given a delay of its own open until it has succeeded, and its whole delay after', async () => {
+        const { RenameSubmitter } = fixtures
+        const remove = jest.fn()
+
+        await saved(<WithPopUp remove={remove}>
+            <Form.Form submitter={RenameSubmitter} closePopUpOnSuccess="rename" closePopUpDelayMs={2000} />
+        </WithPopUp>, 'b')
+        await jest.advanceTimersByTimeAsync(1999)
+        const saving = savedAgain('c')
+        jest.advanceTimersByTime(1)
+        expect(mockStores[0].submitState()).toBe('pending')
+        expect(remove).not.toHaveBeenCalled()
+
+        await saving
+        await jest.advanceTimersByTimeAsync(1999)
+        expect(remove).not.toHaveBeenCalled()
+        await jest.advanceTimersByTimeAsync(1)
+        expect(remove).toHaveBeenCalledTimes(1)
+    })
+})
+
 /** Renders the form, types the name and presses its button, which saves. */
 async function saved(form: ReactNode, name: string) {
     renderToStaticMarkup(form)
-    const [store] = mockStores
-    store.mount('name', '')
-    store.setValue('name', name)
-    await mockForms[0].onSubmit({ preventDefault: () => undefined })
+    mockStores[0].mount('name', '')
+    await savedAgain(name)
+}
+
+function savedAgain(name: string) {
+    mockStores[0].setValue('name', name)
+    return mockForms[0].onSubmit({ preventDefault: () => undefined })
 }
 
 function expectRefreshThenPush(href: string) {

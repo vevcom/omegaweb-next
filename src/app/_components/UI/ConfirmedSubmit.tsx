@@ -33,10 +33,20 @@ type RenderAskingButton = (props: AskingButtonProps) => ReactNode
  * A button that asks before the form around it is submitted, and the question. `askingButton` renders
  * the button, with a look of its own and what it is given here.
  */
-export default function ConfirmedSubmit({ text, pending, success, disabled, onSubmitClick, askingButton }: {
+export default function ConfirmedSubmit({
+    text,
+    pending,
+    success,
+    takesPress = !success,
+    disabled,
+    onSubmitClick,
+    askingButton,
+}: {
     text?: string,
     pending?: boolean,
     success: boolean,
+    /** Whether a "Ja" is taken while the success shows, as when something was typed since. */
+    takesPress?: boolean,
     disabled?: boolean,
     /** Run by the click that submits, before the form does, and not by the one that asks. */
     onSubmitClick?: () => void,
@@ -60,9 +70,18 @@ export default function ConfirmedSubmit({ text, pending, success, disabled, onSu
     // means the user has to dismiss a dialog for something that already happened.
     useEffect(() => {
         if (!success) return undefined
+        let closed = false
+        const close = () => {
+            if (!closed) setAsked(false)
+            closed = true
+        }
         // Closed within the timer: a pop-up whose own timer is due by then closes after the focus is back at the button.
-        const timeout = setTimeout(() => flushSync(() => setAsked(false)), CONFIRMATION_CLOSE_DELAY)
-        return () => clearTimeout(timeout)
+        const timeout = setTimeout(() => flushSync(close), CONFIRMATION_CLOSE_DELAY)
+        return () => {
+            clearTimeout(timeout)
+            // A change in the form ends the success before the delay has passed.
+            close()
+        }
     }, [success])
 
     return (
@@ -101,13 +120,13 @@ export default function ConfirmedSubmit({ text, pending, success, disabled, onSu
                         <Button
                             className={answerClassName}
                             // Not disabled meanwhile, which would take the focus from it.
-                            aria-disabled={pending || success}
+                            aria-disabled={pending || !takesPress}
                             color={success ? 'success' : 'error'}
                             type="button"
                             disabled={disabled}
                             // Submits within the click, so what is rendered after it knows whether the form was refused.
                             onClick={() => {
-                                if (pending || success) return
+                                if (pending || !takesPress) return
                                 onSubmitClick?.()
                                 askingButtonRef.current?.form?.requestSubmit()
                                 setSubmitted(true)

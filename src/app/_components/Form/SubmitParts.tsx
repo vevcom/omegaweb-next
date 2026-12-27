@@ -10,9 +10,10 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 /**
  * A button that submits the form around it and looks like nothing of its own, for a button that must
  * look like something else, such as an arrow or an icon, in a submitter given `submitButton={false}`.
- * It cannot be pressed while the form is disabled, and is marked as unavailable while a submit is
- * under way or its success shows, when the form starts no other. Given `confirmation` it asks first, as
- * the shared button does. The error of the submit is placed beside it with `Form.SubmitError`.
+ * It cannot be pressed while the form is disabled, and is marked as unavailable while the form starts
+ * no submit: while one is under way, or its success shows and nothing was typed since. Given
+ * `confirmation` it asks first, as the shared button does. The error of the submit is placed beside it
+ * with `Form.SubmitError`.
  */
 export function UnstyledSubmitButton({
     children,
@@ -27,14 +28,16 @@ export function UnstyledSubmitButton({
         throw new Error('Form.UnstyledSubmitButton is inside a form that saves itself, which has no submit.')
     }
     const submitState = useSyncExternalStore(submitter.subscribe, submitter.submitState, submitter.submitState)
+    const takesSubmit = useSyncExternalStore(submitter.subscribe, submitter.takesSubmit, submitter.takesSubmit)
 
     // Disabled only by the form, since a button disabled while it submits takes the focus from whoever pressed it.
-    const look = { ...attributes, children, disabled: submitter.disabled, 'aria-disabled': submitState !== 'idle' }
+    const look = { ...attributes, children, disabled: submitter.disabled, 'aria-disabled': !takesSubmit }
     if (!confirmation?.confirm) return <button type="submit" {...look} />
     return <ConfirmedSubmit
         text={confirmation.text}
         pending={submitState === 'pending'}
         success={submitState === 'succeeded'}
+        takesPress={takesSubmit}
         disabled={submitter.disabled}
         askingButton={asking => <button {...look} {...asking} />}
     />
