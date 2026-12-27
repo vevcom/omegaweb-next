@@ -10,6 +10,7 @@ import {
 import { eventRegistrationContract, eventRegistrationInternalContract } from './contract'
 import { changePlaces, fixVariantPlaces, leaveOtherWaitingLists, sendToWaitingList } from './fixState'
 import { withPaymentDeadline } from './paymentDeadline'
+import { paidSelection } from './paymentStatus'
 import { notifySlotChanges } from './notifySlotChanges'
 import {
     assertHoldsRequiredSeat,
@@ -427,10 +428,7 @@ export const eventRegistrationOperations = {
                     quota: { select: { id: true, name: true, variantId: true } },
                     // Only need to know whether a payment exists and is still in effect, to gate
                     // the "pay for registration" UI once it's already been paid for.
-                    ledgerTransactions: {
-                        where: validTransactionFilter,
-                        select: { id: true },
-                    },
+                    ledgerTransactions: paidSelection.ledgerTransactions,
                     deregistrationRequest: { select: { state: true, requestedAt: true } },
                 },
             })
