@@ -127,24 +127,46 @@ describe('a list sent in parts', () => {
                 : answered(0)
         }
         const after = jest.fn(() => undefined)
+        const afterRefused = jest.fn(() => undefined)
 
-        expect(await save(store, refusingC, after)).toBeUndefined()
+        expect(await save(store, refusingC, after, afterRefused)).toBeUndefined()
         expect(sent).toEqual([['a', 'b'], ['c', 'd']])
         expect(after).not.toHaveBeenCalled()
+        expect(afterRefused).toHaveBeenCalledTimes(1)
         expect(store.value('files')).toEqual(['c', 'd', 'e'])
         expect(store.errors('files').map(issue => issue.message)).toEqual(['Ikke et bilde'])
         expect(store.unsaved()).toBe(true)
         expect(store.submitState()).toBe('idle')
         expect(store.partsSent()).toBeUndefined()
 
+        expect(await save(store, refusingC, after, afterRefused)).toBeUndefined()
+        expect(afterRefused).toHaveBeenCalledTimes(2)
+
         sent.length = 0
         await save(store, values => {
             sent.push(values.files)
             return answered(0)
-        }, after)
+        }, after, afterRefused)
         expect(sent).toEqual([['c', 'd'], ['e']])
         expect(after).toHaveBeenCalledTimes(1)
+        expect(afterRefused).toHaveBeenCalledTimes(2)
         expect(store.value('files')).toEqual([])
+    })
+
+    test('refused by the server runs each step for that, also after one that throws', async () => {
+        const store = storeHolding(['a'])
+        const next = jest.fn(() => undefined)
+        const throwing = () => {
+            throw new Error('Thrown by the test.')
+        }
+        const refusing = () => Promise.resolve(createActionError('BAD DATA', 'Nei'))
+        await submitter.saveThroughSteps<FormValues, number>(
+            store,
+            new Set([{ current: { afterPartRefused: throwing } }, { current: { afterPartRefused: next } }]),
+            values => submitter.sendInParts(store, inParts, values, refusing),
+        )
+        expect(next).toHaveBeenCalledTimes(1)
+        expect(store.generalErrors()).toEqual([{ message: 'Nei' }])
     })
 
     test('is checked part by part before any is sent, and an empty list as one part', async () => {
@@ -157,8 +179,10 @@ describe('a list sent in parts', () => {
         expect(empty.errors('files').map(issue => issue.message)).toEqual(['Velg minst én'])
 
         const lastRefused = storeHolding(['a', 'b', 'c', 'd', 5])
-        expect(await save(lastRefused, send)).toBeUndefined()
+        const afterRefused = jest.fn(() => undefined)
+        expect(await save(lastRefused, send, () => undefined, afterRefused)).toBeUndefined()
         expect(send).not.toHaveBeenCalled()
+        expect(afterRefused).not.toHaveBeenCalled()
         expect(lastRefused.errors('files')).toHaveLength(1)
         expect(lastRefused.value('files')).toEqual(['a', 'b', 'c', 'd', 5])
     })
@@ -265,8 +289,9 @@ function save(
     store: FormStore,
     sendPart: (values: FormValues) => Promise<ActionReturn<number>>,
     afterSave?: (result: number, values: FormValues) => void,
+    afterPartRefused?: () => void,
 ) {
-    const steps = new Set(afterSave ? [{ current: { afterSave } }] : [])
+    const steps = new Set(afterSave ? [{ current: { afterSave, afterPartRefused } }] : [])
     return submitter.saveThroughSteps<FormValues, number>(
         store,
         steps,
