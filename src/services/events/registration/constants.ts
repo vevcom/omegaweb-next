@@ -52,12 +52,6 @@ export const eventRegistrationSelectionDetailed = {
     },
 } satisfies Prisma.EventRegistrationSelect
 
-/**
- * The most dots that may be given at once to everyone who did not show up to an event. One dot per
- * no-show is the custom; the cap keeps a slip of the hand from banning a whole event.
- */
-export const maxDotsForNotShowingUp = 4
-
 /** A registration whose user did not show up, as the list of them is offered to those giving dots for it. */
 export const eventRegistrationNotAttendedSelection = {
     id: true,
