@@ -264,7 +264,8 @@ export function makeForm<
                 if (saveBar) startRefresh(refresh)
                 else refresh()
             }
-            if (closesPopUp === undefined) {
+            // The pop-up of a form that is gone is closed already, or holds something else by now.
+            if (closesPopUp === undefined || gone.current) {
                 if (!leavesPage) refreshIfAsked()
             } else {
                 // A refresh may take the form away, and with it the check mark and the focus, so in a
