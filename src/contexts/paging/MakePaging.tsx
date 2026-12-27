@@ -231,6 +231,8 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
         const detailsOfState = useRef(details)
         // Bumped by every reset, so a page asked for before a reset is dropped when it arrives.
         const resetCount = useRef(0)
+        // Set at once, where `loading` is seen first at the next render, so a page asked for twice is read once.
+        const lastReadFrom = useRef<PagingState<Data, Cursor, PageSize> | null>(null)
 
         const resetState = useCallback(() => {
             resetCount.current += 1
@@ -255,7 +257,8 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
         }, [startDetails])
 
         const fetchPageAfter = useCallback(async (fromState: PagingState<Data, Cursor, PageSize>) => {
-            if (reader.sessionLoading) return []
+            if (reader.sessionLoading || lastReadFrom.current === fromState) return []
+            lastReadFrom.current = fromState
             const resetCountAtRequest = resetCount.current
             setLoading(true)
             const result = await reader.read({
@@ -264,7 +267,9 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
             }).catch(() => createActionError('UNKNOWN ERROR'))
             if (resetCountAtRequest !== resetCount.current) return []
             setLoading(false)
-            setState(prevState => pagingStateAfterFetch(prevState, result, getCursorAfterFetch))
+            setState(prevState => (
+                prevState === fromState ? pagingStateAfterFetch(prevState, result, getCursorAfterFetch) : prevState
+            ))
             return result.success ? result.data : []
         }, [details, reader])
 
