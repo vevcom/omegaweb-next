@@ -1,5 +1,6 @@
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { maxPageSize } from '@/lib/paging/constants'
+import { outdatedPageMessage } from '@/lib/outdatedPageMessage'
 import { describe, expect, test } from '@jest/globals'
 import { z } from 'zod'
 
@@ -29,5 +30,10 @@ describe('readPageInputSchemaObject', () => {
 
     test('rejects a null cursor past the first page', () => {
         expect(parsePage({ pageSize: 10, page: 2, cursor: null }).success).toBe(false)
+    })
+
+    test('tells one with a cursor of another shape, as from before a release, to load the page again', () => {
+        const parsed = parsePage({ pageSize: 10, page: 1, cursor: { name: 'Sist' } })
+        expect(parsed.error?.issues.map(issue => issue.message)).toEqual([outdatedPageMessage])
     })
 })

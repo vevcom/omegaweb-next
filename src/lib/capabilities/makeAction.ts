@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { outdatedPageMessage } from '@/lib/outdatedPageMessage'
 import { createActionError } from '@/services/actionError'
 import { ParseError, Smorekopp } from '@/services/error'
 import { callerOf } from '@/services/retryGuard'
@@ -43,7 +44,7 @@ export function makeAction<
         const processedData = data?.data ?? undefined
         const retryKey = data?.retryKey
         if (serviceOperation.retryGuard && retryKey === undefined && callerOf(session) !== undefined) {
-            return createActionError('BAD PARAMETERS', 'Siden er utdatert. Last den inn på nytt og prøv igjen.')
+            return createActionError('BAD PARAMETERS', outdatedPageMessage)
         }
 
         return safeServerCall(
