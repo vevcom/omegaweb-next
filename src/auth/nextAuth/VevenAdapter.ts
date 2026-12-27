@@ -61,7 +61,7 @@ async function generateUsername(prisma: PrismaClient, preferredUsername: string,
         return username
     }
 
-    const lastlastname = lastname.toLowerCase().split(' ').pop() || ''
+    const lastlastname = lastname.trim().toLowerCase().split(/\s+/).pop() || ''
 
     // Find overlap in lastlastname
     let overlap = 0
