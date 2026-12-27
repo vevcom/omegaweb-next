@@ -23,16 +23,16 @@ test('an album is refused in Norwegian', () => {
 test('a notification is refused in Norwegian', () => {
     const { data } = notificationChannelContract.createNotification
     expect(messagesOf(data, { title: '', message: 'Hei', url: `/${'a'.repeat(2048)}` })).toEqual({
-        title: ['Minimum lengde er 2 tegn'],
-        message: ['Minimum lengde er 10 tegn'],
-        url: ['Maks lengde er 2048 tegn'],
+        title: ['Må være minst 2 tegn'],
+        message: ['Må være minst 10 tegn'],
+        url: ['Kan være høyst 2048 tegn'],
     })
 })
 
 test('the passwords and the allergies of one who registers are refused in Norwegian', () => {
     const { data } = userCapabilities.register
     expect(messagesOf(data, { password: 'a'.repeat(12), confirmPassword: '', acceptedTerms: true })).toEqual({
-        confirmPassword: ['Minimum lengde er 12 tegn'],
+        confirmPassword: ['Må være minst 12 tegn'],
     })
     expect(messagesOf(data, {
         password: 'a'.repeat(51),
@@ -40,9 +40,9 @@ test('the passwords and the allergies of one who registers are refused in Norweg
         allergies: 'a'.repeat(151),
         acceptedTerms: true,
     })).toEqual({
-        password: ['Maks lengde er 50 tegn'],
-        confirmPassword: ['Maks lengde er 50 tegn'],
-        allergies: ['Maks lengde er 150 tegn'],
+        password: ['Kan være høyst 50 tegn'],
+        confirmPassword: ['Kan være høyst 50 tegn'],
+        allergies: ['Kan være høyst 150 tegn'],
     })
 })
 
@@ -50,8 +50,8 @@ test('a profile is refused in Norwegian', () => {
     const tooLong = 'a'.repeat(151)
     const { data } = userCapabilities.updateProfile
     expect(messagesOf(data, { allergies: tooLong, relationshipStatusText: tooLong })).toEqual({
-        allergies: ['Maks lengde er 150 tegn'],
-        relationshipStatusText: ['Maks lengde er 150 tegn'],
+        allergies: ['Kan være høyst 150 tegn'],
+        relationshipStatusText: ['Kan være høyst 150 tegn'],
     })
 })
 
@@ -59,7 +59,7 @@ test('a cabin product is refused in Norwegian', () => {
     const { data } = cabinProductCapabilities.create
     const amountMessages = (amount: unknown) => messagesOf(data, { type: 'BED', name: 'Seng', amount }).amount
 
-    expect(messagesOf(data, { type: 'BED', name: '' }).name).toEqual(['Minimum lengde er 2 tegn'])
+    expect(messagesOf(data, { type: 'BED', name: '' }).name).toEqual(['Må være minst 2 tegn'])
     expect(amountMessages(undefined)).toEqual(['Antallet må fylles ut'])
     expect(amountMessages(null)).toEqual(['Antallet må fylles ut'])
     expect(amountMessages(1.5)).toEqual(['Antallet må være et heltall'])
@@ -81,7 +81,7 @@ test('the price of a cabin product is refused in Norwegian', () => {
         expect(messagesOf(data, {
             description: 'a'.repeat(21), price: -1, cronInterval: 'x * *', memberShare, pricePeriodId: 1,
         })).toEqual({
-            description: ['Maks lengde er 20 tegn'],
+            description: ['Kan være høyst 20 tegn'],
             price: ['Prisen kan ikke være negativ'],
             cronInterval: ['Cron-uttrykket er ugyldig. Det kan bare inneholde tall, *, -, / og komma.'],
             memberShare: ['Medlemsandelen må være mellom 0 og 100'],

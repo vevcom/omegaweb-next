@@ -22,9 +22,9 @@ export const notificationChannelDataFieldSchemas = z.object({
     parentId: z.number().min(1),
     mailAliasId: z.number().min(1),
     availableMethods: notificationMethodSchema,
-    title: z.string().min(2, 'Minimum lengde er 2 tegn'),
-    message: z.string().min(10, 'Minimum lengde er 10 tegn'),
-    url: z.string().trim().max(2048, 'Maks lengde er 2048 tegn')
+    title: z.string().min(2),
+    message: z.string().min(10),
+    url: z.string().trim().max(2048)
         .refine(url => !url || isInternalPath(url), internalPathMessage)
         .transform(url => url || undefined)
         .optional(),
