@@ -21,8 +21,8 @@ import { careerProfileRoutes } from '@/app/(careers)/career/profile/routes'
 import { serverPage } from '@/app/ServerPage'
 import { siteRedirect } from '@/app/domainContextOfRequest'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import ListInWords from '@/components/UI/ListInWords'
 import UpdateNotificationSubscription from '@/components/Notifications/UpdateNotificationSubscription'
-import { Fragment } from 'react'
 import type { ReactNode } from 'react'
 
 function Section({ title, children }: { title: string, children: ReactNode }) {
@@ -83,12 +83,11 @@ const { page, generateMetadata } = serverPage({
                 {registrations.length === 0 ? (
                     <p className="text-m text-base-content/80">
                         Du er ikke påmeldt noen kommende arrangementer. Se{' '}
-                        {careerEventKinds.map((kind, index) => <Fragment key={kind}>
-                            {index > 0 && (index === careerEventKinds.length - 1 ? ' og ' : ', ')}
-                            <SiteLink to={eventHomeRoutes({ kind }).list}>
+                        <ListInWords items={careerEventKinds.map(kind => (
+                            <SiteLink key={kind} to={eventHomeRoutes({ kind }).list}>
                                 {eventHomePages[kind].config.titles.current.toLowerCase()}
                             </SiteLink>
-                        </Fragment>)}.
+                        ))} />.
                     </p>
                 ) : (
                     <ul className="flex flex-col list-none divide-y divide-careers-line">
