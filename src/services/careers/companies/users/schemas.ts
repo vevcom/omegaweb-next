@@ -1,10 +1,10 @@
 import { z } from 'zod'
 
 export const companyUserDataFieldSchemas = z.object({
-    email: z.string().trim().toLowerCase().email('Ugyldig e-postadresse')
-        .max(200, 'Maks lengde er 200 tegn'),
-    firstname: z.string().trim().min(1, 'Fornavnet kan ikke være tomt').max(50, 'Maks lengde er 50 tegn'),
-    lastname: z.string().trim().min(1, 'Etternavnet kan ikke være tomt').max(50, 'Maks lengde er 50 tegn'),
+    email: z.string().trim().toLowerCase().email()
+        .max(200),
+    firstname: z.string().trim().min(1, 'Fornavnet kan ikke være tomt').max(50),
+    lastname: z.string().trim().min(1, 'Etternavnet kan ikke være tomt').max(50),
     admin: z.boolean(),
     active: z.boolean(),
 })
