@@ -134,6 +134,7 @@ function paidFromTheBalance() {
             paidById={1}
             getReservation={mockReserve}
             onReservationCreated={() => undefined}
+            onBooked={() => undefined}
         >
             {null}
         </BookAndPay>
