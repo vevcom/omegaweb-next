@@ -31,6 +31,7 @@ export default function EditMailAddressExternal({
             defaultValues={{ address: focusedExternal.address, description: focusedExternal.description ?? '' }}
             title="Rediger ekstern adresse"
             submitText="Oppdater"
+            refreshOnSuccess
         />
 
         {availableLists.length > 0 && <Form.Form

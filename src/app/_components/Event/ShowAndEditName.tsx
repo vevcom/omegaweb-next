@@ -42,6 +42,7 @@ export default function ShowAndEditName({ event, pages, access }: {
             defaultValues={{ name: event.name }}
             navigateWith={pages}
             submitButton={false}
+            refreshOnSuccess
             className="w-auto!"
         />
     )

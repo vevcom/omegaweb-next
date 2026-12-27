@@ -10,5 +10,6 @@ export default function CreateMailingList({ pages }: { pages: MailServerPages })
         title="Opprett ny e-postliste"
         submitText="Opprett"
         navigateWith={pages}
+        refreshOnSuccess
     />
 }

@@ -10,7 +10,12 @@ export default function UpdateStudyProgrammeForm({
 }) {
     if (studyProgramme === undefined) {
         return (
-            <Form.Form submitter={CreateStudyProgrammeSubmitter} title="Legg til studieprogram" submitText="Legg til" />
+            <Form.Form
+                submitter={CreateStudyProgrammeSubmitter}
+                title="Legg til studieprogram"
+                submitText="Legg til"
+                refreshOnSuccess
+            />
         )
     }
 
@@ -27,6 +32,7 @@ export default function UpdateStudyProgrammeForm({
             }}
             title="Oppdater studieprogram"
             submitText="Oppdater"
+            refreshOnSuccess
         />
     )
 }
