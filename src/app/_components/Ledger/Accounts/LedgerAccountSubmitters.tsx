@@ -50,11 +50,19 @@ export const RemoveGroupFromLedgerAccountSubmitter = Submitter.fromCapability(
     ({ Field }) => ({ groupName }: { groupName: string }) => <>
         <Field kind="hidden" name="removeGroupIds" label="Gruppe" />
         <Form.SubmitError className="m-0 text-s" />
-        <Form.UnstyledSubmitButton aria-label={`Fjern ${groupName}`} className="
-            text-l text-base-content/80 justify-self-end size-[20px] bg-base-100 border-none rounded-full cursor-pointer
-            transition-[background] duration-500 flex justify-center items-center
-            hover:bg-base-200
-        ">
+        <Form.UnstyledSubmitButton
+            aria-label={`Fjern ${groupName}`}
+            className="
+                text-l text-base-content/80 justify-self-end size-[20px] bg-base-100 border-none rounded-full
+                cursor-pointer transition-[background] duration-500 flex justify-center items-center
+                hover:bg-base-200
+            "
+            confirmation={{
+                confirm: true,
+                text: `Er du sikker på at du vil fjerne ${groupName} fra kontoen? `
+                    + 'Medlemmene mister tilgangen gruppen gir dem til kontoen.',
+            }}
+        >
             <FontAwesomeIcon icon={faXmark} className="text-base-content" />
         </Form.UnstyledSubmitButton>
     </>,
