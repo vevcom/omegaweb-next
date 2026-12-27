@@ -486,6 +486,22 @@ describe('paying for an event', () => {
             expect(await stateOf(waitingRegistration.id)).toBe('WAITING_LIST')
         })
 
+        test('leaves an event taken back to a draft alone until it is published', async () => {
+            const { eventId, seatedRegistration, waitingRegistration } = await createExpiredEvent('requeuedraft')
+            const sentMail = recordSentMail()
+            await eventOperations.setPublished.internalCall({ params: { id: eventId }, data: { published: false } })
+
+            await requeueAllDue()
+
+            expect(await stateOf(seatedRegistration.id)).toBe('IN_QUOTA')
+            expect(await stateOf(waitingRegistration.id)).toBe('WAITING_LIST')
+            expect(sentMail).not.toHaveBeenCalled()
+
+            await prisma.event.update({ where: { id: eventId }, data: { published: true } })
+            await requeueAllDue()
+            expect(await stateOf(seatedRegistration.id)).toBe('WAITING_LIST')
+        })
+
         test('leaves the places alone once the event has started', async () => {
             const { eventId, seatedRegistration } = await createExpiredEvent('requeuestarted')
             await prisma.event.update({ where: { id: eventId }, data: { eventStart: new Date(Date.now() - HOUR) } })
