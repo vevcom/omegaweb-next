@@ -2,7 +2,7 @@ import { createFormStore } from '@/components/Form/formStore'
 import { submitterStateOf } from '@/components/Form/submitterContext'
 import { defineSoftCheck, softIssuesOf } from '@/services/softCheck'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
-import type { FormValues } from '@/components/Form/formStore'
+import type { FormStore, FormValues } from '@/components/Form/formStore'
 import type { ErrorMessage } from '@/services/error'
 
 const nothingRefused = () => []
@@ -182,6 +182,27 @@ describe('the store of a declared form', () => {
         store.setShown('order', 3)
         expect(store.submitState()).toBe('succeeded')
         expect(store.startSubmit()).toBeUndefined()
+    })
+
+    test.each<[string, (store: FormStore) => void]>([
+        ['the defaults given hold it', store => store.takeDefaults({ quote: 'b' })],
+        ['the field shows what was sent by itself', store => store.setShown('quote', 'a')],
+    ])('what was typed during a submit is told to be no longer taken, as its success shows, once %s', (_, settle) => {
+        const store = savedAs('a', held => held.setValue('quote', 'b'))
+        const told = lastToldOf(store)
+        expect(told.takesSubmit).toBe(true)
+
+        settle(store)
+        expect([store.submitState(), store.takesSubmit(), told.takesSubmit]).toEqual(['succeeded', false, false])
+    })
+
+    test('a reader set during a submit is told to be no longer taken once the defaults hold what it reads', () => {
+        const store = savedAs('a', held => held.setReader('quote', () => 'a'))
+        const told = lastToldOf(store)
+        expect(told.takesSubmit).toBe(true)
+
+        store.takeDefaults({ quote: 'a' })
+        expect([store.submitState(), store.takesSubmit(), told.takesSubmit]).toEqual(['succeeded', false, false])
     })
 
     test('a date that is no instant, which an emptied date field holds, is saved as any value is', () => {
@@ -834,4 +855,23 @@ function answeredByHand() {
             await jest.advanceTimersByTimeAsync(0)
         },
     }
+}
+
+/** A form of this quote whose submit has succeeded, with what is done while it was under way. */
+function savedAs(quote: string, meanwhile: (store: FormStore) => void) {
+    const store = createFormStore(nothingRefused, { quote })
+    store.mount('quote', '')
+    store.startSubmit()
+    meanwhile(store)
+    store.succeed()
+    return store
+}
+
+/** Whether a button may be pressed as one who listens to the form knows it. */
+function lastToldOf(store: FormStore) {
+    const told = { takesSubmit: store.takesSubmit() }
+    store.subscribeToForm(() => {
+        told.takesSubmit = store.takesSubmit()
+    })
+    return told
 }
