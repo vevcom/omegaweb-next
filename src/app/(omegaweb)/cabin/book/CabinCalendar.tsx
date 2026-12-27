@@ -1,5 +1,6 @@
 'use client'
 import { dateInInterval, dateLessThan, datesEqual, getWeekNumber } from '@/lib/dates/comparison'
+import { osloDay } from '@/lib/dates/oslo'
 import React, { useState } from 'react'
 import type { BookingFiltered } from '@/services/cabin/booking/types'
 import type { ReactNode } from 'react'
@@ -71,13 +72,17 @@ function createNullArray(num: number): null[] {
  * Where the week contains all the days in the week, and the state of that day
  * The state of the day can be beginning, end or middle of a range.
  * And a range can have different types
+ * Every day is one of Oslo's, as midnight UTC, whichever zone the calendar is read in.
  */
 function generateCalendarData(
-    startDate: Date,
-    endDate: Date,
+    from: Date,
+    until: Date,
     dateRange: DateRange,
     bookings: BookingFiltered[]
 ): (Week | string)[] {
+    const startDate = osloDay(from)
+    const endDate = osloDay(until)
+    const today = osloDay(new Date())
     const bookingsAdjusted = bookings ?? []
 
     // This will mark everything outside the booking period as booked
@@ -86,7 +91,7 @@ function generateCalendarData(
         start: endDate,
         end: new Date(Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth() + 1, endDate.getUTCDate()))
     })
-    const earliesBookableDay = dateLessThan(new Date(), startDate) ? startDate : new Date()
+    const earliesBookableDay = dateLessThan(today, startDate) ? startDate : today
     bookingsAdjusted.push({
         type: 'CABIN',
         start: new Date(Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth() - 1, startDate.getUTCDate())),
@@ -368,7 +373,7 @@ function CalendarDay({
             `}
             onMouseDown={() => callback(day)}
         >
-            <div className="relative p-[4px] text-[1.3rem]">{day.date.getDate()}</div>
+            <div className="relative p-[4px] text-[1.3rem]">{day.date.getUTCDate()}</div>
         </div>
         <div className={`
             absolute size-full z-0 bg-success
