@@ -3,6 +3,7 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { applicationCapabilities } from '@/capabilities/applications/capabilities'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
+import { listInWords } from '@/lib/listInWords'
 import { appHref } from '@/lib/sites/href'
 import type { ExpandedCommittee } from '@/services/groups/committees/types'
 
@@ -97,7 +98,7 @@ function periodBySavedName(saved: Record<string, unknown>) {
 function removalQuestion(removed: ParticipatingCommittee[]) {
     const committees = removed.map(({ name, applicationCount }) => `${name} (${applicationsText(applicationCount)})`)
     const cmsParts = removed.length === 1 ? 'komitéens tekst og video' : 'komitéenes tekster og videoer'
-    return `Er du sikker på at du vil fjerne ${new Intl.ListFormat('nb').format(committees)} fra søknadsperioden? `
+    return `Er du sikker på at du vil fjerne ${listInWords(committees)} fra søknadsperioden? `
         + `Alle søknadene dit slettes, sammen med ${cmsParts} for perioden. Dette kan ikke angres!`
 }
 
