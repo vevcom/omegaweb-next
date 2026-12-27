@@ -10,12 +10,12 @@ test('an album is refused in Norwegian', () => {
     const { createCollection, imageCollection: { updateCollection } } = dynamicImageCapabilities
     for (const { data } of [createCollection, updateCollection]) {
         expect(messagesOf(data, { collectionName: 'a', collectionDescription: '' })).toMatchObject({
-            collectionName: ['Minimum lengde er 2 tegn'],
-            collectionDescription: ['Minimum lengde er 2 tegn'],
+            collectionName: ['Må være minst 2 tegn'],
+            collectionDescription: ['Må være minst 2 tegn'],
         })
         expect(messagesOf(data, { collectionName: 'a'.repeat(41), collectionDescription: 'a'.repeat(501) })).toMatchObject({
-            collectionName: ['Maks lengde er 40 tegn'],
-            collectionDescription: ['Maks lengde er 500 tegn'],
+            collectionName: ['Kan være høyst 40 tegn'],
+            collectionDescription: ['Kan være høyst 500 tegn'],
         })
     }
 })

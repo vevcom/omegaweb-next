@@ -4,8 +4,8 @@ import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
 import { z } from 'zod'
 
 export const promoDataFieldSchemas = z.object({
-    title: z.string().min(2, 'Minimum lengde er 2 tegn').max(80, 'Maks lengde er 80 tegn'),
-    text: z.string().min(2, 'Minimum lengde er 2 tegn').max(300, 'Maks lengde er 300 tegn'),
+    title: z.string().min(2).max(80),
+    text: z.string().min(2).max(300),
     link: z.string().min(1, 'Lenken kan ikke være tom').refine(isSafeLink, safeLinkMessage),
     startDate: Zpn.date({ label: 'Fra dato' }),
     endDate: Zpn.date({ label: 'Til dato' }),
