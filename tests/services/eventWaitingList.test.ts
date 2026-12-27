@@ -6,6 +6,7 @@ import { eventNotificationOperations } from '@/services/events/notifications/ope
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { eventRegistrationQueueOrder } from '@/services/events/registration/queue'
+import { requeueNextUnpaidRegistration } from '@/services/events/registration/requeueUnpaid'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { userOperations } from '@/services/users/operations'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
@@ -178,6 +179,27 @@ describe('moving registrations in the queue', () => {
         return { event, quota, registrations }
     }
 
+    /** An event whose one place is held by the first user, whose time to pay for it has run out. */
+    async function createEventWithUnpaid() {
+        const { event, registrations: [seated] } = await createEventWithQueue({ places: 1 })
+        await prisma.eventRegistration.update({
+            where: { id: seated.id },
+            data: { createdAt: new Date(Date.now() - 2 * dayMs) },
+        })
+        await prisma.event.update({ where: { id: event.id }, data: { published: true } })
+        await prisma.eventVariant.updateMany({
+            where: { eventId: event.id },
+            data: {
+                takesPayment: true,
+                price: 10000,
+                paymentStart: new Date(Date.now() - 2 * dayMs),
+                paymentEnd: new Date(Date.now() - dayMs),
+                requeueUnpaidRegistrations: true,
+            },
+        })
+        return event
+    }
+
     async function queuedUserIds(eventId: number) {
         const registrations = await prisma.eventRegistration.findMany({
             where: { waitingListVariant: { eventId } },
@@ -223,11 +245,13 @@ describe('moving registrations in the queue', () => {
         expect(await queuedUserIds(event.id)).toEqual([userIds[2], userIds[0], userIds[1]])
     })
 
-    test('what an administrator does waits its turn behind the sign-ups for more than five seconds', async () => {
+    test('an administrator and the requeueing wait their turn behind the sign-ups for over five seconds', async () => {
         const { event, quota, registrations } = await createEventWithQueue({ places: 1 })
         const { event: deleted } = await createEventWithQueue()
+        const unpaid = await createEventWithUnpaid()
+        const sentMail = recordSentMail()
 
-        const { waiting } = await whileLocked(event.id, () => whileLocked(deleted.id, async () => {
+        const queueUp = async () => {
             const started = [
                 settled(eventRegistrationOperations.createGuest.internalCall({
                     params: { eventId: event.id },
@@ -245,17 +269,39 @@ describe('moving registrations in the queue', () => {
                     data: { plan: { seats: [2], placements: [] }, version: 0 },
                 })),
                 settled(eventOperations.destroy.internalCall({ params: { id: deleted.id } })),
+                settled(requeueNextUnpaidRegistration()),
             ]
             await queriesWaitForALock(started.length)
             // Longer than a transaction may take by default.
             await new Promise(resolve => setTimeout(resolve, 5500))
             return { waiting: started }
-        }))
+        }
+        const { waiting } = await whileLocked(event.id, () => (
+            whileLocked(deleted.id, () => whileLocked(unpaid.id, queueUp))
+        ))
 
-        expect((await Promise.all(waiting)).map(({ ok }) => ok)).toEqual([true, true, true, true, true])
+        expect((await Promise.all(waiting)).map(({ ok }) => ok)).toEqual([true, true, true, true, true, true])
+        expect(await queuedUserIds(unpaid.id)).toEqual([userIds[2], userIds[0]])
+        expect(sentMail).toHaveBeenCalledTimes(1)
         expect(await prisma.event.count({ where: { id: deleted.id } })).toBe(0)
         expect((await queuedUserIds(event.id)).slice(0, 2)).toEqual([userIds[2], userIds[1]])
     }, 30_000)
+
+    test('an unpaid registration keeps its place when the event starts while the requeueing waits', async () => {
+        const event = await createEventWithUnpaid()
+        const sentMail = recordSentMail()
+
+        const { requeueing } = await whileLocked(event.id, async () => {
+            const started = requeueNextUnpaidRegistration()
+            await queriesWaitForALock(1)
+            await prisma.event.update({ where: { id: event.id }, data: { eventStart: new Date() } })
+            return { requeueing: started }
+        })
+
+        expect(await requeueing).toBe(false)
+        expect(await queuedUserIds(event.id)).toEqual([userIds[1], userIds[2]])
+        expect(sentMail).not.toHaveBeenCalled()
+    })
 
     test('cannot move past the ends of the queue', async () => {
         const { registrations } = await createEventWithQueue()
