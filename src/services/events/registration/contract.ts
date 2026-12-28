@@ -116,9 +116,9 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
         authorizer: registrationOfUser,
     },
     /**
-     * Unregistering yourself, within the registration period of your quota and never from a binding
-     * registration. Unregistering as an administrator takes the admin level of the event, and
-     * removes anyone at any time.
+     * Unregistering yourself: from the waiting list at any time, and from a place within the
+     * registration period of your quota, unless the event's registration is binding. Unregistering
+     * as an administrator takes the admin level of the event, and removes anyone at any time.
      */
     destroy: {
         params: registrationId,

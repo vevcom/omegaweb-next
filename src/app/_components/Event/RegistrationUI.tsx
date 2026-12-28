@@ -89,12 +89,12 @@ export default function RegistrationUI({
     const userId = session.data.user.id
     const banned = dotPunishment?.type === 'ban'
     const notOpen = registrationStart > new Date()
-    // A place is given up within the registration period; the waiting list is left at any time. A
-    // binding registration, or one past the deadline, is only taken back by those who administrate
-    // the event. The note, though, closes with the deadline for everyone registered.
+    // The waiting list is left at any time. A place is given up within the registration period, and
+    // one of a binding event, or past the deadline, is only taken back by those who administrate the
+    // event. The note, though, closes with the deadline for everyone registered.
     const deadlinePassed = variant.registrationEnd < new Date()
-    const registrationClosed = registration?.state === 'IN_QUOTA' && deadlinePassed
-    const mayUnregister = registration !== null && !event.bindingRegistration && !registrationClosed
+    const hasPlace = registration?.state === 'IN_QUOTA'
+    const mayUnregister = registration !== null && !(hasPlace && (event.bindingRegistration || deadlinePassed))
     // A free place on a slotted variant is taken in the slot picked, and one waits for any slot.
     const picksSlot = slots !== null && !registration && !banned && !notOpen && !deadlinePassed
         && eligibility.placeAvailable && !eligibility.seatRefusal
@@ -155,7 +155,7 @@ export default function RegistrationUI({
                 confirmation={{ confirm: true, text: 'Er du sikker på at du vil melde deg av?' }}
                 refreshOnSuccess
             />
-            : <ShownButton label={registration.state === 'WAITING_LIST' ? 'På ventelisten' : 'Påmeldt'} />)}
+            : <ShownButton label="Påmeldt" />)}
         {!registration && banned && <ShownButton label="Utestengt på grunn av prikker" />}
         {!registration && !banned && <Form.Form
             submitter={register}
@@ -168,7 +168,7 @@ export default function RegistrationUI({
             }))}
             buttonClassName={wideButtonClassName}
             confirmation={mayRegister && event.bindingRegistration
-                ? { confirm: true, text: 'Påmeldingen er bindende. Er du sikker på at du vil melde deg på?' }
+                ? { confirm: true, text: bindingConfirmation(eligibility.placeAvailable) }
                 : undefined}
             disabled={!mayRegister}
             fallback={<ShownButton label="Du kan ikke melde deg på dette arrangementet" />}
@@ -179,16 +179,16 @@ export default function RegistrationUI({
             <p>Påmeldingen åpner om <CountDown referenceDate={registrationStart} /></p>
         </Form.Allowed>}
 
-        {registration && event.bindingRegistration && (
+        {hasPlace && event.bindingRegistration && (
             <p>Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.</p>
         )}
-        {registration && !event.bindingRegistration && registrationClosed && (
+        {hasPlace && !event.bindingRegistration && deadlinePassed && (
             <p>Påmeldingsfristen er over. Ta kontakt med arrangørene om du ikke kan komme.</p>
         )}
 
         {/* Administrators of the event register outside the registration period and past their own dots,
-            and unregister from a binding registration or after the deadline, through buttons of their
-            own, so that it is clear it is not an ordinary registration. */}
+            and give up a place of a binding event or after the deadline, through buttons of their own,
+            so that it is clear it is not an ordinary registration. */}
         {!registration && <Form.Form
             submitter={Submitter.bind(registerAsAdmin, { params: { eventId: event.id } })}
             props={attempt}
@@ -247,6 +247,13 @@ function registerLabel({ notOpen, closed, placeAvailable, waitingList }: {
     if (closed) return 'Påmeldingen er over'
     if (!placeAvailable) return waitingList ? 'Meld meg på ventelisten' : 'Fullt'
     return 'Meld meg på'
+}
+
+/** What is asked of one who registers for a binding event: a place binds them, the waiting list does not. */
+function bindingConfirmation(placeAvailable: boolean) {
+    return placeAvailable
+        ? 'Påmeldingen er bindende. Er du sikker på at du vil melde deg på?'
+        : 'Påmeldingen er bindende fra du får plass. Er du sikker på at du vil melde deg på ventelisten?'
 }
 
 /**

@@ -1,4 +1,5 @@
 import { activeMembersOf, testSession } from 'tests/utils'
+import { queriesWaitForALock, settled, whileLocked } from 'tests/eventLock'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { eventOperations } from '@/services/events/operations'
@@ -872,16 +873,6 @@ describe('the locks of a speed interview and its presentation', () => {
 })
 
 describe('a presentation being deleted', () => {
-    /** Holds the presentation's lock while the function runs, so that what waits for it can be lined up. */
-    const whileLocked = <Result>(eventId: number, run: () => Promise<Result>) => prisma.$transaction(async tx => {
-        await lockEvent(tx, eventId)
-        return await run()
-    }, { timeout: 20_000 })
-    const settled = <Result>(promise: Promise<Result>) => promise.then(
-        value => ({ ok: true as const, value }),
-        (error: unknown) => ({ ok: false as const, error }),
-    )
-
     test('makes a link to it wait for its lock, and then refuses it', async () => {
         const presentation = await createEvent('COMPANY_PRESENTATION', 'Slettes før koblingen')
         const interview = await createEvent('SPEED_INTERVIEW', 'Kobles etter slettingen')
@@ -919,19 +910,6 @@ describe('a presentation being deleted', () => {
         expect(await linkedOfInterview(interview)).toBe(presentation)
     })
 })
-
-/** Waits until so many queries of this file's database wait for a lock, and throws when they do not in four seconds. */
-async function queriesWaitForALock(count: number) {
-    const deadline = Date.now() + 4000
-    while (Date.now() < deadline) {
-        const [{ waiting }] = await prisma.$queryRaw<{ waiting: number }[]>`
-            SELECT count(*)::int AS waiting FROM pg_stat_activity
-            WHERE datname = current_database() AND wait_event_type = 'Lock'`
-        if (waiting >= count) return
-        await new Promise(resolve => setTimeout(resolve, 20))
-    }
-    throw new Error(`Fewer than ${count} queries came to wait for a lock`)
-}
 
 /** Something to wait for until it is given. */
 function signal() {

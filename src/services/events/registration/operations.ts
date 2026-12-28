@@ -178,8 +178,8 @@ const remove = defineSubOperation(eventRegistrationInternalContract.remove, {
 
 /**
  * Unregisters, and lets `fixVariantPlaces` give the freed place on, with the slot it held. A user
- * unregisters within the registration period of the variant and never from a binding registration;
- * an administrator removes any registration at any time.
+ * gives a place up within the registration period of the variant, and never one of a binding event,
+ * and leaves the waiting list at any time; an administrator removes any registration at any time.
  */
 const unregister = defineSubOperation(eventRegistrationInternalContract.unregister, {
     read: false,
@@ -198,14 +198,14 @@ const unregister = defineSubOperation(eventRegistrationInternalContract.unregist
                 tx.eventVariant.findUniqueOrThrow({ where: { id: variantId }, select: { registrationEnd: true } }),
             ])
 
-            if (!asAdmin) {
+            if (!asAdmin && registration.state === 'IN_QUOTA') {
                 if (event.bindingRegistration) {
                     throw new Smorekopp(
                         'BAD PARAMETERS',
                         'Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.'
                     )
                 }
-                if (registration.state === 'IN_QUOTA' && variant.registrationEnd < new Date()) {
+                if (variant.registrationEnd < new Date()) {
                     throw new Smorekopp(
                         'BAD PARAMETERS',
                         'Du kan ikke melde deg av etter påmeldingsfristen. Ta kontakt med arrangørene.'

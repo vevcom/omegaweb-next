@@ -9,6 +9,7 @@ import { eventVariantOperations } from '@/services/events/variants/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { userOperations } from '@/services/users/operations'
 import { activeMembersOf } from 'tests/utils'
+import { queriesWaitForALock, settled, whileLocked } from 'tests/eventLock'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { MembershipFiltered } from '@/services/groups/types'
 import type { EventKind } from '@/prisma-generated-pn-types'
@@ -549,7 +550,7 @@ describe('binding registration', () => {
         expect(await countRegistrations(eventId, user)).toBe(0)
     })
 
-    test('a binding registration holds on the waiting list too', async () => {
+    test('a user on the waiting list leaves it, also after the deadline', async () => {
         const eventId = await createEvent({ places: 1, waitingList: true, bindingRegistration: true })
         const first = await createTestUser('bindingwaitingone')
         const second = await createTestUser('bindingwaitingtwo')
@@ -558,9 +559,36 @@ describe('binding registration', () => {
         const secondRegistration = await register(second, eventId)
         expect(secondRegistration.state).toBe('WAITING_LIST')
 
-        await expect(unregister(secondRegistration.id, sessionOf(second)))
-            .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
-        expect(await countRegistrations(eventId, second)).toBe(1)
+        await unregister(secondRegistration.id, sessionOf(second))
+        expect(await countRegistrations(eventId, second)).toBe(0)
+
+        const again = await register(second, eventId)
+        await prisma.eventVariant.updateMany({ where: { eventId }, data: { registrationEnd: new Date(Date.now() - 1000) } })
+        await unregister(again.id, sessionOf(second))
+        expect(await countRegistrations(eventId, second)).toBe(0)
+        expect(await readOfUser(first, eventId)).toMatchObject({ state: 'IN_QUOTA' })
+    })
+
+    test('one promoted just before they leave the waiting list is refused, and keeps the place', async () => {
+        const eventId = await createEvent({ places: 1, waitingList: true, bindingRegistration: true })
+        const first = await createTestUser('bindingpromotedone')
+        const second = await createTestUser('bindingpromotedtwo')
+        const organiser = await createTestUser('bindingpromotedby')
+        const seated = await register(first, eventId)
+        const waiting = await register(second, eventId)
+        expect(waiting.state).toBe('WAITING_LIST')
+
+        const { removing, leaving } = await whileLocked(eventId, async () => {
+            const removal = settled(unregisterAsAdmin(seated.id, organiserSessionOf(organiser)))
+            await queriesWaitForALock(1)
+            const leave = settled(unregister(waiting.id, sessionOf(second)))
+            await queriesWaitForALock(2)
+            return { removing: removal, leaving: leave }
+        })
+
+        expect((await removing).ok).toBe(true)
+        expect(await leaving).toMatchObject({ ok: false, error: { errorCode: 'BAD PARAMETERS' } })
+        expect(await readOfUser(second, eventId)).toMatchObject({ id: waiting.id, state: 'IN_QUOTA' })
     })
 
     test('an event cannot have binding registration without registration', async () => {

@@ -460,7 +460,11 @@ export function eventPage(config: EventPagesConfig) {
                                     </EventInfoRow>
                                     {event.bindingRegistration && <p className={iconRowClassName}>
                                         <FontAwesomeIcon icon={faLock} />
-                                        <span>Påmeldingen er bindende</span>
+                                        <span>
+                                            {view.registration?.state === 'WAITING_LIST'
+                                                ? 'Påmeldingen er bindende fra du får plass'
+                                                : 'Påmeldingen er bindende'}
+                                        </span>
                                     </p>}
                                     {view.variant.takesRegistration && <RegistrationUI
                                         config={config}
