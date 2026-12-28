@@ -6,7 +6,7 @@ import { externalHref } from '@/lib/sites/href'
 import type { ReactNode } from 'react'
 import type { ExternalHref } from '@/lib/sites/href'
 
-const LAST_UPDATED = '21. oktober 2026'
+const LAST_UPDATED = '28. desember 2026'
 
 const boxClassName = `
     bg-base-200 rounded-round py-4 px-6 mb-8
@@ -361,11 +361,17 @@ export default function TermsArticle() {
                     <strong>E-post</strong> sendes fra Omegas egen e-postserver. Vi bruker ingen tredjeparts
                     nyhetsbrev&shy;tjeneste.
                 </li>
+                <li>
+                    <strong>Bedrifter på speedintervju</strong> - har du en tidsluke på et speedintervju, ser
+                    bedriften bak intervjuet navnet ditt, e-postadressen din, klassetrinnet ditt og
+                    studieprogrammene dine, og hvilken tidsluke du har. Bedriften ser dette bare for sitt eget
+                    arrangement.
+                </li>
             </ul>
             <p>
-                Vi har ingen analyseverktøy, reklamenettverk eller sporingspiksler på Veven, og vi selger,
-                låner eller gir ikke bort personopplysninger til andre. Opplysninger utleveres ellers bare
-                når vi er rettslig forpliktet til det.
+                Vi har ingen analyseverktøy, reklamenettverk eller sporingspiksler på Veven, og vi selger
+                eller låner aldri bort personopplysninger. Ellers gir vi dem bare til andre når vi er rettslig
+                forpliktet til det.
             </p>
 
             <h3>Informasjonskapsler</h3>

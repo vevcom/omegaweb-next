@@ -45,6 +45,15 @@ const slotAt = (minutes: number, id: number, free = true) => {
     return { id, free, start, end: new Date(start.getTime() + 10 * 60 * 1000) }
 }
 
+const speedInterview: Props['event'] = {
+    id: 1,
+    kind: 'SPEED_INTERVIEW',
+    name: 'Intervju',
+    waitingList: true,
+    bindingRegistration: false,
+    companyId: null,
+}
+
 let user: UserFiltered
 let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
 
@@ -111,6 +120,31 @@ describe('the slots of a variant', () => {
     })
 })
 
+describe('that the company sees who holds a slot', () => {
+    const told = 'Bedriften ser navn, e-post, klassetrinn og studieprogram for dem som har en tidsluke, og hvilken de har.'
+
+    test('is told before one registers for its speed interview, and after', async () => {
+        await show(open, { event: { ...speedInterview, companyId: 1 } })
+        expect(page.text()).toContain(told)
+
+        await page.render(registration(open, {
+            event: { ...speedInterview, companyId: 1 },
+            registration: registrationIn(1),
+        }))
+        expect(page.text()).toContain(told)
+    })
+
+    test.each<[string, Partial<Props>]>([
+        ['an event without a company', { event: speedInterview }],
+        ['a kind that does not show it', { event: { ...speedInterview, kind: 'COMPANY_PRESENTATION', companyId: 1 } }],
+        ['a variant without slots', { event: { ...speedInterview, companyId: 1 }, slots: null }],
+    ])('is not told of %s', async (_name, props) => {
+        await show(open, props)
+        expect(page.text()).toMatch(/Velg en tidsluke|Meld meg på/)
+        expect(page.text()).not.toContain('Bedriften ser')
+    })
+})
+
 type Props = ComponentProps<typeof RegistrationUIComponent>
 
 async function show(period: typeof open, props: Partial<Props> = {}, permissions: Permission[] = []) {
@@ -121,7 +155,7 @@ async function show(period: typeof open, props: Partial<Props> = {}, permissions
 function registration(period: typeof open, props: Partial<Props> = {}) {
     return <RegistrationUI
         config={speedInterviewPages}
-        event={{ id: 1, kind: 'SPEED_INTERVIEW', name: 'Intervju', waitingList: true, bindingRegistration: false }}
+        event={speedInterview}
         variant={{ id: 1, ...period, takesRegistration: true }}
         registration={null}
         slots={[slotAt(0, 1, false), slotAt(15, 2), slotAt(30, 3)]}
