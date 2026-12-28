@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A Prisma generator: `prisma generate` runs it and it writes the table map, which is what the table
+// A Prisma generator: `prisma7 generate` runs it and it writes the table map, which is what the table
 // watcher needs of the schema and the client's own data model leaves out. It speaks the generator
 // protocol itself: a JSON-RPC request on each line of stdin, and the answer on stderr.
 const fs = require('fs')
@@ -64,7 +64,7 @@ function tableMapOf(models) {
     }]))
 }
 
-const types = `// Written by src/prisma/tableWatch/tableMapGenerator.cjs on \`prisma generate\`. Do not edit.
+const types = `// Written by src/prisma/tableWatch/tableMapGenerator.cjs on \`prisma7 generate\`. Do not edit.
 export type ReferentialAction = 'Cascade' | 'Restrict' | 'NoAction' | 'SetNull' | 'SetDefault'
 
 /** A relation as one model sees it. The names of tables and columns are the database's. */

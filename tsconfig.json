@@ -57,6 +57,9 @@
       "@/prisma-generated-pn-types": [
         "generated/pn-prisma/browser.ts"
       ],
+      "@/prisma8-generated/*": [
+        "generated/prisma8/*"
+      ],
       "@/prisma-generated-table-map": [
         "generated/table-map/tableMap.ts"
       ],

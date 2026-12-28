@@ -36,5 +36,5 @@ Production runs the same `src/prisma/seeder/seed.ts` as development, but only th
 So production gets none of what `development/` makes, such as users, committees, permissions, events and the goods of the
 shops.
 
-**The reseed never runs in production.** It starts with `prisma migrate reset --force`, which wipes the database. The migrate job
+**The reseed never runs in production.** It starts with `prisma7 migrate reset --force`, which wipes the database. The migrate job
 runs `npm run migrate:deploy-and-seed`, which resets nothing, see [What a deploy runs](migrations.md#what-a-deploy-runs).

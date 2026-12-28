@@ -32,10 +32,11 @@
 
           env = {
             NEXT_TELEMETRY_DISABLED = "1";
+            PRISMA_DISABLE_TELEMETRY = "1";
           }
           // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
             # The schema engine Prisma downloads is dynamically linked and does not run on
-            # NixOS, so use the nixpkgs build. Keep its version in step with `prisma` in
+            # NixOS, so use the nixpkgs build. Keep its version in step with `@prisma/prisma7` in
             # package.json, or migrations may refuse to run.
             PRISMA_SCHEMA_ENGINE_BINARY = "${pkgs.prisma-engines_7}/bin/schema-engine";
           };

@@ -1,6 +1,6 @@
 # Migrations
 
-Schema changes go through [Prisma Migrate](https://www.prisma.io/docs/orm/prisma-migrate), in development as well as production. The dev database is built from the committed migrations (the dev reseed uses `prisma migrate reset`), so a schema change only reaches it through a migration.
+Schema changes go through [Prisma Migrate](https://www.prisma.io/docs/orm/prisma-migrate), in development as well as production. The dev database is built from the committed migrations (the dev reseed uses `prisma7 migrate reset`), so a schema change only reaches it through a migration.
 
 Whenever you change a schema file under `src/prisma/schema/`, generate a migration for it locally and commit the result:
 
@@ -40,8 +40,8 @@ The release before goes on serving meanwhile, so there is time to look. Prisma h
 4. Say that the migration is rolled back, which only changes Prisma's own record of it, and apply it again:
 
 ```bash
-npx prisma migrate resolve --rolled-back <name>
-npx prisma migrate deploy
+npx prisma7 migrate resolve --rolled-back <name>
+npx prisma7 migrate deploy
 ```
 
 `<name>` is the name of the folder, with its timestamp. Run them in the `tools` image of the release being deployed, with the `DB_URI` of the installation, since the image of the release before does not have the migration. Then sync again, so that the migrate job also runs the seed.

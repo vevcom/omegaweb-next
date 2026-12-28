@@ -13,6 +13,7 @@ jobs:
     env:
       DB_URI: postgresql://user:password@localhost:5432/devdb
       SHADOW_DB_URI: postgresql://user:password@localhost:5432/shadowdb
+      PRISMA_DISABLE_TELEMETRY: 1
 
     steps:
     - name: checkout
@@ -34,11 +35,14 @@ jobs:
       run: PGPASSWORD=password psql -h localhost -U user -d devdb -c 'CREATE DATABASE shadowdb;'
 
     - name: migrations apply to an empty database
-      run: npx prisma migrate deploy
+      run: npx prisma7 migrate deploy
 
     - name: schema matches the migration history
       run: |
-        npx prisma migrate diff \
+        npx prisma7 migrate diff \
           --from-migrations ./src/prisma/migrations \
           --to-schema ./src/prisma/schema \
           --exit-code
+
+    - name: Prisma 8 reads the schema as the database has it
+      run: npx prisma contract emit && npx prisma db verify --schema-only
