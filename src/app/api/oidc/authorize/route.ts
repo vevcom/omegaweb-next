@@ -5,6 +5,7 @@ import { oidcClientOf } from '@/services/auth/oidc/clients'
 import { fromWire } from '@/services/auth/oidc/wire'
 import { appConsentCookieOf } from '@/auth/sso/appConsent'
 import { appSignInOf } from '@/auth/sso/appSignIn'
+import { redirectInBrowser } from '@/auth/sso/redirectInBrowser'
 import { readSessionToken, sessionFromCookie } from '@/auth/sso/session'
 import { sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
 import { authLinks } from '@/pageKits/auth/links'
@@ -104,7 +105,7 @@ function respondAuthorizeError(error: ApiError, request: NextRequest): Response 
         const destinationParam = query.get(QueryParams.destination.name) ?? undefined
         const destination = QueryParams.destination.decodeValue(destinationParam) ?? undefined
         const form = authLinks(authPagesOf(site)).loginForm({ callbackUrl: here, destination })
-        return NextResponse.redirect(DomainContext.authDomainUrl(form))
+        return redirectInBrowser(request, new URL(DomainContext.authDomainUrl(form)))
     }
     const { error: code, description } = oauthErrorOf(error)
     return NextResponse.redirect(withParams(redirectUri, { error: code, error_description: description, state }))

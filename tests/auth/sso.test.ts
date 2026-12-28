@@ -650,6 +650,15 @@ describe('signing in in a site\'s app', () => {
         ))
         expect(location(inWebView).pathname).toBe('/login')
 
+        // From Feide the browser comes by redirects all the way, and one to a page would open the app.
+        const targetOf = async (response: Response) => /const target = "([^"]+)"/.exec(await response.text())?.[1] ?? ''
+        const fromFeide = await start(request(startUrl, cookies))
+        expect(fromFeide.status).toBe(200)
+        expect(await targetOf(fromFeide)).toBe('https://omega.ntnu.no/users/me')
+        const unseen = await authorize(request(begun(started).authorizeUrl, cookies))
+        expect(unseen.status).toBe(200)
+        expect(new URL(await targetOf(unseen)).pathname).toBe('/login')
+
         // One who registered in the web view is signed in there already.
         expect(location(await start(request(startUrl, cookies, fromApp))).href).toBe('https://omega.ntnu.no/users/me')
     })

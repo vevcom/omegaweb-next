@@ -117,6 +117,7 @@ Each platform is told so in its own place, and `tests/lib/nativeApp/openedLinks.
 A link in the app to any other host leaves for the phone's browser, which Capacitor does itself.
 
 **A redirect counts as a link.** A phone's browser opens one that comes from another domain in the app too, and the end of a sign in
-in the browser is one. So for a site with an `app` the callback sends a browser on by a small page, which takes the address
-it goes to first. Safari and Chrome do not hand an app the address they are already on, which is read from their
+in the browser is one, and so is the way back from Feide where Omega's main domain is also the auth domain. So for a site with an
+`app` a sign in goes on to a page with `redirectInBrowser`, which sends a browser there by a small page that takes the address first.
+Safari and Chrome do not hand an app the address they are already on, which is read from their
 source code and documented by neither.

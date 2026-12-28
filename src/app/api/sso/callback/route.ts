@@ -1,6 +1,7 @@
 import { domainContextOf, redirectUrlFor } from '@/app/domainContextOfRequest'
 import { Session } from '@/auth/session/Session'
 import { ssoRedirectUri } from '@/auth/sso/authorize'
+import { redirectInBrowser } from '@/auth/sso/redirectInBrowser'
 import { startSession } from '@/auth/sso/session'
 import { clearSsoStateCookie, readSsoStateCookie, ssoCookieOf } from '@/auth/sso/stateCookie'
 import { sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
@@ -54,8 +55,7 @@ export async function GET(request: NextRequest) {
 
     const landOn = (href: typeof stored.callbackUrl) => {
         const url = redirectUrlFor(request, href)
-        const opensInApp = domain.app && !isFromAppOf(domain, request.headers)
-        const response = opensInApp ? goOnFromHere(request, url) : NextResponse.redirect(url)
+        const response = redirectInBrowser(request, url)
         clearSsoStateCookie(response, secure)
         return response
     }
@@ -91,26 +91,4 @@ export async function GET(request: NextRequest) {
         logger.warn('A sign in could not be completed', { errorCode: error.errorCode, errors: error.errors })
         return landOn(frontpage)
     }
-}
-
-/**
- * Sends a browser on by a page of this domain. A phone's browser may open a redirect that comes from another domain,
- * as the login's here does, in the site's app, which is not signed in. It stays for a page that is already on
- * the address it goes to, by its domain and, in Chrome, by whether the app opens it. So the page takes the address first.
- */
-function goOnFromHere(request: NextRequest, url: URL): NextResponse {
-    const nonce = request.headers.get('content-security-policy')?.match(/'nonce-([^']+)'/)?.[1] ?? ''
-    const target = JSON.stringify(url.href).replaceAll('<', '\\u003c')
-    const href = url.href.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
-    return new NextResponse(`<!DOCTYPE html>
-<html lang="nb"><title>Logger inn</title><meta name="viewport" content="width=device-width">
-<script nonce="${nonce}">
-const target = ${target}
-if (new URL(target).origin === location.origin) {
-    history.replaceState(null, '', target)
-    location.reload()
-} else location.replace(target)
-</script>
-<a href="${href}">Fortsett</a></html>
-`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } })
 }
