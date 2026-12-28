@@ -26,6 +26,7 @@ export const eventDataFieldSchemas = z.object({
     // The first variant and quota of a new event, when it takes registration. Later ones, and
     // changes to these, go through the variant and quota services.
     takesRegistration: z.boolean(),
+    // Left out, a slotted variant has as many as it has slots, and a list none.
     places: z.number({ invalid_type_error: 'Antall plasser må være et tall' })
         .int('Antall plasser må være et helt tall')
         .min(0, 'Antall plasser kan ikke være negativt')

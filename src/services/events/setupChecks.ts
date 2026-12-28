@@ -1,7 +1,10 @@
 import { hasNoAdministrators } from './auth'
 import { isNoInstant } from './variants/schemas'
+import { placesOf } from './quotas/placesOf'
+import { slotsOrProblem, wholeMinute } from './slots/schedule'
 import { defineSoftCheck } from '@/services/softCheck'
-import type { EventCanView } from '@/prisma-generated-pn-types'
+import type { SlotScheduleSetup } from './slots/types'
+import type { EventCanView, EventRegistrationType } from '@/prisma-generated-pn-types'
 import type { VisibilityRequirement } from '@/services/visibility/types'
 
 /**
@@ -45,7 +48,11 @@ export const eventSetupChecks = defineSoftCheck<EventSetupChecked>({
             flag('warning', ['variants', index, 'registrationEnd'],
                 `${name}Påmeldingen slutter etter at arrangementet har startet.`)
         }
-        if (variant.quotas.every(quota => !quota.places)) {
+        if (variant.registrationType === 'SLOTTED') {
+            slotFindings(setup, variant).forEach(({ path, message }) => (
+                flag('missing', ['variants', index, ...path], `${name}${message}`)
+            ))
+        } else if (variant.quotas.every(quota => !quota.places)) {
             flag('warning', ['variants', index, 'quotas', 0, 'places'], `${name}Ingen plasser er satt.`)
         }
         if (!variant.takesPayment) return
@@ -84,8 +91,9 @@ export function hasNoTime(event: { eventStart: Date, eventEnd: Date }) {
 }
 
 /** A variant as the checks read it. A date the form has emptied is null or no instant, and the price is in kroner. */
-type VariantSetupChecked = {
+type VariantSetupChecked = SlotScheduleSetup & {
     name: string,
+    registrationType?: EventRegistrationType,
     registrationStart?: Date | null,
     registrationEnd?: Date | null,
     takesPayment?: boolean,
@@ -93,6 +101,30 @@ type VariantSetupChecked = {
     paymentStart?: Date | null,
     paymentEnd?: Date | null,
     quotas: { places?: number | null }[],
+}
+
+/** What is missing from the schedule of a slotted variant and the places it gives, each at its field of the variant. */
+function slotFindings(
+    { eventStart, eventEnd }: EventSetupChecked,
+    variant: VariantSetupChecked,
+): { path: (string | number)[], message: string }[] {
+    const { slots, problem } = slotsOrProblem(variant)
+    if (!slots) return [{ path: [problem.field], message: problem.message }]
+
+    const findings: { path: (string | number)[], message: string }[] = []
+    const places = placesOf(variant.quotas)
+    if (places !== slots.length) {
+        findings.push({
+            path: ['quotas', 0, 'places'],
+            message: `Kvotene har ${places} plasser til sammen, men det er ${slots.length} tidsluker.`,
+        })
+    }
+    // A schedule starts on a whole minute, so an event starting within that minute holds it.
+    if (isInstant(eventStart) && isInstant(eventEnd) && !hasNoTime({ eventStart, eventEnd })
+        && (slots[0].start < wholeMinute(eventStart) || slots[slots.length - 1].end > eventEnd)) {
+        findings.push({ path: ['slotsStart'], message: 'Tidslukene ligger utenfor tiden arrangementet varer.' })
+    }
+    return findings
 }
 
 /** Whether a date is set, which an emptied date field's is not, since it writes a date that is no instant. */

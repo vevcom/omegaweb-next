@@ -15,9 +15,13 @@ import {
 import { shownEventTags } from './tags/constants'
 import { eventVariantOperations } from './variants/operations'
 import { eventQuotaOperations } from './quotas/operations'
+import { placesOf } from './quotas/placesOf'
+import { eventSlotOperations } from './slots/operations'
+import { slotsOfSchedule } from './slots/schedule'
+import { slotScheduleSelection } from './slots/constants'
 import { eventNotificationOperations } from './notifications/operations'
 import { eventKinds } from './kinds'
-import { firstRegistrationPeriod } from './firstSetup'
+import { firstVariantSetup } from './firstSetup'
 import { eventHomePages } from '@/pageKits/events/homePages'
 import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
 import { getLocationMapData } from '@/lib/maps/locationMap'
@@ -100,6 +104,7 @@ const read = defineOperation(eventContract.read, {
                 variants: {
                     select: {
                         ...eventVariantSummarySelection,
+                        slotSchedule: { select: slotScheduleSelection },
                         quotas: {
                             select: {
                                 ...eventVariantSummarySelection.quotas.select,
@@ -276,7 +281,7 @@ export const eventOperations = {
                     id: variant.id,
                     name: variant.name,
                     registrationStart: variant.registrationStart,
-                    places: variant.quotas.reduce((sum, quota) => sum + quota.places, 0),
+                    places: placesOf(variant.quotas),
                     registeredAt: ofVariant.map(registration => registration.createdAt),
                     inQuota: inQuota.length,
                     lastSeatedAt: inQuota[inQuota.length - 1]?.createdAt ?? null,
@@ -369,14 +374,21 @@ export const eventOperations = {
             })
 
             if (data.takesRegistration) {
-                const periodOfKind = data.registrationStart || data.registrationEnd
-                    ? null
-                    : firstRegistrationPeriod(data.kind, { eventStart, eventEnd })
+                const ofKind = firstVariantSetup(data.kind, { eventStart, eventEnd })
+                const schedule = ofKind.slotSchedule
+                if (ofKind.registrationType === 'SLOTTED' && !schedule) {
+                    throw new ServiceError(
+                        'BAD PARAMETERS',
+                        'Sett når arrangementet er før det tar påmelding, så tidslukene kan legges etter det.'
+                    )
+                }
+                const periodOfKind = data.registrationStart || data.registrationEnd ? null : ofKind.registrationPeriod
                 const variant = await eventVariantOperations.internal.create.internalCall({
                     prisma,
                     params: { eventId: createdEvent.id },
                     data: {
                         name: 'Påmelding',
+                        registrationType: ofKind.registrationType,
                         registrationStart: data.registrationStart ?? periodOfKind?.registrationStart ?? new Date(),
                         registrationEnd: data.registrationEnd
                             ?? periodOfKind?.registrationEnd
@@ -393,9 +405,14 @@ export const eventOperations = {
                     params: { variantId: variant.id },
                     data: {
                         name: 'Påmelding',
-                        places: data.places ?? 0,
+                        places: data.places ?? (schedule ? slotsOfSchedule(schedule).length : 0),
                         visibilityRequirements: data.quotaVisibilityRequirements,
                     },
+                })
+                await eventSlotOperations.internal.saveSchedule.internalCall({
+                    prisma,
+                    params: { variantId: variant.id },
+                    data: { schedule },
                 })
             }
             const event = createdEvent
@@ -736,7 +753,7 @@ function withQuotaSummary<Quota extends RawQuota, Rest extends object>(
         ...variant,
         quotas: summarised,
         takesRegistration: quotas.some(quota => quota.places > 0),
-        places: quotas.reduce((sum, quota) => sum + quota.places, 0),
+        places: placesOf(quotas),
         numOfRegistrations: quotas.reduce((sum, quota) => sum + quota._count.registrations, 0),
         numOnWaitingList: _count.waitingListRegistrations,
     }
@@ -814,6 +831,8 @@ async function assertReadyToPublish(prisma: PrismaPossibleTransaction<false>, ev
             variants: {
                 select: {
                     name: true,
+                    registrationType: true,
+                    slotSchedule: { select: slotScheduleSelection },
                     registrationStart: true,
                     registrationEnd: true,
                     takesPayment: true,

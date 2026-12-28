@@ -87,6 +87,7 @@ const register = defineSubOperation(eventRegistrationInternalContract.register, 
         const { registration, promoted } = await prisma.$transaction(async tx => {
             await lockEvent(tx, params.eventId)
             const variant = await resolveVariant(tx, params.eventId, params.variantId)
+            assertHandsOutByList(variant)
             await assertMayJoin(tx, variant, params.userId)
             if (!asAdmin) assertOpenForUser(variant, delayMs)
             const placed = asAdmin
@@ -229,6 +230,7 @@ export const eventRegistrationOperations = {
             const { registration, promoted } = await prisma.$transaction(async tx => {
                 await lockEvent(tx, params.eventId)
                 const variant = await resolveVariant(tx, params.eventId, data.variantId)
+                assertHandsOutByList(variant)
                 const contact = await tx.contactDetails.create({ data: { name: data.name } })
                 return await placeAsAdmin(tx, variant, { contactId: contact.id, note: data.note }, data.quotaId ?? null)
             })
@@ -821,6 +823,7 @@ async function resolveVariant(prisma: Prisma.TransactionClient, eventId: number,
             select: {
                 id: true,
                 eventId: true,
+                registrationType: true,
                 registrationStart: true,
                 registrationEnd: true,
                 takesPayment: true,
@@ -839,6 +842,13 @@ async function resolveVariant(prisma: Prisma.TransactionClient, eventId: number,
 }
 
 type ResolvedVariant = Awaited<ReturnType<typeof resolveVariant>>
+
+/** A registration on a slotted variant holds a slot, and nothing hands one out yet. */
+function assertHandsOutByList(variant: ResolvedVariant) {
+    if (variant.registrationType === 'SLOTTED') {
+        throw new Smorekopp('BAD PARAMETERS', 'Påmelding til tidsluker er ikke mulig ennå.')
+    }
+}
 
 /** The visibilities of the quotas of the variant `resolveVariant` chooses. */
 async function readVariantQuotaVisibilities(

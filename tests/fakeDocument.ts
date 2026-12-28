@@ -7,6 +7,8 @@ type FakeNode = {
     nodeName?: string,
     nodeValue?: string | null,
     children?: FakeNode[],
+    /** What an input shows. */
+    value?: string,
     parentNode?: FakeNode | null,
 }
 
@@ -58,6 +60,8 @@ export async function mountedInFakeDocument(content: ReactNode) {
             if (type === undefined || type === 'submit') submitAround(button)
         }),
         typeIn: (input: FakeNode, value: string) => act(async () => {
+            const heard = showTyped(input, value)
+            if (!heard) return
             await handlerOf(input, 'onChange')?.({ target: { value } })
         }),
         pressEnterIn: (input: FakeNode) => act(() => Promise.resolve(submitAround(input))),
@@ -87,6 +91,23 @@ export function propsOf(node: FakeNode): Record<string, unknown> {
     return isRecord(props) ? props : {}
 }
 
+/**
+ * Has the input show what is typed, and says whether React tells its handler: it does not where the
+ * input shows what React last saw it show, which a default given later is not part of.
+ */
+function showTyped(input: FakeNode, value: string) {
+    Reflect.set(FakeElement.prototype, 'value', value, input)
+    const seen: unknown = Reflect.get(input, '_valueTracker')
+    if (!isValueTracker(seen)) return true
+    const heard = seen.getValue() !== value
+    seen.setValue(value)
+    return heard
+}
+
+function isValueTracker(value: unknown): value is { getValue: () => string, setValue: (value: string) => void } {
+    return isRecord(value) && isHandler(value.getValue) && isHandler(value.setValue)
+}
+
 function handlerOf(node: FakeNode, name: string) {
     const handler = propsOf(node)[name]
     return isHandler(handler) ? handler : undefined
@@ -114,6 +135,8 @@ class FakeElement {
     onclick = null
     style = { setProperty: () => undefined }
     options: FakeNode[] = []
+    defaultValue = ''
+    given: string | undefined
     children: FakeNode[] = []
     parentNode: FakeNode | null = null
     ownerDocument: unknown
@@ -124,6 +147,15 @@ class FakeElement {
         this.nodeName = nodeName
         this.tagName = nodeName
         this.ownerDocument = ownerDocument
+    }
+
+    /** An input shows its default until it is given a value or typed in, and no new default after that. */
+    get value() {
+        return this.given ?? this.defaultValue
+    }
+
+    set value(value: string) {
+        this.given = value
     }
 
     set textContent(text: string) {
