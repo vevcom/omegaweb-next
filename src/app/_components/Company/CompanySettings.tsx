@@ -13,13 +13,13 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { AppHref } from '@/lib/sites/href'
 import type { PopUpKeyType } from '@/contexts/PopUp'
-import type { SocialLinks } from '@/services/socialIcons/types'
+import type { SocialInputs } from '@/services/socialIcons/types'
 import type { Company } from '@/prisma-generated-pn-types'
 
 type PropTypes = {
     company: Company,
-    /** The links of the company, which a list of companies does not read. Without them there is no form for them. */
-    socialLinks?: SocialLinks,
+    /** The inputs of the social icons, which a list of companies does not read. Without them there is no form for them. */
+    socialInputs?: SocialInputs,
     /** The pop-up the forms are shown in, which is closed when one of them is saved. */
     closePopUpOnSuccess?: PopUpKeyType,
     /** Where to go when the company is deleted, for a page that only exists while the company does. */
@@ -27,10 +27,10 @@ type PropTypes = {
 }
 
 /**
- * The forms for managing a company: its name, details, logo, social links, sponsor tier and removal. Each form is
+ * The forms for managing a company: its name, details, logo, social icons, sponsor tier and removal. Each form is
  * only shown to a user its authorizer lets through, so nothing is rendered for one who may do none of it.
  */
-export default function CompanySettings({ company, socialLinks, closePopUpOnSuccess, navigateOnDestroy }: PropTypes) {
+export default function CompanySettings({ company, socialInputs, closePopUpOnSuccess, navigateOnDestroy }: PropTypes) {
     const params = { id: company.id }
     const authorizerData = { companyId: company.id }
 
@@ -59,9 +59,9 @@ export default function CompanySettings({ company, socialLinks, closePopUpOnSucc
                 refreshOnSuccess
                 closePopUpOnSuccess={closePopUpOnSuccess}
             />
-            {socialLinks && (
+            {socialInputs && (
                 <SocialIconsEditor
-                    links={socialLinks}
+                    inputs={socialInputs}
                     capability={ClientCapabilities.bind(
                         ClientCapabilities.under(companyClientCapabilities, 'updateSocialIcons'),
                         { implementationParams: authorizerData, authorizerData },
