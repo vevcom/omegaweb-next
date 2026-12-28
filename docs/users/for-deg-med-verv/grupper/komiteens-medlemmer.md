@@ -10,7 +10,7 @@ Der kan du:
 
 - legge til: trykk **Legg til medlemmer i orden …**, velg personene, og trykk på knappen som legger dem til,
 - gi en tittel: skriv i feltet **Tittel**, og trykk **Lagre**,
-- velge administrator: trykk **Gjør til admin** eller **Fjern admin**,
+- velge administrator: trykk **Gjør til admin**, eller **Fjern admin** og svar **Ja**,
 - endre rekkefølgen: dra i medlemmene. Den lagres av seg selv,
 - ta noen ut: trykk **Fjern**. Medlemskapet blir stående i historikken.
 
@@ -29,8 +29,9 @@ De som ikke blir med, blir stående som tidligere medlemmer.
 ## Bytt logo
 
 1. Gå til **Endre komitélogo**.
-2. Gi bildet et **Navn**, og skriv hva det viser i **Alternativ tekst**.
-3. Velg **Fil**.
+2. Velg **Fil**.
+3. Se over **Navn** og **Alternativ tekst**, som sier hva bildet viser. Har komiteen en egen logo, er de fylt ut fra
+   den. Ellers skriver du dem selv.
 4. Trykk **Last opp**.
 
 Forsiden og siden **Om** endrer du i

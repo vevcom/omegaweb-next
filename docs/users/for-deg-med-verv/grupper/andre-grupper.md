@@ -5,7 +5,7 @@ Trenger du en gruppe som ikke er en komité eller en interessegruppe, lager du d
 
 1. Velg **Administrasjon** i menyen, og så **Andre grupper**.
 2. Trykk **Ny**.
-3. Skriv **Navn** og **Kortnavn**, og trykk **Opprett**. Vinduet blir stående åpent. Lukk det med krysset.
+3. Skriv **Navn** og **Kortnavn**, og trykk **Opprett**. Vinduet lukkes.
 4. Trykk på navnet til gruppen i lista.
 5. Trykk **Legg til medlemmer i orden …** under **Medlemmer**, velg personene, og trykk på knappen som legger dem til.
 
@@ -14,7 +14,7 @@ Trykk **Gjør til admin** ved den som skal kunne endre medlemmene.
 ## Endre navnet
 
 1. Trykk på blyanten under **Rediger** ved gruppen.
-2. Rett navnet, og trykk **Oppdater**. Vinduet blir stående åpent.
+2. Rett navnet, og trykk **Oppdater**.
 
 ## Når Omega får en ny orden
 

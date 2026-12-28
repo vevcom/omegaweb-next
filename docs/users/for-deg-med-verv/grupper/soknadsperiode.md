@@ -11,8 +11,8 @@ når den er over.
    - **Starttid**: når medlemmene kan begynne å søke.
    - **Sluttid**: siste frist for å sende, endre eller slette en søknad.
    - **Frist for prioritering**: siste frist for å endre rekkefølgen på komiteene. Den kan ikke være før **Sluttid**.
-4. Kryss av for komiteene under **Komitéer som deltar i søknadsperioden**. Pensjonerte komiteer står også i lista, så
-   se over den.
+4. Kryss av for komiteene under **Komitéer som deltar i søknadsperioden**. Pensjonerte komiteer står ikke i
+   lista.
 5. Trykk **Lag**.
 
 Du kommer til siden for perioden. Den er synlig med en gang for alle som kan bruke søknadsperioder, også før
@@ -37,8 +37,9 @@ nettleseren for å gå ut av den.
 Vil du gi medlemmene mer tid, flytter du **Sluttid**, og **Frist for prioritering** om den må være senere. Det går også når
 fristen har gått ut.
 
-Tar du bort krysset ved en komité, slettes alle søknadene til den når du trykker **Oppdater**, sammen med teksten
-komiteen har skrevet. Det kan ikke angres.
+Tar du bort krysset ved en komité, slettes alle søknadene til den, sammen med teksten og videoen komiteen har lagt inn.
+Når du trykker **Oppdater**, spør siden først og sier hvor mange søknader det gjelder. Svar **Ja** bare når du er
+sikker, for det kan ikke angres.
 
 ## Hvem leser søknadene?
 
