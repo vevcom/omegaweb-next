@@ -191,6 +191,21 @@ describe('a binding registration', () => {
     })
 })
 
+describe('one whose dots push the opening back', () => {
+    const waitsADay = { slots: null, dotPunishment: { type: 'timeout', punishmentMinutes: 24 * 60 } } as const
+
+    test('is told that registration is over once it has closed, and not to wait for it', async () => {
+        await show({ ...open, registrationEnd: inHours(48) }, waitsADay)
+        expect(page.text()).toContain('Påmeldingen åpner om')
+        expect(page.text()).toContain('Du har prikker og må derfor vente')
+
+        await page.render(registration(closed, waitsADay))
+        expect(buttons()).toEqual(['Påmeldingen er over'])
+        expect(page.text()).not.toContain('Påmeldingen åpner om')
+        expect(page.text()).not.toContain('Du har prikker')
+    })
+})
+
 describe('a phone number required that the user lacks', () => {
     const lacksNumber = { ...mayRegister, phoneNumberMissing: true }
 
