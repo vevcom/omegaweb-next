@@ -39,6 +39,7 @@ export default function PayForReservation({ reservation, userId, availableBalanc
                     submitter={pay}
                     props={{
                         bookingId,
+                        secret,
                         totalPrice,
                         amountFromBalance,
                         covered,

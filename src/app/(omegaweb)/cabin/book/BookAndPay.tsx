@@ -231,7 +231,7 @@ function BookAndPayForm({
         const confirmError = await confirmPayment(payment, stripePaymentRef.current)
         if (confirmError) return createActionError('BAD PARAMETERS', confirmError)
 
-        const state = await waitForSettledTransaction(payment.id)
+        const state = await waitForSettledTransaction(payment.id, reservation.secret)
         if (state === 'FAILED' || state === 'CANCELED') {
             return createActionError('BAD PARAMETERS', 'Betalingen gikk ikke gjennom.')
         }
