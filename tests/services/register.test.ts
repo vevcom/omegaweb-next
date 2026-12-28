@@ -116,7 +116,7 @@ describe('register', () => {
             data: {
                 user: { connect: { id: user.id } },
                 channel: { connect: { id: channel.id } },
-                methods: { create: { email: true, emailWeekly: false, push: false } },
+                methods: { create: { email: true, emailWeekly: false, push: false, feed: false } },
             },
         })
 

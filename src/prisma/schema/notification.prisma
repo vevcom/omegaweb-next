@@ -60,6 +60,7 @@ model NotificationMethod {
   email       Boolean @default(false)
   emailWeekly Boolean @default(false)
   push        Boolean @default(false)
+  feed        Boolean @default(false)
 
   channelAvailable NotificationChannel[]      @relation(name: "availableMethods")
   subscriptions    NotificationSubscription[]
@@ -139,8 +140,11 @@ model Notification {
   emailWeeklyDispatchedAt DateTime?
   pushDispatchStartedAt   DateTime?
   pushDispatchedAt        DateTime?
+  feedDispatchStartedAt   DateTime?
+  feedDispatchedAt        DateTime?
 
   weeklyMailOutboxEntries WeeklyMailOutboxEntry[]
+  feedItems               FeedItem[]
 }
 
 // One user's part of one notification in the weekly digest mail. Rows are written on digest day -
@@ -158,4 +162,20 @@ model WeeklyMailOutboxEntry {
   notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
 
   @@unique([userId, notificationId])
+}
+
+// One notification in the feed of one user. It stays there when the user later loses access to the
+// channel, as a mail does.
+model FeedItem {
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  notificationId Int
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  // Null = unseen.
+  seenAt DateTime?
+
+  @@id([userId, notificationId])
+  @@index([notificationId])
 }

@@ -97,6 +97,42 @@ export const notificationMethodOperations = {
     }),
 
     /**
+     * Puts one notification in the feed of each who should receive it right now (see recipientsWhere), and marks it
+     * feed-dispatched in the same transaction. A notification is in a feed once, also when it is dispatched again.
+     */
+    dispatchFeed: defineSubOperation(notificationMethodInternalContract.dispatchFeed, {
+        read: false,
+        transaction: 'OPENS',
+        operation: async ({ prisma, params }) => {
+            const notification = await prisma.notification.findUniqueOrThrow({
+                where: { id: params.notificationId },
+                include: notificationDispatchIncluder,
+            })
+
+            const defaultPermissions = await permissionOperations.readDefaultPermissions.internalCall({})
+            const chainIds = await readChannelChainIds(prisma, notification.channelId)
+            const access = await readChannelAccess({ prisma, channel: notification.channel, defaultPermissions })
+            const recipients = await prisma.user.findMany({
+                where: recipientsWhere(notification, 'feed', defaultPermissions, chainIds, access),
+                select: { id: true },
+            })
+
+            const [{ count }] = await prisma.$transaction([
+                prisma.feedItem.createMany({
+                    data: recipients.map(user => ({ userId: user.id, notificationId: notification.id })),
+                    skipDuplicates: true,
+                }),
+                prisma.notification.update({
+                    where: { id: notification.id },
+                    data: { feedDispatchedAt: new Date() },
+                }),
+            ])
+
+            return { items: count }
+        },
+    }),
+
+    /**
      * Materializes the weekly digest outbox: for every weekly-undispatched notification created
      * before `params.before`, resolves who should receive it right now (so subscription,
      * membership and visibility changes since creation count) and writes one outbox row per

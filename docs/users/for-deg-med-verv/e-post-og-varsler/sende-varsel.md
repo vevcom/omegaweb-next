@@ -1,7 +1,7 @@
 # Send et varsel
 
-Et varsel går til alle som abonnerer på en kanal og har tilgang til den, på e-post eller som push-varsel, slik hver av dem
-[har valgt](../../profilen/varsler.md).
+Et varsel går til alle som abonnerer på en kanal og har tilgang til den, på e-post, som push-varsel
+eller i [feeden](../../profilen/feed.md), slik hver av dem [har valgt](../../profilen/varsler.md).
 
 Varselet kan gå til svært mange, og det kan ikke trekkes tilbake. Les gjennom før du trykker.
 

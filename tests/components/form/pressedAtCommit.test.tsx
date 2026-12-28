@@ -216,7 +216,7 @@ describe('a form pressed in the commit that shows it, before its passive effects
         await page.render(<PressedAtCommit>
             <Form.Form
                 submitter={fixtures.MethodsSubmitter}
-                defaultValues={{ availableMethods: { email: true, emailWeekly: true, push: true } }}
+                defaultValues={{ availableMethods: { email: true, emailWeekly: true, push: true, feed: true } }}
                 submitButton={false}
             />
         </PressedAtCommit>)
@@ -228,7 +228,7 @@ describe('a form pressed in the commit that shows it, before its passive effects
         </CompanySelectionProvider>)
 
         expect(await sentAndRefused()).toEqual([
-            [{ availableMethods: { email: true, emailWeekly: false, push: false } }, { companyId: 9 }],
+            [{ availableMethods: { email: true, emailWeekly: false, push: false, feed: false } }, { companyId: 9 }],
             [],
         ])
     })

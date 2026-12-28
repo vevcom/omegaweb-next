@@ -56,6 +56,7 @@ export const seedNotificationChannels = defineSeedOperation(async (prisma: Prism
                 email: true,
                 emailWeekly: false,
                 push: true,
+                feed: true,
             },
         },
         {

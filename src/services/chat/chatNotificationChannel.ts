@@ -4,7 +4,10 @@ import { implementSpecialNotificationChannel } from '@/services/notifications/ch
 import { rootNotificationChannel } from '@/services/notifications/channels/special/rootNotificationChannel'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
 
-/** The channel every channel of the chat sits under. Nothing is sent in it directly. */
+/**
+ * The channel every channel of the chat sits under. Nothing is sent in it directly. No channel of the chat offers the
+ * feed, where a message each would drown the rest.
+ */
 export const chatNotificationChannel = implementSpecialNotificationChannel(
     chatContract.chatNotificationChannel,
     {
@@ -14,7 +17,7 @@ export const chatNotificationChannel = implementSpecialNotificationChannel(
         config: {
             name: 'Chat',
             description: 'Meldinger på chatten',
-            availableMethods: allNotificationMethodsOn,
+            availableMethods: { ...allNotificationMethodsOn, feed: false },
         },
     },
 )
