@@ -6,6 +6,24 @@ Prisma schemas are split into multiple domain-specific files in `src/prisma/sche
 
 The Prisma client is generated to `generated/pn-prisma/` outside the src folder, and beside it, by a generator of our own that `schema.prisma` names, the table map in `generated/table-map/`, see [The local cache](../architecture/services/caches.md).
 
+## Two versions of Prisma
+
+The app is on its way from Prisma 7 to Prisma 8, which has another client, and the two run side by side until every service has
+moved. The schema files are those of Prisma 7, and both read them.
+
+| | Prisma 7 | Prisma 8 |
+|---|---|---|
+| Command | `npx prisma7` | `npx prisma` |
+| Config | `prisma7.config.ts` | `prisma.config.ts` |
+| Generated to | `generated/pn-prisma/` | `generated/prisma8/`, the contract its client reads |
+| Has the migrations | Yes | No |
+
+**The command of Prisma 8 reports its use to Prisma** unless `PRISMA_DISABLE_TELEMETRY=1` is set. The npm scripts set it, a bare
+`npx prisma` does not.
+
+**A new value of an enum goes last in the schema**, since that is where a migration puts it in the database, and Prisma 8
+refuses a database that has them in another order.
+
 ## After a schema change
 
 To remigrate the db, just restart the dev container, which applies any pending migrations when it starts.

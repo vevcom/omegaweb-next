@@ -14,7 +14,8 @@ src/
 └── workers/      # Work that runs outside requests
 
 generated/        # Made by `npm run generate` and not in git
-├── pn-prisma/    # The Prisma client
+├── pn-prisma/    # The client of Prisma 7
+├── prisma8/      # The contract of Prisma 8, see The Prisma schema under Database
 └── table-map/    # The table map, by which the local cache forgets
 ```
 

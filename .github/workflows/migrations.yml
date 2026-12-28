@@ -42,3 +42,6 @@ jobs:
           --from-migrations ./src/prisma/migrations \
           --to-schema ./src/prisma/schema \
           --exit-code
+
+    - name: Prisma 8 reads the schema as the database has it
+      run: npx prisma contract emit && npx prisma db verify --schema-only

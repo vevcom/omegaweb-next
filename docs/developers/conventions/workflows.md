@@ -8,7 +8,7 @@ The GitHub workflows are in `.github/workflows/`, one file each.
 |---|---|
 | `lint` | ESLint or the linting of the styles found an error, see [Lint](lint.md) |
 | `tests` | A test failed, or the tests could not start, see [Testing](../testing/index.md) |
-| `migrations` | The migrations do not apply to an empty database, or the schema was changed without one, see [Migrations](../database/migrations.md) |
+| `migrations` | The migrations do not apply to an empty database, the schema was changed without one, or Prisma 8 reads the schema otherwise than the database has it, see [Migrations](../database/migrations.md) and [Two versions of Prisma](../database/schema.md#two-versions-of-prisma) |
 | `build` | One of the two production images does not build |
 | `manifests` | An overlay in `deploy/overlays/` does not build, or does not fit the Kubernetes schemas |
 | `docs` | A page breaks a rule of [Writing docs](../writing-docs.md#checking-the-docs) |

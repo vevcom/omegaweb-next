@@ -7,8 +7,9 @@ WORKDIR /usr/src/app
 # Expose Next.js port
 EXPOSE 3000
 
-# Disable Next.js telemetry
+# Disable the telemetry of Next.js and Prisma
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV PRISMA_DISABLE_TELEMETRY=1
 
 # Install node packages
 COPY package*.json ./
@@ -19,7 +20,9 @@ RUN mkdir -p src/prisma
 COPY src/prisma/schema src/prisma/schema
 # The schema names it as a generator.
 COPY src/prisma/tableWatch/tableMapGenerator.cjs src/prisma/tableWatch/
-COPY prisma7.config.ts .
+COPY prisma7.config.ts prisma.config.ts ./
+# The config of Prisma 8 reads the schema through it.
+COPY src/prisma/prisma8/readableSchema.ts src/prisma/prisma8/
 RUN npm run generate
 
 RUN mkdir -p store/images
