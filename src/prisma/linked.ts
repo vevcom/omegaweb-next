@@ -10,14 +10,23 @@ type RequiredRelation<Model extends keyof ModelsOfContract> = {
 }[keyof ModelsOfContract[Model]['relations']]
 
 /**
- * The row a required relation links to. Prisma 8 types it as one that may be missing once it is included with a
- * callback, also when all the callback does is `select`: https://github.com/prisma/orm/pull/31396
+ * The row with the relations named, which are required ones and so always have a row. Prisma 8 types them as rows that may
+ * be missing once they are included with a callback, also when all the callback does is `select`:
+ * https://github.com/prisma/orm/pull/31396
  */
-export function linked<Model extends keyof ModelsOfContract, Row>(
-    model: Model,
-    relation: RequiredRelation<Model>,
-    row: Row | null,
-): Row {
-    if (row === null) throw new Error(`${model} has no ${String(relation)}, which the schema requires.`)
+export function linked<
+    Model extends keyof ModelsOfContract,
+    Row extends object,
+    Relation extends RequiredRelation<Model> & keyof Row,
+>(model: Model, row: Row, ...relations: Relation[]): Linked<Row, Relation> {
+    if (!isLinked(row, relations)) {
+        throw new Error(`${model} has no ${relations.join(' or no ')}, which the schema requires.`)
+    }
     return row
+}
+
+type Linked<Row, Relation extends keyof Row> = Row & { [Name in Relation]: NonNullable<Row[Name]> }
+
+function isLinked<Row, Relation extends keyof Row>(row: Row, relations: Relation[]): row is Linked<Row, Relation> {
+    return relations.every(relation => row[relation] !== null)
 }

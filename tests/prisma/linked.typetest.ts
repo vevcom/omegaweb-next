@@ -5,12 +5,16 @@ import { linked } from '@/prisma/linked'
 
 type Row = { id: number }
 
-export function requiredRelations(row: Row | null): Row[] {
-    return [
-        linked('Dot', 'accuser', row),
-        // @ts-expect-error The one who registered a trial may have been deleted.
-        linked('AdmissionTrial', 'registeredBy', row),
-        // @ts-expect-error The dots have no such relation.
-        linked('Dot', 'dots', row),
-    ]
+export function requiredRelations(
+    dot: { user: Row | null, accuser: Row | null, dots: Row | null },
+    trial: { registeredBy: Row | null },
+): Row[] {
+    const { user, accuser } = linked('Dot', dot, 'user', 'accuser')
+    // @ts-expect-error The accuser was not named, so it may still be missing.
+    const unnamed: Row = linked('Dot', dot, 'user').accuser
+    // @ts-expect-error The one who registered a trial may have been deleted.
+    linked('AdmissionTrial', trial, 'registeredBy')
+    // @ts-expect-error The dots have no such relation.
+    linked('Dot', dot, 'dots')
+    return [user, accuser, unnamed]
 }

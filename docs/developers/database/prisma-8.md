@@ -30,8 +30,9 @@ app's own client and those of the transactions it opens, and throws for any othe
 - **On a table without a primary key, some writes throw,** which the types do not show, since Prisma 8 has nothing to find the
   one row by: `updateFirst`, `deleteFirst`, and any write with an `include`. A `@@unique` does not help, since Prisma 7 makes it
   an index. Use `updateAll`, `deleteAll` or the forms that count, and read a related row after the write.
-- **A required relation goes through `linked`,** as in `linked('Dot', 'accuser', dot.accuser)`, since Prisma 8 types a row
-  included with a callback as one that may be missing. It takes only a relation the schema requires, so it no longer compiles once that is made optional.
+- **A required relation goes through `linked`,** as in `linked('Dot', dot, 'user', 'accuser')`, which gives the row with those
+  relations, since Prisma 8 types a row included with a callback as one that may be missing. It takes only a relation the schema
+  requires, so it no longer compiles once that is made optional.
 - **The types of a service** are made of `Models` and `Shape` from `src/prisma/types.ts`.
 - **An error of the database means the same from both.** `prismaErrorCodeOf` in `src/prisma/errorCode.ts` gives the code of
   Prisma 7 for either, and the ServiceOperation system turns it into the same `ServiceError`. A `catch` asks it for the code,
