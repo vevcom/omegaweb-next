@@ -103,6 +103,7 @@ export default function RegistrationUI({
     // event. The note, though, closes with the deadline for everyone registered.
     const deadlinePassed = variant.registrationEnd < new Date()
     const notOpen = !deadlinePassed && registrationStart > new Date()
+    const waitOutlastsRegistration = dotPunishment?.type === 'timeout' && registrationStart >= variant.registrationEnd
     const hasPlace = registration?.state === 'IN_QUOTA'
     const mayAskDeregistration = hasPlace && event.bindingRegistration && !registration.attendedAt
         && event.eventStart > new Date()
@@ -205,13 +206,17 @@ export default function RegistrationUI({
         />}
 
         {isOfferedToRegister && !eligibility.seatRefusal && notOpen && <Form.Allowed submitter={register}>
-            <p>Påmeldingen åpner om <CountDown referenceDate={registrationStart} /></p>
-            {dotPunishment?.type === 'timeout' && (
-                <p>
-                    Du har prikker og må derfor vente {minutesInWords(dotPunishment.punishmentMinutes)}{' '}
-                    etter ordinær påmeldingsstart med å melde deg på.
-                </p>
-            )}
+            {waitOutlastsRegistration ? (
+                <p>Du har prikker, og påmeldingen stenger før ventetiden din er over.</p>
+            ) : <>
+                <p>Påmeldingen åpner om <CountDown referenceDate={registrationStart} /></p>
+                {dotPunishment?.type === 'timeout' && (
+                    <p>
+                        Du har prikker og må derfor vente {minutesInWords(dotPunishment.punishmentMinutes)}{' '}
+                        etter ordinær påmeldingsstart med å melde deg på.
+                    </p>
+                )}
+            </>}
         </Form.Allowed>}
 
         {hasPlace && event.bindingRegistration && (

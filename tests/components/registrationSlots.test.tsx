@@ -195,6 +195,7 @@ describe('a binding registration', () => {
 describe('one whose dots push the opening back', () => {
     const waitsADay = { slots: null, dotPunishment: { type: 'timeout', punishmentMinutes: 24 * 60 } } as const
     const closesAfterTheWait = { ...open, registrationEnd: inHours(48) }
+    const closesWithTheWait = { ...open, registrationEnd: new Date(open.registrationStart.getTime() + 24 * HOUR) }
 
     test('is told that registration is over once it has closed, and not to wait for it', async () => {
         await show(closesAfterTheWait, waitsADay)
@@ -204,6 +205,21 @@ describe('one whose dots push the opening back', () => {
         await page.render(registration(closed, waitsADay))
         expect(buttons()).toEqual(['Påmeldingen er over'])
         expect(page.text()).not.toContain('Påmeldingen åpner om')
+        expect(page.text()).not.toContain('Du har prikker')
+    })
+
+    test.each([
+        ['after registration closes', open],
+        ['just as registration closes', closesWithTheWait],
+    ])('is told that registration closes first when the wait ends %s', async (_name, period) => {
+        await show(period, waitsADay)
+        expect(page.text()).toContain('Du har prikker, og påmeldingen stenger før ventetiden din er over.')
+        expect(page.text()).not.toContain('Påmeldingen åpner om')
+        expect(page.text()).not.toContain('må derfor vente')
+        expect(page.all('BUTTON').filter(button => propsOf(button).disabled === true).map(textOf)).toEqual(['Meld meg på'])
+
+        await page.render(registration(closed, waitsADay))
+        expect(buttons()).toEqual(['Påmeldingen er over'])
         expect(page.text()).not.toContain('Du har prikker')
     })
 
