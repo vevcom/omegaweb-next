@@ -602,17 +602,20 @@ export const userOperations = {
                 await assertMayBeDeleted(tx, params.id)
 
                 const ofUser = { prisma: tx, params: { userId: params.id } }
-                await dotOperations.internal.forgetUser.internalCall(ofUser)
-                await applicationOperations.internal.forgetUser.internalCall(ofUser)
-                await lockerReservationOperations.internal.forgetUser.internalCall(ofUser)
-                await eventRegistrationOperations.internal.forgetUser.internalCall(ofUser)
-                await cabinBookingOperations.internal.forgetUser.internalCall(ofUser)
-                await notificationChannelOperations.forgetUser.internalCall(ofUser)
-                await omegaquoteOperations.internal.forgetUser.internalCall(ofUser)
-                await bulshitOperations.internal.forgetUser.internalCall(ofUser)
+                const servicesWithRowsOfUser = [
+                    dotOperations.internal,
+                    applicationOperations.internal,
+                    lockerReservationOperations.internal,
+                    eventRegistrationOperations.internal,
+                    cabinBookingOperations.internal,
+                    notificationChannelOperations,
+                    omegaquoteOperations.internal,
+                    bulshitOperations.internal,
+                ]
+                for (const { forgetUser } of servicesWithRowsOfUser) await forgetUser.internalCall(ofUser)
 
                 const deleted = await tx.user.delete({
-                    where: { id: params.id, deletionRequestedAt: { not: null } },
+                    where: { id: params.id },
                     select: {
                         ...userBasicSelection,
                         email: true,
@@ -648,7 +651,7 @@ export const userOperations = {
         read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params }) => {
-            // The first time counts, since that is what the administrator's 30 days are from.
+            // The first time counts, since that is what the administrator's days are counted from.
             await prisma.user.updateMany({
                 where: { id: params.id, deletionRequestedAt: null },
                 data: { deletionRequestedAt: new Date() },
