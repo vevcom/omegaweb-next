@@ -56,11 +56,12 @@ async function pushToPhone({ token, title, body, tag, url }: AppPush, projectId:
     throw new Error(`FCM answered ${response.status} ${code ?? ''}`)
 }
 
-let granted: { token: string, account: string, renewAt: number } | null = null
+const accessTokens = new Map<string, { token: string, renewAt: number }>()
 
 /** Google's own token for the service account, which it hands out for an assertion the account signs. */
 async function accessToken(account: ServiceAccount): Promise<string> {
-    if (granted?.account === account.client_email && Date.now() < granted.renewAt) return granted.token
+    const granted = accessTokens.get(account.client_email)
+    if (granted && Date.now() < granted.renewAt) return granted.token
 
     const assertion = sign({ scope: 'https://www.googleapis.com/auth/firebase.messaging' }, account.private_key, {
         algorithm: 'RS256',
@@ -76,12 +77,11 @@ async function accessToken(account: ServiceAccount): Promise<string> {
     if (!response.ok) throw new Error(`Google gave the service account no token: ${response.status}`)
 
     const answer = accessTokenSchema.parse(await response.json())
-    granted = {
+    accessTokens.set(account.client_email, {
         token: answer.access_token,
-        account: account.client_email,
         renewAt: Date.now() + (answer.expires_in - 5 * 60) * 1000,
-    }
-    return granted.token
+    })
+    return answer.access_token
 }
 
 function serviceAccount(): ServiceAccount {

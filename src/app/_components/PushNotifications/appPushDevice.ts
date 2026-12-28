@@ -17,8 +17,8 @@ const storageKey = 'appPushDevice'
 
 const registrationTimeoutMs = 20 * 1000
 
-/** The saving under way, which a logout waits for, or it would leave the token behind. */
-let saving: Promise<unknown> = Promise.resolve()
+/** A logout waits for these, or it would leave the token behind. */
+const savesUnderWay = new Set<Promise<unknown>>()
 let timesRemoved = 0
 
 /**
@@ -82,7 +82,7 @@ export async function keepAppPushTokenSaved(site: SiteName) {
 
 export async function removeAppPushDevice() {
     timesRemoved++
-    await saving
+    await Promise.allSettled(savesUnderWay)
     const saved = savedDevice()
     if (!saved) return
 
@@ -95,8 +95,8 @@ export async function removeAppPushDevice() {
 }
 
 function waitedFor<Result>(work: Promise<Result>): Promise<Result> {
-    saving = Promise.allSettled([saving, work])
-    return work
+    savesUnderWay.add(work)
+    return work.finally(() => savesUnderWay.delete(work))
 }
 
 async function loadPushNotifications() {
