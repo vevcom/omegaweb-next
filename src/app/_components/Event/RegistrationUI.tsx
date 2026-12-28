@@ -99,11 +99,11 @@ export default function RegistrationUI({
 
     const { id: userId, username } = session.data.user
     const banned = dotPunishment?.type === 'ban'
-    const notOpen = registrationStart > new Date()
     // The waiting list is left at any time. A place is given up within the registration period, and
     // one of a binding event, or past the deadline, is only taken back by those who administrate the
     // event. The note, though, closes with the deadline for everyone registered.
     const deadlinePassed = variant.registrationEnd < new Date()
+    const notOpen = !deadlinePassed && registrationStart > new Date()
     const hasPlace = registration?.state === 'IN_QUOTA'
     const mayAskDeregistration = hasPlace && event.bindingRegistration && !registration.attendedAt
         && event.eventStart > new Date()
@@ -253,7 +253,7 @@ export default function RegistrationUI({
             <p>Du har for mange prikker og kan derfor ikke melde deg på arrangementer.</p>
         )}
 
-        {dotPunishment?.type === 'timeout' && (
+        {dotPunishment?.type === 'timeout' && !deadlinePassed && (
             <p>
                 Du har prikker og må derfor vente {dotPunishment.punishmentMinutes} minutter
                 etter ordinær påmeldingsstart med å melde deg på.
