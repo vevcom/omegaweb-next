@@ -5,6 +5,7 @@ import type { SiteDeclaration } from '@/lib/sites/siteDeclaration'
 import type { CapacitorConfig } from '@capacitor/cli'
 
 const webDirectory = 'native/web'
+const offlinePage = 'index.html'
 
 type Shell = {
     app: SiteApp,
@@ -20,7 +21,7 @@ type Shell = {
 export function shellFiles(shell: Shell): Record<string, string> {
     return {
         'capacitor.config.json': toJson(capacitorConfig(shell)),
-        [`${webDirectory}/index.html`]: startPage(shell),
+        [`${webDirectory}/${offlinePage}`]: offlineHtml(shell),
         'native/ios/App/Site.xcconfig': xcconfig(shell),
         'native/ios/App/App/Assets.xcassets/Background.colorset/Contents.json': toJson(colorSet(shell)),
     }
@@ -38,6 +39,7 @@ function capacitorConfig({ app, declaration, origin }: Shell): CapacitorConfig {
         server: {
             url: origin,
             cleartext: origin.startsWith('http:'),
+            errorPath: offlinePage,
         },
         plugins: {
             SystemBars: {
@@ -48,9 +50,30 @@ function capacitorConfig({ app, declaration, origin }: Shell): CapacitorConfig {
     }
 }
 
-/** Capacitor does not run without a start page of the app's own, which is never shown, since the app loads the site. */
-function startPage({ declaration }: Shell): string {
-    return `<!DOCTYPE html><title>${declaration.shortName}</title>\n`
+/** The one page the app holds itself, shown when the phone does not reach the site. */
+function offlineHtml({ declaration: { shortName, background }, origin }: Shell): string {
+    return `<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${shortName}</title>
+<style>
+body {
+    min-height: 100dvh; margin: 0; display: grid; place-content: center; justify-items: center; gap: 1rem;
+    text-align: center; font: 1.1rem system-ui, sans-serif;
+    background: ${background}; color: ${isDark(background) ? '#fff' : '#111'};
+}
+p { margin: 0 2rem; }
+a { padding: .75rem 1.5rem; border: 1px solid; border-radius: .5rem; color: inherit; text-decoration: none; }
+</style>
+</head>
+<body>
+<p>Får ikke kontakt med ${shortName}. Sjekk at du er på nett.</p>
+<a href="${origin}" onclick="location.replace(this.href); return false">Prøv igjen</a>
+</body>
+</html>
+`
 }
 
 function xcconfig({ app, declaration, origin }: Shell): string {
