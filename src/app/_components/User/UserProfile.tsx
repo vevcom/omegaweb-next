@@ -107,7 +107,7 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
                 </p>
 
                 <SocialIcons
-                    links={profile.user.socialIcons}
+                    socialIcons={profile.user.socialIcons}
                     owner={`${profile.user.firstname} ${profile.user.lastname}`}
                     capability={socialIcons}
                     className="

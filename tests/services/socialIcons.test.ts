@@ -14,6 +14,8 @@ import type { Permission } from '@/prisma-generated-pn-types'
 const visitor = Session.fromJsObject({ user: null, permissions: [], memberships: [] })
 const admin = Session.fromJsObject({ user: null, permissions: ['FRONTPAGE_ADMIN'], memberships: [] })
 
+const none = ownedSocialIcons(null)
+
 const stored = (platform: SocialPlatform, written: string | null) =>
     socialIconsDataFieldSchemas.shape[platform].safeParse(written)
 const linkOf = (platform: SocialPlatform, written: string) => socialPlatforms[platform].link(written)
@@ -109,7 +111,6 @@ describe('the social icons of the footer', () => {
     })
 
     const read = () => frontpageOperations.socialIcons.read({ session: visitor })
-    const none = ownedSocialIcons(null)
     const github = 'vevcom'
     const githubAlone = {
         links: [{ platform: 'github', name: 'GitHub', link: 'https://github.com/vevcom' }],
@@ -153,7 +154,8 @@ describe('the social icons of the footer', () => {
 })
 
 describe('the social icons of a user', () => {
-    const instagramLink = 'https://instagram.com/ola'
+    const instagram = 'ola'
+    const instagramAlone = ownedSocialIcons({ ...none.inputs, instagram })
     const createUser = (username: string) => userOperations.create.internalCall({
         data: {
             email: `${username}@omega.ntnu.no`,
@@ -165,34 +167,34 @@ describe('the social icons of a user', () => {
     })
     const sessionOf = (user: Awaited<ReturnType<typeof createUser>>, permissions: Permission[] = []) =>
         Session.fromJsObject({ user, permissions, memberships: [] })
-    const linksOf = async (username: string) =>
+    const iconsOf = async (username: string) =>
         (await userOperations.readProfile.internalCall({ params: { username } })).user.socialIcons
 
     test('are saved by the user and by an administrator of users, and by nobody else', async () => {
         const [owner, other] = [await createUser('iconsowner'), await createUser('iconsother')]
-        const save = (session: AnySession, link: string) =>
+        const save = (session: AnySession, input: string) =>
             userOperations.updateSocialIcons({
-                implementationParams: { userId: owner.id }, data: { instagram: link }, session,
+                implementationParams: { userId: owner.id }, data: { instagram: input }, session,
             })
-        expect(await linksOf(owner.username)).toEqual(noSocialLinks)
+        expect(await iconsOf(owner.username)).toEqual(none)
 
-        await expect(save(sessionOf(other, ['USERS_USE']), instagramLink))
+        await expect(save(sessionOf(other, ['USERS_USE']), instagram))
             .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
-        await expect(save(visitor, instagramLink)).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
-        expect(await linksOf(owner.username)).toEqual(noSocialLinks)
+        await expect(save(visitor, instagram)).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        expect(await iconsOf(owner.username)).toEqual(none)
 
-        await save(sessionOf(owner), instagramLink)
-        expect(await linksOf(owner.username)).toEqual({ ...noSocialLinks, instagram: instagramLink })
+        await save(sessionOf(owner), instagram)
+        expect(await iconsOf(owner.username)).toEqual(instagramAlone)
         await save(sessionOf(other, ['USERS_ADMIN']), '')
-        expect(await linksOf(owner.username)).toEqual(noSocialLinks)
-        expect(await linksOf(other.username)).toEqual(noSocialLinks)
+        expect(await iconsOf(owner.username)).toEqual(none)
+        expect(await iconsOf(other.username)).toEqual(none)
     })
 
     test('go with the user, and leave those of others', async () => {
         const [leaving, staying] = [await createUser('iconsleaving'), await createUser('iconsstaying')]
         for (const user of [leaving, staying]) {
             await userOperations.updateSocialIcons({
-                implementationParams: { userId: user.id }, data: { instagram: instagramLink }, session: sessionOf(user),
+                implementationParams: { userId: user.id }, data: { instagram }, session: sessionOf(user),
             })
         }
 
