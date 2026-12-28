@@ -15,6 +15,7 @@ repository sets, such as production's domains. See [Writing docs](docs/developer
 ```bash
 npm run lint                # ESLint. npm run lint:fix fixes what it can
 npm run lint:style          # The CSS and SCSS
+npx tsc --noEmit            # The types, also those of the tests
 npm run docker:test         # The tests, with a database of their own
 npm test                    # The tests, on a database you have started
 npx prisma generate         # The Prisma client, after a schema change
