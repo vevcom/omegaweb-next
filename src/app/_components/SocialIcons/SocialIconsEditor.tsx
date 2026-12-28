@@ -6,16 +6,20 @@ import { socialIconsContract } from '@/services/socialIcons/contract'
 import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { SocialInputs } from '@/services/socialIcons/types'
 
-const UpdateSocialIconsSubmitter = Submitter.fromContract({ entry: socialIconsContract.update }, ({ Field }) => <>
+export const UpdateSocialIconsSubmitter = Submitter.fromContract({ entry: socialIconsContract.update }, ({ Field }) => <>
     {Object.values(socialPlatforms).map(({ field, name, example }) => (
         <Field key={field} kind="string" name={field} label={`${name}, som ${example}`} />
     ))}
 </>)
 
-/** The editor of the icons, in a pop-up opened from the pencil drawn over them in edit mode. */
-export default function SocialIconsEditor({ inputs, capability }: {
+/**
+ * The editor of the icons, in a pop-up opened from the pencil drawn over them in edit mode. `standing` shows it as it
+ * is, on a page whose purpose is editing.
+ */
+export default function SocialIconsEditor({ inputs, capability, standing }: {
     inputs: SocialInputs,
     capability: ClientCapabilities.Of<typeof socialIconsContract.update>,
+    standing?: true,
 }) {
     return (
         <Form.Form
@@ -24,7 +28,7 @@ export default function SocialIconsEditor({ inputs, capability }: {
             title="Sosiale medier"
             submitText="Lagre"
             refreshOnSuccess
-            editMode="overlay"
+            editMode={standing ? undefined : 'overlay'}
             className="min-w-[min(24rem,80vw)]"
         />
     )
