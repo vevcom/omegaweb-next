@@ -159,7 +159,7 @@ describe('the social icons of the footer', () => {
 describe('the social icons of the career footer', () => {
     test('are saved by those who edit the career site, apart from those of the frontpage', async () => {
         await prisma.socialIcons.deleteMany()
-        const linkedin = 'https://www.linkedin.com/company/contactor-ntnu/'
+        const linkedin = 'company/contactor-ntnu'
         const save = (permission: Permission) => careersFrontpageOperations.socialIcons.update({
             data: { linkedin },
             session: Session.fromJsObject({ user: null, permissions: [permission], memberships: [] }),
@@ -170,8 +170,8 @@ describe('the social icons of the career footer', () => {
         await save('JOBAD_ADMIN')
         await save('COMMITTEE_ADMIN')
         expect(await careersFrontpageOperations.socialIcons.read({ session: visitor }))
-            .toEqual({ ...noSocialLinks, linkedin })
-        expect(await frontpageOperations.socialIcons.read({ session: visitor })).toEqual(noSocialLinks)
+            .toEqual(ownedSocialIcons({ ...none.inputs, linkedin }))
+        expect(await frontpageOperations.socialIcons.read({ session: visitor })).toEqual(none)
     })
 })
 
