@@ -11,7 +11,7 @@ Varselet kan gå til svært mange, og det kan ikke trekkes tilbake. Les gjennom 
    i ruta sier hvem det blir.
 4. Skriv **Tittel** og **Melding**.
 5. Skriv **Lenke (valgfri)** om varselet skal lede til en side, for eksempel `/events`.
-6. Les gjennom alt, og trykk **Send varsel**.
+6. Les gjennom alt, trykk **Send varsel**, og svar **Ja**.
 
 Når det gikk bra, står det «Varslingen er lagt til i køen. Det kan ta ganske lang tid før alle får varselet.» Ikke
 send på nytt fordi det drøyer.

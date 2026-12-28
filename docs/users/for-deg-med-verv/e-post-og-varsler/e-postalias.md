@@ -29,7 +29,7 @@ kopi i sin egen innboks.
 - Adressen: rett den under **Endre adresse**, og trykk **Oppdater**. E-post til den gamle adressen kommer ikke fram
   lenger.
 - Teksten: rett den under **Rediger beskrivelse**, og trykk **Oppdater**.
-- Listene: trykk på krysset ved lista øverst på siden for å koble den fra.
+- Listene: trykk på krysset ved lista øverst på siden, og svar **Ja**, for å koble den fra.
 
 **Slett aliaset** står nederst. Det kan ikke angres, og e-post til adressen kommer ikke fram lenger.
 
