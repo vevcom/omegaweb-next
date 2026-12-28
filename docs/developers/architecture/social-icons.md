@@ -5,7 +5,8 @@ them optional. They are a sub-service in `src/services/socialIcons/`, so an owne
 authorizers, see [Sub-operations](services/sub-operations.md).
 
 The icons of the frontpage's footer are a [special row](services/special-things.md), whose links the site edits. The first
-section of the frontpage for those who are not logged in shows the same row, so an edit in one place changes both.
+section of the frontpage for those who are not logged in shows the same row, so an edit in one place changes both. The footer of
+the career site has a special row of its own, of `careersFrontpage`.
 
 ## The platforms
 
@@ -54,8 +55,9 @@ A new owner is a column in `src/prisma/schema/socialIcons.prisma`, unique and de
 
 Icons with no row have no links, and the first save makes the row. A read never makes it.
 
-A page that stands without its icons when their read fails leaves the editor out too, as the frontpage does by giving its footer
-`null` and not empty links. An editor filled with empty fields would save them over links that are still there.
+A page that stands without its icons when their read fails leaves the editor out too, as the frontpage and the career
+site do by giving their footer `null` and not empty links. An editor filled with empty fields would save them over links that
+are still there.
 
 ## On a page
 

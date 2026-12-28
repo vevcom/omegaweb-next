@@ -1,5 +1,6 @@
 enum SpecialSocialIcons {
   FRONTPAGE_FOOTER
+  CAREER_FOOTER
 }
 
 // What stands for one owner on other platforms, such as a username, a column for each platform. The row
