@@ -45,7 +45,7 @@ const { page, generateMetadata } = serverPage({
             />
 
             <SocialIcons
-                links={data.committee.socialIcons}
+                socialIcons={data.committee.socialIcons}
                 owner={data.committee.name}
                 capability={ClientCapabilities.bind(
                     ClientCapabilities.under(committeeClientCapabilities, 'updateSocialIcons'),
