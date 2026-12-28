@@ -1,5 +1,5 @@
 import type { dotUserFields } from './constants'
-import type { Models, Shape } from '@/prisma/types'
+import type { Models, Only, Shape } from '@/prisma/types'
 
 /**
  * The infered fields of a dot. None of them are stored on the dot itself - they are calculated from
@@ -17,6 +17,6 @@ export type DotExpansion = {
     valueLeft: number,
 }
 
-type DotUser = { '+': typeof dotUserFields[number] }
+type DotUser = Only<typeof dotUserFields>
 
 export type DotExpanded = Shape<Models.public_Dot, { user: DotUser, accuser: DotUser }> & DotExpansion
