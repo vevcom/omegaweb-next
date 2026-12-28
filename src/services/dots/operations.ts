@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { dotContract, dotInternalContract } from './contract'
+import { dotUserFields } from './constants'
 import { expandDots } from './expandDots'
 import { linked } from '@/prisma/prisma8/linked'
 import { orNotFound } from '@/prisma/prisma8/orNotFound'
@@ -95,8 +96,8 @@ async function readExpandedDotsOfUser(prisma: PrismaPossibleTransaction<false>, 
     const [dots, freezePeriods] = await Promise.all([
         orm.public.Dot
             .where({ userId })
-            .include('user', user => user.select('firstname', 'lastname', 'username'))
-            .include('accuser', accuser => accuser.select('firstname', 'lastname', 'username'))
+            .include('user', user => user.select(...dotUserFields))
+            .include('accuser', accuser => accuser.select(...dotUserFields))
             .all(),
         orm.public.DotFreezePeriod.all(),
     ])

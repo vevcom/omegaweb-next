@@ -1,3 +1,4 @@
+import type { dotUserFields } from './constants'
 import type { Models, Shape } from '@/prisma/prisma8/types'
 
 /**
@@ -16,6 +17,6 @@ export type DotExpansion = {
     valueLeft: number,
 }
 
-type NameOfUser = { '+': 'firstname' | 'lastname' | 'username' }
+type DotUser = { '+': typeof dotUserFields[number] }
 
-export type DotExpanded = Shape<Models.public_Dot, { user: NameOfUser, accuser: NameOfUser }> & DotExpansion
+export type DotExpanded = Shape<Models.public_Dot, { user: DotUser, accuser: DotUser }> & DotExpansion
