@@ -4,6 +4,7 @@ import { careersFrontpageCmsImages, careersFrontpageCmsLinks, careersFrontpageCm
 import { implementSpecialCmsParagraphs } from '@/cms/paragraphs/implement'
 import { implementSpecialCmsImages } from '@/cms/images/implement'
 import { implementSpecialCmsLinks } from '@/cms/links/implement'
+import { implementSpecialSocialIcons } from '@/services/socialIcons/implement'
 
 export const careersFrontpageOperations = {
     cmsParagraphs: implementSpecialCmsParagraphs(careersFrontpageContract.cmsParagraphs, {
@@ -17,4 +18,6 @@ export const careersFrontpageOperations = {
     cmsLinks: implementSpecialCmsLinks(careersFrontpageContract.cmsLinks, {
         specials: careersFrontpageCmsLinks,
     }),
+
+    socialIcons: implementSpecialSocialIcons(careersFrontpageContract.socialIcons, { special: 'CAREER_FOOTER' }),
 } as const

@@ -14,6 +14,7 @@ import { externalHref } from '@/lib/sites/href'
 import { searchableCategories } from '@/components/GlobalSearch/searchableCategories'
 import { careersSearchCategories } from '@/services/careers/search/constants'
 import { omegaMembershipGroupServerCapabilities } from '@/capabilities/groups/omegaMembershipGroups/serverCapabilities'
+import { careersFrontpageServerCapabilities } from '@/capabilities/careers/frontpage/serverCapabilities'
 import { serverLayout, withFallback } from '@/app/ServerPage'
 import type { LayoutOperationArgs } from '@/app/ServerPage'
 import type { Metadata } from 'next'
@@ -36,12 +37,13 @@ export const metadata: Metadata = {
 export default serverLayout({
     allowUnregistered: true,
     operation: async ({ session }: LayoutOperationArgs) => {
-        const level = session.user
-            ? await withFallback(
+        const [level, socialLinks] = await Promise.all([
+            session.user && withFallback(
                 omegaMembershipGroupServerCapabilities.readUserLevel({ params: { userId: session.user.id } }),
                 null,
-            )
-            : null
+            ),
+            withFallback(careersFrontpageServerCapabilities.socialIcons.read({}), null),
+        ])
         return {
             loggedIn: session.user !== null || session.companyUser !== null,
             // A company user's own place on the site is the page of their company.
@@ -53,6 +55,7 @@ export default serverLayout({
             accountLinks: await careerAccountNavDef.visible(session),
             adminNavLinks: await careerAdminNavDef.visible(session),
             searchCategories: searchableCategories(careersSearchCategories, session),
+            socialLinks,
         }
     },
     render: ({ data, children }) => (
@@ -91,6 +94,7 @@ export default serverLayout({
                     {children}
                 </main>
                 <CareersFooter
+                    socialLinks={data.socialLinks}
                     showOmegaLink={data.omegaMember}
                     showCompanyLogin={!data.loggedIn}
                 />

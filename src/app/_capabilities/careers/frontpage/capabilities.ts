@@ -1,4 +1,5 @@
 import {
+    updateCareersFrontpageSocialIconsAction,
     updateCareersFrontpageSpecialCmsImageAction,
     updateCareersFrontpageSpecialCmsLinkAction,
     updateCareersFrontpageSpecialCmsParagraphContentAction,
@@ -10,4 +11,5 @@ export const careersFrontpageCapabilities = defineCapabilities(careersFrontpageC
     cmsParagraphs: { updateContent: updateCareersFrontpageSpecialCmsParagraphContentAction },
     cmsImages: { update: updateCareersFrontpageSpecialCmsImageAction },
     cmsLinks: { update: updateCareersFrontpageSpecialCmsLinkAction },
+    socialIcons: { update: updateCareersFrontpageSocialIconsAction },
 })
