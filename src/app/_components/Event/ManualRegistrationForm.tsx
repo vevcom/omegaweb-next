@@ -3,16 +3,18 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import HorizontalSelector from '@/components/UI/HorizontalSelector'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { displaySlot } from '@/services/events/slots/display'
 import { useState } from 'react'
+import type { SlotOfVariant } from '@/services/events/slots/types'
 import type { EventAccess } from '@/services/events/types'
 
 const registerGuestConfig = { capability: eventRegistrationCapabilities.createGuest }
 
 const RegisterMemberSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.createAsAdmin },
-    ({ Field, Values }) => ({ variants }: PlacementProps) => <>
+    ({ Field, Values }) => (placement: PlacementProps) => <>
         <Values of={['variantId']}>
-            {([variantId]) => <PlacementFields Field={Field} variants={variants} variantId={variantId} />}
+            {([variantId]) => <PlacementFields Field={Field} variantId={variantId} {...placement} />}
         </Values>
         <Field kind="user" name="userId" label="Bruker" />
         <Values of={['userId']}>
@@ -25,9 +27,9 @@ const RegisterMemberSubmitter = Submitter.fromCapability(
 
 const RegisterGuestSubmitter = Submitter.fromCapability(
     registerGuestConfig,
-    ({ Field, Values }) => ({ variants }: PlacementProps) => <>
+    ({ Field, Values }) => (placement: PlacementProps) => <>
         <Values of={['variantId']}>
-            {([variantId]) => <PlacementFields Field={Field} variants={variants} variantId={variantId} />}
+            {([variantId]) => <PlacementFields Field={Field} variantId={variantId} {...placement} />}
         </Values>
         <Field kind="string" name="name" label="Navn" />
         <Field kind="string" name="note" label="Notat" />
@@ -38,6 +40,8 @@ type Variant = { id: number, name: string, quotas: { id: number, name: string }[
 type PropTypes = {
     eventId: number,
     variants: Variant[],
+    /** The slots of each slotted variant, by its id. */
+    slotsOfVariants: Record<number, SlotOfVariant[]>,
     access: EventAccess,
 }
 
@@ -47,13 +51,13 @@ export default function ManualRegistrationForm(props: PropTypes) {
 }
 
 /** The one chosen where both may be registered, and otherwise the one that may. */
-function RegisterOthers({ eventId, variants, access }: PropTypes) {
+function RegisterOthers({ eventId, access, ...placement }: PropTypes) {
     const [choice, setChoice] = useState<'member' | 'guest'>('member')
     const members = Submitter.bind(RegisterMemberSubmitter, { params: { eventId }, authorizerData: access })
     const guests = Submitter.bind(RegisterGuestSubmitter, { params: { eventId }, authorizerData: access })
     const guestForm = <Form.Form
         submitter={guests}
-        props={{ variants }}
+        props={placement}
         submitText="Meld på gjesten"
         refreshOnSuccess
     />
@@ -75,7 +79,7 @@ function RegisterOthers({ eventId, variants, access }: PropTypes) {
         </Form.Allowed>
         {choice === 'guest' ? guestForm : <Form.Form
             submitter={members}
-            props={{ variants }}
+            props={placement}
             fallback={guestForm}
             submitButton={false}
             refreshOnSuccess
@@ -84,13 +88,15 @@ function RegisterOthers({ eventId, variants, access }: PropTypes) {
 }
 
 /**
- * Which variant, and which of its quotas, the administrator puts the registration in. A quota of
- * another variant is not offered, so the select shows the first option when the variant changes.
+ * Which variant, which of its quotas and which of its free slots the administrator puts the
+ * registration in. A quota or a slot of another variant is not offered, nor a slot taken since it
+ * was picked, so the select shows the first option then.
  */
-function PlacementFields({ Field, variants, variantId }: Pick<PlacementBody['members'], 'Field'> & PlacementProps & {
-    variantId: number | undefined,
-}) {
+function PlacementFields({ Field, variants, slotsOfVariants, variantId }:
+    Pick<PlacementBody['members'], 'Field'> & PlacementProps & { variantId: number | undefined }
+) {
     const variant = variants.find(candidate => candidate.id === variantId) ?? variants[0]
+    const freeSlots = slotsOfVariants[variant.id]?.filter(slot => slot.free)
     return <div className="
         grid grid-cols-2 gap-x-4
         max-mobile:grid-cols-1
@@ -110,10 +116,19 @@ function PlacementFields({ Field, variants, variantId }: Pick<PlacementBody['mem
                 ...variant.quotas.map(quota => ({ value: quota.id, label: quota.name })),
             ]}
         />}
+        {freeSlots && <Field
+            kind="select"
+            name="slotId"
+            label="Tidsluke"
+            options={[
+                { value: null, label: freeSlots.length > 0 ? 'Velg en ledig tidsluke' : 'Ingen ledige, venteliste' },
+                ...freeSlots.map(slot => ({ value: slot.id, label: displaySlot(slot) })),
+            ]}
+        />}
     </div>
 }
 
-type PlacementProps = Pick<PropTypes, 'variants'>
+type PlacementProps = Pick<PropTypes, 'variants' | 'slotsOfVariants'>
 
 /** What the placement is given, whose field the member's form's fits too. */
 type PlacementBody = Submitter.BodyOf<typeof registerGuestConfig, PlacementProps>

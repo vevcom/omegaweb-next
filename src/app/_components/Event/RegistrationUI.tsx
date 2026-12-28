@@ -1,7 +1,9 @@
 'use client'
+import EventSlotPicker from './EventSlotPicker'
 import {
     RegisterAsAdminSubmitter,
     RegisterSubmitter,
+    SwitchSlotSubmitter,
     UnregisterAsAdminSubmitter,
     UnregisterSubmitter,
     UpdateRegistrationNotesSubmitter,
@@ -10,13 +12,16 @@ import CountDown from '@/components/CountDown/CountDown'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import SubmitButton from '@/components/UI/SubmitButton'
+import useSiteRouter from '@/hooks/useSiteRouter'
 import { authLinks } from '@/pageKits/auth/links'
 import { eventLinks } from '@/pageKits/events/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { useEffect, useReducer } from 'react'
+import { displaySlot, slotClock } from '@/services/events/slots/display'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import type { EventAccess, EventExpanded, EventVariantSummary } from '@/services/events/types'
 import type { DotPunishment } from '@/services/events/registration/types'
+import type { SlotOfVariant } from '@/services/events/slots/types'
 import type { EventRegistration } from '@/prisma-generated-pn-types'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { VisibilityMatrix } from '@/services/visibility/types'
@@ -29,13 +34,14 @@ export type RegistrationEligibility = {
 /** The buttons of the registration, and those that only say how it stands, fill the card they stand in. */
 const wideButtonClassName = 'w-full! m-0!'
 
-type OwnRegistration = Pick<EventRegistration, 'id' | 'state' | 'note' | 'userId'>
+type OwnRegistration = Pick<EventRegistration, 'id' | 'state' | 'note' | 'userId' | 'slotId'>
 
 export default function RegistrationUI({
     config,
     event,
     variant,
     registration,
+    slots,
     dotPunishment,
     eligibility,
     access,
@@ -44,10 +50,10 @@ export default function RegistrationUI({
     /** The event pages the registration sits in, whose site's login a visitor is sent to. */
     config: EventPagesConfig,
     event: Pick<EventExpanded, 'id' | 'kind' | 'name' | 'waitingList' | 'bindingRegistration'>,
-    variant: Pick<EventVariantSummary,
-        'id' | 'registrationType' | 'registrationStart' | 'registrationEnd' | 'takesRegistration'
-    >,
+    variant: Pick<EventVariantSummary, 'id' | 'registrationStart' | 'registrationEnd' | 'takesRegistration'>,
     registration: OwnRegistration | null,
+    /** The slots of a slotted variant, which a registration with a place holds one of. Null for a list. */
+    slots: SlotOfVariant[] | null,
     dotPunishment: DotPunishment | null,
     eligibility: RegistrationEligibility,
     access: EventAccess,
@@ -64,10 +70,8 @@ export default function RegistrationUI({
     useRenderAt(registrationStart.getTime())
 
     const session = useSession()
+    const { pickedSlot, pick, attempt, onSwitched } = usePickedSlot(slots)
 
-    if (variant.registrationType === 'SLOTTED') {
-        return <p className="m-0 text-base-content/80">Påmelding til tidsluker er ikke mulig ennå.</p>
-    }
     // Only a user registers for an event. A company user is signed in already, so only a visitor is offered the login.
     if (session.data?.companyUser) {
         return <p className="m-0 text-base-content/80">Du kan ikke melde deg på som bedrift.</p>
@@ -86,13 +90,49 @@ export default function RegistrationUI({
     const deadlinePassed = variant.registrationEnd < new Date()
     const registrationClosed = registration?.state === 'IN_QUOTA' && deadlinePassed
     const mayUnregister = registration !== null && !event.bindingRegistration && !registrationClosed
+    // A free place on a slotted variant is taken in the slot picked, and one waits for any slot.
+    const picksSlot = slots !== null && !registration && !banned && !notOpen && !deadlinePassed
+        && eligibility.placeAvailable
     const mayRegister = !notOpen && !deadlinePassed && (eligibility.placeAvailable || event.waitingList)
+        && !(picksSlot && !pickedSlot)
+    const heldSlot = slots?.find(slot => slot.id === registration?.slotId)
+    const maySwitchSlot = heldSlot !== undefined && variant.registrationStart <= new Date() && !deadlinePassed
     const register = Submitter.bind(RegisterSubmitter, {
-        params: { eventId: event.id, variantId: variant.id, userId },
+        params: {
+            eventId: event.id,
+            variantId: variant.id,
+            userId,
+            slotId: picksSlot ? pickedSlot?.id : undefined,
+        },
         authorizerData: { ...access, userId, variantQuotaVisibilities },
     })
+    const registerAsAdmin = Submitter.bind(RegisterAsAdminSubmitter, { authorizerData: access })
+    const slotPicker = (picking: boolean) => slots && <EventSlotPicker
+        slots={slots}
+        heldSlotId={heldSlot?.id ?? null}
+        pickedSlotId={pickedSlot?.id ?? null}
+        onPick={pick}
+        picking={picking}
+    />
 
     return <>
+        <Form.Allowed submitter={registerAsAdmin} fallback={slotPicker(picksSlot || maySwitchSlot)}>
+            {slotPicker(!registration || maySwitchSlot)}
+        </Form.Allowed>
+        {heldSlot && <p className="m-0">Din tidsluke: <strong>{displaySlot(heldSlot)}</strong></p>}
+        {registration && maySwitchSlot && pickedSlot && <Form.Form
+            submitter={Submitter.bind(SwitchSlotSubmitter, {
+                params: { registrationId: registration.id },
+                authorizerData: { registrantId: registration.userId },
+            })}
+            props={{ onAttempt: attempt.onAttempt, onSwitched }}
+            defaultValues={{ slotId: pickedSlot.id }}
+            submitText={`Bytt til ${slotClock(pickedSlot)}`}
+            submitColor="neutral"
+            buttonClassName={wideButtonClassName}
+            refreshOnSuccess
+        />}
+
         {registration && (mayUnregister
             ? <Form.Form
                 submitter={Submitter.bind(UnregisterSubmitter, {
@@ -109,7 +149,8 @@ export default function RegistrationUI({
         {!registration && banned && <ShownButton label="Utestengt på grunn av prikker" />}
         {!registration && !banned && <Form.Form
             submitter={register}
-            submitText={registerLabel({
+            props={attempt}
+            submitText={picksSlot && !pickedSlot ? 'Velg en tidsluke' : registerLabel({
                 notOpen,
                 closed: deadlinePassed,
                 placeAvailable: eligibility.placeAvailable,
@@ -139,8 +180,9 @@ export default function RegistrationUI({
             and unregister from a binding registration or after the deadline, through buttons of their
             own, so that it is clear it is not an ordinary registration. */}
         {!registration && <Form.Form
-            submitter={Submitter.bind(RegisterAsAdminSubmitter, { params: { eventId: event.id }, authorizerData: access })}
-            defaultValues={{ userId, variantId: variant.id }}
+            submitter={Submitter.bind(registerAsAdmin, { params: { eventId: event.id } })}
+            props={attempt}
+            defaultValues={{ userId, variantId: variant.id, slotId: pickedSlot?.id ?? null }}
             submitText="Meld meg på som administrator"
             submitColor="neutral"
             buttonClassName={wideButtonClassName}
@@ -195,6 +237,38 @@ function registerLabel({ notOpen, closed, placeAvailable, waitingList }: {
     if (closed) return 'Påmeldingen er over'
     if (!placeAvailable) return waitingList ? 'Meld meg på ventelisten' : 'Fullt'
     return 'Meld meg på'
+}
+
+/**
+ * The slot picked to register in or switch to, no longer picked once it is taken, registered in or switched to.
+ * The first pick after either was sent reads the page again, since one refused may have lost its slot to someone.
+ */
+function usePickedSlot(slots: SlotOfVariant[] | null) {
+    const { refresh } = useSiteRouter()
+    const [pickedSlotId, setPickedSlotId] = useState<number | null>(null)
+    const attempted = useRef(false)
+    return {
+        pickedSlot: slots?.find(slot => slot.id === pickedSlotId && slot.free),
+        pick: (slotId: number) => {
+            setPickedSlotId(slotId)
+            if (attempted.current) refresh()
+            attempted.current = false
+        },
+        attempt: {
+            onAttempt: () => {
+                attempted.current = true
+            },
+            onRegistered: () => {
+                attempted.current = false
+                setPickedSlotId(null)
+            },
+        },
+        // One picked while the switch was under way stays picked.
+        onSwitched: (slotId: number) => {
+            attempted.current = false
+            setPickedSlotId(picked => (picked === slotId ? null : picked))
+        },
+    }
 }
 
 /** Renders the component anew at `time`, as when the registration opens. */

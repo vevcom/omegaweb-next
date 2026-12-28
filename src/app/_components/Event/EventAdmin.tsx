@@ -12,6 +12,7 @@ import { missingOf } from '@/services/softCheck'
 import type { PropTypes as SetupFormPropTypes } from './EventSetupForm'
 import type { AllowedCapabilitiesJsObject } from '@/auth/authorizer/capabilities'
 import type { SeatingBoard } from '@/services/events/seating/types'
+import type { SlotOfVariant } from '@/services/events/slots/types'
 import type { VariantStatistics } from '@/services/events/statistics'
 import type { EventDetailed } from '@/services/events/types'
 import type { AppHref } from '@/lib/sites/href'
@@ -26,13 +27,23 @@ type PropTypes = Omit<SetupFormPropTypes, 'event'> & {
     /** Null when the event takes no registration, or they could not be read. */
     statistics: VariantStatistics[] | null,
     seatingBoard: SeatingBoard | null,
+    /** The slots of each slotted variant, by its id. */
+    slotsOfVariants: Record<number, SlotOfVariant[]>,
 }
 
 /**
  * Everything those who administrate an event can do with it, on one set of tabs. Setting it up is
  * one form over several tabs. Registering others, publishing and deleting are done on the spot, next to the statistics.
  */
-export default function EventAdmin({ event, eventHref, allowed, statistics, seatingBoard, ...setup }: PropTypes) {
+export default function EventAdmin({
+    event,
+    eventHref,
+    allowed,
+    statistics,
+    seatingBoard,
+    slotsOfVariants,
+    ...setup
+}: PropTypes) {
     const canSaveSetup = allowed.saveSetup.authorized
     const canRegisterOthers = allowed.registerAsAdmin.authorized || allowed.registerGuest.authorized
     const showRegisterOthers = event.takesRegistration && canRegisterOthers
@@ -63,7 +74,12 @@ export default function EventAdmin({ event, eventHref, allowed, statistics, seat
             </TabPanel>}
 
             {showRegisterOthers && <TabPanel tab="others">
-                <ManualRegistrationForm eventId={event.id} variants={event.variants} access={setup.access} />
+                <ManualRegistrationForm
+                    eventId={event.id}
+                    variants={event.variants}
+                    slotsOfVariants={slotsOfVariants}
+                    access={setup.access}
+                />
             </TabPanel>}
 
             {statistics && <TabPanel tab="statistics">

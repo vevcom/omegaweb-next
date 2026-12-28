@@ -34,6 +34,7 @@ import {
     notificationSubscriptionServerCapabilities,
 } from '@/capabilities/notifications/subscription/serverCapabilities'
 import { eventSeatingServerCapabilities } from '@/capabilities/events/seating/serverCapabilities'
+import { eventSlotServerCapabilities } from '@/capabilities/events/slots/serverCapabilities'
 import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
 import { stripeCustomerServerCapabilities } from '@/capabilities/stripeCustomers/serverCapabilities'
 import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
@@ -100,14 +101,22 @@ export function eventPage(config: EventPagesConfig) {
                     params: { eventId: event.id, userId, variantId: variant.id },
                 })))
                 : event.variants.map(() => null)
+            // Only a user is shown the slots, with the registration.
+            const slots = await Promise.all(event.variants.map(async variant => (
+                variant.registrationType === 'SLOTTED' && session.user
+                    ? await eventSlotServerCapabilities.readOfVariant({ params: { variantId: variant.id } })
+                    : null
+            )))
             const variantViews = event.variants.map((variant, index) => {
                 const eligibleQuotas = variant.quotas.filter(quota => checkVisibility(session.memberships, quota.visibility))
                 return {
                     variant,
                     registration: registrations[index],
+                    slots: slots[index],
                     eligibleQuotaIds: session.user ? eligibleQuotas.map(quota => quota.id) : null,
                     eligibility: {
-                        placeAvailable: eligibleQuotas.some(quota => quota.numOfRegistrations < quota.places),
+                        placeAvailable: eligibleQuotas.some(quota => quota.numOfRegistrations < quota.places)
+                            && (slots[index]?.some(slot => slot.free) ?? true),
                     },
                 }
             })
@@ -307,6 +316,9 @@ export function eventPage(config: EventPagesConfig) {
                                                 }
                                                 statistics={data.statistics}
                                                 seatingBoard={data.seatingBoard}
+                                                slotsOfVariants={Object.fromEntries(data.variantViews.flatMap(view => (
+                                                    view.slots ? [[view.variant.id, view.slots]] : []
+                                                )))}
                                                 allowed={allowedToJsObject({
                                                     saveSetup: allowed.saveSetup,
                                                     setPublished: allowed.setPublished,
@@ -393,6 +405,7 @@ export function eventPage(config: EventPagesConfig) {
                                         event={event}
                                         variant={view.variant}
                                         registration={view.registration}
+                                        slots={view.slots}
                                         dotPunishment={dotPunishment}
                                         eligibility={view.eligibility}
                                         access={access}

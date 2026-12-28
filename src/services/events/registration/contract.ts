@@ -13,13 +13,15 @@ import type { EventAccess } from '@/services/events/types'
 
 const registrationId = eventRegistrationParamsFieldSchemas.pick({ registrationId: true })
 const eventId = eventRegistrationParamsFieldSchemas.pick({ eventId: true })
-// Left out, the variant is the event's only one. Left out or null, the quota is the first with a place.
+// Left out, the variant is the event's only one. Left out or null, the quota is the first with a place, and the
+// registration waits for a slot.
 const userAndEvent = eventRegistrationParamsFieldSchemas.pick({ userId: true, eventId: true }).extend({
     variantId: eventRegistrationParamsFieldSchemas.shape.variantId.optional(),
 })
 const placement = {
     variantId: eventRegistrationDataFieldSchemas.shape.variantId.optional(),
     quotaId: eventRegistrationDataFieldSchemas.shape.quotaId.nullable().optional(),
+    slotId: eventRegistrationDataFieldSchemas.shape.slotId.nullable().optional(),
 }
 
 const asAdmin = eventRegistrationParamsFieldSchemas.pick({ asAdmin: true })
@@ -30,13 +32,15 @@ const eventAdminAsUser = Require.allOf(eventAdminLevel, Require.userId())
 
 /**
  * Acting on your own registration. A guest registration has no user behind it, so it is no one's
- * own, and only an administrator acts on it.
+ * own, and is refused with what the entry says of a guest.
  */
-const ownRegistration = Require.custom<{ registrantId: number | null }>(({ session, registrantId }) => {
-    if (registrantId === null) return { success: false, errorMessage: 'Bare arrangørene kan melde av en gjest.' }
-    const own = Require.userId().data({ userId: registrantId }).auth(session)
-    return own.authorized ? { success: true } : { success: false, errorMessage: own.getErrorMessage }
-})
+const ownRegistration = (guestRefusal: string) => Require.custom<{ registrantId: number | null }>(
+    ({ session, registrantId }) => {
+        if (registrantId === null) return { success: false, errorMessage: guestRefusal }
+        const own = Require.userId().data({ userId: registrantId }).auth(session)
+        return own.authorized ? { success: true } : { success: false, errorMessage: own.getErrorMessage }
+    }
+)
 
 const ownOrEventAdmin = Require.custom<{ registrantId: number | null }>(({ session, registrantId }) => {
     if (registrantId === null) return { success: false }
@@ -58,7 +62,7 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
      * registration period, past their dots - takes its admin level.
      */
     create: {
-        params: userAndEvent,
+        params: userAndEvent.extend({ slotId: eventRegistrationParamsFieldSchemas.shape.slotId.optional() }),
         authorizer: Require.allOf(
             Require.custom<EventAccess & { userId: number }>(({ session, ...data }) => (
                 asOneCheck(registerSelf.data(data))({ session })
@@ -112,7 +116,7 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
      */
     destroy: {
         params: registrationId,
-        authorizer: ownRegistration,
+        authorizer: ownRegistration('Bare arrangørene kan melde av en gjest.'),
     },
     destroyAsAdmin: {
         params: registrationId,
@@ -126,6 +130,11 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
         params: registrationId,
         data: eventRegistrationDataFieldSchemas.pick({ quotaId: true }),
         authorizer: eventAdminLevel,
+    },
+    moveToSlot: {
+        params: registrationId,
+        data: eventRegistrationDataFieldSchemas.pick({ slotId: true }),
+        authorizer: ownRegistration('Tidsluken til en gjest kan ikke byttes.'),
     },
     setManuallyPaid: {
         params: registrationId,
@@ -185,7 +194,10 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
  */
 export const eventRegistrationInternalContract = defineSubContract('eventRegistrationsInternal', {
     register: {
-        params: userAndEvent.extend({ quotaId: eventRegistrationParamsFieldSchemas.shape.quotaId.nullish() }).merge(asAdmin),
+        params: userAndEvent.extend({
+            quotaId: eventRegistrationParamsFieldSchemas.shape.quotaId.nullish(),
+            slotId: eventRegistrationParamsFieldSchemas.shape.slotId.nullish(),
+        }).merge(asAdmin),
     },
     unregister: { params: registrationId.merge(asAdmin) },
 })
