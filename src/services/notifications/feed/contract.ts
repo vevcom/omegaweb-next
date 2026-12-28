@@ -7,7 +7,7 @@ export const feedContract = defineContract('feed', {
     readPage: {
         params: readPageInputSchemaObject(
             feedParamsFieldSchemas.pick({ notificationId: true }),
-            feedParamsFieldSchemas.pick({ userId: true }),
+            feedParamsFieldSchemas.pick({ userId: true, archived: true }),
         ),
         authorizer: Require.userId(),
     },
@@ -15,6 +15,10 @@ export const feedContract = defineContract('feed', {
     markAsSeen: {
         params: feedParamsFieldSchemas.pick({ userId: true }),
         data: feedDataFieldSchemas.pick({ notificationIds: true }),
+        authorizer: Require.userId(),
+    },
+    archive: {
+        params: feedParamsFieldSchemas.pick({ userId: true, notificationId: true }),
         authorizer: Require.userId(),
     },
 })
