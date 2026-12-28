@@ -15,4 +15,6 @@ export type MinimizedSubscription = Pick<Subscription, 'channelId' | 'methods'>
 export type ResolvedSubscription = MinimizedSubscription & {
     /** Whether the user has a row for the channel itself, rather than following one above. */
     explicit: boolean,
+    /** Whether the user has access to the channel, without which they are sent nothing in it. */
+    hasAccess: boolean,
 }

@@ -1,8 +1,10 @@
+import { newJobAdChannelAccess } from './auth'
 import { jobAdDataFieldSchemas, jobAdParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { articleContract } from '@/services/cms/articles/contract'
 import { articleAuthorizers } from '@/services/cms/articles/auth'
+import { readsSpecialChannel } from '@/services/notifications/channels/specialAccess'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { categorySearchContract } from '@/services/search/contract'
 import { defineContract } from '@/services/serviceContract'
@@ -61,6 +63,8 @@ export const jobAdContract = defineContract('careersJobAds', {
         implementationParams: jobAdId,
         authorizers: articleAuthorizers(updateArticle),
     }),
-    newJobAdNotificationChannel: notificationChannelContract.readSpecial.implement({ authorizer: Require.user() }),
+    newJobAdNotificationChannel: notificationChannelContract.readSpecial.implement({
+        authorizer: readsSpecialChannel(newJobAdChannelAccess),
+    }),
     search: categorySearchContract.search.implement({ authorizer: Require.permission('JOBAD_USE') }),
 })

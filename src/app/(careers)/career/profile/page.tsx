@@ -15,7 +15,6 @@ import { careersServerCapabilities } from '@/capabilities/careers/serverCapabili
 import {
     notificationSubscriptionServerCapabilities,
 } from '@/capabilities/notifications/subscription/serverCapabilities'
-import { allNotificationMethodsOff } from '@/services/notifications/constants'
 import { Smorekopp } from '@/services/error'
 import { displayDate } from '@/lib/dates/displayDate'
 import { serverPage } from '@/app/ServerPage'
@@ -149,7 +148,7 @@ const { page, generateMetadata } = serverPage({
                             key={channel.id}
                             userId={user.id}
                             channel={channel}
-                            methods={subscription?.methods ?? allNotificationMethodsOff}
+                            subscription={subscription}
                             inherited={!subscription?.explicit}
                             hasChildren={channels.some(other => other.parentId === channel.id)}
                             depth={channels.some(other => other.id === channel.parentId) ? 1 : 0}

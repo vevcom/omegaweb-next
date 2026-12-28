@@ -8,6 +8,7 @@ export const rootNotificationChannel = implementSpecialNotificationChannel(
     specialNotificationChannelContract.rootNotificationChannel,
     {
         special: 'ROOT',
+        access: 'EVERY_USER',
         config: {
             name: 'Alle varslinger',
             description: 'Denne kanalen styrer alle varslinger',

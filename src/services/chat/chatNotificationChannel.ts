@@ -10,6 +10,7 @@ export const chatNotificationChannel = implementSpecialNotificationChannel(
     {
         special: 'CHAT',
         parent: rootNotificationChannel,
+        access: 'EVERY_USER',
         config: {
             name: 'Chat',
             description: 'Meldinger på chatten',

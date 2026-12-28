@@ -9,6 +9,7 @@ export const newNewsArticleNotificationChannel = implementSpecialNotificationCha
     {
         special: 'NEW_NEWS_ARTICLE',
         parent: rootNotificationChannel,
+        access: 'EVERY_USER',
         config: {
             name: 'Ny nyhetsartikkel',
             description: 'Varslinger om nye nyhetsartikler',

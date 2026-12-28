@@ -1,12 +1,6 @@
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import {
-    manualNotificationChannelServerCapabilities,
-} from '@/capabilities/notifications/channels/manual/serverCapabilities'
-import {
-    specialNotificationChannelServerCapabilities,
-} from '@/capabilities/notifications/channels/special/serverCapabilities'
-import {
     notificationSubscriptionServerCapabilities,
 } from '@/capabilities/notifications/subscription/serverCapabilities'
 import { browserPushSubscriptionCapabilities } from '@/capabilities/notifications/browserPushSubscription/capabilities'
@@ -20,17 +14,11 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
         const { profile } = await getProfileForUserPage(params, 'notifications', session)
 
-        const [special, manual, subscriptions] = await Promise.all([
-            specialNotificationChannelServerCapabilities.readMany({}),
-            manualNotificationChannelServerCapabilities.readMany({}),
-            notificationSubscriptionServerCapabilities.read({
-                params: {
-                    userId: profile.user.id
-                },
-            }),
-        ])
+        const { channels, subscriptions } = await notificationSubscriptionServerCapabilities.readChannels({
+            params: { userId: profile.user.id },
+        })
 
-        return { profile, channels: [...special, ...manual], subscriptions }
+        return { profile, channels, subscriptions }
     },
     capabilities: (data) => ({
         managePushDevice: {

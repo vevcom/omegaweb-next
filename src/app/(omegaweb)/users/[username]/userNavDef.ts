@@ -178,7 +178,6 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             icon: faPaperPlane,
             needsCapabilities: () => [
                 { capability: notificationSubscriptionCapabilities.read, authorizerData: { userId } },
-                { capability: notificationSubscriptionCapabilities.update, authorizerData: { userId } },
             ],
         },
         {
