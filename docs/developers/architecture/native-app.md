@@ -29,8 +29,9 @@ with `app:configure`.
 ## What a page does with the phone
 
 A page reaches the phone through Capacitor's plugins, only in the browser's code: in `src/app/_components/NativeApp/` when it is
-for every page, and otherwise beside what needs it, as `AppLogin` in the auth kit. It gets a plugin
-from `loadPlugin` in `NativeApp/phonePlugins.ts`, whose table lists the plugins the pages use. That function
+for every page, and otherwise beside what needs it, as `AppLogin` in the auth kit and `phone.ts` of
+`QrCodeReader`. It gets a plugin from `loadPlugin` in `NativeApp/phonePlugins.ts`, whose table lists the plugins the pages use.
+That function
 
 - gives null unless `'Capacitor' in window`, which only an app has,
 - imports the plugin after that check. Never import one at the top of a file: `@capacitor/core` sets `window.Capacitor` when it is
@@ -121,3 +122,16 @@ in the browser is one, and so is the way back from Feide where Omega's main doma
 `app` a sign in goes on to a page with `redirectInBrowser`, which sends a browser there by a small page that takes the address first.
 Safari and Chrome do not hand an app the address they are already on, which is read from their
 source code and documented by neither.
+
+## Scanning a QR code
+
+A QR code is read with `QrCodeReader`, which picks how:
+
+- **One code**, with `singleRead`, as on the lockers page. An app opens the phone's own scanner (`PhoneReader`).
+- **Codes read one after another**, as at the door of an event. An app uses the camera feed in the page, as a browser does, since the
+  phone's scanner closes with every read.
+
+An app from before it had the scanner gets the page's reader for one code too. It may not use the camera, so there it reads only a
+picture of a code.
+
+In an app the phone buzzes with the outcome of a read, once for as long as a code is held up to the feed.

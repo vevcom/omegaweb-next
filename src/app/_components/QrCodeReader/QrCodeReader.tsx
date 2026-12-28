@@ -1,13 +1,15 @@
 'use client'
 import { qrCodeReaderConfig } from './constants'
+import { buzzOfFeed } from './phone'
+import PhoneReader from './PhoneReader'
+import { resultOfScan } from './scan'
+import ScanFeedback from './ScanFeedback'
 import { Html5QrcodeScanner } from 'html5-qrcode'
-import { useEffect, useEffectEvent, useId, useState } from 'react'
-import type { Awaitable } from '@/lib/awaitable'
+import { useEffect, useEffectEvent, useId, useState, useSyncExternalStore } from 'react'
+import type { Feedback } from './ScanFeedback'
+import type { OnScan, ScanResult } from './scan'
 
-export type ScanResult = {
-    success: boolean,
-    text: string,
-}
+export type { ScanResult }
 
 type PropTypes = {
     /**
@@ -15,29 +17,38 @@ type PropTypes = {
      * what is shown as it is, for a read the caller chose to ignore. A caller doing slow work for a
      * read (a request to the server) calls `showWaiting` before it, so the reader shows it is busy.
      */
-    onScan: (text: string, showWaiting: () => void) => Awaitable<ScanResult | null>,
+    onScan: OnScan,
     /** Stops scanning after the first read that succeeds. */
     singleRead?: boolean,
     /** The size (in pixels) of the square the code is scanned within. */
     qrboxSize?: number,
 }
 
+const neverChanges = () => () => undefined
+
 /**
- * A camera feed that reads QR codes and shows the outcome of each read. What a code means is up to
- * the caller: OmegaIdReader reads OmegaId tokens with it, the locker page reads locker links.
+ * Reads QR codes and shows the outcome of each read. What a code means is up to the caller:
+ * OmegaIdReader reads OmegaId tokens with it, the locker page reads locker links. A single code is
+ * read with the phone's own scanner in an app. That closes with every read, so codes read one after
+ * another go by the camera feed there too.
  */
-export default function QrCodeReader({ onScan, singleRead = false, qrboxSize }: PropTypes) {
-    const [feedback, setFeedback] = useState<{
-        status: 'EMPTY' | 'ERROR' | 'SUCCESS' | 'WAITING',
-        text: string,
-    }>({
+export default function QrCodeReader(props: PropTypes) {
+    const inApp = useSyncExternalStore(neverChanges, () => 'Capacitor' in window, () => false)
+    const cameraReader = <CameraReader {...props} />
+    if (!inApp || !props.singleRead) return cameraReader
+    return <PhoneReader onScan={props.onScan} withoutScanner={cameraReader} />
+}
+
+/** A camera feed in the page. */
+function CameraReader({ onScan, singleRead = false, qrboxSize }: PropTypes) {
+    const [feedback, setFeedback] = useState<Feedback>({
         status: 'EMPTY',
         text: '',
     })
 
     const qrcodeRegionId = useId()
     // The scanner is set up once; a read always reaches the latest onScan.
-    const scan = useEffectEvent((text: string, showWaiting: () => void) => onScan(text, showWaiting))
+    const scan = useEffectEvent((text: string, showWaiting: () => void) => resultOfScan(onScan, text, showWaiting))
 
     useEffect(() => {
         const html5QrcodeScanner = new Html5QrcodeScanner(qrcodeRegionId, {
@@ -51,21 +62,18 @@ export default function QrCodeReader({ onScan, singleRead = false, qrboxSize }: 
             } : {}),
         }, false)
 
+        const buzzOnce = buzzOfFeed()
         let reading = false
         const handleRead = async (text: string) => {
             // The camera keeps reading while a read is handled; those reads are dropped.
             if (reading) return
             reading = true
 
-            let result: ScanResult | null
-            try {
-                result = await scan(text, () => setFeedback({ status: 'WAITING', text: '...' }))
-            } catch {
-                result = { success: false, text: 'Noe gikk galt. Prøv igjen.' }
-            }
+            const result = await scan(text, () => setFeedback({ status: 'WAITING', text: '...' }))
             reading = false
             // An ignored read leaves the outcome of the last one showing.
             if (result === null) return
+            buzzOnce(text, result)
 
             if (result.success && singleRead) {
                 html5QrcodeScanner.clear().catch(() => {})
@@ -83,14 +91,6 @@ export default function QrCodeReader({ onScan, singleRead = false, qrboxSize }: 
 
     return <div className="m-auto max-w-[300px]">
         <div id={qrcodeRegionId} />
-
-        <div className={`
-            w-full h-[3rem] rounded-[calc(3*var(--rounding))] text-l content-center text-center
-            ${(feedback.status === 'SUCCESS' && !singleRead) ? 'bg-success text-success-content' : ''}
-            ${feedback.status === 'ERROR' ? 'bg-error text-error-content' : ''}
-            ${feedback.status === 'WAITING' ? 'bg-warning text-warning-content' : ''}
-        `} >
-            <span>{feedback.text}</span>
-        </div>
+        <ScanFeedback feedback={feedback} singleRead={singleRead} />
     </div>
 }
