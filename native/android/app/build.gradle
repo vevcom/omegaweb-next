@@ -46,3 +46,8 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+// The site's app in Firebase, which push notifications come through. app:configure leaves them out of an app without it.
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}

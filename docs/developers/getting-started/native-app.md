@@ -15,6 +15,9 @@ installed on your machine with `npm ci`.
 Run the command again after every install of the packages, and after a change to `sites.json` or to what the site declares in
 `src/lib/sites/siteDeclaration.ts`.
 
+For push notifications in the Android app, put the `google-services.json` of its app in Firebase in `native/android/app/` first, see
+[Push notifications](../architecture/native-app.md#push-notifications).
+
 The app loads the site from its domain in `sites.json`. To build for another installation than your own, name its file:
 `SITES_CONFIG=<path> npm run app:configure -- OMEGAWEB`.
 

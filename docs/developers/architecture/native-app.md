@@ -178,3 +178,30 @@ wants there, so the plugin refuses and the button says that the calendar did not
 
 Both use `useHasPlugin`, which is false in a browser and in an app from before it had the plugin, and then neither is shown.
 An event with no time set has no calendar button.
+
+## Push notifications
+
+In an app, "Push-varsler på denne enheten" on a user's notification settings turns them on for the phone in place of a browser.
+Which channels a user gets push from is the same setting for both, and the notification worker sends to both at once
+(`dispatchPush` in `src/services/notifications/methods/operations.ts`).
+
+- The phone's question for permission comes when the user presses the button, and never before.
+- The phone then gives the app a token, which is saved with the user, the site and the platform as an `AppPushDevice`. A phone has
+  one row, which moves to whoever turns them on last. Logging out deletes it.
+- Apple and Google may change the token, so `AppPush` in the root layout asks for it at each full page load in an app that has
+  push notifications on, and saves a changed one. It also goes to the
+  page of a notification that is tapped, and only to a page of ours, since another app can hand it a tap.
+
+The server sends straight to Apple's service (APNs) and Google's (FCM), from `src/lib/appPush/`. A phone the service says the app is
+gone from is deleted. Any other failure is logged, and that push is not sent again.
+
+**The keys** are described in `.env.default`. A platform without its key is offered no push notifications. The Apple key
+belongs to one team, so the apps of all the sites must be that team's.
+
+**What the projects need** to be built with push notifications:
+
+- **iOS:** the entitlement in `App.entitlements`, which the app is only given for a site on https whose `app` names the
+  Apple team. An app run from Xcode gets its pushes from Apple's sandbox, see `APNS_ORIGIN` in `.env.default`.
+- **Android:** the file `google-services.json` of the site's app in Firebase, in `native/android/app/`, before `app:configure` is
+  run. Git ignores it. Using the plugin in an app built without it closes the app. So without the file `app:configure` takes the
+  plugin out of the list Android loads, and the app says that it is too old for push notifications.

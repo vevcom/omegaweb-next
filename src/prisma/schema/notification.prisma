@@ -93,6 +93,26 @@ model BrowserPushSubscription {
   @@index([userId])
 }
 
+enum AppPlatform {
+  IOS
+  ANDROID
+}
+
+// A phone with a site's app that receives the user's push notifications. The token is what Apple's
+// or Google's push service knows the app on the phone by.
+model AppPushDevice {
+  id        Int         @id @default(autoincrement())
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  userId    Int
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  site      String // The site whose app it is, by its name in lib/sites/site.ts
+  platform  AppPlatform
+  token     String      @unique
+
+  @@index([userId])
+}
+
 model Notification {
   id        Int      @id @default(autoincrement())
   createdAt DateTime @default(now())

@@ -1,3 +1,4 @@
+import { pushDispatch } from './constants'
 import {
     allNotificationMethodsOff,
     notificationMethodsArray,
@@ -46,6 +47,15 @@ export function truncate(text: string, maxLength: number) {
 export function linkToNotificationPage(url: string | null) {
     if (!url || !isAppPath(url)) return null
     return `[Les mer på Omegaveven](<${DomainContext.publicUrl(Site.ofPath(url), url)}>)`
+}
+
+/** What a push shows the user of the notification, on a browser and on a phone alike, and the tag it is known by there. */
+export function pushContent({ id, title, message }: { id: number, title: string, message: string }, user: UserBasic) {
+    return {
+        title: replaceSpecialSymbols(title, user),
+        body: truncate(replaceSpecialSymbols(message, user), pushDispatch.maxBodyLength),
+        tag: `notification-${id}`,
+    }
 }
 
 export function replaceSpecialSymbols(text: string, user: UserBasic) {

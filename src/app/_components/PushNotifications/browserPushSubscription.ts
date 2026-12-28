@@ -2,11 +2,52 @@ import {
     createBrowserPushSubscriptionAction,
     destroyBrowserPushSubscriptionAction,
 } from '@/capabilities/notifications/browserPushSubscription/actions'
+import type { ActionError } from '@/services/actionTypes'
 
-export type PushSupport = 'supported' | 'needsHomeScreen' | 'unsupported'
+export type BrowserPushStatus = 'unsupported' | 'needsHomeScreen' | 'notConfigured' | 'blocked' | 'off' | 'on'
+
+export async function readBrowserPushStatus(userId: number, vapidPublicKey: string | null): Promise<BrowserPushStatus> {
+    const support = readPushSupport()
+    if (support !== 'supported') return support
+    if (!vapidPublicKey) return 'notConfigured'
+    if (Notification.permission === 'denied') return 'blocked'
+
+    const subscription = await readBrowserPushSubscription()
+    if (!subscription) return 'off'
+    if (!usesServerKey(subscription, vapidPublicKey)) {
+        await subscription.unsubscribe()
+        return 'off'
+    }
+
+    const saved = await saveBrowserPushSubscription(userId, subscription)
+    return saved.success ? 'on' : 'off'
+}
+
+export async function turnOnBrowserPush(
+    userId: number,
+    vapidPublicKey: string | null,
+): Promise<BrowserPushStatus | ActionError> {
+    if (!vapidPublicKey) return 'notConfigured'
+    const permission = await Notification.requestPermission()
+    if (permission === 'denied') return 'blocked'
+    if (permission !== 'granted') return 'off'
+
+    const result = await subscribeBrowser(userId, vapidPublicKey)
+    return result.success ? 'on' : result
+}
+
+export async function removeBrowserPushSubscription() {
+    const subscription = await readBrowserPushSubscription()
+    if (!subscription) return
+
+    await destroyBrowserPushSubscriptionAction({ params: { pushServiceUrl: subscription.endpoint } })
+    await subscription.unsubscribe()
+}
+
+type PushSupport = 'supported' | 'needsHomeScreen' | 'unsupported'
 
 /** iPhones and iPads only offer push to sites that are added to the home screen. */
-export function readPushSupport(): PushSupport {
+function readPushSupport(): PushSupport {
     if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) {
         return 'supported'
     }
@@ -16,18 +57,18 @@ export function readPushSupport(): PushSupport {
     return appleMobile && !installed ? 'needsHomeScreen' : 'unsupported'
 }
 
-export async function readBrowserPushSubscription() {
+async function readBrowserPushSubscription() {
     if (readPushSupport() !== 'supported') return null
     const registration = await navigator.serviceWorker.getRegistration()
     return registration ? await registration.pushManager.getSubscription() : null
 }
 
-export function usesServerKey(subscription: PushSubscription, vapidPublicKey: string) {
+function usesServerKey(subscription: PushSubscription, vapidPublicKey: string) {
     const key = subscription.options.applicationServerKey
     return key !== null && base64Url(new Uint8Array(key)) === vapidPublicKey
 }
 
-export function saveBrowserPushSubscription(userId: number, subscription: PushSubscription) {
+function saveBrowserPushSubscription(userId: number, subscription: PushSubscription) {
     const { keys } = subscription.toJSON()
     return createBrowserPushSubscriptionAction({ params: { userId } }, {
         data: {
@@ -39,7 +80,7 @@ export function saveBrowserPushSubscription(userId: number, subscription: PushSu
 }
 
 /** A subscription the server refuses is removed from the browser again. */
-export async function subscribeBrowser(userId: number, vapidPublicKey: string) {
+async function subscribeBrowser(userId: number, vapidPublicKey: string) {
     const registration = await navigator.serviceWorker.ready
     const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
@@ -50,15 +91,6 @@ export async function subscribeBrowser(userId: number, vapidPublicKey: string) {
         await subscription.unsubscribe()
     }
     return result
-}
-
-/** Signing out calls this first, while the session can still remove the subscription on the server. */
-export async function removeBrowserPushSubscription() {
-    const subscription = await readBrowserPushSubscription()
-    if (!subscription) return
-
-    await destroyBrowserPushSubscriptionAction({ params: { pushServiceUrl: subscription.endpoint } })
-    await subscription.unsubscribe()
 }
 
 function fromBase64Url(text: string) {

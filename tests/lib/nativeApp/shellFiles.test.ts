@@ -1,4 +1,4 @@
-import { shellFiles } from '@/lib/nativeApp/shellFiles'
+import { shellFiles, withoutPlugin } from '@/lib/nativeApp/shellFiles'
 import { APP_USER_AGENT } from '@/lib/nativeApp/userAgent'
 import { siteDeclarations } from '@/lib/sites/siteDeclaration'
 import { describe, expect, test } from '@jest/globals'
@@ -51,6 +51,11 @@ describe('the files of a site\'s app', () => {
             server: { cleartext: true },
             plugins: { SystemBars: { style: 'LIGHT' } },
         })
+    })
+
+    test('a plugin left out of the Android app is gone from the list it loads them by, and the others stay', () => {
+        const [kept, push] = ['app', 'push-notifications'].map(name => ({ pkg: `@capacitor/${name}`, classpath: name }))
+        expect(JSON.parse(withoutPlugin(JSON.stringify([kept, push]), push.pkg))).toEqual([kept])
     })
 
     // Xcode's settings, the Android manifest and Capacitor take them without escaping.
