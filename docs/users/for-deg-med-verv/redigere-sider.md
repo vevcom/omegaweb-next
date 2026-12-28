@@ -24,7 +24,8 @@ Nyheter og siden **Om** til en komité er artikler, som er delt i seksjoner.
 ## Bytt bilde
 
 1. Trykk på bildet i redigeringsmodus.
-2. Velg en samling, og så et bilde. Du ser bare samlingene du administrerer.
+2. Velg en samling, og så et bilde. Du ser bare samlingene du administrerer. Slik
+   [lager du et album](bildealbum.md).
 3. Trykk **Endre**.
 
 Bildet blir synlig for alle som kan se siden, også de som ikke har tilgang til samlingen.
