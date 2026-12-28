@@ -21,8 +21,15 @@ feeden uten at du krysser av selv.
 
 De nyeste står øverst, og flere kommer når du blar nedover. Det står **Ny** ved dem du ikke har sett før.
 
+## Rydd i feeden
+
+1. Trykk **Arkiver** under varselet. Det går ut av feeden med en gang.
+2. Trykk **Se arkiverte** øverst for å finne det igjen. **Til feeden** tar deg tilbake.
+
+Et arkivert varsel kan ikke legges tilbake i feeden.
+
 ## Hvis det ikke virker
 
-- «Feeden din er tom.»: det har ikke kommet noe ennå. Har du ikke krysset av for **Feed** ved noen kanal, trykker du
-  **Velg hvilke varslinger som skal hit**.
+- «Feeden din er tom.»: det har ikke kommet noe ennå, eller du har arkivert alt. Har du ikke krysset av for **Feed** ved
+  noen kanal, trykker du **Velg hvilke varslinger som skal hit**.
 - **Feed** er grått ved en kanal: den kan ikke sende til feeden. Det gjelder blant annet alt fra chatten.
