@@ -1,11 +1,13 @@
 import { createAdministrators } from 'tests/eventSetup'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
+import { prisma } from '@/prisma-pn-client-instance'
 import { DomainContext } from '@/lib/sites/context'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { userOperations } from '@/services/users/operations'
 import { expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
+import type { EventKind } from '@/prisma-generated-pn-types'
 
 const mockDomain = DomainContext.fromAppPath('omega.ntnu.no', '/events')
 
@@ -52,29 +54,51 @@ test('a card says on one line, for a phone, when the event is, how many are regi
 test('a row of the upcoming registrations says on one line, for a phone, when the event is and the place', async () => {
     const overMidnight = { eventStart: '2100-06-30T16:00:00Z', eventEnd: '2100-07-01T00:30:00Z' }
     const [event] = await createEvents({ 'påmeldt bruker': { location: 'EL5', places: 40, ...overMidnight } })
+    const row = await rowOfOneRegistered('event-card', event.id)
+    expect(detailsLine.exec(row)?.[1].replaceAll('\u00a0', ' ')).toBe('18:00 – 1. jul 02:30 · EL5')
+})
+
+test('a row of the upcoming registrations says the slot of one who holds one, and none to one who waits', async () => {
+    const [event] = await createEvents({ 'med tidsluker': { kind: 'SPEED_INTERVIEW', takesRegistration: true } })
+    const slots = await prisma.eventSlot.findMany({ where: { variant: { eventId: event.id } }, orderBy: { start: 'asc' } })
+    await prisma.event.update({ where: { id: event.id }, data: { waitingList: true } })
+    await prisma.eventQuota.updateMany({ where: { variant: { eventId: event.id } }, data: { places: 1 } })
+
+    expect(await rowOfOneRegistered('event-card-slot', event.id, slots[1].id))
+        .toContain('<p>Tidsluke: <strong>01.06. 18:30–18:40</strong></p>')
+    const waiting = await rowOfOneRegistered('event-card-waiting', event.id)
+    expect(waiting).toContain('På venteliste')
+    expect(waiting).not.toContain('Tidsluke')
+})
+
+/** The row of the one event a new user is registered for, in the slot if one is given. */
+async function rowOfOneRegistered(username: string, eventId: number, slotId?: number) {
     const user = await userOperations.create.internalCall({
         data: {
-            email: 'event-card@omega.ntnu.no',
+            email: `${username}@omega.ntnu.no`,
             firstname: 'Test',
             lastname: 'Testesen',
-            username: 'event-card',
+            username,
             emailVerified: new Date().toISOString(),
         },
     })
-    await eventRegistrationOperations.createAsAdmin.internalCall({
-        params: { eventId: event.id },
-        data: { userId: user.id },
-    })
+    await eventRegistrationOperations.createAsAdmin.internalCall({ params: { eventId }, data: { userId: user.id, slotId } })
 
     const { default: UpcomingRegistrationRow } = await loadingRegistration
     const [registration] = await eventRegistrationOperations.readUpcomingOfUser.internalCall({
-        params: { userId: user.id, kinds: ['ORDINARY'] },
+        params: { userId: user.id, kinds: ['ORDINARY', 'SPEED_INTERVIEW'] },
     })
-    const html = renderToStaticMarkup(<UpcomingRegistrationRow registration={registration} pages={omegaEventPages} />)
-    expect(detailsLine.exec(html)?.[1].replaceAll('\u00a0', ' ')).toBe('18:00 – 1. jul 02:30 · EL5')
-})
+    return renderToStaticMarkup(<UpcomingRegistrationRow registration={registration} pages={omegaEventPages} />)
+}
 
-type Setup = { location?: string, places?: number, eventStart?: string, eventEnd?: string }
+type Setup = {
+    kind?: EventKind,
+    takesRegistration?: boolean,
+    location?: string,
+    places?: number,
+    eventStart?: string,
+    eventEnd?: string,
+}
 
 /** What a pattern finds in the card of each event. */
 async function partOfCards(pattern: RegExp, setups: Record<string, Setup>) {
@@ -95,12 +119,12 @@ async function createEvents(setups: Record<string, Setup>) {
         created.push(await eventOperations.create.internalCall({
             params: {},
             data: {
-                kind: 'ORDINARY',
+                kind: setup.kind ?? 'ORDINARY',
                 name,
                 location: setup.location,
                 eventStart: new Date(setup.eventStart ?? '2100-06-01T16:15:00Z'),
                 eventEnd: new Date(setup.eventEnd ?? '2100-06-01T19:00:00Z'),
-                takesRegistration: setup.places !== undefined,
+                takesRegistration: setup.takesRegistration ?? setup.places !== undefined,
                 places: setup.places,
                 registrationStart: new Date('2100-05-01T10:00:00Z'),
                 registrationEnd: new Date('2100-05-31T11:00:00Z'),
