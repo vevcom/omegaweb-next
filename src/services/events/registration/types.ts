@@ -97,5 +97,7 @@ export type UpcomingRegistrationOfUser = {
     id: number,
     onWaitingList: boolean,
     variant: { id: number, name: string },
+    /** The slot it holds, which one on the waiting list and one on a list variant do not. */
+    slot: Slot | null,
     event: Prisma.EventGetPayload<{ select: typeof upcomingEventSelection }>,
 }

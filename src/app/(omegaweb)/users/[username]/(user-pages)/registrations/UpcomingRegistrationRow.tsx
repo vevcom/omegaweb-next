@@ -1,6 +1,7 @@
 import EventRow from '@/components/Event/EventRow'
 import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventKinds } from '@/services/events/kinds'
+import { displaySlot } from '@/services/events/slots/display'
 import type { UpcomingRegistrationOfUser } from '@/services/events/registration/types'
 import type { EventPages } from '@/pageKits/events/config'
 
@@ -11,7 +12,7 @@ type PropTypes = {
 }
 
 export default function UpcomingRegistrationRow({ registration, pages }: PropTypes) {
-    const { event, variant } = registration
+    const { event, variant, slot } = registration
 
     return (
         <EventRow event={event} pages={pages}>
@@ -22,6 +23,7 @@ export default function UpcomingRegistrationRow({ registration, pages }: PropTyp
                     ? <span className="text-warning">På venteliste</span>
                     : <span className="text-success">Påmeldt</span>}
             </p>
+            {slot && <p>Tidsluke: <strong>{displaySlot(slot)}</strong></p>}
         </EventRow>
     )
 }
