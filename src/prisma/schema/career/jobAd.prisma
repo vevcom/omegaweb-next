@@ -33,11 +33,6 @@ model JobAd {
   // Takes the ad down before its last day.
   archived            Boolean           @default(false)
 
-  // Only the release before reads and writes these two. They are dropped in a later release.
-  // Ignored, so that no query of this one names them.
-  active         Boolean @default(true) @ignore
-  rollingDueDate Boolean @default(false) @ignore
-
   careerFrontpageHighlights CareerFrontpageHighlight[]
   statistics                JobAdStatistics?
 
