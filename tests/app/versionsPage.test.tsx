@@ -21,6 +21,8 @@ jest.mock('../../src/hooks/useDomainContext', () => ({
 }))
 const loading = import('@/app/(omegaweb)/versions/page')
 
+const repositoryUrl = 'https://github.com/vevcom/omegaweb-next'
+
 let directory: string
 
 beforeAll(async () => {
@@ -29,7 +31,7 @@ beforeAll(async () => {
     await versionsOperations.internal.bake.internalCall({
         params: { directory },
         data: {
-            repositoryUrl: 'https://github.com/vevcom/omegaweb-next',
+            repositoryUrl,
             currentTag: 'v25.0.0',
             releases: Array.from({ length: 25 }, (_, index) => ({
                 tag_name: `v${index + 1}.0.0`,
@@ -48,13 +50,31 @@ afterAll(() => {
 })
 
 test('the page starts with the newest versions, the current one where the link of the footer finds it', async () => {
-    const { default: page } = await loading
-    const rendered = await page({ params: Promise.resolve({}), searchParams: Promise.resolve({}) })
-    const { prelude } = await prerender(<PageTitleProvider>{rendered}</PageTitleProvider>)
-    const shown = await new Response(prelude).text()
+    const shown = await versionsPage()
 
     expect(shown.match(/<section id="[^"]+"/g))
         .toEqual(Array.from({ length: 20 }, (_, index) => `<section id="v${25 - index}.0.0"`))
     expect(shown).toContain('Notes of 6')
     expect(shown).not.toContain('Notes of 5<')
 })
+
+test('the page links to the repository, and stands without the link where no versions are baked', async () => {
+    const link = `href="${repositoryUrl}"`
+    expect(await versionsPage()).toContain(link)
+
+    process.env.VERSIONS_DIR = join(directory, 'missing')
+    try {
+        const shown = await versionsPage()
+        expect(shown).toContain('Det er ingen versjoner å vise.')
+        expect(shown).not.toContain(link)
+    } finally {
+        process.env.VERSIONS_DIR = directory
+    }
+})
+
+async function versionsPage() {
+    const { default: page } = await loading
+    const rendered = await page({ params: Promise.resolve({}), searchParams: Promise.resolve({}) })
+    const { prelude } = await prerender(<PageTitleProvider>{rendered}</PageTitleProvider>)
+    return new Response(prelude).text()
+}
