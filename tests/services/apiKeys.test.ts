@@ -4,6 +4,7 @@ import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
 import { decodeApiKey, encodeApiKey } from '@/services/apiKeys/apiKeyEncoder'
+import { expectNotFound } from 'tests/expectNotFound'
 import { afterEach, describe, expect, test } from '@jest/globals'
 
 afterEach(async () => {
@@ -89,6 +90,54 @@ describe('api keys', () => {
         })
         await expect(updateApiKeyPromise).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
     })
+})
+
+describe('the list of api keys', () => {
+    test('has the active first, each by name, and deactivates one that has expired', async () => {
+        const create = (name: string, rest: { active: boolean, expiresAt?: Date }) => prisma.apiKey.create({
+            data: { name, keyHashEncrypted: name, ...rest },
+        })
+        await create('a inaktiv', { active: false })
+        await create('d aktiv', { active: true })
+        await create('b inaktiv', { active: false })
+        await create('c aktiv', { active: true })
+        const listed = async () => (await apiKeyOperations.readMany.internalCall({}))
+            .map(({ name, active }) => ({ name, active }))
+
+        expect(await listed()).toEqual([
+            { name: 'c aktiv', active: true },
+            { name: 'd aktiv', active: true },
+            { name: 'a inaktiv', active: false },
+            { name: 'b inaktiv', active: false },
+        ])
+
+        await prisma.apiKey.update({ where: { name: 'c aktiv' }, data: { expiresAt: new Date(0) } })
+        expect((await listed()).find(({ name }) => name === 'c aktiv')).toEqual({ name: 'c aktiv', active: false })
+        expect((await listed()).map(({ name }) => name)).toEqual(['d aktiv', 'a inaktiv', 'b inaktiv', 'c aktiv'])
+    })
+})
+
+describe('deleting an api key', () => {
+    test('is refused while the key is active', async () => {
+        const { id } = await apiKeyOperations.create.internalCall({ data: { name: 'Min api nøkkel' } })
+        const params = { id }
+
+        await expect(apiKeyOperations.destroy.internalCall({ params }))
+            .rejects.toMatchObject({ errorCode: 'BAD PARAMETERS' })
+        await apiKeyOperations.update.internalCall({ params, data: { active: false } })
+        await apiKeyOperations.destroy.internalCall({ params })
+
+        expect(await prisma.apiKey.count()).toBe(0)
+    })
+})
+
+test('an api key that does not exist is neither changed nor deleted', async () => {
+    const params = { id: -1 }
+
+    await expectNotFound(
+        () => apiKeyOperations.update.internalCall({ params, data: { active: false } }),
+        () => apiKeyOperations.destroy.internalCall({ params }),
+    )
 })
 
 describe('api key sessions', () => {

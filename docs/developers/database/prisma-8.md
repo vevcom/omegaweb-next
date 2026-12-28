@@ -78,6 +78,8 @@ app's own client and those of the transactions it opens, and throws for any othe
   other optional condition is `.with(rows => value !== undefined && rows.where(…))`.
 - **A value that is `undefined` is left out of a write,** as with Prisma 7: an update leaves the column as it was, and a create
   takes its default. One difference: when every value is `undefined`, `updateAndCount` sends nothing and counts zero.
+- **A list of values may be read as null,** where no one has written it, as `ApiKey.permissions`. Prisma 7 gave an empty one.
+- **It orders by no boolean.** Sort by it in code once the rows are read, or by another field.
 - **The types of a service** are made of `Models`, `Shape` and `Only` from `src/prisma/types.ts`. A function of a row takes
   `RowOf<typeof withExpansion>`, what that fragment, or function of the client, reads.
 - **A day is read as text,** `'2026-12-29'`, where Prisma 7 gave a `Date`.
