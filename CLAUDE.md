@@ -76,6 +76,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 - A file that must run only on the server imports `'@ow-server-only'` at its top. [Server-only code](docs/developers/conventions/server-only-code.md)
 - A callback whose result is only awaited is typed `Awaitable<T>`. [Awaitable callbacks](docs/developers/conventions/awaitable-callbacks.md)
 - Never `new Date(year, month, ...)`, a local getter such as `getDate` in `src/services` or `src/lib`, or `toLocaleString` without a `timeZone`. [Dates and timezones](docs/developers/conventions/dates-and-timezones.md)
+- A text in several languages is one `LanguageText`, with bokmål always there. A service returns it whole, and only a `textPicker` picks a language. [Languages](docs/developers/conventions/languages.md)
 - Take the simplest mechanism that holds: a constraint, one atomic statement, a row lock, an advisory lock, then `SERIALIZABLE`. Keep transactions short. [Concurrency](docs/developers/conventions/concurrency.md)
 
 ## Before you touch
@@ -106,6 +107,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 | A form | [Forms](docs/developers/frontend/forms/index.md), [Fields](docs/developers/frontend/forms/fields.md), [Kinds](docs/developers/frontend/forms/kinds.md), [Buttons](docs/developers/frontend/forms/buttons.md), [Saving](docs/developers/frontend/forms/saving.md) |
 | A form in edit mode, a gate, or a sub-service's form | [Edit mode and gates](docs/developers/frontend/forms/edit-mode-and-gates.md), [The forms of a sub-service](docs/developers/frontend/forms/sub-services.md) |
 | The schema, a migration or the seed | [Database](docs/developers/database/index.md), [Migrations](docs/developers/database/migrations.md), [The Prisma schema](docs/developers/database/schema.md), [Seeding](docs/developers/database/seeding.md) |
+| A text in several languages, or our own words in nynorsk or English | [Languages](docs/developers/conventions/languages.md), [Our words in three languages](docs/developers/conventions/language-terms.md) |
 | A transaction, a lock, or an act that may be sent twice | [Concurrency](docs/developers/conventions/concurrency.md) |
 | How something looks, a theme or a class | [Styling](docs/developers/frontend/styling.md) |
 | A pop-up | [Pop-ups](docs/developers/frontend/pop-ups.md) |
