@@ -24,6 +24,9 @@ app's own client and those of the transactions it opens, and throws for any othe
   of several statements goes back to its savepoint, and the transaction can go on.
 - **Raw SQL that writes ends in `.affectedCount()`.** Raw SQL that returns rows is taken to write nothing, so the caches are not
   told of it. A read with a raw fragment in it is not kept in the shared cache, since nothing says which tables it reads.
+- **A write takes no `include` on a table without a primary key.** Prisma 8 then has nothing to find the written row by, and
+  throws, which the types do not show. A `@@unique` does not help, since Prisma 7 makes it an index. Read the related row after
+  the write.
 - **An error of the database means the same from both.** `prismaErrorCodeOf` in `src/prisma/errorCode.ts` gives the code of
   Prisma 7 for either, and the ServiceOperation system turns it into the same `ServiceError`. A `catch` asks it for the code,
   never for `PrismaClientKnownRequestError`, which Prisma 8 does not throw.
