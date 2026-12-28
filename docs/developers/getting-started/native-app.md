@@ -1,7 +1,7 @@
 # Building a site's app
 
 A site with an `app` in `sites.json` can be built as an app for iOS and Android, see
-[Native apps](../architecture/native-app.md). It takes Xcode for the one and Android Studio for the other, and the packages
+[Native apps](../architecture/native-app.md). It takes Xcode 27 or newer for the one and Android Studio for the other, and the packages
 installed on your machine with `npm ci`.
 
 1. Make the native projects in `native/` the app of one site, here Omega's:

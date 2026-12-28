@@ -47,10 +47,11 @@ jobs:
       run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon assembleDebug
 
   ios:
-    runs-on: xcode-27
+    # Capacitor 9 asks for Xcode 27, but no runner with it took the job. 26.6 is the newest on this image.
+    runs-on: macos-26
     timeout-minutes: 45
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     steps:
     - name: checkout
       uses: actions/checkout@v4

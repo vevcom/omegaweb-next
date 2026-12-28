@@ -33,7 +33,11 @@ them the app of the made-up domain in `native/sites.check.json`. It signs nothin
 the code compiles and not that the app works. `App.entitlements`, by which iOS opens the site's links, is only used when the app
 is signed, so it is not checked.
 
-It also fails when `app:configure` changes a tracked file. That means a plugin was added or removed, or Capacitor was updated,
+The iOS project is compiled with an older Xcode than Capacitor 9 asks for, which is 27, since GitHub gave us no machine with that.
+So a build that fails there may be right in Xcode 27, and one that passes says nothing of what is new in it. An app for the store
+is built with 27.
+
+The workflow also fails when `app:configure` changes a tracked file. That means a plugin was added or removed, or Capacitor was updated,
 without the changes `cap sync` makes in `native/`. Run this, and commit them:
 
 ```bash
