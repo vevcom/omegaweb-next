@@ -15,6 +15,7 @@ import { Require } from '@/auth/authorizer/Require'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { articleSectionContract } from '@/services/cms/articleSections/contract'
 import { articleSectionAuthorizers } from '@/services/cms/articleSections/auth'
+import { socialIconsContract } from '@/services/socialIcons/contract'
 import { defineContract } from '@/services/serviceContract'
 
 const interestGroupId = interestGroupParamsFieldSchemas.pick({ id: true })
@@ -72,5 +73,9 @@ export const interestGroupContract = defineContract('interestGroups', {
     articleSection: articleSectionContract.implement({
         implementationParams: interestGroupParamsFieldSchemas.pick({ interestGroupId: true }),
         authorizers: articleSectionAuthorizers(groupAdminOrInterestGroupAdminUnlessPensioned),
+    }),
+    updateSocialIcons: socialIconsContract.update.implement({
+        implementationParams: interestGroupParamsFieldSchemas.pick({ interestGroupId: true }),
+        authorizer: groupAdminOrInterestGroupAdminUnlessPensioned,
     }),
 })

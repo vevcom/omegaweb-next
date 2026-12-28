@@ -15,6 +15,7 @@ import {
     updateInterestGroupCmsImageAction,
     updateInterestGroupCmsLinkAction,
     updateInterestGroupCmsParagraphAction,
+    updateInterestGroupSocialIconsAction,
     updateSpecialCmsParagraphContentGeneralInfoAction,
 } from './actions'
 import { interestGroupContract } from '@/services/groups/interestGroups/contract'
@@ -44,4 +45,5 @@ export const interestGroupCapabilities = defineCapabilities(interestGroupContrac
         cmsImage: updateInterestGroupCmsImageAction,
         cmsLink: updateInterestGroupCmsLinkAction,
     },
+    updateSocialIcons: updateInterestGroupSocialIconsAction,
 })
