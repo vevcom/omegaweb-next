@@ -39,9 +39,7 @@ Noen meldinger begynner med «Du trenger tillatelse …». Da er det slutten av 
 
 - Du ser aliasene, men ikke **Opprett nytt alias**: å lage alias krever en egen tilgang. Be en som styrer e-posttjeneren
   om å lage det.
-- «Skriv inn det som skal stå foran @»: fyll ut **Alias**.
 - «Bare bokstaver, tall og . _ + - mellom dem»: fjern mellomrom, æ, ø, å og andre tegn.
-- «… er allerede i bruk av et alias.» eller «… er allerede i bruk av en bruker.»: velg en annen adresse.
 - «Du må selv være blant eierne av aliaset»: trykk **Bestemte grupper**, og legg til en gruppe du er med i, under **Eiere**.
 - «Bare eiere som kan opprette aliaser kan endre adressen»: be en som styrer e-posttjeneren om å gjøre det.
 - «Du kan bare koble til en e-postliste du eier»: be en av eierne av lista om å koble dem sammen.

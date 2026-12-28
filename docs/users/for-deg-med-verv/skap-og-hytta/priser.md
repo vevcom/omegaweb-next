@@ -20,7 +20,7 @@ for en pris kan ikke rettes når den er lagt inn.
 
 1. Velg **Produkter** under **Administrasjon**. Produktene er hele hytta og sengene.
 2. Trykk på produktet, og så **Ny**.
-3. Skriv **Beskrivelse** på høyst 20 tegn, og **Pris** for ett døgn. Det står 100 der fra før.
+3. Skriv **Beskrivelse**, og **Pris** for ett døgn. Prisfeltet er fylt ut fra før, så husk å rette det.
 4. Skriv i **Cron-intervall for gyldighet** hvilke dager prisen gjelder. Se under.
 5. For hele hytta skriver du **Medlemsandel**: hvor mange prosent av gjestene som minst må være medlem i Omega. Med 0
    gjelder prisen for alle.
@@ -57,7 +57,7 @@ prisene i perioden slettes.
 Snakk med VevCom før du lager en ny type seng.
 
 1. Trykk **Ny** på siden **Produkter**.
-2. Skriv **Produktnavn** og **Antall på hytta**. Antallet står på 1 fra før, så husk å rette det.
+2. Skriv **Produktnavn** og **Antall på hytta**. Antallet er fylt ut fra før, så husk å rette det.
 3. Sjekk navnet og antallet. Produktet kan ikke endres eller slettes etterpå.
 4. Trykk **Opprett nytt produkt**. Vinduet blir stående åpent.
 
@@ -65,14 +65,6 @@ Legg så inn prisene som over.
 
 ## Hvis det ikke virker
 
-- «Det er ingen prisperioder som ikke er sluppet enda. Lag en ny prisperiode før du oppdaterer prisene.»: lag en
-  prisperiode først.
-- «Kan ikke sette en prisperiode til å være gyldig når datoene allerede er sluppet.»: velg en senere **Startdato**.
-- «Kan ikke sette en prisperiode til å være gyldig før en annen periode.»: den nye må starte etter alle de andre.
-- «Startdato må fylles ut»: velg en dato.
-- «Cron-uttrykket er ugyldig. Det må ha tre deler.»: skriv tre deler med mellomrom mellom.
-- «Cron-uttrykket er ugyldig. Intervallet må være stigende.»: skriv det minste tallet først, som `6-8`.
 - «The cron expression is invalid. Can only contain numbers, *, - and /»: bruk bare tall, komma, `*`, `-` og `/`.
-- «Required»: et tallfelt er tomt. Fyll ut **Pris**, **Medlemsandel** eller **Antall på hytta**.
 - Gjestene får en side der det står «Feil», med knappen **Prøv igjen**, når de har valgt dager: et av produktene mangler
   en pris for en av dagene. Er dagene alt åpnet, må du snakke med VevCom.

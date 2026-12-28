@@ -31,10 +31,6 @@ endres etterpå.
 
 ## Hvis det ikke virker
 
-- «Opprett en skaplokasjon før du oppretter skap.»: trykk **Ny lokasjon** først.
-- «Etasje må fylles ut», «Etasje må være et heltall» eller «Skapnummer må fylles ut»: rett feltet.
 - «Dette finnes allerede.»: skapnummeret eller lokasjonen er lagt inn fra før.
-- Det står «Skapet er reservert. Frigi det før det slettes.» der **Slett skapet** skulle vært: trykk **Frigi skapet**
-  først.
 - Det står «Lokasjonen har … skap, og kan ikke slettes før de er slettet.» der **Slett lokasjonen** skulle vært: slett
   eller flytt skapene.

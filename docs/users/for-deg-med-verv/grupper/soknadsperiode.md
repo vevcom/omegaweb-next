@@ -38,7 +38,7 @@ Vil du gi medlemmene mer tid, flytter du **Sluttid**, og **Frist for prioriterin
 fristen har gått ut.
 
 Tar du bort krysset ved en komité, slettes alle søknadene til den når du trykker **Oppdater**, sammen med teksten
-komiteen har skrevet. Nettsiden spør ikke om du er sikker, og det kan ikke angres.
+komiteen har skrevet. Det kan ikke angres.
 
 ## Hvem leser søknadene?
 
@@ -67,10 +67,7 @@ perioden er åpen, og kan ikke angres. Svar **Ja** bare når du er sikker.
 - Du ser ikke **Søknadsperioder** i menyen: du mangler tilgangen til å søke på komiteer. Den trenger du også når du skal
   styre periodene. Be en som styrer tilgangene, om å [gi deg den](../brukere/gi-tilgang.md).
 - Du ser ikke **Ny** eller tannhjulet: du har ikke tilgang til å styre søknadsperioder.
-- «Søknadsfristen må være etter starten, og prioriteringsfristen kan ikke være før søknadsfristen.»: rett tidene.
 - Nettleseren ber deg fylle ut et felt: velg både dato og klokkeslett i **Starttid**, **Sluttid** og **Frist for
   prioritering**. Har du tatt bort noe du hadde valgt, kan det også stå «Start er ugyldig», «Siste frist for søknader er
   ugyldig» eller «Siste frist for prioritering er ugyldig».
-- «Navnet må være minst 2 tegn.»: skriv et lengre navn.
 - «Dette finnes allerede.»: en annen periode har samme navn. Ta for eksempel med semesteret.
-- «Du kan ikke fjerne søknadstekster før prioriteringsfristen er ute.»: vent til **Frist for prioritering** har gått ut.

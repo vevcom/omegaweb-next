@@ -11,7 +11,7 @@ Bedriften må ligge på karrieresiden fra før. Gjør den ikke det, [legger du d
 til det, ber du en som styrer bedriftene, om å gjøre det.
 
 1. Velg **Jobbannonser** i menyen, og trykk **Ny**.
-2. Skriv **Tittel** på 2 til 50 tegn, og **Sted**.
+2. Skriv **Tittel** og **Sted**.
 3. Trykk på logoen til bedriften i lista, så navnet står i feltet **Bedrift**. Ikke trykk på navnet i lista, for det åpner
    siden til bedriften, og det du har skrevet, blir borte. På telefon ligger lista under skjemaet, og fylles når du blar
    ned til den. På datamaskin ligger den til høyre. Trykker du på logoen en gang til, velger du bedriften bort.
@@ -51,5 +51,4 @@ Annonsen blir liggende selv om fristen er ute.
 - Du ser ikke **Ny**: du har ikke tilgang til å lage jobbannonser.
 - «Velg en bedrift»: trykk på logoen til en bedrift i lista. Navnet skal stå i feltet **Bedrift**.
 - «Søknadsfrist er ugyldig»: sett både dato og klokkeslett, også når fristen er løpende.
-- «Minimum lengde er 2 tegn» eller «Maks lengde er 50 tegn»: rett på tittelen.
 - Annonsen ligger der to ganger: du trykket **Opprett** på nytt. Slett den ene.

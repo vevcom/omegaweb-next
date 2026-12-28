@@ -4,7 +4,7 @@ En tagg er et merke på arrangementer av samme slag. Alle kan bruke taggene til 
 administrere alle arrangementer, lager og endrer dem.
 
 1. Velg **Hvad der hender** i menyen, og trykk på merkelappen øverst på siden.
-2. Skriv **Navn**, på 3 til 30 tegn, og en kort **Beskrivelse**. Velg **Farge**.
+2. Skriv **Navn** og en kort **Beskrivelse**. Velg **Farge**.
 3. Trykk **Lag**.
 
 Vinduet blir stående åpent, og taggen kommer i lista under. Nå kan den krysses av når noen
@@ -20,7 +20,6 @@ For å slette taggen trykker du **Slett** og svarer **Ja**. Det går bare når i
 ## Hvis det ikke virker
 
 - Du ser ikke feltene eller tannhjulet: du kan bruke taggene, men ikke endre dem.
-- «Navn må ha minst 3 tegn», «Navn kan ha maks 30 tegn» eller «Beskrivelse kan ha maks 200 tegn»: rett teksten.
 - «Dette finnes allerede.»: en annen tagg har samme navn.
 - «Det du viser til finnes ikke, eller noe annet avhenger av det.»: et arrangement har taggen. Ta den bort der først.
 - «Kan ikke slette spesialtagger»: nettsiden bruker taggen selv, for eksempel til å vise bedriftspresentasjoner på

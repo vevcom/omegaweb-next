@@ -18,6 +18,4 @@ Klasse og studieprogram setter du på [profilen](rette-bruker.md).
 
 - «Dette finnes allerede.»: en annen bruker har samme brukernavn eller e-post. Søk opp personen under **Broedre iitem
   Systre** først.
-- «String must contain at least 2 character(s)»: brukernavnet eller navnet er for kort. Det må ha minst 2 tegn.
-- «String must contain at most 50 character(s)»: det er for langt. Det kan ha høyst 50 tegn.
 - Personen fikk ikke e-posten: be dem se i søppelposten, og sjekk at du skrev riktig adresse.

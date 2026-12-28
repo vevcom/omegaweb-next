@@ -26,7 +26,6 @@ Står det «SLETTET TEKST» i søknadene, har de som styrer søknadsperiodene, t
 ## Hvis det ikke virker
 
 - «Fant ingen søknadsperioder»: komiteen er ikke med i noen periode ennå.
-- «Fant ingen søknader»: ingen har søkt ennå.
 - Du ser ikke **Søknadsperioder** i menyen: du mangler tilgangen til å søke på komiteer. Søknadene kan du likevel lese på
   komiteens side. Skal du skrive om komiteen, ber du en som styrer tilgangene, om å
   [gi deg den](../brukere/gi-tilgang.md), eller en som styrer søknadsperiodene, om å skrive for dere.

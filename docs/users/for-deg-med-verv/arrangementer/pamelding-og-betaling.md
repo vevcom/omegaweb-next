@@ -40,5 +40,4 @@ Den som får plass fra ventelisten, har alltid minst 24 timer på å betale.
 
 - «Du har ingen gruppekontoer å knytte arrangementet til.»: ingen av gruppene dine har en konto du kan bruke.
 - «Arrangementet tar betaling, men er ikke knyttet til en konto.»: velg konto under **Betaling**.
-- «Ingen plasser er satt.»: skriv et tall under **Plasser**.
 - Du får ikke fjernet en kvote eller variant: den har påmeldte. Flytt dem eller meld dem av først.

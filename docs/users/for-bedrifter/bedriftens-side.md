@@ -19,7 +19,7 @@ Det er Contactor som legger ut og endrer annonser. Skriv til
 Dette kan bare administratorer for bedriften.
 
 1. Trykk **Innstillinger** på siden til bedriften.
-2. Under **Rediger bedrift** skriver du en **Beskrivelse** på høyst 200 tegn.
+2. Under **Rediger bedrift** skriver du en **Beskrivelse**.
 3. Skriv hele adressen under **Nettside**, med `https://` foran.
 4. Trykk **Lagre**.
 
@@ -28,7 +28,7 @@ Endringen vises med en gang. Beskrivelsen og logoen står også ved annonsene de
 ## Bytt logo
 
 1. Trykk **Innstillinger**, og finn **Logo**.
-2. Trykk på feltet **Logo**, og velg en fil. Den kan være png, jpeg, heic, avif, webp eller svg.
+2. Trykk på feltet **Logo**, og velg en fil.
 3. Trykk **Last opp logo**.
 4. Gå til **Oversikt**, og se at logoen er lett å lese. Er den ikke det, prøver du utgaven som er laget for mørk bakgrunn.
 
@@ -38,10 +38,6 @@ Den nye logoen erstatter den gamle.
 
 - Du ser ikke **Innstillinger**: du er ikke administrator for bedriften. Du ser hvem som er det, under **Brukere**.
 - Du vil endre navnet på bedriften: ta kontakt med Contactor.
-- «Beskrivelsen kan maks være 200 tegn lang»: gjør teksten kortere.
-- «Nettsiden må være en full URL, f.eks. `https://omega.ntnu.no`»: ta med `https://` foran adressen.
-- «Filtypen må være en av …» eller «Bildet må være mindre enn 50 MB»: velg en annen fil.
-- «Bedriften har ikke lagt inn noe om seg selv ennå.»: beskrivelsen og nettsiden er tomme.
 - «Du er logget inn som bedriftsbruker for …»: du har kommet til en annen av Omegas nettsider. Åpne karrieresiden, og
   [logg inn](logge-inn.md#logg-inn) som bedrift der.
 - «Du har ikke tilgang til denne ressursen»: du har trykket på **Bedrifter** over navnet til bedriften. En

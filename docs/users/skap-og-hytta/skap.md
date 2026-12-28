@@ -20,7 +20,5 @@ når du er ferdig med det.
 
 ## Hvis det ikke virker
 
-- «Skapet er allerede reservert.»: noen var raskere. Velg et annet.
 - «Dette skapet finnes ikke»: sjekk nummeret. Ta kontakt med VevCom hvis det er riktig.
-- «QR-koden er ikke til et skap»: skann koden som sitter på selve skapet.
 - «Reservasjonen er avsluttet, og kan ikke endres.»: reserver skapet på nytt.

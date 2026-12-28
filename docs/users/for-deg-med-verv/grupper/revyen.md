@@ -47,11 +47,8 @@ revyer, så bruk **Ta ut** når gruppen bare skal ut av én revy.
 - Du ser ikke **Administrasjon**: du har ikke tilgang, eller du er ikke logget inn på revyens nettsider.
 - Du ser ikke **Revyer** og **Grupper** under **Administrasjon**: du har ikke tilgang til dem. Er du administrator i en
   revygruppe, kan det hende du bare ser **E-posttjener** der.
-- «Minst ett medlem må være admin i orden …»: kryss av for **Administrator** ved minst én som blir med videre.
-- «Navnet må ha minst 2 tegn»: fyll ut navnet. For en komité er det feltet **Navn på revysiden**.
 - «Dette finnes allerede.»: det finnes alt en revy med det året eller navnet, eller en gruppe med det
   navnet.
-- «Omega har ingen orden …»: skriv en orden som finnes.
 - «Gruppen har ingen medlemmer i orden …»: velg en annen orden, eller legg til medlemmene først.
 - Det står at en farge er vanskelig å lese på bakgrunnen: du kan lagre likevel, men velg heller en farge som skiller seg mer
   ut.

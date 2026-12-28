@@ -41,5 +41,3 @@ VevCom.
 
 - Du ser ikke **Ny**: du er ikke logget inn, eller du har ikke tilgang til å legge til noe.
 - Du ser ikke **OmBul**, **Omegaquotes** eller **Bulshit** i menyen: du har ikke tilgang til dem.
-- «Sitatet kan ikke være tomt»: skriv noe under **Omegaquote** eller **Bulshit**.
-- «Noen må siteres»: skriv hvem som sa det under **Sagt av**.
