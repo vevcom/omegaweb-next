@@ -145,15 +145,18 @@ import '@ow-server-only'
 
 export const licenseOperations = {
     create: defineOperation(licenseContract.create, {
+        read: false,
         operation: async ({ prisma, data }) => await prisma.license.create({
             data,
         }),
     }),
     readAll: defineOperation(licenseContract.readAll, {
+        read: true,
         operation: async ({ prisma }) => await prisma.license.findMany()
     }),
     // ...
     update: defineOperation(licenseContract.update, {
+        read: false,
         operation: async ({ prisma, params, data }) => {
             await prisma.license.update({
                 where: {
@@ -169,6 +172,9 @@ export const licenseOperations = {
 // ...
 ```
 
+`read` says whether the operation only reads, see
+[A nested call says who it is made for](../architecture/services/index.md#a-nested-call-says-who-it-is-made-for).
+
 When the body runs, the input is valid and the caller is allowed, so it checks neither. It uses the `prisma` it is given and not
 one it imports, so that it runs in the caller's transaction.
 
@@ -177,6 +183,7 @@ license that images have:
 
 ```ts
 destroy: defineOperation(licenseContract.destroy, {
+    read: false,
     operation: async ({ prisma, params }) => {
         // ...
         if (imagesOfLicense.length > 0) {
@@ -201,7 +208,7 @@ one of each operation a client component calls:
 ```ts
 'use server'
 
-import { makeAction } from '@/services/serverAction'
+import { makeAction } from '@/lib/capabilities/makeAction'
 import { licenseOperations } from '@/services/licenses/operations'
 
 export const createLicenseAction = makeAction(licenseOperations.create)
@@ -228,7 +235,19 @@ export const licenseCapabilities = defineCapabilities(licenseContract, {
 A capability holds an action with its schemas and its authorizer, so a form made of it checks the input, and is hidden from one
 who may not send it, by the same rules as the operation. See [Capabilities](../architecture/capabilities.md).
 
-A `clientCapabilities.ts` beside it is needed only when `useAction`, `useAllowed` or a paging takes one of the capabilities, or
+A server component calls the operations through `serverCapabilities.ts` beside it, which joins the capabilities with the
+operations:
+
+```ts
+import '@ow-server-only'
+// ...
+
+export const licenseServerCapabilities = ServerCapabilities.from(licenseCapabilities, licenseOperations)
+```
+
+See [Server capabilities](../frontend/calling-services.md#server-capabilities).
+
+A `clientCapabilities.ts` beside them is needed only when `useAction`, `useAllowed` or a paging takes one of the capabilities, or
 they are handed to a sub-service's component, see
 [When a service has capabilities](../architecture/services/folder-structure.md#when-a-service-has-capabilities). The licenses have
 one, since the field that picks a license reads them with `useAction`.
@@ -291,14 +310,14 @@ and the page always agree.
 
 ## 11. The page
 
-`src/app/(omegaweb)/admin/licenses/page.tsx` is a server component, so it calls the operation and not an action. The folder is the
-address:
+`src/app/(omegaweb)/admin/licenses/page.tsx` is a server component, so it calls the operation through the server capabilities and
+not through an action. ESLint refuses importing `operations.ts` in a page. The folder is the address:
 
 ```tsx
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('licenses', session)
-        return licenseOperations.readAll({})
+        return licenseServerCapabilities.readAll({})
     },
     metadata: () => ({ title: 'Lisenser' }),
     render: ({ data: licenses }) => (

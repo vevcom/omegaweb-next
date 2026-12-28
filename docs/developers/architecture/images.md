@@ -78,7 +78,8 @@ a promo, the cover of an ombul or the logo of a committee is not deleted.
 ## Standard images
 
 The images the site itself needs, such as the logo and the default profile image, are the values of the enum `StandardImage`.
-Show one with `StandardImageServer` in a server component and `StandardImageClient` in a client component.
+Show one with `StandardImageServer` from `src/app/_components/Image/`, which is a server component. There is none for a client
+component.
 
 Their files are in `standard_store/`, and nobody edits them on the site: the seed brings them in line with the code on every
 deploy, see [What a deploy runs](../database/migrations.md#what-a-deploy-runs).
@@ -88,5 +89,5 @@ To add one:
 1. Put the file in `standard_store/` and add it to `standardStoreFiles` in `src/lib/standardStore/files.ts`, with its credit,
    its license and where it comes from.
 2. Add the value to the enum in `src/prisma/schema/image.prisma`, with its [migration](../database/migrations.md).
-3. Add its name and alternative text to `standardImageConfig` in `src/services/images/standard/constants.ts`.
-4. Add it to `readAllStandardImages` in `src/services/images/standard/operations.ts`, which does not compile without it.
+3. Add its name and alternative text to `standardImageConfig` in `src/services/images/standard/constants.ts`, which
+   does not compile without it.

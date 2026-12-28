@@ -66,7 +66,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 ### Database
 
 - A schema change needs a committed migration, at most one per feature or fix in a pull request. [Migrations](docs/developers/database/migrations.md)
-- A migration that has reached prod is never edited, deleted or squashed. [Migrations](docs/developers/database/migrations.md#one-migration-per-feature)
+- A migration that has reached prod is never edited, deleted or squashed, unless it failed there. [Migrations](docs/developers/database/migrations.md#one-migration-per-feature)
 - A migration is backward-compatible with the release before it. [What a deploy runs](docs/developers/database/migrations.md#what-a-deploy-runs)
 
 ### All code
