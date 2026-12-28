@@ -13,7 +13,7 @@ Artikkelen er synlig med en gang for alle som kan lese kategorien, også før du
 
 ## Slett en artikkel
 
-Trykk på det røde krysset ved artikkelen i lista. Den slettes med en gang og kan ikke hentes tilbake.
+Trykk på det røde krysset ved artikkelen i lista, og svar **Ja**. Artikkelen kan ikke hentes tilbake.
 
 ## Endre kategorien
 
@@ -34,10 +34,10 @@ Noen få har tilgang til å lage og slette kategorier.
 1. Trykk **Ny** på siden **Artikler**.
 2. Skriv **Navn** og en kort **Beskrivelse**.
 3. Velg hvem som kan redigere og hvem som kan lese artiklene. Se over hvilken orden leserne gjelder for, som over.
-4. Trykk **Opprett**. Vinduet blir stående åpent selv om kategorien er lagret. Lukk det med krysset.
+4. Trykk **Opprett**. Vinduet lukkes, og kategorien ligger på siden.
 
 **Slett kategori** står under lista over artikler på siden for kategorien. På telefon trykker du først på pilen nederst.
-Knappen sletter også alle artiklene i kategorien.
+Knappen sletter også alle artiklene i kategorien, så les spørsmålet før du svarer **Ja**.
 
 ## Hvis det ikke virker
 
