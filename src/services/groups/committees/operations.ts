@@ -20,6 +20,8 @@ import { applyReordering } from '@/lib/reordering'
 import { GroupType } from '@/prisma-generated-pn-types'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { implementSearchOperation } from '@/services/search/implement'
+import { noSocialLinks } from '@/services/socialIcons/constants'
+import { implementSocialIconsUpdate } from '@/services/socialIcons/implement'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -86,6 +88,7 @@ const read = defineOperation(committeeContract.read, {
             ...result,
             logoImage: result.logoImage ?? defaultCommitteeLogo,
             coverImage: result.committeeArticle.coverImage,
+            socialIcons: result.socialIcons ?? noSocialLinks,
         }
     }
 })
@@ -131,6 +134,13 @@ const updateParagraphContent = cmsParagraphOperations.updateContent.implement(co
         (await readParagraph.internalCall({
             params: { shortName: implementationParams.shortName }
         })).id === params.paragraphId,
+})
+
+const updateSocialIcons = implementSocialIconsUpdate(committeeContract.updateSocialIcons, {
+    authorizerData: ({ implementationParams, prisma }) => readGroupOfCommittee(
+        prisma,
+        { id: implementationParams.committeeId },
+    ),
 })
 
 const updateLogo = defineOperation(committeeContract.updateLogo, {
@@ -347,6 +357,7 @@ export const committeeOperations = {
     readArticle,
     readParagraph,
     updateParagraphContent,
+    updateSocialIcons,
     destroy,
     article,
     imageCollection: committeeLogoCollection,

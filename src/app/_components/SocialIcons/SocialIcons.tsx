@@ -16,6 +16,15 @@ type PropTypes = {
     className?: string,
 }
 
+/** The look of the icons of whoever a page is about, beside its text. */
+export const socialIconsOnPageClassName = `
+    flex flex-wrap
+    empty:hidden
+    [&>a]:p-2 [&>a]:text-base-content [&>a]:transition-colors
+    [&>a:hover]:text-primary
+    [&>a>svg]:size-6!
+`
+
 /** An icon for each platform the owner has a link to. Who may edit them does so in edit mode, also where there are none. */
 export default function SocialIcons({ socialIcons, owner, capability, className = '' }: PropTypes) {
     return (

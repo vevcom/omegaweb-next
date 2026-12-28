@@ -2,6 +2,7 @@ import getCommittee from './getCommittee'
 import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
+import SocialIcons, { socialIconsOnPageClassName } from '@/components/SocialIcons/SocialIcons'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import UserCard from '@/components/User/UserCard'
 import { serverPage } from '@/app/ServerPage'
@@ -41,6 +42,22 @@ const { page, generateMetadata } = serverPage({
                         authorizerData: { groupId: data.committee.groupId, pensioned: data.committee.group.pensioned },
                     },
                 )}
+            />
+
+            <SocialIcons
+                links={data.committee.socialIcons}
+                owner={data.committee.name}
+                capability={ClientCapabilities.bind(
+                    ClientCapabilities.under(committeeClientCapabilities, 'updateSocialIcons'),
+                    {
+                        implementationParams: { committeeId: data.committee.id },
+                        authorizerData: { groupId: data.committee.groupId, pensioned: data.committee.group.pensioned },
+                    },
+                )}
+                className={`
+                    ${socialIconsOnPageClassName}
+                    my-2
+                `}
             />
 
             <h2>Komitémedlemmer</h2>
