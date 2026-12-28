@@ -1,6 +1,7 @@
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { frontpageOperations } from '@/services/frontpage/operations'
+import { committeeOperations } from '@/services/groups/committees/operations'
 import { userOperations } from '@/services/users/operations'
 import { socialPlatforms, writtenSocialInputMaxLength } from '@/services/socialIcons/constants'
 import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
@@ -156,15 +157,6 @@ describe('the social icons of the footer', () => {
 describe('the social icons of a user', () => {
     const instagram = 'ola'
     const instagramAlone = ownedSocialIcons({ ...none.inputs, instagram })
-    const createUser = (username: string) => userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Ola',
-            lastname: 'Nordmann',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
     const sessionOf = (user: Awaited<ReturnType<typeof createUser>>, permissions: Permission[] = []) =>
         Session.fromJsObject({ user, permissions, memberships: [] })
     const iconsOf = async (username: string) =>
@@ -205,3 +197,64 @@ describe('the social icons of a user', () => {
         })).toEqual([{ userId: staying.id }])
     })
 })
+
+describe('the social icons of a committee', () => {
+    const links = { ...noSocialLinks, instagram: 'https://instagram.com/vevcom' }
+    const createCommittee = (shortName: string) =>
+        committeeOperations.create.internalCall({ data: { name: shortName, shortName } })
+    const linksOf = async (id: number) =>
+        (await committeeOperations.read.internalCall({ params: { id } })).socialIcons
+    const save = (committeeId: number, session: AnySession, data: SocialLinks = links) =>
+        committeeOperations.updateSocialIcons({ implementationParams: { committeeId }, data, session })
+
+    test('are saved by its admins and by the administrators of committees, until it is pensioned', async () => {
+        const [committee, other] = [await createCommittee('ikoner'), await createCommittee('andreikoner')]
+        const user = await createUser('iconsmember')
+        const membershipIn = (groupId: number, isAdmin: boolean) => Session.fromJsObject({
+            user, permissions: ['COMMITTEE_USE'], memberships: [{ groupId, order: 107, active: true, admin: isAdmin }],
+        })
+        const committeeAdmin = Session.fromJsObject({ user, permissions: ['COMMITTEE_ADMIN'], memberships: [] })
+        await expect(save(committee.id, membershipIn(committee.groupId, false)))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        await expect(save(committee.id, membershipIn(other.groupId, true)))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        expect(await linksOf(committee.id)).toEqual(noSocialLinks)
+
+        await save(committee.id, membershipIn(committee.groupId, true))
+        expect(await linksOf(committee.id)).toEqual(links)
+        expect(await linksOf(other.id)).toEqual(noSocialLinks)
+        await save(other.id, committeeAdmin)
+        expect(await linksOf(other.id)).toEqual(links)
+
+        await prisma.group.update({ where: { id: other.groupId }, data: { pensioned: true } })
+        for (const session of [committeeAdmin, membershipIn(other.groupId, true)]) {
+            await expect(save(other.id, session, noSocialLinks)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        }
+        expect(await linksOf(other.id)).toEqual(links)
+    })
+
+    test('go with the committee, and leave those of others', async () => {
+        const [leaving, staying] = [await createCommittee('ikonerut'), await createCommittee('ikonerbli')]
+        const committeeAdmin = Session.fromJsObject({ user: null, permissions: ['COMMITTEE_ADMIN'], memberships: [] })
+        await save(leaving.id, committeeAdmin)
+        await save(staying.id, committeeAdmin)
+
+        await committeeOperations.destroy.internalCall({ params: { id: leaving.id } })
+
+        expect(await prisma.socialIcons.findMany({
+            where: { committeeId: { in: [leaving.id, staying.id] } }, select: { committeeId: true },
+        })).toEqual([{ committeeId: staying.id }])
+    })
+})
+
+function createUser(username: string) {
+    return userOperations.create.internalCall({
+        data: {
+            email: `${username}@omega.ntnu.no`,
+            firstname: 'Ola',
+            lastname: 'Nordmann',
+            username,
+            emailVerified: new Date().toISOString(),
+        },
+    })
+}

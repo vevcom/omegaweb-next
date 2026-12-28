@@ -33,6 +33,7 @@ import {
     updateCommitteeChatSpaceRoomAction,
     updateCommitteeLogoAction,
     updateCommitteeParagraphAction,
+    updateCommitteeSocialIconsAction,
 } from './actions'
 import { committeeContract } from '@/services/groups/committees/contract'
 import { defineCapabilities } from '@/services/serviceContract'
@@ -43,6 +44,7 @@ export const committeeCapabilities = defineCapabilities(committeeContract, {
     updateLogo: updateCommitteeLogoAction,
     reorder: reorderCommitteesAction,
     updateParagraphContent: updateCommitteeParagraphAction,
+    updateSocialIcons: updateCommitteeSocialIconsAction,
     members: {
         addMembers: addCommitteeMembersAction,
         removeMembers: removeCommitteeMembersAction,

@@ -109,6 +109,8 @@ model Committee {
 
   revueGroup RevueGroup?
 
+  socialIcons SocialIcons?
+
   events                             Event[]
   participationsInApplicationPeriods CommitteeParticipationInApplicationPeriod[]
 }

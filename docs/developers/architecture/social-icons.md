@@ -43,12 +43,12 @@ reader on.
 ## Whose they are
 
 The row points at its owner, a special one or the row of another service, and is deleted with it. The owner's service implements
-`socialIconsContract.update` with implementation params that name the owner by its column, such as `{ userId }`, and makes the
-operation with `implementSocialIconsUpdate`, so no save reaches another's row. It reads the icons with its own row, by
-`socialInputsSelection` and `ownedSocialIcons`, as `readProfile` of the users does.
+`socialIconsContract.update` with implementation params that name the owner by its column, such as `{ userId }` or
+`{ committeeId }`, and makes the operation with `implementSocialIconsUpdate`, so no save reaches another's row. It reads the icons
+with its own row, by `socialInputsSelection` and `ownedSocialIcons`, as `readProfile` of the users does.
 
 A new owner is a column in `src/prisma/schema/socialIcons.prisma`, unique and deleted with the owner, and its name in
-`SocialIconsOwner`.
+`OwnerColumn` in `types.ts`.
 
 ## No row and a failed read
 
@@ -61,8 +61,9 @@ A page that stands without its icons when their read fails leaves the editor out
 
 `SocialIcons` in `src/app/_components/SocialIcons/` shows the links and holds their editor, which opens from the pencil over them
 in edit mode. `SocialIconsEditor` with `standing` is the same form on a page whose purpose is editing, as the user's settings.
-Both take the owner's client capability of `update`, see
-[The forms of a sub-service](../frontend/forms/sub-services.md).
+Both take the owner's client capability of `update`, see [The forms of a sub-service](../frontend/forms/sub-services.md).
+
+On the page of whoever the links are to, such as a profile, the icons have the look of `socialIconsOnPageClassName`.
 
 ## A new platform
 
