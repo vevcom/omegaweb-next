@@ -81,7 +81,8 @@ app's own client and those of the transactions it opens, and throws for any othe
 - **A list of values may be read as null,** where no one has written it, as `ApiKey.permissions`. Prisma 7 gave an empty one.
 - **It orders by no boolean.** Sort by it in code once the rows are read, or by another field.
 - **The types of a service** are made of `Models`, `Shape` and `Only` from `src/prisma/types.ts`. A function of a row takes
-  `RowOf<typeof withExpansion>`, what that fragment, or function of the client, reads.
+  `RowOf<typeof withExpansion>`, what that fragment, or function of the client, reads,
+  and one of the fields in a condition `FieldsOf<'Membership'>`.
 - **A day is read as text,** `'2026-12-29'`, where Prisma 7 gave a `Date`.
 - **A large read that is run often is prepared once** with `prepare`, since Prisma 8 builds its statement anew on each call, which
   can take longer than the answer. What is prepared runs on `preparedOn(prisma)`, in the transaction of `prisma` if it is one.
