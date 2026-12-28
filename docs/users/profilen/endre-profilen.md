@@ -1,12 +1,14 @@
 # Endre profilen
 
-Her bytter du profilbilde, bio, mobilnummer, allergier og tema.
+Her bytter du profilbilde, bio, lenker til sosiale medier, mobilnummer, allergier og tema.
 
 1. Åpne profilen din.
 2. Trykk **Innstillinger**, og så **Generelt**.
 3. Endre det du vil:
    - Profilbilde: trykk **Velg bilde**, finn bildet, og trykk **Last opp**.
    - Bio: skriv rett i feltet. Det lagres av seg selv.
+   - Lenker til profilene dine andre steder: lim inn hele adressen under **Sosiale medier**, og trykk **Lagre**. Tøm
+     feltet for å ta bort en lenke.
    - Mobilnummer, allergier, kjønn, sivilstatus og samtykke til bilder: endre under **Profilinnstillinger**, og trykk
      **Lagre**.
 
@@ -18,6 +20,7 @@ De som kan se profilen din, ser
 
 - profilbilde, navn, brukernavn og e-post,
 - bio og sivilstatus,
+- lenkene du har lagt inn under **Sosiale medier**, som ikoner under navnet ditt,
 - klasse og studieprogram,
 - medlemskapet ditt i Omega, med hvilken orden du er i,
 - komiteer, også dem du var med i før, og interessegruppene du er med i nå.
