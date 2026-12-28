@@ -1,51 +1,12 @@
 'use client'
 
-import { readAppPushStatus, turnOnAppPush } from './appPushDevice'
-import { removePushDevice } from './pushDevice'
-import {
-    readBrowserPushSubscription,
-    readPushSupport,
-    saveBrowserPushSubscription,
-    subscribeBrowser,
-    usesServerKey,
-} from './browserPushSubscription'
-import { isInApp } from '@/components/NativeApp/phonePlugins'
+import { readPushStatus, removePushDevice, turnOnPush } from './pushDevice'
 import Button from '@/components/UI/Button'
 import useDomainContext from '@/hooks/useDomainContext'
 import { actionErrorText } from '@/services/actionError'
-import { useEffect, useState } from 'react'
-import type { AppPushStatus } from './appPushDevice'
-import type { ActionError } from '@/services/actionTypes'
+import { useEffect, useEffectEvent, useState } from 'react'
+import type { PushStatus } from './pushDevice'
 import type { AppPlatform } from '@/prisma-generated-pn-types'
-
-type BrowserStatus = 'unsupported' | 'needsHomeScreen' | 'notConfigured' | 'blocked' | 'off' | 'on'
-type Status = 'loading' | BrowserStatus | AppPushStatus
-
-async function readBrowserStatus(userId: number, vapidPublicKey: string | null): Promise<BrowserStatus> {
-    const support = readPushSupport()
-    if (support !== 'supported') return support
-    if (!vapidPublicKey) return 'notConfigured'
-    if (Notification.permission === 'denied') return 'blocked'
-
-    const subscription = await readBrowserPushSubscription()
-    if (!subscription) return 'off'
-    if (!usesServerKey(subscription, vapidPublicKey)) {
-        await subscription.unsubscribe()
-        return 'off'
-    }
-
-    const saved = await saveBrowserPushSubscription(userId, subscription)
-    return saved.success ? 'on' : 'off'
-}
-
-async function turnOnBrowserPush(userId: number, vapidPublicKey: string): Promise<BrowserStatus | ActionError> {
-    const permission = await Notification.requestPermission()
-    if (permission === 'denied') return 'blocked'
-    if (permission !== 'granted') return 'off'
-
-    const result = await subscribeBrowser(userId, vapidPublicKey)
-    return result.success ? 'on' : result
-}
 
 /**
  * Turns push notifications on or off for the browser or the app it is shown in. One already on
@@ -58,26 +19,21 @@ export default function PushDeviceSettings({ userId, vapidPublicKey, appPlatform
     appPlatforms: AppPlatform[],
 }) {
     const site = useDomainContext().hostSite().name
-    const [status, setStatus] = useState<Status>('loading')
-    // As first given, since a page rendered anew brings an equal list that is not the same one.
-    const [platforms] = useState(appPlatforms)
+    const [status, setStatus] = useState<PushStatus | 'loading'>('loading')
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
+    const readStatus = useEffectEvent(() => readPushStatus({ userId, site, vapidPublicKey, appPlatforms }))
     useEffect(() => {
-        const reading = isInApp()
-            ? readAppPushStatus(userId, site, platforms)
-            : readBrowserStatus(userId, vapidPublicKey)
-        reading.then(setStatus).catch(() => setStatus('unsupported'))
-    }, [userId, vapidPublicKey, site, platforms])
+        readStatus().then(setStatus).catch(() => setStatus('unsupported'))
+    // Without the platforms, since a page rendered anew brings an equal list that is not the same one.
+    }, [userId, site, vapidPublicKey])
 
     async function enable() {
         setPending(true)
         setError(null)
         try {
-            const result = isInApp()
-                ? await turnOnAppPush(userId, site)
-                : await turnOnBrowserPush(userId, vapidPublicKey ?? '')
+            const result = await turnOnPush({ userId, site, vapidPublicKey })
             if (typeof result === 'string') {
                 setStatus(result)
             } else {
