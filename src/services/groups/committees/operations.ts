@@ -21,8 +21,8 @@ import { GroupType } from '@/prisma-generated-pn-types'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { implementSearchOperation } from '@/services/search/implement'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
-import { noSocialLinks } from '@/services/socialIcons/constants'
 import { implementSocialIconsUpdate } from '@/services/socialIcons/implement'
+import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
@@ -88,7 +88,7 @@ const read = defineOperation(committeeContract.read, {
             ...result,
             logoImage: result.logoImage ?? defaultCommitteeLogo,
             coverImage: result.committeeArticle.coverImage,
-            socialIcons: result.socialIcons ?? noSocialLinks,
+            socialIcons: ownedSocialIcons(result.socialIcons),
         }
     }
 })
