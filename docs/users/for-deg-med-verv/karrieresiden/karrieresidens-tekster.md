@@ -13,6 +13,8 @@ datamaskin.
   samme, så begge byttes.
 - Lenke: trykk på den, endre **Tekst** og **URL**, og trykk **Endre lenke**. Kontaktlenken står øverst og nederst på forsiden og
   under **Kontakt** nederst på alle sidene. Endrer du den ett sted, endres den overalt.
+- Ikonene for sosiale medier nederst på alle sidene: trykk på dem, og lim inn hele adressen til Contactors profil i feltet for
+  hver plattform. Tøm feltet for å ta bort et ikon, og trykk **Lagre**. Er det ingen ikoner, trykker du på den tomme ruta.
 
 Overskriftene, **Kontakt oss** i menyen og adressen nederst kan ikke endres på siden.
 
