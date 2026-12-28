@@ -1,7 +1,8 @@
 # Prikker
 
-Prikker kan gjøre at du må vente før du kan melde deg på arrangementer. Du kan for eksempel få dem når du ikke møter opp der
-du har plass.
+Prikker kan gjøre at du må vente før du kan melde deg på arrangementer. Du kan for eksempel få dem når du ikke møter opp
+der du har plass, kommer for sent, eller er sent ute med å [be om å bli meldt
+av](melde-seg-pa.md#når-påmeldingen-er-bindende).
 
 Se prikkene dine slik:
 
@@ -14,7 +15,8 @@ Se prikkene dine slik:
 ## Hva de gjør
 
 Én aktiv prikk stopper deg ikke. Har du flere, må du vente etter at påmeldingen åpner, og lenger jo flere du har. Har du
-for mange, kan du ikke melde deg på i det hele tatt. På siden til arrangementet står det om prikkene stopper deg, og hvor lenge du må vente.
+for mange, kan du ikke melde deg på i det hele tatt. På siden til arrangementet står det om prikkene stopper deg, og hvor
+lenge du må vente. Stenger påmeldingen før du har ventet ferdig, står det også der, og da får du ikke meldt deg på.
 
 ## Når de går ut
 
