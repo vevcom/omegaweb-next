@@ -317,10 +317,10 @@ describe('the social icons of an interest group', () => {
 })
 
 describe('the social icons of a company', () => {
-    const links = { ...noSocialLinks, linkedin: 'https://www.linkedin.com/company/ikonbedriften/' }
+    const icons = ownedSocialIcons({ ...none.inputs, linkedin: 'company/ikonbedriften' })
     const createCompany = (name: string) => prisma.company.create({ data: { name, description: '' } })
-    const linksOf = async (id: number) => (await companyOperations.read.internalCall({ params: { id } })).socialIcons
-    const save = (companyId: number, session: AnySession, data: SocialLinks = links) =>
+    const iconsOf = async (id: number) => (await companyOperations.read.internalCall({ params: { id } })).socialIcons
+    const save = (companyId: number, session: AnySession, data: SocialInputs = icons.inputs) =>
         companyOperations.updateSocialIcons({ implementationParams: { companyId }, data, session })
 
     test('are saved by its admins and by the administrators of companies, and by nobody else', async () => {
@@ -344,15 +344,15 @@ describe('the social icons of a company', () => {
         for (const session of [companyUserOf(company, false), companyUserOf(other, true), student]) {
             await expect(save(company.id, session)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
         }
-        expect(await linksOf(company.id)).toEqual(noSocialLinks)
+        expect(await iconsOf(company.id)).toEqual(none)
 
         await save(company.id, companyUserOf(company, true))
-        expect(await linksOf(company.id)).toEqual(links)
-        expect(await linksOf(other.id)).toEqual(noSocialLinks)
+        expect(await iconsOf(company.id)).toEqual(icons)
+        expect(await iconsOf(other.id)).toEqual(none)
         await save(company.id, Session.fromJsObject({
             user: null, permissions: ['COMPANY_ADMIN'], memberships: [],
-        }), noSocialLinks)
-        expect(await linksOf(company.id)).toEqual(noSocialLinks)
+        }), none.inputs)
+        expect(await iconsOf(company.id)).toEqual(none)
     })
 
     test('go with the company, and leave those of others', async () => {

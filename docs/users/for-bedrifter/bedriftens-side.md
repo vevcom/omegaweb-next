@@ -35,7 +35,8 @@ Endringen vises med en gang. Beskrivelsen og logoen står også ved annonsene de
 Dette kan bare administratorer for bedriften.
 
 1. Trykk **Innstillinger**, og finn **Sosiale medier**.
-2. Lim inn hele adressen til profilen til bedriften i feltet for hver plattform. Tøm feltet for å ta bort et ikon.
+2. Skriv det bedriften heter på plattformen, slik feltet viser, eller lim inn adressen til siden der. Tøm feltet for å ta bort et
+   ikon. På LinkedIn står det `company/` foran navnet til en bedrift.
 3. Trykk **Lagre**.
 
 Ikonene står under nettsiden på **Oversikt**.

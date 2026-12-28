@@ -8,8 +8,9 @@ import { takeAdvisoryLock } from '@/lib/advisoryLocks'
 import { orderByOf, sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { implementSearchOperation } from '@/services/search/implement'
 import { companyRoutes } from '@/app/(careers)/career/companies/routes'
-import { noSocialLinks, socialLinksSelection } from '@/services/socialIcons/constants'
+import { socialInputsSelection } from '@/services/socialIcons/constants'
 import { implementSocialIconsUpdate } from '@/services/socialIcons/implement'
+import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
 import { CompanySponsorTier } from '@/prisma-generated-pn-types'
 import type { SponsorCompany } from './types'
 
@@ -34,9 +35,9 @@ export const companyOperations = {
         operation: async ({ prisma, params: { id } }) => {
             const company = await prisma.company.findUniqueOrThrow({
                 where: { id },
-                include: { ...logoIncluder, socialIcons: { select: socialLinksSelection } },
+                include: { ...logoIncluder, socialIcons: { select: socialInputsSelection } },
             })
-            return { ...company, socialIcons: company.socialIcons ?? noSocialLinks }
+            return { ...company, socialIcons: ownedSocialIcons(company.socialIcons) }
         },
     }),
     readPage: defineOperation(companyContract.readPage, {
