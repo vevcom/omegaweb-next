@@ -1,5 +1,6 @@
 import logger from '@/lib/logger'
 import { PrismaClient } from '@/prisma-generated-pn-client'
+import { logStatement } from '@/prisma/logStatement'
 import { besidePrisma8, PrismaPgWithLoans } from '@/prisma/prisma8/bridge'
 import { poolForPrisma8 } from '@/prisma/prisma8/client'
 import { tableWatch } from '@/prisma/tableWatch/watch'
@@ -34,20 +35,7 @@ function newPrisma() {
             { schema: process.env.DB_SCHEMA, disposeExternalPool: true },
         )
     })
-    prisma.$on('query', (e) => {
-        // Sets select query to silly as it generates an unreasonable amount of logs.
-        if (e.query.includes('SELECT')) {
-            logger.silly('Prisma', {
-                query: e.query,
-                duration: e.duration,
-            })
-        } else {
-            logger.debug('Prisma', {
-                query: e.query,
-                duration: e.duration,
-            })
-        }
-    })
+    prisma.$on('query', ({ query, duration }) => logStatement(query, duration))
 
     prisma.$on('error', (e) => {
         logger.error('Prisma', {
