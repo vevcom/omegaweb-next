@@ -77,9 +77,9 @@ export default function LoggedOutLandingPage({ footer }: { footer: FooterProps }
                     imgWidth={450}
                     id="firstSection"
                 >
-                    {footer.socialLinks && (
+                    {footer.socialIcons && (
                         <SocialIcons
-                            links={footer.socialLinks}
+                            socialIcons={footer.socialIcons}
                             owner="Omega"
                             capability={ClientCapabilities.under(
                                 ClientCapabilities.under(frontpageClientCapabilities, 'socialIcons'),

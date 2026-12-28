@@ -1,28 +1,26 @@
 'use client'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { socialPlatforms } from '@/services/socialIcons/constants'
+import { forEachSocialPlatform, socialPlatforms } from '@/services/socialIcons/constants'
 import { socialIconsContract } from '@/services/socialIcons/contract'
 import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import type { SocialLinks } from '@/services/socialIcons/types'
-
-const platforms = Object.values(socialPlatforms)
+import type { SocialInputs } from '@/services/socialIcons/types'
 
 const UpdateSocialIconsSubmitter = Submitter.fromContract({ entry: socialIconsContract.update }, ({ Field }) => <>
-    {platforms.map(({ platform, name }) => (
-        <Field key={platform} kind="string" name={platform} label={name} />
+    {Object.values(socialPlatforms).map(({ field, name, example }) => (
+        <Field key={field} kind="string" name={field} label={`${name}, som ${example}`} />
     ))}
 </>)
 
 /** The editor of the icons, in a pop-up opened from the pencil drawn over them in edit mode. */
-export default function SocialIconsEditor({ links, capability }: {
-    links: SocialLinks,
+export default function SocialIconsEditor({ inputs, capability }: {
+    inputs: SocialInputs,
     capability: ClientCapabilities.Of<typeof socialIconsContract.update>,
 }) {
     return (
         <Form.Form
             submitter={Submitter.setCapability(UpdateSocialIconsSubmitter, capability)}
-            defaultValues={Object.fromEntries(platforms.map(({ platform }) => [platform, links[platform] ?? '']))}
+            defaultValues={forEachSocialPlatform(({ field }) => inputs[field] ?? '')}
             title="Sosiale medier"
             submitText="Lagre"
             refreshOnSuccess

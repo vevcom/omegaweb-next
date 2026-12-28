@@ -2,7 +2,7 @@ enum SpecialSocialIcons {
   FRONTPAGE_FOOTER
 }
 
-// The social links of one owner, a column for each platform.
+// What stands for one owner on other platforms, such as a username, a column for each platform.
 model SocialIcons {
   id      Int                 @id @default(autoincrement())
   special SpecialSocialIcons? @unique
@@ -12,4 +12,5 @@ model SocialIcons {
   instagram String?
   linkedin  String?
   github    String?
+  strava    String?
 }
