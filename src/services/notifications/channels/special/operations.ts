@@ -10,7 +10,12 @@ import { newOmegaquoteNotificationChannel } from '@/services/omegaquotes/newOmeg
 import { contactorNotificationChannel } from '@/services/careers/contactorNotificationChannel'
 import { chatNotificationChannel } from '@/services/chat/chatNotificationChannel'
 import { chatDirectAndGroupNotificationChannel } from '@/services/chat/directAndGroupNotificationChannel'
-import type { SpecialNotificationChannel } from '@/prisma-generated-pn-types'
+import { eventKindNotificationChannels } from '@/services/events/notifications/kindChannels'
+import { defineOperation } from '@/services/serviceOperation'
+import { ServiceError } from '@/services/error'
+import type { ChannelWithAccess } from '@/services/notifications/channels/types'
+import type { SpecialChannelAccess } from '@/services/notifications/channels/specialAccess'
+import type { NotificationChannel, SpecialNotificationChannel } from '@/prisma-generated-pn-types'
 import type { SpecialNotificationChannelImplementation } from '@/services/notifications/channels/implementSpecial'
 
 const specialChannels = implementNotificationChannelsForPurpose({
@@ -24,8 +29,10 @@ const specialChannels = implementNotificationChannelsForPurpose({
  * the channel tree. Sending in one goes through the owning service's own implementation.
  */
 export const specialNotificationChannelOperations = {
-    readMany: specialChannels.internal.readMany.implement(specialNotificationChannelContract.readMany, {
-        ownershipCheck: () => true,
+    readMany: defineOperation(specialNotificationChannelContract.readMany, {
+        read: true,
+        operation: async (): Promise<ChannelWithAccess[]> => (await specialChannels.internal.readMany.internalCall({}))
+            .map(channel => ({ ...channel, access: accessOfSpecialChannel(channel) })),
     }),
 
     channels: {
@@ -40,3 +47,12 @@ export const specialNotificationChannelOperations = {
         CHAT_DIRECT_AND_GROUP: chatDirectAndGroupNotificationChannel,
     } satisfies Record<SpecialNotificationChannel, SpecialNotificationChannelImplementation>,
 } as const
+
+/** The access the owner of a special channel gives it. */
+export function accessOfSpecialChannel(
+    { special, eventKind }: Pick<NotificationChannel, 'special' | 'eventKind'>,
+): SpecialChannelAccess {
+    if (special) return specialNotificationChannelOperations.channels[special].access
+    if (eventKind) return eventKindNotificationChannels[eventKind].access
+    throw new ServiceError('SERVER ERROR', 'En spesiell kanal må ha en eier.')
+}

@@ -45,6 +45,7 @@ beforeAll(async () => {
             description: '',
             parentId: await readRootChannelId(),
             availableMethods: { email: true, emailWeekly: true, push: true },
+            visibilityRequirements: [],
         },
     })
     channelId = channel.id
@@ -140,6 +141,7 @@ describe.each([
                 description: '',
                 parentId: await readRootChannelId(),
                 availableMethods: { email: false, emailWeekly: true, push: false },
+                visibilityRequirements: [],
             },
         })
         await notify({ ...method.onlyThis, title: 'not offered', channelId: id })
