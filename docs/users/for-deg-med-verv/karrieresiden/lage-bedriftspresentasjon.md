@@ -8,7 +8,8 @@ En bedriftspresentasjon er et arrangement som også vises på karrieresiden. Du 
 4. Følg [Lag et arrangement](../arrangementer/lage-arrangement.md#fyll-ut-resten) videre, til den er publisert. Alt ligger under
    **Administrer**, som der. Velg bedriften under **Bedrift**.
 
-Påmeldingen er bindende, og den åpner en uke før klokka 12, til du velger noe annet.
+Påmeldingen er bindende og krever mobilnummer, og den åpner en uke før klokka 12, til du velger noe annet. Er det ikke
+bruk for mobilnummeret, slår du av **Krever mobilnummer** under **Regler**. Speedintervjuer begynner på samme måte.
 
 Presentasjonen vises nå under **Bedriftspresentasjoner** på karrieresiden og under **Hvad der hender** på Omegaveven. Det er
 samme side og samme påmelding.
@@ -33,6 +34,7 @@ Bedriften ser hvem som har hver tid, på siden til intervjuet.
 
 - [Sett opp påmelding og betaling](../arrangementer/pamelding-og-betaling.md)
 - [Følg opp de påmeldte](../arrangementer/folge-opp-pameldte.md)
+- [Svar dem som vil meldes av](../arrangementer/svare-pa-avmelding.md)
 - [Registrer oppmøte og gi prikker](../arrangementer/oppmote-og-prikker.md)
 - [Løft den fram på forsiden](karrieresidens-forside.md)
 
