@@ -1,10 +1,11 @@
 import '@ow-server-only'
 import { linked } from '@/prisma/linked'
-import { prisma8Of } from '@/prisma/prisma8/bridge'
-import { prisma } from '@/prisma-pn-client-instance'
+import { preparedOn, prisma8Of } from '@/prisma/prisma8/bridge'
+import { prisma as root } from '@/prisma-pn-client-instance'
+import type { Prisma } from '@/prisma-generated-pn-types'
 import type { RowOf } from '@/prisma/types'
 
-const { EventVariant, LedgerTransaction } = prisma8Of(prisma).orm.public
+const { EventVariant, LedgerTransaction } = prisma8Of(root).orm.public
 
 // The variant, and through it the event, a registration's payment is for.
 const variantOfPayment = EventVariant.fragment(variants => variants
@@ -34,6 +35,15 @@ export const withExpansion = LedgerTransaction.fragment(transactions => transact
         .include('shop', shop => shop.select('name'))
         .include('PurchaseProduct', products => products
             .include('product', product => product.select('name')))))
+
+// Prepared once, since Prisma 8 takes longer to build this statement than Postgres takes to answer it.
+const transactionById = prisma8Of(root).prepare({ id: 'pg/int4@1' }, ({ id }) => (
+    LedgerTransaction.with(withExpansion).prepared.firstOrThrow(transaction => transaction.id.eq(id))
+))
+
+export async function readExpandedTransaction(prisma: Prisma.TransactionClient, id: number) {
+    return expanded(await (await transactionById).query(preparedOn(prisma), { id }))
+}
 
 type Row = RowOf<typeof withExpansion>
 

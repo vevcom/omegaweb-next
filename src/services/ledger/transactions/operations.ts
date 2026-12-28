@@ -7,7 +7,7 @@ import {
 } from './determineTransactionState'
 import { hasPaymentCompletionHook } from './paymentCompletionHooks'
 import { ledgerTransactionContract } from './contract'
-import { expanded, withExpansion } from './expandedTransactions'
+import { expanded, readExpandedTransaction, withExpansion } from './expandedTransactions'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { expandedPayments, paymentOperations } from '@/services/ledger/payments/operations'
 import {
@@ -31,12 +31,7 @@ export const ledgerTransactionOperations = {
         authorizerData: async ({ params, prisma }) => ({
             accounts: await resolveTransactionAccounts(prisma, params.id),
         }),
-        operation: async ({ prisma, params }) => expanded(
-            await prisma8Of(prisma).orm.public.LedgerTransaction
-                .whereUnique({ id: params.id })
-                .with(withExpansion)
-                .firstOrThrow()
-        ),
+        operation: ({ prisma, params }) => readExpandedTransaction(prisma, params.id),
     }),
 
     /**
