@@ -164,7 +164,7 @@ const sendings: Record<string, Sending> = {
             }
         },
         subject: 'Velg passord hos Contactor',
-        body: ['Systempost AS'],
+        body: ['bedt om en lenke for å velge passord'],
         link: { path: '/career/company-password', livesForHours: 3 * 24 },
         isAwaited: true,
     },
