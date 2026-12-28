@@ -2,7 +2,7 @@ import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import { UpdateParagraphSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import ProfilePicture from '@/components/User/ProfilePicture'
 import UserDisplayName from '@/components/User/UserDisplayName'
-import SocialIcons from '@/components/SocialIcons/SocialIcons'
+import SocialIcons, { socialIconsOnPageClassName } from '@/components/SocialIcons/SocialIcons'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -110,14 +110,11 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
                     socialIcons={profile.user.socialIcons}
                     owner={`${profile.user.firstname} ${profile.user.lastname}`}
                     capability={socialIcons}
-                    className="
-                        mt-[0.5em] flex flex-wrap
-                        empty:hidden
+                    className={`
+                        ${socialIconsOnPageClassName}
+                        mt-[0.5em]
                         max-mobile:justify-center
-                        [&>a]:p-2 [&>a]:text-base-content [&>a]:transition-colors
-                        [&>a:hover]:text-primary
-                        [&>a>svg]:size-6!
-                    "
+                    `}
                 />
 
                 {highlights}
