@@ -12,6 +12,7 @@ export const QueryParams = {
     eventKinds: new StringArrayQueryParam('event-kinds'),
     onlyActive: new BooleanQueryParam('only-active'),
     onlyAdministratedCollections: new BooleanQueryParam('only-administrated-collections'),
+    archived: new BooleanQueryParam('archived'),
     onlyOwned: new BooleanQueryParam('only-owned'),
     userId: new NumberQueryParam('user-id'),
     companyName: new StringQueryParam('company-name'),

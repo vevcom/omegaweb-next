@@ -4,6 +4,7 @@ import { z } from 'zod'
 export const feedParamsFieldSchemas = z.object({
     userId: z.number(),
     notificationId: z.number(),
+    archived: z.boolean(),
 })
 
 export const feedDataFieldSchemas = z.object({
