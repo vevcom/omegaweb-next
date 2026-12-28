@@ -35,6 +35,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Kalenderen brukes til å legge inn arrangementer du velger.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Kameraet brukes til å skanne QR-koder og til å ta bilder du laster opp.</string>
 	<key>UIApplicationSceneManifest</key>
