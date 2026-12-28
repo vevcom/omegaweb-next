@@ -14,7 +14,7 @@ export default function SpecialChannelInfo({ channel }: { channel: ExpandedNotif
                 flex flex-col gap-2
                 [&>p]:[font-weight:lighter]
             ">
-                <p>Spesiell kanal: {channel.special}</p>
+                <p>Spesiell kanal: {channel.special ?? channel.eventKind}</p>
                 <p>
                     Kanalen brukes av koden og er gitt av oppsettet. Den kan ikke endres eller sendes i herfra,
                     men kanaler laget her kan legges under den.

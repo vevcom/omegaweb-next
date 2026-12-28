@@ -4,14 +4,15 @@ import { eventLinks } from '@/pageKits/events/links'
 import { eventHomePages } from '@/pageKits/events/homePages'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { companyPresentationPages } from '@/app/(careers)/career/company-presentations/config'
+import { speedInterviewPages } from '@/app/(careers)/career/speed-interviews/config'
 import { describe, expect, test } from '@jest/globals'
 
 describe('the filter of a list of events', () => {
     test('is narrowed to kinds only where the pages show several', () => {
         expect(showsSeveralKinds(omegaEventPages)).toBe(true)
         expect(showsSeveralKinds(companyPresentationPages)).toBe(false)
-        expect(eventListFilterOf(omegaEventPages, { 'event-kinds': 'ORDINARY,COMPANY_PRESENTATION' }).kinds)
-            .toEqual(['ORDINARY', 'COMPANY_PRESENTATION'])
+        expect(eventListFilterOf(omegaEventPages, { 'event-kinds': 'ORDINARY,SPEED_INTERVIEW' }).kinds)
+            .toEqual(['ORDINARY', 'SPEED_INTERVIEW'])
     })
 
     test('reads every kind the pages show until one is picked', () => {
@@ -62,6 +63,14 @@ describe('the link to an event', () => {
         expect(careers.attendance(party)).toBe('/events/fest-8/attendance')
     })
 
+    test('keeps the kinds of the career site on the pages of each', () => {
+        const speedInterview = { id: 9, name: 'Speed', kind: 'SPEED_INTERVIEW' } as const
+        expect(eventLinks(speedInterviewPages).event(speedInterview)).toBe('/career/speed-interviews/speed-9')
+        expect(eventLinks(companyPresentationPages).event(speedInterview)).toBe('/career/speed-interviews/speed-9')
+        expect(eventLinks(speedInterviewPages).event(presentation)).toBe('/career/company-presentations/bedpres-7')
+        expect(eventLinks(omegaEventPages).event(speedInterview)).toBe('/events/speed-9')
+    })
+
     test('has home pages that show the kind they are the home of', () => {
         Object.entries(eventHomePages).forEach(([kind, pages]) => {
             expect(pages.kindsToShow).toContain(kind)
@@ -70,7 +79,7 @@ describe('the link to an event', () => {
 })
 
 describe('a mount of the event pages', () => {
-    test.each([omegaEventPages, companyPresentationPages])(
+    test.each([omegaEventPages, companyPresentationPages, speedInterviewPages])(
         'at $mountPath creates an event of a kind it shows to begin with',
         pages => {
             expect(pages.kindsToShow).toContain(pages.defaultKind)

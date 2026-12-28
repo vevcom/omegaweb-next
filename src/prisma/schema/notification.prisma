@@ -27,6 +27,7 @@ model NotificationChannel {
   name        String                      @unique
   description String                      @default("")
   special     SpecialNotificationChannel? @unique
+  eventKind   EventKind?                  @unique // The kind whose events' own channels sit under this one
   purpose     NotificationChannelPurpose
   parentId    Int // Root is pointing to itself
   parent      NotificationChannel         @relation(name: "parent", fields: [parentId], references: [id])

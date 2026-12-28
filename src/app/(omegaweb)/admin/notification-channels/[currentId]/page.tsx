@@ -33,7 +33,7 @@ const { page, generateMetadata } = serverPage({
         return { channels, mailAliases, selected }
     },
     metadata: (data) => ({ title: data.selected.name }),
-    render: ({ data }) => (data.selected.special ? (
+    render: ({ data }) => (data.selected.purpose === 'SPECIAL' ? (
         <SpecialChannelInfo channel={data.selected} />
     ) : (
         <ChannelSettings

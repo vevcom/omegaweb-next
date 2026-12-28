@@ -10,7 +10,7 @@ import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { ImplementedEntry } from '@/services/serviceContract'
 import type { RequireBuilder } from '@/auth/authorizer/Require'
 import type { UserGuaranteeOption } from '@/auth/session/Session'
-import type { SpecialNotificationChannel } from '@/prisma-generated-pn-types'
+import type { EventKind, SpecialNotificationChannel } from '@/prisma-generated-pn-types'
 import type { ExpandedNotificationChannel, NotificationMethodGeneral } from '@/services/notifications/types'
 
 export type SpecialNotificationChannelConfig = {
@@ -37,12 +37,13 @@ export type ParentChannel = {
  * seeder. Notifications are only created in it from server code. Users subscribe to it like any
  * other channel, and the channels of other purposes may be put under it.
  *
- * The root is the one channel without a parent: it is its own.
+ * The root is the one channel without a parent: it is its own. The channel of a kind of event is
+ * found by that kind, `eventKind`, in place of a `special`.
  */
 export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecialEntry<Mark>, {
-    special,
     parent,
     config,
+    ...key
 }: {
     config: SpecialNotificationChannelConfig,
 } & ({
@@ -50,6 +51,9 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
     parent?: undefined,
 } | {
     special: Exclude<SpecialNotificationChannel, 'ROOT'>,
+    parent: ParentChannel,
+} | {
+    eventKind: EventKind,
     parent: ParentChannel,
 })) {
     const readParentId = async (prisma: PrismaPossibleTransaction<false>): Promise<number> =>
@@ -60,7 +64,7 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
         operation: async ({ prisma }): Promise<ExpandedNotificationChannel> => {
             const mailAlias = { connect: { address: aliasAddress(config.alias) } }
             const existing = await prisma.notificationChannel.findUnique({
-                where: { special },
+                where: key,
                 select: { availableMethodsId: true },
             })
             if (existing) {
@@ -69,7 +73,7 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
                     data: config.availableMethods,
                 })
                 return prisma.notificationChannel.update({
-                    where: { special },
+                    where: key,
                     data: {
                         name: config.name,
                         description: config.description,
@@ -85,7 +89,7 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
             return prisma.notificationChannel.create({
                 data: {
                     purpose: 'SPECIAL',
-                    special,
+                    ...key,
                     name: config.name,
                     description: config.description,
                     availableMethods: { create: config.availableMethods },
@@ -102,7 +106,7 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
         read: true,
         operation: async ({ prisma }): Promise<ExpandedNotificationChannel> => {
             const channel = await prisma.notificationChannel.findUnique({
-                where: { special },
+                where: key,
                 include: availableNotificationMethodIncluder,
             })
             return channel ?? await generateFromConfig.internalCall({ prisma })
@@ -120,8 +124,6 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
     })
 
     return {
-        special,
-
         internal: {
             read,
             generateFromConfig,

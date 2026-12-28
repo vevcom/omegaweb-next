@@ -1,7 +1,9 @@
+import { eventDataFieldSchemas } from '@/services/events/schemas'
 import { z } from 'zod'
 
 const eventNotificationDataFieldSchemas = z.object({
     name: z.string(),
+    kind: eventDataFieldSchemas.shape.kind,
 })
 
 const eventNotificationParamsFieldSchemas = z.object({
@@ -23,3 +25,5 @@ export const eventChannelIds = eventNotificationParamsFieldSchemas.pick({
 export const eventAndUser = eventNotificationParamsFieldSchemas.pick({ eventId: true, userId: true })
 
 export const eventChannelsName = eventNotificationDataFieldSchemas.pick({ name: true })
+
+export const newEventChannels = eventNotificationDataFieldSchemas.pick({ name: true, kind: true })

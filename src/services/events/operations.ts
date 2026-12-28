@@ -15,8 +15,8 @@ import { shownEventTags } from './tags/constants'
 import { eventVariantOperations } from './variants/operations'
 import { eventQuotaOperations } from './quotas/operations'
 import { eventNotificationOperations } from './notifications/operations'
-import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
-import { eventLinks } from '@/pageKits/events/links'
+import { eventHomePages } from '@/pageKits/events/homePages'
+import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
 import { getLocationMapData } from '@/lib/maps/locationMap'
 import { ServiceError } from '@/services/error'
 import { missingOf } from '@/services/softCheck'
@@ -196,7 +196,7 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
                     message: `${updatedEvent.name} er endret. `
                         + `🕓 ${displayDate(updatedEvent.eventStart)}, 📍 ${updatedEvent.location}. `
                         + 'Se arrangementets side for detaljene.',
-                    url: omegaEventLinks.event(updatedEvent),
+                    url: eventHomeLinks(updatedEvent).event(updatedEvent),
                     audience: { registeredForEventId: updatedEvent.id },
                 },
             })
@@ -328,7 +328,7 @@ export const eventOperations = {
             const channels = await eventNotificationOperations.internal.createChannels.internalCall({
                 prisma,
                 params: { eventId: id },
-                data: { name: data.name },
+                data: { name: data.name, kind: data.kind },
             })
 
             // Scalar foreign keys, since prisma will not take an explicit id along with nested connects.
@@ -443,15 +443,14 @@ export const eventOperations = {
     }),
 
     /**
-     * The events matching a free text query, the most recent ones first. Both past and coming
-     * events are searched, and only the events the session may see at all - the very same
-     * authorizer as the lists of current and archived events above. For a site's event pages,
-     * the events of the kinds the pages show, linking to those pages.
+     * The search for the event pages of a site, of which it may have several: the events of the kinds
+     * they show, each linked to on the pages among them that show its kind. Past and coming events are
+     * searched, the most recent first, and only those the session may see, by the authorizer of the lists above.
      */
     search: implementSearchOperation(eventContract.search, {
         find: ({
             prisma, query, take, prismaWhereFilter, config
-        }: SearchFindArgs<Prisma.EventWhereInput, EventPagesConfig>) => prisma.event.findMany({
+        }: SearchFindArgs<Prisma.EventWhereInput, EventPagesConfig[]>) => prisma.event.findMany({
             take,
             select: {
                 id: true,
@@ -466,14 +465,16 @@ export const eventOperations = {
             },
             where: {
                 name: { contains: query, mode: 'insensitive' },
-                kind: { in: config.kindsToShow },
+                kind: { in: config.flatMap(pages => pages.kindsToShow) },
                 ...prismaWhereFilter
             },
             orderBy: { eventStart: 'desc' },
         }),
         toSearchResult: (event, config) => ({
             key: `event-${event.id}`,
-            href: eventLinks(config).event(event),
+            href: eventLinks(
+                config.find(pages => pages.kindsToShow.includes(event.kind)) ?? eventHomePages[event.kind]
+            ).event(event),
             label: event.name,
             sublabel: displayDate(event.eventStart, false),
             image: event.coverImage.image,
@@ -590,7 +591,7 @@ export const eventOperations = {
                     data: {
                         title: `Hvad der hender: ${event.name}`,
                         message: `${event.name}, 🕓 ${displayDate(event.eventStart, false)},📍 ${event.location}`,
-                        url: omegaEventLinks.event(event),
+                        url: eventHomeLinks(event).event(event),
                         audience: { canRegisterForEventId: event.id },
                     },
                 })
