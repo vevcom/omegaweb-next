@@ -22,6 +22,8 @@ moved. The schema files are those of Prisma 7, and both read them.
 `npx prisma` does not. `skills: { check: false }` in `prisma.config.ts` is another matter: it stops the command from asking for
 copies of Prisma's instructions for coding agents in the project, which it otherwise looks for on disk at each run.
 
+How the two work together, and how a service queries with 8, is under [Prisma 8 beside Prisma 7](prisma-8.md).
+
 **A new value of an enum goes last in the schema**, since that is where a migration puts it in the database, and Prisma 8
 refuses a database that has them in another order.
 

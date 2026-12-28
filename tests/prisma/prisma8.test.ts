@@ -1,0 +1,210 @@
+import { prisma } from '@/prisma-pn-client-instance'
+import { loggableError, prismaErrorCodeOf } from '@/prisma/errorCode'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { Loan } from '@/prisma/prisma8/loan'
+import { onTablesWritten, watchTablesRead } from '@/prisma/tableWatch/watch'
+import { afterEach, describe, expect, jest, test } from '@jest/globals'
+import { Client } from 'pg'
+import type { Tables } from '@/prisma/tableWatch/tablesOfQuery'
+
+const accountsNamed = (name: string) => prisma.ledgerAccount.count({ where: { name } })
+
+describe('Prisma 8 beside Prisma 7', () => {
+    afterEach(() => {
+        jest.restoreAllMocks()
+    })
+
+    test('writes in the transaction of Prisma 7, and is undone with it', async () => {
+        await expect(prisma.$transaction(async tx => {
+            await tx.ledgerAccount.create({ data: { type: 'GROUP', name: 'of seven' } })
+            await prisma8Of(tx).orm.public.LedgerAccount.create({ type: 'GROUP', name: 'of eight' })
+            expect(await tx.ledgerAccount.count({ where: { name: 'of eight' } })).toBe(1)
+            expect(await prisma8Of(tx).orm.public.LedgerAccount.where({ name: 'of seven' }).all()).toHaveLength(1)
+            expect(await accountsNamed('of eight')).toBe(0)
+            throw new Error('undone')
+        })).rejects.toThrow('undone')
+
+        expect(await accountsNamed('of seven')).toBe(0)
+        expect(await accountsNamed('of eight')).toBe(0)
+    })
+
+    test('commits with the transaction of Prisma 7', async () => {
+        await prisma.$transaction(tx => prisma8Of(tx).orm.public.LedgerAccount.create({ type: 'GROUP', name: 'committed' }))
+        expect(await accountsNamed('committed')).toBe(1)
+    })
+
+    test('a write of several statements neither commits the transaction nor gives its connection back', async () => {
+        const { id: groupId } = await prisma.group.findFirstOrThrow({ where: { ledgerAccounts: { none: {} } } })
+
+        await expect(prisma.$transaction(async tx => {
+            await prisma8Of(tx).orm.public.LedgerAccount.create({
+                type: 'GROUP',
+                name: 'nested',
+                groups: groups => groups.create([{ groupId }]),
+            })
+            expect(await accountsNamed('nested')).toBe(0)
+            await tx.ledgerAccount.create({ data: { type: 'GROUP', name: 'after nested' } })
+            throw new Error('undone')
+        })).rejects.toThrow('undone')
+
+        expect(await accountsNamed('nested')).toBe(0)
+        expect(await accountsNamed('after nested')).toBe(0)
+    })
+
+    test('a transaction with calls of both sends nothing but the calls and its own beginning and end', async () => {
+        const sent = jest.spyOn(Client.prototype, 'query')
+        await prisma.$transaction(async tx => {
+            await tx.ledgerAccount.count()
+            await prisma8Of(tx).orm.public.LedgerAccount.limit(1).all()
+        })
+        expect(sent).toHaveBeenCalledTimes(4)
+    })
+
+    test('writes nothing once the time of the transaction has run out', async () => {
+        const goingOn = Promise.withResolvers<unknown>()
+        const transaction = prisma.$transaction(async tx => {
+            await new Promise(resolve => {
+                setTimeout(resolve, 300)
+            })
+            const late = prisma8Of(tx).orm.public.LedgerAccount.create({ type: 'GROUP', name: 'late' })
+            goingOn.resolve(late.then(() => 'written', prismaErrorCodeOf))
+            await late
+        }, { timeout: 100 })
+
+        await expect(transaction).rejects.toThrow()
+        expect(await goingOn.promise).toBe('P2028')
+        expect(await accountsNamed('late')).toBe(0)
+    })
+
+    test('a write of several statements that the time runs out under has the code for it', async () => {
+        const { id: groupId } = await prisma.group.findFirstOrThrow({ where: { ledgerAccounts: { none: {} } } })
+        const lockTaken = Promise.withResolvers<void>()
+        const holdingTheSecondInsert = prisma.$transaction(async tx => {
+            await tx.$executeRaw`LOCK TABLE "GroupLedgerAccount" IN EXCLUSIVE MODE`
+            lockTaken.resolve()
+            await new Promise(resolve => {
+                setTimeout(resolve, 400)
+            })
+        })
+        await lockTaken.promise
+        const goingOn = Promise.withResolvers<unknown>()
+        const transaction = prisma.$transaction(async tx => {
+            const late = prisma8Of(tx).orm.public.LedgerAccount.create({
+                type: 'GROUP',
+                name: 'late nested',
+                groups: groups => groups.create([{ groupId }]),
+            })
+            goingOn.resolve(late.then(() => 'written', prismaErrorCodeOf))
+            await late
+        }, { timeout: 100 })
+
+        await expect(transaction).rejects.toThrow()
+        await holdingTheSecondInsert
+        expect(await goingOn.promise).toBe('P2028')
+        expect(await accountsNamed('late nested')).toBe(0)
+    })
+
+    test('a loan sends no beginning or end of a transaction, and refuses one it does not know', async () => {
+        const sent: unknown[] = []
+        const connection = new Client()
+        jest.spyOn(connection, 'query').mockImplementation(query => {
+            sent.push(query)
+        })
+        const loan = new Loan(connection)
+
+        for (const known of ['BEGIN', 'COMMIT', 'ROLLBACK']) {
+            await loan.query(known)
+            await loan.query({ text: known })
+        }
+        for (const unknown of [
+            'commit', 'COMMIT;', 'END', 'ABORT', 'ROLLBACK WORK', 'START TRANSACTION', 'BEGIN ISOLATION LEVEL SERIALIZABLE',
+            'COMMIT PREPARED \'a\'', '/* 8 */ COMMIT', '-- 8\nCOMMIT',
+        ]) {
+            await expect(loan.query(unknown)).rejects.toThrow('may not end the transaction')
+            await expect(loan.query({ text: unknown })).rejects.toThrow('may not end the transaction')
+        }
+        expect(sent).toEqual([])
+
+        const passed = ['SAVEPOINT a', 'RELEASE SAVEPOINT a', 'ROLLBACK TO SAVEPOINT a', 'ROLLBACK WORK TO a', 'SELECT 1']
+        for (const statement of passed) await loan.query(statement)
+        expect(sent).toEqual(passed)
+    })
+
+    test('refuses a client kept from a transaction that has ended, and one it does not know', async () => {
+        const kept = await prisma.$transaction(tx => Promise.resolve(prisma8Of(tx)))
+        await expect(kept.orm.public.LedgerAccount.create({ type: 'GROUP', name: 'kept' })).rejects.toThrow()
+        expect(await accountsNamed('kept')).toBe(0)
+
+        expect(() => prisma8Of(prisma.$extends({}))).toThrow()
+    })
+
+    test('transactions at the same time each have their own connection', async () => {
+        const names = Array.from({ length: 20 }, (_, index) => `at once ${index}`)
+        await Promise.all(names.map((name, index) => prisma.$transaction(async tx => {
+            await prisma8Of(tx).orm.public.LedgerAccount.create({ type: 'GROUP', name })
+            const mine = await prisma8Of(tx).orm.public.LedgerAccount.where(account => account.name.in(names)).all()
+            expect(mine.some(account => account.name === name)).toBe(true)
+            if (index % 2) throw new Error('undone')
+        }).catch(() => undefined)))
+        expect(await prisma.ledgerAccount.count({ where: { name: { in: names } } })).toBe(10)
+    })
+
+    test('its errors have the codes of Prisma 7', async () => {
+        const { LedgerAccount, GroupLedgerAccount, OmegaOrder } = prisma8Of(prisma).orm.public
+        const { order } = await prisma.omegaOrder.findFirstOrThrow()
+        const codeOf = (call: Promise<unknown>) => call.then(() => 'no error', prismaErrorCodeOf)
+
+        expect(await codeOf(OmegaOrder.create({ order }))).toBe('P2002')
+        expect(await codeOf(GroupLedgerAccount.create({ groupId: -1, ledgerAccountId: -1 }))).toBe('P2003')
+        expect(await codeOf(LedgerAccount.whereUnique({ id: -1 }).firstOrThrow())).toBe('P2025')
+
+        const refused: unknown = await OmegaOrder.create({ order }).then(() => undefined, (error: unknown) => error)
+        expect(JSON.stringify(refused)).toContain(`(${order})`)
+        expect(JSON.stringify(loggableError(refused))).not.toContain(`(${order})`)
+    })
+
+    test('tells the watch what it reads, and what it writes once the transaction has committed', async () => {
+        const { result, seen } = watchTablesRead(
+            async () => await prisma8Of(prisma).orm.public.LedgerAccount.include('groups').all()
+        )
+        await result
+        expect(Array.from(seen.tables).sort()).toEqual(['GroupLedgerAccount', 'LedgerAccount'])
+
+        const written: Tables[] = []
+        const stop = onTablesWritten(tables => written.push(tables))
+        await prisma.$transaction(async tx => {
+            await prisma8Of(tx).orm.public.LedgerAccount.create({ type: 'GROUP', name: 'watched' })
+            expect(written).toEqual([])
+        })
+        await prisma8Of(prisma).orm.public.LedgerAccount.where({ name: 'watched' }).deleteAndCount()
+        stop()
+        expect(written.map(tables => Array.from(tables).includes('LedgerAccount'))).toEqual([true, true])
+        expect(Array.from(written[1])).toContain('GroupLedgerAccount')
+    })
+
+    test('tells of a write of several statements when others see it', async () => {
+        const { id: groupId } = await prisma.group.findFirstOrThrow({ where: { ledgerAccounts: { none: {} } } })
+        const seenWhenTold: number[] = []
+        const stop = onTablesWritten(async () => {
+            seenWhenTold.push(await accountsNamed('nested on the root'))
+        })
+        await prisma8Of(prisma).orm.public.LedgerAccount.create({
+            type: 'GROUP',
+            name: 'nested on the root',
+            groups: groups => groups.create([{ groupId }]),
+        })
+        stop()
+        expect(seenWhenTold).toEqual([1])
+    })
+
+    test('does not know what a raw fragment reads', async () => {
+        const prisma8 = prisma8Of(prisma)
+        const { result, seen } = watchTablesRead(async () => await prisma8.query(
+            prisma8.sql.public.OmegaQuote.select('id')
+                .where((_fields, functions) => functions.raw`EXISTS (SELECT 1 FROM "User")`.returns('pg/bool@1'))
+                .build()
+        ))
+        await result
+        expect(seen.tables).toBe('unknown')
+    })
+})

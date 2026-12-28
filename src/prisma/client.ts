@@ -1,13 +1,15 @@
 import logger from '@/lib/logger'
 import { PrismaClient } from '@/prisma-generated-pn-client'
+import { besidePrisma8, PrismaPgWithLoans } from '@/prisma/prisma8/bridge'
+import { poolForPrisma8 } from '@/prisma/prisma8/client'
 import { tableWatch } from '@/prisma/tableWatch/watch'
-import { PrismaPg } from '@prisma/adapter-pg'
 
 // To prevent hot reloading from creating new instances of PrismaClient it is stored in the global object.
 // Read more about it in the section 'Prevent hot reloading from creating new instances of PrismaClient' here:
 // https://www.prisma.io/docs/orm/prisma-client/setup-and-configuration/databases-connections
 
 function newPrisma() {
+    const pool = poolForPrisma8({ connectionString: process.env.DB_URI })
     const prisma = new PrismaClient({
         log: [
             {
@@ -27,9 +29,9 @@ function newPrisma() {
                 level: 'warn',
             },
         ],
-        adapter: new PrismaPg(
-            { connectionString: process.env.DB_URI },
-            { schema: process.env.DB_SCHEMA },
+        adapter: new PrismaPgWithLoans(
+            pool,
+            { schema: process.env.DB_SCHEMA, disposeExternalPool: true },
         )
     })
     prisma.$on('query', (e) => {
@@ -68,7 +70,7 @@ function newPrisma() {
     // The watcher goes on after the listeners, since an extended client has no `$on`. That is all it lacks, and
     // nothing calls it on the client handed on, but the compiler takes it for another type than the plain client,
     // which the service layer is typed with.
-    return prisma.$extends(tableWatch) as unknown as typeof prisma
+    return prisma.$extends(tableWatch).$extends(besidePrisma8(pool)) as unknown as typeof prisma
 }
 
 // This is how the Prisma docs recommend doing it

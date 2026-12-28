@@ -29,8 +29,8 @@ const { watchInForce, transactionInForce, writeListeners } = processWide[stateKe
  * The watcher of the Prisma client, for `$extends`: every call of the client passes it, and those
  * of the transactions it opens. The tables a call reads are added to the watch in force, see
  * {@link watchTablesRead}, and the tables it writes are told to whoever listens, see
- * {@link onTablesWritten}. It is put on last: a transaction is opened on the client the watcher was
- * put on, so an extension put on after it is not on the client of a transaction.
+ * {@link onTablesWritten}. It is put on last but for `besidePrisma8`: a transaction is opened on the
+ * client the watcher was put on, so an extension put on after it is not on the client of a transaction.
  *
  * A call is watched where it is awaited, since that is where Prisma sends it from.
  */
@@ -132,6 +132,19 @@ export function addSeenByAnAnswer(seen: TablesSeen) {
 export function onTablesWritten(listener: WriteListener): () => void {
     writeListeners.add(listener)
     return () => writeListeners.delete(listener)
+}
+
+/** What the extension does with the tables a call of Prisma 7 reads, for a statement of Prisma 8. */
+export function seeTablesRead(tables: Tables) {
+    watchInForce.getStore()?.add(tables)
+}
+
+/** And with those it writes. */
+export async function seeTablesWritten(tables: Tables) {
+    if (tables !== 'unknown' && !tables.size) return
+    const transaction = transactionInForce.getStore()
+    if (transaction && !transaction.hasEnded) transaction.written.add(tables)
+    else await tellOfWrite(tables)
 }
 
 type WriteListener = (tables: Tables) => unknown

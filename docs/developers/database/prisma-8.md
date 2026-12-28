@@ -1,0 +1,32 @@
+# Prisma 8 beside Prisma 7
+
+The services move from Prisma 7 to [Prisma 8](https://www.prisma.io/docs/orm/reference/orm-client) a few at a time. Until all have,
+both clients are in the app, on the same database and in the same transactions.
+
+## Querying with Prisma 8
+
+An operation is handed the client of Prisma 7, as before, and asks for the one of 8 that stands where it does:
+
+```ts
+operation: async ({ prisma, params }) => await prisma8Of(prisma).orm.public.Flair.whereUnique({ id: params.id }).first()
+```
+
+`prisma8Of` is in `src/prisma/prisma8/bridge.ts`. Given the client of a transaction, it gives one in the same transaction, so a
+service that has moved and one that has not can be called in one transaction and are committed or undone together. It knows the
+app's own client and those of the transactions it opens, and throws for any other.
+
+- **Send the calls in a transaction one at a time.** Prisma 8 refuses another call while a write of several statements is under
+  way there, so no `Promise.all` around such writes. A call of Prisma 7 must not run beside one either: it is not refused, but
+  lands in the savepoint of that write and is undone with it if it fails.
+- **Raw SQL that writes ends in `.affectedCount()`.** Raw SQL that returns rows is taken to write nothing, so the caches are not
+  told of it. A read with a raw fragment in it is not kept in the shared cache, since nothing says which tables it reads.
+- **An error of the database means the same from both.** `prismaErrorCodeOf` in `src/prisma/errorCode.ts` gives the code of
+  Prisma 7 for either, and the ServiceOperation system turns it into the same `ServiceError`. A `catch` that asks for `PrismaClientKnownRequestError`
+  itself asks for the code instead when its query moves.
+
+## How the two share a transaction
+
+The two take their connections from one pool. Prisma 7 begins and ends every transaction, and one of 8 is opened inside it on the
+same connection, whose own `BEGIN` and `COMMIT` are not sent (`src/prisma/prisma8/loan.ts`). So a call of 8 costs the trips to the
+database it would without 7, and no more. When Prisma 7 ends a transaction, also because its time ran out, the client of 8 in it
+is refused from then on, since the connection is on its way to another request.
