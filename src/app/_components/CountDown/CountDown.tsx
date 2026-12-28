@@ -1,5 +1,6 @@
 'use client'
 
+import { unitInWords } from '@/lib/dates/unitInWords'
 import { useEffect, useState } from 'react'
 
 export default function CountDown({
@@ -22,13 +23,17 @@ export default function CountDown({
             hours = hours % 24
 
             if (days > 0) {
-                setTime(`${days} dager`)
+                setTime(days === 1 ? '1 dag' : `${days} dager`)
             } else if (hours > 0) {
-                setTime(`${hours} timer ${minutes} minutter ${seconds} sekunder`)
+                setTime([
+                    unitInWords(hours, 'hour'),
+                    unitInWords(minutes, 'minute'),
+                    unitInWords(seconds, 'second'),
+                ].join(' '))
             } else if (minutes > 0) {
-                setTime(`${minutes} minutter ${seconds} sekunder`)
+                setTime(`${unitInWords(minutes, 'minute')} ${unitInWords(seconds, 'second')}`)
             } else if (seconds > 0) {
-                setTime(`${seconds} sekunder`)
+                setTime(unitInWords(seconds, 'second'))
             }
         }, 100)
 
