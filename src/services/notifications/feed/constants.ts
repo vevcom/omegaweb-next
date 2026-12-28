@@ -15,6 +15,9 @@ export const feedItemSelection = {
     },
 } as const satisfies Prisma.FeedItemSelect
 
+/** How many of the unseen the corner of every page shows. */
+export const newestUnseenCount = 3
+
 export const feedPageOrder: SortKeys<
     Pick<FeedItem, 'notificationId'>,
     Prisma.FeedItemWhereInput,

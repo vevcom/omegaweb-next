@@ -57,3 +57,15 @@ An item is unseen, seen or archived by its times, `seenAt` and `archivedAt`. An 
 Archiving an item does not refresh the page, since that would start the list over. `FeedList` refreshes once it is left,
 or, when the save is still under way then, once it is saved. The refresh empties the router's cache, so that
 the browser's back does not show what was archived.
+
+### The corner
+
+The newest of what a user has not seen shows in the corner of every page but the feed itself, with how many more there are, by
+`FeedCorner` (`src/app/_components/Notifications/FeedCorner.tsx`) in the root layout. One who is not signed in as a registered user
+has none.
+
+The browser reads it on each navigation, on return to the tab and after one is closed, since the root layout is not rendered again
+between pages, and so no page waits for it.
+
+Its place below the bar is a fixed distance written there, one for the career site and one for the other two. Nothing measures the
+bar, so change the distance with the height of a bar or the banner of the career site.
