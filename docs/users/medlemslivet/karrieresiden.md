@@ -28,7 +28,8 @@ Velg **Min side** i menyen. På datamaskin trykker du **Min side** én gang til 
 
 ## Søk
 
-Trykk på forstørrelsesglasset øverst. Søket på karrieresiden finner bedrifter, arrangementer, jobbannonser og sider i menyen.
+Trykk på forstørrelsesglasset øverst. Søket på karrieresiden finner bedrifter, arrangementer, jobbannonser og sider i
+menyen. Kryss av for **Ta med tidligere arrangementer** for å finne arrangementer som har vært.
 
 ## Hvis det ikke virker
 
