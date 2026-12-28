@@ -11,6 +11,7 @@ import {
 import { mailAddressContract } from '@/services/mail/address/contract'
 import { specialCollectionContract } from '@/services/images/subservice/special/contract'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
+import { socialIconsContract } from '@/services/socialIcons/contract'
 import { categorySearchContract } from '@/services/search/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
@@ -103,6 +104,10 @@ export const userContract = defineContract('users', {
         },
     }),
     updateBioParagraphContent: cmsParagraphContract.updateContent.implement({
+        implementationParams: userParamsFieldSchemas.pick({ userId: true }),
+        authorizer: userIdOrUsersAdmin,
+    }),
+    updateSocialIcons: socialIconsContract.update.implement({
         implementationParams: userParamsFieldSchemas.pick({ userId: true }),
         authorizer: userIdOrUsersAdmin,
     }),
