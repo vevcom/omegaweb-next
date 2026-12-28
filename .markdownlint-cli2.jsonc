@@ -1,0 +1,12 @@
+{
+    // Only what docs/developers/writing-docs.md asks of a page. Every other rule is about style and is off.
+    "config": {
+        "default": false,
+        // The first line is the page's title, a heading of the first level.
+        "first-line-heading": { "level": 1, "front_matter_title": "" },
+        // It is the page's only one.
+        "single-title": { "level": 1, "front_matter_title": "" }
+    },
+    // Matches nothing, so front matter counts as text before the title and is refused.
+    "frontMatter": "[^\\s\\S]"
+}

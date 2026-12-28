@@ -1,6 +1,3 @@
-[submodule "docs"]
-	path = docs
-	url = https://github.com/vevcom/omegaweb-next.wiki.git
 [submodule "mail-infrastructure"]
 	path = mail-infrastructure
 	url = https://github.com/vevcom/mail-infrastructure.git

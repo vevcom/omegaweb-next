@@ -3,7 +3,7 @@
 #
 #     npm run docker:dev -- --chat
 #
-# See README.md for how the app connects to it.
+# See docs/developers/getting-started/chat.md for how the app connects to it.
 include:
     - path: ${PROJECT_ROOT:-.}/chat-infrastructure/dev/compose.yaml
       project_directory: ${PROJECT_ROOT:-.}/chat-infrastructure/dev
