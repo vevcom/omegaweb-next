@@ -1,12 +1,14 @@
 import '@ow-server-only'
 import { domainContextOfRequest } from '@/app/domainContextOfRequest'
 import { textOfHtml } from '@/lib/html/textOfHtml'
+import { jpegOfImage } from '@/lib/images/imageSource'
 import { DomainContext } from '@/lib/sites/context'
 import { appHref } from '@/lib/sites/href'
 import { Site } from '@/lib/sites/site'
 import type { SiteName } from '@/lib/sites/site'
 import type { AppHref } from '@/lib/sites/href'
 import type { ExpandedArticle } from '@/cms/articles/types'
+import type { ExpandedImage } from '@/services/images/subservice/types'
 import type { Metadata } from 'next'
 
 const sites = {
@@ -26,6 +28,7 @@ const sites = {
 } as const satisfies Record<SiteName, { name: string, description: string }>
 
 const maxDescriptionLength = 200
+const minLargeCardWidth = 600
 
 /** What every page of the site of the request has in its head and shares with, until the page says otherwise. */
 export async function siteMetadataOfRequest() {
@@ -51,8 +54,7 @@ export async function siteMetadataOfRequest() {
 
 /**
  * What a page says of itself, in the `metadata` it gives `serverPage`. Next's metadata, and beside it what a link to
- * the page is shared with. An image of the page's own waits for a format link previews show, since the image worker
- * makes only avif.
+ * the page is shared with.
  */
 export type PageMetadata = Metadata & {
     /**
@@ -63,6 +65,11 @@ export type PageMetadata = Metadata & {
     link?: AppHref,
     /** `'website'` when not said. */
     kind?: 'article' | 'website',
+    /**
+     * The picture of what the page is about, as `operation` read it. The link is shared with its jpeg, and with the
+     * site's own picture while it has none. Never a logo: a white one on a transparent ground becomes a white jpeg.
+     */
+    image?: ExpandedImage | null,
 }
 
 /**
@@ -70,13 +77,15 @@ export type PageMetadata = Metadata & {
  * first words are taken, and an empty one is the site's.
  */
 export async function metadataOfPage(
-    { link, kind = 'website', description, alternates, openGraph, ...own }: PageMetadata
+    { link, kind = 'website', image, description, alternates, openGraph, ...own }: PageMetadata
 ): Promise<Metadata> {
     const site = await siteMetadataOfRequest()
     const url = link ? DomainContext.publicUrl(Site.ofPath(link), link) : site.alternates.canonical
     const shortDescription = firstWords(description ?? '')
     const described = shortDescription ? { description: shortDescription } : {}
+    const picture = openGraph?.images ? null : pictureOf(image, url)
     return {
+        ...(picture && { twitter: { card: fillsLargeCard(picture) ? 'summary_large_image' : 'summary' } }),
         ...own,
         ...described,
         alternates: { canonical: url, ...alternates },
@@ -87,6 +96,7 @@ export async function metadataOfPage(
             ...described,
             type: kind,
             url,
+            ...(picture && { images: picture }),
             ...openGraph,
         },
     }
@@ -107,6 +117,20 @@ function canonicalUrl(context: DomainContext): string {
     const path = appHref(context.path.split('?')[0])
     if (context.isDedicatedAuthDomain()) return DomainContext.authDomainUrl(path)
     return DomainContext.publicUrl(context.site(), path)
+}
+
+/** The jpeg of an image as Open Graph has it, on the domain of the page it is shared with, or null without one. */
+function pictureOf(image: ExpandedImage | null | undefined, pageUrl: string) {
+    const jpeg = image && jpegOfImage(image)
+    if (!jpeg) return null
+    const { src, width, height } = jpeg
+    return { url: new URL(src, pageUrl).href, width, height, alt: image.alt }
+}
+
+/** A large card is made for a wide picture: a small one is blown up there, and an upright one cropped. */
+function fillsLargeCard({ width, height }: { width?: number, height?: number }): boolean {
+    if (width === undefined || height === undefined) return false
+    return width >= minLargeCardWidth && width > height
 }
 
 function firstWords(text: string): string {

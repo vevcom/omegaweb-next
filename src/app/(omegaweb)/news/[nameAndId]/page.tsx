@@ -46,6 +46,7 @@ const { page, generateMetadata } = serverPage({
         link: omegaLinks.news({ articleName: news.article.name, id: news.id }),
         description: news.description || firstTextOf(news.article),
         kind: 'article',
+        image: news.article.coverImage.image,
     }),
     render: ({ data, allowed }) => {
         const { news, doubleLevelVisibility } = data
