@@ -23,7 +23,6 @@ let page: Awaited<typeof loading>['default']
 
 const sponsor = 'Kongsberg'
 const versionHref = '/versions#v9.9.9'
-const repositoryUrl = 'https://github.com/vevcom/omegaweb-next'
 
 beforeAll(async () => {
     page = (await loading).default
@@ -34,7 +33,6 @@ beforeEach(() => {
         .mockResolvedValue([{ id: 1, name: sponsor, website: null, sponsorTier: 'MAIN', logoImage: null }])
     jest.spyOn(versionsServerCapabilities, 'readCurrent')
         .mockResolvedValue({ version: 'v9.9.9', name: 'v9.9.9', releasedAt: new Date() })
-    jest.spyOn(versionsServerCapabilities, 'readRepositoryUrl').mockResolvedValue(repositoryUrl)
 })
 
 afterEach(() => {
@@ -42,18 +40,16 @@ afterEach(() => {
 })
 
 describe('the footer of the frontpage', () => {
-    test('shows the sponsors, the version and the repository the page has read', async () => {
+    test('shows the sponsors and the version the page has read', async () => {
         const shown = await frontpage()
 
         expect(shown).toContain(sponsor)
         expect(shown).toContain(versionHref)
-        expect(shown).toContain(repositoryUrl)
     })
 
     test.each([
         ['the sponsors', () => jest.spyOn(companyServerCapabilities, 'readSponsors'), sponsor],
         ['the version', () => jest.spyOn(versionsServerCapabilities, 'readCurrent'), versionHref],
-        ['the repository', () => jest.spyOn(versionsServerCapabilities, 'readRepositoryUrl'), repositoryUrl],
     ])('stands without %s when that read fails, and so does the page', async (_, read, missing) => {
         read().mockRejectedValue(new ServiceError('SERVER ERROR', 'Databasen svarte ikke'))
 
@@ -61,7 +57,7 @@ describe('the footer of the frontpage', () => {
 
         expect(shown).toContain('For bedrifter')
         expect(shown).not.toContain(missing)
-        for (const other of [sponsor, versionHref, repositoryUrl].filter(part => part !== missing)) {
+        for (const other of [sponsor, versionHref].filter(part => part !== missing)) {
             expect(shown).toContain(other)
         }
     })
