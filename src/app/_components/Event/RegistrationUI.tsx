@@ -18,6 +18,7 @@ import useSiteRouter from '@/hooks/useSiteRouter'
 import { signInHref } from '@/pageKits/auth/flowHrefs'
 import { eventRoutesFrom } from '@/pageKits/events/routesOfEvent'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { minutesInWords } from '@/lib/dates/minutesInWords'
 import { eventKinds } from '@/services/events/kinds'
 import { displaySlot, slotClock } from '@/services/events/slots/display'
 import { useEffect, useReducer, useRef, useState } from 'react'
@@ -207,6 +208,12 @@ export default function RegistrationUI({
 
         {isOfferedToRegister && !eligibility.seatRefusal && notOpen && <Form.Allowed submitter={register}>
             <p>Påmeldingen åpner om <CountDown referenceDate={registrationStart} /></p>
+            {dotPunishment?.type === 'timeout' && (
+                <p>
+                    Du har prikker og må derfor vente {minutesInWords(dotPunishment.punishmentMinutes)}{' '}
+                    etter ordinær påmeldingsstart med å melde deg på.
+                </p>
+            )}
         </Form.Allowed>}
 
         {hasPlace && event.bindingRegistration && (
@@ -251,13 +258,6 @@ export default function RegistrationUI({
 
         {banned && (
             <p>Du har for mange prikker og kan derfor ikke melde deg på arrangementer.</p>
-        )}
-
-        {dotPunishment?.type === 'timeout' && !deadlinePassed && (
-            <p>
-                Du har prikker og må derfor vente {dotPunishment.punishmentMinutes} minutter
-                etter ordinær påmeldingsstart med å melde deg på.
-            </p>
         )}
 
         {registration && !deadlinePassed && <Form.Form
