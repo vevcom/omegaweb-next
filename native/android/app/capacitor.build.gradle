@@ -9,7 +9,9 @@ android {
 
 dependencies {
     implementation project(':capacitor-app')
+    implementation project(':capacitor-barcode-scanner')
     implementation project(':capacitor-browser')
+    implementation project(':capacitor-haptics')
 
 }
 
