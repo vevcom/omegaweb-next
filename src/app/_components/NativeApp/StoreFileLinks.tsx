@@ -1,5 +1,6 @@
 'use client'
 
+import { loadPlugin } from './phonePlugins'
 import { useEffect } from 'react'
 
 /**
@@ -8,7 +9,6 @@ import { useEffect } from 'react'
  */
 export default function StoreFileLinks() {
     useEffect(() => {
-        if (!('Capacitor' in window)) return undefined
         const stopped = new AbortController()
         listenForClicks(stopped.signal).catch(() => {})
         return () => stopped.abort()
@@ -18,13 +18,13 @@ export default function StoreFileLinks() {
 }
 
 async function listenForClicks(signal: AbortSignal) {
-    const [{ Capacitor }, { Browser }] = await Promise.all([import('@capacitor/core'), import('@capacitor/browser')])
-    if (!Capacitor.isPluginAvailable('Browser')) return
+    const plugin = await loadPlugin('Browser')
+    if (!plugin) return
     document.addEventListener('click', event => {
         const link = event.target instanceof Element ? event.target.closest('a') : null
         if (link?.origin !== window.location.origin || !link.pathname.startsWith('/store/')) return
         event.preventDefault()
-        Browser.open({ url: link.href }).catch(() => {})
+        plugin.Browser.open({ url: link.href }).catch(() => {})
     // Before the link's own handler: one with the site's full address is Next's, which would go to the file as to a page.
     }, { capture: true, signal })
 }
