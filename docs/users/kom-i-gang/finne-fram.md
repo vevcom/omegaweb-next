@@ -27,6 +27,7 @@ profilen din er øverst til høyre.
 - **Hyttebooking**: hytta.
 - **Broedre iitem Systre**: medlemmene.
 - **Skap**: skap du kan reservere.
+- **Dokumentasjon**: disse veiledningene, også når du ikke er logget inn. Lenken står nederst på forsiden også.
 - Varsling, når du har opplevd noe som ikke skal skje i Omega: skjoldet ved siden av søket på datamaskin. På telefon
   trykker du **Vilkår og personvern** nederst på forsiden, og så **varsle her** nederst på den siden. Du må være
   logget inn for å åpne siden om varsling.

@@ -23,6 +23,7 @@ import { applicationPeriodCapabilities } from '@/capabilities/applications/perio
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
+import { docsCapabilities } from '@/capabilities/docs/capabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { appHref } from '@/lib/sites/href'
 import { externalHref } from '@/lib/sites/href'
@@ -46,6 +47,7 @@ import {
     faShoppingCart,
     faLock,
     faChartLine,
+    faFileLines,
     faMasksTheater,
 } from '@fortawesome/free-solid-svg-icons'
 
@@ -191,6 +193,13 @@ export const navDef = defineNavDef([
         name: 'Phinans',
         href: externalHref('https://phinans.com/'),
         icon: faChartLine,
+    },
+    {
+        key: 'docs',
+        name: 'Dokumentasjon',
+        href: appHref('/docs'),
+        icon: faFileLines,
+        needsCapabilities: () => [{ capability: docsCapabilities.checkExist }],
     },
     {
         key: 'admin',

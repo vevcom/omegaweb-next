@@ -68,6 +68,12 @@ function Footer({ currentVersion, repositoryUrl, sponsors }: PropTypes) {
                         hover:underline
                     ">Vilkår og personvern</SiteLink>
                 </p>
+                <p>
+                    <SiteLink href={appHref('/docs')} className="
+                        text-base-content no-underline
+                        hover:underline
+                    ">Dokumentasjon</SiteLink>
+                </p>
                 {currentVersion && (
                     <p>
                         <SiteLink href={appHref(`/versions#${currentVersion.version}`)} className="
