@@ -220,19 +220,24 @@ export function serverPage<
         const session = await RenderCacheServerSession.fromNextAuth()
         if (!allowUnregistered) await redirectUnregistered(session)
         const data = await operation({ params, searchParams, session })
-        return { data, session, allowed: allowedOfPage(capabilities, data, session) }
+        return {
+            data,
+            session,
+            allowed: allowedOfPage(capabilities, data, session),
+            pickText: textPicker(session.uiPreferences.language),
+        }
     })
 
     const page = async (props: PageProps<Params>): Promise<ReactNode> => {
         try {
             const loaded = await load(await serializeProps(props))
             const pageTitle = metadata ? metadata(loaded.data).title : undefined
-            return await inLanguageOf(loaded.session, async pickText => (
-                <>
+            return (
+                <LanguageProvider language={loaded.session.uiPreferences.language}>
                     {typeof pageTitle === 'string' && <PageTitleSetter title={pageTitle} />}
-                    {await render({ ...loaded, pickText })}
-                </>
-            ))
+                    {await render(loaded)}
+                </LanguageProvider>
+            )
         } catch (error) {
             return <ServiceErrorView error={await handleServiceError(error)} />
         }
@@ -330,9 +335,18 @@ export function serverLayout<
             const loaded = await withPageSession(async session => {
                 if (!allowUnregistered) await redirectUnregistered(session)
                 const data = await operation({ params: await params, session })
-                return { data, session, allowed: allowedOfPage(capabilities, data, session) }
+                return {
+                    data,
+                    session,
+                    allowed: allowedOfPage(capabilities, data, session),
+                    pickText: textPicker(session.uiPreferences.language),
+                }
             })
-            return await inLanguageOf(loaded.session, pickText => render({ ...loaded, children, pickText }))
+            return (
+                <LanguageProvider language={loaded.session.uiPreferences.language}>
+                    {await render({ ...loaded, children })}
+                </LanguageProvider>
+            )
         } catch (error) {
             return <ServiceErrorView error={await handleServiceError(error)} />
         }
@@ -387,12 +401,4 @@ export async function withPageSession<Result>(
     callback: (session: ServerPageSession) => Awaitable<Result>
 ): Promise<Result> {
     return callback(await RenderCacheServerSession.fromNextAuth())
-}
-
-async function inLanguageOf(
-    session: ServerPageSession,
-    render: (pickText: PickText) => Awaitable<ReactNode>,
-): Promise<ReactNode> {
-    const { language } = session.uiPreferences
-    return <LanguageProvider language={language}>{await render(textPicker(language))}</LanguageProvider>
 }

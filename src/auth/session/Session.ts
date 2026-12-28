@@ -45,12 +45,6 @@ export type SessionType<UserGuarantee extends UserGuaranteeOption> = OwnerOfGuar
     cookieLanguage?: Language,
 }
 
-/** How the one who has the session wants the site shown. */
-export type UiPreferences = {
-    theme: Theme,
-    language: Language,
-}
-
 export type SessionUser = SessionType<'HAS_USER'>
 export type SessionCompanyUser = SessionType<'HAS_COMPANY_USER'>
 export type SessionNoUser = SessionType<'NO_USER'>
@@ -106,10 +100,11 @@ export class Session<UserGuarantee extends UserGuaranteeOption> {
     }
 
     /**
+     * How the one who has the session wants the site shown.
      * Only the session of a render knows the cookie, so a client component asks `usePickText`. A token from before users
      * had a language holds none.
      */
-    public get uiPreferences(): UiPreferences {
+    public get uiPreferences() {
         const { user, cookieLanguage = defaultLanguage } = this.session
         return {
             theme: user?.theme ?? Theme.STANDARD,
