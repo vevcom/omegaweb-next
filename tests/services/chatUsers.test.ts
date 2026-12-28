@@ -6,6 +6,17 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { afterEach, describe, expect, test } from '@jest/globals'
 
+/** Enough that a pair which happens not to overlap does not pass a test alone. */
+const PAIRS = 10
+
+/** With one open connection the second of two calls waits for the first, and the two never overlap. */
+async function openTwoConnections() {
+    await Promise.all([
+        prisma.$executeRaw`SELECT pg_sleep(0.1)`,
+        prisma.$executeRaw`SELECT pg_sleep(0.1)`,
+    ])
+}
+
 async function createUser(username: string) {
     const created = await prisma.user.create({
         data: {
@@ -62,12 +73,29 @@ describe('opting in to the chat', () => {
     })
 
     test('gives the one account to a user who signs in twice at once', async () => {
-        const { user, session } = await createUser('chat-samtidig')
-        const [first, second] = await Promise.all([
-            chatUserOperations.optIn({ params: { userId: user.id }, session }),
-            chatUserOperations.optIn({ params: { userId: user.id }, session }),
-        ])
-        expect(second).toEqual(first)
+        await openTwoConnections()
+        for (let pair = 0; pair < PAIRS; pair++) {
+            const { user, session } = await createUser(`chat-samtidig-${pair}`)
+            const [first, second] = await Promise.all([
+                chatUserOperations.optIn({ params: { userId: user.id }, session }),
+                chatUserOperations.optIn({ params: { userId: user.id }, session }),
+            ])
+            expect(first).toMatchObject({ userId: user.id, localpart: `chat-samtidig-${pair}` })
+            expect(second).toEqual(first)
+        }
+    })
+
+    test('gives two users of the same localpart who sign in at once an account each', async () => {
+        await openTwoConnections()
+        for (let pair = 0; pair < PAIRS; pair++) {
+            const users = [await createUser(`chat-${pair}-åse`), await createUser(`chat-${pair}-aase`)]
+            const accounts = await Promise.all(users.map(({ user, session }) =>
+                chatUserOperations.optIn({ params: { userId: user.id }, session })
+            ))
+            expect(accounts.map(account => account.userId)).toEqual(users.map(({ user }) => user.id))
+            expect(accounts.map(account => account.localpart).sort())
+                .toEqual([`chat-${pair}-aase`, `chat-${pair}-aase2`])
+        }
     })
 
     test('puts a number after a localpart another user has', async () => {
