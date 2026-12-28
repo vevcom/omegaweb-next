@@ -1,7 +1,7 @@
 # Gi en bedrift brukere
 
-En bedriftsbruker er en konto for en som jobber i bedriften. Med den ser de siden til bedriften og alle annonsene sine, også
-de arkiverte. Annonser og presentasjoner kan de ikke lage eller endre.
+En bedriftsbruker er en konto for en som jobber i bedriften. Med den ser de siden til bedriften, alle annonsene sine, også
+de arkiverte, og arrangementene sine, også utkast. Annonser og arrangementer kan de ikke lage eller endre.
 
 1. Velg **Bedrifter** i menyen på [karrieresiden](../../medlemslivet/karrieresiden.md), og trykk på navnet til bedriften.
 2. Trykk **Brukere**, og gå til **Registrer en bruker**.

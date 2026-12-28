@@ -19,7 +19,7 @@ Trykk **Arkiv** øverst for å se eldre annonser.
 1. Trykk på navnet til bedriften under **Arbeidsgiver**. Eller velg **Bedrifter** i menyen på karrieresiden, og skriv
    navnet i **Søk etter bedrift**.
 2. På siden til bedriften står en kort tekst, lenken til nettsiden deres og alle annonsene, delt i **Aktive** og
-   **Arkiverte**.
+   **Arkiverte**. Under dem står bedriftspresentasjonene og speedintervjuene de har vært med på eller skal holde.
 
 ## Få vite om nye annonser
 

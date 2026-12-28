@@ -26,4 +26,4 @@ Choosing a password and changing an email are under [Account flows](account-flow
 
 ## Elsewhere
 
-A company user has no use of the other sites, but is signed in there as well when they tap the login. Their layouts show `CompanyUserBand`, which leads back to the career site and to the site's logout.
+A company user has no use of the other sites but to see their company's events there, and is signed in there as well when they tap the login or open what takes one. Their layouts show `CompanyUserBand`, which leads back to the career site and to the site's logout.

@@ -18,7 +18,7 @@ be there before another refers to it:
 
 **A seed function must be safe to run again**, since it runs at every start of the dev container and never empties a table. It
 upserts on something unique, or looks for the row first. Content users may edit is only made when it is missing, as the empty
-`update` of `seedEventTags.ts` does, or a deploy would undo their changes.
+`update` of `seedMail.ts` does, or a deploy would undo their changes.
 
 A function is made with `defineSeedOperation`, which runs it with no authorizer, and is added to `seed.ts`. The text of a seeded cms
 paragraph is a markdown file in `src/prisma/seeder/cms_paragraphs/`.

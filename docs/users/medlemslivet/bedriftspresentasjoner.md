@@ -13,7 +13,19 @@ plass ennå.
 
 [Meld deg på](../arrangementer/melde-seg-pa.md) forteller mer om ventelister, notater og hvordan du melder deg av.
 
-Presentasjonene ligger også under **Hvad der hender** på Omegaveven, sammen med alt annet som skjer. Det er samme
+## Bli med på et speedintervju
+
+På et speedintervju har du et kort intervju med en bedrift, til en tid du velger selv.
+
+1. Velg **Speedintervjuer** i menyen på karrieresiden, og trykk på intervjuet.
+2. Trykk på en ledig tid i boksen **Påmelding**, og så på **Meld meg på**.
+
+Bedriften ser navnet, e-postadressen, klassen og studieprogrammet ditt ved tiden du har fått. Noen speedintervjuer krever at du
+har plass på bedriftspresentasjonen først. Da står det på siden, med lenke til presentasjonen.
+
+## Finn dem på Omegaveven
+
+Presentasjonene og speedintervjuene ligger også under **Hvad der hender** på Omegaveven, sammen med alt annet som skjer. Det er samme
 påmelding, så du melder deg på bare ett sted.
 
 ## Finn en bestemt presentasjon

@@ -1,7 +1,7 @@
 # Bruk karrieresiden
 
-Karrieresiden heter Contactor. Der finner du jobbannonser, bedriftspresentasjoner og bedrifter samlet, og din egen side med
-påmeldingene dine.
+Karrieresiden heter Contactor. Der finner du jobbannonser, bedriftspresentasjoner, speedintervjuer og bedrifter samlet, og din egen
+side med påmeldingene dine.
 
 ## Kom dit og logg inn
 
@@ -17,12 +17,13 @@ Trykk **Til Omegaveven** for å gå tilbake. På telefon og nettbrett ligger det
 
 Velg **Min side** i menyen. På datamaskin trykker du **Min side** én gang til i lista som kommer fram.
 
-- **Mine påmeldinger**: bedriftspresentasjonene du er påmeldt eller står på venteliste til.
+- **Mine påmeldinger**: bedriftspresentasjonene og speedintervjuene du er påmeldt eller står på venteliste til.
 - **Studie**: klassen og studieprogrammet ditt.
 - **Kontaktinfo og mat**: endre **Mobilnummer** og **Allergier og matpreferanser**, og trykk **Lagre**. Det er de samme
   opplysningene som på [profilen din](../profilen/endre-profilen.md).
 - **Varslinger fra Contactor**: kryss av for **E-post**, **Ukentlig e-post** eller **Push-varsel**, og trykk **Lagre**.
   Push-varsler må også [skrus på](../profilen/varsler.md#få-push-varsler) på telefonen eller datamaskinen din.
+  **Bedriftspresentasjoner** og **Speedintervjuer** har hver sin kanal under, om du vil velge noe annet for dem.
 - **Prikker**: de aktive [prikkene](../arrangementer/prikker.md) dine og når de går ut.
 
 ## Søk

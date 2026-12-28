@@ -20,6 +20,9 @@ Gjester har ikke Omega-ID, og noen har ikke med telefonen.
    for å se knappene.
 2. Trykk **Møtt** ved navnet. Trykk **Fjern møtt** hvis det ble feil.
 
+Er påmeldingen delt i tidsluker, står de også under kameraet på siden **Registrer oppmøte**, med navnet på den som har hver
+tid. Trykk **Møtt** der. Når alle har vært inne, trykker du **Fullfør oppmøtet** og svarer **Ja**. Ingen får prikker av det.
+
 ## Gi prikker
 
 1. Vent til arrangementet er over, og sjekk at alle som kom, er krysset av.

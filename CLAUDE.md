@@ -44,6 +44,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 - A service does not write another service's rows. It calls that service's operations, in its own transaction. [A change that spans several services](docs/developers/architecture/services/sub-operations.md#a-change-that-spans-several-services)
 - An entry whose act must be done once, however often it is sent, says `retryGuard: true`, and `result` beside it. [An act sent twice](docs/developers/conventions/concurrency.md#an-act-sent-twice)
 - `checkVisibility`, `passesVisibilityWhere` and `visibilityFilter` in `src/auth/visibility/` say the same, so the three change together. [Visibility](docs/developers/architecture/visibility.md)
+- A thing that differs between kinds of events is a field in `src/services/events/kinds.ts`, not a check on the kind where it is used. [Events](docs/developers/architecture/events/index.md#what-follows-from-a-kind)
 - A service never destroys a file. It deletes or changes the row that refers to it. [The store](docs/developers/architecture/store.md)
 
 ### Frontend
@@ -90,6 +91,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 | What is remembered in a render or across requests | [The caches](docs/developers/architecture/services/caches.md) |
 | Who may do or see something | [Authorizers](docs/developers/architecture/authorizers.md), [Capabilities](docs/developers/architecture/capabilities.md), [Visibility](docs/developers/architecture/visibility.md) |
 | Groups, memberships or the revue's groups | [Groups](docs/developers/architecture/groups.md) |
+| Events, their slots or registrations | [Events](docs/developers/architecture/events/index.md), [Slots](docs/developers/architecture/events/slots.md), [Linked events](docs/developers/architecture/events/linked-events.md) |
 | Signing in, sessions, passwords or company users | [Authentication](docs/developers/architecture/authentication.md), [Account flows](docs/developers/architecture/account-flows.md), [Company users](docs/developers/architecture/company-users.md), [Signing in in production](docs/developers/production/signing-in.md) |
 | Aliases, addresses, mailboxes or sending mail | [Mail addresses](docs/developers/architecture/mail-addresses.md), [Mail server sync](docs/developers/architecture/mail-server-sync.md), [Mail in development](docs/developers/getting-started/mail.md), [Mail in production](docs/developers/production/mail.md) |
 | The chat | [Chat](docs/developers/architecture/chat.md), [Chat in development](docs/developers/getting-started/chat.md) |
@@ -100,7 +102,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 | Articles, paragraphs, cms images or links | [CMS](docs/developers/architecture/cms.md) |
 | Work outside requests | [Background workers](docs/developers/architecture/workers.md) |
 | A page, a layout or a call to an action | [Calling services](docs/developers/frontend/calling-services.md), [Sections of a page](docs/developers/frontend/sections.md), [Authorization in client components](docs/developers/frontend/authorization.md) |
-| A list that loads as it is scrolled | [Paging](docs/developers/frontend/paging.md) |
+| A list that is read a page at a time | [Paging](docs/developers/frontend/paging.md) |
 | A form | [Forms](docs/developers/frontend/forms/index.md), [Fields](docs/developers/frontend/forms/fields.md), [Kinds](docs/developers/frontend/forms/kinds.md), [Buttons](docs/developers/frontend/forms/buttons.md), [Saving](docs/developers/frontend/forms/saving.md) |
 | A form in edit mode, a gate, or a sub-service's form | [Edit mode and gates](docs/developers/frontend/forms/edit-mode-and-gates.md), [The forms of a sub-service](docs/developers/frontend/forms/sub-services.md) |
 | The schema, a migration or the seed | [Database](docs/developers/database/index.md), [Migrations](docs/developers/database/migrations.md), [The Prisma schema](docs/developers/database/schema.md), [Seeding](docs/developers/database/seeding.md) |

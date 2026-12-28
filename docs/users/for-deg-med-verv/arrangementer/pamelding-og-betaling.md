@@ -10,10 +10,21 @@ Her bestemmer du hvem som kan melde seg på, hvor mange det er plass til, og hva
    - **Felles plasser**: alle er i samme kø.
    - **Kvoter**: plasser holdes av til ulike grupper.
    - **Varianter**: folk velger, for eksempel med eller uten middag.
-3. Sett **Påmelding åpner** og **Påmelding stenger**.
-4. Skriv antallet under **Plasser**.
-5. Trykk **Endre hvem** for å velge hvem som kan få plassene.
-6. Trykk **Lagre**.
+3. Velg **Påmeldingstype**: **Liste**, eller **Tidsluker** når hver skal ha sin egen tid.
+4. Sett **Påmelding åpner** og **Påmelding stenger**.
+5. Skriv antallet under **Plasser**. Med tidsluker følger det antall tidsluker.
+6. Trykk **Endre hvem** for å velge hvem som kan få plassene.
+7. Trykk **Lagre**.
+
+## Del ut tidsluker
+
+1. Velg **Tidsluker** under **Påmeldingstype**.
+2. Fyll ut når den første starter, hvor lenge det varer i alt, hvor lang hver er, og pausen mellom dem. Slå på
+   **Lengre pauser innimellom** om dere trenger det. Tidslukene vises under feltene.
+3. Har varianten flere kvoter, deler du tidslukene på dem, så plassene blir like mange som tidslukene.
+
+Hver som melder seg på, velger en ledig tid. Endrer du tidene etter at noen har fått en, velger du hvor hver av dem skal,
+eller **Meld av alle**, før du lagrer. De som får en annen tid, får beskjed.
 
 ## Slik virker kvoter
 
@@ -40,4 +51,5 @@ Den som får plass fra ventelisten, har alltid minst 24 timer på å betale.
 
 - «Du har ingen gruppekontoer å knytte arrangementet til.»: ingen av gruppene dine har en konto du kan bruke.
 - «Arrangementet tar betaling, men er ikke knyttet til en konto.»: velg konto under **Betaling**.
+- Du får ikke byttet **Påmeldingstype**: varianten har påmeldte.
 - Du får ikke fjernet en kvote eller variant: den har påmeldte. Flytt dem eller meld dem av først.
