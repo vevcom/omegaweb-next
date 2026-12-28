@@ -1,12 +1,15 @@
 import '@ow-server-only'
 import { paymentContract } from './contract'
-import { paymentIncluder } from './constants'
+import { paymentStartTransaction } from './constants'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { stripe } from '@/lib/stripe'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
+import { loggableError } from '@/prisma/errorCode'
 import logger from '@/lib/logger'
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
+import type { Prisma } from '@/prisma-generated-pn-types'
 
 export const paymentOperations = {
     /**
@@ -15,29 +18,23 @@ export const paymentOperations = {
      */
     create: defineOperation(paymentContract.create, {
         read: false,
-        operation: async ({ prisma, params }) => prisma.payment.create({
-            data: {
-                provider: 'STRIPE',
-                state: 'PENDING',
-                funds: params.funds,
-                stripePayment: { create: {} },
-            },
-            include: paymentIncluder,
+        operation: async ({ prisma, params }) => expandedPayments(prisma).create({
+            provider: 'STRIPE',
+            state: 'PENDING',
+            funds: params.funds,
+            stripePayment: stripePayment => stripePayment.create({}),
         }),
     }),
 
     /** Creates a manual payment, which succeeds at once with the fees the caller gives and is never collected. */
     createManual: defineOperation(paymentContract.createManual, {
         read: false,
-        operation: async ({ prisma, params }) => prisma.payment.create({
-            data: {
-                provider: 'MANUAL',
-                state: 'SUCCEEDED',
-                funds: params.funds,
-                fees: params.manualFees,
-                manualPayment: { create: { bankAccountNumber: params.bankAccountNumber } },
-            },
-            include: paymentIncluder,
+        operation: async ({ prisma, params }) => expandedPayments(prisma).create({
+            provider: 'MANUAL',
+            state: 'SUCCEEDED',
+            funds: params.funds,
+            fees: params.manualFees,
+            manualPayment: manualPayment => manualPayment.create({ bankAccountNumber: params.bankAccountNumber }),
         }),
     }),
 
@@ -49,23 +46,13 @@ export const paymentOperations = {
     initiate: defineOperation(paymentContract.initiate, {
         read: false,
         authorizerData: ({ params }) => ({ callerId: params.paidById }),
-        // This method does not actually open a transaction. However, it cannot be used
-        // inside a transaction as it does external API calls which cannot be reversed.
+        // It cannot be used inside a transaction, as it does external API calls which cannot be reversed.
         transaction: 'OPENS',
         operation: async ({ prisma, params, caller }) => {
-            const payment = await prisma.payment.findUniqueOrThrow({
-                where: {
-                    id: params.paymentId,
-                },
-                select: {
-                    funds: true,
-                    provider: true,
-                    state: true,
-                    descriptionLong: true,
-                    descriptionShort: true,
-                    createdAt: true,
-                },
-            })
+            const payment = await prisma8Of(prisma).orm.public.Payment
+                .whereUnique({ id: params.paymentId })
+                .select('funds', 'provider', 'state', 'descriptionLong', 'descriptionShort', 'createdAt')
+                .firstOrThrow()
 
             if (payment.state !== 'PENDING') {
                 throw new ServiceError('BAD PARAMETERS', 'Betalingen har allerede blitt forespurt.')
@@ -99,9 +86,7 @@ export const paymentOperations = {
                         omegawebNextPaymentId: params.paymentId,
                     },
                 }, {
-                    // The idempotency key makes it so that multiple requests with the
-                    // same key return the same result. This is useful in case
-                    // initiate payment is accidentally called twice.
+                    // Stripe answers a repeated request with the intent it already made.
                     idempotencyKey: `omegaweb-next-payment-id-${params.paymentId}-created-at-${payment.createdAt.getTime()}`,
                 })
 
@@ -112,32 +97,28 @@ export const paymentOperations = {
                 // A cancel may have got in between the read above and this write. Writing only
                 // while still PENDING keeps a canceled payment canceled, and the intent made for
                 // it is canceled too, so it cannot be paid for something already given up.
-                try {
-                    return await prisma.payment.update({
-                        where: {
-                            id: params.paymentId,
-                            state: 'PENDING',
-                        },
-                        data: {
-                            stripePayment: {
-                                update: {
-                                    paymentIntentId: paymentIntent.id,
-                                    clientSecret: paymentIntent.client_secret,
-                                },
-                            },
-                            state: 'PROCESSING',
-                        },
-                        include: paymentIncluder,
-                    })
-                } catch (error) {
-                    if (!(error instanceof PrismaClientKnownRequestError) || error.code !== 'P2025') throw error
-                    await stripe.paymentIntents.cancel(
-                        paymentIntent.id,
-                        {},
-                        { idempotencyKey: `omegaweb-next-payment-intent-${paymentIntent.id}-cancel-unstarted` },
+                const { id: paymentIntentId, client_secret: clientSecret } = paymentIntent
+                const started = await prisma.$transaction(async tx => {
+                    const { Payment, StripePayment } = prisma8Of(tx).orm.public
+                    const count = await Payment
+                        .where({ id: params.paymentId, state: 'PENDING' })
+                        .updateAndCount({ state: 'PROCESSING' })
+                    if (count === 0) return null
+                    await orNotFound(
+                        StripePayment
+                            .whereUnique({ paymentId: params.paymentId })
+                            .updateFirst({ paymentIntentId, clientSecret })
                     )
+                    return await expandedPayments(tx).whereUnique({ id: params.paymentId }).firstOrThrow()
+                }, paymentStartTransaction).catch(async (error: unknown) => {
+                    await cancelUnstarted(paymentIntentId)
+                    throw error
+                })
+                if (!started) {
+                    await cancelUnstarted(paymentIntentId)
                     throw new ServiceError('BAD PARAMETERS', 'Betalingen ble avbrutt før den kom i gang.')
                 }
+                return started
             }
 
             // If we reach here, the payment provider is unknown.
@@ -156,10 +137,12 @@ export const paymentOperations = {
     cancel: defineOperation(paymentContract.cancel, {
         read: false,
         operation: async ({ prisma, params }) => {
-            const payment = await prisma.payment.findUniqueOrThrow({
-                where: { id: params.paymentId },
-                include: { stripePayment: true },
-            })
+            const { Payment } = prisma8Of(prisma).orm.public
+            const payment = await Payment
+                .whereUnique({ id: params.paymentId })
+                .select('provider')
+                .include('stripePayment', stripePayment => stripePayment.select('paymentIntentId'))
+                .firstOrThrow()
 
             if (payment.provider === 'STRIPE' && payment.stripePayment?.paymentIntentId) {
                 const paymentIntentId = payment.stripePayment.paymentIntentId
@@ -184,18 +167,28 @@ export const paymentOperations = {
                 }
             }
 
-            await prisma.payment.updateMany({
-                where: {
-                    id: params.paymentId,
-                    state: { in: ['PENDING', 'PROCESSING'] },
-                },
-                data: { state: 'CANCELED' },
-            })
+            await Payment
+                .where({ id: params.paymentId })
+                .where(({ state }) => state.in(['PENDING', 'PROCESSING']))
+                .updateAndCount({ state: 'CANCELED' })
 
-            return await prisma.payment.findUniqueOrThrow({
-                where: { id: params.paymentId },
-                include: paymentIncluder,
-            })
+            return await expandedPayments(prisma).whereUnique({ id: params.paymentId }).firstOrThrow()
         },
     }),
 } as const
+
+/** Cancels an intent that no payment here has stored, so that it cannot be paid. Logs a failure and never throws. */
+async function cancelUnstarted(paymentIntentId: string) {
+    await stripe.paymentIntents.cancel(
+        paymentIntentId,
+        {},
+        { idempotencyKey: `omegaweb-next-payment-intent-${paymentIntentId}-cancel-unstarted` },
+    ).catch((error: unknown) => {
+        logger.error(`Could not cancel the unstarted payment intent ${paymentIntentId}`, { error: loggableError(error) })
+    })
+}
+
+/** The payments with what {@link ExpandedPayment} holds of them, for a read as for a write. */
+export function expandedPayments(prisma: Prisma.TransactionClient) {
+    return prisma8Of(prisma).orm.public.Payment.include('stripePayment').include('manualPayment')
+}

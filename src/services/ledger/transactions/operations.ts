@@ -9,8 +9,7 @@ import { hasPaymentCompletionHook } from './paymentCompletionHooks'
 import { ledgerTransactionContract } from './contract'
 import { expandedLedgerTransactionIncluder } from './constants'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { paymentOperations } from '@/services/ledger/payments/operations'
-import { paymentIncluder } from '@/services/ledger/payments/constants'
+import { expandedPayments, paymentOperations } from '@/services/ledger/payments/operations'
 import {
     resolveAccountOwnership,
     resolveAccountsOwnership,
@@ -129,10 +128,7 @@ export const ledgerTransactionOperations = {
             if (!transaction.payment) return null
 
             if (transaction.payment.state !== 'PENDING') {
-                return await prisma.payment.findUniqueOrThrow({
-                    where: { id: transaction.payment.id },
-                    include: paymentIncluder,
-                })
+                return await expandedPayments(prisma).whereUnique({ id: transaction.payment.id }).firstOrThrow()
             }
 
             try {

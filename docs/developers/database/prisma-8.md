@@ -73,6 +73,8 @@ app's own client and those of the transactions it opens, and throws for any othe
 - **A row read with a relation the schema requires goes through `linked`,** as in `linked('Dot', dot)`, since Prisma 8 types a row
   included with a callback as one that may be missing. One call is enough for all the row includes, however deep, but it does not
   look into what `combine` gives. Once a relation is made optional, the code that takes its row for granted no longer compiles.
+- **A value that is `undefined` is left out of a write,** as with Prisma 7: an update leaves the column as it was, and a create
+  takes its default. One difference: when every value is `undefined`, `updateAndCount` sends nothing and counts zero.
 - **The types of a service** are made of `Models`, `Shape` and `Only` from `src/prisma/types.ts`.
 - **A large read that is run often is prepared once** with `prepare`, since Prisma 8 builds its statement anew on each call, which
   can take longer than the answer. What is prepared runs on `preparedOn(prisma)`, in the transaction of `prisma` if it is one.

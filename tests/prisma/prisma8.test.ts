@@ -33,6 +33,19 @@ describe('Prisma 8 beside Prisma 7', () => {
         expect(await accountsNamed('of eight')).toBe(0)
     })
 
+    test('leaves out what is undefined in a write', async () => {
+        const { Payment } = prisma8Of(prisma).orm.public
+        const { id } = await Payment.create({ provider: 'MANUAL', state: undefined, funds: 100, fees: 5 })
+        const payment = Payment.whereUnique({ id })
+        expect(await payment.firstOrThrow()).toMatchObject({ state: 'PENDING', fees: 5 })
+
+        expect(await Payment.where({ id }).updateAndCount({ state: 'FAILED', fees: undefined })).toBe(1)
+        expect(await payment.firstOrThrow()).toMatchObject({ state: 'FAILED', fees: 5 })
+
+        // With nothing to set it finds no row, though there is one.
+        expect(await Payment.where({ id }).updateAndCount({ fees: undefined })).toBe(0)
+    })
+
     test('commits with the transaction of Prisma 7', async () => {
         await prisma.$transaction(tx => prisma8Of(tx).orm.public.LedgerAccount.create({ type: 'GROUP', name: 'committed' }))
         expect(await accountsNamed('committed')).toBe(1)

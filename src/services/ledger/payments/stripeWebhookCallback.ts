@@ -1,6 +1,7 @@
 import logger from '@/lib/logger'
 import { stripe } from '@/lib/stripe'
 import { prisma } from '@/prisma/client'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { manualReviewOperations } from '@/services/ledger/transactions/manualReviews/operations'
 import { manualReviewProblemDescriptions } from '@/services/ledger/transactions/manualReviews/constants'
@@ -56,15 +57,14 @@ export async function stripeWebhookCallback(event: Stripe.Event): Promise<Respon
  * for example because it was canceled locally, the ledger sweeper reimburses the payer.
  */
 async function recordPaymentState(paymentIntentId: string, state: PaymentState, fees?: number) {
-    const { count } = await prisma.payment.updateMany({
-        where: {
-            stripePayment: { paymentIntentId },
-            // A failure or cancellation must not overwrite a final state, for example after a
-            // stale or duplicate event delivered out of order.
-            ...(state !== 'SUCCEEDED' && { state: { in: ['PENDING', 'PROCESSING', state] } }),
-        },
-        data: { state, fees },
-    })
+    const { LedgerTransaction, Payment } = prisma8Of(prisma).orm.public
+    const count = await Payment
+        .where(({ stripePayment }) => stripePayment.some({ paymentIntentId }))
+        // A failure or cancellation must not overwrite a final state, for example after a
+        // stale or duplicate event delivered out of order.
+        .with(payments => state !== 'SUCCEEDED' && payments
+            .where(payment => payment.state.in(['PENDING', 'PROCESSING', state])))
+        .updateAndCount({ state, fees })
     if (count === 0) {
         // A success is never guarded, so it only matches nothing when no payment here has the intent.
         if (state === 'SUCCEEDED') {
@@ -85,10 +85,11 @@ async function recordPaymentState(paymentIntentId: string, state: PaymentState, 
 
     // There's at most one PENDING transaction on a payment, since a reimbursement reusing it is only
     // created once none is PENDING.
-    const pendingTransaction = await prisma.ledgerTransaction.findFirst({
-        where: { state: 'PENDING', payment: { stripePayment: { paymentIntentId } } },
-        select: { id: true },
-    })
+    const pendingTransaction = await LedgerTransaction
+        .where({ state: 'PENDING' })
+        .where(({ payment }) => payment.some(({ stripePayment }) => stripePayment.some({ paymentIntentId })))
+        .select('id')
+        .first()
     if (!pendingTransaction) return
 
     // Authorized by Stripe's signature. Runs in a transaction so the account lock advance() takes is
@@ -149,10 +150,10 @@ async function flagForManualReview(
     problemDescription = manualReviewProblemDescriptions[problem],
 ) {
     const paymentIntentId = typeof paymentIntent === 'string' ? paymentIntent : paymentIntent?.id
-    const payment = paymentIntentId ? await prisma.payment.findFirst({
-        where: { stripePayment: { paymentIntentId } },
-        select: { id: true },
-    }) : null
+    const payment = paymentIntentId ? await prisma8Of(prisma).orm.public.Payment
+        .where(({ stripePayment }) => stripePayment.some({ paymentIntentId }))
+        .select('id')
+        .first() : null
 
     await manualReviewOperations.create.internalCall({
         params: {

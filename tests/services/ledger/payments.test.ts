@@ -3,6 +3,7 @@ import { Smorekopp } from '@/services/error'
 import { stripe } from '@/lib/stripe'
 import logger from '@/lib/logger'
 import { prisma } from '@/prisma-pn-client-instance'
+import { paymentStartTransaction } from '@/services/ledger/payments/constants'
 import { paymentOperations } from '@/services/ledger/payments/operations'
 import { stripeWebhookCallback } from '@/services/ledger/payments/stripeWebhookCallback'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
@@ -187,6 +188,32 @@ describe('creating payments', () => {
             .toMatchObject({ state: 'CANCELED', stripePayment: { paymentIntentId: null } })
         expect(stripeMocks.cancelIntent).toHaveBeenCalledTimes(1)
         expect(stripeMocks.cancelIntent.mock.calls[0][0]).toBe('pi_test_raced')
+    })
+
+    test('an initiation that cannot be written cancels the intent it made', async () => {
+        const payment = await paymentOperations.create.internalCall({
+            params: { funds: DEPOSIT },
+        })
+        stripeMocks.createIntent.mockImplementationOnce(async () => {
+            await prisma.stripePayment.delete({ where: { paymentId: payment.id } })
+            return { id: 'pi_test_unwritten', client_secret: 'pi_test_unwritten_secret' } as never
+        })
+        stripeMocks.cancelIntent.mockRejectedValueOnce(new Error('Stripe is away'))
+
+        await expect(paymentOperations.initiate.internalCall({ params: { paymentId: payment.id } }))
+            .rejects.toThrow(new Smorekopp('NOT FOUND'))
+
+        expect(await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).toMatchObject({ state: 'PENDING' })
+        expect(stripeMocks.cancelIntent.mock.calls.map(([id]) => id)).toEqual(['pi_test_unwritten'])
+    })
+
+    test('the write of an initiation is given the time of a rush', async () => {
+        const payment = await paymentOperations.create.internalCall({ params: { funds: DEPOSIT } })
+        const transaction = jest.spyOn(prisma, '$transaction')
+
+        await paymentOperations.initiate.internalCall({ params: { paymentId: payment.id } })
+
+        expect(transaction.mock.calls.map(([, options]) => options)).toEqual([paymentStartTransaction])
     })
 })
 

@@ -1,4 +1,3 @@
-import type { paymentIncluder } from './constants'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { Models, Only, Shape } from '@/prisma/types'
 
-export type ExpandedPayment = Prisma.PaymentGetPayload<{ include: typeof paymentIncluder }>
+export type ExpandedPayment = Shape<Models.public_Payment, Only<['stripePayment', 'manualPayment']>>

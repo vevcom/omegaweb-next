@@ -179,6 +179,18 @@ describe('unclaimed payments', () => {
         expect(await flaggedProblems({ paymentId: payment.id })).toEqual(['UNCLAIMED_PAYMENT'])
     })
 
+    test('a succeeded payment whose transaction is still pending is left for that transaction', async () => {
+        const account = await createAccount('sweeperstillpending')
+        const { transactionId, paymentId } = await startStripeDeposit(account.id)
+        await prisma.payment.update({ where: { id: paymentId }, data: { state: 'SUCCEEDED', fees: STRIPE_FEE } })
+
+        await reimburseUnclaimedPayments()
+
+        expect(await flaggedProblems({ paymentId })).toEqual([])
+        expect(await prisma.refund.count({ where: { originalTransactionId: transactionId } })).toBe(0)
+        expect(await readTransaction(transactionId)).toMatchObject({ state: 'PENDING' })
+    })
+
     test('a manual payment is neither reimbursed nor flagged', async () => {
         const account = await createAccount('sweepermanual')
         const deposit = await createSucceededDeposit(account.id)
