@@ -17,4 +17,5 @@ export const visibilityOwnedByNothing = {
     shopRegular: null,
     mailAliasOwner: null,
     mailingListOwner: null,
+    notificationChannel: null,
 } as const satisfies Prisma.VisibilityWhereInput

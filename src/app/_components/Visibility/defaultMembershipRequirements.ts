@@ -18,7 +18,10 @@ export const regularDefaultMembershipRequirements = {
     REVUE_SUB_GROUP: ofCurrentGroupOrder,
 } satisfies DefaultMembershipRequirements
 
-/** For a visibility of who administers or changes something, and of those a notification is sent to at once. */
+/**
+ * For a visibility of who administers or changes something, of those a notification is sent to at once, and of
+ * those with access to a notification channel, which outlives the orders of a group.
+ */
 export const adminDefaultMembershipRequirements = {
     CLASS: activeOfAnyOrder,
     COMMITTEE: activeOfAnyOrder,

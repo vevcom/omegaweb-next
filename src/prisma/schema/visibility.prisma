@@ -22,6 +22,8 @@ model Visibility {
   mailAliasOwner   MailAlias?   @relation(name: "MailAliasOwnerVisibility")
   mailingListOwner MailingList? @relation(name: "MailingListOwnerVisibility")
 
+  notificationChannel NotificationChannel? @relation(name: "NotificationChannelVisibility")
+
   notifications Notification[]
 }
 

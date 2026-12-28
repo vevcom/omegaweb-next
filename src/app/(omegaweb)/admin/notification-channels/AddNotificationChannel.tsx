@@ -17,6 +17,7 @@ export default function AddNotificationChannel({ channels }: PropTypes) {
         defaultValues={{
             parentId: channels.find(channel => channel.special === 'ROOT')?.id,
             availableMethods: allNotificationMethodsOn,
+            visibilityRequirements: [],
         }}
         props={{ channels }}
     />
