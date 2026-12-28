@@ -1,5 +1,6 @@
 'use client'
 import { displayDate } from '@/lib/dates/displayDate'
+import { eventKinds } from '@/services/events/kinds'
 import type { HighlightBody } from './HighlightSubmitters'
 
 /**
@@ -20,12 +21,12 @@ export default function HighlightFields({ members: { Field }, props: { targets, 
             <Field
                 kind="select"
                 name="eventId"
-                label="Bedriftspresentasjon"
+                label="Arrangement"
                 options={[
                     { value: null, label: 'Ingen' },
                     ...events.map(event => ({
                         value: event.id,
-                        label: `${event.name} (${displayDate(event.eventStart, false)})`,
+                        label: `${eventKinds[event.kind].name}: ${event.name} (${displayDate(event.eventStart, false)})`,
                     })),
                 ]}
             />

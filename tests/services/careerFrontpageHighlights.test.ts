@@ -123,7 +123,7 @@ describe('career frontpage highlights', () => {
         const event = await createEvent()
         const jobAd = await createJobAd()
         const period = { start: hoursFromNow(-1), end: hoursFromNow(1) }
-        const message = 'Velg enten en bedriftspresentasjon eller en jobbannonse'
+        const message = 'Velg enten et arrangement eller en jobbannonse'
         await expect(careerFrontpageHighlightOperations.create({
             data: { eventId: null, jobAdId: null, ...period },
             session: admin,
@@ -134,14 +134,18 @@ describe('career frontpage highlights', () => {
         })).rejects.toThrow(new ServiceError('BAD PARAMETERS', message))
     })
 
-    test('only published company presentations can be highlighted', async () => {
-        const message = 'Bare publiserte bedriftspresentasjoner kan fremheves'
+    test('only published events of the career site\'s kinds can be highlighted', async () => {
+        const message = 'Bare publiserte bedriftspresentasjoner og speedintervjuer kan fremheves'
         const ordinary = await createEvent({ kind: 'ORDINARY' })
         const draft = await createEvent({ published: false })
         await expect(createHighlight({ eventId: ordinary.id }))
             .rejects.toThrow(new ServiceError('BAD PARAMETERS', message))
         await expect(createHighlight({ eventId: draft.id }))
             .rejects.toThrow(new ServiceError('BAD PARAMETERS', message))
+
+        const speedInterview = await createEvent({ kind: 'SPEED_INTERVIEW' })
+        const highlight = await createHighlight({ eventId: speedInterview.id })
+        expect(await readCurrentIds()).toEqual([highlight.id])
     })
 
     test('only active job ads can be highlighted', async () => {
@@ -270,11 +274,13 @@ describe('career frontpage highlights', () => {
     test('offers the admin only what can be highlighted', async () => {
         const offered = await createEvent()
         const draft = await createEvent({ published: false })
+        const speedInterview = await createEvent({ kind: 'SPEED_INTERVIEW' })
         const ordinary = await createEvent({ kind: 'ORDINARY' })
         const jobAd = await createJobAd()
         const { events, jobAds } = await careerFrontpageHighlightOperations.readTargets({ session: admin })
         const eventIds = events.map(event => event.id)
         expect(eventIds).toContain(offered.id)
+        expect(eventIds).toContain(speedInterview.id)
         expect(eventIds).not.toContain(draft.id)
         expect(eventIds).not.toContain(ordinary.id)
         expect(jobAds.map(ad => ad.id)).toContain(jobAd.id)
