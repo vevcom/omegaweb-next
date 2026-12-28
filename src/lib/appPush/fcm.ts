@@ -1,6 +1,6 @@
 import '@ow-server-only'
-import { appPushLimits } from './constants'
 import { settledInBatches } from './settledInBatches'
+import { pushLimits } from '@/lib/pushLimits'
 import { sign } from 'jsonwebtoken'
 import { z } from 'zod'
 import type { AppPush, AppPushOutcome } from './types'
@@ -40,12 +40,12 @@ async function pushToPhone({ token, title, body, tag, url }: AppPush, projectId:
                 data: url ? { url } : {},
                 android: {
                     priority: 'HIGH',
-                    ttl: `${appPushLimits.ttlSeconds}s`,
+                    ttl: `${pushLimits.ttlSeconds}s`,
                     notification: { tag },
                 },
             },
         }),
-        signal: AbortSignal.timeout(appPushLimits.timeoutMs),
+        signal: AbortSignal.timeout(pushLimits.timeoutMs),
     })
     if (response.ok) return 'SENT'
 
@@ -71,7 +71,7 @@ async function accessToken(account: ServiceAccount): Promise<string> {
     const response = await fetch(account.token_uri, {
         method: 'POST',
         body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
-        signal: AbortSignal.timeout(appPushLimits.timeoutMs),
+        signal: AbortSignal.timeout(pushLimits.timeoutMs),
     })
     if (!response.ok) throw new Error(`Google gave the service account no token: ${response.status}`)
 

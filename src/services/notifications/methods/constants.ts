@@ -28,12 +28,6 @@ export const emailDispatch = {
 /** Config for the worker's push dispatching. */
 export const pushDispatch = {
     maxAgeHours: 24,
-    /** How long a push service holds on to a push for a browser that is offline. */
-    ttlSeconds: 24 * 60 * 60,
-    /** How long a push service may stay silent before the push counts as failed. */
-    timeoutMs: 10 * 1000,
-    /** How many pushes are sent to one push service at the same time. */
-    maxConcurrentPerService: 50,
     /** Push services refuse payloads over 4 kB, so longer messages are cut. */
     maxBodyLength: 300,
     staleClaimMinutes: 5,

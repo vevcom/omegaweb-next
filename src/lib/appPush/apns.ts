@@ -1,6 +1,6 @@
 import '@ow-server-only'
-import { appPushLimits } from './constants'
 import { settledInBatches } from './settledInBatches'
+import { pushLimits } from '@/lib/pushLimits'
 import { readPemEnvBase64 } from '@/lib/jwt/readPemEnvBase64'
 import { ServiceError } from '@/services/error'
 import { sign } from 'jsonwebtoken'
@@ -17,7 +17,7 @@ export async function pushThroughApns(pushes: AppPush[]): Promise<PromiseSettled
     session.on('error', () => {})
     try {
         // How many pushes may be under way is among the settings.
-        await once(session, 'remoteSettings', { signal: AbortSignal.timeout(appPushLimits.timeoutMs) })
+        await once(session, 'remoteSettings', { signal: AbortSignal.timeout(pushLimits.timeoutMs) })
         return await settledInBatches(pushes, push => pushToPhone(session, push))
     } finally {
         session.destroy()
@@ -32,9 +32,9 @@ async function pushToPhone(session: ClientHttp2Session, { token, app, title, bod
         'apns-topic': app.id,
         'apns-push-type': 'alert',
         'apns-priority': '10',
-        'apns-expiration': String(nowInSeconds() + appPushLimits.ttlSeconds),
+        'apns-expiration': String(nowInSeconds() + pushLimits.ttlSeconds),
         'apns-collapse-id': tag,
-    }, { signal: AbortSignal.timeout(appPushLimits.timeoutMs) })
+    }, { signal: AbortSignal.timeout(pushLimits.timeoutMs) })
     request.end(JSON.stringify({
         aps: { alert: { title, body }, sound: 'default' },
         ...(url ? { url } : {}),

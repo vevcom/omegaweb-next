@@ -49,11 +49,12 @@ export function linkToNotificationPage(url: string | null) {
     return `[Les mer på Omegaveven](<${DomainContext.publicUrl(Site.ofPath(url), url)}>)`
 }
 
-/** What a push shows the user of the notification, on a browser and on a phone alike. */
-export function pushText({ title, message }: { title: string, message: string }, user: UserBasic) {
+/** What a push shows the user of the notification, on a browser and on a phone alike, and the tag it is known by there. */
+export function pushContent({ id, title, message }: { id: number, title: string, message: string }, user: UserBasic) {
     return {
         title: replaceSpecialSymbols(title, user),
         body: truncate(replaceSpecialSymbols(message, user), pushDispatch.maxBodyLength),
+        tag: `notification-${id}`,
     }
 }
 

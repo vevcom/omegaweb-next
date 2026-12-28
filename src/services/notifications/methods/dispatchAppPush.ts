@@ -1,4 +1,4 @@
-import { pushText } from './helpers'
+import { pushContent } from './helpers'
 import { pushThroughApns } from '@/lib/appPush/apns'
 import { pushThroughFcm } from '@/lib/appPush/fcm'
 import { DomainContext } from '@/lib/sites/context'
@@ -26,8 +26,7 @@ export async function sendAppPushes(notification: NotificationWithChannel, recip
             push: {
                 token: recipient.token,
                 app,
-                ...pushText(notification, recipient.user),
-                tag: `notification-${notification.id}`,
+                ...pushContent(notification, recipient.user),
                 url: notification.url,
             },
         }] : []
