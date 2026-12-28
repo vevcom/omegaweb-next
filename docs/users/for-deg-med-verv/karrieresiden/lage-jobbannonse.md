@@ -12,9 +12,8 @@ til det, ber du en som styrer bedriftene, om å gjøre det.
 
 1. Velg **Jobbannonser** i menyen, og trykk **Ny**.
 2. Skriv **Tittel** og **Sted**.
-3. Trykk på logoen til bedriften i lista, så navnet står i feltet **Bedrift**. Ikke trykk på navnet i lista, for det åpner
-   siden til bedriften, og det du har skrevet, blir borte. På telefon ligger lista under skjemaet, og fylles når du blar
-   ned til den. På datamaskin ligger den til høyre. Trykker du på logoen en gang til, velger du bedriften bort.
+3. Trykk på bedriften i lista, så navnet står i feltet **Bedrift**. På telefon ligger lista under skjemaet, og fylles når du
+   blar ned til den. På datamaskin ligger den til høyre. Trykker du på bedriften en gang til, velger du den bort.
 4. Velg **Type**, og velg **Frist**:
    - **Dato**: sett dagen under **Søknadsfrist**. Fristen er en dag, uten klokkeslett, og annonsen er aktiv ut hele den
      dagen.
@@ -47,8 +46,7 @@ Tittelen endrer du ved å trykke på den, skrive og trykke **Lagre**.
 ## Endre opplysningene
 
 1. Skru på redigeringsmodus på annonsen, og gå nederst på siden.
-2. Endre under **Annonse**. Er bedriften feil, trykker du på logoen til en annen under **Arbeidsgiver**, ikke på
-   navnet.
+2. Endre under **Annonse**. Er bedriften feil, trykker du på en annen under **Arbeidsgiver**.
 3. Trykk **Oppdater**.
 
 ## Se hvor mange annonsen når
@@ -77,5 +75,5 @@ Er fristen ute, må du også sette en ny for at annonsen skal bli aktiv igjen.
 ## Hvis det ikke virker
 
 - Du ser ikke **Ny**: du har ikke tilgang til å lage jobbannonser.
-- «Velg en bedrift»: trykk på logoen til en bedrift i lista. Navnet skal stå i feltet **Bedrift**.
+- «Velg en bedrift»: trykk på en bedrift i lista. Navnet skal stå i feltet **Bedrift**.
 - Andre ser ikke knappen **Søk på stillingen**: den mangler en adresse, eller annonsen er ikke lenger aktiv.
