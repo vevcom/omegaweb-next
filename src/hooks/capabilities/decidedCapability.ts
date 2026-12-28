@@ -54,6 +54,7 @@ export type CallableCapability<
     & (
         | TakingImplementationParams<Params, Data, ImplementationParams, Result>
         | TakingImplementationParamsAndParams<Params, ImplementationParams, Result>
+        | TakingImplementationParamsAndData<Data, ImplementationParams, Result>
         | TakingParamsAndData<Params, Data, Result>
         | TakingParams<Params, Result>
         | TakingData<Data, Result>
@@ -96,6 +97,17 @@ type TakingImplementationParamsAndParams<Params, ImplementationParams, Result = 
     ) => Returned<Result>,
 }
 
+type TakingImplementationParamsAndData<Data, ImplementationParams, Result = unknown> = {
+    readonly implementationParams: InputSchema<ImplementationParams>,
+    readonly params: undefined,
+    readonly data: InputSchema<Data>,
+    readonly action: (
+        implementationParams: { implementationParams: ImplementationParams },
+        params: { params: undefined },
+        data: DataSent<Data>,
+    ) => Returned<Result>,
+}
+
 type TakingParamsAndData<Params, Data, Result = unknown> = {
     readonly implementationParams: undefined,
     readonly params: InputSchema<Params>,
@@ -132,14 +144,22 @@ export function bindParams<Params, Data, EntryAuthorizer extends AnyEntryAuthori
     params: Params | undefined,
     implementationParams: ImplementationParams | undefined,
 ): BoundAction<Data, Result> & Guard {
-    if (capability.params === undefined) return capability
-    if (params === undefined) throw new Error('A capability that takes params was decided without them.')
+    if (capability.params === undefined && capability.implementationParams === undefined) return capability
     const retryGuard = 'retryGuard' in capability && capability.retryGuard === true ? true : undefined
 
     if (capability.implementationParams !== undefined) {
         if (implementationParams === undefined) {
             throw new Error('A capability that takes implementation params was decided without them.')
         }
+        if (capability.params === undefined) {
+            const { data: dataSchema, action } = capability
+            return {
+                data: dataSchema,
+                action: data => action({ implementationParams }, { params: undefined }, data),
+                retryGuard,
+            }
+        }
+        if (params === undefined) throw paramsMissing()
         if (capability.data === undefined) {
             const { action } = capability
             return { data: undefined, action: () => action({ implementationParams }, { params }) }
@@ -147,10 +167,15 @@ export function bindParams<Params, Data, EntryAuthorizer extends AnyEntryAuthori
         const { data: dataSchema, action } = capability
         return { data: dataSchema, action: data => action({ implementationParams }, { params }, data), retryGuard }
     }
+    if (params === undefined) throw paramsMissing()
     if (capability.data === undefined) {
         const { action } = capability
         return { data: undefined, action: () => action({ params }) }
     }
     const { data: dataSchema, action } = capability
     return { data: dataSchema, action: data => action({ params }, data), retryGuard }
+}
+
+function paramsMissing() {
+    return new Error('A capability that takes params was decided without them.')
 }
