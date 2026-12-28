@@ -7,7 +7,8 @@ lages når personen [logger inn](../../kom-i-gang/lag-bruker.md).
 2. Fyll ut **E-post**, **Brukernavn**, **Fornavn** og **Etternavn** under **Lag en bruker**.
 3. Trykk **Lag bruker** én gang. Siden sier ikke fra om at brukeren er laget, og feltene blir stående utfylt.
 
-Du kan også trykke **Ny** under **Broedre iitem Systre**. Skjemaet er det samme.
+Du kan også trykke **Ny** under **Broedre iitem Systre**. Skjemaet er det samme, og der lukkes vinduet når brukeren er
+laget.
 
 Personen får en e-post med en lenke, og fullfører registreringen der. Sjekk derfor adressen før du lager brukeren.
 

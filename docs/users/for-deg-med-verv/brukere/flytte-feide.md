@@ -3,7 +3,7 @@
 Noen har en gammel bruker, men logger inn med Feide og får en helt ny. Her flytter du innloggingen til den gamle.
 
 Bare innloggingen flyttes. Den nye brukeren slettes for godt, og det som er på den, blir ikke med over. Det kan ikke
-angres. Sjekk begge brukernavnene før du trykker.
+angres.
 
 1. Finn begge brukerne under **Broedre iitem Systre**, og skriv ned brukernavnene. Kryss av for **Vis også
    uteksaminerte og ikke opptatte** for å se alle. På telefon trykker du **Filtre** først.
@@ -12,6 +12,7 @@ angres. Sjekk begge brukernavnene før du trykker.
 4. Skriv den nye brukeren i **Brukernavn på duplikatbrukeren**. Det er den som slettes.
 5. Skriv den gamle i **Brukernavn på den gamle brukeren**. Det er den som blir igjen.
 6. Trykk **Flytt Feide-innlogging**.
+7. Siden spør med begge brukernavnene. Sjekk at den som slettes, er den nye, og svar **Ja**.
 
 Når det gikk bra, står det «Feide-innloggingen er flyttet og duplikatbrukeren slettet.» Be personen logge inn med Feide
 og sjekke at den gamle profilen kommer opp.
