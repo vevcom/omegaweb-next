@@ -102,6 +102,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 | A route under `src/app/api/`, or API keys | [The API](docs/developers/architecture/api.md) |
 | Payments by card, or Stripe | [Stripe in development](docs/developers/getting-started/stripe.md) |
 | Articles, paragraphs, cms images or links | [CMS](docs/developers/architecture/cms.md) |
+| Social icons, or links to other platforms | [Social icons](docs/developers/architecture/social-icons.md) |
 | Work outside requests | [Background workers](docs/developers/architecture/workers.md) |
 | A page, a layout or a call to an action | [Calling services](docs/developers/frontend/calling-services.md), [Sections of a page](docs/developers/frontend/sections.md), [Authorization in client components](docs/developers/frontend/authorization.md) |
 | A page's address, a link, or a `routes.ts` | [Routes and links](docs/developers/frontend/routes.md) |

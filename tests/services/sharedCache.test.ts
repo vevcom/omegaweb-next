@@ -20,6 +20,7 @@ import { standardImageCollectionOperations } from '@/services/images/standard/op
 import { permissionOperations } from '@/services/permissions/operations'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import { socialIconsOperations } from '@/services/socialIcons/operations'
 import { afterAll, afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { Client as DatabaseClient } from 'pg'
 import { z } from 'zod'
@@ -391,6 +392,9 @@ describe.each(kinds)('with the cache in %s', (_kind, begin) => {
         ['a special cms link', () => cmsLinkOperations.readSpecial.internalCall({ params: { special: 'FRONTPAGE_1' } })],
         ['a special cms paragraph', () => cmsParagraphOperations.readSpecial.internalCall({
             params: { special: 'FRONTPAGE_1' },
+        })],
+        ['special social icons', () => socialIconsOperations.internal.readSpecial.internalCall({
+            params: { special: 'FRONTPAGE_FOOTER' },
         })],
     ])('%s is shared, so the next request asks the database nothing for it', async (_, read) => {
         const first = await inARequest(read)

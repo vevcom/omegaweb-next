@@ -54,7 +54,7 @@ A service may ask the cache in force, and eslint refuses it `forRender`.
 
 ### Which reads say it
 
-One whose answer is the same whoever asks, and which much asks for and little writes: the default permissions, the standard images and the special cms images, links and paragraphs. The body of a read is handed nothing of who asks but the filter of its authorizer, and a call handed a filter is not shared.
+One whose answer is the same whoever asks, and which much asks for and little writes: the default permissions, the standard images, the special cms images, links and paragraphs, and the special social icons. The body of a read is handed nothing of who asks but the filter of its authorizer, and a call handed a filter is not shared.
 
 ### What a call does
 

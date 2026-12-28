@@ -1,10 +1,10 @@
 # Special things
 
-Special things are rows addressed by a fixed enum value and owned by one service: a special article, special paragraphs, cms images and links, a special image collection, a special notification channel. The owner gets them from `implementSpecialArticle`, `implementSpecialCmsParagraphs`, `implementSpecialCmsImages`, `implementSpecialCmsLinks`, `implementSpecialCollection` and `implementSpecialNotificationChannel`, which also takes the owner's entry implementing `notificationChannelContract.readSpecial`, the authorizer of who may read the channel, and the channel's `access`: `'EVERY_USER'`, or a `{ permission }` the owner keeps in its `auth.ts` and makes that authorizer from with `readsSpecialChannel`. See [Who has access to a channel](../notifications.md#who-has-access-to-a-channel).
+Special things are rows addressed by a fixed enum value and owned by one service: a special article, special paragraphs, cms images and links, a special image collection, a special notification channel, special social icons. The owner gets them from `implementSpecialArticle`, `implementSpecialCmsParagraphs`, `implementSpecialCmsImages`, `implementSpecialCmsLinks`, `implementSpecialCollection`, `implementSpecialSocialIcons` and `implementSpecialNotificationChannel`, the last of which also takes the owner's entry implementing `notificationChannelContract.readSpecial`, the authorizer of who may read the channel, and the channel's `access`: `'EVERY_USER'`, or a `{ permission }` the owner keeps in its `auth.ts` and makes that authorizer from with `readsSpecialChannel`. See [Who has access to a channel](../notifications.md#who-has-access-to-a-channel).
 
 The `special` passed in is the ownership check, so the owner never writes one.
 
-Those of the CMS paragraphs, images and links take the owner's implementation of their sub-contract, on a key of its contract, and its specials: `implementSpecialCmsImages(frontpageContract.cmsImages, { specials })`, where the contract holds `cmsImages: cmsImageContract.implement({ authorizers: { read, update } })`.
+Those of the CMS paragraphs, images and links, and of the social icons, take the owner's implementation of their sub-contract, on a key of its contract, and its specials, or the one special of the social icons: `implementSpecialCmsImages(frontpageContract.cmsImages, { specials })`, where the contract holds `cmsImages: cmsImageContract.implement({ authorizers: { read, update } })`.
 
 ## A special image collection
 
@@ -20,4 +20,4 @@ On the frontend `useSpecialImagePanels` in `Image/ImagePanel/` decides each pane
 
 The name of a special one is the read's params, and its owner has no implementation params, so an authorizer of a special paragraph, image or link takes no data, except the image update's, which takes the linked image's collection, see [What a sub-resource requires of every owner](sub-operations.md#what-a-sub-resource-requires-of-every-owner).
 
-Each returns `internal.read`, which reads the row without an authorizer and creates it when it is missing, beside the authorized `read` and updates. Where the row has a config, `internal.generateFromConfig` brings it in line with it, for the seeder.
+Each but the social icons' returns `internal.read`, which reads the row without an authorizer and creates it when it is missing, beside the authorized `read` and updates. Where the row has a config, `internal.generateFromConfig` brings it in line with it, for the seeder. The social icons have only the authorized operations, which take no params since they are of one special, since a missing row is read as no links and made by the first save, see [Social icons](../social-icons.md#no-row-and-a-failed-read).
