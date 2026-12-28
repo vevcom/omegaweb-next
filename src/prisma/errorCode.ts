@@ -19,11 +19,14 @@ const codeByErrorOfPrisma8: Record<string, string> = {
 /** What Prisma 8 wraps around the error that kept it from ending a transaction. */
 const wrappers: ReadonlySet<unknown> = new Set(['RUNTIME.TRANSACTION_COMMIT_FAILED', 'RUNTIME.TRANSACTION_ROLLBACK_FAILED'])
 
+/** What is kept of an error that also holds the row that was refused. */
+const loggableKeys = ['name', 'message', 'stack', 'code', 'sqlState', 'constraint', 'table', 'column']
+
 /** The code of Prisma 7 for an error the database gave, whichever version of Prisma threw it, or none for another error. */
 export function prismaErrorCodeOf(error: unknown): string | undefined {
     if (error instanceof PrismaClientKnownRequestError) return error.code
     if (!(error instanceof Error)) return undefined
-    if ('code' in error && wrappers.has(error.code)) return prismaErrorCodeOf(error.cause)
+    if (isWrapper(error)) return prismaErrorCodeOf(error.cause)
     const codeOfPrisma8 = 'sqlState' in error ? error.sqlState : 'code' in error && error.code
     return typeof codeOfPrisma8 === 'string' ? codeByErrorOfPrisma8[codeOfPrisma8] : undefined
 }
@@ -32,10 +35,13 @@ export function prismaErrorCodeOf(error: unknown): string | undefined {
 export function loggableError(error: unknown): unknown {
     if (!(error instanceof Error) || error instanceof PrismaClientKnownRequestError) return error
     // The `detail` is of the error of the driver, which is the cause of one of Prisma 8.
-    if (!['sqlState', 'detail'].some(key => key in error) && !('code' in error && wrappers.has(error.code))) return error
-    const { name, message, stack } = error
-    const told: Record<string, unknown> = { name, message, stack }
-    for (const key of ['code', 'sqlState', 'constraint', 'table', 'column']) told[key] = Reflect.get(error, key)
-    if (error.cause !== undefined) told.cause = loggableError(error.cause)
-    return told
+    if (!('sqlState' in error || 'detail' in error || isWrapper(error))) return error
+    return {
+        ...Object.fromEntries(loggableKeys.map(key => [key, Reflect.get(error, key)])),
+        ...(error.cause !== undefined && { cause: loggableError(error.cause) }),
+    }
+}
+
+function isWrapper(error: Error) {
+    return 'code' in error && wrappers.has(error.code)
 }

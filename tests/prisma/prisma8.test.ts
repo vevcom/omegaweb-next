@@ -8,6 +8,7 @@ import { onTablesWritten, watchTablesRead } from '@/prisma/tableWatch/watch'
 import { Smorekopp } from '@/services/error'
 import { afterEach, describe, expect, jest, test } from '@jest/globals'
 import { Client, Pool } from 'pg'
+import { setTimeout } from 'timers/promises'
 import type { Tables } from '@/prisma/tableWatch/tablesOfQuery'
 
 const accountsNamed = (name: string) => prisma.ledgerAccount.count({ where: { name } })
@@ -37,7 +38,7 @@ describe('Prisma 8 beside Prisma 7', () => {
     })
 
     test('a write of several statements neither commits the transaction nor gives its connection back', async () => {
-        const { id: groupId } = await prisma.group.findFirstOrThrow({ where: { ledgerAccounts: { none: {} } } })
+        const groupId = await groupWithoutAccount()
 
         await expect(prisma.$transaction(async tx => {
             await prisma8Of(tx).orm.public.LedgerAccount.create({
@@ -64,7 +65,7 @@ describe('Prisma 8 beside Prisma 7', () => {
     })
 
     test('throws what the work threw, also beside a write of several statements still under way', async () => {
-        const { id: groupId } = await prisma.group.findFirstOrThrow({ where: { ledgerAccounts: { none: {} } } })
+        const groupId = await groupWithoutAccount()
         const refusal = new Smorekopp('BAD PARAMETERS', 'Nei.')
 
         await expect(prisma.$transaction(async tx => {
@@ -86,9 +87,7 @@ describe('Prisma 8 beside Prisma 7', () => {
     test('writes nothing once the time of the transaction has run out', async () => {
         const goingOn = Promise.withResolvers<unknown>()
         const transaction = prisma.$transaction(async tx => {
-            await new Promise(resolve => {
-                setTimeout(resolve, 300)
-            })
+            await setTimeout(300)
             const late = prisma8Of(tx).orm.public.LedgerAccount.create({ type: 'GROUP', name: 'late' })
             goingOn.resolve(late.then(() => 'written', prismaErrorCodeOf))
             await late
@@ -100,14 +99,12 @@ describe('Prisma 8 beside Prisma 7', () => {
     })
 
     test('a write of several statements that the time runs out under has the code for it', async () => {
-        const { id: groupId } = await prisma.group.findFirstOrThrow({ where: { ledgerAccounts: { none: {} } } })
+        const groupId = await groupWithoutAccount()
         const lockTaken = Promise.withResolvers<void>()
         const holdingTheSecondInsert = prisma.$transaction(async tx => {
             await tx.$executeRaw`LOCK TABLE "GroupLedgerAccount" IN EXCLUSIVE MODE`
             lockTaken.resolve()
-            await new Promise(resolve => {
-                setTimeout(resolve, 400)
-            })
+            await setTimeout(400)
         })
         await lockTaken.promise
         const goingOn = Promise.withResolvers<unknown>()
@@ -207,7 +204,7 @@ describe('Prisma 8 beside Prisma 7', () => {
     })
 
     test('tells of a write of several statements when others see it', async () => {
-        const { id: groupId } = await prisma.group.findFirstOrThrow({ where: { ledgerAccounts: { none: {} } } })
+        const groupId = await groupWithoutAccount()
         const seenWhenTold: number[] = []
         const stop = onTablesWritten(async () => {
             seenWhenTold.push(await accountsNamed('nested on the root'))
@@ -265,3 +262,8 @@ describe('Prisma 8 beside Prisma 7', () => {
         expect(seen.tables).toBe('unknown')
     })
 })
+
+async function groupWithoutAccount() {
+    const { id } = await prisma.group.findFirstOrThrow({ where: { ledgerAccounts: { none: {} } } })
+    return id
+}
