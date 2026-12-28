@@ -1,5 +1,7 @@
-import { expandedImageIncluder } from '@/services/images/subservice/constants'
+import { expandedImageIncluder, rasterExtensions } from '@/services/images/subservice/constants'
 import type { Prisma } from '@/prisma-generated-pn-types'
+
+export const careerTeamImageExtensions = rasterExtensions
 
 export const careersTeamPersonIncluder = {
     image: { include: expandedImageIncluder },
