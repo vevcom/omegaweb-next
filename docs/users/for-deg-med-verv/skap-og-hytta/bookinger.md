@@ -10,8 +10,12 @@ Der står hvem som har booket, når de kommer og drar, og hvor mange de er. En s
 Trykk på det for å komme til profilen, der e-posten står. En gjest uten bruker står med **E-post** og **Telefonnummer**.
 Det gjesten skrev til dere, står under **Notater fra leietaker**.
 
-Lista tar også med bookinger som ble avbrutt eller aldri betalt, og de er ikke merket. Er du i tvil, sjekker du om
-dagene er opptatt i kalenderen på [bookingsiden](../../skap-og-hytta/hytta.md).
+**Status** sier om bookingen gjelder:
+
+- **Betalt**: bookingen er i orden.
+- **Venter på betaling**: gjesten holder på å betale, og dagene holdes av så lenge.
+- **Utløpt** og **Kansellert**: bookingen gjelder ikke, og holder ikke av dagene.
+- **Ingen betaling registrert**: for eksempel når hytta er holdt av til et arrangement.
 
 På telefon drar du tabellen sidelengs for å se hele raden.
 
