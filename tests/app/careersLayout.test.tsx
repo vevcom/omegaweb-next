@@ -6,7 +6,7 @@ import PopUpProvider from '@/contexts/PopUp'
 import { DomainContext } from '@/lib/sites/context'
 import { Session } from '@/auth/session/Session'
 import { ServiceError } from '@/services/error'
-import { noSocialLinks } from '@/services/socialIcons/constants'
+import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
 import { afterEach, expect, jest, test } from '@jest/globals'
 import { prerender } from 'react-dom/static'
 
@@ -30,12 +30,12 @@ afterEach(() => {
 })
 
 test('the career footer has no editor of its icons when their read fails, which would save blanks over them', async () => {
-    const linkedin = 'https://www.linkedin.com/company/contactor-ntnu/'
+    const linkedin = 'company/contactor-ntnu'
     const read = jest.spyOn(careersFrontpageServerCapabilities.socialIcons, 'read')
 
-    read.mockResolvedValue({ ...noSocialLinks, linkedin })
+    read.mockResolvedValue(ownedSocialIcons({ ...ownedSocialIcons(null).inputs, linkedin }))
     const shown = await careersLayout()
-    expect(shown).toContain(`href="${linkedin}"`)
+    expect(shown).toContain(`href="https://www.linkedin.com/${linkedin}"`)
     expect(shown).toContain('the editor of the icons')
 
     read.mockRejectedValue(new ServiceError('SERVER ERROR', 'Databasen svarte ikke'))

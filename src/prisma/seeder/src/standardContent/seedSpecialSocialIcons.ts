@@ -9,9 +9,9 @@ const seedSpecialSocialIconsConfig: Record<SpecialSocialIcons, Partial<SocialInp
         instagram: 'sctomega',
     },
     CAREER_FOOTER: {
-        facebook: 'https://www.facebook.com/ContactorNTNU/',
-        instagram: 'https://www.instagram.com/contactorntnu/',
-        linkedin: 'https://www.linkedin.com/company/contactor-ntnu/',
+        facebook: 'ContactorNTNU',
+        instagram: 'contactorntnu',
+        linkedin: 'company/contactor-ntnu',
     },
 }
 
