@@ -5,12 +5,14 @@ enum SpecialSocialIcons {
 // What stands for one owner on other platforms, such as a username, a column for each platform. The row
 // points at its owner and is deleted with it.
 model SocialIcons {
-  id          Int                 @id @default(autoincrement())
-  special     SpecialSocialIcons? @unique
-  user        User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId      Int?                @unique
-  committee   Committee?          @relation(fields: [committeeId], references: [id], onDelete: Cascade)
-  committeeId Int?                @unique
+  id              Int                 @id @default(autoincrement())
+  special         SpecialSocialIcons? @unique
+  user            User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          Int?                @unique
+  committee       Committee?          @relation(fields: [committeeId], references: [id], onDelete: Cascade)
+  committeeId     Int?                @unique
+  interestGroup   InterestGroup?      @relation(fields: [interestGroupId], references: [id], onDelete: Cascade)
+  interestGroupId Int?                @unique
 
   x         String?
   facebook  String?

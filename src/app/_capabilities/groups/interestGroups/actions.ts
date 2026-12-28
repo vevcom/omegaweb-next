@@ -12,6 +12,7 @@ export const destroyInterestGroupMembershipAction = makeAction(interestGroupOper
 export const migrateInterestGroupAction = makeAction(interestGroupOperations.migrateGroup)
 export const pensionInterestGroupAction = makeAction(interestGroupOperations.pension)
 export const updateInterestGroupAction = makeAction(interestGroupOperations.update)
+export const updateInterestGroupSocialIconsAction = makeAction(interestGroupOperations.updateSocialIcons)
 
 export const updateSpecialCmsParagraphContentGeneralInfoAction = makeAction(
     interestGroupOperations.generalInfo.updateContent
