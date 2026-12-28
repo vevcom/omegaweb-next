@@ -8,6 +8,7 @@ import { domainContextOfRequest } from '@/app/domainContextOfRequest'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import AndroidBackButton from '@/components/NativeApp/AndroidBackButton'
 import OpenedLinks from '@/components/NativeApp/OpenedLinks'
+import StoreFileLinks from '@/components/NativeApp/StoreFileLinks'
 import ServiceWorkerRegister from '@/UI/ServiceWorkerRegister'
 import { Theme, lightThemes } from '@/lib/theme'
 import { Inter } from 'next/font/google'
@@ -72,6 +73,7 @@ export default async function RootLayout({ children }: PropTypes) {
                 <ServiceWorkerRegister />
                 <AndroidBackButton />
                 <OpenedLinks />
+                <StoreFileLinks />
                 <SessionProvider nextAuthSession={nextAuthSession} serverSession={serverSession.toJsObject()}>
                     <DomainContextProvider config={DomainContext.configForBrowser()} data={domainContext.toData()}>
                         <EditModeProvider>
