@@ -2,6 +2,9 @@ import { getCompany } from './getCompany'
 import CompanyEvents from './CompanyEvents'
 import CompanyJobAds from './CompanyJobAds'
 import { readCompanyEvents } from './readCompanyEvents'
+import { companyClientCapabilities } from '@/capabilities/careers/companies/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import SocialIcons, { socialIconsOnPageClassName } from '@/components/SocialIcons/SocialIcons'
 import Image from '@/components/Image/Image'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
@@ -59,9 +62,18 @@ const { page, generateMetadata } = serverPage({
                         {company.website}
                     </SiteLink>
                 )}
-                {!company.description && !company.website && (
+                {!company.description && !company.website && !Object.values(company.socialIcons).some(Boolean) && (
                     <p className="text-base-content/80">Bedriften har ikke lagt inn noe om seg selv ennå.</p>
                 )}
+                <SocialIcons
+                    links={company.socialIcons}
+                    owner={company.name}
+                    capability={ClientCapabilities.bind(
+                        ClientCapabilities.under(companyClientCapabilities, 'updateSocialIcons'),
+                        { implementationParams: { companyId: company.id }, authorizerData: { companyId: company.id } },
+                    )}
+                    className={socialIconsOnPageClassName}
+                />
             </div>
         </section>
         <CompanyJobAds jobAds={jobAds} />

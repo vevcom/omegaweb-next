@@ -4,6 +4,7 @@ import { categorySearchContract } from '@/services/search/contract'
 import { specialCollectionContract } from '@/services/images/subservice/special/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
+import { socialIconsContract } from '@/services/socialIcons/contract'
 import { defineContract } from '@/services/serviceContract'
 
 const id = companyParamsFieldSchemas.pick({ id: true })
@@ -62,6 +63,10 @@ export const companyContract = defineContract('companies', {
         }),
         authorizer: adminOrCompanyAdmin,
     },
+    updateSocialIcons: socialIconsContract.update.implement({
+        implementationParams: companyParamsFieldSchemas.pick({ companyId: true }),
+        authorizer: adminOrCompanyAdmin,
+    }),
     destroy: {
         params: id,
         authorizer: Require.permission('COMPANY_ADMIN'),

@@ -30,6 +30,7 @@ export function companyNavDef(company: { id: number, name: string }) {
             needsCapabilities: () => [
                 { capability: companyCapabilities.update, authorizerData: ownership },
                 { capability: companyCapabilities.updateLogo, authorizerData: ownership },
+                { capability: companyCapabilities.updateSocialIcons, authorizerData: ownership },
                 { capability: companyCapabilities.updateSponsorTier },
                 { capability: companyCapabilities.destroy },
             ],
