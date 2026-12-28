@@ -18,8 +18,9 @@ const tls = {
     ...(tlsServername ? { servername: tlsServername } : {}),
 }
 
-// There is no login: our mail server takes the app's mail on a listener that asks for none, see
-// mail-infrastructure's README, and refuses every password once it signs people in through the app.
+// There is no login: our mail server signs people in through the app, so the app has no password to
+// send with. The server takes the app's mail on a listener that asks for no login, see
+// docs/developers/sending.md in mail-infrastructure.
 // This configuration is used in production and wherever EMAIL_SERVER is set. Otherwise ethereal is used.
 export const TRANSPORT_OPTIONS: SMTPPool.Options = {
     pool: true,

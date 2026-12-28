@@ -1,8 +1,8 @@
 # Production
 
-Production runs on the k3s cluster, deployed by Argo CD from [vivat](https://github.com/vevcom/vivat). This repo holds the generic shape of an installation in `deploy/`, see `deploy/README.md`: the app, the worker, the migrate job and the database, with nothing about where it runs. Our domains, certificate, buckets, backups and the release that runs are vivat's business. Publishing a GitHub release builds the images and opens the pull request there that deploys it.
+Production runs on the k3s cluster, deployed by Argo CD from [vivat](https://github.com/vevcom/vivat). This repo holds the generic shape of an installation in `deploy/`, see `deploy/README.md`: the app, the worker, the migrate job and the database, with nothing about where it runs. Our domains, certificate, buckets, backups and the release that runs are vivat's business, see its page on [omegaweb](https://github.com/vevcom/vivat/blob/main/docs/developers/omegaweb/index.md). Publishing a GitHub release builds the images and opens a pull request there, and merging that one deploys it, see [Releasing a service](https://github.com/vevcom/vivat/blob/main/docs/developers/releasing.md).
 
-There is no nginx. Next serves `/store/` itself (`src/app/(omegaweb)/store/[...path]/route.ts`), in dev and prod alike.
+No nginx stands in front of the app. Next serves `/store/` itself (`src/app/(omegaweb)/store/[...path]/route.ts`), in dev and prod alike.
 
 - [Signing in](signing-in.md): the auth domain and what the deployment needs for it.
 - [Migrations](../database/migrations.md): what a deploy does to the database.
