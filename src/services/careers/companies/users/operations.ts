@@ -84,7 +84,9 @@ export const companyUserOperations = {
             )
 
             // Not awaited: the company user exists either way, and the link can be sent again from their page.
-            void companyUserPasswordMail.sendOrLog.internalCall({ data: { ...companyUser, company } })
+            void companyUserPasswordMail.sendOrLog.internalCall({
+                data: { ...companyUser, company, reason: 'REGISTERED' },
+            })
 
             return companyUser
         },

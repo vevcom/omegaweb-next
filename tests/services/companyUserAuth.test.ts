@@ -5,9 +5,12 @@ import { decryptAndComparePassword } from '@/auth/passwordHash'
 import { generateResetPasswordJWT, generateVerifyEmailJWT } from '@/services/accountFlows/tokens'
 import { authOperations } from '@/services/auth/operations'
 import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
+import { companyUserOperations } from '@/services/careers/companies/users/operations'
 import { companyUserAuthOperations } from '@/services/careers/companies/users/auth/operations'
 import { recordSentMail, waitUntil } from 'tests/utils'
-import { beforeAll, describe, expect, test } from '@jest/globals'
+import { beforeAll, describe, expect, jest, test } from '@jest/globals'
+import { render } from '@react-email/render'
+import { renderToStaticMarkup } from 'react-dom/server'
 
 const companyAdmin = Session.fromJsObject({ user: null, permissions: ['COMPANY_ADMIN'], memberships: [] })
 const PASSWORD = 'et-langt-nok-passord-123'
@@ -84,6 +87,31 @@ describe('the password link of a company user', () => {
             params: { id: companyUser.id },
             session: companyAdmin,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+    })
+
+    test('the mail to a new company user says so, and the one for a forgotten password says it was asked for', async () => {
+        const sentMail = recordSentMail()
+        jest.mocked(render).mockImplementation(body => Promise.resolve(renderToStaticMarkup(body)))
+
+        const { email } = await companyUserOperations.create.internalCall({
+            params: { companyId },
+            data: { email: 'konto-ny@example.com', firstname: 'Kari', lastname: 'Nordmann', admin: false },
+        })
+        await waitUntil(() => sentMail.mock.calls.length === 1)
+        await companyUserAuthOperations.accountFlows.sendResetPasswordEmail({
+            params: { site: 'CAREERS' },
+            data: { email },
+            session: Session.empty(),
+        })
+        await waitUntil(() => sentMail.mock.calls.length === 2)
+
+        const [[toNew], [ofForgotten]] = sentMail.mock.calls
+        expect(toNew.subject).toBe('Velg passord hos Contactor')
+        expect(toNew.html).toContain('registrert som bruker')
+        expect(toNew.html).not.toContain('Glemt passord')
+        expect(ofForgotten.subject).toBe('Glemt passord hos Contactor')
+        expect(ofForgotten.html).toContain('trykket på «Glemt passord?»')
+        expect(ofForgotten.html).not.toContain('registrert som bruker')
     })
 
     test('asked for by email, it answers the same whether the email is a company user or not', async () => {

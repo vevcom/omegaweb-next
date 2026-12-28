@@ -203,8 +203,8 @@ const sendings: Record<string, Sending> = {
                 logLine: `Failed to send reset password to email '${email}'`,
             }
         },
-        subject: 'Velg passord hos Contactor',
-        body: ['Systempost AS'],
+        subject: 'Glemt passord hos Contactor',
+        body: ['trykket på «Glemt passord?»'],
         link: { path: '/career/company-password', livesForHours: 3 * 24, isMadeInOperation: true },
         isAwaited: false,
     },
