@@ -11,5 +11,5 @@ export const notificationSubscriptionDataFieldSchemas = z.object({
 export const notificationSubscriptionParamsFieldSchemas = z.object({
     userId: z.number(),
     channelId: z.number(),
-    channelIds: z.array(z.number()).optional(),
+    channelIds: z.array(z.number()),
 })

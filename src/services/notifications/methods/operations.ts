@@ -10,6 +10,7 @@ import logger from '@/lib/logger'
 import { userBasicSelection } from '@/services/users/constants'
 import { permissionOperations } from '@/services/permissions/operations'
 import { defineSubOperation } from '@/services/serviceOperation'
+import { readChannelAccess } from '@/services/notifications/channels/access'
 import { channelsById, findChainIds } from '@/services/notifications/channels/subservice/helpers'
 import type { DigestTry, DispatchOutcome, WeeklyDigest } from './types'
 
@@ -111,10 +112,10 @@ export const notificationMethodOperations = {
             )
             // Resolved outside the transaction, since a long backlog could outlast its timeout.
             const entries = (await Promise.all(notifications.map(async notification => {
+                const chainIds = findChainIds(notification.channelId, channels)
+                const access = await readChannelAccess({ prisma, channel: notification.channel, defaultPermissions })
                 const recipients = await prisma.user.findMany({
-                    where: recipientsWhere(
-                        notification, 'emailWeekly', defaultPermissions, findChainIds(notification.channelId, channels)
-                    ),
+                    where: recipientsWhere(notification, 'emailWeekly', defaultPermissions, chainIds, access),
                     select: { id: true },
                 })
                 return recipients.map(user => ({

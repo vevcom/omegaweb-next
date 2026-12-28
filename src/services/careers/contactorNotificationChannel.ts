@@ -9,6 +9,7 @@ export const contactorNotificationChannel = implementSpecialNotificationChannel(
     {
         special: 'CONTACTOR',
         parent: rootNotificationChannel,
+        access: 'EVERY_USER',
         config: {
             name: 'Contactor',
             description: 'Her kommer det diverse informasjon fra Contactor',

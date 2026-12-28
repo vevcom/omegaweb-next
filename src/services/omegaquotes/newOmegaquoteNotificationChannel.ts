@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { newOmegaquoteChannelAccess } from './auth'
 import { omegaquoteContract } from './contract'
 import { implementSpecialNotificationChannel } from '@/services/notifications/channels/implementSpecial'
 import { rootNotificationChannel } from '@/services/notifications/channels/special/rootNotificationChannel'
@@ -9,6 +10,7 @@ export const newOmegaquoteNotificationChannel = implementSpecialNotificationChan
     {
         special: 'NEW_OMEGAQUOTE',
         parent: rootNotificationChannel,
+        access: newOmegaquoteChannelAccess,
         config: {
             name: 'Ny Omegaquote',
             description: 'Varslinger om nye Omegaquotes',

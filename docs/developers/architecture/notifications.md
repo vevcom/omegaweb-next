@@ -1,0 +1,30 @@
+# Notifications
+
+A notification goes out in a channel, to those who subscribe to the channel, by the methods each of them has chosen, such as mail
+or push. The channels form a tree, and a user who has chosen nothing for a channel follows the one above it. The service is
+`src/services/notifications/`, and the workers `notificationMails` and `notificationPushes` of `src/workers/definitions.ts` send what
+is waiting.
+
+What a channel is for is its `NotificationChannelPurpose`. A special channel belongs to a service, see
+[Special things](services/special-things.md), a manual one is made on the admin pages, and those of an event or of a
+[chat space](chat.md#a-spaces-notification-channels) come and go with it.
+
+## Who has access to a channel
+
+**Who has access is said once per purpose**, in `accessOfPurpose` in `src/services/notifications/channels/access.ts`, as a filter
+on users. A new purpose does not compile without it.
+
+- A special channel answers with the `access` its owner gave it.
+- The channels of an event are for those who may see the event or are registered for it.
+- Those of a chat space are for its members.
+- A manual channel is for every user.
+
+The one filter decides three things: which channels `notificationSubscriptionOperations.readChannels` gives,
+who may subscribe, by the `hasChannelAccess` the authorizer of `update` takes, and who is sent what goes out in the channel, in
+`recipientsWhere`. A subscription is kept when access is lost, and sends nothing until it is back.
+`NOTIFICATION_ADMIN` may save one for a user without access too, which sends nothing either.
+
+A channel does not take the access of the one above it, so say it for each.
+
+The exception is a purpose marked `reachesNamed`, the info channel of an event. A notification there that names its users reaches
+them without access too, since one who is removed from an event is told of it once the registration that gave access is gone.

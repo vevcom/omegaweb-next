@@ -146,10 +146,9 @@ export const notificationChannelOperations = {
 
     /**
      * Creates a notification in a channel. Nothing is sent here: the notification worker picks it up,
-     * resolves who should receive it at that point (channel subscriptions ∩ targeted users ∩
-     * visibility ∩ permission ∩ who can register for, or is registered for, the event, see
-     * methods/recipients.ts) and
-     * dispatches it through the channel's available methods.
+     * resolves who should receive it at that point (channel subscriptions ∩ access to the channel ∩
+     * targeted users ∩ visibility ∩ permission ∩ who can register for, or is registered for, the event,
+     * see methods/recipients.ts) and dispatches it through the channel's available methods.
      *
      * @param data - The notification, optionally restricted to an audience of users, a visibility, a
      * permission, those who can register for an event and those registered for one. The visibility
