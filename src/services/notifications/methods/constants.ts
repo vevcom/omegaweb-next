@@ -41,6 +41,10 @@ export const pushDispatch = {
     retryAfterMinutes: 5,
 } as const
 
+export const feedDispatch = {
+    retryAfterMinutes: 5,
+} as const
+
 /**
  * The server's key pair for signing pushes, known as VAPID keys. Browsers subscribe with the public
  * key, so replacing the pair cuts off every saved push subscription.

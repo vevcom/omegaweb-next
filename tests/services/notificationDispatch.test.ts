@@ -44,7 +44,7 @@ beforeAll(async () => {
             name: 'Styrets kanal',
             description: '',
             parentId: await readRootChannelId(),
-            availableMethods: { email: true, emailWeekly: true, push: true },
+            availableMethods: { email: true, emailWeekly: true, push: true, feed: false },
             visibilityRequirements: [],
         },
     })
@@ -140,7 +140,7 @@ describe.each([
                 name: 'Bare ukentlig',
                 description: '',
                 parentId: await readRootChannelId(),
-                availableMethods: { email: false, emailWeekly: true, push: false },
+                availableMethods: { email: false, emailWeekly: true, push: false, feed: false },
                 visibilityRequirements: [],
             },
         })
@@ -632,8 +632,11 @@ async function createSubscriber(username: string) {
     return user
 }
 
+/** One that is over for the feeds, whose worker would else have one more thing to do. */
 function notify(data: Partial<Prisma.NotificationUncheckedCreateInput> & { title: string }) {
-    return prisma.notification.create({ data: { channelId, message: 'Noe har skjedd.', ...data } })
+    return prisma.notification.create({
+        data: { channelId, message: 'Noe har skjedd.', feedDispatchedAt: done, ...data },
+    })
 }
 
 async function queueDigest(username: string, notificationId: number) {

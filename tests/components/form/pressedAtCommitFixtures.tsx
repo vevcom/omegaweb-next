@@ -157,7 +157,7 @@ export const MethodsSubmitter = Submitter.fromCapability(
             kind="methods"
             name="availableMethods"
             label="Metoder"
-            editable={{ email: true, emailWeekly: false, push: false }}
+            editable={{ email: true, emailWeekly: false, push: false, feed: false }}
         />
     ),
 )

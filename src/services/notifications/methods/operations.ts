@@ -75,6 +75,35 @@ export const notificationMethodOperations = {
     }),
 
     /**
+     * Marks the notification as dispatched in the same transaction. A notification is in a feed once, also when it is
+     * dispatched again. Claimed first, as dispatchEmail.
+     */
+    dispatchFeed: defineSubOperation(notificationMethodInternalContract.dispatchFeed, {
+        read: false,
+        transaction: 'OPENS',
+        operation: async ({ prisma, params }): Promise<DispatchOutcome> => {
+            const { notification, recipients } = await readForDispatch(prisma, params.notificationId, 'feed')
+            const users = await prisma.user.findMany({
+                where: recipients,
+                select: { id: true },
+            })
+
+            const [{ count }] = await prisma.$transaction([
+                prisma.feedItem.createMany({
+                    data: users.map(user => ({ userId: user.id, notificationId: notification.id })),
+                    skipDuplicates: true,
+                }),
+                prisma.notification.update({
+                    where: { id: notification.id },
+                    data: { feedDispatchedAt: new Date() },
+                }),
+            ])
+
+            return { state: 'OVER', reached: count }
+        },
+    }),
+
+    /**
      * Materializes the weekly digest outbox: for every weekly-undispatched notification created
      * before `params.before`, resolves who should receive it right now (so subscription,
      * membership and visibility changes since creation count) and writes one outbox row per

@@ -1,0 +1,46 @@
+'use client'
+import FeedRow from './FeedRow'
+import { Paging } from '@/components/Paging/Paging'
+import { FeedPaging } from '@/contexts/paging/FeedPaging'
+import { feedClientCapabilities } from '@/capabilities/notifications/feed/clientCapabilities'
+import useAction from '@/hooks/capabilities/useAction'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { useCallback, useRef } from 'react'
+
+type PropTypes = {
+    userId: number,
+}
+
+// Rows come into view several at a time, and are marked as seen by one call.
+const gatherShownForMs = 300
+
+export default function FeedList({ userId }: PropTypes) {
+    const markShown = useMarkShown(userId)
+
+    return (
+        <Paging.EndlessScroll
+            paging={FeedPaging}
+            renderer={item => <FeedRow key={item.notificationId} item={item} markShown={markShown} />}
+            wrapper={rows => <ul className="list-none p-0 m-0 divide-y divide-base-content/20">{rows}</ul>}
+        />
+    )
+}
+
+/** What marks an item as seen, or undefined while the session loads. */
+function useMarkShown(userId: number) {
+    const { authorized, run } = useAction(ClientCapabilities.bind(
+        ClientCapabilities.under(feedClientCapabilities, 'markAsSeen'),
+        { authorizerData: { userId } },
+    ))
+    const shown = useRef<number[]>([])
+
+    const markShown = useCallback((notificationId: number) => {
+        shown.current.push(notificationId)
+        if (shown.current.length > 1) return
+        setTimeout(() => {
+            void run({ params: { userId }, data: { notificationIds: shown.current.splice(0) } })
+        }, gatherShownForMs)
+    }, [run, userId])
+
+    return authorized ? markShown : undefined
+}

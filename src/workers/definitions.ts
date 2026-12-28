@@ -68,6 +68,13 @@ export const workers = {
         tick: () => dispatchNextOrLog('push'),
     },
 
+    /** Puts notifications in the feeds of their recipients. A worker of its own, as that of the pushes. */
+    notificationFeeds: {
+        name: 'Notification feed worker',
+        intervalMs: 5 * 1000,
+        tick: () => dispatchNextOrLog('feed'),
+    },
+
     /** Runs what a domain does once a payment for it has succeeded, e.g. confirming a cabin booking. */
     paymentCompletion: {
         name: 'Payment completion worker',

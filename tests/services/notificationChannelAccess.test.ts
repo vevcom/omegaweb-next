@@ -29,7 +29,7 @@ import type { VisibilityRequirement } from '@/services/visibility/types'
 import type { UserFiltered } from '@/services/users/types'
 
 const HOUR = 60 * 60 * 1000
-const everyMethod = { email: true, emailWeekly: true, push: true }
+const everyMethod = { email: true, emailWeekly: true, push: true, feed: true }
 const noAccess = new Smorekopp('UNAUTHORIZED', 'Du har ikke tilgang til varslingskanalen')
 
 const eventIds: number[] = []
