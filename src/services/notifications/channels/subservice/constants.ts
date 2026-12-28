@@ -17,4 +17,5 @@ export const channelOfAccessSelection = {
     purpose: true,
     special: true,
     eventKind: true,
+    visibilityId: true,
 } as const satisfies Prisma.NotificationChannelSelect

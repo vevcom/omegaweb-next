@@ -2,11 +2,21 @@ import '@ow-server-only'
 import { manualNotificationChannelContract } from './contract'
 import { visibilityOwnedByNothing } from '@/services/visibility/constants'
 import { implementNotificationChannelsForPurpose } from '@/services/notifications/channels/implementForPurpose'
+import { availableNotificationMethodIncluder } from '@/services/notifications/channels/subservice/constants'
 import { methodsNotAvailable } from '@/services/notifications/channels/subservice/helpers'
 import { notificationMethodsArray, notificationMethodsDisplayMap } from '@/services/notifications/constants'
+import { defineOperation } from '@/services/serviceOperation'
+import { visibilityOperations } from '@/services/visibility/operations'
+import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import { ServiceError } from '@/services/error'
+import type { ChannelWithAccess } from '@/services/notifications/channels/types'
+import type { VisibilityRequirement } from '@/services/visibility/types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
-import type { NotificationMethodGeneral, NotificationMethods } from '@/services/notifications/types'
+import type {
+    ExpandedNotificationChannel,
+    NotificationMethodGeneral,
+    NotificationMethods,
+} from '@/services/notifications/types'
 
 const manualChannels = implementNotificationChannelsForPurpose({
     purpose: 'MANUAL',
@@ -21,8 +31,18 @@ const manualChannels = implementNotificationChannelsForPurpose({
  * An update is held to what it changes, so a channel saved before the rule can still be renamed.
  */
 export const manualNotificationChannelOperations = {
-    readMany: manualChannels.internal.readMany.implement(manualNotificationChannelContract.readMany, {
-        ownershipCheck: () => true,
+    readMany: defineOperation(manualNotificationChannelContract.readMany, {
+        read: true,
+        operation: async ({ prisma }): Promise<ChannelWithAccess[]> => {
+            const channels = await prisma.notificationChannel.findMany({
+                where: { purpose: 'MANUAL' },
+                include: { ...availableNotificationMethodIncluder, visibility: { include: visibilityIncluder } },
+            })
+            return channels.map(({ visibility, ...channel }) => ({
+                ...channel,
+                access: visibility ? { visibility: toMatrix(visibility) } : 'EVERY_USER',
+            }))
+        },
     }),
 
     createNotification: manualChannels.internal.createNotification.implement(
@@ -30,16 +50,21 @@ export const manualNotificationChannelOperations = {
         { ownershipCheck: ({ prisma, params }) => manualChannels.ownsChannel({ prisma, channelId: params.channelId }) },
     ),
 
-    create: manualChannels.internal.create.implement(manualNotificationChannelContract.create, {
-        // A new channel is manual by construction, whatever its parent is.
-        ownershipCheck: () => true,
-        beforeRun: ({ prisma, data }) => assertParentOffers(prisma, data.parentId, methodsOn(data.availableMethods)),
+    create: defineOperation(manualNotificationChannelContract.create, {
+        read: false,
+        transaction: 'RUNS_IN',
+        operation: async ({ prisma, data: { visibilityRequirements, ...data } }) => {
+            await assertParentOffers(prisma, data.parentId, methodsOn(data.availableMethods))
+            const channel = await manualChannels.internal.create.internalCall({ data })
+            if (visibilityRequirements.length === 0) return channel
+            return await giveVisibility(prisma, channel.id, visibilityRequirements)
+        },
     }),
 
     update: manualChannels.internal.update.implement(manualNotificationChannelContract.update, {
         ownershipCheck: ({ prisma, params }) => manualChannels.ownsChannel({ prisma, channelId: params.id }),
         beforeRun: async ({ prisma, params, data }) => {
-            await lockWithParent(prisma, params.id, data.parentId)
+            await lockChannels(prisma, params.id, data.parentId)
             const saved = await prisma.notificationChannel.findUniqueOrThrow({
                 where: { id: params.id },
                 select: { parentId: true, availableMethods: true },
@@ -54,15 +79,59 @@ export const manualNotificationChannelOperations = {
         },
     }),
 
-    destroy: manualChannels.internal.destroy.implement(manualNotificationChannelContract.destroy, {
-        ownershipCheck: ({ prisma, params }) => manualChannels.ownsChannel({ prisma, channelId: params.id }),
-        beforeRun: async ({ prisma, params }) => {
-            await prisma.visibility.deleteMany({
-                where: { notifications: { some: { channelId: params.id } }, ...visibilityOwnedByNothing },
+    updateVisibility: defineOperation(manualNotificationChannelContract.updateVisibility, {
+        read: false,
+        transaction: 'RUNS_IN',
+        operation: async ({ prisma, params, data: { visibilityRequirements } }) => {
+            await lockChannels(prisma, params.id)
+            const { purpose, visibilityId } = await prisma.notificationChannel.findUniqueOrThrow({
+                where: { id: params.id },
+                select: { purpose: true, visibilityId: true },
+            })
+            if (purpose !== 'MANUAL') {
+                throw new ServiceError('DISSALLOWED', 'Bare en manuell kanal får tilgangen sin satt her.')
+            }
+            if (visibilityId === null) {
+                await giveVisibility(prisma, params.id, visibilityRequirements)
+                return
+            }
+            await visibilityOperations.update.internalCall({
+                params: { visibilityId },
+                data: { requirements: visibilityRequirements },
             })
         },
     }),
+
+    destroy: manualChannels.internal.destroy.implement(manualNotificationChannelContract.destroy, {
+        ownershipCheck: ({ prisma, params }) => manualChannels.ownsChannel({ prisma, channelId: params.id }),
+        beforeRun: async ({ prisma, params }) => {
+            await lockChannels(prisma, params.id)
+            await prisma.visibility.deleteMany({
+                where: { notifications: { some: { channelId: params.id } }, ...visibilityOwnedByNothing },
+            })
+            const { visibilityId } = await prisma.notificationChannel.findUniqueOrThrow({
+                where: { id: params.id },
+                select: { visibilityId: true },
+            })
+            if (visibilityId === null) return
+            await prisma.notificationChannel.update({ where: { id: params.id }, data: { visibilityId: null } })
+            await visibilityOperations.destroy.internalCall({ params: { visibilityId } })
+        },
+    }),
 } as const
+
+async function giveVisibility(
+    prisma: PrismaPossibleTransaction<false>,
+    channelId: number,
+    requirements: VisibilityRequirement[],
+): Promise<ExpandedNotificationChannel> {
+    const visibility = await visibilityOperations.createWithRequirements.internalCall({ data: { requirements } })
+    return await prisma.notificationChannel.update({
+        where: { id: channelId },
+        data: { visibilityId: visibility.id },
+        include: availableNotificationMethodIncluder,
+    })
+}
 
 async function assertParentOffers(
     prisma: PrismaPossibleTransaction<false>,
@@ -105,13 +174,12 @@ async function assertManualChildrenKeep(
 }
 
 /**
- * Locks a channel and its parent until the update's transaction ends, so of two changes that check each other's
- * methods, such as a parent's and that of a channel right under it, the later is checked against what the earlier
- * saved. In the order of their ids, so two such changes never wait on each other.
+ * Locks channels until the transaction ends, so of two changes to one channel, or to one and its parent, the later
+ * reads what the earlier saved. In the order of their ids, so two such changes never wait on each other.
  */
-async function lockWithParent(prisma: PrismaPossibleTransaction<false>, channelId: number, parentId: number) {
+async function lockChannels(prisma: PrismaPossibleTransaction<false>, ...ids: number[]) {
     await prisma.$queryRaw`
-        SELECT id FROM "NotificationChannel" WHERE id IN (${channelId}, ${parentId}) ORDER BY id FOR NO KEY UPDATE
+        SELECT id FROM "NotificationChannel" WHERE id = ANY(${ids}) ORDER BY id FOR NO KEY UPDATE
     `
 }
 

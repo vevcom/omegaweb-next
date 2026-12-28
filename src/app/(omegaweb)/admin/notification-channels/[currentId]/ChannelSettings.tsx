@@ -8,16 +8,19 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { findValidParents } from '@/services/notifications/channels/subservice/helpers'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
+import type { ReactNode } from 'react'
 import type { MailAlias } from '@/prisma-generated-pn-types'
 
 export default function ChannelSettings({
     currentChannel,
     channels,
     mailAliases,
+    visibilityForm,
 }: {
     currentChannel: ExpandedNotificationChannel,
     channels: ExpandedNotificationChannel[],
     mailAliases: MailAlias[],
+    visibilityForm: ReactNode,
 }) {
     const validParents = findValidParents(currentChannel.id, channels)
 
@@ -40,6 +43,7 @@ export default function ChannelSettings({
                 refreshOnSuccess
                 props={{ channels, validParents, mailAliases }}
             />
+            {visibilityForm}
             <Form.Form
                 submitter={Submitter.bind(DestroyNotificationChannelSubmitter, { params: { id: currentChannel.id } })}
                 title="Slett kanal"

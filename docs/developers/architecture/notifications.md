@@ -16,7 +16,9 @@ on users. A new purpose does not compile without it.
 - A special channel answers with the `access` its owner gave it.
 - The channels of an event are for those who may see the event or are registered for it.
 - Those of a chat space are for its members.
-- A manual channel is for every user.
+- A manual channel is for those who pass its [visibility](visibility.md), `NotificationChannel.visibilityId`. Null is every user,
+  and so is a visibility with no requirements. `create` and `updateVisibility` of `manualNotificationChannelOperations` set it, from
+  the admin pages.
 
 The one filter decides three things: which channels `notificationSubscriptionOperations.readChannels` gives,
 who may subscribe, by the `hasChannelAccess` the authorizer of `update` takes, and who is sent what goes out in the channel, in

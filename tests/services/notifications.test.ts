@@ -319,6 +319,7 @@ describe('subscriptions resolve through the channels above', () => {
         const noWeekly = { email: true, emailWeekly: false, push: true }
         const child = await manualNotificationChannelOperations.create.internalCall({
             data: {
+                visibilityRequirements: [],
                 name: 'test-inherit-child',
                 description: '',
                 parentId: rootId,
@@ -327,6 +328,7 @@ describe('subscriptions resolve through the channels above', () => {
         })
         const grandchild = await manualNotificationChannelOperations.create.internalCall({
             data: {
+                visibilityRequirements: [],
                 name: 'test-inherit-grandchild',
                 description: '',
                 parentId: child.id,
