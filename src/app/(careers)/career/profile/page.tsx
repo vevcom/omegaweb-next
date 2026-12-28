@@ -102,7 +102,7 @@ const { page, generateMetadata } = serverPage({
                                 </SiteLink>
                                 <span className="text-s text-base-content/80">
                                     {`${eventKinds[registration.event.kind].name} · `}
-                                    {displayDate(registration.event.eventStart)}
+                                    {displayDate(registration.event.eventStart, true, false)}
                                     {registration.event.location && ` · ${registration.event.location}`}
                                 </span>
                                 {registration.slot && (
