@@ -14,6 +14,15 @@ export function slotDay(date: Date) {
     return osloDateTime(date).toFormat('dd.MM.')
 }
 
+/** Whether the slots are all on one day in Oslo, which is then said once. */
+export function onOneDay(slots: Slot[]) {
+    return slots.every(slot => slotDay(slot.start) === slotDay(slots[0].start))
+}
+
 export function slotTime(date: Date) {
     return osloDateTime(date).toFormat('HH:mm')
+}
+
+export function slotsInWords(count: number) {
+    return count === 1 ? '1 tidsluke' : `${count} tidsluker`
 }

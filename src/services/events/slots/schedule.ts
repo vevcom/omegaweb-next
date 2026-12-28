@@ -1,4 +1,5 @@
 import { defaultLongBreak, defaultSlotScheduleLengths, slotScheduleLimits } from './constants'
+import { slotsInWords } from './display'
 import type { Slot, SlotSchedule, SlotScheduleProblem, SlotScheduleSetup } from './types'
 
 const MINUTE_MS = 60 * 1000
@@ -56,6 +57,13 @@ export function slotsOfSchedule(schedule: SlotSchedule): Slot[] {
     return slots
 }
 
+/** Whether two lists of slots, each in order, are at the same times. */
+export function sameSlots(some: Slot[], others: Slot[]) {
+    return some.length === others.length && some.every((slot, index) => (
+        slot.start.getTime() === others[index].start.getTime() && slot.end.getTime() === others[index].end.getTime()
+    ))
+}
+
 /**
  * The schedule the fields of the setup form make and the slots it gives, or what stands in the way
  * of it giving any and the field where that is put right.
@@ -108,7 +116,7 @@ export function slotsOrProblem(
         return refused('totalMinutes', 'Timeplanen gir ingen tidsluker. Gjør den lengre, eller tidslukene kortere.')
     }
     if (slots.length > max) {
-        return refused('totalMinutes', `Timeplanen gir ${slots.length} tidsluker, men det kan være maks ${max}.`)
+        return refused('totalMinutes', `Timeplanen gir ${slotsInWords(slots.length)}, men det kan være maks ${max}.`)
     }
     return { slots, schedule, problem: null }
 }

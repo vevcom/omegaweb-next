@@ -13,6 +13,7 @@ import type { EventAccess } from '@/services/events/types'
 
 const registrationId = eventRegistrationParamsFieldSchemas.pick({ registrationId: true })
 const eventId = eventRegistrationParamsFieldSchemas.pick({ eventId: true })
+const variantId = eventRegistrationParamsFieldSchemas.pick({ variantId: true })
 // Left out, the variant is the event's only one. Left out or null, the quota is the first with a place, and the
 // registration waits for a slot.
 const userAndEvent = eventRegistrationParamsFieldSchemas.pick({ userId: true, eventId: true }).extend({
@@ -134,7 +135,12 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
     moveToSlot: {
         params: registrationId,
         data: eventRegistrationDataFieldSchemas.pick({ slotId: true }),
-        authorizer: ownRegistration('Tidsluken til en gjest kan ikke byttes.'),
+        authorizer: ownRegistration('Tidsluken til en gjest byttes av arrangørene.'),
+    },
+    moveToSlotAsAdmin: {
+        params: registrationId,
+        data: eventRegistrationDataFieldSchemas.pick({ slotId: true }),
+        authorizer: eventAdminLevel,
     },
     setManuallyPaid: {
         params: registrationId,
@@ -153,6 +159,15 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
     },
     readAttendanceCounts: {
         params: eventId,
+        authorizer: eventAdminLevel,
+    },
+    readSlotAttendance: {
+        params: variantId,
+        authorizer: eventAdminLevel,
+    },
+    setAttendanceFinished: {
+        params: variantId,
+        data: eventRegistrationDataFieldSchemas.pick({ finished: true }),
         authorizer: eventAdminLevel,
     },
     readNotAttended: {
@@ -189,8 +204,8 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
 })
 
 /**
- * What the registrations' own operations call, with `internalCall`. An administrator registers and
- * unregisters `asAdmin`, past the period and the dots a user is held to.
+ * What the registrations' own operations call, with `internalCall`. An administrator registers,
+ * unregisters and moves to another slot `asAdmin`, past the period and the dots a user is held to.
  */
 export const eventRegistrationInternalContract = defineSubContract('eventRegistrationsInternal', {
     register: {
@@ -200,4 +215,13 @@ export const eventRegistrationInternalContract = defineSubContract('eventRegistr
         }).merge(asAdmin),
     },
     unregister: { params: registrationId.merge(asAdmin) },
+    remove: { params: registrationId },
+    moveToSlot: {
+        params: registrationId.merge(asAdmin),
+        data: eventRegistrationDataFieldSchemas.pick({ slotId: true }),
+    },
+    // What the slots call when those of a variant are made again.
+    removeAllOfVariant: { params: variantId },
+    releaseSlots: { params: variantId, data: eventRegistrationDataFieldSchemas.pick({ toWaitingList: true }) },
+    takeSlots: { params: variantId, data: eventRegistrationDataFieldSchemas.pick({ placements: true }) },
 })
