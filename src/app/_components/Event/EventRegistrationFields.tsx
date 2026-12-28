@@ -3,6 +3,7 @@ import AdminSection from './AdminSection'
 import { eventQuotaVisibility } from './eventVisibility'
 import EventQuotaBar from './EventQuotaBar'
 import { hasRegistrants, shapeOf } from './EventSetupKinds'
+import { firstRegistrationPeriod } from '@/services/events/firstSetup'
 import { newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
 import { Form } from '@/components/Form/Form'
 import Button from '@/components/UI/Button'
@@ -18,10 +19,13 @@ const flowStepClassName = 'm-0 py-1 pl-3 text-s text-base-content/80'
  */
 export default function EventRegistrationFields({ members, props: { event } }: EventSetupBody) {
     const { Field, List, Values } = members
-    const { eventStart } = event
     const counts = registrationCountsOf(event.variants)
 
-    return <Values of={['variants']}>{([variants = []]) => {
+    return <Values of={['variants', 'eventStart', 'eventEnd']}>{([
+        variants = [],
+        eventStart = event.eventStart,
+        eventEnd = event.eventEnd,
+    ]) => {
         const shape = shapeOf(variants)
 
         return <div className="flex flex-col gap-4 min-w-0 pb-4">
@@ -31,6 +35,7 @@ export default function EventRegistrationFields({ members, props: { event } }: E
                 label="Påmelding"
                 eventStart={eventStart}
                 counts={counts}
+                firstPeriod={firstRegistrationPeriod(event.kind, { eventStart, eventEnd })}
             />
 
             {shape === 'NONE' && <p className="m-0 text-base-content/80">Arrangementet vises uten påmelding.</p>}

@@ -93,6 +93,7 @@ export const waitingListRefiner = (data: {
 
 export const waitingListMessage = 'Kan ikke ha venteliste uten påmelding'
 
+// Judges only a binding that is given. Left out, the kind decides, also for an event that takes no registration yet.
 export const bindingRegistrationRefiner = (data: {
     bindingRegistration?: boolean,
     takesRegistration?: boolean
