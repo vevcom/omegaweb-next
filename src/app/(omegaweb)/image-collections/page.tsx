@@ -2,7 +2,8 @@ import MakeNewCollection, { CreateImageCollectionSubmitter } from './MakeNewColl
 import ImageCollectionList from './ImageCollectionList'
 import ToggleShowAdminCollections from './ToggleShowAdminCollections'
 import { DynamicImageCollectionPaging } from '@/contexts/paging/DynamicImageCollectionPaging'
-import { Paging } from '@/contexts/paging/Paging'
+import { Paging } from '@/components/Paging/Paging'
+import { PagingContext } from '@/contexts/paging/PagingContext'
 import CollectionCardLink from '@/components/Image/Collection/CollectionCardLink'
 import { readSpecialCollections } from '@/components/Image/Collection/readSpecialCollections'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -63,7 +64,7 @@ const { page, generateMetadata } = serverPage({
             </Form.Allowed>
         }>
             <Paging.Provider
-                paging={Paging.bind(DynamicImageCollectionPaging, {
+                paging={PagingContext.bind(DynamicImageCollectionPaging, {
                     authorizerData: { onlyAdministrated: data.showOnlyCollectionsSessionAdministrates },
                 })}
                 startPage={{

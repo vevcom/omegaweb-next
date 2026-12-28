@@ -1,9 +1,9 @@
 'use client'
 import { Form } from '@/components/Form/Form'
+import { Paging } from '@/components/Paging/Paging'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { UserPaging } from '@/contexts/paging/UserPaging'
-import { useContext } from 'react'
 
 const unarchiveUserConfig = { capability: userCapabilities.unarchive }
 
@@ -28,8 +28,8 @@ export default function UnarchiveUserForm({ userId }: { userId: number }) {
 
 /** Reloads the list the form sits in once a user is let back in. */
 function RefetchUserList({ members: { Step } }: Pick<Submitter.BodyOf<typeof unarchiveUserConfig>, 'members'>) {
-    const userPaging = useContext(UserPaging.Context)
+    const refetch = Paging.useRefetch(UserPaging)
     return <Step afterSave={() => {
-        void userPaging?.refetch()
+        void refetch()
     }} />
 }

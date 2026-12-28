@@ -1,5 +1,4 @@
 'use client'
-import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { makeAction } from '@/lib/capabilities/makeAction'
@@ -7,10 +6,11 @@ import useAction from '@/hooks/capabilities/useAction'
 import { ServiceError } from '@/services/error'
 import { defineCapabilities, defineContract, defineSubContract, returns } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { Paging } from '@/contexts/paging/Paging'
+import { Paging } from '@/components/Paging/Paging'
+import { PagingContext } from '@/contexts/paging/PagingContext'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
-import { useContext, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { z } from 'zod'
 
 // Forms of the binding: a plain one, and a sub-service's of notes with an owner whose authorizers pass when their data says
@@ -107,7 +107,7 @@ export const ownerNoteCapabilities = capabilities.notes
 
 const clientCapabilities = ClientCapabilities.from(capabilities)
 
-export const RowPaging = Paging.fromCapability({
+export const RowPaging = PagingContext.fromCapability({
     capability: ClientCapabilities.under(clientCapabilities, 'readPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })
@@ -118,7 +118,7 @@ const startPage = { page: 0, pageSize: 1 }
 /** A list whose paging is bound anew at each render. */
 export function PagedRows({ allowed }: { allowed: boolean }) {
     return <Paging.Provider
-        paging={Paging.bind(RowPaging, { authorizerData: { allowed } })}
+        paging={PagingContext.bind(RowPaging, { authorizerData: { allowed } })}
         serverRenderedData={noRows}
         startPage={startPage}
         details={undefined}
@@ -129,33 +129,32 @@ export function PagedRows({ allowed }: { allowed: boolean }) {
 
 /** The rows, or the refusal, of the first page, asked for each time what reads it is another function. */
 function Rows() {
-    const paging = useContext(RowPaging.Context)
-    const refetch = paging?.refetch
+    const refetch = Paging.useRefetch(RowPaging)
     useEffect(() => {
         probes.runs.add(refetch)
         if (probes.runs.size > 20) throw new Error('The list starts over without end: what reads it is not kept.')
-        void refetch?.()
+        void refetch()
     }, [refetch])
-    return paging?.state.failed?.errorCode ?? paging?.state.data.map(row => `rad ${row.id}`).join(',')
+    return <Paging.LoadMore paging={RowPaging} renderer={row => `rad ${row.id}`} />
 }
 
 /** The same list as pages show one, which loads more while its end is in view, and a way to start it over. */
 export function ScrolledRows({ onRefetch }: { onRefetch: (refetch: () => Promise<unknown>) => void }) {
     return <Paging.Provider
-        paging={Paging.bind(RowPaging, { authorizerData: { allowed: true } })}
+        paging={PagingContext.bind(RowPaging, { authorizerData: { allowed: true } })}
         serverRenderedData={noRows}
         startPage={startPage}
         details={undefined}
     >
-        <EndlessScroll pagingContext={RowPaging.Context} renderer={row => <p key={row.id}>rad {row.id}</p>} />
+        <Paging.EndlessScroll paging={RowPaging} renderer={row => <p key={row.id}>rad {row.id}</p>} />
         <Refetch onRefetch={onRefetch} />
     </Paging.Provider>
 }
 
 function Refetch({ onRefetch }: { onRefetch: (refetch: () => Promise<unknown>) => void }) {
-    const refetch = useContext(RowPaging.Context)?.refetch
+    const refetch = Paging.useRefetch(RowPaging)
     useEffect(() => {
-        if (refetch) onRefetch(refetch)
+        onRefetch(refetch)
     }, [refetch, onRefetch])
     return null
 }

@@ -1,18 +1,19 @@
 'use client'
+import { drawRows } from './drawRows'
 import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import Button from '@/components/UI/Button'
+import { usePagingData } from '@/contexts/paging/MakePaging'
 import React, {
-    useContext,
     useEffect,
     useMemo,
     useCallback,
     useState,
 } from 'react'
 import { useInView } from 'react-intersection-observer'
-import type { PagingContext } from '@/contexts/paging/MakePaging'
+import type { ReadablePaging } from '@/contexts/paging/MakePaging'
 
-type PropTypes<Data, Cursor, PageSize extends number, FetcherDetails> = {
-    pagingContext: PagingContext<Data, Cursor, PageSize, FetcherDetails>,
+type PropTypes<Data, Cursor, Details> = {
+    paging: ReadablePaging<Data, Cursor, Details>,
     renderer: (data: Data, i: number) => React.ReactNode,
     wrapper?: (children: React.ReactNode) => React.ReactNode,
     loadingInfoClassName?: string,
@@ -25,19 +26,15 @@ type PropTypes<Data, Cursor, PageSize extends number, FetcherDetails> = {
     loadingInfoWrapper?: (loadingInfo: React.ReactNode) => React.ReactNode,
 }
 
-export default function EndlessScroll<Data, Cursor, const PageSize extends number, FetcherDetails>({
-    pagingContext,
+/** The rows of a paging, which loads the next page as its end is scrolled into view. */
+export default function EndlessScroll<Data, Cursor, Details>({
+    paging,
     loadingInfoClassName,
     renderer,
     wrapper = children => <>{children}</>,
     loadingInfoWrapper
-}: PropTypes<Data, Cursor, PageSize, FetcherDetails>) {
-    const context = useContext(pagingContext)
-
-    //This component must be rendered inside ContextProvider
-    if (!context) throw new Error('Ingen kontekst')
-
-    const { loading, state, loadMore } = context
+}: PropTypes<Data, Cursor, Details>) {
+    const { loading, state, loadMore, startPage } = usePagingData(paging)
 
     const [ref, inView] = useInView({
         threshold: 0,
@@ -53,10 +50,10 @@ export default function EndlessScroll<Data, Cursor, const PageSize extends numbe
     }, [inView, loadMoreCallback])
 
 
-    const renderedPageData = useMemo(() => context.state.data.map((dataEntry, i) => {
-        if (i < context.startPage.pageSize * context.startPage.page) return null
-        return renderer(dataEntry, i)
-    }), [context, renderer])
+    const renderedPageData = useMemo(
+        () => drawRows({ state, startPage }, renderer),
+        [state, startPage, renderer],
+    )
 
     // The button is held back half a second after each page, so it does not flicker while allLoaded settles.
     const [buttonReadyFor, setButtonReadyFor] = useState<typeof state | null>(null)

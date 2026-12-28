@@ -4,7 +4,7 @@ import { pagingStateAfterFetch } from '@/lib/paging/pagingStateAfterFetch'
 import { createActionError } from '@/services/actionError'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
-import React, { createContext, useState, useEffect, useCallback, useEffectEvent, useMemo, useRef } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback, useEffectEvent, useMemo, useRef } from 'react'
 import type {
     Acting,
     Bound,
@@ -21,19 +21,24 @@ import type { Context as ReactContextType } from 'react'
 /** Where a paging holds its provider. It is not exported, so `Paging.Provider` is the one way to mount a paging. */
 const provider = Symbol('the provider of a paging')
 
+/** Where a paging holds its context. It is not exported either, so the parts of `Paging` are the one way to its pages. */
+const context = Symbol('the context of a paging')
+
 export type PagingData<Data, Cursor, PageSize extends number, FetcherDetails> = {
     state: PagingState<Data, Cursor, PageSize>,
     loadMore: () => Promise<Data[]>,
     refetch: () => Promise<Data[]>,
-    setDetails: (details: FetcherDetails, withFetch?: boolean) => void,
+    setDetails: (details: FetcherDetails) => void,
     serverRenderedData: Data[],
     startPage: Omit<Page<PageSize, Cursor>, 'cursor'>,
     loading: boolean,
     details: FetcherDetails,
 }
 
-export type PagingContext<Data, Cursor, PageSize extends number, FetcherDetails> =
-    ReactContextType<PagingData<Data, Cursor, PageSize, FetcherDetails> | null>
+/** A paging as the parts of `Paging` take it: any declared one, whatever its mount gives and binds. */
+export type ReadablePaging<Data, Cursor, Details> = {
+    readonly [context]: ReactContextType<PagingData<Data, Cursor, number, Details> | null>,
+}
 
 export type PagingProviderProps<Data, Cursor, PageSize extends number, FetcherDetails> = {
     startPage: Omit<Page<PageSize, Cursor>, 'cursor'>,
@@ -55,9 +60,10 @@ type PagingParams<Cursor, Details> = { paging: { page: Page<number, NonNullable<
 type DetailsPart<Details> = [undefined] extends [Details] ? { details?: Details } : { details: Details }
 
 /**
- * `Paging.fromCapability`. The provider reads each page through the capability with `useAction`, so the authorizer is
- * decided for the session as a submitter decides it. While the session loads no page is asked for. Once it has loaded,
- * a page the authorizer refuses is not asked for either, and the refusal is the pager's error, as the server's was.
+ * `PagingContext.fromCapability`. The provider reads each page through the capability with `useAction`, so the
+ * authorizer is decided for the session as a submitter decides it. While the session loads no page is asked for. Once
+ * it has loaded, a page the authorizer refuses is not asked for either, and the refusal is the pager's error, as the
+ * server's was.
  */
 export function pagingFromCapability<Data, Cursor, Details, Unbound extends { params: unknown }>(config: {
     capability: PagingCapability<Data, Cursor, Details, Unbound>,
@@ -85,14 +91,15 @@ export function pagingFromCapability<Data, Cursor, Details, AuthorizerData>({ ca
 }
 
 /**
- * `Paging.fromReader`. The reader its mount is given, `{ sessionLoading, read }` made from what `useAction` gives, is
- * read by its two parts, so a reader made anew at each render reads nothing anew, and the list starts over when `read`
- * is another function, as when the reader of another capability is picked. So `read` is one that stays the same between
- * renders, a `useCallback` around `run`: one written inline starts the list over at every render of its caller.
+ * `PagingContext.fromReader`. The reader its mount is given, `{ sessionLoading, read }` made from what `useAction`
+ * gives, is read by its two parts, so a reader made anew at each render reads nothing anew, and the list starts over
+ * when `read` is another function, as when the reader of another capability is picked. So `read` is one that stays the
+ * same between renders, a `useCallback` around `run`: one written inline starts the list over at every render of its
+ * caller.
  */
 export function pagingFromReader<Data, Cursor, Details>({ getCursor }: {
     getCursor: CursorGetter<Data, Cursor>,
-}): Paging<Data, Cursor, Details, { reader: PagingReader<Data, Cursor, Details> }, NothingUnbound> {
+}): DeclaredPaging<Data, Cursor, Details, { reader: PagingReader<Data, Cursor, Details> }, NothingUnbound> {
     return pagingOf(useGivenReader, getCursor)
 
     function useGivenReader(
@@ -117,7 +124,7 @@ export function pagingFromReader<Data, Cursor, Details>({ getCursor }: {
 export function PagingProvider<Data, Cursor, Details, MountInput, Unbound, AuthorizerData>(
     props: PagingProviderProps<NoInfer<Data>, NoInfer<Cursor>, number, NoInfer<Details>> & NoInfer<MountInput> & {
         paging: NothingLeftToBind<Unbound> & Carrying<unknown, Invariant<Unbound>> & (
-            | Paging<Data, Cursor, Details, MountInput, NothingUnbound>
+            | DeclaredPaging<Data, Cursor, Details, MountInput, NothingUnbound>
             | BoundPaging<Data, Cursor, Details, AuthorizerData>
         ),
     },
@@ -131,26 +138,37 @@ export function PagingProvider<Data, Cursor, Details, MountInput, Unbound, Autho
     return <Provider {...props} />
 }
 
-/** A paging: its context and, hidden, its provider, with what a mount gives beside it and what is still to bind. */
-export type Paging<Data, Cursor, Details, MountInput, Unbound> = Carrying<unknown, Invariant<Unbound>> & {
-    readonly Context: PagingContext<Data, Cursor, number, Details>,
-    readonly [provider]: (
-        props: PagingProviderProps<Data, Cursor, number, Details> & MountInput & Unbound
-    ) => React.JSX.Element,
+/** What the provider around holds of a paging. ESLint refuses it to all but the parts of `Paging`. */
+export function usePagingData<Data, Cursor, Details>(paging: ReadablePaging<Data, Cursor, Details>) {
+    const data = useContext(paging[context])
+    if (!data) throw new Error('A part of Paging is not inside the Paging.Provider of its paging.')
+    return data
 }
+
+/** A paging: hidden, its context and its provider, with what a mount gives beside it and what is still to bind. */
+export type DeclaredPaging<Data, Cursor, Details, MountInput, Unbound> =
+    & Carrying<unknown, Invariant<Unbound>>
+    & ReadablePaging<Data, Cursor, Details>
+    & {
+        readonly [provider]: (
+            props: PagingProviderProps<Data, Cursor, number, Details> & MountInput & Unbound
+        ) => React.JSX.Element,
+    }
 
 /** A paging of a capability, whose mount gives nothing beside it. */
 export type CapabilityPaging<Data, Cursor, Details, Unbound> =
-    Paging<Data, Cursor, Details, NothingUnbound, Unbound>
+    DeclaredPaging<Data, Cursor, Details, NothingUnbound, Unbound>
 
-/** A paging with its authorizer data, as `Paging.bind` gives it. */
+/** A paging with its authorizer data, as `PagingContext.bind` gives it. */
 export type BoundPaging<Data, Cursor, Details, AuthorizerData> = {
     readonly paging: CapabilityPaging<Data, Cursor, Details, { authorizerData: AuthorizerData }>,
     readonly authorizerData: AuthorizerData,
 }
 
 /** Refuses a paging with something still to bind, and names what. */
-type NothingLeftToBind<Unbound> = [keyof Unbound] extends [never] ? unknown : StillToBind<keyof Unbound, 'Paging.bind'>
+type NothingLeftToBind<Unbound> = [keyof Unbound] extends [never]
+    ? unknown
+    : StillToBind<keyof Unbound, 'PagingContext.bind'>
 
 type CursorGetter<Data, Cursor> = ({ lastElement, fetchedCount }: { lastElement: Data, fetchedCount: number }) => Cursor
 
@@ -160,7 +178,7 @@ type Reader<Data, Cursor, PageSize extends number, Details> = {
     read: (paging: ReadPageInput<PageSize, Cursor, Details>) => Promise<ActionReturn<Data[]>>,
 }
 
-/** The reader the mount of a paging made by `Paging.fromReader` is given. */
+/** The reader the mount of a paging made by `PagingContext.fromReader` is given. */
 export type PagingReader<Data, Cursor, Details> = Reader<Data, Cursor, number, Details>
 
 /**
@@ -171,7 +189,7 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
     useReader: (input: ReaderInput, startOver: () => void) => Reader<Data, Cursor, PageSize, Details>,
     getCursor: CursorGetter<Data, Cursor>,
 ): {
-    Context: PagingContext<Data, Cursor, PageSize, Details>,
+    [context]: ReactContextType<PagingData<Data, Cursor, PageSize, Details> | null>,
     [provider]: (props: PagingProviderProps<Data, Cursor, PageSize, Details> & ReaderInput) => React.JSX.Element,
 } {
     const getCursorAfterFetch = (data: Data[]) => {
@@ -276,5 +294,5 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
         )
     }
 
-    return { Context, [provider]: Provider }
+    return { [context]: Context, [provider]: Provider }
 }

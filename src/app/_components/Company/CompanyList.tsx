@@ -1,7 +1,7 @@
 'use client'
 import { companyListRenderer } from './CompanyListRenderer'
 import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
-import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
+import { Paging } from '@/components/Paging/Paging'
 import type { ReactNode } from 'react'
 
 type PropTypes = {
@@ -15,8 +15,8 @@ export default function CompanyList({ serverRenderedData, disableEditing }: Prop
             mt-6 grid grid-cols-[repeat(auto-fill,minmax(var(--company-card-min,200px),1fr))] items-stretch gap-6 w-full
         ">
             {serverRenderedData}
-            <EndlessScroll
-                pagingContext={CompanyPaging.Context}
+            <Paging.EndlessScroll
+                paging={CompanyPaging}
                 loadingInfoClassName="col-span-full"
                 renderer={companyListRenderer({ disableEditing })}
             />

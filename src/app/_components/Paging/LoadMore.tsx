@@ -1,0 +1,36 @@
+'use client'
+import { drawRows } from './drawRows'
+import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
+import Button from '@/components/UI/Button'
+import { usePagingData } from '@/contexts/paging/MakePaging'
+import type { ReadablePaging } from '@/contexts/paging/MakePaging'
+import type { ReactNode } from 'react'
+
+type PropTypes<Data, Cursor, Details> = {
+    paging: ReadablePaging<Data, Cursor, Details>,
+    renderer: (data: Data, i: number) => ReactNode,
+    wrapper?: (children: ReactNode) => ReactNode,
+}
+
+/**
+ * The rows of a paging and a button that loads the next page, never by scrolling, for a list with more of the page
+ * below it. The mount gives the first page, and one that is not full is all there is.
+ */
+export default function LoadMore<Data, Cursor, Details>({
+    paging,
+    renderer,
+    wrapper = children => children,
+}: PropTypes<Data, Cursor, Details>) {
+    const { state, loading, loadMore, serverRenderedData, startPage } = usePagingData(paging)
+    const mayHaveMore = !state.allLoaded && !state.failed && serverRenderedData.length === startPage.pageSize
+
+    return <>
+        {wrapper(drawRows({ state, startPage }, renderer))}
+        {state.failed && <p role="alert" className="m-0"><ActionErrorMessage failed={state.failed} /></p>}
+        {mayHaveMore && (
+            <Button type="button" className="self-start" disabled={loading} onClick={() => void loadMore()}>
+                Last inn flere
+            </Button>
+        )}
+    </>
+}

@@ -3,8 +3,7 @@ import { DestroyJobAdSubmitter, UpdateJobAdSubmitter } from './JobAdSubmitters'
 import CompanyChooser from '@/components/Company/CompanyChooser'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
-import { useContext, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { ExpandedJobAd } from '@/services/careers/jobAds/types'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
@@ -33,11 +32,6 @@ export default function EditJobAd({ jobAd, config, children }: PropTypes) {
 }
 
 function JobAdAdminTools({ jobAd, config }: Omit<PropTypes, 'children'>) {
-    const companyPagingCtx = useContext(CompanyPaging.Context)
-    if (!companyPagingCtx) {
-        throw new Error('CompanySelectionContext eller companyPaging er ikke definert')
-    }
-
     return (
         <div
             className="

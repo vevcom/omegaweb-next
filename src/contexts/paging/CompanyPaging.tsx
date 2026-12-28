@@ -1,9 +1,9 @@
 'use client'
-import { Paging } from './Paging'
+import { PagingContext } from './PagingContext'
 import { companyClientCapabilities } from '@/capabilities/careers/companies/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export const CompanyPaging = Paging.fromCapability({
+export const CompanyPaging = PagingContext.fromCapability({
     capability: ClientCapabilities.under(companyClientCapabilities, 'readPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

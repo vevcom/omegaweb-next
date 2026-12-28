@@ -1,9 +1,9 @@
 'use client'
-import { Paging } from './Paging'
+import { PagingContext } from './PagingContext'
 import { eventClientCapabilities } from '@/capabilities/events/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-export const EventArchivePaging = Paging.fromCapability({
+export const EventArchivePaging = PagingContext.fromCapability({
     capability: ClientCapabilities.under(eventClientCapabilities, 'readManyArchivedPage'),
     getCursor: ({ lastElement }) => ({ id: lastElement.id }),
 })

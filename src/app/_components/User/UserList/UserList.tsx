@@ -6,8 +6,7 @@ import useAction from '@/hooks/capabilities/useAction'
 import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { UserPaging } from '@/contexts/paging/UserPaging'
-import { Paging } from '@/contexts/paging/Paging'
-import EndlessScroll from '@/components/PagingWrappers/EndlessScroll'
+import { Paging } from '@/components/Paging/Paging'
 import UserRow from '@/components/User/UserList/UserRow'
 import { useGroups } from '@/contexts/Groups'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
@@ -143,7 +142,7 @@ export default function UserList(props: PropTypes) {
     </Paging.Provider>
 }
 
-/** The users in UserPaging.Context, with filters for groups and a search bar. */
+/** The users of UserPaging, with filters for groups and a search bar. */
 function PagedUserList({
     displayForUser,
     onRowClick,
@@ -160,7 +159,7 @@ function PagedUserList({
     canWiden: boolean,
     onWiden: (widened: boolean) => void,
 }) {
-    const userPaging = useContext(UserPaging.Context)
+    const { details, setDetails } = Paging.useDetails(UserPaging)
     const router = useSiteRouter()
     const clickRow = onRowClick === undefined ? (user: UserPagingReturn) => router.push(userHref(user)) : onRowClick
     // A row that leads to the user is reached by the link of its name, and one that does what its check button does by
@@ -171,7 +170,7 @@ function PagedUserList({
     const [localFiltersOpen, setLocalFiltersOpen] = useState(false)
     const filtersOpen = filtersContext?.open ?? localFiltersOpen
 
-    const groupSelected = !!userPaging?.details.selectedGroup
+    const groupSelected = !!details.selectedGroup
 
     const groups = useGroups(handedDownGroups)
     const [groupSelection, setGroupSelection] = useState<Record<GroupSelectionType, {
@@ -197,8 +196,8 @@ function PagedUserList({
         })
 
     useEffect(() => {
-        userPaging?.setDetails({
-            ...userPaging.details,
+        setDetails({
+            ...details,
             groups: Object.values(groupSelection).reduce((acc, { group, groupOrder }) => {
                 if (group) {
                     acc.push({
@@ -212,9 +211,9 @@ function PagedUserList({
     }, [groupSelection])
 
     useEffect(() => {
-        if (!nameFromSearchParam || !userPaging || userPaging.details.partOfName === searchParamName) return
-        userPaging.setDetails({ ...userPaging.details, partOfName: searchParamName })
-    }, [searchParamName, nameFromSearchParam, userPaging])
+        if (!nameFromSearchParam || details.partOfName === searchParamName) return
+        setDetails({ ...details, partOfName: searchParamName })
+    }, [searchParamName, nameFromSearchParam, details, setDetails])
 
     const activeFilterCount = Object.values(groupSelection).filter(({ group }) => group).length +
         (partition === 'unarchived' ? 1 : 0)
@@ -223,9 +222,7 @@ function PagedUserList({
         setActiveFilterCount?.(activeFilterCount)
     }, [setActiveFilterCount, activeFilterCount])
 
-    if (!userPaging) throw new Error('Fant ikke UserPaging.Context')
-
-    const currentSort = userPaging.details.sort
+    const currentSort = details.sort
 
     // Navn, Brukernavn, Studie and Klasse are always there, the rest follow the same
     // conditions as the header cells below. Used to span the loading row across the table.
@@ -235,12 +232,12 @@ function PagedUserList({
         (groupSelected ? 2 : 0)
 
     const handleChangeName = (e: ChangeEvent<HTMLInputElement>) => {
-        userPaging.setDetails({ ...userPaging.details, partOfName: e.target.value })
+        setDetails({ ...details, partOfName: e.target.value })
     }
 
     const handleSort = (field: SortField) => {
         const direction = currentSort?.field === field && currentSort.direction === 'asc' ? 'desc' : 'asc'
-        userPaging.setDetails({ ...userPaging.details, sort: { field, direction } })
+        setDetails({ ...details, sort: { field, direction } })
     }
 
     const sortIcon = (field: SortField) => {
@@ -417,7 +414,7 @@ function PagedUserList({
                         </tr>
                     </thead>
                     <tbody>
-                        <EndlessScroll pagingContext={UserPaging.Context} loadingInfoWrapper={loadingInfo => (
+                        <Paging.EndlessScroll paging={UserPaging} loadingInfoWrapper={loadingInfo => (
                             <tr><td colSpan={columnCount}>{loadingInfo}</td></tr>
                         )} renderer={user => (
                             <tr
