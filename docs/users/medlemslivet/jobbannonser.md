@@ -1,14 +1,33 @@
 # Finn jobbannonser
 
-Her lyser bedrifter ut heltidsjobber, deltidsjobber og praksisplasser.
+Her lyser bedrifter ut heltidsjobber, deltidsjobber, praksisplasser, jobber på kontrakt og annet. Annonsene er de samme
+på Omegaveven og på [karrieresiden](karrieresiden.md).
 
 1. Velg **Jobbannonser** i menyen.
-2. Trykk på en annonse for å lese den. Der står blant annet **Søknadsfrist**, sted og hvilken bedrift det er.
+2. Se gjennom lista. På telefon ser du tittel, bedrift og, når det er plass, type stilling. På datamaskin ser
+   du også stedet. Datoen ved annonsen er søknadsfristen.
+3. Trykk på en annonse for å lese den. På telefon står **Stillingstype**, **Søknadsfrist**, **Sted** og **Arbeidsgiver**
+   under teksten. På datamaskin står de til høyre.
 
-Står det «Løpende frist», finnes det ingen fast dato, så søk gjerne tidlig. Trykk **Arkiv** for å se eldre annonser.
+Står det «Løpende frist» på annonsen, finnes det ingen fast dato, så søk gjerne tidlig. Du søker slik det står i
+teksten, ikke gjennom nettsidene.
 
-Vil du få vite om nye annonser, velger du det under [varslene dine](../profilen/varsler.md).
+Trykk **Arkiv** øverst for å se eldre annonser.
+
+## Se hva en bedrift lyser ut
+
+1. Trykk på navnet til bedriften under **Arbeidsgiver**. Eller velg **Bedrifter** i menyen på karrieresiden, og skriv
+   navnet i **Søk etter bedrift**.
+2. På siden til bedriften står en kort tekst, lenken til nettsiden deres og alle annonsene, delt i **Aktive** og
+   **Arkiverte**.
+
+## Få vite om nye annonser
+
+Finn kanalen **Ny jobbannonse** under [varslene dine](../profilen/varsler.md), og velg hvordan du vil ha varselet.
 
 ## Hvis det ikke virker
 
-«Denne jobbannonsen er arkivert» betyr at den ikke lenger er aktiv.
+- «Denne jobbannonsen er arkivert»: den er ikke lenger aktiv.
+- «Det er for tiden ingen jobbannonser»: ingen er aktive nå. Se i **Arkiv** etter bedrifter som har lyst ut før.
+- Du ser ikke **Jobbannonser** eller **Bedrifter** i menyen: [logg inn](../kom-i-gang/logge-inn.md). Mangler de fortsatt,
+  har ikke brukeren din tilgang.
