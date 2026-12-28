@@ -1,25 +1,19 @@
 import '@ow-server-only'
 import { omegaquoteContract } from './contract'
-import { omegaQuoteFilterSelection } from './constants'
+import { omegaQuoteFieldsToExpose } from './constants'
 import { newOmegaquoteNotificationChannel } from './newOmegaquoteNotificationChannel'
 import { omegaLinks } from '@/app/(omegaweb)/links'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineOperation } from '@/services/serviceOperation'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 
 export const omegaquoteOperations = {
     create: defineOperation(omegaquoteContract.create, {
         read: false,
         authorizerData: ({ params }) => ({ userId: params.userPosterId }),
         operation: async ({ prisma, data, params }) => {
-            const results = await prisma.omegaQuote.create({
-                data: {
-                    ...data,
-                    userPoster: {
-                        connect: {
-                            id: params.userPosterId
-                        }
-                    }
-                }
+            const results = await prisma8Of(prisma).orm.public.OmegaQuote.create({
+                ...data,
+                userPosterId: params.userPosterId,
             })
 
             await newOmegaquoteNotificationChannel.internal.createNotification.internalCall({
@@ -35,13 +29,11 @@ export const omegaquoteOperations = {
     }),
     readPage: defineOperation(omegaquoteContract.readPage, {
         read: true,
-        operation: async ({ prisma, params }) =>
-            prisma.omegaQuote.findMany({
-                orderBy: {
-                    timestamp: 'desc',
-                },
-                ...cursorPagingSelection(params.paging.page),
-                select: omegaQuoteFilterSelection,
-            })
+        operation: async ({ prisma, params: { paging: { page } } }) => await prisma8Of(prisma).orm.public.OmegaQuote
+            .select(...omegaQuoteFieldsToExpose)
+            .orderBy([row => row.timestamp.desc(), row => row.id.desc()])
+            .with(sorted => page.cursor && sorted.cursor(page.cursor))
+            .limit(page.pageSize)
+            .all(),
     }),
 } as const

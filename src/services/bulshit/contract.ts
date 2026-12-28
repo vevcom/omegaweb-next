@@ -17,6 +17,7 @@ export const bulshitContract = defineContract('bulshit', {
     readPage: {
         params: readPageInputSchemaObject(
             bulshitParamsFieldSchemas.pick({
+                timestamp: true,
                 id: true,
             }),
             z.undefined()

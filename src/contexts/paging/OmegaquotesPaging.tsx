@@ -5,5 +5,5 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 export const OmegaquotePaging = PagingContext.fromCapability({
     capability: ClientCapabilities.under(omegaquoteClientCapabilities, 'readPage'),
-    getCursor: ({ lastElement }) => ({ id: lastElement.id }),
+    getCursor: ({ lastElement: { timestamp, id } }) => ({ timestamp, id }),
 })

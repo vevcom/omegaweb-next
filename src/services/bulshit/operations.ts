@@ -1,39 +1,24 @@
 import '@ow-server-only'
 import { bulshitContract } from './contract'
-import { bulshitFilterSelection } from './constants'
+import { bulshitFieldsToExpose } from './constants'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineOperation } from '@/services/serviceOperation'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 
 export const bulshitOperations = {
     create: defineOperation(bulshitContract.create, {
         read: false,
         authorizerData: ({ params }) => ({ userId: params.bulshitPosterId }),
         operation: async ({ prisma, data, params }) => {
-            await prisma.bulshit.create({
-                data: {
-                    ...data,
-                    bulshitPoster: {
-                        connect: {
-                            id: params.bulshitPosterId
-                        }
-                    }
-                }
-            })
+            await prisma8Of(prisma).orm.public.Bulshit.create({ ...data, bulshitPosterId: params.bulshitPosterId })
         }
     }),
     readPage: defineOperation(bulshitContract.readPage, {
         read: true,
-        operation: async ({ prisma, params }) =>
-            prisma.bulshit.findMany({
-                // `timestamp` alone is not a total order - the dev seed gives a whole batch the
-                // same one - while the cursor is `id`. Without `id` in the ordering a page
-                // boundary falling inside a group of tied timestamps skips or repeats quotes.
-                orderBy: [
-                    { timestamp: 'desc' },
-                    { id: 'desc' },
-                ],
-                ...cursorPagingSelection(params.paging.page),
-                select: bulshitFilterSelection,
-            })
+        operation: async ({ prisma, params: { paging: { page } } }) => await prisma8Of(prisma).orm.public.Bulshit
+            .select(...bulshitFieldsToExpose)
+            .orderBy([row => row.timestamp.desc(), row => row.id.desc()])
+            .with(sorted => page.cursor && sorted.cursor(page.cursor))
+            .limit(page.pageSize)
+            .all(),
     }),
 } as const
