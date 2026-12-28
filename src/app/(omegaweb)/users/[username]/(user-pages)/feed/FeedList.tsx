@@ -39,17 +39,24 @@ export default function FeedList({ userId, archived }: PropTypes) {
 
 /**
  * What says that an item was archived. The page is then refreshed once the list is left, which empties the router's
- * cache, so that back does not bring the lists as they were. A refresh at once would start the list over.
+ * cache, so that back does not bring the lists as they were. A refresh at once would start the list over, so it is only
+ * done for an item whose archiving is answered after the list was left.
  */
 function useRefreshOnLeave() {
     const { refresh } = useSiteRouter()
     const isOwed = useRef(false)
-    useEffect(() => () => {
-        if (isOwed.current) refresh()
+    const isLeft = useRef(false)
+    useEffect(() => {
+        isLeft.current = false
+        return () => {
+            isLeft.current = true
+            if (isOwed.current) refresh()
+        }
     }, [refresh])
     return useCallback(() => {
         isOwed.current = true
-    }, [])
+        if (isLeft.current) refresh()
+    }, [refresh])
 }
 
 /** What marks an item as seen, or undefined while the session loads. */
