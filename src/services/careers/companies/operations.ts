@@ -3,6 +3,7 @@ import { companyContract } from './contract'
 import { companyPageOrder, logoIncluder, sponsorSelection } from './constants'
 import { companyLogoCollection } from './companyLogoCollection'
 import { defineOperation } from '@/services/serviceOperation'
+import { ServiceError } from '@/services/error'
 import { invalidateCompanySessionData } from '@/services/auth/invalidateSession'
 import { takeAdvisoryLock } from '@/lib/advisoryLocks'
 import { orderByOf, sortedPageSelection } from '@/lib/paging/sortedPageSelection'
@@ -147,6 +148,14 @@ export const companyOperations = {
         read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params: { id } }) => {
+            const jobAds = await prisma.jobAd.count({ where: { companyId: id } })
+            if (jobAds > 0) {
+                throw new ServiceError(
+                    'UNPERMITTED CASCADE',
+                    'Bedriften har jobbannonser. Slett dem først, også de som er arkivert.'
+                )
+            }
+
             await prisma.$transaction(async tx => {
                 const company = await tx.company.delete({
                     where: { id },

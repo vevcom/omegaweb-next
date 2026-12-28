@@ -2,6 +2,7 @@ import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { companyOperations } from '@/services/careers/companies/operations'
+import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { CompanySponsorTier } from '@/prisma-generated-pn-types'
 import type { Page } from '@/lib/paging/types'
@@ -196,6 +197,34 @@ describe('company logos', () => {
 
         expect(await prisma.company.count({ where: { id: company.id } })).toBe(0)
         expect(await prisma.image.count({ where: { id: logo.id } })).toBe(0)
+    })
+})
+
+describe('deleting a company', () => {
+    test('one with a job ad, also an archived one, is kept, and the answer says what to delete first', async () => {
+        const company = await prisma.company.create({ data: { name: 'Slettetest AS', description: '' } })
+        const jobAd = await jobAdOperations.create.internalCall({
+            data: {
+                companyId: company.id,
+                articleName: 'Slettetest annonse',
+                description: '',
+                type: 'FULL_TIME',
+                deadlineKind: 'DATE',
+                applicationDeadline: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+            },
+        })
+        await prisma.jobAd.update({ where: { id: jobAd.id }, data: { archived: true } })
+        const destroy = () => companyOperations.destroy({ params: { id: company.id }, session: companyAdmin })
+
+        await expect(destroy()).rejects.toMatchObject({
+            errorCode: 'UNPERMITTED CASCADE',
+            errors: [{ message: 'Bedriften har jobbannonser. Slett dem først, også de som er arkivert.' }],
+        })
+        expect(await prisma.company.count({ where: { id: company.id } })).toBe(1)
+
+        await jobAdOperations.destroy.internalCall({ params: { id: jobAd.id } })
+        await destroy()
+        expect(await prisma.company.count({ where: { id: company.id } })).toBe(0)
     })
 })
 
