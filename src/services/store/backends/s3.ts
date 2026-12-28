@@ -57,6 +57,16 @@ export function createS3Backend(config: StoreS3Config): StoreBackend {
     }
 
     return {
+        async assertUsable(signal) {
+            try {
+                await client.send(new HeadBucketCommand({ Bucket }), { abortSignal: signal })
+            } catch (error) {
+                if (!(error instanceof S3ServiceException)) throw error
+                // A HEAD reply has no body, so the error itself does not say what is wrong.
+                throw new Error(`The bucket answered ${error.$metadata.httpStatusCode}`)
+            }
+        },
+
         async write(key, content) {
             await client.send(new PutObjectCommand({ Bucket, Key: key, Body: content }))
         },

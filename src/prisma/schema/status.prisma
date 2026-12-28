@@ -1,0 +1,5 @@
+// When the workers last said that they are alive, in one row.
+model WorkerHeartbeat {
+  id     Int      @id
+  beatAt DateTime
+}

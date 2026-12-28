@@ -6,16 +6,19 @@ import { loadDomainConfig } from '@/lib/sites/loadDomainConfig'
 import logger from '@/lib/logger'
 import { RedisSharedCache, redisUrl } from '@/lib/redisSharedCache'
 import { SharedCache } from '@/lib/sharedCache'
+import { workerHeartbeat } from '@/services/status/constants'
+import { statusOperations } from '@/services/status/operations'
+import { oneAtATime } from '@vevcom/status'
 import { writeFile } from 'fs/promises'
 import type { Worker, WorkerName } from './types'
 
 /**
- * Rewritten every HEARTBEAT_INTERVAL_MS while no tick has gone MAX_TICK_MS without progress. The worker's
+ * Rewritten every `workerHeartbeat.intervalMs` while no tick has gone MAX_TICK_MS without progress. The worker's
  * liveness probe (deploy/base/worker.yaml) restarts the container once it goes stale, which catches
- * a tick stuck on a call that never returns as well as a blocked event loop.
+ * a tick stuck on a call that never returns as well as a blocked event loop. The database is told as often, for the
+ * status of the site, which cannot read the file.
  */
 const HEARTBEAT_FILE = '/tmp/worker-heartbeat'
-const HEARTBEAT_INTERVAL_MS = 30 * 1000
 const MAX_TICK_MS = 10 * 60 * 1000
 
 /**
@@ -64,6 +67,9 @@ async function runWorkers(selected: Worker[]) {
         logger.info(`${name} stopped`)
     }
 
+    // Those that hang would otherwise pile up until they held every connection to the database.
+    const recordHeartbeat = oneAtATime(() => statusOperations.internal.recordWorkerHeartbeat.internalCall({}))
+
     async function beat() {
         const stuck = Array.from(lastProgressAt).filter(([, progressAt]) => Date.now() - progressAt > MAX_TICK_MS)
         if (stuck.length > 0) {
@@ -74,6 +80,10 @@ async function runWorkers(selected: Worker[]) {
         }
         await writeFile(HEARTBEAT_FILE, String(Date.now())).catch((error: unknown) => {
             logger.error(`Workers failed to write their heartbeat: ${error}`)
+        })
+        // Not awaited, so a database that is away holds back neither the file nor the start.
+        recordHeartbeat().catch((error: unknown) => {
+            logger.error(`Workers failed to record their heartbeat in the database: ${error}`)
         })
     }
 
@@ -86,7 +96,7 @@ async function runWorkers(selected: Worker[]) {
     })
 
     await beat()
-    const heartbeat = setInterval(() => void beat(), HEARTBEAT_INTERVAL_MS)
+    const heartbeat = setInterval(() => void beat(), workerHeartbeat.intervalMs)
 
     await Promise.all(selected.map(loop))
     clearInterval(heartbeat)

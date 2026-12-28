@@ -26,6 +26,7 @@ function memoryBackend(): StoreBackend & { files: Map<string, Buffer> } {
         write: (key, content) => Promise.resolve(void files.set(key, content)),
         read: key => Promise.resolve(files.get(key) ?? null),
         stream: key => Promise.resolve(files.has(key) ? new Blob([new Uint8Array(files.get(key) ?? [])]).stream() : null),
+        assertUsable: () => Promise.resolve(),
         exists: key => Promise.resolve(files.has(key)),
         destroy: key => Promise.resolve(files.delete(key)),
         // eslint-disable-next-line @typescript-eslint/require-await

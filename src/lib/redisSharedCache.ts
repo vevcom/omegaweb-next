@@ -154,6 +154,14 @@ export class RedisSharedCache extends SharedCache {
         return this.ready
     }
 
+    public async assertAnswers() {
+        await this.find(this.keys.answer('')).catch((error: unknown) => {
+            throw new Error(said(error))
+        })
+        // One out of memory answers what only reads.
+        if (!this.isReady) throw new Error('Redis answers, but the cache is neither asked nor told')
+    }
+
     protected async ask(name: string): Promise<Found | undefined> {
         if (!this.isReady || this.version === null) return undefined
         const answerKey = this.keys.answer(name)

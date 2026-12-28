@@ -20,7 +20,7 @@ const secretNames = [
  */
 const optionalSecretNames = ['EMAIL_ADMIN_PASSWORD', 'CHAT_AS_TOKEN', 'CHAT_MAS_CLIENT_SECRET', 'CHAT_HS_TOKEN'] as const
 
-const secretsWithMinimumLength = ['NEXTAUTH_SECRET', 'JWT_SECRET'] as const
+const secretsWithMinimumLength = ['NEXTAUTH_SECRET', 'JWT_SECRET', 'STATUS_KEY'] as const
 const minimumSecretLength = 32
 
 /**

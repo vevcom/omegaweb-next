@@ -126,6 +126,9 @@ export abstract class SharedCache {
     /** What is kept by the name, and nothing where the cache cannot be asked: the read is then run and not kept. */
     protected abstract ask(name: string): Found | undefined | Promise<Found | undefined>
 
+    /** Throws where the cache is kept outside the process and is not in use there now. */
+    public assertAnswers(): void | Promise<void> {}
+
     /** Lets go of what the cache holds outside the process. */
     public stop(): void {}
 

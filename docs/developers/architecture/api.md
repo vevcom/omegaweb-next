@@ -173,6 +173,8 @@ Query parameters are text, so a route turns one into the type its schema wants, 
 These answer a protocol or a service of ours, and take no API key:
 
 - `/api/health` answers `OK`, for the healthcheck.
+- `/api/status` lists what there is to know of whether the site works, see [The status of the site](status.md). It takes a
+  session or the status key, and gives a visitor only what is open.
 - `/api/stripe-events` takes the webhooks of Stripe, see [Stripe in development](../getting-started/stripe.md).
 - `/api/auth/`, `/api/sso/` and `/api/oidc/` sign users in, see [Authentication](authentication.md).
 - `/api/chat/appservice/` is what the chat's homeserver calls, see [Chat](chat.md).

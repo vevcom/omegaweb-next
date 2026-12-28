@@ -12,6 +12,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 # Install node packages
 COPY package*.json ./
+# The library of the status protocol, which is packed here until it is published.
+COPY vendor vendor
 RUN npm ci
 
 # Generate prisma client
@@ -111,6 +113,9 @@ COPY --from=builder /usr/src/app/public ./public
 # Assets read from disk at runtime by lib/standardStore. dev_profile_images is
 # only ever touched by the development seeder, and is 78 MB, so it stays out.
 COPY --from=builder /usr/src/app/standard_store ./standard_store
+
+# Read by name at runtime, to see whether the database has them all.
+COPY --from=builder /usr/src/app/src/prisma/migrations ./src/prisma/migrations
 
 # Never loaded as environment - Next does not read .env.default. src/lib/productionSecrets.ts
 # reads it at start-up to refuse the development secrets it holds.

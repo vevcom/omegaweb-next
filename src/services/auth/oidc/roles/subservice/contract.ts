@@ -33,5 +33,6 @@ export function specialOidcRoleEntries({ administersBy }: Pick<SpecialOidcRoleDe
 /** What `implementSpecialOidcRole` makes for each owner, closing over its declaration. */
 export const specialOidcRoleInternalContract = defineSubContract('specialOidcRoleInternal', {
     read: {},
+    readGroupIds: {},
     generateFromDeclaration: {},
 })

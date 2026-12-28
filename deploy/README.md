@@ -71,9 +71,14 @@ An overlay includes `base` and fills in what it leaves open:
     webmail. The admin password is a secret.
   - `CHAT_`: the chat's sign in, MAS, without whose `CHAT_AUTH_URL` the app's provider knows no
     chat, the chat's client, and the homeserver the sync keeps in step. `CHAT_HOMESERVER_URL` and
-    `CHAT_MAS_URL`, MAS's admin API, are addresses the worker reaches inside the cluster.
+    `CHAT_MAS_URL`, MAS's admin API, are addresses the worker reaches inside the cluster. The app
+    reaches them too, and `EMAIL_ADMIN_URL`, to say whether they answer.
     `CHAT_AS_TOKEN`, `CHAT_MAS_CLIENT_SECRET` and `CHAT_HS_TOKEN` are secrets.
   - `STORE_S3_`: the bucket, whose keys are secrets. See [The store](#the-store).
+- **The status key.** `STATUS_KEY` is a secret, and optional. The status service that watches the site asks
+  `/api/status` with it, and so may you when nobody can sign in, see
+  [The status of the site](../docs/developers/architecture/status.md). Production does not start with
+  one shorter than 32 characters.
 - **What must agree with the other services.** The mail server and the chat have settings for the
   app too, documented in mail-infrastructure and chat-infrastructure:
   - The webmail and the chat's sign in are clients of the app's provider. The client id of each is
