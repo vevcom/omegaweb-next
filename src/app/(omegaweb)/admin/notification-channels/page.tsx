@@ -1,4 +1,5 @@
 import AddNotificationChannel from './AddNotificationChannel'
+import ChannelAccess from './ChannelAccess'
 import { CreateNotificationChannelSubmitter } from './ManualNotificationChannelSubmitters'
 import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -11,13 +12,15 @@ import {
 } from '@/capabilities/notifications/channels/special/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import RowLink from '@/components/Table/RowLink'
 import { appHref } from '@/lib/sites/href'
-import type { ExpandedNotificationChannel } from '@/services/notifications/types'
+import type { ChannelWithAccess } from '@/services/notifications/channels/types'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 type ChannelRow = {
-    channel: ExpandedNotificationChannel,
+    channel: ChannelWithAccess,
     depth: number,
 }
 
@@ -25,12 +28,12 @@ type ChannelRow = {
  * Flattens the channel tree (rooted at the special ROOT channel) into a depth-first,
  * alphabetically-sorted list so it can be rendered as an indented table.
  */
-function orderByHierarchy(channels: ExpandedNotificationChannel[]): ChannelRow[] {
+function orderByHierarchy(channels: ChannelWithAccess[]): ChannelRow[] {
     const root = channels.find(channel => channel.special === 'ROOT')
     const rows: ChannelRow[] = []
     const visited = new Set<number>()
 
-    function visit(channel: ExpandedNotificationChannel, depth: number) {
+    function visit(channel: ChannelWithAccess, depth: number) {
         visited.add(channel.id)
         rows.push({ channel, depth })
 
@@ -69,7 +72,11 @@ const { page, generateMetadata } = serverPage({
                 headerItem={
                     <Form.Allowed submitter={CreateNotificationChannelSubmitter}>
                         <AddHeaderItemPopUp popUpKey="CreateNotificationChannel">
-                            <AddNotificationChannel channels={channels}/>
+                            <div className="min-w-[50vw]">
+                                <WithGroups fallback={<Skeleton className="h-[40rem] w-full" />}>
+                                    <AddNotificationChannel channels={channels}/>
+                                </WithGroups>
+                            </div>
                         </AddHeaderItemPopUp>
                     </Form.Allowed>
                 }
@@ -79,6 +86,7 @@ const { page, generateMetadata } = serverPage({
                         <tr>
                             <th>Navn</th>
                             <th>Beskrivelse</th>
+                            <th>Hvem har tilgang</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -113,6 +121,14 @@ const { page, generateMetadata } = serverPage({
                                         : null}
                                 </td>
                                 <td className="text-base-content/80">{channel.description || '—'}</td>
+                                <td className="text-base-content/80">
+                                    <WithGroups
+                                        when={typeof channel.access === 'object' && 'visibility' in channel.access}
+                                        fallback={<Skeleton className="h-6 w-40" />}
+                                    >
+                                        <ChannelAccess access={channel.access} />
+                                    </WithGroups>
+                                </td>
                             </tr>
                         ))}
                     </tbody>

@@ -1,6 +1,6 @@
 # Send et varsel
 
-Et varsel går til alle som abonnerer på en kanal, på e-post eller som push-varsel, slik hver av dem
+Et varsel går til alle som abonnerer på en kanal og har tilgang til den, på e-post eller som push-varsel, slik hver av dem
 [har valgt](../../profilen/varsler.md).
 
 Varselet kan gå til svært mange, og det kan ikke trekkes tilbake. Les gjennom før du trykker.
@@ -23,4 +23,5 @@ Skriv `%n` der fornavnet skal stå, `%N` for hele navnet og `%u` for brukernavne
 ## Hvis det ikke virker
 
 - «Hvert krav til mottakerne må ha minst én gruppe»: velg en gruppe, eller velg **Alle abonnenter**.
-- Noen fikk det ikke: de abonnerer ikke på kanalen, eller har slått den av.
+- Noen fikk det ikke: de abonnerer ikke på kanalen, eller har slått den av. Eller de har ikke tilgang
+  til den. Se kolonnen **Hvem har tilgang** i lista over [varslingskanaler](varslingskanaler.md).

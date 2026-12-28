@@ -39,6 +39,11 @@ model NotificationChannel {
   mailAliasId Int
   mailAlias   MailAlias @relation(fields: [mailAliasId], references: [id])
 
+  // Who has access to a manual channel, none being every user. The other purposes say it themselves,
+  // see services/notifications/channels/access.ts.
+  visibilityId Int?        @unique
+  visibility   Visibility? @relation(name: "NotificationChannelVisibility", fields: [visibilityId], references: [id], onDelete: Restrict)
+
   subscriptions NotificationSubscription[]
   notifications Notification[]
 

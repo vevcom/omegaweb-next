@@ -32,9 +32,15 @@ async function readRoot() {
     return specialNotificationChannelOperations.channels.ROOT.read.internalCall({})
 }
 
-async function createManualChannel(name: string, parentId: number) {
+async function createManualChannel(name: string, parentId: number, visibilityRequirements: VisibilityRequirement[] = []) {
     const channel = await manualNotificationChannelOperations.create.internalCall({
-        data: { name, description: 'A channel made in a test', parentId, availableMethods: allNotificationMethodsOn },
+        data: {
+            name,
+            description: 'A channel made in a test',
+            parentId,
+            availableMethods: allNotificationMethodsOn,
+            visibilityRequirements,
+        },
     })
     createdChannelIds.push(channel.id)
     return channel
@@ -82,6 +88,72 @@ describe('the special and the manual notification channels', () => {
         })).rejects.toThrow(disallowed)
 
         expect((await readRoot()).name).toBe(root.name)
+    })
+
+    test('a manual channel is for every user until its visibility is set, which is deleted with it', async () => {
+        const root = await readRoot()
+        const group = await prisma.group.findFirstOrThrow()
+        const requirements = [{ conditions: [activeMembersOf(group.id)] }]
+        const accessOf = async (id: number) => (await manualNotificationChannelOperations.readMany.internalCall({}))
+            .find(channel => channel.id === id)?.access
+        const channel = await createManualChannel('test-visibility', root.id)
+        expect(await accessOf(channel.id)).toBe('EVERY_USER')
+
+        const setTo = (visibilityRequirements: VisibilityRequirement[]) => (
+            manualNotificationChannelOperations.updateVisibility.internalCall({
+                params: { id: channel.id },
+                data: { visibilityRequirements },
+            })
+        )
+        await setTo(requirements)
+        expect(await accessOf(channel.id)).toEqual({ visibility: { requirements } })
+        const { visibilityId } = await prisma.notificationChannel.findUniqueOrThrow({ where: { id: channel.id } })
+        await setTo([])
+        expect(await accessOf(channel.id)).toEqual({ visibility: { requirements: [] } })
+
+        const child = await createManualChannel('test-visibility-child', channel.id, requirements)
+        expect(await accessOf(child.id)).toEqual({ visibility: { requirements } })
+        await expect(manualNotificationChannelOperations.destroy.internalCall({ params: { id: channel.id } }))
+            .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+        expect(await accessOf(channel.id)).toEqual({ visibility: { requirements: [] } })
+
+        await manualNotificationChannelOperations.destroy.internalCall({ params: { id: child.id } })
+        await manualNotificationChannelOperations.destroy.internalCall({ params: { id: channel.id } })
+        createdChannelIds.length = 0
+        expect(await prisma.visibility.count({
+            where: { id: { in: [visibilityId ?? -1, child.visibilityId ?? -1] } },
+        })).toBe(0)
+    })
+
+    test('of two visibilities set at once one is kept whole, and nothing is left of the other', async () => {
+        const root = await readRoot()
+        const groups = await prisma.group.findMany({ take: 2 })
+        const channel = await createManualChannel('test-visibility-at-once', root.id)
+        const before = await prisma.visibility.count()
+        const requirementsOf = groups.map(group => [{ conditions: [activeMembersOf(group.id)] }])
+        const setAtOnce = () => Promise.all(requirementsOf.map(visibilityRequirements => (
+            manualNotificationChannelOperations.updateVisibility.internalCall({
+                params: { id: channel.id },
+                data: { visibilityRequirements },
+            })
+        )))
+        const readAccess = async () => (await manualNotificationChannelOperations.readMany.internalCall({}))
+            .find(candidate => candidate.id === channel.id)?.access
+        const oneOfThem = requirementsOf.map(requirements => ({ visibility: { requirements } }))
+
+        for (let round = 0; round < 3; round += 1) {
+            await setAtOnce()
+            expect(oneOfThem).toContainEqual(await readAccess())
+            expect(await prisma.visibility.count()).toBe(before + 1)
+        }
+    })
+
+    test('the visibility of a special channel is not set', async () => {
+        const root = await readRoot()
+        await expect(manualNotificationChannelOperations.updateVisibility.internalCall({
+            params: { id: root.id },
+            data: { visibilityRequirements: [] },
+        })).rejects.toThrow(new Smorekopp('DISSALLOWED'))
     })
 
     test('a manual channel may sit under a special one and be sent in', async () => {
@@ -174,7 +246,7 @@ describe('a manual channel offers only what its parent offers', () => {
 
     const create = async (name: string, parentId: number, availableMethods: NotificationMethodGeneral) => {
         const channel = await manualNotificationChannelOperations.create.internalCall({
-            data: { name, description: '', parentId, availableMethods },
+            data: { name, description: '', parentId, availableMethods, visibilityRequirements: [] },
         })
         madeHere.push(channel.id)
         return channel

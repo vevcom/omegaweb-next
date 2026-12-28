@@ -1,4 +1,5 @@
 import ChannelSettings from './ChannelSettings'
+import ChannelVisibilityForm from './ChannelVisibilityForm'
 import SpecialChannelInfo from './SpecialChannelInfo'
 import {
     manualNotificationChannelServerCapabilities,
@@ -7,6 +8,8 @@ import {
     specialNotificationChannelServerCapabilities,
 } from '@/capabilities/notifications/channels/special/serverCapabilities'
 import { mailAliasServerCapabilities } from '@/capabilities/mail/alias/serverCapabilities'
+import WithGroups from '@/components/Group/WithGroups'
+import Skeleton from '@/components/UI/Skeleton'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { notFound } from 'next/navigation'
@@ -40,6 +43,11 @@ const { page, generateMetadata } = serverPage({
             channels={data.channels}
             currentChannel={data.selected}
             mailAliases={data.mailAliases}
+            visibilityForm={
+                <WithGroups fallback={<Skeleton className="h-60 w-full" />}>
+                    <ChannelVisibilityForm channel={data.selected} />
+                </WithGroups>
+            }
         />
     )),
 })
