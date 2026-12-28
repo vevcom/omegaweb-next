@@ -980,7 +980,12 @@ const eslintConfig = defineConfig([
     {
         // The app layer calls no operation itself, but in what offers them: the capabilities and the routes.
         files: ['src/app/**/*.{ts,tsx}'],
-        ignores: ['src/app/_capabilities/**', 'src/app/api/**', 'src/app/.well-known/**'],
+        ignores: [
+            'src/app/_capabilities/**',
+            'src/app/api/**',
+            'src/app/.well-known/**',
+            'src/app/(omegaweb)/docs/**/route.ts',
+        ],
         rules: {
             'no-restricted-imports': [
                 'error',

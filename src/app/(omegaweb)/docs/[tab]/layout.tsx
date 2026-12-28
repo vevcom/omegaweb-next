@@ -3,6 +3,7 @@ import { serverLayout, withFallback } from '@/app/ServerPage'
 import { docsServerCapabilities } from '@/capabilities/docs/serverCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import SlideInMenu from '@/components/SlideInMenu/SlideInMenu'
+import { appHref } from '@/lib/sites/href'
 import { docsTabs, docsTabTitles } from '@/services/docs/constants'
 import { docsHref } from '@/services/docs/docsHref'
 import type { LayoutOperationArgs } from '@/app/ServerPage'
@@ -18,6 +19,8 @@ export default serverLayout({
     }),
     render: ({ data: { currentTab, reading }, children }) => (
         <div className="grow min-h-0 min-w-0 flex flex-col gap-2">
+            {/* React moves it to the head. Next's metadata has no field for this rel. */}
+            <link rel="describedby" type="text/plain" href={appHref('/docs/llms.txt')} />
             <nav aria-label="Dokumentasjon" className="flex gap-1 p-2 rounded-round bg-base-100">
                 {docsTabs.map(tab => (
                     <SiteLink

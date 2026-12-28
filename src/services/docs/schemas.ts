@@ -15,4 +15,8 @@ export const docsListingSchema = z.array(z.object({
 export const docsParamsFieldSchemas = z.object({
     tab: z.string(),
     path: z.array(z.string()),
+    /** The names of a page's file below `/docs/md`, its `.md` included. */
+    file: z.array(z.string()),
+    /** The origin the list links to, such as `https://omega.ntnu.no`. */
+    origin: z.string().url(),
 })
