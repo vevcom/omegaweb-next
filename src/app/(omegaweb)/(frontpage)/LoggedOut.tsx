@@ -10,6 +10,8 @@ import {
     taktlausePartClassName,
     wrapperClassName,
 } from './frontpageClassNames'
+import { frontpageClientCapabilities } from '@/capabilities/frontpage/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import ButtonLink from '@/components/UI/ButtonLink'
 import { MazeMapLophtet } from '@/components/MazeMap/MazeMap'
 import SocialIcons from '@/components/SocialIcons/SocialIcons'
@@ -75,13 +77,21 @@ export default function LoggedOutLandingPage({ footer }: { footer: FooterProps }
                     imgWidth={450}
                     id="firstSection"
                 >
-                    <div className="
-                        mt-4
-                        [&>a]:mr-2 [&>a]:text-base-content [&>a]:transition-colors [&>a]:duration-300
-                        [&>a:hover]:text-primary
-                    ">
-                        <SocialIcons />
-                    </div>
+                    {footer.socialLinks && (
+                        <SocialIcons
+                            links={footer.socialLinks}
+                            owner="Omega"
+                            capability={ClientCapabilities.under(
+                                ClientCapabilities.under(frontpageClientCapabilities, 'socialIcons'),
+                                'update',
+                            )}
+                            className="
+                                mt-4
+                                [&>a]:mr-2 [&>a]:text-base-content [&>a]:transition-colors [&>a]:duration-300
+                                [&>a:hover]:text-primary
+                            "
+                        />
+                    )}
                 </Section>
 
                 <InfoBubbles />

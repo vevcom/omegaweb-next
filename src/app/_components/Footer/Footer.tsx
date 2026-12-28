@@ -1,15 +1,20 @@
 import FooterSponsors from './FooterSponsors'
+import { frontpageClientCapabilities } from '@/capabilities/frontpage/clientCapabilities'
 import SocialIcons from '@/components/SocialIcons/SocialIcons'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import StandardImageServer from '@/components/Image/StandardImageServer'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
 import { appHref } from '@/lib/sites/href'
+import type { SocialLinks } from '@/services/socialIcons/types'
 import type { SponsorCompany } from '@/services/careers/companies/types'
 
 export type PropTypes = {
     /** The version of the site that runs, or null where none is known. */
     currentVersion: { version: string } | null,
+    /** The links of the social icons, or null where they could not be read. */
+    socialLinks: SocialLinks | null,
     sponsors: SponsorCompany[],
 }
 
@@ -28,7 +33,7 @@ const infoClassName = `
     max-mobile:[&:not(:first-child)]:mt-10
 `
 
-function Footer({ currentVersion, sponsors }: PropTypes) {
+function Footer({ currentVersion, socialLinks, sponsors }: PropTypes) {
     const emailDomain = DomainContext.mailDomainOf(Site.root)
 
     return (
@@ -87,7 +92,20 @@ function Footer({ currentVersion, sponsors }: PropTypes) {
                         [&_a>*:hover]:text-primary [&_a>*:hover]:cursor-pointer
                         [&_a>*>*:first-child]:pl-0
                     ">
-                        <SocialIcons />
+                        {socialLinks && (
+                            <SocialIcons
+                                links={socialLinks}
+                                owner="Omega"
+                                capability={ClientCapabilities.under(
+                                    ClientCapabilities.under(frontpageClientCapabilities, 'socialIcons'),
+                                    'update',
+                                )}
+                                className="
+                                    flex flex-wrap
+                                    max-mobile:justify-center
+                                "
+                            />
+                        )}
                     </div>
                 </div>
             </div>
