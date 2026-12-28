@@ -14,8 +14,9 @@ import { implementSpecialCmsParagraphs } from '@/cms/paragraphs/implement'
 import { implementArticleSectionOperations } from '@/cms/articleSections/implement'
 import { implementSearchOperation } from '@/services/search/implement'
 import { interestGroupRoutes } from '@/app/(omegaweb)/interest-groups/routes'
-import { noSocialLinks, socialLinksSelection } from '@/services/socialIcons/constants'
+import { socialInputsSelection } from '@/services/socialIcons/constants'
 import { implementSocialIconsUpdate } from '@/services/socialIcons/implement'
+import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 const commonGroupOperations = implementGroupType(interestGroupContract.groupType, GroupType.INTEREST_GROUP)
@@ -88,7 +89,7 @@ export const interestGroupOperations = {
                         include: articleSectionsRelationsIncluder,
                     },
                     group: { select: { pensioned: true } },
-                    socialIcons: { select: socialLinksSelection },
+                    socialIcons: { select: socialInputsSelection },
                 },
                 orderBy: [
                     { name: 'asc' },
@@ -97,7 +98,7 @@ export const interestGroupOperations = {
             })
             return interestGroups.map(interestGroup => ({
                 ...interestGroup,
-                socialIcons: interestGroup.socialIcons ?? noSocialLinks,
+                socialIcons: ownedSocialIcons(interestGroup.socialIcons),
             }))
         }
     }),

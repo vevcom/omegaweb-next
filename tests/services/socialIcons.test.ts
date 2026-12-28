@@ -249,11 +249,11 @@ describe('the social icons of a committee', () => {
 })
 
 describe('the social icons of an interest group', () => {
-    const links = { ...noSocialLinks, instagram: 'https://instagram.com/omegabasket' }
+    const icons = ownedSocialIcons({ ...none.inputs, instagram: 'omegabasket' })
     const createGroup = (name: string) => interestGroupOperations.create.internalCall({ data: { name } })
-    const linksOf = async (id: number) => (await interestGroupOperations.readMany.internalCall({}))
+    const iconsOf = async (id: number) => (await interestGroupOperations.readMany.internalCall({}))
         .find(interestGroup => interestGroup.id === id)?.socialIcons
-    const save = (interestGroupId: number, session: AnySession, data: SocialLinks = links) =>
+    const save = (interestGroupId: number, session: AnySession, data: SocialInputs = icons.inputs) =>
         interestGroupOperations.updateSocialIcons({ implementationParams: { interestGroupId }, data, session })
 
     test('are saved by its admins and by the administrators of interest groups, until it is pensioned', async () => {
@@ -266,19 +266,19 @@ describe('the social icons of an interest group', () => {
         for (const session of [membershipIn(interestGroup.groupId, false), membershipIn(other.groupId, true)]) {
             await expect(save(interestGroup.id, session)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
         }
-        expect(await linksOf(interestGroup.id)).toEqual(noSocialLinks)
+        expect(await iconsOf(interestGroup.id)).toEqual(none)
 
         await save(interestGroup.id, membershipIn(interestGroup.groupId, true))
-        expect(await linksOf(interestGroup.id)).toEqual(links)
-        expect(await linksOf(other.id)).toEqual(noSocialLinks)
+        expect(await iconsOf(interestGroup.id)).toEqual(icons)
+        expect(await iconsOf(other.id)).toEqual(none)
         await save(other.id, interestGroupAdmin)
-        expect(await linksOf(other.id)).toEqual(links)
+        expect(await iconsOf(other.id)).toEqual(icons)
 
         await prisma.group.update({ where: { id: other.groupId }, data: { pensioned: true } })
         for (const session of [interestGroupAdmin, membershipIn(other.groupId, true)]) {
-            await expect(save(other.id, session, noSocialLinks)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+            await expect(save(other.id, session, none.inputs)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
         }
-        expect(await linksOf(other.id)).toEqual(links)
+        expect(await iconsOf(other.id)).toEqual(icons)
     })
 
     test('go with the group, and leave those of others', async () => {

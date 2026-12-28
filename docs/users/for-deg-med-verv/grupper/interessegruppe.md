@@ -18,7 +18,8 @@ Gruppen kan ha ikoner i ruta si på siden **Interessegrupper** som fører til pr
 
 1. Finn gruppen på siden **Interessegrupper**, og skru på [redigeringsmodus](../innhold/redigere-sider.md).
 2. Trykk på blyanten nederst i ruta til gruppen, under teksten.
-3. Lim inn hele adressen til profilen eller Facebook-gruppen i feltet for plattformen. Tøm feltet for å ta bort et ikon.
+3. Skriv det gruppen heter på plattformen, slik feltet viser, eller lim inn adressen til siden eller Facebook-gruppen. Tøm feltet
+   for å ta bort et ikon.
 4. Trykk **Lagre**.
 
 Alle som kan se gruppen, ser ikonene.
