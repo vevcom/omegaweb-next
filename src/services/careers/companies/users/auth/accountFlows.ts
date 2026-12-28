@@ -64,7 +64,7 @@ export const companyUserAccountKind = {
             where: { email, active: true },
             select: { id: true, email: true, firstname: true, company: { select: { name: true } } },
         })
-        if (companyUser) await sendCompanyUserPasswordMail(companyUser)
+        if (companyUser) await sendCompanyUserPasswordMail(companyUser, 'FORGOTTEN')
     },
     accountIdOf: owner => owner.companyUserId,
     sessionTokenOf: (companyUserId, provider, loginSession) => companySessionTokenOf(companyUserId, loginSession),
