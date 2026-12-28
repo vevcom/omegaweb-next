@@ -121,3 +121,13 @@ export const upcomingRegistrationOfUserSelection = {
  * may pay back everyone registered.
  */
 export const registrationQueueTransaction = { maxWait: 30_000, timeout: 30_000 } as const
+
+/**
+ * Why a user without a seat on the linked event an event requires one on may not register,
+ * naming the linked event only to one who may see it.
+ */
+export function linkedEventSeatRefusal(linkedEvent: { name: string } | null) {
+    return linkedEvent
+        ? `Du må ha plass på ${linkedEvent.name} for å melde deg på. En plass på ventelisten holder ikke.`
+        : 'Du kan ikke melde deg på dette arrangementet.'
+}

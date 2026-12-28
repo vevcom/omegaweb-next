@@ -95,9 +95,37 @@ const keepsCompany = Require.custom<{ setsCompany: boolean }>(
 /** Putting a company on an event takes the right to read the companies, on top of the write's own authorizer. */
 export const mayPutCompany = Require.anyOf(keepsCompany, canReadCompanies)
 
+/**
+ * Linking an event to another takes administrating the linked event, on top
+ * of the write's own authorizer, since no other event can be linked to that one after. Clearing
+ * the link takes no more. Needs `{ linksEvent }` supplied via `.data()`: the `EventAccess` of
+ * the linked event a write names, or null when it names none.
+ */
+export const mayLinkEvent = Require.custom<{ linksEvent: EventAccess | null }>(
+    ({ session, linksEvent }) => linksEvent === null
+        || eventAdminLevel.data(linksEvent).auth(session).authorized,
+    { errorMessage: 'Du kan bare koble til en bedriftspresentasjon du administrerer.' },
+)
+
+/**
+ * The data of the authorizer that saves the setup, before anything is picked that `mayPutCompany`
+ * or `mayLinkEvent` ask more for. The server reads them from what is saved.
+ */
+export function withNothingPicked(access: EventAccess) {
+    return { ...access, setsCompany: false, linksEvent: null }
+}
+
 /** `hasNoAdministrators` as a where clause on a visibility. */
 const noAdministrators: Prisma.VisibilityWhereInput = {
     OR: [{ requirements: { none: {} } }, { requirements: { some: { conditions: { none: {} } } } }],
+}
+
+/** The same authorizer as `eventAdminLevel` but for EVENT_ADMIN, as a where clause on events. */
+function eventsAdministeredBy(session: SessionMaybeUser): Prisma.EventWhereInput[] {
+    return [
+        { visibilityAdmin: visibilityFilter(session.memberships) },
+        ...(session.user ? [{ published: false, createdById: session.user.id, visibilityAdmin: noAdministrators }] : []),
+    ]
 }
 
 /** The same authorizer rule as `canSeeEvent`, as a where clause on events. */
@@ -105,8 +133,7 @@ export function eventsSeenBy(session: SessionMaybeUser): Prisma.EventWhereInput 
     const passes = visibilityFilter(session.memberships)
     return {
         OR: [
-            { visibilityAdmin: passes },
-            ...(session.user ? [{ published: false, createdById: session.user.id, visibilityAdmin: noAdministrators }] : []),
+            ...eventsAdministeredBy(session),
             ...(session.companyUser ? [{ companyId: session.companyUser.company.id }] : []),
             { published: true, canBeViewedBy: 'ALL' },
             { published: true, variants: { some: { quotas: { some: { visibility: passes } } } } },
@@ -116,3 +143,16 @@ export function eventsSeenBy(session: SessionMaybeUser): Prisma.EventWhereInput 
 
 /** `eventsSeenBy` as a filter over a list of events. EVENT_ADMIN lists them unfiltered. */
 export const visibleEvents = Require.permission('EVENT_ADMIN').or().filter(({ session }) => eventsSeenBy(session))
+
+/** The events the session administrates as a filter over a list of events. EVENT_ADMIN lists them unfiltered. */
+export const administeredEvents = Require.permission('EVENT_ADMIN').or()
+    .filter(({ session }) => ({ OR: eventsAdministeredBy(session) }))
+
+/**
+ * Lets everyone in with a filter of the events the session may see, for what is said of the event
+ * linked to the one an entry is about. The entry's own authorizer goes in its `allOf`. EVENT_ADMIN
+ * sees them all.
+ */
+export const withEventsSeen = Require.filter(({ session }): Prisma.EventWhereInput => (
+    session.permissions.includes('EVENT_ADMIN') ? {} : eventsSeenBy(session)
+))

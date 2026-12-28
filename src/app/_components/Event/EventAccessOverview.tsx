@@ -4,7 +4,7 @@ import { describeVisibility } from '@/components/Visibility/describeVisibility'
 import { Session } from '@/auth/session/Session'
 import useAllowed, { allowedFor } from '@/hooks/capabilities/useAllowed'
 import useFlatGroups from '@/hooks/useFlatGroups'
-import { creatorHoldsDraft, visibilitiesShowingEvent } from '@/services/events/auth'
+import { creatorHoldsDraft, visibilitiesShowingEvent, withNothingPicked } from '@/services/events/auth'
 import { eventClientCapabilities } from '@/capabilities/events/clientCapabilities'
 import { eventRegistrationClientCapabilities } from '@/capabilities/events/registration/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -86,7 +86,7 @@ export function EventAccessOfSessions({ access }: { access: EventAccess }) {
     const capabilities = (userId: number | undefined) => ({
         see: ClientCapabilities.bind(ClientCapabilities.under(eventClientCapabilities, 'read'), { authorizerData: access }),
         administer: ClientCapabilities.bind(ClientCapabilities.under(eventClientCapabilities, 'saveSetup'), {
-            authorizerData: { ...access, setsCompany: false },
+            authorizerData: withNothingPicked(access),
         }),
         // Registering yourself, into any quota of the event.
         register: userId === undefined ? null : ClientCapabilities.bind(

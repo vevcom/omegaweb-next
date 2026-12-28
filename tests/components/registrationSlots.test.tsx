@@ -126,7 +126,7 @@ function registration(period: typeof open, props: Partial<Props> = {}) {
         registration={null}
         slots={[slotAt(0, 1, false), slotAt(15, 2), slotAt(30, 3)]}
         dotPunishment={null}
-        eligibility={{ placeAvailable: true }}
+        eligibility={{ placeAvailable: true, seatRefusal: null }}
         access={{
             published: true,
             canBeViewedBy: 'ALL',

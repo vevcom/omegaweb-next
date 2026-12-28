@@ -5,13 +5,16 @@ import EventRegistrationFields from './EventRegistrationFields'
 import EventTagComponent from './EventTag'
 import { Form } from '@/components/Form/Form'
 import { eventCanBeViewedByOptions } from '@/services/events/constants'
+import { eventKinds } from '@/services/events/kinds'
+import { requiredLinkedEventProblems } from '@/services/events/setupChecks'
 import type { EventSetupBody } from './EventSetupSubmitters'
-import type { EventAccess } from '@/services/events/types'
+import type { EventAccess, LinkedEvent } from '@/services/events/types'
 
 /** The body of the setup form, over the tabs of `eventSetupTabs`. */
 export default function EventSetupFields({ members, props }: EventSetupBody) {
-    const { Field } = members
-    const { event, access, adminVisibilityKnown, eventTags, committees } = props
+    const { Field, Values } = members
+    const { event, access, adminVisibilityKnown, eventTags, committees, linkedEvent, linkable } = props
+    const { linksTo } = eventKinds[event.kind]
 
     return <>
         <Form.Tab tab="about">
@@ -37,6 +40,22 @@ export default function EventSetupFields({ members, props }: EventSetupBody) {
             <Form.Section legend="Bedrift">
                 <Field kind="company" name="companyId" label="Bedrift" known={event.company} />
             </Form.Section>
+            {linksTo && <Form.Section legend="Hører til">
+                <Field
+                    kind="linkedEvent"
+                    name="linkedEventId"
+                    label={eventKinds[linksTo].name}
+                    saved={linkedEvent}
+                    linkable={linkable}
+                />
+                {/* Read only while the event is linked, so it is offered only while an event is picked. */}
+                <Values of={['linkedEventId']}>{([picked]) => (
+                    (picked === undefined ? linkedEvent : picked) !== null && <LinkedEventSeat
+                        members={members}
+                        saved={picked === undefined ? linkedEvent : null}
+                    />
+                )}</Values>
+            </Form.Section>}
             <Form.Section legend="Kart">
                 <Field kind="locationMap" name="locationMap" label="Kart" />
             </Form.Section>
@@ -114,6 +133,25 @@ export default function EventSetupFields({ members, props }: EventSetupBody) {
             </div>}
         </Form.Tab>
         <Field kind="hidden" name="basedOnUpdatedAt" label="Sist lagret" />
+    </>
+}
+
+/** The switch of the seat required, with what the linked event saved lacks for anyone to take one. */
+function LinkedEventSeat({ members: { Field, Show }, saved }: {
+    members: EventSetupBody['members'],
+    saved: LinkedEvent | null,
+}) {
+    const problems = saved ? requiredLinkedEventProblems(saved) : []
+    return <>
+        <Field
+            kind="boolean"
+            slider
+            name="requiresLinkedEventSeat"
+            label="Påmelding krever plass på presentasjonen"
+        />
+        {problems.length > 0 && <Show field="requiresLinkedEventSeat" is>
+            <Form.Text className="text-s text-base-content/80">{problems.join(' ')}</Form.Text>
+        </Show>}
     </>
 }
 
