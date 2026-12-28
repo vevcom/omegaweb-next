@@ -18,7 +18,7 @@ Trykk **Velg en annen bruker** for å gå til neste.
 ## Endre eller slett
 
 1. Trykk på tannhjulet i raden. På telefon drar du tabellen sidelengs for å se det.
-2. Rett **Antall prikker** eller **Grunn**, og trykk **Endre**. Vinduet blir stående åpent. Lukk det med krysset.
+2. Rett **Antall prikker** eller **Grunn**, og trykk **Endre**.
 
 Skal prikken bort, trykker du **Slett** i det samme vinduet, og svarer **Ja**.
 
@@ -33,8 +33,7 @@ og de varer tilsvarende lenger.
 2. Trykk **Ny**.
 3. Velg **Start** og **Slutt**, skriv **Grunn**, og trykk **Lag frysperiode**. Sjekk at **Slutt** er etter **Start**.
 
-I lista står perioden som **Kommende**, **Aktiv** eller **Ferdig**. Tannhjulet lar deg endre eller slette den. Når du
-trykker **Endre**, blir vinduet stående åpent.
+I lista står perioden som **Kommende**, **Aktiv** eller **Ferdig**. Tannhjulet lar deg endre eller slette den.
 
 ## Hvis det ikke virker
 
