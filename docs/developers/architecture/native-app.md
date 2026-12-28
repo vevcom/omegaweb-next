@@ -27,12 +27,13 @@ with `app:configure`.
 
 ## What a page does with the phone
 
-A page reaches the phone through Capacitor's plugins, in client components in `src/app/_components/NativeApp/`. Such a component
+A page reaches the phone through Capacitor's plugins, in client components in `src/app/_components/NativeApp/`. It gets a plugin
+from `loadPlugin` in `phonePlugins.ts` there, whose table lists the plugins the pages use. That function
 
-- does nothing unless `'Capacitor' in window`, which only an app has,
-- imports the plugin after that check, and never at the top of the file: `@capacitor/core` sets `window.Capacitor` when it is
+- gives null unless `'Capacitor' in window`, which only an app has,
+- imports the plugin after that check. Never import one at the top of a file: `@capacitor/core` sets `window.Capacitor` when it is
   loaded, so a browser that loads it would pass for an app,
-- asks `Capacitor.isPluginAvailable` before it uses the plugin, since the installed app may be from before it had it.
+- gives null when the app does not have the plugin, since the installed one may be from before it had it.
 
 `SystemBarsTone` is an example. It is part of `SiteTheme`, so the phone's bars follow the theme of the site shown.
 
