@@ -12,6 +12,7 @@ How the code is laid out, and how each part of it works.
 - [Authentication](authentication.md): login sessions, and the one domain that signs users in
 - [Company users](company-users.md): accounts for those who act for a company
 - [Account flows](account-flows.md): choosing a password and changing an email
+- [Native apps](native-app.md): a site as an app on a phone
 - [Background workers](workers.md): work that runs outside requests
 - [Mail addresses](mail-addresses.md) and the [Mail server sync](mail-server-sync.md)
 - [The store](store.md): the files users upload
