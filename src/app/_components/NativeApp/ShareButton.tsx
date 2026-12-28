@@ -1,5 +1,6 @@
 'use client'
 
+import { loadPlugin } from './phonePlugins'
 import { useHasPlugin } from './useHasPlugin'
 import { addressOfPage } from './addressOfPage'
 import Button from '@/UI/Button'
@@ -21,8 +22,8 @@ export default function ShareButton({ title, className }: PropTypes) {
 
 async function share(title: string) {
     try {
-        const { Share } = await import('@capacitor/share')
-        await Share.share({ title, url: addressOfPage(), dialogTitle: 'Del' })
+        const plugin = await loadPlugin('Share')
+        await plugin?.Share.share({ title, url: addressOfPage(), dialogTitle: 'Del' })
     } catch {
         // Closing the phone's list of apps without picking one ends here too.
     }

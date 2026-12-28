@@ -1,6 +1,7 @@
 'use client'
 
 import { addressOfPage } from '@/components/NativeApp/addressOfPage'
+import { loadPlugin } from '@/components/NativeApp/phonePlugins'
 import { useHasPlugin } from '@/components/NativeApp/useHasPlugin'
 import Button from '@/UI/Button'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -19,8 +20,8 @@ export default function AddToCalendarButton({ event }: PropTypes) {
     const add = async () => {
         setFailed(false)
         try {
-            const { CapacitorCalendar } = await import('@ebarooni/capacitor-calendar')
-            await CapacitorCalendar.createEventWithPrompt({
+            const plugin = await loadPlugin('CapacitorCalendar')
+            await plugin?.CapacitorCalendar.createEventWithPrompt({
                 title: event.name,
                 location: event.location ?? undefined,
                 startDate: event.eventStart.getTime(),

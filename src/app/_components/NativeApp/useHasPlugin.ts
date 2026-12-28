@@ -1,13 +1,12 @@
+import { hasPlugin } from './phonePlugins'
 import { useEffect, useState } from 'react'
+import type { PluginName } from './phonePlugins'
 
 /** Whether the page is in an app that has the plugin. False in a browser, and until the page has asked. */
-export function useHasPlugin(name: string): boolean {
-    const [hasPlugin, setHasPlugin] = useState(false)
+export function useHasPlugin(name: PluginName): boolean {
+    const [isThere, setIsThere] = useState(false)
     useEffect(() => {
-        if (!('Capacitor' in window)) return
-        import('@capacitor/core')
-            .then(({ Capacitor }) => setHasPlugin(Capacitor.isPluginAvailable(name)))
-            .catch(() => {})
+        hasPlugin(name).then(setIsThere).catch(() => {})
     }, [name])
-    return hasPlugin
+    return isThere
 }
