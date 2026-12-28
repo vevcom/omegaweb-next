@@ -21,6 +21,18 @@ feeden uten at du krysser av selv.
 
 De nyeste står øverst, og flere kommer når du blar nedover. Det står **Ny** ved dem du ikke har sett før.
 
+## Når det kommer noe nytt
+
+De nyeste varslene du ikke har sett, vises øverst til høyre på alle andre sider enn feeden. På telefon vises bare det
+aller nyeste, øverst på siden. Er det flere, står det «og … til» under. De blir stående til du har sett dem i feeden
+eller tatt dem bort.
+
+- Trykk på varselet for å åpne feeden.
+- Trykk på krysset for å ta det bort. Da regnes det som sett, men det ligger fortsatt i feeden. Har du
+  flere, kommer det neste fram.
+
+Kommer det noe mens du har en side åpen, ser du det når du går til en annen side eller kommer tilbake til fanen.
+
 ## Rydd i feeden
 
 1. Trykk **Arkiver** under varselet. Det går ut av feeden med en gang.
