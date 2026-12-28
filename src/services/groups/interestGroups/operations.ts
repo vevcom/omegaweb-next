@@ -13,8 +13,9 @@ import { GroupType } from '@/prisma-generated-pn-types'
 import { implementSpecialCmsParagraphs } from '@/cms/paragraphs/implement'
 import { implementArticleSectionOperations } from '@/cms/articleSections/implement'
 import { implementSearchOperation } from '@/services/search/implement'
-import { noSocialLinks, socialLinksSelection } from '@/services/socialIcons/constants'
+import { socialInputsSelection } from '@/services/socialIcons/constants'
 import { implementSocialIconsUpdate } from '@/services/socialIcons/implement'
+import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
@@ -88,7 +89,7 @@ export const interestGroupOperations = {
                         include: articleSectionsRelationsIncluder,
                     },
                     group: { select: { pensioned: true } },
-                    socialIcons: { select: socialLinksSelection },
+                    socialIcons: { select: socialInputsSelection },
                 },
                 orderBy: [
                     { name: 'asc' },
@@ -97,7 +98,7 @@ export const interestGroupOperations = {
             })
             return interestGroups.map(interestGroup => ({
                 ...interestGroup,
-                socialIcons: interestGroup.socialIcons ?? noSocialLinks,
+                socialIcons: ownedSocialIcons(interestGroup.socialIcons),
             }))
         }
     }),
