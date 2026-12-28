@@ -4,6 +4,7 @@ import { buzzOfFeed } from './phone'
 import PhoneReader from './PhoneReader'
 import { resultOfScan } from './scan'
 import ScanFeedback from './ScanFeedback'
+import { isInApp } from '@/components/NativeApp/phonePlugins'
 import { Html5QrcodeScanner } from 'html5-qrcode'
 import { useEffect, useEffectEvent, useId, useState, useSyncExternalStore } from 'react'
 import type { Feedback } from './ScanFeedback'
@@ -33,7 +34,7 @@ const neverChanges = () => () => undefined
  * another go by the camera feed there too.
  */
 export default function QrCodeReader(props: PropTypes) {
-    const inApp = useSyncExternalStore(neverChanges, () => 'Capacitor' in window, () => false)
+    const inApp = useSyncExternalStore(neverChanges, isInApp, () => false)
     const cameraReader = <CameraReader {...props} />
     if (!inApp || !props.singleRead) return cameraReader
     return <PhoneReader onScan={props.onScan} withoutScanner={cameraReader} />

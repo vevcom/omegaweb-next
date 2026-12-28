@@ -1,3 +1,4 @@
+import { loadPlugin } from '@/components/NativeApp/phonePlugins'
 import type { ScanResult } from './scan'
 
 /** What an app's scanner came back with. An app from before it had one, and a browser, have none. */
@@ -11,11 +12,10 @@ const failures = new Map<unknown, PhoneScan>([
 
 /** Opens the phone's own scanner over the app and reads one QR code with it. */
 export async function scanWithPhone(): Promise<PhoneScan> {
-    if (!('Capacitor' in window)) return 'NO_SCANNER'
     try {
-        const { Capacitor } = await import('@capacitor/core')
-        if (!Capacitor.isPluginAvailable('CapacitorBarcodeScanner')) return 'NO_SCANNER'
-        const { CapacitorBarcodeScanner, CapacitorBarcodeScannerTypeHint } = await import('@capacitor/barcode-scanner')
+        const plugin = await loadPlugin('CapacitorBarcodeScanner')
+        if (!plugin) return 'NO_SCANNER'
+        const { CapacitorBarcodeScanner, CapacitorBarcodeScannerTypeHint } = plugin
         const { ScanResult: text } = await CapacitorBarcodeScanner.scanBarcode({
             hint: CapacitorBarcodeScannerTypeHint.QR_CODE,
             scanInstructions: 'Hold QR-koden innenfor ruten',
@@ -35,13 +35,14 @@ function codeOf(error: unknown): unknown {
 
 /** In an app, buzzes in the phone's own way for something that went well, or that did not. */
 export function buzz(success: boolean): void {
-    if (!('Capacitor' in window)) return
-    Promise.all([import('@capacitor/core'), import('@capacitor/haptics')])
-        .then(([{ Capacitor }, { Haptics, NotificationType }]) => {
-            if (!Capacitor.isPluginAvailable('Haptics')) return undefined
-            return Haptics.notification({ type: success ? NotificationType.Success : NotificationType.Error })
-        })
-        .catch(() => {})
+    notify(success).catch(() => {})
+}
+
+async function notify(success: boolean) {
+    const plugin = await loadPlugin('Haptics')
+    if (!plugin) return
+    const { Haptics, NotificationType } = plugin
+    await Haptics.notification({ type: success ? NotificationType.Success : NotificationType.Error })
 }
 
 /**
