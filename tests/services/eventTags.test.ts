@@ -58,13 +58,14 @@ describe('the event tags', () => {
                 visibilityAdminRequirements: [{ conditions: [] }],
             },
         })
-        const readTags = async () => (await eventOperations.read.internalCall({ params: { id } })).tags
+        const byId = <Tag extends { id: number }>(tags: Tag[]) => [...tags].sort((a, b) => a.id - b.id)
+        const readTags = async () => byId((await eventOperations.read.internalCall({ params: { id } })).tags)
         const findTagged = async (tag: string) => (await eventOperations.readManyCurrent.internalCall({
             params: { tags: [tag], kinds: ['ORDINARY'] },
-        })).map(event => event.tags)
+        })).map(event => byId(event.tags))
 
-        expect(await readTags()).toEqual([party, course])
-        expect(await findTagged('Fest')).toEqual([[party, course]])
+        expect(await readTags()).toEqual(byId([party, course]))
+        expect(await findTagged('Fest')).toEqual([byId([party, course])])
 
         await eventOperations.saveSetup.internalCall({ params: { id }, data: { tagIds: [course.id] } })
         expect(await readTags()).toEqual([course])
