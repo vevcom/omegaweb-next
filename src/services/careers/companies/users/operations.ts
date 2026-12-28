@@ -85,7 +85,7 @@ export const companyUserOperations = {
             )
 
             // Not awaited: the company user exists either way, and the link can be sent again from their page.
-            void sendCompanyUserPasswordMail({ ...companyUser, company }).catch((error: unknown) => {
+            void sendCompanyUserPasswordMail({ ...companyUser, company }, 'REGISTERED').catch((error: unknown) => {
                 logger.error(`Failed to send the password link to the new company user ${companyUser.id}`, { error })
             })
 

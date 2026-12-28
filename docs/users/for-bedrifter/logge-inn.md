@@ -43,7 +43,6 @@ Trykk **Logg ut**. På telefon og nettbrett ligger det i menyen, og på datamask
 - «Feil e-post eller passord.»: sjekk at det står **Bedriftsinnlogging** over feltene, og prøv igjen. Du må ha valgt et
   passord først. Kommer du ikke inn med et nytt passord heller, kan brukeren være deaktivert. Spør en administrator for
   bedriften, eller Contactor.
-- «Lenken er ugyldig, utløpt eller allerede brukt.»: trykk **Glemt passord?** under innloggingen for å få en ny.
 - «Passordet må ha minst …, en stor og en liten bokstav, et tall, en rune, …»: passordet er for kort. Resten av meldingen
   er en spøk, det er bare lengden som teller.
 - Det kommer ingen e-post: siden svarer det samme enten adressen er registrert eller ikke. Sjekk søppelposten, og at du skrev

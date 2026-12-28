@@ -5,6 +5,7 @@ import { sendMailOperations } from '@/services/mail/send/operations'
 import { generateResetPasswordJWT } from '@/services/accountFlows/tokens'
 import { DomainContext } from '@/lib/sites/context'
 import { careerLinks } from '@/app/(careers)/links'
+import type { CompanyUserPasswordReason } from '@/lib/email/templates/companyUserPassword'
 
 /**
  * Sends a company user the link they choose a password by, on the auth domain, where they are
@@ -15,7 +16,7 @@ export async function sendCompanyUserPasswordMail(companyUser: {
     email: string,
     firstname: string,
     company: { name: string },
-}) {
+}, reason: CompanyUserPasswordReason) {
     const jwt = generateResetPasswordJWT(
         'companyresetpassword', companyUser.id, companyUser.email, companyUserPasswordExpiration
     )
@@ -24,13 +25,14 @@ export async function sendCompanyUserPasswordMail(companyUser: {
     await sendMailOperations.sendSystemMail.internalCall({
         data: {
             to: companyUser.email,
-            subject: 'Velg passord hos Contactor',
+            subject: reason === 'FORGOTTEN' ? 'Glemt passord hos Contactor' : 'Velg passord hos Contactor',
             body: (
                 <CompanyUserPasswordTemplate
                     firstname={companyUser.firstname}
                     companyName={companyUser.company.name}
                     email={companyUser.email}
                     link={link}
+                    reason={reason}
                 />
             ),
         },
