@@ -67,6 +67,26 @@ describe('the authorizers of the locker locations', () => {
     })
 })
 
+describe('a locker location', () => {
+    test('that holds lockers is not deleted, and is read with how many it holds', async () => {
+        const location = await lockerLocationOperations.create({ data: { building: BUILDING, floor: 6 }, session: admin })
+        await prisma.locker.createMany({ data: [{ building: BUILDING, floor: 6 }, { building: BUILDING, floor: 6 }] })
+
+        await expect(lockerLocationOperations.destroy({ params: { id: location.id }, session: admin }))
+            .rejects.toMatchObject({ errorCode: 'UNPERMITTED CASCADE' })
+        const locations = await lockerLocationOperations.readAll({ session: admin })
+        expect(locations.find(({ id }) => id === location.id)).toMatchObject({ lockers: 2 })
+    })
+
+    test('that does not exist is neither renamed nor deleted', async () => {
+        const params = { id: -1 }
+        await expect(lockerLocationOperations.update({ params, data: { building: BUILDING, floor: 7 }, session: admin }))
+            .rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+        await expect(lockerLocationOperations.destroy({ params, session: admin }))
+            .rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+    })
+})
+
 describe('the values a form of a locker location submits', () => {
     const { data: schema } = lockerLocationCapabilities.create
 

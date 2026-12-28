@@ -8,7 +8,7 @@ type PropTypes = {
         id: number,
         building: string,
         floor: number,
-        _count: { lockers: number },
+        lockers: number,
     },
 }
 
@@ -33,9 +33,9 @@ export default function LockerLocationSettings({ location }: PropTypes) {
                         closePopUpOnSuccess={popUpKey}
                     />
                     <Form.Allowed submitter={DestroyLockerLocationSubmitter}>
-                        {location._count.lockers > 0 ? (
+                        {location.lockers > 0 ? (
                             <p className="max-w-[360px] text-base-content/80">
-                                Lokasjonen har {location._count.lockers} skap, og kan ikke slettes før de er slettet.
+                                Lokasjonen har {location.lockers} skap, og kan ikke slettes før de er slettet.
                             </p>
                         ) : (
                             <Form.Form
