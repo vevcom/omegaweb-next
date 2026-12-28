@@ -3,6 +3,7 @@ import { Session } from '@/auth/session/Session'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { companyPresentationPages } from '@/app/(careers)/career/company-presentations/config'
 import { speedInterviewPages } from '@/app/(careers)/career/speed-interviews/config'
+import PopUpProvider from '@/contexts/PopUp'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { EventPages } from '@/pageKits/events/config'
@@ -34,14 +35,16 @@ beforeAll(async () => {
 describe('the kind filter of a list of events', () => {
     const linksWith = (pages: EventPages, kinds: EventKind[], archive = false) => {
         const markup = renderToStaticMarkup(
-            <EventListHeader
-                pages={{ ...pages, config: { ...pages.config, tagFilter: false } }}
-                filter={{ search: 'jul', kinds }}
-                eventTags={[]}
-                archive={archive}
-            >
-                {null}
-            </EventListHeader>
+            <PopUpProvider>
+                <EventListHeader
+                    pages={{ ...pages, config: { ...pages.config, tagFilter: false } }}
+                    filter={{ search: 'jul', kinds }}
+                    eventTags={[]}
+                    archive={archive}
+                >
+                    {null}
+                </EventListHeader>
+            </PopUpProvider>
         )
         return linksIn(markup)
     }
@@ -71,13 +74,15 @@ describe('the kind filter of a list of events', () => {
 
 test('the header of a list shows the tags picked, each linking to the list without it', () => {
     const tag = { description: '', colorR: 0, colorG: 0, colorB: 0, createdAt: new Date(), updatedAt: new Date() }
-    const markup = renderToStaticMarkup(<EventListHeader
-        pages={{ ...omegaEventPages, config: { ...omegaEventPages.config, tagFilter: false } }}
-        filter={{ tagNames: ['kurs', 'fest'], kinds: ['ORDINARY'] }}
-        eventTags={['kurs', 'fest', 'tur'].map((name, id) => ({ ...tag, id, name }))}
-    >
-        {null}
-    </EventListHeader>)
+    const markup = renderToStaticMarkup(<PopUpProvider>
+        <EventListHeader
+            pages={{ ...omegaEventPages, config: { ...omegaEventPages.config, tagFilter: false } }}
+            filter={{ tagNames: ['kurs', 'fest'], kinds: ['ORDINARY'] }}
+            eventTags={['kurs', 'fest', 'tur'].map((name, id) => ({ ...tag, id, name }))}
+        >
+            {null}
+        </EventListHeader>
+    </PopUpProvider>)
 
     expect(linksIn(markup).slice(-2)).toEqual([
         '/events?event-tags=fest&event-kinds=ORDINARY',
