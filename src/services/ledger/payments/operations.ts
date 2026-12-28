@@ -156,6 +156,13 @@ export const paymentOperations = {
     cancel: defineOperation(paymentContract.cancel, {
         read: false,
         operation: async ({ prisma, params }) => {
+            // Before the read, so that an initiation at the same time either finds the payment canceled and
+            // cancels the intent it made, or has stored the intent that is read and canceled below.
+            await prisma.payment.updateMany({
+                where: { id: params.paymentId, state: 'PENDING' },
+                data: { state: 'CANCELED' },
+            })
+
             const payment = await prisma.payment.findUniqueOrThrow({
                 where: { id: params.paymentId },
                 include: { stripePayment: true },
@@ -185,10 +192,7 @@ export const paymentOperations = {
             }
 
             await prisma.payment.updateMany({
-                where: {
-                    id: params.paymentId,
-                    state: { in: ['PENDING', 'PROCESSING'] },
-                },
+                where: { id: params.paymentId, state: 'PROCESSING' },
                 data: { state: 'CANCELED' },
             })
 
