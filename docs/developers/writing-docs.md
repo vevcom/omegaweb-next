@@ -41,6 +41,15 @@ Omegaweb, since the site can show the docs of several repositories beside each o
   of how it came to be.
 - The rule comes first, then the reason, then one example from the code.
 
+### A page for users
+
+- `docs/users/` has a folder for each kind of thing a member does, and `for-deg-med-verv/` for those who hold an
+  office, such as making events or running a committee.
+- A page is for one task. It says in one sentence what it is for, gives the steps as a numbered list, says what the
+  reader sees when it worked, and ends with "Hvis det ikke virker".
+- A button, a menu entry or a field is written in **bold**, exactly as the site shows it, and a message from the site in
+  «guillemets». A change of such a text in `src/` changes the page too, so search `docs/users/` for the old text.
+
 ## Seeing a page on the site
 
 Start the app with `npm run docker:dev` and open http://omegaweb.localhost:3000/docs. A page is at the path of its
