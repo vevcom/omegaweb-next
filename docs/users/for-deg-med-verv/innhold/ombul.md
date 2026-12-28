@@ -24,8 +24,8 @@ telefon står den under bildet.
    - Navnet: trykk på det øverst på siden, skriv, og trykk **Endre**.
    - År, nummer og beskrivelse: gå til **Administrasjon** nederst på siden, og trykk **Oppdater**.
    - Pdf-en: velg en ny under **Ombul-fil** samme sted, og trykk **Oppdater fil**. Den nye tar plassen til den gamle.
-   - Forsiden: gå til **Endre forsidebilde**. Gi bildet et **Navn**, skriv hva det viser i **Alternativ tekst**, velg
-     **Fil**, og trykk **Last opp**. Den nye tar plassen til den gamle.
+   - Forsiden: gå til **Endre forsidebilde**, velg **Fil**, og trykk **Last opp**. **Navn** og **Alternativ tekst** er
+     fylt ut fra den gamle, så rett dem først hvis de ikke passer. Den nye tar plassen til den gamle.
 
 Ingen får varsel når du retter noe.
 
