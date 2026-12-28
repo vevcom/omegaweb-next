@@ -1,0 +1,15 @@
+enum SpecialSocialIcons {
+  FRONTPAGE_FOOTER
+}
+
+// The social links of one owner, a column for each platform.
+model SocialIcons {
+  id      Int                 @id @default(autoincrement())
+  special SpecialSocialIcons? @unique
+
+  x         String?
+  facebook  String?
+  instagram String?
+  linkedin  String?
+  github    String?
+}
