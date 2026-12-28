@@ -43,7 +43,8 @@ Komiteen kan ha ikoner på forsiden sin som fører til profilene dens andre sted
 
 1. Åpne forsiden til komiteen, og skru på [redigeringsmodus](../innhold/redigere-sider.md).
 2. Trykk på blyanten under teksten, over medlemmene.
-3. Lim inn hele adressen til profilen i feltet for hver plattform. Tøm feltet for å ta bort et ikon.
+3. Skriv det komiteen heter på plattformen, slik feltet viser, eller lim inn adressen til siden der. Tøm feltet for å ta bort et
+   ikon.
 4. Trykk **Lagre**.
 
 Alle som kan se komiteen, ser ikonene.
