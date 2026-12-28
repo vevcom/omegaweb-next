@@ -173,8 +173,9 @@ model FeedItem {
   notificationId Int
   notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
 
-  // Null = unseen.
-  seenAt DateTime?
+  // Unseen with neither, and an archived one is seen, which a check in the database holds it to.
+  seenAt     DateTime?
+  archivedAt DateTime?
 
   @@id([userId, notificationId])
   @@index([notificationId])

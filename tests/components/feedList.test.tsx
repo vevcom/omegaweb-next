@@ -1,4 +1,4 @@
-import { mountedInFakeDocument } from 'tests/fakeDocument'
+import { mountedInFakeDocument, textOf } from 'tests/fakeDocument'
 import { testSession } from 'tests/utils'
 import { DomainContext } from '@/lib/sites/context'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -11,12 +11,17 @@ import type { ReactNode } from 'react'
 import type { AnySession } from '@/auth/session/Session'
 
 const mockSession: { loading: boolean, session: AnySession } = { loading: false, session: testSession({}) }
+const mockRefresh = jest.fn()
 const mockDomain = DomainContext.fromAppPath('omega.ntnu.no', '/')
 
 // What a page's providers give is given by mocks. The list is imported after them.
 jest.mock('../../src/auth/session/useSession', () => ({ useSession: () => mockSession }))
 jest.mock('../../src/auth/session/ServerSession', () => ({
     ServerSession: { fromNextAuth: () => Promise.resolve(mockSession.session) },
+}))
+jest.mock('../../src/hooks/useSiteRouter', () => ({
+    __esModule: true,
+    default: () => ({ refresh: mockRefresh, push: jest.fn() }),
 }))
 jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => mockDomain }))
 jest.mock('../../src/app/_components/SiteLink/SiteLink', () => ({
@@ -74,6 +79,7 @@ beforeEach(async () => {
 afterEach(async () => {
     await page.unmount()
     watched.clear()
+    mockRefresh.mockReset()
     await prisma.notification.deleteMany({ where: { title: { startsWith: 'test-list' } } })
     await prisma.user.deleteMany({ where: { username: 'test-feedlist' } })
 })
@@ -91,23 +97,39 @@ test('the items that come into view are marked as seen, and keep their mark as n
 
     expect(await seen()).toEqual(['test-list 2', 'test-list 3'])
     expect(page.text().match(/Ny/g)).toHaveLength(3)
+    await page.unmount()
+    expect(mockRefresh).not.toHaveBeenCalled()
 })
 
-async function showList() {
+test('an archived item leaves the list at once, and is in the archived one, with no button to archive it', async () => {
+    await showList()
+    await page.press('Arkiver test-list 2')
+    await until(() => Promise.resolve(page.all('LI').length === 2))
+
+    expect(page.all('H3').map(textOf)).toEqual(['Nytest-list 3', 'Nytest-list 1'])
+    expect(mockRefresh).not.toHaveBeenCalled()
+    await page.unmount()
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
+    await showList({ archived: true })
+    expect(page.all('H3').map(textOf)).toEqual(['test-list 2'])
+    expect(page.all('BUTTON').map(textOf)).not.toContain('Arkiver')
+})
+
+async function showList({ archived } = { archived: false }) {
     const [{ default: FeedList }, { Paging }, { FeedPaging }, { PagingContext }] = await Promise.all([
         loadingList, loadingPaging, loadingFeedPaging, loadingContext,
     ])
     const items = await feedOperations.readPage.internalCall({
-        params: { paging: { page: { pageSize: 20, page: 0, cursor: null }, details: { userId } } },
+        params: { paging: { page: { pageSize: 20, page: 0, cursor: null }, details: { userId, archived } } },
     })
     page = await mountedInFakeDocument(
         <Paging.Provider
             paging={PagingContext.bind(FeedPaging, { authorizerData: { userId } })}
             startPage={{ pageSize: 20, page: 0 }}
-            details={{ userId }}
+            details={{ userId, archived }}
             serverRenderedData={items}
         >
-            <FeedList userId={userId} />
+            <FeedList userId={userId} archived={archived} />
         </Paging.Provider>
     )
 }
