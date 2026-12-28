@@ -1,10 +1,12 @@
 import { checkDoubleLevelVisibility, checkVisibility } from '@/auth/visibility/checkVisibility'
 import { passesVisibilityWhere } from '@/auth/visibility/passesVisibilityWhere'
 import { visibilityFilter } from '@/auth/visibility/visibilityFilter'
+import { passedBy } from '@/auth/visibility/passedBy'
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { visibilityOperations } from '@/services/visibility/operations'
 import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
@@ -296,6 +298,12 @@ describe('the eight forms of a condition, by checkVisibility and by both databas
             where: { AND: [visibilityFilter(membershipsOf[person]), { id }] },
         })))
         expect(everyone.filter((person, personIndex) => passed[personIndex].length > 0)).toEqual(whoPasses)
+
+        const passedOnPrisma8 = await Promise.all(everyone.map(person => prisma8Of(prisma).orm.public.Visibility
+            .where({ id })
+            .where(passedBy(membershipsOf[person]))
+            .all()))
+        expect(everyone.filter((person, personIndex) => passedOnPrisma8[personIndex].length > 0)).toEqual(whoPasses)
     })
 })
 

@@ -42,6 +42,8 @@ app's own client and those of the transactions it opens, and throws for any othe
   client below the operations, which takes `PrismaPossibleTransaction<false>`.
 - **An equality goes in `where({ … })`, any other condition in a `.where(({ endDate }) => endDate.gte(now))` of its own.** `and` is
   for inside an `or` or the filter of a relation. `in([])` matches nothing, so an empty list needs no check.
+- **Which rows a session may see** is `levelPassedBy` in `src/auth/visibility/passedBy.ts`, given the memberships the authorizer of the
+  list hands over.
 - **A page of a list** is read as [Paging](../frontend/paging.md) says, and `expectToGoOn` tests that the next one goes on.
 - **A row is locked** with `forNoKeyUpdate()`, which lets others write rows that refer to it.
 - **The number of rows of a relation** is `.include('lockers', lockers => lockers.count())`, and of the model itself
