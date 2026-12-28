@@ -16,10 +16,11 @@ import useSiteRouter from '@/hooks/useSiteRouter'
 import { authLinks } from '@/pageKits/auth/links'
 import { eventLinks } from '@/pageKits/events/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { eventKinds } from '@/services/events/kinds'
 import { displaySlot, slotClock } from '@/services/events/slots/display'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
-import type { EventAccess, EventExpanded, EventVariantSummary } from '@/services/events/types'
+import type { EventAccess, EventDetailed, EventVariantSummary } from '@/services/events/types'
 import type { DotPunishment } from '@/services/events/registration/types'
 import type { SlotOfVariant } from '@/services/events/slots/types'
 import type { EventRegistration } from '@/prisma-generated-pn-types'
@@ -53,7 +54,7 @@ export default function RegistrationUI({
 }: {
     /** The event pages the registration sits in, whose site's login a visitor is sent to. */
     config: EventPagesConfig,
-    event: Pick<EventExpanded, 'id' | 'kind' | 'name' | 'waitingList' | 'bindingRegistration'>,
+    event: Pick<EventDetailed, 'id' | 'kind' | 'name' | 'waitingList' | 'bindingRegistration' | 'companyId'>,
     variant: Pick<EventVariantSummary, 'id' | 'registrationStart' | 'registrationEnd' | 'takesRegistration'>,
     registration: OwnRegistration | null,
     /** The slots of a slotted variant, which a registration with a place holds one of. Null for a list. */
@@ -111,6 +112,7 @@ export default function RegistrationUI({
         },
         authorizerData: { ...access, userId, variantQuotaVisibilities },
     })
+    const companySeesHolders = slots !== null && event.companyId !== null && eventKinds[event.kind].companySeesSchedule
     const registerAsAdmin = Submitter.bind(RegisterAsAdminSubmitter, { authorizerData: access })
     const slotPicker = (picking: boolean) => slots && <EventSlotPicker
         slots={slots}
@@ -121,6 +123,9 @@ export default function RegistrationUI({
     />
 
     return <>
+        {companySeesHolders && <p className="m-0 text-base-content/80">
+            Bedriften ser navn, e-post, klassetrinn og studieprogram for dem som har en tidsluke, og hvilken de har.
+        </p>}
         <Form.Allowed submitter={registerAsAdmin} fallback={slotPicker(picksSlot || maySwitchSlot)}>
             {slotPicker(!registration || maySwitchSlot)}
         </Form.Allowed>
