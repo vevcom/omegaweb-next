@@ -9,7 +9,7 @@ import { readSocialInput } from '@/services/socialIcons/readInput'
 import { socialIconsDataFieldSchemas } from '@/services/socialIcons/schemas'
 import { beforeEach, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
-import type { SocialPlatform } from '@/services/socialIcons/types'
+import type { SocialInputs, SocialPlatform } from '@/services/socialIcons/types'
 import type { Permission } from '@/prisma-generated-pn-types'
 
 const visitor = Session.fromJsObject({ user: null, permissions: [], memberships: [] })
@@ -199,12 +199,12 @@ describe('the social icons of a user', () => {
 })
 
 describe('the social icons of a committee', () => {
-    const links = { ...noSocialLinks, instagram: 'https://instagram.com/vevcom' }
+    const icons = ownedSocialIcons({ ...none.inputs, instagram: 'vevcom' })
     const createCommittee = (shortName: string) =>
         committeeOperations.create.internalCall({ data: { name: shortName, shortName } })
-    const linksOf = async (id: number) =>
+    const iconsOf = async (id: number) =>
         (await committeeOperations.read.internalCall({ params: { id } })).socialIcons
-    const save = (committeeId: number, session: AnySession, data: SocialLinks = links) =>
+    const save = (committeeId: number, session: AnySession, data: SocialInputs = icons.inputs) =>
         committeeOperations.updateSocialIcons({ implementationParams: { committeeId }, data, session })
 
     test('are saved by its admins and by the administrators of committees, until it is pensioned', async () => {
@@ -218,19 +218,19 @@ describe('the social icons of a committee', () => {
             .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
         await expect(save(committee.id, membershipIn(other.groupId, true)))
             .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
-        expect(await linksOf(committee.id)).toEqual(noSocialLinks)
+        expect(await iconsOf(committee.id)).toEqual(none)
 
         await save(committee.id, membershipIn(committee.groupId, true))
-        expect(await linksOf(committee.id)).toEqual(links)
-        expect(await linksOf(other.id)).toEqual(noSocialLinks)
+        expect(await iconsOf(committee.id)).toEqual(icons)
+        expect(await iconsOf(other.id)).toEqual(none)
         await save(other.id, committeeAdmin)
-        expect(await linksOf(other.id)).toEqual(links)
+        expect(await iconsOf(other.id)).toEqual(icons)
 
         await prisma.group.update({ where: { id: other.groupId }, data: { pensioned: true } })
         for (const session of [committeeAdmin, membershipIn(other.groupId, true)]) {
-            await expect(save(other.id, session, noSocialLinks)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+            await expect(save(other.id, session, none.inputs)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
         }
-        expect(await linksOf(other.id)).toEqual(links)
+        expect(await iconsOf(other.id)).toEqual(icons)
     })
 
     test('go with the committee, and leave those of others', async () => {
