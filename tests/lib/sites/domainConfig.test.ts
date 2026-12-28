@@ -85,6 +85,30 @@ describe('DomainConfig', () => {
             .toThrow(/CAREERS has 0 domains marked main/)
     })
 
+    test('takes an app on a site\'s main domain alone, and one id for one site', () => {
+        const app = { id: 'no.example.omega' }
+        const config = DomainConfig.parse({ ...json, 'omega.ntnu.no': { ...json['omega.ntnu.no'], app } })
+        expect(config.appOfSite(Site.OMEGAWEB)).toEqual(app)
+        expect(config.appOfSite(Site.CAREERS)).toBeNull()
+        expect(() => DomainConfig.parse({ ...json, 'www.contactor.no': { site: 'CAREERS', app } }))
+            .toThrow(/not its main one/)
+        expect(() => DomainConfig.parse({
+            'omega.ntnu.no': { site: 'OMEGAWEB', main: true, app },
+            'contactor.no': { site: 'CAREERS', main: true, app },
+        })).toThrow(/the app of two sites/)
+    })
+
+    test.each([
+        { id: 'omega' },
+        { id: 'no.example.my-app' },
+        { id: 'no.example.1app' },
+        { id: 'no.example.omega', appleTeamId: 'abcde12345' },
+        { id: 'no.example.omega', androidCertificates: ['AB:CD'] },
+        { id: 'no.example.omega', androidCertificates: [] },
+    ])('rejects the app %j', app => {
+        expect(() => DomainConfig.parse({ 'omega.ntnu.no': { site: 'OMEGAWEB', main: true, app } })).toThrow()
+    })
+
     test('rejects an unknown site and a host that is not a host', () => {
         expect(() => DomainConfig.parse({ 'contactor.no': { site: 'SHOP', main: true } })).toThrow()
         expect(() => DomainConfig.parse({ 'https://contactor.no': { site: 'CAREERS', main: true } })).toThrow()

@@ -6,6 +6,24 @@ const hostSchema = z.string().regex(/^[a-z0-9.-]+(:\d+)?$/i, 'A host name, with 
 
 const protocolSchema = z.enum(['https', 'http']).default('https')
 
+/** The app a site ships as in the App Store and on Google Play. */
+const siteAppSchema = z.object({
+    /** The bundle id on iOS and the application id on Android. It can never change once released. */
+    id: z.string().max(155).regex(
+        /^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/,
+        'An app id, as no.example.app: lower case letters and digits, each part starting with a letter'
+    ),
+    /** The Apple developer team that signs the app. Left out, the domain vouches for no app on iOS. */
+    appleTeamId: z.string().regex(/^[A-Z0-9]{10}$/, 'A team id of ten capital letters and digits').optional(),
+    /** The SHA-256 fingerprints of its signing certificates. Left out, the domain vouches for no app on Android. */
+    androidCertificates: z.array(z.string().regex(
+        /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/,
+        'A SHA-256 fingerprint, as 32 pairs of capital hex digits with colons between'
+    )).min(1).optional(),
+}).strict()
+
+export type SiteApp = z.infer<typeof siteAppSchema>
+
 const domainSchema = z.object({
     site: siteNameSchema,
     /** The domain the site is linked by from the other sites. A site with domains has exactly one. */
@@ -13,6 +31,8 @@ const domainSchema = z.object({
     protocol: protocolSchema,
     /** Hosts that are sent on to this domain, such as its `www.` variant. */
     aliases: z.array(hostSchema).default([]),
+    /** The site's app, on its main domain, for a site that ships as one. */
+    app: siteAppSchema.optional(),
 }).strict()
 
 /** The one domain that signs users in, see {@link DomainContext.isAuthDomain}. It belongs to no site. */
@@ -53,6 +73,18 @@ const fileSchema = z.record(hostSchema, entrySchema).superRefine((entries, ctx) 
             })
         }
     })
+    siteEntries.filter(entry => entry.app && !entry.main).forEach(entry => {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `${entry.site} has an app on a domain that is not its main one`,
+        })
+    })
+    const appIds = siteEntries.flatMap(entry => entry.app?.id ?? [])
+    appIds.forEach((id, index) => {
+        if (appIds.indexOf(id) !== index) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${id} is the app of two sites; an app is one site's` })
+        }
+    })
     const authDomains = Object.values(entries).filter(entry => 'auth' in entry).length
     if (authDomains > 1) {
         ctx.addIssue({
@@ -69,6 +101,8 @@ export type SiteDomain = {
     origin: string,
     /** Hosts that are sent on to this domain. */
     aliases: string[],
+    /** The site's app, which only its main domain has. */
+    app?: SiteApp,
 }
 
 export type AuthDomain = {
@@ -103,6 +137,7 @@ export class DomainConfig {
             main: entry.main,
             origin: `${entry.protocol}://${host}`,
             aliases: entry.aliases.map(alias => alias.toLowerCase()),
+            app: entry.app,
         }] : []))
         const auth = entries.find(([, entry]) => 'auth' in entry)
         return new DomainConfig(domains, auth ? { host: auth[0], origin: `${auth[1].protocol}://${auth[0]}` } : null)
@@ -165,6 +200,11 @@ export class DomainConfig {
     /** Where a site is linked by from the other sites, or null for a site without domains. */
     mainOriginOfSite(site: Site): string | null {
         return this.domains.find(domain => domain.site === site.name && domain.main)?.origin ?? null
+    }
+
+    /** The app a site ships as, or null for a site that ships as none. */
+    appOfSite(site: Site): SiteApp | null {
+        return this.domains.find(domain => domain.site === site.name && domain.main)?.app ?? null
     }
 
     /**
