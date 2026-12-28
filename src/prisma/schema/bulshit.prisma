@@ -2,6 +2,7 @@ model Bulshit {
   id              Int      @id @default(autoincrement())
   quote           String
   timestamp       DateTime @default(now())
-  bulshitPoster   User     @relation(fields: [bulshitPosterId], references: [id])
-  bulshitPosterId Int
+  // Null once the user is deleted.
+  bulshitPoster   User?    @relation(fields: [bulshitPosterId], references: [id], onDelete: Restrict)
+  bulshitPosterId Int?
 }

@@ -218,4 +218,17 @@ export const notificationChannelOperations = {
             return { notification }
         }
     }),
+
+    /**
+     * Deletes the notifications aimed at the user alone. Aimed at no one, one would go to everyone
+     * who subscribes to its channel.
+     */
+    forgetUser: defineSubOperation(notificationChannelInternalContract.forgetUser, {
+        read: false,
+        operation: async ({ prisma, params }) => {
+            await prisma.notification.deleteMany({
+                where: { usersTargeted: { some: { id: params.userId }, every: { id: params.userId } } },
+            })
+        },
+    }),
 } as const

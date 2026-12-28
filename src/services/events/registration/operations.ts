@@ -48,7 +48,8 @@ import { ledgerTransactionOperations } from '@/services/ledger/transactions/oper
 import { refundOperations } from '@/services/ledger/refunds/operations'
 import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import type { EventRegistrationState, Prisma } from '@/prisma-generated-pn-types'
+import { Prisma } from '@/prisma-generated-pn-client'
+import type { EventRegistrationState } from '@/prisma-generated-pn-types'
 import type { ExpandedPayment } from '@/services/ledger/payments/types'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 import type {
@@ -349,6 +350,32 @@ const takeSlots = defineSubOperation(eventRegistrationInternalContract.takeSlots
             })
             if (count === 0) throw new Smorekopp('BAD PARAMETERS', 'Påmeldingen har ikke plass i varianten.')
         }
+    },
+})
+
+/** The events that are not over and the user is registered to, those with the user on the waiting list too. */
+const readComingEventsOfUser = defineSubOperation(eventRegistrationInternalContract.readComingEventsOfUser, {
+    read: true,
+    operation: ({ prisma, params: { userId } }) => prisma.event.findMany({
+        where: {
+            eventEnd: { gt: new Date() },
+            OR: [
+                { variants: { some: { quotas: { some: { registrations: { some: { userId } } } } } } },
+                { variants: { some: { waitingListRegistrations: { some: { userId } } } } },
+            ],
+        },
+        select: { name: true },
+    }),
+})
+
+/** The registrations stay, without what the user wrote with them. */
+const forgetUser = defineSubOperation(eventRegistrationInternalContract.forgetUser, {
+    read: false,
+    operation: async ({ prisma, params }) => {
+        await prisma.eventRegistration.updateMany({
+            where: { userId: params.userId },
+            data: { note: null, extraFieldChoices: Prisma.DbNull },
+        })
     },
 })
 
@@ -1077,7 +1104,17 @@ export const eventRegistrationOperations = {
         },
     }),
 
-    internal: { register, unregister, remove, moveToSlot, removeAllOfVariant, releaseSlots, takeSlots },
+    internal: {
+        register,
+        unregister,
+        remove,
+        moveToSlot,
+        removeAllOfVariant,
+        releaseSlots,
+        takeSlots,
+        readComingEventsOfUser,
+        forgetUser,
+    },
 } as const
 
 /**

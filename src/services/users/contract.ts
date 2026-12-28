@@ -142,6 +142,21 @@ export const userContract = defineContract('users', {
         params: userParamsFieldSchemas.pick({ id: true }),
         authorizer: Require.permission('USERS_ADMIN'),
     },
+    requestDeletion: {
+        params: userParamsFieldSchemas.pick({ id: true }),
+        authorizer: Require.userId(),
+    },
+    withdrawDeletionRequest: {
+        params: userParamsFieldSchemas.pick({ id: true }),
+        authorizer: Require.userId(),
+    },
+    readDeletionRequest: {
+        params: userParamsFieldSchemas.pick({ id: true }),
+        authorizer: Require.userId(),
+    },
+    readDeletionRequests: {
+        authorizer: Require.permission('USERS_ADMIN'),
+    },
     register: {
         params: id,
         data: userRegisterDataSchema,

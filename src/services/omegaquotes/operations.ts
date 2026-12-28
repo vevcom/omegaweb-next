@@ -1,9 +1,9 @@
 import '@ow-server-only'
-import { omegaquoteContract } from './contract'
+import { omegaquoteContract, omegaquoteInternalContract } from './contract'
 import { omegaQuoteFilterSelection } from './constants'
 import { newOmegaquoteNotificationChannel } from './newOmegaquoteNotificationChannel'
 import { omegaLinks } from '@/app/(omegaweb)/links'
-import { defineOperation } from '@/services/serviceOperation'
+import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 
 export const omegaquoteOperations = {
@@ -44,4 +44,16 @@ export const omegaquoteOperations = {
                 select: omegaQuoteFilterSelection,
             })
     }),
+    internal: {
+        /** The quotes they posted stay, without them. */
+        forgetUser: defineSubOperation(omegaquoteInternalContract.forgetUser, {
+            read: false,
+            operation: async ({ prisma, params }) => {
+                await prisma.omegaQuote.updateMany({
+                    where: { userPosterId: params.userId },
+                    data: { userPosterId: null },
+                })
+            },
+        }),
+    },
 } as const

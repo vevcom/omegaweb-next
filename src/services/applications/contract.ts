@@ -1,6 +1,6 @@
 import { applicationDataFieldSchemas, applicationParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 
 const userIdOrApplicationAdmin = Require.permission('APPLICATION_ADMIN').or().userId()
 // Applying is for those who may take part in application periods at all, not for any logged-in user.
@@ -47,4 +47,8 @@ export const applicationContract = defineContract('applications', {
         params: application,
         authorizer: applicantOrApplicationAdmin,
     },
+})
+
+export const applicationInternalContract = defineSubContract('applicationsInternal', {
+    forgetUser: { params: applicationParamsFieldSchemas.pick({ userId: true }) },
 })

@@ -8,7 +8,7 @@ import { eventQuotaOperations } from '@/services/events/quotas/operations'
 import { eventVariantOperations } from '@/services/events/variants/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { userOperations } from '@/services/users/operations'
-import { activeMembersOf } from 'tests/utils'
+import { activeMembersOf, recordSentMail } from 'tests/utils'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { MembershipFiltered } from '@/services/groups/types'
 import type { EventKind } from '@/prisma-generated-pn-types'
@@ -233,6 +233,37 @@ describe('registering for an event', () => {
 
         expect(await readOfUser(first, eventId)).toMatchObject({ state: 'IN_QUOTA' })
         expect(await readOfUser(second, eventId)).toMatchObject({ state: 'WAITING_LIST' })
+    })
+
+    test('a user with a place or a queue spot at a coming event is not deleted before giving it up', async () => {
+        recordSentMail()
+        const eventId = await createEvent({ places: 1, waitingList: true })
+        const placed = await createTestUser('registerdeletionplace')
+        const waiting = await createTestUser('registerdeletionqueue')
+        const { id: placedRegistrationId } = await register(placed, eventId)
+        const { id: waitingRegistrationId } = await register(waiting, eventId)
+        await prisma.user.updateMany({
+            where: { id: { in: [placed.id, waiting.id] } },
+            data: { deletionRequestedAt: new Date() },
+        })
+        const destroy = (user: UserFiltered) => userOperations.destroy.internalCall({ params: { id: user.id } })
+
+        await expect(destroy(placed)).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+        await expect(destroy(waiting)).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+
+        await unregister(placedRegistrationId, sessionOf(placed))
+        await destroy(placed)
+        expect(await prisma.user.findUnique({ where: { id: placed.id } })).toBeNull()
+        expect(await readOfUser(waiting, eventId)).toMatchObject({ state: 'IN_QUOTA' })
+
+        await prisma.event.update({ where: { id: eventId }, data: { eventEnd: new Date() } })
+        await prisma.eventRegistration.update({
+            where: { id: waitingRegistrationId },
+            data: { note: 'Nøtteallergi', extraFieldChoices: { mat: 'Vegetar' } },
+        })
+        await destroy(waiting)
+        expect(await prisma.eventRegistration.findUniqueOrThrow({ where: { id: waitingRegistrationId } }))
+            .toMatchObject({ userId: null, note: null, extraFieldChoices: null })
     })
 
     test('an event without a waiting list refuses registrations once full', async () => {

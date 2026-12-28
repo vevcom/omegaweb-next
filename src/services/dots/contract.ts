@@ -44,4 +44,5 @@ export const dotInternalContract = defineSubContract('dotsInternal', {
     numberOfActiveDotsForUser: {
         params: dotParamsFieldSchemas.pick({ userId: true }),
     },
+    forgetUser: { params: dotParamsFieldSchemas.pick({ userId: true }) },
 })

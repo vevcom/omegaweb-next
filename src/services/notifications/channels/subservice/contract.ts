@@ -48,6 +48,7 @@ export const notificationChannelContract = defineSubContract('notificationChanne
 export const notificationChannelInternalContract = defineSubContract('notificationChannelInternal', {
     create: { params: ofPurpose, data: newChannel },
     readMany: { params: ofPurpose },
+    forgetUser: { params: notificationChannelParamsFieldSchemas.pick({ userId: true }) },
 })
 
 /** What the factories make for each owner, closing over its purpose or its special channel. */

@@ -4,6 +4,8 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { applicationOperations } from '@/services/applications/operations'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
 import { userPrivateSelection } from '@/services/users/constants'
+import { userOperations } from '@/services/users/operations'
+import { recordSentMail } from 'tests/utils'
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -222,5 +224,13 @@ describe('applications', () => {
         await expect(update({ startDate: new Date(Date.now() + 3 * day) })).rejects.toThrow(Smorekopp)
         await expect(update({ endPriorityDate: new Date() })).rejects.toThrow(Smorekopp)
         await expect(update({ endPriorityDate: new Date(Date.now() + 3 * day) })).resolves.toEqual({ name: periodName })
+    })
+
+    test('go with a user who is deleted', async () => {
+        recordSentMail()
+        await prisma.user.update({ where: { id: user.id }, data: { deletionRequestedAt: new Date() } })
+        expect(await prisma.application.count({ where: { userId: user.id } })).toBeGreaterThan(0)
+        await userOperations.destroy.internalCall({ params: { id: user.id } })
+        expect(await prisma.application.count({ where: { applicationPeriodId: periodId } })).toBe(0)
     })
 })

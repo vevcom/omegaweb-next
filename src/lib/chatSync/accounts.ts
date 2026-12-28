@@ -38,7 +38,7 @@ export async function syncNames(homeserver: Homeserver, report: SyncReport): Pro
 /**
  * Deactivates the accounts of deleted users. A deleted user's ChatUser stays, without a user, see
  * chat.prisma: that is what says the account is to go. The row is then marked, and kept, so its
- * localpart is never given to another user.
+ * localpart is never given to another user. The full name goes.
  */
 export async function deactivateAccountsOfDeletedUsers(homeserver: Homeserver, report: SyncReport): Promise<void> {
     const leftBehind = await prisma.chatUser.findMany({
@@ -52,7 +52,7 @@ export async function deactivateAccountsOfDeletedUsers(homeserver: Homeserver, r
                 await homeserver.deactivate(localpart)
                 await prisma.$transaction([
                     prisma.chatSpaceMember.deleteMany({ where: { chatUserId: id } }),
-                    prisma.chatUser.update({ where: { id }, data: { deactivatedAt: new Date() } }),
+                    prisma.chatUser.update({ where: { id }, data: { deactivatedAt: new Date(), syncedName: null } }),
                 ])
             },
         })

@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { calculateCabinBookingPrice, calculateTotalCabinBookingPrice } from './cabinPriceCalculator'
-import { cabinBookingContract } from './contract'
+import { cabinBookingContract, cabinBookingInternalContract } from './contract'
 import {
     cabinBookingFilterSelection,
     cabinBookingIncluder,
@@ -10,7 +10,7 @@ import {
 } from './constants'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
 import { cabinProductPriceIncluder } from '@/services/cabin/product/constants'
-import { defineOperation } from '@/services/serviceOperation'
+import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { takeAdvisoryLock } from '@/lib/advisoryLocks'
 import { Smorekopp, ServiceError } from '@/services/error'
 import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/operations'
@@ -545,4 +545,22 @@ export const cabinBookingOperations = {
             await prisma.booking.update({ where: { id: booking.id }, data: { canceled: new Date() } })
         },
     }),
+
+    internal: {
+        /** Whether a stay the user has booked, and has paid or still can pay, is not over. */
+        userHasComingStay: defineSubOperation(cabinBookingInternalContract.userHasComingStay, {
+            read: true,
+            operation: async ({ prisma, params }) => await prisma.booking.count({
+                where: { userId: params.userId, end: { gt: new Date() }, ...blocksCalendar() },
+            }) > 0,
+        }),
+
+        /** The bookings stay, without what the user wrote in them. */
+        forgetUser: defineSubOperation(cabinBookingInternalContract.forgetUser, {
+            read: false,
+            operation: async ({ prisma, params }) => {
+                await prisma.booking.updateMany({ where: { userId: params.userId }, data: { tenantNotes: '' } })
+            },
+        }),
+    },
 } as const

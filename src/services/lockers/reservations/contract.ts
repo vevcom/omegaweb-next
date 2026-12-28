@@ -54,4 +54,5 @@ export const lockerReservationContract = defineContract('lockerReservations', {
 
 export const lockerReservationInternalContract = defineSubContract('lockerReservationsInternal', {
     deactivateExpiredReservations: { params: lockerReservationParamsFieldSchemas.pick({ lockerId: true }).partial() },
+    forgetUser: { params: lockerReservationParamsFieldSchemas.pick({ userId: true }) },
 })

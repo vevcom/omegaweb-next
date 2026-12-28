@@ -47,5 +47,6 @@ export const notificationChannelDataFieldSchemas = z.object({
 export const notificationChannelParamsFieldSchemas = z.object({
     id: z.number(),
     channelId: z.number().min(1),
+    userId: z.number(),
     purpose: z.nativeEnum(NotificationChannelPurpose),
 })

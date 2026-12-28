@@ -8,7 +8,7 @@ import { requireBookingAccess, requireBookingHolder } from '@/auth/authorizer/Re
 import { Require } from '@/auth/authorizer/Require'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { ledgerAccountAccess } from '@/services/ledger/accounts/ownership'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 
 const bookingUserAttached = cabinBookingDataFieldSchemas.pick({
     start: true,
@@ -119,4 +119,11 @@ export const cabinBookingContract = defineContract('cabinBooking', {
             updateContent: Require.permission('CABIN_ADMIN'),
         },
     }),
+})
+
+const ofUser = cabinBookingParamsFieldSchemas.pick({ userId: true })
+
+export const cabinBookingInternalContract = defineSubContract('cabinBookingInternal', {
+    userHasComingStay: { params: ofUser },
+    forgetUser: { params: ofUser },
 })

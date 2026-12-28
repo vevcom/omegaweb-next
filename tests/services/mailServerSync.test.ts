@@ -10,6 +10,7 @@ import { MailServerClient } from '@/lib/mailServerSync/client'
 import { syncMailServer } from '@/lib/mailServerSync/sync'
 import { mailboxAddressOf } from '@/lib/mailServerSync/mailboxes'
 import { forwardingAddressOf, forwardingDomainOf } from '@/lib/mailServerSync/forwarding'
+import { recordSentMail } from 'tests/utils'
 import { afterEach, describe, expect, test } from '@jest/globals'
 import type {
     JmapMethodCall,
@@ -1150,12 +1151,14 @@ describe('syncing the mailboxes of users', () => {
     })
 
     test('a deleted user loses their account', async () => {
+        recordSentMail()
         const user = await createAddressedUser('deleted')
         const kept = await createAddressedUser('kept')
         const server = serverWithOurDomain()
         await syncMailServer({ client: server.client(), webmail })
         expect(server.account(user.address)).toBeDefined()
 
+        await prisma.user.update({ where: { id: user.id }, data: { deletionRequestedAt: new Date() } })
         await userOperations.destroy.internalCall({ params: { id: user.id } })
         await syncMailServer({ client: server.client(), webmail })
         expect(server.account(user.address)).toBeUndefined()

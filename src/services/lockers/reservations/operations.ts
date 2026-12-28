@@ -26,6 +26,13 @@ const deactivateExpiredReservations = defineSubOperation(lockerReservationIntern
     },
 })
 
+const forgetUser = defineSubOperation(lockerReservationInternalContract.forgetUser, {
+    read: false,
+    operation: async ({ prisma, params }) => {
+        await prisma.lockerReservation.deleteMany({ where: { userId: params.userId } })
+    },
+})
+
 export const lockerReservationOperations = {
     /**
      * Creates a new locker reservation for a given user and locker. A locker holds one active
@@ -180,5 +187,5 @@ export const lockerReservationOperations = {
         },
     }),
 
-    internal: { deactivateExpiredReservations },
+    internal: { deactivateExpiredReservations, forgetUser },
 } as const

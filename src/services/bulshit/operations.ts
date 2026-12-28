@@ -1,7 +1,7 @@
 import '@ow-server-only'
-import { bulshitContract } from './contract'
+import { bulshitContract, bulshitInternalContract } from './contract'
 import { bulshitFilterSelection } from './constants'
-import { defineOperation } from '@/services/serviceOperation'
+import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 
 export const bulshitOperations = {
@@ -36,4 +36,16 @@ export const bulshitOperations = {
                 select: bulshitFilterSelection,
             })
     }),
+    internal: {
+        /** The quotes they posted stay, without them. */
+        forgetUser: defineSubOperation(bulshitInternalContract.forgetUser, {
+            read: false,
+            operation: async ({ prisma, params }) => {
+                await prisma.bulshit.updateMany({
+                    where: { bulshitPosterId: params.userId },
+                    data: { bulshitPosterId: null },
+                })
+            },
+        }),
+    },
 } as const

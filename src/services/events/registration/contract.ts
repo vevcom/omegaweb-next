@@ -13,6 +13,7 @@ import type { EventAccess } from '@/services/events/types'
 
 const registrationId = eventRegistrationParamsFieldSchemas.pick({ registrationId: true })
 const eventId = eventRegistrationParamsFieldSchemas.pick({ eventId: true })
+const ofUser = eventRegistrationParamsFieldSchemas.pick({ userId: true })
 const variantId = eventRegistrationParamsFieldSchemas.pick({ variantId: true })
 // Left out, the variant is the event's only one. Left out or null, the quota is the first with a place, and the
 // registration waits for a slot.
@@ -230,4 +231,6 @@ export const eventRegistrationInternalContract = defineSubContract('eventRegistr
     removeAllOfVariant: { params: variantId },
     releaseSlots: { params: variantId, data: eventRegistrationDataFieldSchemas.pick({ toWaitingList: true }) },
     takeSlots: { params: variantId, data: eventRegistrationDataFieldSchemas.pick({ placements: true }) },
+    readComingEventsOfUser: { params: ofUser },
+    forgetUser: { params: ofUser },
 })

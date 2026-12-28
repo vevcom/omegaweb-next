@@ -5,6 +5,7 @@ import { userOperations } from '@/services/users/operations'
 import { defaultVevenMailAddressLocalPart, vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
 import { giveMissingVevenMailAddresses } from '@/services/users/missingVevenMailAddresses'
 import { userPrivateSelection } from '@/services/users/constants'
+import { recordSentMail } from 'tests/utils'
 import { afterEach, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { SessionMaybeUser } from '@/auth/session/Session'
@@ -161,7 +162,9 @@ describe('an address is one owner\'s', () => {
     })
 
     test('the address of a user goes when the user is deleted', async () => {
+        recordSentMail()
         const { user, mailAddress } = await createUser('leaving')
+        await prisma.user.update({ where: { id: user.id }, data: { deletionRequestedAt: new Date() } })
         await userOperations.destroy.internalCall({ params: { id: user.id } })
         expect(await prisma.mailAddress.findUnique({ where: { id: mailAddress.id } })).toBeNull()
     })

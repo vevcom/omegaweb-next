@@ -2,6 +2,7 @@ import {
     archiveUserAction,
     connectStudentCardAction,
     createUserAction,
+    destroyUserAction,
     disconnectStudentCardAction,
     readArchivedUserPageAction,
     readPageOfImagesInProfileImageCollectionAction,
@@ -9,6 +10,7 @@ import {
     readUserPageAction,
     registerNewEmailAction,
     registerUserAction,
+    requestUserDeletionAction,
     unarchiveUserAction,
     updateUserAction,
     updateUserBioParagraphContentAction,
@@ -17,6 +19,7 @@ import {
     updateUserThemeAction,
     updateVevenMailAddressAction,
     updateVevenMailAddressForwardingAction,
+    withdrawUserDeletionRequestAction,
 } from './actions'
 import { userContract } from '@/services/users/contract'
 import { defineCapabilities } from '@/services/serviceContract'
@@ -38,6 +41,9 @@ export const userCapabilities = defineCapabilities(userContract, {
     disconnectStudentCard: disconnectStudentCardAction,
     archive: archiveUserAction,
     unarchive: unarchiveUserAction,
+    destroy: destroyUserAction,
+    requestDeletion: requestUserDeletionAction,
+    withdrawDeletionRequest: withdrawUserDeletionRequestAction,
     registerNewEmail: registerNewEmailAction,
     register: registerUserAction,
     updateProfileImage: updateUserProfileImageAction,

@@ -7,6 +7,7 @@ import { ChangeClassSubmitter } from './ChangeClassSubmitters'
 import { UpdateUserSubmitter } from './UserSettingsSubmitters'
 import ManageUserStudyProgrammes from './ManageUserStudyProgrammes'
 import ArchiveUserForm from './ArchiveUserForm'
+import AccountDeletionForm from './AccountDeletionForm'
 import { UpdateProfileImageSubmitter } from './ProfileImageSubmitters'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import Image from '@/components/Image/Image'
@@ -46,13 +47,18 @@ const { page, generateMetadata } = serverPage({
             ? await userServerCapabilities.read({ params: { id: profile.user.id } })
             : null
 
-        return { profile, studyProgrammes, privateUser, ownAccount: session.user?.id === profile.user.id }
+        const ownAccount = session.user?.id === profile.user.id
+        const deletionRequestedAt = ownAccount
+            ? await userServerCapabilities.readDeletionRequest({ params: { id: profile.user.id } })
+            : null
+
+        return { profile, studyProgrammes, privateUser, ownAccount, deletionRequestedAt }
     },
     capabilities: () => ({
         manageStudyProgrammes: { capability: studyProgrammeCapabilities.update },
     }),
     render: ({ data, allowed }) => {
-        const { profile, studyProgrammes, privateUser, ownAccount } = data
+        const { profile, studyProgrammes, privateUser, ownAccount, deletionRequestedAt } = data
         const profileImage = Submitter.bind(UpdateProfileImageSubmitter, {
             authorizerData: { userField: { username: profile.user.username } },
         })
@@ -113,6 +119,7 @@ const { page, generateMetadata } = serverPage({
                     </UserProfileSettingsCard>
                 )}
                 <ArchiveUserForm userId={profile.user.id} ownAccount={ownAccount} />
+                <AccountDeletionForm userId={profile.user.id} requestedAt={deletionRequestedAt} />
             </div>
         )
     },

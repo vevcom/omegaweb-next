@@ -3,6 +3,7 @@ model OmegaQuote {
   author       String
   quote        String
   timestamp    DateTime @default(now())
-  userPoster   User     @relation(fields: [userPosterId], references: [id])
-  userPosterId Int
+  // Null once the user is deleted.
+  userPoster   User?    @relation(fields: [userPosterId], references: [id], onDelete: Restrict)
+  userPosterId Int?
 }

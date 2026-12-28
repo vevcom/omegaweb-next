@@ -1,7 +1,7 @@
 import { bulshitDataFieldSchemas, bulshitParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { z } from 'zod'
 
 export const bulshitContract = defineContract('bulshit', {
@@ -23,4 +23,8 @@ export const bulshitContract = defineContract('bulshit', {
         ),
         authorizer: Require.permission('BULSHIT_USE'),
     },
+})
+
+export const bulshitInternalContract = defineSubContract('bulshitInternal', {
+    forgetUser: { params: bulshitParamsFieldSchemas.pick({ userId: true }) },
 })

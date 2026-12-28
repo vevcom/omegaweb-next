@@ -2,13 +2,25 @@ import { Session } from '@/auth/session/Session'
 import { ParseError, Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userOperations } from '@/services/users/operations'
+import { dotOperations } from '@/services/dots/operations'
 import { decryptAndComparePassword } from '@/auth/passwordHash'
+import { recordSentMail } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { Page } from '@/lib/paging/types'
 
 const PASSWORD = 'et-godt-passord-123'
+const DAY = 24 * 60 * 60 * 1000
+
+// Minimal valid PNG (1x1 red pixel)
+const pngBuffer = Buffer.from([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+    0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
+    0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x08, 0x99, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
+    0x00, 0x03, 0x01, 0x01, 0x00, 0x9c, 0xe3, 0xbf, 0x59, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
+    0x44, 0xae, 0x42, 0x60, 0x82
+])
 
 /** A user invited with a verified email, who has not registered yet. */
 async function createInvitedUser(username: string) {
@@ -294,8 +306,10 @@ describe('archive, unarchive and destroy', () => {
     })
 
     test('only a users admin destroys', async () => {
+        recordSentMail()
         const user = await createInvitedUser('destroyself')
         const member = await createInvitedUser('destroymember')
+        await userOperations.requestDeletion({ params: { id: user.id }, session: sessionOf(user) })
 
         await expect(userOperations.destroy({
             params: { id: user.id },
@@ -316,16 +330,179 @@ describe('archive, unarchive and destroy', () => {
     }
 })
 
-describe('the profile picture', () => {
-    // Minimal valid PNG (1x1 red pixel)
-    const pngBuffer = Buffer.from([
-        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-        0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
-        0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x08, 0x99, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
-        0x00, 0x03, 0x01, 0x01, 0x00, 0x9c, 0xe3, 0xbf, 0x59, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
-        0x44, 0xae, 0x42, 0x60, 0x82
-    ])
+describe('asking for the account to be deleted', () => {
+    const askedAt = (user: { id: number }, session: AnySession) =>
+        userOperations.readDeletionRequest({ params: { id: user.id }, session })
 
+    test('only the user themself asks and takes it back, and the first time asked counts', async () => {
+        const user = await createInvitedUser('deletionself')
+        const params = { id: user.id }
+        const admin = await usersAdminSession('deletionselfadmin')
+
+        await expect(userOperations.requestDeletion({ params, session: Session.empty() }))
+            .rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        await expect(userOperations.requestDeletion({ params, session: admin }))
+            .rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        expect(await askedAt(user, sessionOf(user))).toBeNull()
+
+        await expect(askedAt(user, admin)).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(askedAt(user, Session.empty())).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+
+        await userOperations.requestDeletion({ params, session: sessionOf(user) })
+        const first = await askedAt(user, sessionOf(user))
+        expect(first).toBeInstanceOf(Date)
+        await userOperations.requestDeletion({ params, session: sessionOf(user) })
+        expect(await askedAt(user, sessionOf(user))).toEqual(first)
+
+        await expect(userOperations.withdrawDeletionRequest({ params, session: admin }))
+            .rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await userOperations.withdrawDeletionRequest({ params, session: sessionOf(user) })
+        expect(await askedAt(user, sessionOf(user))).toBeNull()
+    })
+
+    test('a users admin alone reads who asked, the one who has waited longest first', async () => {
+        const later = await createInvitedUser('deletionlater')
+        const earlier = await createInvitedUser('deletionearlier')
+        await createInvitedUser('deletionnever')
+        await prisma.user.update({ where: { id: later.id }, data: { deletionRequestedAt: new Date('2026-02-02') } })
+        await prisma.user.update({ where: { id: earlier.id }, data: { deletionRequestedAt: new Date('2026-01-01') } })
+
+        await expect(userOperations.readDeletionRequests({ session: sessionOf(later) }))
+            .rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        const waiting = await userOperations.readDeletionRequests({ session: await usersAdminSession('deletionreader') })
+        expect(waiting.map(({ username }) => username).filter(username => username.startsWith('deletion')))
+            .toEqual(['deletionearlier', 'deletionlater'])
+        expect(waiting.find(({ username }) => username === 'deletionlater')).toMatchObject({ balance: 0 })
+    })
+
+    test('the user is deleted also when the mail that says so fails', async () => {
+        recordSentMail().mockRejectedValue(new Error('No mail server'))
+        const user = await createInvitedUser('deletionnomail')
+        await userOperations.requestDeletion({ params: { id: user.id }, session: sessionOf(user) })
+        await userOperations.destroy.internalCall({ params: { id: user.id } })
+        expect(await prisma.user.findUnique({ where: { id: user.id } })).toBeNull()
+    })
+
+    test('one with a stay at the cabin ahead is not deleted, also when it is booked at the same moment', async () => {
+        const user = await createInvitedUser('deletioncabin')
+        await userOperations.requestDeletion({ params: { id: user.id }, session: sessionOf(user) })
+        const booked = await prisma.$transaction(async tx => {
+            const { id } = await tx.booking.create({
+                data: {
+                    type: 'CABIN',
+                    start: new Date(Date.now() + 7 * DAY),
+                    end: new Date(Date.now() + 9 * DAY),
+                    userId: user.id,
+                    numberOfMembers: 1,
+                    numberOfNonMembers: 0,
+                    secret: 'deletioncabin',
+                },
+            })
+            // Started before the booking is committed, so what it reads without waiting has no booking.
+            const deletion = userOperations.destroy.internalCall({ params: { id: user.id } })
+                .catch((error: unknown) => error)
+            await new Promise(resolve => setTimeout(resolve, 200))
+            return { id, deletion }
+        }).then(async ({ id, deletion }) => ({ id, answer: await deletion }))
+
+        expect(booked.answer).toEqual(new Smorekopp('BAD PARAMETERS'))
+        expect(await prisma.booking.findUniqueOrThrow({ where: { id: booked.id } })).toMatchObject({ userId: user.id })
+    })
+
+    test('a notification for the user alone goes with them, and one for others too goes to those', async () => {
+        recordSentMail()
+        const user = await createInvitedUser('deletiontarget')
+        const other = await createInvitedUser('deletiontargetother')
+        const { id: channelId } = await prisma.notificationChannel.findFirstOrThrow()
+        const notify = (...ids: number[]) => prisma.notification.create({
+            data: { channelId, title: 'Hei', message: 'Hei', usersTargeted: { connect: ids.map(id => ({ id })) } },
+        })
+        const [alone, both, everyone] = [await notify(user.id), await notify(user.id, other.id), await notify()]
+
+        await userOperations.requestDeletion({ params: { id: user.id }, session: sessionOf(user) })
+        await userOperations.destroy.internalCall({ params: { id: user.id } })
+
+        expect(await prisma.notification.findMany({
+            where: { id: { in: [alone.id, both.id, everyone.id] } },
+            select: { id: true, usersTargeted: { select: { id: true } } },
+            orderBy: { id: 'asc' },
+        })).toEqual([{ id: both.id, usersTargeted: [{ id: other.id }] }, { id: everyone.id, usersTargeted: [] }])
+    })
+
+    test('one who took it back is not deleted, and one who asked is told when it is done', async () => {
+        const sentMail = recordSentMail()
+        const user = await createInvitedUser('deletionregret')
+        const params = { id: user.id }
+        const given = await prisma.dot.create({
+            data: { userId: user.id, accuserId: user.id, value: 1, reason: 'Kom for sent' },
+        })
+        await userOperations.requestDeletion({ params, session: sessionOf(user) })
+        await userOperations.withdrawDeletionRequest({ params, session: sessionOf(user) })
+
+        await expect(userOperations.destroy.internalCall({ params })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+        expect(await prisma.dot.findUnique({ where: { id: given.id } })).toEqual(given)
+        expect(sentMail).not.toHaveBeenCalled()
+
+        await userOperations.requestDeletion({ params, session: sessionOf(user) })
+        await userOperations.destroy.internalCall({ params })
+        expect(await prisma.user.findUnique({ where: { id: user.id } })).toBeNull()
+        expect(sentMail.mock.calls.map(([mail]) => mail.to)).toEqual([user.email])
+    })
+
+    test('what is about the user goes with them, and what they gave others stays without them', async () => {
+        recordSentMail()
+        const user = await createInvitedUser('deletionowner')
+        const other = await createInvitedUser('deletionother')
+        const location = await prisma.lockerLocation.create({ data: { building: 'Slettebygget', floor: 1 } })
+        const locker = await prisma.locker.create({ data: { building: location.building, floor: location.floor } })
+        await prisma.lockerReservation.create({ data: { lockerId: locker.id, userId: user.id } })
+        await prisma.dot.create({ data: { userId: user.id, accuserId: other.id, value: 1, reason: 'Kom for sent' } })
+        const given = await prisma.dot.create({
+            data: { userId: other.id, accuserId: user.id, value: 1, reason: 'Møtte ikke opp' },
+        })
+        const quote = await prisma.omegaQuote.create({
+            data: { quote: 'Et sitat', author: 'Noen', userPosterId: user.id },
+        })
+        const bulshit = await prisma.bulshit.create({ data: { quote: 'noe skjer', bulshitPosterId: user.id } })
+        const booking = await prisma.booking.create({
+            data: {
+                type: 'CABIN',
+                start: new Date('2026-01-01'),
+                end: new Date('2026-01-02'),
+                userId: user.id,
+                numberOfMembers: 1,
+                numberOfNonMembers: 0,
+                tenantNotes: 'Jeg kommer sent',
+                notes: 'Betalte kontant',
+                secret: 'deletionowner',
+            },
+        })
+        const picture = await userOperations.updateProfileImage({
+            params: { username: user.username },
+            data: { imageFile: new File([pngBuffer], 'bilde.png', { type: 'image/png' }) },
+            session: sessionOf(user),
+        })
+
+        await userOperations.requestDeletion({ params: { id: user.id }, session: sessionOf(user) })
+        await userOperations.destroy.internalCall({ params: { id: user.id } })
+
+        expect(await prisma.image.findUnique({ where: { id: picture.id } })).toBeNull()
+        expect(await prisma.lockerReservation.count({ where: { lockerId: locker.id } })).toBe(0)
+        expect(await prisma.dot.count({ where: { accuserId: other.id } })).toBe(0)
+        expect(await prisma.dot.findUniqueOrThrow({ where: { id: given.id } }))
+            .toMatchObject({ userId: other.id, accuserId: null })
+        expect(await dotOperations.readForUser.internalCall({ params: { userId: other.id, onlyActive: false } }))
+            .toMatchObject([{ id: given.id, accuser: null }])
+        expect(await prisma.omegaQuote.findUniqueOrThrow({ where: { id: quote.id } }))
+            .toMatchObject({ quote: 'Et sitat', userPosterId: null })
+        expect(await prisma.bulshit.findUniqueOrThrow({ where: { id: bulshit.id } }))
+            .toMatchObject({ quote: 'noe skjer', bulshitPosterId: null })
+        expect(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }))
+            .toMatchObject({ userId: null, tenantNotes: '', notes: 'Betalte kontant' })
+    })
+})
+
+describe('the profile picture', () => {
     const setPicture = (username: string, session: AnySession) => userOperations.updateProfileImage({
         params: { username },
         data: { imageFile: new File([pngBuffer], 'bilde.png', { type: 'image/png' }) },
