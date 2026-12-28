@@ -28,6 +28,7 @@ export const PayForReservationSubmitter = Submitter.fromCapability({
     kinds: ledgerMovementKinds,
 }, ({ Field, Show, Step }) => ({
     bookingId,
+    secret,
     totalPrice,
     amountFromBalance,
     covered,
@@ -41,6 +42,7 @@ export const PayForReservationSubmitter = Submitter.fromCapability({
         paymentOf={paid => paid.payment}
         amount={totalPrice - amountFromBalance}
         customerSessionClientSecret={customerSessionClientSecret}
+        bookingSecret={secret}
     />} />
     <PaymentTotals price={totalPrice} amountFromBalance={amountFromBalance} />
 </>)
@@ -52,6 +54,7 @@ export const ReleaseReservationSubmitter = Submitter.fromCapability(
 
 type PayForReservationProps = {
     bookingId: number,
+    secret: string,
     totalPrice: number,
     amountFromBalance: number,
     covered: boolean,

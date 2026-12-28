@@ -25,13 +25,15 @@ export async function confirmPayment(payment: ExpandedPayment, element: StripePa
  * Waits for the Stripe webhook to settle the transaction a confirmed payment was made for, so the
  * page refreshes with the new balance. Gives up after a while and returns PENDING, since the webhook
  * will still settle it later. This is not so clean, but works for now.
+ *
+ * `bookingSecret` is that of the cabin booking paid for, by which a visitor may read the state.
  */
-export async function waitForSettledTransaction(paymentId: number) {
-    // Called as the action alone: the authorizer's data is the accounts of the transaction and who pays,
-    // which only the server knows, so it is the server that decides it.
+export async function waitForSettledTransaction(paymentId: number, bookingSecret?: string) {
+    // Called as the action alone: the authorizer's data is the accounts of the transaction, who pays and
+    // the booking paid for, which only the server knows, so it is the server that decides it.
     const deadline = Date.now() + SETTLE_TIMEOUT_MS
     while (Date.now() < deadline) {
-        const result = await readLedgerTransactionStateByPaymentAction({ params: { paymentId } })
+        const result = await readLedgerTransactionStateByPaymentAction({ params: { paymentId, bookingSecret } })
         if (!result.success) break
         if (result.data !== 'PENDING') return result.data
         await new Promise(resolve => setTimeout(resolve, SETTLE_POLL_INTERVAL_MS))

@@ -1,6 +1,7 @@
 import { ledgerTransactionParamsFieldSchemas } from './schemas'
 import { ledgerAccountAccess } from '@/services/ledger/accounts/ownership'
 import { Require } from '@/auth/authorizer/Require'
+import { requireBookingHolder } from '@/auth/authorizer/RequireBookingAccess'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { defineContract } from '@/services/serviceContract'
 import type { LedgerAccountOwnership } from '@/services/ledger/accounts/ownership'
@@ -14,6 +15,10 @@ const partyToAnyAccount = ledgerAccountAccess('LEDGER_ADMIN', { mode: 'ANY' })
 const partyOrPayer = partyToAnyAccount.or().ownership<{ payerId: number | null }>(
     ({ session, payerId }) => session.user !== null && session.user.id === payerId
 )
+
+// A visitor who pays for a cabin booking is no user, and is known by the secret of the booking.
+// Needs `{ booking, providedSecret }` beside the rest.
+const partyPayerOrBookingHolder = partyOrPayer.or().allOf(requireBookingHolder())
 
 // Users never need to: the ledger sweeper cancels an abandoned attempt once it is stale.
 const cancel = Require.permission('LEDGER_ADMIN')
@@ -31,8 +36,10 @@ export const ledgerTransactionContract = defineContract('ledgerTransactions', {
     },
 
     readStateByPayment: {
-        params: ledgerTransactionParamsFieldSchemas.pick({ paymentId: true }).required(),
-        authorizer: partyOrPayer,
+        params: ledgerTransactionParamsFieldSchemas
+            .pick({ paymentId: true, bookingSecret: true })
+            .required({ paymentId: true }),
+        authorizer: partyPayerOrBookingHolder,
     },
 
     cancel: {
