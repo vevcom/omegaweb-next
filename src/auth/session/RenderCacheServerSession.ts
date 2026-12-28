@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { readLanguageCookie } from './readLanguageCookie'
 import { ServerSession } from './ServerSession'
 import { Session, type AnySession, type UserGuaranteeOption } from './Session'
 import { LocalCache, LocalCacheKey } from '@/lib/localCache'
@@ -11,9 +12,10 @@ const nextAuthSessionKey = new LocalCacheKey<NextAuthSession | null>({ outlivesW
 /** The session as a render reads it: once, for all that ask in the render. */
 export class RenderCacheServerSession<UserGuarantee extends UserGuaranteeOption> extends Session<UserGuarantee> {
     public static fromNextAuth(): Promise<AnySession> {
-        return LocalCache.forRender().remember(sessionKey, async () =>
-            ServerSession.fromNextAuthSession(await RenderCacheServerSession.nextAuthSession())
-        )
+        return LocalCache.forRender().remember(sessionKey, async () => {
+            const session = await ServerSession.fromNextAuthSession(await RenderCacheServerSession.nextAuthSession())
+            return session.withCookieLanguage(await readLanguageCookie())
+        })
     }
 
     /** NextAuth's own session, which {@link fromNextAuth} is built from, for the browser's session provider. */

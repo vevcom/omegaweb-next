@@ -14,7 +14,7 @@ import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { searchableCategories } from '@/components/GlobalSearch/searchableCategories'
 import { omegawebSearchCategories } from '@/services/omegawebSearch/constants'
 import { withFallback, withPageSession } from '@/app/ServerPage'
-import { Theme, themes } from '@/lib/theme'
+import { themes } from '@/lib/theme'
 import { cookies } from 'next/headers'
 import type { ReactNode } from 'react'
 
@@ -48,8 +48,7 @@ export default async function OmegaWebLayout({ children }: PropTypes) {
         group: group.header.title,
     })))
     const searchCategories = searchableCategories(omegawebSearchCategories, serverSession)
-    // Anyone not logged in gets the default theme, which globals.scss already holds.
-    const theme = serverSession.user?.theme ?? Theme.STANDARD
+    const { theme } = serverSession.uiPreferences
     const sideBarExpanded = (await cookies()).get(sideBarExpandedCookie)?.value === 'true'
 
     return (

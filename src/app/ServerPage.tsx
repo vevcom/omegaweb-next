@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import ServiceErrorView from '@/components/ServiceErrorView/ServiceErrorView'
+import LanguageProvider from '@/contexts/Language'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { Smorekopp } from '@/services/error'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
@@ -7,8 +8,10 @@ import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { authLinks } from '@/pageKits/auth/links'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { domainContextOfRequest, redirectToServingDomain, siteRedirect } from '@/app/domainContextOfRequest'
+import { textPicker } from '@/lib/languages'
 import { notFound, unstable_rethrow as unstableRethrow } from 'next/navigation'
 import { cache } from 'react'
+import type { PickText } from '@/lib/languages'
 import type { ErrorCode } from '@/services/error'
 import type { AllowedCapabilities, CapabilityAuthorizers } from '@/auth/authorizer/capabilities'
 import type { AnySession } from '@/auth/session/Session'
@@ -154,7 +157,8 @@ async function authPathWithCallback(page: 'login' | 'register') {
  * Access to the page itself is decided in `operation`.
  * @param metadata - Optional Next.js metadata from the loaded data. Titles are plain -
  * the root layout's title template appends the site name.
- * @param render - Renders the page from the loaded data, what is allowed and the session.
+ * @param render - Renders the page from the loaded data, what is allowed and the session, with `pickText`, which
+ * gives a text in the language the page is read in.
  *
  * @example
  * const { page, generateMetadata } = serverPage({
@@ -193,6 +197,7 @@ export function serverPage<
         data: Data,
         allowed: AllowedOf<Authorizers>,
         session: ServerPageSession,
+        pickText: PickText,
     }) => Awaitable<ReactNode>,
 }): {
     page: (props: PageProps<Params>) => Promise<ReactNode>,
@@ -222,12 +227,12 @@ export function serverPage<
         try {
             const loaded = await load(await serializeProps(props))
             const pageTitle = metadata ? metadata(loaded.data).title : undefined
-            return (
+            return await inLanguageOf(loaded.session, async pickText => (
                 <>
                     {typeof pageTitle === 'string' && <PageTitleSetter title={pageTitle} />}
-                    {await render(loaded)}
+                    {await render({ ...loaded, pickText })}
                 </>
-            )
+            ))
         } catch (error) {
             return <ServiceErrorView error={await handleServiceError(error)} />
         }
@@ -294,8 +299,8 @@ type LayoutProps<Params extends object> = {
  * shows the error view instead of the layout and its pages.
  * @param capabilities - Optional, as for {@link serverPage}: what the user may do on the layout,
  * decided for the session and given to `render` as `allowed`, under the same keys.
- * @param render - Renders the layout around `children` from the loaded data, what is allowed and
- * the session.
+ * @param render - Renders the layout around `children` from the loaded data, what is allowed, the
+ * session and `pickText`, as for {@link serverPage}.
  *
  * @example
  * export default serverLayout({
@@ -317,6 +322,7 @@ export function serverLayout<
         allowed: AllowedOf<Authorizers>,
         children: ReactNode,
         session: ServerPageSession,
+        pickText: PickText,
     }) => Awaitable<ReactNode>,
 }): (props: LayoutProps<Params>) => Promise<ReactNode> {
     return async ({ params, children }) => {
@@ -326,7 +332,7 @@ export function serverLayout<
                 const data = await operation({ params: await params, session })
                 return { data, session, allowed: allowedOfPage(capabilities, data, session) }
             })
-            return await render({ ...loaded, children })
+            return await inLanguageOf(loaded.session, pickText => render({ ...loaded, children, pickText }))
         } catch (error) {
             return <ServiceErrorView error={await handleServiceError(error)} />
         }
@@ -381,4 +387,12 @@ export async function withPageSession<Result>(
     callback: (session: ServerPageSession) => Awaitable<Result>
 ): Promise<Result> {
     return callback(await RenderCacheServerSession.fromNextAuth())
+}
+
+async function inLanguageOf(
+    session: ServerPageSession,
+    render: (pickText: PickText) => Awaitable<ReactNode>,
+): Promise<ReactNode> {
+    const { language } = session.uiPreferences
+    return <LanguageProvider language={language}>{await render(textPicker(language))}</LanguageProvider>
 }

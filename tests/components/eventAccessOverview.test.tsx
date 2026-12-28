@@ -56,6 +56,7 @@ const user: SessionUser['user'] = {
     relationshipStatus: 'NOT_SPECIFIED',
     relationshipStatusText: '',
     theme: 'LIGHT',
+    language: 'nb',
     mobile: null,
     emailVerified: null,
     acceptedTerms: null,
