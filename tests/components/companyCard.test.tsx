@@ -40,6 +40,14 @@ test('nothing on a card to pick lies above the button that picks it', async () =
     expect(Math.max(0, ...layersIn(after))).toBeLessThan(layerOf(button))
 })
 
+test('a card to pick shows the keyboard focus of the button that picks it, which is itself unseen', async () => {
+    const markup = await cardToPick()
+
+    expect(markup).toMatch(/^<div class="[^"]*has-\[&gt;button:focus-visible\]:outline-2/)
+    // The card looks for the button among its own children.
+    expect(markup).toMatch(/<button[^>]*aria-label="Velg Velgbar AS"[^>]*><\/button><div[^>]*><svg.*<\/svg><\/div><\/div>$/)
+})
+
 async function cardToPick() {
     const { default: Company } = await loading
     return renderToStaticMarkup(
