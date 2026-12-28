@@ -102,6 +102,7 @@ export const upcomingRegistrationOfUserSelection = {
     state: true,
     quota: { select: { variant: upcomingVariantSelection } },
     waitingListVariant: upcomingVariantSelection,
+    slot: { select: slotTimesSelection },
 } as const satisfies Prisma.EventRegistrationSelect
 
 /**
