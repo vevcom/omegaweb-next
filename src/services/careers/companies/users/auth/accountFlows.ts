@@ -66,7 +66,7 @@ export const companyUserAccountKind = {
             where: { email, active: true },
             select: { id: true, email: true, firstname: true, company: { select: { name: true } } },
         })
-        if (companyUser) await companyUserPasswordMail.send.internalCall({ data: companyUser })
+        if (companyUser) await companyUserPasswordMail.send.internalCall({ data: { ...companyUser, reason: 'FORGOTTEN' } })
     },
     accountIdOf: owner => owner.companyUserId,
     sessionTokenOf: (companyUserId, provider, loginSession) => companySessionTokenOf(companyUserId, loginSession),
