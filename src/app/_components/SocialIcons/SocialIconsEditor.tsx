@@ -29,7 +29,7 @@ export default function SocialIconsEditor({ inputs, capability, standing }: {
             submitText="Lagre"
             refreshOnSuccess
             editMode={standing ? undefined : 'overlay'}
-            className="min-w-[min(24rem,80vw)]"
+            className={standing ? undefined : 'min-w-[min(24rem,80vw)]'}
         />
     )
 }
