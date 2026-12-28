@@ -3,59 +3,98 @@ import {
     faGithub,
     faInstagram,
     faLinkedin,
+    faStrava,
     faXTwitter,
 } from '@fortawesome/free-brands-svg-icons'
 import type { IconDefinition } from '@fortawesome/free-brands-svg-icons'
-import type { SocialLinks, SocialPlatform } from './types'
+import type { SocialPlatform } from './types'
 
-export const socialLinkMaxLength = 200
+/** What a user may write in a field. An address may hold much more than the input, such as who shared it. */
+export const writtenSocialInputMaxLength = 2000
 
-/** The platforms in the order their icons are shown. A link is taken only when its host is one of the platform's. */
-export const socialPlatforms = {
+/** The platforms in the order their icons are shown. All else that lists the platforms is made from this. */
+export const socialPlatforms: { [Field in SocialPlatform]: SocialPlatformConfig<Field> } = {
     x: {
-        platform: 'x',
+        field: 'x',
         name: 'X',
         icon: faXTwitter,
-        hosts: ['x.com', 'www.x.com', 'twitter.com', 'www.twitter.com', 'mobile.twitter.com'],
+        input: /^\w{1,15}$/,
+        example: 'olanordmann',
+        link: input => `https://x.com/${input}`,
+        otherHosts: ['twitter.com', 'mobile.twitter.com'],
     },
     facebook: {
-        platform: 'facebook',
+        field: 'facebook',
         name: 'Facebook',
         icon: faFacebookSquare,
-        hosts: ['facebook.com', 'www.facebook.com', 'm.facebook.com'],
+        input: /^(?!.*\.php$|photo$|watch$)((groups|p)\/|people\/[\wÀ-ž][\wÀ-ž.-]{0,99}\/(?=\d+$))?[\wÀ-ž][\wÀ-ž.-]{0,99}$/i,
+        example: 'ola.nordmann',
+        // A profile without a name is known by its number.
+        link: input => (/^\d+$/.test(input)
+            ? `https://www.facebook.com/profile.php?id=${input}`
+            : `https://www.facebook.com/${input}`),
+        otherHosts: ['m.facebook.com'],
     },
     instagram: {
-        platform: 'instagram',
+        field: 'instagram',
         name: 'Instagram',
         icon: faInstagram,
-        hosts: ['instagram.com', 'www.instagram.com'],
+        input: /^\w[\w.]{0,29}$/,
+        example: 'olanordmann',
+        link: input => `https://www.instagram.com/${input}`,
     },
     linkedin: {
-        platform: 'linkedin',
+        field: 'linkedin',
         name: 'LinkedIn',
         icon: faLinkedin,
-        hosts: ['linkedin.com', 'www.linkedin.com', 'no.linkedin.com'],
+        input: /^(in|company|school|showcase)\/[\wÀ-ž][\wÀ-ž.&-]{0,99}$/,
+        example: 'in/ola-nordmann',
+        link: input => `https://www.linkedin.com/${input}`,
+        otherHosts: ['no.linkedin.com'],
     },
     github: {
-        platform: 'github',
+        field: 'github',
         name: 'GitHub',
         icon: faGithub,
-        hosts: ['github.com', 'www.github.com'],
+        input: /^[a-z\d][\w-]{0,38}$/i,
+        example: 'olanordmann',
+        link: input => `https://github.com/${input}`,
     },
-} as const satisfies { [Platform in SocialPlatform]: SocialPlatformDefinition<Platform> }
-
-export const noSocialLinks: SocialLinks = {
-    x: null,
-    facebook: null,
-    instagram: null,
-    linkedin: null,
-    github: null,
+    strava: {
+        field: 'strava',
+        name: 'Strava',
+        icon: faStrava,
+        input: /^(athletes|clubs)\/\w[\w-]{0,99}$/,
+        example: 'athletes/123456',
+        link: input => `https://www.strava.com/${input}`,
+    },
 }
 
-type SocialPlatformDefinition<Platform> = {
-    platform: Platform,
+/** What `valueOf` gives for each platform, by its column. */
+export function forEachSocialPlatform<Value>(
+    valueOf: (platform: SocialPlatformConfig) => Value,
+): Record<SocialPlatform, Value>
+// The signature above gives the types, which a copy made with Object.fromEntries cannot.
+export function forEachSocialPlatform(valueOf: (platform: SocialPlatformConfig) => unknown): object {
+    return Object.fromEntries(Object.values(socialPlatforms).map(platform => [platform.field, valueOf(platform)]))
+}
+
+/** What a read selects of the row, to give to `ownedSocialIcons`. */
+export const socialInputsSelection = forEachSocialPlatform(() => true as const)
+
+export type SocialPlatformConfig<Field extends SocialPlatform = SocialPlatform> = {
+    /** The column of `SocialIcons` that holds the input. */
+    field: Field,
     name: string,
     icon: IconDefinition,
-    /** The first is the one a user is told of. */
-    hosts: readonly [string, ...string[]],
+    /**
+     * All of what may be stored. It says which kind of page it is where the platform has several, as `in/` and
+     * `company/`, and admits no character that ends a path.
+     */
+    input: RegExp,
+    /** An input as the user is shown it. */
+    example: string,
+    link: (input: string) => string,
+    /** Hosts, besides that of the link, whose addresses a user may paste. None is written with `www.`. */
+    otherHosts?: readonly string[],
 }

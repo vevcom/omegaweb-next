@@ -27,7 +27,8 @@ ett sted, endres de begge steder.
 
 1. Gå til forsiden, og skru på redigeringsmodus.
 2. Trykk på blyanten over ikonene nederst på siden.
-3. Lim inn hele adressen til Omegas profil i feltet for hver plattform. Tøm feltet for å ta bort et ikon.
+3. Skriv det Omega heter på plattformen, slik feltet viser, eller lim inn adressen til Omegas side der. Tøm feltet for å ta
+   bort et ikon.
 4. Trykk **Lagre**.
 
 Vinduet lukkes, og de nye ikonene vises med en gang.
