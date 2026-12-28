@@ -13,9 +13,6 @@ model CompanyUser {
 
   // Set when the company user has shown that the email is theirs, by following a link sent to it.
   emailVerified DateTime?
-  // Only the release before counts it up, which ends the login sessions by a trigger. It is dropped in a later release.
-  // Ignored, so that no query of this one names it.
-  sessionEpoch  Int       @default(0) @ignore
 
   credentials   CompanyUserCredentials?
   loginSessions LoginSession[]
