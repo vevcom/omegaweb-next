@@ -1,0 +1,73 @@
+name: app
+
+# Compiles the native projects of the sites' apps, unsigned, for a made-up domain. Nothing is kept or sent anywhere.
+on:
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - "native/**"
+      - "src/lib/nativeApp/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/app.yml"
+
+# GitHub runs at most five macOS jobs at a time for the organisation, so a new push takes the place of the run before it.
+concurrency:
+  group: app-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SITES_CONFIG: native/sites.check.json
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+    - name: checkout
+      uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - name: set up node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24.12.x'
+    - name: install dependencies
+      run: npm ci
+    - name: make the native projects a site's app
+      run: npm run app:configure -- OMEGAWEB
+    # The command changes a tracked file only when a plugin or Capacitor itself was changed without its changes here.
+    - name: the native projects are as cap sync makes them
+      run: git diff --exit-code -- native
+    - name: build
+      working-directory: native/android
+      run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon assembleDebug
+
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+    - name: checkout
+      uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - name: set up node
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24.12.x'
+    - name: install dependencies
+      run: npm ci
+    - name: make the native projects a site's app
+      run: npm run app:configure -- OMEGAWEB
+    - name: build for the simulator
+      working-directory: native/ios/App
+      run: |
+        xcodebuild -version
+        xcodebuild build -project App.xcodeproj -scheme App -configuration Debug \
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+          ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
