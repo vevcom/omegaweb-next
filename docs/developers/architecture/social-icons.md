@@ -7,14 +7,38 @@ authorizers, see [Sub-operations](services/sub-operations.md).
 The icons of the frontpage's footer are a [special row](services/special-things.md), whose links the site edits. The first
 section of the frontpage for those who are not logged in shows the same row, so an edit in one place changes both.
 
-## The address of a link
+## The platforms
 
-**A link leads to its own platform and nowhere else**, since the icon tells the reader where it goes. The schema parses the
-address and compares its whole host with the platform's, and what is stored is the address as parsed, which is what a browser
-reads. Never check an address by searching its text: `https://github.com.example.com` and `https://github.com@example.com` both
-hold the platform's name and lead elsewhere.
+Each platform is one entry of `socialPlatforms` in `constants.ts`, keyed by its column:
 
-The check does not follow the link, so a page of the platform that sends the reader on to another site is taken.
+```ts
+strava: {
+    field: 'strava',
+    name: 'Strava',
+    icon: faStrava,
+    input: /^(athletes|clubs)\/\w[\w-]{0,99}$/,
+    example: 'athletes/123456',
+    link: input => `https://www.strava.com/${input}`,
+},
+```
+
+The schema, the form, the icons, the selection and the links are all made from the entries. None of them names a platform.
+
+**What is stored is the input**, such as a username, and never an address. Where a platform has several kinds of page, the input
+says which, as `in/` and `company/` on LinkedIn, so the link follows from the input alone.
+
+**The link is made when the icons are read**, by `ownedSocialIcons`. A read of an owner gives `links`, which a page shows, and
+`inputs`, which a form edits. A component makes no link, and the shared cache holds the row and not the links.
+
+**A user may paste the address of the page.** `readSocialInput` takes the input out of it: the path, or the part of the address
+whose own link is that address. So an entry says only how a link is made and not how it is read, and `otherHosts` where the
+platform has addresses on more hosts than that of the link. An address that holds no input is refused, such as that of a post.
+A page of the platform's own that has one word for its path, such as `x.com/search`, is taken for a name.
+
+**A link leads to its own platform**, since the icon tells the reader where it goes. The entry writes the host, and `input` must
+admit no character that ends or leaves a path: no `:`, `?`, `#`, `%`, `\`, `@` or blank, a `/` only after a word the entry names, and
+no dot at the start. So nothing a user writes can name another host, or hand an address to a page of the platform that sends the
+reader on.
 
 ## No row and a failed read
 
@@ -32,5 +56,4 @@ in edit mode. It takes the owner's client capability of `update`, see
 ## A new platform
 
 It is a column in `src/prisma/schema/socialIcons.prisma`, with its [migration](../database/migrations.md), and an entry in
-`socialPlatforms` in `constants.ts` with its icon and the hosts its links may go to. The compiler then names the other places that
-list every platform. A host belongs there only when the platform alone decides what is on it.
+`socialPlatforms`, which the compiler asks for. The icons are shown in the order of the entries.
