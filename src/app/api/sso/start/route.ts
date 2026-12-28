@@ -1,17 +1,16 @@
 import { domainContextOf, redirectUrlFor } from '@/app/domainContextOfRequest'
-import { SSO_DESTINATION_MAX_ENCODED_LENGTH, SSO_SCOPE } from '@/auth/sso/constants'
+import { ssoAuthorizeUrl } from '@/auth/sso/authorize'
 import { ssoStartHref } from '@/auth/sso/links'
 import { readSessionToken } from '@/auth/sso/session'
-import { codeChallengeOf, newSsoState, setSsoStateCookie } from '@/auth/sso/stateCookie'
+import { newSsoState, setSsoStateCookie } from '@/auth/sso/stateCookie'
 import { sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
-import { SSO_CALLBACK_PATH, oidcPaths, oidcProtocol } from '@/services/auth/oidc/constants'
-import { toWire } from '@/services/auth/oidc/wire'
 import { authLinks } from '@/pageKits/auth/links'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { DomainContext, isAppWidePath } from '@/lib/sites/context'
 import { appHref } from '@/lib/sites/href'
 import { Site } from '@/lib/sites/site'
+import { isFromAppOf } from '@/lib/nativeApp/userAgent'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -22,7 +21,8 @@ import type { NextRequest } from 'next/server'
  * site too: who is signed in is held on the auth domain, and the site's session may be of an earlier
  * login. On the auth domain itself there is no code to fetch: a visitor with a session goes on, anyone
  * else goes to the login form. A domain set apart for signing in serves no page, so from there the
- * visitor is sent to the start route of the domain their page is on.
+ * visitor is sent to the start route of the domain their page is on. The site's app goes to a page of its
+ * own for the sign in, see appLoginPage, and never to the form in its web view, on the auth domain either.
  */
 export async function GET(request: NextRequest) {
     const context = domainContextOf(request)
@@ -32,34 +32,20 @@ export async function GET(request: NextRequest) {
     if (context.isDedicatedAuthDomain() && !isAppWidePath(callbackUrl)) {
         return NextResponse.redirect(`${DomainContext.originOfSite(site)}${ssoStartHref(callbackUrl)}`)
     }
+    const domain = DomainContext.domainOfHost(context.domain)
+    const inApp = isFromAppOf(domain, request.headers)
     if (context.isAuthDomain()) {
         if (await readSessionToken(request)) return NextResponse.redirect(redirectUrlFor(request, callbackUrl))
-        return NextResponse.redirect(DomainContext.authDomainUrl(authLinks(authPagesOf(site)).loginForm({ callbackUrl })))
+        const form = authLinks(authPagesOf(site)).loginForm({ callbackUrl })
+        if (!inApp) return NextResponse.redirect(DomainContext.authDomainUrl(form))
     }
 
-    const domain = DomainContext.domainOfHost(context.domain)
     if (!domain) return new NextResponse('Not found', { status: 404, headers: { 'content-type': 'text/plain' } })
-    const state = newSsoState(callbackUrl)
-    const authorize = new URL(oidcPaths.authorize, DomainContext.authOrigin())
-    authorize.search = new URLSearchParams({
-        ...toWire({
-            responseType: oidcProtocol.responseType,
-            clientId: domain.host,
-            redirectUri: `${domain.origin}${SSO_CALLBACK_PATH}`,
-            scope: SSO_SCOPE,
-            state: state.state,
-            nonce: state.nonce,
-            codeChallenge: codeChallengeOf(state.codeVerifier),
-            codeChallengeMethod: oidcProtocol.codeChallengeMethod,
-        }),
-        // Our own parameters: the login renders in the layout of the site the visitor was on, and
-        // knows the page they were going to, for the site's second login, unless it is too long to carry.
-        site: site.name,
-        ...(encodeURIComponent(callbackUrl).length <= SSO_DESTINATION_MAX_ENCODED_LENGTH
-            ? { [QueryParams.destination.name]: callbackUrl }
-            : {}),
-    }).toString()
-    const response = NextResponse.redirect(authorize)
+    const state = newSsoState(callbackUrl, { inApp })
+    // The app's own site's page, whichever site is asked for: the state cookie is of this domain.
+    const response = NextResponse.redirect(inApp
+        ? redirectUrlFor(request, authLinks(authPagesOf(Site.of(domain.site))).appLogin())
+        : ssoAuthorizeUrl(domain, state))
     setSsoStateCookie(response, sessionCookieOf(request.headers).secure, state)
     return response
 }

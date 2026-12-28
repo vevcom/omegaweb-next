@@ -1,11 +1,14 @@
 import { domainContextOf, redirectUrlFor } from '@/app/domainContextOfRequest'
 import { Session } from '@/auth/session/Session'
+import { ssoRedirectUri } from '@/auth/sso/authorize'
 import { startSession } from '@/auth/sso/session'
 import { clearSsoStateCookie, readSsoStateCookie, ssoCookieOf } from '@/auth/sso/stateCookie'
 import { sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
 import { oidcOperations } from '@/services/auth/oidc/operations'
-import { SSO_CALLBACK_PATH } from '@/services/auth/oidc/constants'
 import { Smorekopp } from '@/services/error'
+import { authLinks } from '@/pageKits/auth/links'
+import { authPagesOf } from '@/pageKits/auth/authPagesOf'
+import { isFromAppOf } from '@/lib/nativeApp/userAgent'
 import { DomainContext } from '@/lib/sites/context'
 import { appHref } from '@/lib/sites/href'
 import { Site } from '@/lib/sites/site'
@@ -18,20 +21,30 @@ import type { NextRequest } from 'next/server'
  * exchanged in process, since the provider is this same app, and the session it names is started
  * on this domain. A sign in that went wrong lands the visitor on the site's frontpage, since landing
  * on the page they wanted would only send them round again. They are signed out there, or as whoever
- * the site's session was of already: that one is left as it was.
+ * the site's session was of already: that one is left as it was. An answer to no sign in begun here is
+ * refused with a line of text, except in the site's app, which has no address bar to leave it by and is
+ * sent to its sign in page.
  */
 export async function GET(request: NextRequest) {
     const context = domainContextOf(request)
     const { secure } = sessionCookieOf(request.headers)
     const stored = readSsoStateCookie(request.cookies.get(ssoCookieOf(secure).name)?.value)
     const domain = DomainContext.domainOfHost(context.domain)
+    const query = request.nextUrl.searchParams
+    const startsAgainInApp = isFromAppOf(domain, request.headers) && query.get('state') !== stored?.state
+    if (domain && startsAgainInApp) {
+        const appLogin = authLinks(authPagesOf(Site.of(domain.site))).appLogin()
+        const response = NextResponse.redirect(redirectUrlFor(request, appLogin))
+        // Without it the page says so. With it the page would open the sign in again by itself.
+        clearSsoStateCookie(response, secure)
+        return response
+    }
     if (!stored || !domain) {
         return new NextResponse('Innloggingen startet ikke her, eller for lenge siden. Prøv igjen.', {
             status: 400,
             headers: { 'content-type': 'text/plain; charset=utf-8' },
         })
     }
-    const query = request.nextUrl.searchParams
     if (query.get('state') !== stored.state) {
         return new NextResponse('Innloggingen hører ikke til denne nettleseren.', {
             status: 400,
@@ -58,7 +71,7 @@ export async function GET(request: NextRequest) {
         const grant = await oidcOperations.exchangeCode({
             params: {
                 clientId: domain.host,
-                redirectUri: `${domain.origin}${SSO_CALLBACK_PATH}`,
+                redirectUri: ssoRedirectUri(domain, stored),
                 code,
                 codeVerifier: stored.codeVerifier,
             },

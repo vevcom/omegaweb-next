@@ -6,6 +6,7 @@
  */
 export const authPagePaths = {
     loginForm: '/login',
+    appLogin: '/app-login',
     logout: '/logout',
     register: '/register',
     registerEmail: '/register-email',

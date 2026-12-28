@@ -5,14 +5,21 @@ import { authOptions } from '@/auth/nextAuth/authOptions'
 import { companySessionTokenOf, sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { sessionCookieChunks } from '@/auth/nextAuth/sessionCookie'
 import { endSession, readSessionToken, startSession } from '@/auth/sso/session'
+import { appSignInOf } from '@/auth/sso/appSignIn'
+import { ssoAuthorizeUrl } from '@/auth/sso/authorize'
+import { readSsoStateCookie } from '@/auth/sso/stateCookie'
 import { SSO_DESTINATION_MAX_ENCODED_LENGTH } from '@/auth/sso/constants'
+import { generateJWT } from '@/lib/jwt/jwt'
 import { DomainConfig } from '@/lib/sites/domainConfig'
+import { APP_USER_AGENT } from '@/lib/nativeApp/userAgent'
 import { DomainContext } from '@/lib/sites/context'
+import { siteDeclarations } from '@/lib/sites/siteDeclaration'
+import { QueryParams } from '@/lib/queryParams/queryParams'
 import { prisma } from '@/prisma-pn-client-instance'
 import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
 import { Smorekopp } from '@/services/error'
 import { testDomainConfig } from 'tests/testDomains'
-import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { NextRequest, NextResponse } from 'next/server'
 import type { JWT } from 'next-auth/jwt'
 
@@ -25,10 +32,12 @@ const withAuthDomain = DomainConfig.parse({
 
 const SESSION_COOKIE = '__Secure-next-auth.session-token'
 const STATE_COOKIE = '__Host-omega-sso'
+const CONSENT_COOKIE = '__Host-omega-app-consent'
 
 /** A request as the proxy hands it on: over https, with the host it came to. */
-const request = (url: string, cookies: Record<string, string> = {}) => new NextRequest(url, {
+const request = (url: string, cookies: Record<string, string> = {}, headers = {}) => new NextRequest(url, {
     headers: {
+        ...headers,
         host: new URL(url).host,
         'x-forwarded-proto': 'https',
         cookie: Object.entries(cookies).map(([name, value]) => `${name}=${value}`).join('; '),
@@ -460,5 +469,162 @@ describe('signing in on a site through the auth domain', () => {
         } finally {
             DomainContext.configure(withAuthDomain)
         }
+    })
+})
+
+describe('signing in in a site\'s app', () => {
+    const APP_CALLBACK = 'no.example.omega:/api/sso/callback'
+    const fromApp = { 'user-agent': `Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 ${APP_USER_AGENT}` }
+    const startUrl = 'https://omega.ntnu.no/api/sso/start?callbackUrl=%2Fusers%2Fme'
+
+    const withApp = DomainConfig.parse({
+        'omega.ntnu.no': { site: 'OMEGAWEB', main: true, app: { id: 'no.example.omega' } },
+        'contactor.no': { site: 'CAREERS', main: true },
+        'login.omega.ntnu.no': { auth: true },
+    })
+
+    beforeEach(() => DomainContext.configure(withApp))
+    afterAll(() => DomainContext.configure(withAuthDomain))
+
+    /** What the app's sign in page makes of the cookie the start route set. */
+    function begun(started: NextResponse) {
+        const state = readSsoStateCookie(cookieOf(started, STATE_COOKIE))
+        const domain = DomainContext.domainOfHost('omega.ntnu.no')
+        if (!state || !domain) throw new Error('No sign in was started')
+        return { state, authorizeUrl: ssoAuthorizeUrl(domain, state).href }
+    }
+
+    /** What the login form leaves once the visitor has pressed on, see consentToApp. */
+    const consentTo = (authorizeUrl: string) =>
+        ({ [CONSENT_COOKIE]: encodeURIComponent(appSignInOf(new URL(authorizeUrl).searchParams)?.consent ?? '') })
+
+    test('the start route keeps the web view on a page of its site, and a browser goes as before', async () => {
+        const inApp = await start(request(startUrl, {}, fromApp))
+        expect(location(inApp).href).toBe('https://omega.ntnu.no/app-login')
+        expect(begun(inApp).state).toMatchObject({ inApp: true, callbackUrl: '/users/me' })
+
+        const inBrowser = await start(request(startUrl))
+        expect(location(inBrowser).pathname).toBe('/api/oidc/authorize')
+        expect(location(inBrowser).searchParams.get('redirect_uri')).toBe('https://omega.ntnu.no/api/sso/callback')
+
+        // Another site's page is asked for in Omega's app, whose cookie is of Omega's domain.
+        const toCareers = await start(request(startUrl.replace('%2Fusers%2Fme', '%2Fcareer'), {}, fromApp))
+        expect(location(toCareers).href).toBe('https://omega.ntnu.no/app-login')
+
+        // Saying so gets nothing on a site that ships as no app.
+        const careers = await start(request('https://contactor.no/api/sso/start?callbackUrl=%2Fcareer', {}, fromApp))
+        expect(location(careers).searchParams.get('redirect_uri')).toBe('https://contactor.no/api/sso/callback')
+    })
+
+    test('the app gets the code at its own address, and the site\'s callback starts the session with it', async () => {
+        const user = await createUser('app')
+        const started = await start(request(startUrl, {}, fromApp))
+        const back = location(await authorize(request(
+            begun(started).authorizeUrl,
+            { [SESSION_COOKIE]: await sessionCookieFor(user.id), ...consentTo(begun(started).authorizeUrl) },
+        )))
+        expect(back.href.startsWith(`${APP_CALLBACK}?`)).toBe(true)
+
+        const callback = `https://omega.ntnu.no/api/sso/callback${back.search}`
+        const stateCookie = cookieOf(started, STATE_COOKIE) ?? ''
+        const landed = await ssoCallback(request(callback, { [STATE_COOKIE]: stateCookie }, fromApp))
+        expect(location(landed).href).toBe('https://omega.ntnu.no/users/me')
+        expect(await decodeSession(cookieOf(landed, SESSION_COOKIE) ?? '')).toMatchObject({ user: { id: user.id } })
+    })
+
+    test('an answer to no sign in begun here sends the app to its page, and refuses a browser', async () => {
+        const stateCookie = cookieOf(await start(request(startUrl, {}, fromApp)), STATE_COOKIE) ?? ''
+        const answer = 'https://omega.ntnu.no/api/sso/callback?code=c&state=other'
+        const held: Record<string, string>[] = [{ [STATE_COOKIE]: stateCookie }, {}]
+        for (const cookies of held) {
+            const inApp = await ssoCallback(request(answer, cookies, fromApp))
+            expect(location(inApp).href).toBe('https://omega.ntnu.no/app-login')
+            expect(cookieOf(inApp, STATE_COOKIE)).toBe('')
+            expect((await ssoCallback(request(answer, cookies))).status).toBe(400)
+        }
+    })
+
+    test('a sign in the release before began, whose cookie says nothing of an app, is a browser\'s', () => {
+        const before = { state: 'state', codeVerifier: 'verifier', nonce: 'nonce', callbackUrl: '/users/me' }
+        expect(readSsoStateCookie(generateJWT('sso', before, 60))).toEqual({ ...before, inApp: false })
+    })
+
+    test('a visitor already signed in is asked first, and what they say is for that sign in alone', async () => {
+        const user = await createUser('app-asked')
+        const cookies = { [SESSION_COOKIE]: await sessionCookieFor(user.id) }
+        const signIn = async () => begun(await start(request(startUrl, {}, fromApp))).authorizeUrl
+        const authorizeUrl = await signIn()
+        const sentTo = async (consent: Record<string, string>) =>
+            location(await authorize(request(authorizeUrl, { ...cookies, ...consent }, {
+                // A page of ours that sends the visitor on, which another app can open, is no press on the form.
+                'sec-fetch-site': 'same-origin',
+            }))).href.split('?')[0]
+
+        const form = 'https://login.omega.ntnu.no/login'
+        expect(await sentTo({})).toBe(form)
+        expect(await sentTo({ [CONSENT_COOKIE]: '' })).toBe(form)
+        expect(await sentTo(consentTo(await signIn()))).toBe(form)
+        expect(await sentTo(consentTo(authorizeUrl))).toBe(APP_CALLBACK)
+
+        const response = await authorize(request(authorizeUrl, { ...cookies, ...consentTo(authorizeUrl) }))
+        expect(response.headers.get('set-cookie')).toContain(`${CONSENT_COOKIE}=; `)
+    })
+
+    test('what a visitor says of one site\'s app is not for another\'s', async () => {
+        DomainContext.configure(DomainConfig.parse({
+            'omega.ntnu.no': { site: 'OMEGAWEB', main: true, app: { id: 'no.example.omega' } },
+            'contactor.no': { site: 'CAREERS', main: true, app: { id: 'no.example.career' } },
+            'login.omega.ntnu.no': { auth: true },
+        }))
+        const user = await createUser('app-two')
+        const forOmega = begun(await start(request(startUrl, {}, fromApp))).authorizeUrl
+        const forCareers = new URL(forOmega)
+        forCareers.searchParams.set('client_id', 'contactor.no')
+        forCareers.searchParams.set('redirect_uri', 'no.example.career:/api/sso/callback')
+        const cookies = { [SESSION_COOKIE]: await sessionCookieFor(user.id), ...consentTo(forOmega) }
+        const sentTo = async (url: string) => location(await authorize(request(url, cookies))).protocol
+        expect(await sentTo(forCareers.href)).toBe('https:')
+        expect(await sentTo(forOmega)).toBe('no.example.omega:')
+    })
+
+    test('the login form is told of the app that asks, and of none for a browser', async () => {
+        const inApp = new URL(begun(await start(request(startUrl, {}, fromApp))).authorizeUrl)
+        const form = location(await authorize(request(inApp.href)))
+        const asked = new URL(form.searchParams.get(QueryParams.callbackUrl.name) ?? '', form)
+        expect(appSignInOf(asked.searchParams)).toEqual({
+            appName: siteDeclarations.OMEGAWEB.shortName,
+            consent: `omega.ntnu.no ${inApp.searchParams.get('code_challenge')}`,
+        })
+        expect(appSignInOf(location(await start(request(startUrl))).searchParams)).toBeNull()
+    })
+
+    test('no code is sent to an app that is not the site\'s own', async () => {
+        const authorizeUrl = new URL(begun(await start(request(startUrl, {}, fromApp))).authorizeUrl)
+        const user = await createUser('app-other')
+        const cookies = { [SESSION_COOKIE]: await sessionCookieFor(user.id), ...consentTo(authorizeUrl.href) }
+        const statusOf = async (params: Record<string, string>) => {
+            const url = new URL(authorizeUrl)
+            Object.entries(params).forEach(([name, value]) => url.searchParams.set(name, value))
+            return (await authorize(request(url.href, cookies))).status
+        }
+        expect(await statusOf({})).toBe(307)
+        expect(await statusOf({ redirect_uri: 'no.example.other:/api/sso/callback' })).toBe(400)
+        expect(await statusOf({ redirect_uri: 'no.example.omega:/elsewhere' })).toBe(400)
+        // Omega's app is not the career site's, which has none.
+        expect(await statusOf({ client_id: 'contactor.no' })).toBe(400)
+    })
+
+    test('on Omega\'s domain, when that is the auth domain, the app signs in in the tab as well', async () => {
+        DomainContext.configure(DomainConfig.parse({
+            'omega.ntnu.no': { site: 'OMEGAWEB', main: true, app: { id: 'no.example.omega' } },
+        }))
+        const started = await start(request(startUrl, {}, fromApp))
+        expect(location(started).href).toBe('https://omega.ntnu.no/app-login')
+        expect(new URL(begun(started).authorizeUrl).origin).toBe('https://omega.ntnu.no')
+
+        // One who registered in the web view is signed in there already.
+        const user = await createUser('app-registered')
+        const cookies = { [SESSION_COOKIE]: await sessionCookieFor(user.id) }
+        expect(location(await start(request(startUrl, cookies, fromApp))).href).toBe('https://omega.ntnu.no/users/me')
     })
 })

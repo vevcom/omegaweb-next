@@ -28,8 +28,9 @@ with `app:configure`.
 
 ## What a page does with the phone
 
-A page reaches the phone through Capacitor's plugins, in client components in `src/app/_components/NativeApp/`. It gets a plugin
-from `loadPlugin` in `phonePlugins.ts` there, whose table lists the plugins the pages use. That function
+A page reaches the phone through Capacitor's plugins, only in the browser's code: in `src/app/_components/NativeApp/` when it is
+for every page, and otherwise beside what needs it, as `AppLogin` in the auth kit. It gets a plugin
+from `loadPlugin` in `NativeApp/phonePlugins.ts`, whose table lists the plugins the pages use. That function
 
 - gives null unless `'Capacitor' in window`, which only an app has,
 - imports the plugin after that check. Never import one at the top of a file: `@capacitor/core` sets `window.Capacitor` when it is
@@ -37,6 +38,46 @@ from `loadPlugin` in `phonePlugins.ts` there, whose table lists the plugins the 
 - gives null when the app does not have the plugin, since the installed one may be from before it had it.
 
 `SystemBarsTone` is an example. It is part of `SiteTheme`, so the phone's bars follow the theme of the site shown.
+
+## Signing in in the app
+
+**A sign in happens in a tab of the phone's browser**, over the app, since Feide does not want its login shown in a web view.
+What a sign in is otherwise is under [Authentication](authentication.md#one-domain-signs-users-in).
+
+1. The app adds `APP_USER_AGENT` to its user agent. By that, and only for a site with an `app`, the start route sends the web view
+   to the kit's page `appLogin` in place of the authorize endpoint.
+2. That page, `AppLoginPage.tsx`, opens the authorize endpoint in the tab, and waits.
+3. The code goes to the app's own address, `appRedirectUri` in `src/auth/sso/authorize.ts`, whose scheme is the app's id. A
+   site's client accepts it only when its domain has an `app`.
+4. The phone hands the app that address. The page takes the code to the site's callback in the web view, whose state
+   cookie holds the PKCE verifier the code is exchanged with. So a code of our sign in that another app caught is of no use to it.
+
+The phone keeps an address until a page listens for one, so the page takes only the answer to the sign in it started
+(`ssoCallbackOfAppUrl`). The callback sends the app back to the page where it refuses a browser with a line of text.
+
+**Being the app gives no access.** Anything can send that user agent, so `isFromAppOf` only picks between ways open to all, and so
+does `'Capacitor' in window`. Who may do something is decided by an authorizer, as in a browser.
+
+**The company login does not reach the app.** It goes on to the career site in the tab and drops the app's request, so the browser
+is signed in there and the app is not.
+
+### The visitor is asked first
+
+Any app on a phone can claim that address and start a sign in as ours. So **an app gets no code without a press on the login
+form, which says that the app asks**.
+
+- The authorize endpoint sends a sign in bound for an app (`appSignInOf`) to the login form, also for one who is signed in.
+- "Fortsett" and a password sign in leave a cookie there that names the app and the one request (`consentToApp`). The endpoint asks
+  for it, and takes it away with the code.
+- Coming back from Feide is no press, so a Feide login costs "Fortsett" each time.
+
+A notice shown anywhere else is not enough: an address can lead to the endpoint by another of our pages. A visitor who goes on
+for the wrong app has still given it a session, since the phone decides which of two apps gets an address both claim.
+
+### Logging out in the app
+
+A logout in the app leaves out the auth domain's end session endpoint. The session there is in the browser the tab belongs to, out
+of the web view's reach, and the login it is normally of has ended already.
 
 ## A site vouches for its app
 

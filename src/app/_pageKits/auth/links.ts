@@ -26,6 +26,8 @@ export type AuthLinks = {
     login: (options?: CallbackOptions) => AppHref,
     /** The login form itself, on the auth domain, where the visitor types their credentials. */
     loginForm: (options?: LoginFormOptions) => AppHref,
+    /** Where the site's app waits while the visitor signs in, see appLoginPage. Only the start route goes there. */
+    appLogin: () => AppHref,
     logout: () => AppHref,
     register: (options?: CallbackOptions) => AppHref,
     registerEmail: (options?: CallbackOptions) => AppHref,
@@ -53,6 +55,7 @@ export const authLinks = defineLinks<AuthPagesConfig, AuthLinks>((href, config) 
     return {
         login: options => ssoStartHref(options?.callbackUrl ?? afterLogin()),
         loginForm: options => page('loginForm', joinQuery(callback(options), destination(options))),
+        appLogin: () => page('appLogin'),
         logout: () => page('logout'),
         register: options => page('register', callback(options)),
         registerEmail: options => page('registerEmail', callback(options)),

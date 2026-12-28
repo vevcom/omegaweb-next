@@ -1,3 +1,4 @@
+import { APP_USER_AGENT } from './userAgent'
 import { hexToRgb, moreReadableText } from '@/lib/colors'
 import type { SiteApp } from '@/lib/sites/domainConfig'
 import type { SiteDeclaration } from '@/lib/sites/siteDeclaration'
@@ -31,6 +32,7 @@ function capacitorConfig({ app, declaration, origin }: Shell): CapacitorConfig {
         appName: declaration.shortName,
         webDir: webDirectory,
         backgroundColor: declaration.background,
+        appendUserAgent: APP_USER_AGENT,
         ios: { path: 'native/ios' },
         android: { path: 'native/android' },
         server: {
