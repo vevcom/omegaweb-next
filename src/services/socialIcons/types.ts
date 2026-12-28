@@ -15,4 +15,4 @@ export type OwnedSocialIcons = {
 /** Whose the icons are, by the column that points at them. */
 export type SocialIconsOwner = { [Column in OwnerColumn]: Record<Column, number> }[OwnerColumn]
 
-type OwnerColumn = 'userId' | 'committeeId' | 'interestGroupId'
+type OwnerColumn = 'userId' | 'committeeId' | 'interestGroupId' | 'companyId'

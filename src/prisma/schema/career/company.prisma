@@ -20,5 +20,7 @@ model Company {
   users     CompanyUser[]
   events    Event[]
 
+  socialIcons SocialIcons?
+
   @@index([sponsorTier])
 }
