@@ -6,6 +6,7 @@ import {
     updateCompanyAction,
     updateCompanyLogoAction,
     updateCompanyNameAction,
+    updateCompanySocialIconsAction,
     updateCompanySponsorTierAction,
 } from './actions'
 import { companyContract } from '@/services/careers/companies/contract'
@@ -18,6 +19,7 @@ export const companyCapabilities = defineCapabilities(companyContract, {
     updateName: updateCompanyNameAction,
     updateSponsorTier: updateCompanySponsorTierAction,
     updateLogo: updateCompanyLogoAction,
+    updateSocialIcons: updateCompanySocialIconsAction,
     destroy: destroyCompanyAction,
     imageCollection: {
         readPageOfImagesInCollection: readPageOfImagesInCompanyLogoCollectionAction,

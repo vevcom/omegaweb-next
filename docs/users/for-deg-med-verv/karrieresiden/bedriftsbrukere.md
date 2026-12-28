@@ -7,7 +7,7 @@ de arkiverte, og arrangementene sine, også utkast. Annonser og arrangementer ka
 2. Trykk **Brukere**, og gå til **Registrer en bruker**.
 3. Skriv **Fornavn**, **Etternavn** og **E-post**.
 4. Kryss av for **Administrator for bedriften** på den første. Da kan de selv registrere kolleger og endre beskrivelsen,
-   nettsiden og logoen.
+   nettsiden, logoen og lenkene til sosiale medier.
 5. Trykk **Registrer**.
 
 Brukeren står nå i lista, og får en e-post med en lenke for å velge passord. Lenken virker bare en stund. Send dem gjerne til

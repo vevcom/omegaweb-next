@@ -14,6 +14,8 @@ model SocialIcons {
   committeeId     Int?                @unique
   interestGroup   InterestGroup?      @relation(fields: [interestGroupId], references: [id], onDelete: Cascade)
   interestGroupId Int?                @unique
+  company         Company?            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId       Int?                @unique
 
   x         String?
   facebook  String?
