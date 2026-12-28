@@ -2,6 +2,7 @@ import CompanyTabs from './CompanyTabs'
 import { companyNavDef } from './companyNavDef'
 import { getCompany } from './getCompany'
 import { companyRoutes } from '@/app/(careers)/career/companies/routes'
+import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import { badgeClassName, sectionHeadingClassName } from '@/app/(careers)/_lib/careersClassNames'
 import SponsorBadge from '@/components/Company/SponsorBadge'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -14,13 +15,18 @@ export default serverLayout({
         const company = await getCompany(params.nameAndId.id)
         return { company, navLinks: await companyNavDef(company).visible(session) }
     },
-    render: ({ data: { company, navLinks }, children }) => (
+    capabilities: () => ({
+        readCompanies: { capability: companyCapabilities.readPage },
+    }),
+    render: ({ data: { company, navLinks }, allowed, children }) => (
         <div className="flex flex-col gap-8 max-w-3xl py-16">
             <div>
-                <SiteLink to={companyRoutes.list} className={`
-                    ${badgeClassName}
-                    text-careers-accent-dark
-                `}>Bedrifter</SiteLink>
+                {allowed.readCompanies.authorized && (
+                    <SiteLink to={companyRoutes.list} className={`
+                        ${badgeClassName}
+                        text-careers-accent-dark
+                    `}>Bedrifter</SiteLink>
+                )}
                 <h1 className={`
                     ${sectionHeadingClassName}
                     text-careers-navy
