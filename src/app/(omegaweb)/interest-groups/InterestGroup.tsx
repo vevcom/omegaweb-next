@@ -79,7 +79,7 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
                 )}
             />
             <SocialIcons
-                links={interestGroup.socialIcons}
+                socialIcons={interestGroup.socialIcons}
                 owner={interestGroup.name}
                 capability={ClientCapabilities.bind(
                     ClientCapabilities.under(interestGroupClientCapabilities, 'updateSocialIcons'),
