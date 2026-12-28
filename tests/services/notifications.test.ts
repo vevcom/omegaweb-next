@@ -259,6 +259,17 @@ describe('notification recipient resolution', () => {
         // Opening the quota to everyone brings the outsider back.
         await setQuotaRequirements(quota.id, [])
         expect(await resolveRecipientIds(notification.id, 'email')).toEqual([member.id, outsider.id].sort())
+
+        // A quota for the group beside it takes no one away.
+        await eventQuotaOperations.internal.create.internalCall({
+            params: { variantId: variant.id },
+            data: {
+                name: 'Bare gruppa',
+                places: 5,
+                visibilityRequirements: [{ conditions: [activeMembersOf(group.id)] }],
+            },
+        })
+        expect(await resolveRecipientIds(notification.id, 'email')).toEqual([member.id, outsider.id].sort())
     })
 
     test('a permission is held through an active membership of a group holding it, or as a default', async () => {
