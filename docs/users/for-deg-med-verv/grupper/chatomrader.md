@@ -7,20 +7,21 @@ Et chatområde er en samling rom på [chatten](../../e-post-og-chat/chatten.md).
 
 1. Velg **Administrasjon** i menyen, og så **Chatområder**.
 2. Trykk **Ny**.
-3. Skriv **Navn**, og trykk **Opprett**. Vinduet blir stående åpent. Lukk det med krysset.
+3. Skriv **Navn**, og trykk **Opprett**. Vinduet lukkes.
 4. Trykk på området i lista.
 5. Trykk **Velg hvem som styrer** under **Styres av**, velg personene, og trykk på knappen som legger dem til. De blir
-   selv med i området.
+   selv med i området. Trykk **Fjern** ved navnet og svar **Ja** når noen ikke skal styre det mer.
 
 ## Styr området
 
 Er du en av dem som styrer det, finner du det på profilen din: trykk **Chat** i linja nederst, og så på navnet under
 **Chatområder du styrer**. På telefon er det bare ikoner i linja.
 
-- Trykk **Legg til medlemmer** for å ta med noen. Trykk **Fjern** ved navnet for å ta dem ut av området og alle
-  rommene.
+- Trykk **Legg til medlemmer** for å ta med noen. Trykk **Fjern** ved navnet, og svar **Ja**, for å ta dem ut av området
+  og alle rommene.
 - Skriv et navn under **Nytt rom**, og trykk **Opprett**. Slå på **Privat, bare for dem som legges til** hvis ikke alle
-  skal se rommet, og legg til dem som skal det etterpå. De må være med i området først.
+  skal se rommet, og legg til dem som skal det etterpå. De må være med i området først. Trykk **Fjern** ved navnet under
+  rommet, og svar **Ja**, for å ta noen ut av bare det rommet.
 
 ## Endre navnet, eller slett
 

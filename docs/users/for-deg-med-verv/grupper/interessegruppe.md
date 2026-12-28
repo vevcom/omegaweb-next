@@ -34,8 +34,7 @@ Noen få har tilgang til å lage grupper. Har du ikke det, står det øverst på
 for å starte en.
 
 1. Trykk **Ny** på siden **Interessegrupper**.
-2. Skriv **Navn**, og trykk **Lag interessegruppe**. Vinduet blir stående åpent selv om gruppen er lagret. Lukk det
-   med krysset.
+2. Skriv **Navn**, og trykk **Lag interessegruppe**. Vinduet lukkes, og gruppen står på siden.
 3. Legg til medlemmene som over, og trykk **Gjør til admin** ved den som skal styre gruppen.
 
 De som kan lage grupper, kan også slette dem. Skru på redigeringsmodus, trykk på tannhjulet lengst til høyre ved navnet, og
