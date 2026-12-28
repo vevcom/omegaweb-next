@@ -4,21 +4,24 @@ Et arrangement begynner som et utkast. Når alt er på plass, publiserer du det.
 
 Utkastet ser bare de som administrerer arrangementet. Det er alle aktive medlemmer av komiteen du velger under
 **Arrangeres av**, og de som har tilgang til å administrere alle arrangementer. Velger du **Ingen komité**, er det du som
-administrerer utkastet, til du velger en komité eller en gruppe.
+administrerer utkastet, til du velger en komité eller en gruppe. Velger du en bedrift, ser brukerne til bedriften det også.
 
 ## Lag utkastet
 
 1. Velg **Hvad der hender** i menyen, og trykk **Ny**.
-2. Skriv **Navn**, og velg komiteen under **Arrangeres av**. Er du ikke med i den selv, mister du tilgangen til
+2. Velg **Type**: **Arrangement**, **Bedriftspresentasjon** eller **Speedintervju**. Typen kan ikke endres etterpå. De to
+   siste ligger også på karrieresiden, se
+   [Lag en bedriftspresentasjon](../karrieresiden/lage-bedriftspresentasjon.md).
+3. Skriv **Navn**, og velg komiteen under **Arrangeres av**. Er du ikke med i den selv, mister du tilgangen til
    utkastet.
-3. Trykk **Opprett utkast**. Du kommer til siden for arrangementet.
-4. Skriv teksten på siden i [redigeringsmodus](../innhold/redigere-sider.md).
+4. Trykk **Opprett utkast**. Du kommer til siden for arrangementet.
+5. Skriv teksten på siden i [redigeringsmodus](../innhold/redigere-sider.md).
 
 ## Fyll ut resten
 
 1. Trykk **Administrer**. På telefon drar du raden med faner sidelengs for å se alle.
 2. Under **Om arrangementet** setter du **Sted**, **Start** og **Slutt**. Legg gjerne til kart og
-   [tagger](tagger.md).
+   [tagger](tagger.md). Holder du det sammen med en bedrift, velger du den under **Bedrift**.
 3. Under **Regler** velger du **Venteliste** og **Bindende påmelding**.
 4. Under **Påmelding** og **Betaling** gjør du som i [Sett opp påmelding og betaling](pamelding-og-betaling.md).
 5. Under **Hvem kan hva** velger du hvem som ser arrangementet, og hvilke grupper som administrerer det. Velg en gruppe

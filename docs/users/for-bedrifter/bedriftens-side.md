@@ -3,15 +3,20 @@
 Her ser du hva karrieresiden viser om bedriften din. Er du administrator for bedriften, kan du endre teksten, lenken og
 logoen.
 
-## Se siden og annonsene
+## Se siden, annonsene og arrangementene
 
 1. [Logg inn](logge-inn.md), og trykk på navnet til bedriften. På telefon og nettbrett står det i menyen, og på
    datamaskin under **Min side**.
 2. Under **Oversikt** står logoen, beskrivelsen og nettsiden, slik studentene ser dem.
 3. Under **Jobbannonser** står annonsene deres, delt i **Aktive** og **Arkiverte**. Trykk på en for å lese den. Har dere
    ingen annonser, vises ikke den delen.
+4. Under dem står bedriftspresentasjonene og speedintervjuene deres, også utkast. Et utkast er merket med «Utkast», og
+   studentene ser det ikke ennå.
 
-Det er Contactor som legger ut og endrer annonser. Skriv til
+På siden til et speedintervju ser dere hvem som har hver tid, under **Timeplan**, med e-postadresse, klasse og
+studieprogram.
+
+Det er Contactor som legger ut og endrer annonser og arrangementer. Skriv til
 [post@contactor.no](mailto:post@contactor.no) hvis noe skal rettes eller lyses ut.
 
 ## Endre teksten og nettsiden

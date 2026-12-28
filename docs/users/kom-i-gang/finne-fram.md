@@ -18,7 +18,7 @@ profilen din er øverst til høyre.
 
 1. Trykk på forstørrelsesglasset, eller på Ctrl+K (⌘K på Mac).
 2. Skriv det du leter etter. **Alt** søker overalt. De andre valgene begrenser søket, og **Navigasjon** finner sider i
-   menyen.
+   menyen. Et arrangement finner du også på navnet til bedriften det holdes sammen med.
 
 ## Hvor er det?
 

@@ -10,7 +10,7 @@ og chat, reserverer skap og finner ut hva som skjer i Omega.
 - [Penger](penger/index.md): sett inn penger på kontoen og handle i butikkene.
 - [Skap og hytta](skap-og-hytta/index.md): reserver et skap eller book hytta.
 - [Medlemslivet](medlemslivet/index.md): søk komité, finn folk, se bilder, les Ombul og sitater, og
-  finn jobbannonser og bedriftspresentasjoner.
+  finn jobbannonser, bedriftspresentasjoner og speedintervjuer.
 - [For deg med verv](for-deg-med-verv/index.md): lag arrangementer og nyheter, styr gruppen din, og finn fram i
   **Administrasjon**.
 - [For bedrifter](for-bedrifter/index.md): logg inn på karrieresiden som bedrift, og styr siden og brukerne deres.

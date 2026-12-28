@@ -9,4 +9,4 @@ og finne jobber og bedrifter.
 - [Se bilder](bilder.md)
 - [Bruk karrieresiden](karrieresiden.md)
 - [Finn jobbannonser](jobbannonser.md)
-- [Gå på en bedriftspresentasjon](bedriftspresentasjoner.md)
+- [Gå på en bedriftspresentasjon eller et speedintervju](bedriftspresentasjoner.md)

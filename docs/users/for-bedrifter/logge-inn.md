@@ -1,7 +1,7 @@
 # Få en bruker og logg inn
 
-Med en bedriftsbruker ser du siden til bedriften din på karrieresiden, med annonsene og brukerne deres. Karrieresiden drives av
-Contactor, bedriftskomiteen til linjeforeningen Omega ved NTNU.
+Med en bedriftsbruker ser du siden til bedriften din på karrieresiden, med annonsene, arrangementene og
+brukerne deres. Karrieresiden drives av Contactor, bedriftskomiteen til linjeforeningen Omega ved NTNU.
 
 ## Få en bruker
 

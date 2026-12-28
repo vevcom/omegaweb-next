@@ -22,5 +22,3 @@ For å slette taggen trykker du **Slett** og svarer **Ja**. Det går bare når i
 - Du ser ikke feltene eller tannhjulet: du kan bruke taggene, men ikke endre dem.
 - «Dette finnes allerede.»: en annen tagg har samme navn.
 - «Det du viser til finnes ikke, eller noe annet avhenger av det.»: et arrangement har taggen. Ta den bort der først.
-- «Kan ikke slette spesialtagger»: nettsiden bruker taggen selv, for eksempel til å vise bedriftspresentasjoner på
-  karrieresiden.

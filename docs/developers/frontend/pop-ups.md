@@ -12,6 +12,9 @@ is pressed.
 In the header of a page, use the ready made ones of `src/app/_components/HeaderItems/HeaderItemPopUp.tsx`, such as
 `AddHeaderItemPopUp` and `SettingsHeaderItemPopUp`, which give the button its icon and its looks.
 
+Where a value is picked from a list in a pop-up, use `PickInPopUp.tsx` beside `PopUp.tsx`, as
+`src/app/_components/Company/CompanyPicker.tsx` does.
+
 **Every pop-up has a `popUpKey` no other pop-up on the page has.** The key is how the open one is known, and nothing
 checks that it is unique. A pop-up in a list carries the id of its row, as
 ``popUpKey={`LicenseSettings ${license.id}`}`` in `src/app/(omegaweb)/admin/licenses/page.tsx`.
