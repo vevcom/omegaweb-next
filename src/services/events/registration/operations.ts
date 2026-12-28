@@ -462,6 +462,7 @@ export const eventRegistrationOperations = {
                     id: registration.id,
                     onWaitingList: registration.state === 'WAITING_LIST',
                     variant: { id: variant.id, name: variant.name },
+                    slot: registration.slot,
                     event: variant.event,
                 }
             }).sort((left, right) => left.event.eventStart.getTime() - right.event.eventStart.getTime())
