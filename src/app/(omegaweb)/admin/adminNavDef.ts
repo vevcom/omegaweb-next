@@ -71,6 +71,12 @@ export const adminNavDef = defineGroupedNavDef([
                 href: appHref('/admin/users/archived'),
                 needsCapabilities: () => [{ capability: userCapabilities.readArchivedPage }],
             },
+            {
+                key: 'users/deletion-requests',
+                name: 'Ønsker om sletting',
+                href: appHref('/admin/users/deletion-requests'),
+                needsCapabilities: () => [{ capability: userCapabilities.readDeletionRequests }],
+            },
         ],
     },
     {

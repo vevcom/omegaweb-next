@@ -258,7 +258,7 @@ describe('the schedule a company sees of its speed interview', () => {
         const { eventId, variants: [variant] } = await createEvent('Speedintervju med slettet bruker', company.id)
         const leaving = await createStudent(100)
         await register(eventId, leaving.id, variant.slots[0].id)
-        await userOperations.destroy.internalCall({ params: { id: leaving.id } })
+        await prisma.user.delete({ where: { id: leaving.id } })
 
         expect((await readSchedule(variant.id, session)).slots[0].holder).toEqual({
             name: 'Ukjent',

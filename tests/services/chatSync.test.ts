@@ -107,7 +107,7 @@ describe('the account of a deleted user', () => {
 
         expect(homeserver.deactivated).toEqual([kari.matrixId])
         expect(await prisma.chatUser.findUniqueOrThrow({ where: { localpart: 'kari' } }))
-            .toMatchObject({ userId: null, deactivatedAt: expect.any(Date) })
+            .toMatchObject({ userId: null, deactivatedAt: expect.any(Date), syncedName: null })
         expect(await prisma.chatSpaceMember.count({ where: { spaceId: space.id } })).toBe(0)
     })
 })

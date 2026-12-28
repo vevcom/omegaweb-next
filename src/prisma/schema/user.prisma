@@ -33,6 +33,8 @@ model User {
   theme                             Theme              @default(STANDARD)
   relationshipStatusText            String             @default("")
   archived                          Boolean            @default(false)
+  // When the user asked for the account to be deleted, which an administrator then does.
+  deletionRequestedAt               DateTime?
   acceptedTerms                     DateTime?
   imageConsent                      Boolean            @default(false) //if the user has consented to being photographed
   sex                               Sex?

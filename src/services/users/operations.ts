@@ -30,12 +30,14 @@ import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { decryptAndComparePassword, hashAndEncryptPassword } from '@/auth/passwordHash'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
+import { blocksCalendar } from '@/services/cabin/booking/operations'
+import { sendAccountDeletedMail } from '@/lib/email/systemMail/accountDeleted'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import logger from '@/lib/logger'
+import { Prisma } from '@/prisma-generated-pn-client'
 import crypto from 'node:crypto'
 import type { UserPagingReturn } from './types'
 import type { userReadPageParamsSchema } from './schemas'
-import type { Prisma } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
 
 export const userOperations = {
@@ -574,31 +576,124 @@ export const userOperations = {
         }
     }),
 
-    //TODO: Make soft delete?
     /**
-     * Deletes a user from the database, together with the bio paragraph and the mail address only
-     * they owned. The mail server sync then destroys their mailbox.
+     * Deletes a user who has asked for it, and tells them when it is done. The bio paragraph, the
+     * profile picture and the mail address only they owned go too, and the mail server sync then
+     * destroys their mailbox.
+     *
+     * What is about the user goes with them: their dots, applications and locker reservations, and
+     * what they wrote with a registration or a booking. Quotes they posted and dots they gave to
+     * others stay, without them.
      */
     destroy: defineOperation(userContract.destroy, {
         read: false,
-        transaction: 'RUNS_IN',
+        transaction: 'OPENS',
         operation: async ({ prisma, params }) => {
-            const user = await prisma.user.delete({
-                where: {
-                    id: params.id,
-                },
-                select: { bioParagraphId: true, mailAddress: { select: { id: true } } },
-            })
-            await cmsParagraphOperations.destroy.internalCall({
-                prisma,
-                params: { paragraphId: user.bioParagraphId },
-            })
-            if (user.mailAddress) {
-                await vevenMailAddressOperations.internal.destroy.internalCall({
-                    prisma,
-                    params: { mailAddressId: user.mailAddress.id },
+            const user = await prisma.$transaction(async tx => {
+                // A registration or a booking being made, and the request being taken back, wait for this row.
+                await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${params.id} FOR UPDATE`
+                await assertMayBeDeleted(tx, params.id)
+
+                const ofUser = { userId: params.id }
+                await tx.dot.deleteMany({ where: ofUser })
+                await tx.application.deleteMany({ where: ofUser })
+                await tx.lockerReservation.deleteMany({ where: ofUser })
+                await tx.eventRegistration.updateMany({
+                    where: ofUser,
+                    data: { note: null, extraFieldChoices: Prisma.DbNull },
                 })
-            }
+                await tx.booking.updateMany({ where: ofUser, data: { tenantNotes: '' } })
+                // Aimed at no one it would go to everyone who subscribes to its channel.
+                await tx.notification.deleteMany({
+                    where: { usersTargeted: { some: { id: params.id }, every: { id: params.id } } },
+                })
+                await tx.dot.updateMany({ where: { accuserId: params.id }, data: { accuserId: null } })
+                await tx.omegaQuote.updateMany({ where: { userPosterId: params.id }, data: { userPosterId: null } })
+                await tx.bulshit.updateMany({ where: { bulshitPosterId: params.id }, data: { bulshitPosterId: null } })
+
+                const deleted = await tx.user.delete({
+                    where: { id: params.id, deletionRequestedAt: { not: null } },
+                    select: {
+                        ...userBasicSelection,
+                        email: true,
+                        imageId: true,
+                        bioParagraphId: true,
+                        mailAddress: { select: { id: true } },
+                    },
+                })
+                await cmsParagraphOperations.destroy.internalCall({
+                    prisma: tx,
+                    params: { paragraphId: deleted.bioParagraphId },
+                })
+                if (deleted.imageId) {
+                    await profileImageCollection.internal.destroyImage.internalCall({
+                        prisma: tx,
+                        params: { imageId: deleted.imageId },
+                    })
+                }
+                if (deleted.mailAddress) {
+                    await vevenMailAddressOperations.internal.destroy.internalCall({
+                        prisma: tx,
+                        params: { mailAddressId: deleted.mailAddress.id },
+                    })
+                }
+                return deleted
+            })
+            await sendAccountDeletedMail(user)
+        }
+    }),
+
+    /** Asks an administrator to delete the user, who goes on as before until it is done. */
+    requestDeletion: defineOperation(userContract.requestDeletion, {
+        read: false,
+        authorizerData: ({ params }) => ({ userId: params.id }),
+        operation: async ({ prisma, params }) => {
+            // The first time counts, since that is what the administrator's 30 days are from.
+            await prisma.user.updateMany({
+                where: { id: params.id, deletionRequestedAt: null },
+                data: { deletionRequestedAt: new Date() },
+            })
+        }
+    }),
+
+    withdrawDeletionRequest: defineOperation(userContract.withdrawDeletionRequest, {
+        read: false,
+        authorizerData: ({ params }) => ({ userId: params.id }),
+        operation: async ({ prisma, params }) => {
+            await prisma.user.update({
+                where: { id: params.id },
+                data: { deletionRequestedAt: null },
+            })
+        }
+    }),
+
+    /** When the user asked to be deleted, or null when they have not. */
+    readDeletionRequest: defineOperation(userContract.readDeletionRequest, {
+        read: true,
+        authorizerData: ({ params }) => ({ userId: params.id }),
+        operation: async ({ prisma, params }) => {
+            const { deletionRequestedAt } = await prisma.user.findUniqueOrThrow({
+                where: { id: params.id },
+                select: { deletionRequestedAt: true },
+            })
+            return deletionRequestedAt
+        }
+    }),
+
+    /** Those who asked to be deleted and are not yet, with what is on their account. The longest wait is first. */
+    readDeletionRequests: defineOperation(userContract.readDeletionRequests, {
+        read: true,
+        operation: async ({ prisma }) => {
+            const users = await prisma.user.findMany({
+                where: { deletionRequestedAt: { not: null } },
+                orderBy: { deletionRequestedAt: 'asc' },
+                select: { ...userBasicSelection, deletionRequestedAt: true, ledgerAccountId: true },
+            })
+            if (users.length === 0) return []
+            const balances = await ledgerAccountOperations.calculateBalances.internalCall({
+                params: { ledgerAccountIds: users.map(user => user.ledgerAccountId) },
+            })
+            return users.map(({ ledgerAccountId, ...user }) => ({ ...user, balance: balances[ledgerAccountId].amount }))
         }
     }),
 
@@ -689,6 +784,42 @@ export const userOperations = {
         }),
     },
 } as const
+
+/**
+ * The user may have taken it back since the administrator's list was read. A registration and a booking outlive their
+ * user, and would keep the place or the cabin from others with no one to ask.
+ */
+async function assertMayBeDeleted(prisma: Prisma.TransactionClient, userId: number) {
+    const { deletionRequestedAt } = await prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { deletionRequestedAt: true },
+    })
+    if (!deletionRequestedAt) {
+        throw new ServiceError('BAD PARAMETERS', 'Brukeren har ikke bedt om å bli slettet, eller har angret.')
+    }
+    const coming = await prisma.event.findMany({
+        where: {
+            eventEnd: { gt: new Date() },
+            OR: [
+                { variants: { some: { quotas: { some: { registrations: { some: { userId } } } } } } },
+                { variants: { some: { waitingListRegistrations: { some: { userId } } } } },
+            ],
+        },
+        select: { name: true },
+    })
+    if (coming.length > 0) {
+        throw new ServiceError(
+            'BAD PARAMETERS',
+            `Brukeren er påmeldt ${coming.map(({ name }) => name).join(', ')}, og må meldes av først.`
+        )
+    }
+    if (await prisma.booking.count({ where: { userId, end: { gt: new Date() }, ...blocksCalendar() } }) > 0) {
+        throw new ServiceError(
+            'BAD PARAMETERS',
+            'Brukeren har reservert hytta, og kan slettes når oppholdet er over eller reservasjonen er utløpt.'
+        )
+    }
+}
 
 function everyWordInSomeNamePart(search: string): Prisma.UserWhereInput[] {
     return search.split(/\s+/).filter(Boolean).map(word => ({

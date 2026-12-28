@@ -24,6 +24,7 @@ Mange av listene er bredere enn skjermen. Dra dem sidelengs for å se resten.
 | --- | --- | --- |
 | **Brukere** | **Brukere** | [Lag en bruker for noen](brukere/lage-bruker.md), [Flytt Feide](brukere/flytte-feide.md) |
 | | **Arkiverte brukere** | [Steng en bruker ute, eller åpne den igjen](brukere/arkivere-bruker.md) |
+| | **Ønsker om sletting** | [Slett en bruker som har bedt om det](brukere/slette-bruker.md) |
 | **Opptak og tilstand** | **Opptak** | [Opptaksprøver](brukere/opptaksprover.md), [Medlemskap](brukere/medlemskap.md) |
 | | **Omegas tilstand** | [Gå til en ny orden](grupper/ny-orden.md) |
 | **Grupper** | **Klasser** | [Gå til en ny orden](grupper/ny-orden.md) |

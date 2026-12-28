@@ -12,3 +12,4 @@ tilgang til. Resten ligger under **Innstillinger** på selve profilen.
 - [Omega-ID](omega-id.md)
 - [Bytt e-postadresse](bytte-e-post.md)
 - [Arkiver kontoen](arkivere-kontoen.md)
+- [Slett kontoen](slette-kontoen.md)

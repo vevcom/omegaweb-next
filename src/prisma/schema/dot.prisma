@@ -3,8 +3,9 @@ model Dot {
   user      User   @relation(name: "dot_user", fields: [userId], references: [id])
   userId    Int
   reason    String
-  accuser   User   @relation(name: "dot_accuser", fields: [accuserId], references: [id])
-  accuserId Int
+  // Null once the one who gave the dot is deleted.
+  accuser   User?  @relation(name: "dot_accuser", fields: [accuserId], references: [id], onDelete: Restrict)
+  accuserId Int?
   value     Int
 
   createdAt DateTime @default(now())

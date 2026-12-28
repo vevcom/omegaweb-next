@@ -178,6 +178,16 @@ The app needs iOS 17, from which that form asks for no access.
 Both use `useHasPlugin`, which is false in a browser and in an app from before it had the plugin, and then neither is shown.
 An event with no time set has no calendar button.
 
+## Deleting the account
+
+Apple takes no app that lets people make an account and not have it deleted from within the app, and archiving it is not enough.
+So the user's settings on the site have a request for it, which an administrator of users carries out with
+`userOperations.destroy`. Apple allows that it is done by hand, when the user is told how long it takes and when it is done.
+
+A new model that refuses to let its user be deleted needs a line in `destroy`. So does one that keeps what the user wrote, or that
+means something else without its user. A `ChatUser` stays with its `localpart`, see [Chat](chat.md), and what is in the chat itself is
+not deleted by this app.
+
 ## Push notifications
 
 In an app, "Push-varsler på denne enheten" on a user's notification settings turns them on for the phone in place of a browser.

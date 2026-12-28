@@ -61,7 +61,7 @@ export default function UserDots({
                                 dots.map(dot => (
                                     <tr key={dot.id}>
                                         <td>{dot.reason}</td>
-                                        <td>{dot.accuser.username}</td>
+                                        <td>{dot.accuser?.username ?? 'Slettet bruker'}</td>
                                         <td><DateDisplay date={dot.createdAt} includeTime={false} /></td>
                                         <td className={dotsClassName(dot.valueLeft)}>
                                             {dot.valueLeft} / {dot.value}

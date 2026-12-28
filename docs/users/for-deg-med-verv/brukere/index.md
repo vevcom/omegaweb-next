@@ -7,6 +7,7 @@ Her står det hvordan du tar opp medlemmer, hjelper noen med brukeren sin, og be
 - [Lag en bruker for noen](lage-bruker.md)
 - [Rett opplysningene til en bruker](rette-bruker.md)
 - [Steng en bruker ute, eller åpne den igjen](arkivere-bruker.md)
+- [Slett en bruker som har bedt om det](slette-bruker.md)
 - [Flytt Feide til den gamle brukeren](flytte-feide.md)
 - [Gi noen en tilgang](gi-tilgang.md)
 - [Lag og del ut kapper](kapper.md)
