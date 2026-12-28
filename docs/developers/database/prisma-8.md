@@ -74,6 +74,8 @@ app's own client and those of the transactions it opens, and throws for any othe
   included with a callback as one that may be missing. One call is enough for all the row includes, however deep, but it does not
   look into what `combine` gives. Once a relation is made optional, the code that takes its row for granted no longer compiles.
 - **The types of a service** are made of `Models`, `Shape` and `Only` from `src/prisma/types.ts`.
+- **A large read that is run often is prepared once** with `prepare`, since Prisma 8 builds its statement anew on each call, which
+  can take longer than the answer. What is prepared runs on `preparedOn(prisma)`, in the transaction of `prisma` if it is one.
 - **An error of the database means the same from both.** `prismaErrorCodeOf` in `src/prisma/errorCode.ts` gives the code of
   Prisma 7 for either, and the ServiceOperation system turns it into the same `ServiceError`. A `catch` asks it for the code,
   never for `PrismaClientKnownRequestError`, which Prisma 8 does not throw.
