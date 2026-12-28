@@ -4,15 +4,12 @@ import StandardImageServer from '@/components/Image/StandardImageServer'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
-import { appHref, externalHref } from '@/lib/sites/href'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faGithub } from '@fortawesome/free-brands-svg-icons'
+import { appHref } from '@/lib/sites/href'
 import type { SponsorCompany } from '@/services/careers/companies/types'
 
 export type PropTypes = {
     /** The version of the site that runs, or null where none is known. */
     currentVersion: { version: string } | null,
-    repositoryUrl: string | null,
     sponsors: SponsorCompany[],
 }
 
@@ -31,7 +28,7 @@ const infoClassName = `
     max-mobile:[&:not(:first-child)]:mt-10
 `
 
-function Footer({ currentVersion, repositoryUrl, sponsors }: PropTypes) {
+function Footer({ currentVersion, sponsors }: PropTypes) {
     const emailDomain = DomainContext.mailDomainOf(Site.root)
 
     return (
@@ -91,11 +88,6 @@ function Footer({ currentVersion, repositoryUrl, sponsors }: PropTypes) {
                         [&_a>*>*:first-child]:pl-0
                     ">
                         <SocialIcons />
-                        {repositoryUrl && (
-                            <SiteLink href={externalHref(repositoryUrl)} target="_blank" aria-label="GitHub">
-                                <FontAwesomeIcon icon={faGithub} />
-                            </SiteLink>
-                        )}
                     </div>
                 </div>
             </div>

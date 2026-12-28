@@ -12,14 +12,13 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page } = serverPage({
     operation: async ({ searchParams }: PageOperationArgs) => {
-        const [currentVersion, repositoryUrl, sponsors] = await Promise.all([
+        const [currentVersion, sponsors] = await Promise.all([
             withFallback(versionsServerCapabilities.readCurrent({}), null),
-            withFallback(versionsServerCapabilities.readRepositoryUrl({}), null),
             withFallback(companyServerCapabilities.readSponsors({}), []),
         ])
         return {
             frontpageVersion: QueryParams.frontpageVersion.decode(searchParams),
-            footer: { currentVersion, repositoryUrl, sponsors },
+            footer: { currentVersion, sponsors },
         }
     },
     capabilities: () => ({
