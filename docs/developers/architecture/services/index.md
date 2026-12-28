@@ -3,12 +3,12 @@
 The codebase uses a ServiceOperation pattern for all business logic. Services live in `src/services/` and are organized by domain, such as `users`, `groups`, `cms`, and `events`.
 
 - [The contract](contracts.md): what an entry says, and what is made from it.
+- [The files of a service](folder-structure.md)
+- [Naming](naming.md): operations, params and data.
 - [Sub-operations](sub-operations.md): what a service offers other services, ownership checks and internal calls.
 - [Implement factories](implement-factories.md): a whole sub-service for one owner.
 - [The caches](caches.md): what a render reads once, and what is kept across requests.
 - [Special things](special-things.md): rows addressed by a fixed enum value.
-- [The files of a service](folder-structure.md)
-- [Naming](naming.md): operations, params and data.
 
 ## Key concepts
 
