@@ -23,6 +23,9 @@ export default function JobAd({ jobAd, mount, statistics }: PropTypes) {
     const deadline = jobAd.deadlineKind === 'DATE' && jobAd.applicationDeadline
         ? osloDateTime(jobAd.applicationDeadline)
         : null
+    const inactiveMark = !jobAd.active && (
+        <span className="bg-error text-error-content px-2 rounded-inner font-medium">Inaktiv</span>
+    )
 
     return (
         <SiteLink
@@ -61,6 +64,10 @@ export default function JobAd({ jobAd, mount, statistics }: PropTypes) {
 
             <div className="list-row-main">
                 <h2>{jobAd.articleName}</h2>
+                {(inactiveMark || jobAd.location) && (
+                    // The place is last, since it is the one that may be cut off.
+                    <p className="list-row-details">{inactiveMark} {jobAd.location}</p>
+                )}
                 <p>
                     <SponsorBadge
                         sponsorTier={jobAd.companySponsorTier}
@@ -83,9 +90,7 @@ export default function JobAd({ jobAd, mount, statistics }: PropTypes) {
 
             <div className="list-row-meta">
                 {jobAd.location && <span>{jobAd.location}</span>}
-                {!jobAd.active && (
-                    <span className="bg-error text-error-content px-2 rounded-inner font-medium">Inaktiv</span>
-                )}
+                {inactiveMark}
             </div>
         </SiteLink>
     )
