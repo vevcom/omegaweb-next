@@ -36,6 +36,8 @@ profilen din er øverst til høyre.
   feeden eller tatt dem bort.
 - Omega-ID, påmeldinger, feeden, e-post, chat, konto og prikker: linja nederst på profilen din. Se
   [Profilen din](../profilen/index.md).
+- Hva som er nytt på nettsidene, og koden bak dem: trykk **Versjon** nederst på forsiden. **Kildekoden på GitHub** står
+  øverst på siden du kommer til.
 
 ## Hvis det ikke virker
 
