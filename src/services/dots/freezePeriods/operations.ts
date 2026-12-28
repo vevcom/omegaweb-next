@@ -19,15 +19,15 @@ export const dotFreezePeriodOperations = {
 
     update: defineOperation(dotFreezePeriodContract.update, {
         read: false,
-        operation: async ({ prisma, params, data }) => orNotFound(
-            await prisma8Of(prisma).orm.public.DotFreezePeriod.whereUnique({ id: params.id }).updateFirst(data)
+        operation: ({ prisma, params, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.DotFreezePeriod.whereUnique({ id: params.id }).updateFirst(data)
         ),
     }),
 
     destroy: defineOperation(dotFreezePeriodContract.destroy, {
         read: false,
-        operation: async ({ prisma, params }) => orNotFound(
-            await prisma8Of(prisma).orm.public.DotFreezePeriod.whereUnique({ id: params.id }).deleteFirst()
+        operation: ({ prisma, params }) => orNotFound(
+            prisma8Of(prisma).orm.public.DotFreezePeriod.whereUnique({ id: params.id }).deleteFirst()
         ),
     }),
 } as const

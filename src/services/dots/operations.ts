@@ -58,15 +58,15 @@ export const dotOperations = {
 
     update: defineOperation(dotContract.update, {
         read: false,
-        operation: async ({ prisma, params, data }) => orNotFound(
-            await prisma8Of(prisma).orm.public.Dot.whereUnique({ id: params.id }).updateFirst(data)
+        operation: ({ prisma, params, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.Dot.whereUnique({ id: params.id }).updateFirst(data)
         ),
     }),
 
     destroy: defineOperation(dotContract.destroy, {
         read: false,
-        operation: async ({ prisma, params }) => orNotFound(
-            await prisma8Of(prisma).orm.public.Dot.whereUnique({ id: params.id }).deleteFirst()
+        operation: ({ prisma, params }) => orNotFound(
+            prisma8Of(prisma).orm.public.Dot.whereUnique({ id: params.id }).deleteFirst()
         ),
     }),
 

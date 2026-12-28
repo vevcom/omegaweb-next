@@ -24,6 +24,9 @@ app's own client and those of the transactions it opens, and throws for any othe
   of several statements goes back to its savepoint, and the transaction can go on.
 - **Raw SQL that writes ends in `.affectedCount()`.** Raw SQL that returns rows is taken to write nothing, so the caches are not
   told of it. A read with a raw fragment in it is not kept in the shared cache, since nothing says which tables it reads.
+- **A write of one row goes in `orNotFound`,** as in `orNotFound(….whereUnique({ id }).deleteFirst())`, since Prisma 8 gives null
+  when there is no such row and Prisma 7 threw. ESLint refuses one outside it. Where a missing
+  row is no error, use the forms that count.
 - **On a table without a primary key, some writes throw,** which the types do not show, since Prisma 8 has nothing to find the
   one row by: `updateFirst`, `deleteFirst`, and any write with an `include`. A `@@unique` does not help, since Prisma 7 makes it
   an index. Use `updateAll`, `deleteAll` or the forms that count, and read a related row after the write.

@@ -44,8 +44,8 @@ export const lockerLocationOperations = {
      */
     update: defineOperation(lockerLocationContract.update, {
         read: false,
-        operation: async ({ prisma, params, data }) => orNotFound(
-            await prisma8Of(prisma).orm.public.LockerLocation.whereUnique({ id: params.id }).updateFirst({
+        operation: ({ prisma, params, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.LockerLocation.whereUnique({ id: params.id }).updateFirst({
                 building: data.building,
                 floor: data.floor,
             })
@@ -72,7 +72,7 @@ export const lockerLocationOperations = {
                 )
             }
 
-            orNotFound(await location.deleteFirst())
+            await orNotFound(location.deleteFirst())
         }
     }),
 } as const
