@@ -173,8 +173,7 @@ In an app the phone buzzes with the outcome of a read, once for as long as a cod
 An app has no address bar and no share button of a browser. So in an app `ShareButton`, on an event and on a news article, shares
 the page's address through the phone, and `AddToCalendarButton` on an event opens the calendar's own form with the event filled in.
 The visitor picks the calendar and saves it there, so the app reads no calendar and writes in none itself.
-That form needs no access from iOS 17. On iOS 16 it does, which the app does not ask for: `Info.plist` lacks the text the plugin
-wants there, so the plugin refuses and the button says that the calendar did not open.
+The app needs iOS 17, from which that form asks for no access.
 
 Both use `useHasPlugin`, which is false in a browser and in an app from before it had the plugin, and then neither is shown.
 An event with no time set has no calendar button.
