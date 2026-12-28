@@ -12,6 +12,7 @@ import type { RequireBuilder } from '@/auth/authorizer/Require'
 import type { UserGuaranteeOption } from '@/auth/session/Session'
 import type { EventKind, SpecialNotificationChannel } from '@/prisma-generated-pn-types'
 import type { ExpandedNotificationChannel, NotificationMethodGeneral } from '@/services/notifications/types'
+import type { SpecialChannelAccess } from './specialAccess'
 
 export type SpecialNotificationChannelConfig = {
     name: string,
@@ -32,19 +33,22 @@ export type ParentChannel = {
 
 /**
  * A notification channel the code sends in, owned by the service that implements it, whose entry
- * implementing `readSpecial` says who may read it. It is what its config says and nothing on the
- * site changes it: it is created from the config when first read and brought in line with it by the
- * seeder. Notifications are only created in it from server code. Users subscribe to it like any
- * other channel, and the channels of other purposes may be put under it.
+ * implementing `readSpecial` says who may read it. `access` says who may subscribe to it and is sent
+ * what goes out in it, see access.ts. It is what its config says and nothing on the site changes it:
+ * it is created from the config when first read and brought in line with it by the seeder.
+ * Notifications are only created in it from server code. Users subscribe to it like any other
+ * channel, and the channels of other purposes may be put under it.
  *
  * The root is the one channel without a parent: it is its own. The channel of a kind of event is
  * found by that kind, `eventKind`, in place of a `special`.
  */
 export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecialEntry<Mark>, {
     parent,
+    access,
     config,
     ...key
 }: {
+    access: SpecialChannelAccess,
     config: SpecialNotificationChannelConfig,
 } & ({
     special: 'ROOT',
@@ -124,6 +128,8 @@ export function implementSpecialNotificationChannel<Mark>(readEntry: ReadSpecial
     })
 
     return {
+        access,
+
         internal: {
             read,
             generateFromConfig,

@@ -1,6 +1,6 @@
 # Special things
 
-Special things are rows addressed by a fixed enum value and owned by one service: a special article, special paragraphs, cms images and links, a special image collection, a special notification channel. The owner gets them from `implementSpecialArticle`, `implementSpecialCmsParagraphs`, `implementSpecialCmsImages`, `implementSpecialCmsLinks`, `implementSpecialCollection` and `implementSpecialNotificationChannel`, which also takes the owner's entry implementing `notificationChannelContract.readSpecial`, the authorizer of who may read the channel.
+Special things are rows addressed by a fixed enum value and owned by one service: a special article, special paragraphs, cms images and links, a special image collection, a special notification channel. The owner gets them from `implementSpecialArticle`, `implementSpecialCmsParagraphs`, `implementSpecialCmsImages`, `implementSpecialCmsLinks`, `implementSpecialCollection` and `implementSpecialNotificationChannel`, which also takes the owner's entry implementing `notificationChannelContract.readSpecial`, the authorizer of who may read the channel, and the channel's `access`: `'EVERY_USER'`, or a `{ permission }` the owner keeps in its `auth.ts` and makes that authorizer from with `readsSpecialChannel`. See [Who has access to a channel](../notifications.md#who-has-access-to-a-channel).
 
 The `special` passed in is the ownership check, so the owner never writes one.
 

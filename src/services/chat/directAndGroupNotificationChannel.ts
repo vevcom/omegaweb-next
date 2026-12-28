@@ -12,6 +12,7 @@ export const chatDirectAndGroupNotificationChannel = implementSpecialNotificatio
     {
         special: 'CHAT_DIRECT_AND_GROUP',
         parent: chatNotificationChannel,
+        access: 'EVERY_USER',
         config: {
             name: 'Direktemeldinger og grupper',
             description: 'Meldinger skrevet til deg, og i gruppene du er med i utenfor chatområdene',

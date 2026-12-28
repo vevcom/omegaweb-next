@@ -530,11 +530,13 @@ describe('the channels an event owns', () => {
         const ids = [created.notificationChannelId, created.infoNotificationChannelId, created.generalNotificationChannelId]
         expect(await prisma.notificationSubscription.count({ where: { channelId: { in: ids } } })).toBe(0)
 
-        const resolved = await notificationSubscriptionOperations.read.internalCall({ params: { userId } })
+        const resolved = await notificationSubscriptionOperations.read.internalCall({ params: { userId, channelIds: ids } })
         const of = (channelId: number) => resolved.find(subscription => subscription.channelId === channelId)
         expect(of(created.infoNotificationChannelId)).toEqual({
             channelId: created.infoNotificationChannelId,
             explicit: false,
+            // No event points to the channels made here, so no one has access to them.
+            hasAccess: false,
             methods: { email: true, emailWeekly: false, push: false },
         })
         expect(of(created.generalNotificationChannelId)).toMatchObject({
@@ -550,8 +552,8 @@ describe('the channels an event owns', () => {
     test('saving for the channels under one too drops their rows, so they follow it, off included', async () => {
         const [own, info, general] = await readChannelsOfEvent(eventId)
         const resolvedOf = async (channelId: number) => (
-            await notificationSubscriptionOperations.read.internalCall({ params: { userId } })
-        ).find(subscription => subscription.channelId === channelId)
+            await notificationSubscriptionOperations.read.internalCall({ params: { userId, channelIds: [channelId] } })
+        )[0]
 
         await notificationSubscriptionOperations.update.internalCall({
             params: { userId, channelId: own.id },

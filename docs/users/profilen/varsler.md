@@ -26,3 +26,4 @@ Trykk **Skru av på denne enheten** for å slutte. De skrus også av når du log
 ## Hvis det ikke virker
 
 - «Push-varsler er ikke satt opp på denne serveren ennå.»: du kan ikke gjøre noe selv. Bruk e-post så lenge.
+- En kanal andre har, er ikke i lista: du har ikke tilgang til det den handler om, for eksempel Ombul.

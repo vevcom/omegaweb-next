@@ -1,7 +1,6 @@
 import UpdateNotificationSubscription from './UpdateNotificationSubscription'
 import { treeConnectorClassName } from './constants'
 import { countChildren } from '@/services/notifications/channels/subservice/helpers'
-import { allNotificationMethodsOff } from '@/services/notifications/constants'
 import type { SubscribableChannel } from './UpdateNotificationSubscription'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 import type { ResolvedSubscription } from '@/services/notifications/subscription/types'
@@ -36,7 +35,7 @@ export default function NotificationSubscriptionTree({
                 <UpdateNotificationSubscription
                     userId={userId}
                     channel={channel}
-                    methods={subscription?.methods ?? allNotificationMethodsOff}
+                    subscription={subscription}
                     inherited={!subscription?.explicit && channel.parentId !== channel.id}
                     hasChildren={countChildren(channel) > 0}
                     depth={depth}

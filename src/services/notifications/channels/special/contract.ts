@@ -3,6 +3,6 @@ import { notificationChannelContract } from '@/services/notifications/channels/s
 import { defineContract } from '@/services/serviceContract'
 
 export const specialNotificationChannelContract = defineContract('specialNotificationChannels', {
-    readMany: notificationChannelContract.readMany.implement({ authorizer: Require.user() }),
+    readMany: notificationChannelContract.readMany.implement({ authorizer: Require.permission('NOTIFICATION_ADMIN') }),
     rootNotificationChannel: notificationChannelContract.readSpecial.implement({ authorizer: Require.user() }),
 })

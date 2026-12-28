@@ -4,7 +4,12 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import Checkbox from '@/components/UI/Checkbox'
 import { notificationSubscriptionCapabilities } from '@/capabilities/notifications/subscription/capabilities'
-import { notificationMethodsArray, notificationMethodsDisplayMap } from '@/services/notifications/constants'
+import {
+    allNotificationMethodsOff,
+    notificationMethodsArray,
+    notificationMethodsDisplayMap,
+} from '@/services/notifications/constants'
+import type { ResolvedSubscription } from '@/services/notifications/subscription/types'
 import type { ExpandedNotificationChannel, NotificationMethodGeneral } from '@/services/notifications/types'
 
 export type SubscribableChannel = Pick<ExpandedNotificationChannel, 'id' | 'name' | 'description' | 'availableMethods'>
@@ -40,16 +45,16 @@ const UpdateNotificationSubscriptionSubmitter = Submitter.fromCapability(
 export default function UpdateNotificationSubscription({
     userId,
     channel,
-    methods,
+    subscription,
     inherited,
     hasChildren,
     depth = 0,
 }: {
     userId: number,
     channel: SubscribableChannel,
-    /** The methods the subscription resolves to. */
-    methods: NotificationMethodGeneral,
-    /** Whether they follow a channel above, since the user has not saved this one. */
+    /** The user's subscription to the channel as it resolves. */
+    subscription: ResolvedSubscription | undefined,
+    /** Whether it follows a channel above, since the user has not saved this one. */
     inherited: boolean,
     hasChildren: boolean,
     /** How far under the top of a tree the channel sits; a channel under another is marked. */
@@ -80,10 +85,10 @@ export default function UpdateNotificationSubscription({
             <Form.Form
                 submitter={Submitter.bind(UpdateNotificationSubscriptionSubmitter, {
                     params: { userId, channelId: channel.id },
-                    authorizerData: { userId },
+                    authorizerData: { userId, hasChannelAccess: subscription?.hasAccess ?? false },
                 })}
                 props={{ availableMethods: channel.availableMethods, hasChildren }}
-                defaultValues={{ ...methods, includeChildren: false }}
+                defaultValues={{ ...(subscription?.methods ?? allNotificationMethodsOff), includeChildren: false }}
                 submitButton={false}
                 refreshOnSuccess
                 className="
