@@ -354,6 +354,6 @@ See [Calling services](../frontend/calling-services.md), [Pop-ups](../frontend/p
 1. Test the rules of the feature in `tests/services/`, see [Testing](../testing/index.md). The licenses have no test file of their
    own. `tests/services/flairs.test.ts` is a short one to start from.
 2. Give the feature data in development, if it is empty without it, see [Seeding](../database/seeding.md#adding-seed-data).
-3. Run `npm run lint` and `npm run docker:test`.
+3. Run `npm run lint`, `npx tsc --noEmit` and `npm run docker:test`.
 4. Write in the docs what others must know to use or change it, see [Writing docs](../writing-docs.md).
 5. Open the pull request, see [Git and pull requests](../conventions/git-and-pull-requests.md).
