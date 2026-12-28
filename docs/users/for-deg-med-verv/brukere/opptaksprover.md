@@ -6,7 +6,7 @@ Her registrerer du at en soelle har fullført en opptaksprøve.
 2. Velg prøven: **Plikttiaeneste** eller **Proevelsen**.
 3. Trykk **Request Camera Permissions** for å slå på kameraet, og la nettleseren bruke det. Har telefonen flere
    kameraer, velger du ett og trykker **Start Scanning**.
-4. Skann [Omega-ID-en](../profilen/omega-id.md) til soellen.
+4. Skann [Omega-ID-en](../../profilen/omega-id.md) til soellen.
 
 Du kan også finne navnet i lista under kameraet, og trykke **Registrer**.
 
@@ -14,6 +14,8 @@ Når begge prøvene er registrert, blir soellen tatt opp som medlem på nettside
 har rett person før du registrerer.
 
 Under **Medlemsstatus** på profilen kan soellen se prøvene sine.
+
+Er noe registrert feil, må du [endre medlemskapet](medlemskap.md) i stedet.
 
 ## Hvis det ikke virker
 

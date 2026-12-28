@@ -29,7 +29,7 @@ til ventelisten. Siden sier fra før du lagrer.
 2. Slå på **Påmeldingen koster penger**. Har arrangementet flere varianter, har hver sin bryter, med navnet på varianten
    først.
 3. Fyll ut **Pris i kroner**, **Betaling åpner** og **Betalingsfrist**. De påmeldte ser prisen i
-   [Klinguende Meunt](../penger/index.md).
+   [Klinguende Meunt](../../penger/index.md).
 4. Slå på **Flytt ubetalte bakerst på ventelisten** hvis de som ikke betaler i tide, skal kunne miste plassen.
 5. Velg kontoen under **Konto pengene går til**.
 6. Trykk **Lagre**.
