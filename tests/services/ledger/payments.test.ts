@@ -13,6 +13,7 @@ import { manualReviewOperations } from '@/services/ledger/transactions/manualRev
 import { refundOperations } from '@/services/ledger/refunds/operations'
 import { reimburseUnclaimedPayments } from '@/services/ledger/sweeper'
 import { userOperations } from '@/services/users/operations'
+import { queriesWaitForALock } from 'tests/eventLock'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import Stripe from 'stripe'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -214,6 +215,28 @@ describe('creating payments', () => {
         await paymentOperations.initiate.internalCall({ params: { paymentId: payment.id } })
 
         expect(transaction.mock.calls.map(([, options]) => options)).toEqual([paymentStartTransaction])
+    })
+
+    test('a cancel that an initiation got ahead of cancels the intent of that initiation', async () => {
+        const payment = await paymentOperations.create.internalCall({
+            params: { funds: DEPOSIT },
+        })
+        let canceling: Promise<unknown> = Promise.resolve()
+        // The initiation, held between its write and its commit until the cancel waits for it.
+        await prisma.$transaction(async tx => {
+            await tx.payment.update({
+                where: { id: payment.id },
+                data: {
+                    state: 'PROCESSING',
+                    stripePayment: { update: { paymentIntentId: 'pi_test_ahead', clientSecret: 'pi_test_ahead_secret' } },
+                },
+            })
+            canceling = paymentOperations.cancel.internalCall({ params: { paymentId: payment.id } })
+            await queriesWaitForALock(1)
+        })
+
+        expect(await canceling).toMatchObject({ state: 'CANCELED' })
+        expect(stripeMocks.cancelIntent.mock.calls.map(([id]) => id)).toEqual(['pi_test_ahead'])
     })
 })
 

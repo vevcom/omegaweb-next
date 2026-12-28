@@ -138,6 +138,10 @@ export const paymentOperations = {
         read: false,
         operation: async ({ prisma, params }) => {
             const { Payment } = prisma8Of(prisma).orm.public
+            // Before the read, so that an initiation at the same time either finds the payment canceled and
+            // cancels the intent it made, or has stored the intent that is read and canceled below.
+            await Payment.where({ id: params.paymentId, state: 'PENDING' }).updateAndCount({ state: 'CANCELED' })
+
             const payment = await Payment
                 .whereUnique({ id: params.paymentId })
                 .select('provider')
@@ -167,10 +171,7 @@ export const paymentOperations = {
                 }
             }
 
-            await Payment
-                .where({ id: params.paymentId })
-                .where(({ state }) => state.in(['PENDING', 'PROCESSING']))
-                .updateAndCount({ state: 'CANCELED' })
+            await Payment.where({ id: params.paymentId, state: 'PROCESSING' }).updateAndCount({ state: 'CANCELED' })
 
             return await expandedPayments(prisma).whereUnique({ id: params.paymentId }).firstOrThrow()
         },
