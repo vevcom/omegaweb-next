@@ -4,10 +4,11 @@ Du kan leie hele hytta, eller en enkelt seng hvis det er åpent for det. Om hytt
 menyen. Selve bookingen er på en egen side.
 
 1. Skriv `/cabin/book` bak adressen til Omegas nettside i adressefeltet i nettleseren.
-2. Trykk på dagen du kommer og dagen du drar i kalenderen. Dagene med farge fra før er opptatt.
+2. Trykk på dagen du kommer og dagen du drar i kalenderen. De røde dagene kan ikke bookes: de er opptatt, har vært,
+   eller er ikke åpnet ennå. Er bare halve dagen rød, kan du komme eller dra den dagen.
 3. Velg **Hele hytta** eller **Enkeltseng**, hvis du får valget.
 4. Leier du hele hytta, skriver du hvor mange av dere som er medlem i Omega, og hvor mange som ikke er det. Det kan
-   påvirke prisen. Leier du seng, skriver du antall senger.
+   påvirke prisen. Leier du seng, skriver du antall senger. Du kan ikke betale før du har valgt minst én.
 5. Se over prisen, som står i [Klinguende Meunt](../penger/index.md), og trykk **Betal og book**.
 6. Sjekk opplysningene dine. Skriv i **Notater til utleier** hvis utleieren bør vite noe.
 7. Les vilkårene nederst på siden, og kryss av for **Jeg godtar vilkårene under**.
@@ -21,8 +22,8 @@ Når betalingen er i orden, lukkes vinduet av seg selv, og dagene dine er opptat
 Når du trykker **Betal og book**, holdes dagene av i en liten stund. Når betalingen er i gang, holdes de av i en
 halvtime fra den startet.
 
-Last siden på nytt i samme fane som du booket i. Den første tiden står det «Du har en reservasjon som venter på
-betaling.» med en nedtelling, og du har to valg:
+Last siden på nytt i samme fane som du booket i. Så lenge dagene holdes av for deg, står det «Du har en reservasjon som
+venter på betaling.» med en nedtelling, og du har to valg:
 
 - **Avbryt og start på nytt** stopper betalingen og gir fra seg dagene. Last siden på nytt etterpå, så er de ledige i
   kalenderen igjen.
@@ -30,9 +31,11 @@ betaling.» med en nedtelling, og du har to valg:
   har allerede en betaling under behandling.», er den første betalingen fortsatt åpen. Trykk **Avbryt og start på nytt**
   i stedet.
 
-Når nedtellingen er ute, eller i en ny fane, får du det vanlige skjemaet i stedet, uten de to knappene. Det du reserverte, kan
-fortsatt være holdt av. Vent til det har gått en halvtime siden du prøvde å betale, last siden på nytt, og book igjen.
-Har du fått bekreftelsen på e-post, er bookingen betalt, og du trenger ikke gjøre noe.
+Får du det vanlige skjemaet i stedet, er reservasjonen betalt, avbrutt eller gått ut. Har du fått bekreftelsen på
+e-post, er bookingen betalt, og du trenger ikke gjøre noe. Er dagene ledige i kalenderen, kan du booke på nytt.
+
+I en ny fane får du alltid det vanlige skjemaet, også når dagene fortsatt holdes av for deg. Finner du ikke fanen du
+booket i, venter du til det har gått en halvtime siden du prøvde å betale, laster siden på nytt og booker igjen.
 
 ## Hvis det ikke virker
 
