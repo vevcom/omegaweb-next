@@ -1,4 +1,5 @@
 'use client'
+import { channelVisibility } from './channelVisibility'
 import { notificationChannelKinds } from './NotificationChannelKinds'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
@@ -30,6 +31,8 @@ export const CreateNotificationChannelSubmitter = Submitter.fromCapability({
             editable={channels.find(channel => channel.id === parentId)?.availableMethods ?? allNotificationMethodsOn}
         />}
     </Values>
+    <h3>{channelVisibility.heading}</h3>
+    <Field kind="visibility" name="visibilityRequirements" />
 </>)
 
 export const UpdateNotificationChannelSubmitter = Submitter.fromCapability({
@@ -84,6 +87,14 @@ export const UpdateNotificationChannelSubmitter = Submitter.fromCapability({
             </Values>}
         </Values>
     </div>
+</>)
+
+export const UpdateNotificationChannelVisibilitySubmitter = Submitter.fromCapability({
+    capability: manualNotificationChannelCapabilities.updateVisibility,
+    kinds: notificationChannelKinds,
+}, ({ Field }) => <>
+    <h3>{channelVisibility.heading}</h3>
+    <Field kind="visibility" name="visibilityRequirements" />
 </>)
 
 export const DestroyNotificationChannelSubmitter = Submitter.fromCapability({

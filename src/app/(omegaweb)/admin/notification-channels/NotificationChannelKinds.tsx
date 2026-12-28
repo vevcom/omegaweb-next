@@ -1,4 +1,5 @@
 'use client'
+import { channelVisibility } from './channelVisibility'
 import { Form } from '@/components/Form/Form'
 import NotificationMethodSelector from '@/components/NotificationMethodSelector/NotificationMethodSelector'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
@@ -9,10 +10,14 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { UncontrolledProps } from '@/components/Form/Form'
 import type { NotificationMethodGeneral } from '@/services/notifications/types'
 
-/** The kinds of the channel forms beside every kind a form has: the methods a channel offers, as far as `editable` lets. */
+/**
+ * The kinds of the channel forms beside every kind a form has: the methods a channel offers, as far as `editable`
+ * lets, and who has access to it.
+ */
 export const notificationChannelKinds = {
     ...Form.kinds,
     methods: Form.defineKind.uncontrolled<MethodsSpec>(allNotificationMethodsOff, MethodsInput),
+    visibility: channelVisibility.kind,
 }
 
 type MethodsSpec = {

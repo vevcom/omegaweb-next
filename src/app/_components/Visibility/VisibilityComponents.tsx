@@ -30,7 +30,7 @@ const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(
  * `verb` ends the sentence saying who passes, such as "kan lese nyheten", and `everyone` says what no
  * requirements means, left out where that must not be offered, as for those administrating.
  * `defaultMembershipRequirements` is what a group picked in the editor starts as, by its type:
- * `regularDefaultMembershipRequirements` for a visibility of who sees or signs up, and
+ * `regularDefaultMembershipRequirements` for a visibility of who sees or signs up, except to a notification channel, and
  * `adminDefaultMembershipRequirements` otherwise.
  *
  * `capabilities` binds the owner's client capabilities of `visibilityContract` with the owner's

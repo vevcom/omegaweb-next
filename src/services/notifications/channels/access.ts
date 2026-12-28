@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { usersOfManualChannelWhere } from './manual/access'
 import { usersOfSpecialChannelWhere } from './special/access'
 import { everyUserWhere } from '@/auth/visibility/everyUserWhere'
 import { usersOfEventChannelWhere } from '@/services/events/notifications/access'
@@ -22,7 +23,7 @@ type AccessOfPurpose = {
  */
 const accessOfPurpose = {
     SPECIAL: { usersWhere: usersOfSpecialChannelWhere },
-    MANUAL: { usersWhere: () => everyUserWhere },
+    MANUAL: { usersWhere: usersOfManualChannelWhere },
     EVENT: { usersWhere: usersOfEventChannelWhere },
     // One who is removed from an event is told of it once the registration that gave access is gone.
     EVENT_INFO: { usersWhere: usersOfEventChannelWhere, reachesNamed: true },
