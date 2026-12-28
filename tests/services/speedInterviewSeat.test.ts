@@ -6,6 +6,8 @@ import { eventOperations } from '@/services/events/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { lockEvent } from '@/services/events/registration/queue'
+import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
+import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
 import { slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { Smorekopp } from '@/services/error'
 import { userOperations } from '@/services/users/operations'
@@ -26,6 +28,7 @@ const period = {
     registrationEnd: new Date(Date.now() + 24 * HOUR),
     takesPayment: false,
 }
+const PRICE = 50_00
 const hiddenRefusal = 'Du kan ikke melde deg på dette arrangementet.'
 const refusalNaming = (name: string) => `Du må ha plass på ${name} for å melde deg på. En plass på ventelisten holder ikke.`
 const refusedWith = (message: string) => ({ errors: [expect.objectContaining({ message })] })
@@ -330,6 +333,35 @@ async function registerWhileSeatIsRemoved(presentation: number, interview: numbe
     await removal
     return removedWhileRegistering
 }
+
+test('two who paid into one account are removed from the interview and its presentation at once', async () => {
+    const { presentation, interview } = await createLinked('Samme konto', { places: 1 })
+    const accountId = await takePaymentInto([presentation, interview])
+    const [interviewed, waiting, seated] = users
+    await prisma.eventQuota.updateMany({ where: { variant: { eventId: presentation } }, data: { places: 3 } })
+    for (const user of [interviewed, waiting, seated]) await seat(presentation, user)
+    await seat(interview, interviewed)
+    await seat(interview, waiting)
+    await payFor(presentation, seated)
+    await payFor(interview, interviewed)
+    const removed = {
+        interview: await idOfRegistration(interview, interviewed),
+        presentation: await idOfRegistration(presentation, seated),
+    }
+
+    const { removals } = await prisma.$transaction(async tx => {
+        await tx.$queryRaw`SELECT 1 FROM "LedgerAccount" WHERE "id" = ${accountId} FOR UPDATE`
+        const fromInterview = removeAsAdmin(removed.interview)
+        await queriesWaitForALock(1)
+        const fromPresentation = removeAsAdmin(removed.presentation)
+        await queriesWaitForALock(2)
+        return { removals: Promise.all([fromInterview, fromPresentation]) }
+    }, { timeout: 20_000 })
+    await removals
+
+    expect(await registrationOf(interview, waiting)).toMatchObject({ state: 'IN_QUOTA' })
+    expect(await registrationOf(presentation, seated)).toBeNull()
+})
 
 describe('the seat being lost while registering', () => {
     test('is lost only once the registration is saved, which never stands on a seat lost before it', async () => {
@@ -918,4 +950,33 @@ function signal() {
         give = resolve
     })
     return { given, give: () => give() }
+}
+
+/** Has the events take payment into an account they share, and gives its id. */
+async function takePaymentInto(eventIds: number[]) {
+    const { groupId } = await prisma.manualGroup.findFirstOrThrow({ where: { shortName: 'seat-admins' } })
+    const { id } = await ledgerAccountOperations.create.internalCall({ data: { name: 'Felles konto', groupIds: [groupId] } })
+    await prisma.event.updateMany({ where: { id: { in: eventIds } }, data: { ledgerAccountId: id } })
+    await prisma.eventVariant.updateMany({
+        where: { eventId: { in: eventIds } },
+        data: {
+            takesPayment: true,
+            price: PRICE,
+            paymentStart: period.registrationStart,
+            paymentEnd: period.registrationEnd,
+        },
+    })
+    return id
+}
+
+async function payFor(eventId: number, user: UserFiltered) {
+    const account = await ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
+    await ledgerMovementOperations.createDeposit.internalCall({
+        params: { ledgerAccountId: account.id },
+        data: { provider: 'MANUAL', funds: PRICE, manualFees: 0 },
+    })
+    await eventRegistrationOperations.createPayment.internalCall({
+        params: { userId: user.id, paidById: user.id, eventId, amountFromBalance: PRICE },
+        data: {},
+    })
 }

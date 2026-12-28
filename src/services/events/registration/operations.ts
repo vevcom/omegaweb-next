@@ -15,6 +15,7 @@ import { withPaymentDeadline } from './paymentDeadline'
 import { notifySlotChanges } from './notifySlotChanges'
 import {
     assertHoldsRequiredSeat,
+    lockRequiredLinkedEvent,
     requiredLinkedEventSelection,
     seatRefusalOf,
     seenLinkedEventIdOf,
@@ -146,6 +147,8 @@ const remove = defineSubOperation(eventRegistrationInternalContract.remove, {
             select: { id: true, state: true },
         })
         if (liveTransaction && registration.userId) {
+            const { eventId } = await registrationContext(prisma, params.registrationId)
+            await lockRequiredLinkedEvent(prisma, eventId)
             const payerAccount = await ledgerAccountOperations.read.internalCall({
                 params: { userId: registration.userId },
                 prisma,
