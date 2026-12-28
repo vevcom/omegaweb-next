@@ -26,6 +26,24 @@ too, see [Against the dev server](../getting-started/native-app.md#against-the-d
 `capacitor.config.json` that `cap sync` copies. `cap sync` alone does not write Xcode's, so go from one site to another
 with `app:configure`.
 
+### Checking that the apps build
+
+The workflow `app` compiles both projects on a pull request that touches `native/`, `src/lib/nativeApp/` or the packages. It makes
+them the app of the made-up domain in `native/sites.check.json`. It signs nothing, runs no app and needs no secret, so it says that
+the code compiles and not that the app works. `App.entitlements`, by which iOS opens the site's links, is only used when the app
+is signed, so it is not checked.
+
+The iOS project is compiled with an older Xcode than Capacitor 9 asks for, which is 27, since GitHub gave us no machine with that.
+So a build that fails there may be right in Xcode 27, and one that passes says nothing of what is new in it. An app for the store
+is built with 27.
+
+The workflow also fails when `app:configure` changes a tracked file. That means a plugin was added or removed, or Capacitor was updated,
+without the changes `cap sync` makes in `native/`. Run this, and commit them:
+
+```bash
+SITES_CONFIG=native/sites.check.json npm run app:configure -- OMEGAWEB
+```
+
 ## Without a connection
 
 The app holds one page itself, which `app:configure` writes to `native/web/`. It says that the site is not reached, and leads to
