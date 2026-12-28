@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { notificationMethodOperations } from './operations'
-import { emailDispatch, pushDispatch, pushIsConfigured, weeklyDigest } from './constants'
+import { emailDispatch, feedDispatch, pushDispatch, pushIsConfigured, weeklyDigest } from './constants'
 import logger from '@/lib/logger'
 import { prisma } from '@/prisma-pn-client-instance'
 import { DateTime } from 'luxon'
@@ -68,6 +68,21 @@ function claimNextPushNotification() {
 }
 
 /**
+ * One in a channel that does not offer the feed is claimed too, and is then marked as dispatched, so that a channel that
+ * comes to offer it brings no old ones.
+ */
+function claimNextFeedNotification() {
+    const staleClaimCutoff = new Date(Date.now() - feedDispatch.staleClaimMinutes * 60 * 1000)
+    return claimNextNotification({
+        feedDispatchedAt: null,
+        OR: [
+            { feedDispatchStartedAt: null },
+            { feedDispatchStartedAt: { lt: staleClaimCutoff } },
+        ],
+    }, { feedDispatchStartedAt: new Date() })
+}
+
+/**
  * Claims one notification that has not been emailed yet and emails it. Run by the notification
  * worker (src/workers/definitions.ts). One with mails left keeps its claim until that is stale, and is then
  * claimed again for those.
@@ -110,8 +125,26 @@ export async function dispatchNextPushNotification(): Promise<boolean> {
 }
 
 /**
+ * Claims one notification that has not been put in the feeds yet and puts it in those it is for. Run by the notification
+ * worker (src/workers/definitions.ts).
+ *
+ * @returns whether a notification was claimed and dispatched - if so there may be more waiting,
+ * so the caller should come straight back rather than waiting.
+ */
+export async function dispatchNextFeedNotification(): Promise<boolean> {
+    const notificationId = await claimNextFeedNotification()
+    if (notificationId === null) return false
+
+    const { items } = await notificationMethodOperations.dispatchFeed.internalCall({
+        params: { notificationId },
+    })
+    if (items > 0) logger.info(`Notification worker put notification ${notificationId} in ${items} feeds`)
+    return true
+}
+
+/**
  * Sends the weekly digest mails that are due. Run by the notification worker
- * (src/workers/definitions.ts) whenever it has no immediate emails or pushes left to send.
+ * (src/workers/definitions.ts) whenever it has no immediate emails, pushes or feed items left.
  *
  * On the digest day, materializes the weekly outbox for everything created before the start of
  * that day (in Oslo time) - the cutoff is what makes repeated materializations harmless, and

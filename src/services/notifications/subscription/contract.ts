@@ -21,6 +21,7 @@ export const notificationSubscriptionContract = defineContract('notificationSubs
             email: true,
             emailWeekly: true,
             push: true,
+            feed: true,
             includeChildren: true,
         }),
         authorizer: Require.permission('NOTIFICATION_ADMIN').or().userId().ownership<{ hasChannelAccess: boolean }>(

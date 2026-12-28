@@ -16,7 +16,7 @@ export const chatDirectAndGroupNotificationChannel = implementSpecialNotificatio
         config: {
             name: 'Direktemeldinger og grupper',
             description: 'Meldinger skrevet til deg, og i gruppene du er med i utenfor chatområdene',
-            availableMethods: { email: true, emailWeekly: false, push: true },
+            availableMethods: { email: true, emailWeekly: false, push: true, feed: false },
         },
     },
 )

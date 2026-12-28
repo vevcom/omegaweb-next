@@ -48,6 +48,11 @@ export const pushDispatch = {
     staleClaimMinutes: 5,
 } as const
 
+/** Config for the worker's dispatching to the feeds. */
+export const feedDispatch = {
+    staleClaimMinutes: 5,
+} as const
+
 /**
  * The server's key pair for signing pushes, known as VAPID keys. Browsers subscribe with the public
  * key, so replacing the pair cuts off every saved push subscription.
