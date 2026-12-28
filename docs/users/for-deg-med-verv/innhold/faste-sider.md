@@ -30,7 +30,7 @@ Siden er for dem som skal begynne på studiet. Den står i menyen bare for dem s
 Siden sier hva man gjør når man har opplevd noe som ikke skal skje i Omega. Alle som er logget inn, kan lese den.
 
 - På datamaskin trykker du på skjoldet ved siden av søket.
-- På telefon trykker du **Vilkår og personvern** nederst på forsiden, og så **varsle her** nederst på den siden.
+- På telefon åpner du menyen, og trykker **Varsling** under **Søk**.
 
 ## Hytta
 
