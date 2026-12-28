@@ -1,6 +1,7 @@
 import { domainContextOf, redirectUrlFor } from '@/app/domainContextOfRequest'
 import { Session } from '@/auth/session/Session'
 import { ssoRedirectUri } from '@/auth/sso/authorize'
+import { redirectInBrowser } from '@/auth/sso/redirectInBrowser'
 import { startSession } from '@/auth/sso/session'
 import { clearSsoStateCookie, readSsoStateCookie, ssoCookieOf } from '@/auth/sso/stateCookie'
 import { sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
@@ -53,7 +54,8 @@ export async function GET(request: NextRequest) {
     }
 
     const landOn = (href: typeof stored.callbackUrl) => {
-        const response = NextResponse.redirect(redirectUrlFor(request, href))
+        const url = redirectUrlFor(request, href)
+        const response = redirectInBrowser(request, url)
         clearSsoStateCookie(response, secure)
         return response
     }

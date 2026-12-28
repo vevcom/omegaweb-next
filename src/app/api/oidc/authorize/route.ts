@@ -5,10 +5,13 @@ import { oidcClientOf } from '@/services/auth/oidc/clients'
 import { fromWire } from '@/services/auth/oidc/wire'
 import { appConsentCookieOf } from '@/auth/sso/appConsent'
 import { appSignInOf } from '@/auth/sso/appSignIn'
+import { redirectInBrowser } from '@/auth/sso/redirectInBrowser'
 import { readSessionToken, sessionFromCookie } from '@/auth/sso/session'
 import { sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
 import { authLinks } from '@/pageKits/auth/links'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
+import { domainContextOf } from '@/app/domainContextOfRequest'
+import { isFromAppOf } from '@/lib/nativeApp/userAgent'
 import { DomainContext } from '@/lib/sites/context'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { appHref } from '@/lib/sites/href'
@@ -52,11 +55,13 @@ export const GET = providerRoute(apiHandler({
 
 /**
  * Whether an app asks for a code the visitor has not said it may have. One who is signed in already is then sent
- * to the login form too, which says who they are and that an app asks, and lets them go on.
+ * to the login form too, which says who they are and that an app asks, and lets them go on. No app asks from its
+ * own web view, where only a link another app had it open would.
  */
 function appAsksUnseen(request: NextRequest): boolean {
     const signIn = appSignInOf(request.nextUrl.searchParams)
     if (!signIn) return false
+    if (isFromAppOf(domainContextOf(request).siteDomain(), request.headers)) return true
     return consentCookieOf(request).value !== signIn.consent
 }
 
@@ -100,7 +105,7 @@ function respondAuthorizeError(error: ApiError, request: NextRequest): Response 
         const destinationParam = query.get(QueryParams.destination.name) ?? undefined
         const destination = QueryParams.destination.decodeValue(destinationParam) ?? undefined
         const form = authLinks(authPagesOf(site)).loginForm({ callbackUrl: here, destination })
-        return NextResponse.redirect(DomainContext.authDomainUrl(form))
+        return redirectInBrowser(request, new URL(DomainContext.authDomainUrl(form)))
     }
     const { error: code, description } = oauthErrorOf(error)
     return NextResponse.redirect(withParams(redirectUri, { error: code, error_description: description, state }))

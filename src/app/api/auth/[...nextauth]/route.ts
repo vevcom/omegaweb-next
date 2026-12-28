@@ -1,5 +1,6 @@
 import { authOptions, loginProvidersOn } from '@/auth/nextAuth/authOptions'
 import { sessionCookieNamesAmong, sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
+import { pageInPlaceOfRedirect } from '@/auth/sso/redirectInBrowser'
 import { endLoginSessionOf, sidOfCookie } from '@/auth/sso/session'
 import { domainContextOf } from '@/app/domainContextOfRequest'
 import logger from '@/lib/logger'
@@ -16,8 +17,9 @@ type RouteContext = { params: Promise<{ nextauth: string[] }> }
  */
 async function handler(request: NextRequest, context: RouteContext): Promise<Response> {
     const providers = loginProvidersOn(domainContextOf(request))
-    const response: unknown = await NextAuth(request, context, { ...authOptions, providers })
-    if (!(response instanceof Response)) throw new Error('NextAuth gave no response')
+    const answer: unknown = await NextAuth(request, context, { ...authOptions, providers })
+    if (!(answer instanceof Response)) throw new Error('NextAuth gave no response')
+    const response = loginFormInBrowser(answer, request) ?? answer
 
     const { nextauth: [action] } = await context.params
     if (action !== 'signout' && action !== 'callback') return response
@@ -36,6 +38,17 @@ async function handler(request: NextRequest, context: RouteContext): Promise<Res
 }
 
 export { handler as GET, handler as POST }
+
+/** What a browser gets in place of NextAuth's redirect to the login form, as when Feide refuses, or null. */
+function loginFormInBrowser(answer: Response, request: NextRequest): Response | null {
+    const location = answer.headers.get('location')
+    if (request.method !== 'GET' || !location) return null
+    const url = new URL(location, domainContextOf(request).origin() ?? request.nextUrl)
+    if (url.pathname !== authOptions.pages?.signIn) return null
+    const page = pageInPlaceOfRedirect(request, url)
+    answer.headers.getSetCookie().forEach(cookie => page?.headers.append('set-cookie', cookie))
+    return page
+}
 
 function setsSessionCookie(response: Response, request: Request) {
     const names = response.headers.getSetCookie().map(cookie => cookie.split('=')[0])

@@ -26,6 +26,12 @@ const secret = process.env.NEXTAUTH_SECRET ?? ''
 const CSRF_TOKEN = 'csrf'
 const csrfCookie = `${CSRF_TOKEN}|${createHash('sha256').update(`${CSRF_TOKEN}${secret}`).digest('hex')}`
 
+const withAuthDomain = DomainConfig.parse({
+    'omega.ntnu.no': { site: 'OMEGAWEB', main: true },
+    'contactor.no': { site: 'CAREERS', main: true },
+    'login.omega.ntnu.no': { auth: true },
+})
+
 let mockRequest = new NextRequest(SITE)
 
 // NextAuth's route reads the request's headers and cookies from next/headers, which Next only fills
@@ -107,11 +113,7 @@ function createCompanyUser(passwordHash: string) {
 }
 
 beforeAll(async () => {
-    DomainContext.configure(DomainConfig.parse({
-        'omega.ntnu.no': { site: 'OMEGAWEB', main: true },
-        'contactor.no': { site: 'CAREERS', main: true },
-        'login.omega.ntnu.no': { auth: true },
-    }))
+    DomainContext.configure(withAuthDomain)
     companyId = (await prisma.company.create({ data: { name: 'Utlogging AS', description: '' } })).id
 })
 afterAll(() => DomainContext.configure(testDomainConfig))
@@ -274,6 +276,38 @@ describe('a sign in on the auth domain', () => {
 
         expect(response.headers.get('set-cookie')).toContain(`${SESSION_COOKIE}=another`)
         expect(await signedInOn(login)).toEqual([false, false, false])
+    })
+
+    test('that Feide refused stays in the browser when the domain has an app', async () => {
+        const refusal = async () => {
+            const refused = new Response(null, {
+                status: 302,
+                headers: { location: '/login?error=UserArchived', 'set-cookie': 'next-auth.state=; Max-Age=0' },
+            })
+            const answer = jest.spyOn(nextAuthModule, 'default').mockResolvedValue(refused)
+            mockRequest = requestTo(`${SITE}/api/auth/callback/feide?code=code`)
+            const response = await nextAuthGet(
+                mockRequest,
+                { params: Promise.resolve({ nextauth: ['callback', 'feide'] }) },
+            )
+            answer.mockRestore()
+            return response
+        }
+        const withoutApp = await refusal()
+        expect(withoutApp.status).toBe(302)
+        expect(withoutApp.headers.get('location')).toBe('/login?error=UserArchived')
+
+        DomainContext.configure(DomainConfig.parse({
+            'omega.ntnu.no': { site: 'OMEGAWEB', main: true, app: { id: 'no.example.omega' } },
+        }))
+        try {
+            const inBrowser = await refusal()
+            expect(inBrowser.status).toBe(200)
+            expect(await inBrowser.text()).toContain(`const target = "${SITE}/login?error=UserArchived"`)
+            expect(inBrowser.headers.get('set-cookie')).toContain('next-auth.state=;')
+        } finally {
+            DomainContext.configure(withAuthDomain)
+        }
     })
 
     test('that is refused, or cannot end the login held, leaves that login standing', async () => {

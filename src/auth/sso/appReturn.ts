@@ -9,7 +9,7 @@ type SignInUnderWay = {
 
 /**
  * The site's callback with what the auth domain sent the app, or null for any other address the app is opened
- * at. That may be the end of an earlier sign in: the phone keeps an address until a page listens for one.
+ * at. That may be the end of an earlier sign in.
  */
 export function ssoCallbackOfAppUrl(url: string, { authorizeUrl, redirectUri }: SignInUnderWay): string | null {
     if (!url.startsWith(`${redirectUri}?`)) return null

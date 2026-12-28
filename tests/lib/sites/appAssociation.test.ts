@@ -37,6 +37,7 @@ describe('the files that tie a domain to its app', () => {
                         components: [
                             { '/': '/api/*', exclude: true },
                             { '/': '/store/*', exclude: true },
+                            { '/': '/terms', exclude: true },
                             { '/': '*' },
                         ],
                     }],

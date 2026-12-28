@@ -1,6 +1,7 @@
 import { domainContextOf, redirectUrlFor } from '@/app/domainContextOfRequest'
 import { ssoAuthorizeUrl } from '@/auth/sso/authorize'
 import { ssoStartHref } from '@/auth/sso/links'
+import { redirectInBrowser } from '@/auth/sso/redirectInBrowser'
 import { readSessionToken } from '@/auth/sso/session'
 import { newSsoState, setSsoStateCookie } from '@/auth/sso/stateCookie'
 import { sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
@@ -35,7 +36,7 @@ export async function GET(request: NextRequest) {
     const domain = DomainContext.domainOfHost(context.domain)
     const inApp = isFromAppOf(domain, request.headers)
     if (context.isAuthDomain()) {
-        if (await readSessionToken(request)) return NextResponse.redirect(redirectUrlFor(request, callbackUrl))
+        if (await readSessionToken(request)) return redirectInBrowser(request, redirectUrlFor(request, callbackUrl))
         const form = authLinks(authPagesOf(site)).loginForm({ callbackUrl })
         if (!inApp) return NextResponse.redirect(DomainContext.authDomainUrl(form))
     }

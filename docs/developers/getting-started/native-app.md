@@ -29,3 +29,6 @@ With `sites.example.json` the app loads the site from the dev server, which must
 
 **For a site on http, do not commit what the command does to Android's files.** It changes the tracked `AndroidManifest.xml`
 and adds `network_security_config.xml` beside its resources. Running it for a site on https takes both back.
+
+Links to the site cannot be tried against the dev server. They open in the app only once the domain vouches for it over https, see
+[Links to the site](../architecture/native-app.md#links-to-the-site).
