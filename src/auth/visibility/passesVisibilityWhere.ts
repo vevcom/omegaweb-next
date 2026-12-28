@@ -1,3 +1,4 @@
+import { everyUserWhere } from './everyUserWhere'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 
@@ -6,6 +7,7 @@ import type { VisibilityMatrix } from '@/services/visibility/types'
  * requirement needs some condition met by a membership.
  */
 export function passesVisibilityWhere(visibility: VisibilityMatrix): Prisma.UserWhereInput {
+    if (visibility.requirements.length === 0) return everyUserWhere
     return {
         AND: visibility.requirements.map(requirement => ({
             memberships: {
