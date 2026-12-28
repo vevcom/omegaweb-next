@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { allowedExtensions, avifConvertionOptions, imageSizes, maxImageInputPixels } from './constants'
+import { allowedExtensions, avifConvertionOptions, imageSizes, jpegVariant, maxImageInputPixels } from './constants'
 import { implementStore } from '@/services/store/implement'
 import { ServiceError } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -19,17 +19,17 @@ export const originalImageStore = implementStore({
 })
 
 /**
- * The resized variants of the raster images. They can be made again from the originals, so they
- * are kept on the store volume, out of the bucket and its limit on objects.
+ * The resized variants of the raster images, the jpeg among them. They can be made again from the
+ * originals, so they are kept on the store volume, out of the bucket and its limit on objects.
  *
  * An image that has lost a variant loses the record of them all, which is what makes the image
  * worker process it again. The variants it had are orphans from then on.
  */
 export const cacheImageStore = implementStore({
     purpose: 'CACHE_IMAGE',
-    allowedExtensions: ['avif'],
+    allowedExtensions: ['avif', 'jpeg'],
     preferredLocation: 'VOLUME',
-    owners: ['microSizeOf', 'tinySizeOf', 'smallSizeOf', 'mediumSizeOf', 'largeSizeOf', 'hugeSizeOf'],
+    owners: ['microSizeOf', 'tinySizeOf', 'smallSizeOf', 'mediumSizeOf', 'largeSizeOf', 'hugeSizeOf', 'jpegOf'],
     repairLost: async names => {
         const processedFiles = await prisma.processedImageFiles.findMany({
             where: {
@@ -40,6 +40,7 @@ export const cacheImageStore = implementStore({
                     { fsLocationMediumSize: { in: names } },
                     { fsLocationLargeSize: { in: names } },
                     { fsLocationHugeSize: { in: names } },
+                    { fsLocationJpeg: { in: names } },
                 ],
             },
             select: { imageId: true },
@@ -104,6 +105,18 @@ export async function createRasterVariants(buffer: Buffer) {
     }
 
     return { micro, tiny, ...rest }
+}
+
+/** Produces the jpeg of a raster image. It is made whatever the size of the source, and never enlarged. */
+export async function createJpegVariant(buffer: Buffer): Promise<VariantFile> {
+    const { data, info } = await sharp(buffer, { limitInputPixels: maxImageInputPixels })
+        .autoOrient()
+        .resize({ width: jpegVariant.width, withoutEnlargement: true })
+        .flatten({ background: jpegVariant.background })
+        .jpeg({ quality: jpegVariant.quality })
+        .toBuffer({ resolveWithObject: true })
+    const { name } = await cacheImageStore.createFile(data)
+    return { fsLocation: name, width: info.width, height: info.height }
 }
 
 /**

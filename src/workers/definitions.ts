@@ -45,7 +45,7 @@ if (!chatIsManaged) {
  * how often is decided here; running them is main.ts's job.
  */
 export const workers = {
-    /** Produces the resized variants of uploaded images. */
+    /** Produces the resized variants of uploaded images, the jpeg among them. */
     images: {
         name: 'Image processing worker',
         // How long to wait before looking again once no image is waiting to be processed.

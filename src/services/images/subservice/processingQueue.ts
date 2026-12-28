@@ -16,17 +16,32 @@ async function claimNextImage(): Promise<number | null> {
         // Svgs are never claimed: they serve every resolution from the uploaded file, so there are
         // no variants to produce and they would otherwise sit here as permanently unprocessed work.
         type: 'RASTER',
-        processedFiles: { is: null },
-        processingAttempts: { lt: imageProcessing.maxAttempts },
-        OR: [
-            { processingStartedAt: null },
-            { processingStartedAt: { lt: staleClaimCutoff } },
+        AND: [
+            {
+                // The jpeg is the one variant asked for by name, since the others may be left out on
+                // purpose. See createRasterVariants.
+                OR: [
+                    { processedFiles: { is: null }, processingAttempts: { lt: imageProcessing.maxAttempts } },
+                    {
+                        processedFiles: { is: { fsLocationJpeg: null } },
+                        processingAttempts: { lt: imageProcessing.maxAttemptsForJpeg },
+                    },
+                ],
+            },
+            {
+                OR: [
+                    { processingStartedAt: null },
+                    { processingStartedAt: { lt: staleClaimCutoff } },
+                ],
+            },
         ],
     } satisfies Prisma.ImageWhereInput
 
     const candidate = await prisma.image.findFirst({
         where: claimable,
-        orderBy: { createdAt: 'asc' },
+        // Descending puts the images with no processed files first, so an image that shows only its
+        // placeholder never waits for the jpegs of others.
+        orderBy: [{ processedFiles: { id: 'desc' } }, { createdAt: 'asc' }],
         select: { id: true },
     })
     if (!candidate) return null
@@ -44,8 +59,8 @@ async function claimNextImage(): Promise<number | null> {
 }
 
 /**
- * Claims one image whose resized variants have not been produced yet and produces them. Run by the
- * image worker (src/workers/definitions.ts).
+ * Claims one image that lacks its resized variants, or only its jpeg, and produces what it lacks. Run
+ * by the image worker (src/workers/definitions.ts).
  *
  * @returns whether an image was claimed and processed - if so there may be more waiting, so the
  * caller should come straight back rather than waiting.
