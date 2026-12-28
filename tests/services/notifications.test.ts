@@ -7,6 +7,7 @@ import {
     readChannelChainIds,
     recipientsWhere,
 } from '@/services/notifications/methods/recipients'
+import { readChannelAccess } from '@/services/notifications/channels/access'
 import { mailSending } from '@/services/mail/send/constants'
 import { dispatchNext } from '@/services/notifications/methods/dispatchQueue'
 import { buildWeeklyDigestText } from '@/services/notifications/methods/dispatchWeekly'
@@ -74,10 +75,10 @@ async function resolveRecipientIds(notificationId: number, method: NotificationM
         include: notificationDispatchIncluder,
     })
     const defaultPermissions = await permissionOperations.readDefaultPermissions.internalCall({})
+    const chainIds = await readChannelChainIds(prisma, notification.channelId)
+    const access = await readChannelAccess({ prisma, channel: notification.channel, defaultPermissions })
     const recipients = await prisma.user.findMany({
-        where: recipientsWhere(
-            notification, method, defaultPermissions, await readChannelChainIds(prisma, notification.channelId)
-        ),
+        where: recipientsWhere(notification, method, defaultPermissions, chainIds, access),
         select: { id: true },
     })
     return recipients.map(user => user.id).sort()
@@ -361,11 +362,12 @@ describe('subscriptions resolve through the channels above', () => {
         expect(await resolveRecipientIds(notification.id, 'emailWeekly')).toEqual([])
 
         const resolved = await notificationSubscriptionOperations.read.internalCall({
-            params: { userId: subscriber.id },
+            params: { userId: subscriber.id, channelIds: [rootId, childId] },
         })
         expect(resolved.find(subscription => subscription.channelId === childId)).toEqual({
             channelId: childId,
             explicit: false,
+            hasAccess: true,
             methods: { email: true, emailWeekly: false, push: false },
         })
         expect(resolved.find(subscription => subscription.channelId === rootId)?.explicit).toBe(true)

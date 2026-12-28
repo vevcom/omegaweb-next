@@ -10,6 +10,7 @@ export const companyPresentationNotificationChannel = implementSpecialNotificati
     {
         eventKind: 'COMPANY_PRESENTATION',
         parent: contactorNotificationChannel,
+        access: 'EVERY_USER',
         config: {
             name: 'Bedriftspresentasjoner',
             description: 'Nye bedriftspresentasjoner, og det som skjer med dem du er meldt på',

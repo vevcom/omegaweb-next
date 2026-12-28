@@ -10,3 +10,11 @@ export const availableNotificationMethodIncluder = {
         select: { children: true },
     },
 } as const satisfies Prisma.NotificationChannelInclude
+
+/** What `ChannelOfAccess` holds of a channel. */
+export const channelOfAccessSelection = {
+    id: true,
+    purpose: true,
+    special: true,
+    eventKind: true,
+} as const satisfies Prisma.NotificationChannelSelect

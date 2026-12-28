@@ -1,8 +1,9 @@
-import { ombulAuth } from './auth'
+import { newOmbulChannelAccess, ombulAuth } from './auth'
 import { ombulDataFieldSchemas, ombulParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
 import { specialCollectionContract } from '@/services/images/subservice/special/contract'
+import { readsSpecialChannel } from '@/services/notifications/channels/specialAccess'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { defineContract } from '@/services/serviceContract'
 
@@ -30,7 +31,9 @@ const ombulImplementationId = ombulParamsFieldSchemas.pick({
 })
 
 export const ombulContract = defineContract('ombul', {
-    newOmbulNotificationChannel: notificationChannelContract.readSpecial.implement({ authorizer: Require.user() }),
+    newOmbulNotificationChannel: notificationChannelContract.readSpecial.implement({
+        authorizer: readsSpecialChannel(newOmbulChannelAccess),
+    }),
     read: {
         params: ombulId,
         authorizer: Require.permission('OMBUL_USE'),
