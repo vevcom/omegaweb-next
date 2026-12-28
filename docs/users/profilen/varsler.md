@@ -1,12 +1,14 @@
 # Velg varsler
 
-Du velger selv hva du får varsler om, og om de kommer på e-post eller som push-varsel på telefonen.
+Du velger selv hva du får varsler om, og om de kommer på e-post, som push-varsel på telefonen eller i
+[feeden](feed.md) på profilen din.
 
 ## Velg hva du får
 
 1. Åpne profilen din, og trykk **Innstillinger** og så **Varslinger**.
 2. Finn kanalen du vil endre. Kanaler som hører til en annen, står under den.
-3. Kryss av for **E-post**, **Ukentlig e-post** eller **Push-varsel**. Et grått valg finnes ikke for den kanalen.
+3. Kryss av for **E-post**, **Ukentlig e-post**, **Push-varsel** eller **Feed**. Et grått valg finnes ikke for den
+   kanalen.
 4. Trykk **Lagre**. Trykk **Med underkanaler** hvis valget også skal gjelde alt som står under kanalen.
 
 Står det «Følger kanalen over til du lagrer her.», har du ikke valgt noe eget for den kanalen ennå.

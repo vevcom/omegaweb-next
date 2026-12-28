@@ -97,6 +97,7 @@ model User {
   browserPushSubscriptions  BrowserPushSubscription[]
   notificationsTargeted     Notification[]             @relation(name: "NotificationTargets")
   weeklyMailOutboxEntries   WeeklyMailOutboxEntry[]
+  feedItems                 FeedItem[]
   mailingLists              MailingListUser[]
 
   // Which admissions (a.k.a. "opptak") the user has taken

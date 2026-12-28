@@ -32,7 +32,7 @@ profilen din er øverst til høyre.
 - **Dokumentasjon**: disse veiledningene, også når du ikke er logget inn. Lenken står nederst på forsiden også.
 - **Varsling**, når du har opplevd noe som ikke skal skje i Omega: skjoldet ved siden av søket på datamaskin. På telefon
   står det i menyen, under **Søk**. Du må være logget inn for å åpne siden.
-- Omega-ID, påmeldinger, e-post, chat, konto og prikker: linja nederst på profilen din. Se
+- Omega-ID, påmeldinger, feeden, e-post, chat, konto og prikker: linja nederst på profilen din. Se
   [Profilen din](../profilen/index.md).
 
 ## Hvis det ikke virker

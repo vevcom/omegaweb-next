@@ -211,13 +211,13 @@ describe('the chat spaces of a service', () => {
             name: `Mine (chat #${space.id}): omtaler`,
             purpose: 'CHAT_SPACE_MENTIONS',
             parent: { special: 'CHAT' },
-            availableMethods: { email: true, emailWeekly: false, push: true },
+            availableMethods: { email: true, emailWeekly: false, push: true, feed: false },
         })
         expect(made.all).toMatchObject({
             name: `Mine (chat #${space.id}): alle meldinger`,
             purpose: 'CHAT_SPACE_ALL',
             parent: { special: 'CHAT' },
-            availableMethods: { email: false, emailWeekly: false, push: true },
+            availableMethods: { email: false, emailWeekly: false, push: true, feed: false },
         })
 
         await mySpaces.update({ params: { spaceId: space.id }, session, data: { name: 'Mine, omdøpt' } })

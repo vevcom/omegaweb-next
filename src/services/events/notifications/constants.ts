@@ -5,6 +5,7 @@ export const eventInfoChannelMethods: NotificationMethodGeneral = {
     email: true,
     emailWeekly: false,
     push: true,
+    feed: true,
 }
 
 /** The names of an event's three channels, from its name and id, which the names keep when it is renamed. */
