@@ -222,6 +222,8 @@ export const ledgerTransactionOperations = {
 
             // Lock the debited accounts before reading their balance, so concurrent advance() calls can't
             // both see enough funds. Sorted to avoid deadlocks; credits can't overdraw an account.
+            // NO KEY, since two transactions that each have inserted an entry on the account both hold the key
+            // share lock of its foreign key, which FOR UPDATE would have each wait for the other to let go of.
             const debitLedgerAccountIds = Array.from(new Set(transaction.ledgerEntries
                 .filter(entry => entry.funds < 0 || (entry.fees ?? 0) < 0)
                 .map(entry => entry.ledgerAccountId)))
@@ -231,7 +233,7 @@ export const ledgerTransactionOperations = {
                     SELECT id FROM "LedgerAccount"
                     WHERE id IN (${PrismaRuntime.join(debitLedgerAccountIds)})
                     ORDER BY id
-                    FOR UPDATE
+                    FOR NO KEY UPDATE
                 `
             }
 

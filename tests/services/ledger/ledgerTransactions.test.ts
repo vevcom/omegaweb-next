@@ -123,32 +123,41 @@ describe('ledger transactions', () => {
         })
 
         test('only one of two simultaneous debits for the full balance succeeds', async () => {
-            const accountId = testAccountIds[0]
-            const otherAccountId = testAccountIds[1]
+            const [accountId, otherAccountId] = testAccountIds
+            const debit = () => transfer(accountId, otherAccountId, INITIAL_BALANCE.amount)
 
-            // Wrapped in its own transaction, the same way every real caller (shop purchase,
-            // cabin booking, event registration, a payout) does it - the row lock advance() takes
-            // only has effect while held inside a transaction.
-            const debit = () => prisma.$transaction(tx => ledgerTransactionOperations.create.internalCall({
-                params: {
-                    purpose: 'CABIN_BOOKING',
-                    ledgerEntries: [
-                        { ledgerAccountId: otherAccountId, funds: INITIAL_BALANCE.amount },
-                        { ledgerAccountId: accountId, funds: -INITIAL_BALANCE.amount },
-                    ],
-                },
-                prisma: tx,
-            }))
-
-            const results = await Promise.allSettled([debit(), debit()])
+            const results = await meetingAtTheLock([accountId], [debit, debit])
 
             expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
-            expect(results.filter(result => result.status === 'rejected')).toHaveLength(1)
-
-            const balance = await ledgerAccountOperations.calculateBalance.internalCall({
-                params: { ledgerAccountId: accountId },
+            expect(results).toContainEqual({
+                status: 'rejected',
+                reason: expect.objectContaining({ errorCode: 'INSUFFICIENT FUNDS' }),
             })
-            expect(balance.amount).toBe(0)
+            expect(await amountsOf([accountId])).toEqual([0])
+        })
+
+        test('two simultaneous debits both succeed when the balance covers them', async () => {
+            const [accountId, firstPayerId, secondPayerId] = testAccountIds
+
+            const results = await meetingAtTheLock([accountId], [
+                () => transfer(accountId, firstPayerId, 50_00),
+                () => transfer(accountId, secondPayerId, 50_00),
+            ])
+
+            expect(results).toMatchObject([{ status: 'fulfilled' }, { status: 'fulfilled' }])
+            expect(await amountsOf(testAccountIds)).toEqual([0, 150_00, 150_00])
+        })
+
+        test('a refund to a user and a payment by them, into the account refunded from, both succeed', async () => {
+            const [groupAccountId, payerId] = testAccountIds
+
+            const results = await meetingAtTheLock([groupAccountId, payerId], [
+                () => transfer(groupAccountId, payerId, 50_00),
+                () => transfer(payerId, groupAccountId, 30_00),
+            ])
+
+            expect(results).toMatchObject([{ status: 'fulfilled' }, { status: 'fulfilled' }])
+            expect(await amountsOf([groupAccountId, payerId])).toEqual([80_00, 120_00])
         })
 
         const invalidLedgerEntries: number[][] = [
@@ -183,3 +192,53 @@ describe('ledger transactions', () => {
         })
     })
 })
+
+/** In a transaction of its own, as every caller does it, since the lock advance() takes is held until that ends. */
+function transfer(fromAccountId: number, toAccountId: number, funds: number) {
+    return prisma.$transaction(tx => ledgerTransactionOperations.create.internalCall({
+        params: {
+            purpose: 'EVENT_PAYMENT',
+            ledgerEntries: [
+                { ledgerAccountId: toAccountId, funds },
+                { ledgerAccountId: fromAccountId, funds: -funds },
+            ],
+        },
+        prisma: tx,
+    }))
+}
+
+/**
+ * Starts the transfers and holds the accounts until every one of them has inserted its entries and waits for the
+ * lock advance() takes. The strength of the hold lets the entries in and the lock not.
+ */
+async function meetingAtTheLock(ledgerAccountIds: number[], transfers: (() => Promise<unknown>)[]) {
+    let results: Promise<PromiseSettledResult<unknown>[]> = Promise.resolve([])
+    await prisma.$transaction(async tx => {
+        await tx.$queryRaw`
+            SELECT id FROM "LedgerAccount" WHERE id = ANY(${ledgerAccountIds}) ORDER BY id FOR NO KEY UPDATE
+        `
+        results = Promise.allSettled(transfers.map(start => start()))
+        await untilWaitingForLocks(transfers.length)
+    })
+    return results
+}
+
+async function untilWaitingForLocks(count: number) {
+    const deadline = Date.now() + 4000
+    while (await countWaitingForLocks() < count) {
+        if (Date.now() > deadline) throw new Error('The transfers never came to wait for the lock')
+        await new Promise(resolve => setTimeout(resolve, 10))
+    }
+}
+
+async function countWaitingForLocks() {
+    const waiting = await prisma.$queryRaw<{ pid: number }[]>`
+        SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'
+    `
+    return waiting.length
+}
+
+async function amountsOf(ledgerAccountIds: number[]) {
+    const balances = await ledgerAccountOperations.calculateBalances.internalCall({ params: { ledgerAccountIds } })
+    return ledgerAccountIds.map(id => balances[id].amount)
+}

@@ -17,6 +17,11 @@ reach for a stronger one "just in case" once a simpler one already works.
 - Retry correctly: handle a serialization failure (Postgres `40001`) or a deadlock (`40P01`) by
   retrying the whole transaction where that is the right response, not by surfacing it as a user error.
 - Acquire multiple locks in a consistent order (e.g. ascending id) to avoid deadlocks.
+- A row that rows inserted earlier in the same transaction refer to is locked with `FOR NO KEY UPDATE`, as
+  `ledgerTransactionOperations.advance` locks the debited accounts. The foreign key of an inserted row holds
+  a key share lock on the row it refers to, so of two transactions that have each inserted one and then ask
+  `FOR UPDATE`, each waits for the other. `FOR NO KEY UPDATE` lets the key share lock be and still keeps the
+  two apart.
 
 ## An act sent twice
 
