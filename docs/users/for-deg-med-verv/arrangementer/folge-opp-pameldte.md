@@ -37,7 +37,8 @@ Skriv allergier for en gjest i **Notat**. Er påmeldingen delt i tidsluker, velg
 Trykk **Send betalingspåminnelse** og svar **Ja** for å minne dem som har plass, men ikke har betalt.
 
 Varselet er på vei når det står «Varslingen er lagt til i køen.» Det kan ta en stund før alle har fått det. Bare de som
-følger med på varslinger om den typen arrangement, får et vanlig varsel.
+følger med på varslinger om den typen arrangement, får et vanlig varsel. Er arrangementet ikke
+publisert, får bare de påmeldte og de som administrerer det, varselet.
 
 ## Hvis det ikke virker
 

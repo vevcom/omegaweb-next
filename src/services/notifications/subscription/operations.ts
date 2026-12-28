@@ -4,29 +4,38 @@ import { notificationSubscriptionContract, notificationSubscriptionInternalContr
 import { resolveSubscriptions } from './resolve'
 import { findDescendantIds, validateMethods } from '@/services/notifications/channels/subservice/helpers'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
-import { availableNotificationMethodIncluder } from '@/services/notifications/channels/subservice/constants'
+import { readAccessibleChannelIds } from '@/services/notifications/channels/access'
+import {
+    availableNotificationMethodIncluder,
+    channelOfAccessSelection,
+} from '@/services/notifications/channels/subservice/constants'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
+import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { ResolvedSubscription, Subscription } from './types'
 
 export const notificationSubscriptionOperations = {
-    /** The user's subscription to the channels asked for or else to every one, see resolveSubscriptions. */
+    readChannels: defineOperation(notificationSubscriptionContract.readChannels, {
+        read: true,
+        authorizerData: ({ params }) => ({ userId: params.userId }),
+        operation: async ({ prisma, params: { userId } }) => {
+            const channels = await prisma.notificationChannel.findMany({
+                where: { purpose: { in: ['SPECIAL', 'MANUAL'] } },
+                include: availableNotificationMethodIncluder,
+            })
+            const subscriptions = (await readSubscriptions(prisma, userId, channels.map(channel => channel.id)))
+                .filter(subscription => subscription.hasAccess)
+            const accessibleIds = new Set(subscriptions.map(subscription => subscription.channelId))
+            return { channels: channels.filter(channel => accessibleIds.has(channel.id)), subscriptions }
+        },
+    }),
+
+    /** The user's subscription to the channels asked for, see resolveSubscriptions. */
     read: defineOperation(notificationSubscriptionContract.read, {
         read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
-        operation: async ({ prisma, params }): Promise<ResolvedSubscription[]> => {
-            const [channels, subscriptions] = await Promise.all([
-                prisma.notificationChannel.findMany({
-                    select: { id: true, parentId: true, availableMethods: { select: allNotificationMethodsOn } },
-                }),
-                prisma.notificationSubscription.findMany({
-                    where: { userId: params.userId },
-                    include: notificationMethodIncluder,
-                }),
-            ])
-            return resolveSubscriptions(channels, subscriptions, params.channelIds)
-        },
+        operation: ({ prisma, params }) => readSubscriptions(prisma, params.userId, params.channelIds),
     }),
 
     /**
@@ -38,7 +47,14 @@ export const notificationSubscriptionOperations = {
      */
     update: defineOperation(notificationSubscriptionContract.update, {
         read: false,
-        authorizerData: ({ params }) => ({ userId: params.userId }),
+        authorizerData: async ({ prisma, params }) => {
+            const channel = await prisma.notificationChannel.findUniqueOrThrow({
+                where: { id: params.channelId },
+                select: channelOfAccessSelection,
+            })
+            const accessibleIds = await readAccessibleChannelIds(prisma, params.userId, [channel])
+            return { userId: params.userId, hasChannelAccess: accessibleIds.has(channel.id) }
+        },
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data: { includeChildren, ...methods } }): Promise<Subscription> => {
             const channel = await prisma.notificationChannel.findUniqueOrThrow({
@@ -109,6 +125,31 @@ export const notificationSubscriptionOperations = {
         }),
     },
 } as const
+
+async function readSubscriptions(
+    prisma: PrismaPossibleTransaction<false>,
+    userId: number,
+    channelIds: number[],
+): Promise<ResolvedSubscription[]> {
+    const [channels, subscriptions] = await Promise.all([
+        prisma.notificationChannel.findMany({
+            select: {
+                ...channelOfAccessSelection,
+                parentId: true,
+                availableMethods: { select: allNotificationMethodsOn },
+            },
+        }),
+        prisma.notificationSubscription.findMany({
+            where: { userId },
+            include: notificationMethodIncluder,
+        }),
+    ])
+    const accessibleIds = await readAccessibleChannelIds(
+        prisma, userId, channels.filter(channel => channelIds.includes(channel.id))
+    )
+    return resolveSubscriptions(channels, subscriptions, channelIds)
+        .map(subscription => ({ ...subscription, hasAccess: accessibleIds.has(subscription.channelId) }))
+}
 
 /** Deletes the subscriptions matched, and their method rows, which do not cascade. */
 async function destroySubscriptions(prisma: Prisma.TransactionClient, where: Prisma.NotificationSubscriptionWhereInput) {

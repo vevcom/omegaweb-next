@@ -1,6 +1,8 @@
+import { newOmegaquoteChannelAccess } from './auth'
 import { omegaquoteDataFieldSchemas, omegaquoteParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
+import { readsSpecialChannel } from '@/services/notifications/channels/specialAccess'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { defineContract } from '@/services/serviceContract'
 import { z } from 'zod'
@@ -16,7 +18,9 @@ export const omegaquoteContract = defineContract('omegaquotes', {
         }),
         authorizer: Require.userId().permission('OMEGAQUOTES_USE'),
     },
-    newOmegaquoteNotificationChannel: notificationChannelContract.readSpecial.implement({ authorizer: Require.user() }),
+    newOmegaquoteNotificationChannel: notificationChannelContract.readSpecial.implement({
+        authorizer: readsSpecialChannel(newOmegaquoteChannelAccess),
+    }),
     readPage: {
         params: readPageInputSchemaObject(
             omegaquoteParamsFieldSchemas.pick({

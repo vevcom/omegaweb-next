@@ -1,8 +1,11 @@
 import { passesVisibilityWhere } from '@/auth/visibility/passesVisibilityWhere'
 import { whoCanRegisterSelection, whoCanRegisterWhere } from '@/services/events/access'
+import { registeredForEventWhere } from '@/services/events/notifications/access'
+import { holdsPermissionWhere } from '@/services/permissions/holdsPermissionWhere'
 import { visibilityIncluder } from '@/services/visibility/implement'
 import { userPartitions } from '@/services/users/constants'
 import { channelsById, findChainIds } from '@/services/notifications/channels/subservice/helpers'
+import type { ChannelAccess } from '@/services/notifications/channels/access'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { NotificationMethods } from '@/services/notifications/types'
 import type { Permission, Prisma } from '@/prisma-generated-pn-types'
@@ -46,9 +49,11 @@ export type DispatchableNotification = Prisma.NotificationGetPayload<{
  * 4. hold the notification's permission, when it has one: as a default permission or through an
  *    active membership of a group holding it, as readPermissionsOfUser resolves permissions, and
  * 5. be able to register for the event the notification is for, when it is for one, as the event's
- *    quotas are now, see whoCanRegisterWhere, and
+ *    quotas are now, see whoCanRegisterWhere,
  * 6. be registered for the event the notification is for, when it is for one, on a place or
- *    waiting for one, as the registrations are now.
+ *    waiting for one, as the registrations are now, and
+ * 7. have access to the channel, see channels/access.ts, but where the kind of channel reaches those
+ *    a notification names without it.
  * Archived users receive nothing.
  */
 export function recipientsWhere(
@@ -57,42 +62,27 @@ export function recipientsWhere(
     defaultPermissions: Permission[],
     /** The notification's channel and the channels above it, nearest first, see readChannelChainIds. */
     channelChainIds: number[],
+    access: ChannelAccess,
 ): Prisma.UserWhereInput {
     const { permission } = notification
+    const isNamed = notification.usersTargeted.length > 0
     // A channel that does not offer the method sends nothing by it, whatever is subscribed above.
     if (!notification.channel.availableMethods[method]) return { id: { in: [] } }
     return {
         ...userPartitions.unarchived,
         ...subscribedWhere(channelChainIds, method),
-        ...(notification.usersTargeted.length > 0 ? {
+        ...(isNamed ? {
             id: {
                 in: notification.usersTargeted.map(user => user.id),
             },
         } : {}),
         AND: [
+            ...(isNamed && access.reachesNamed ? [] : [access.usersWhere]),
             ...(notification.visibility ? [passesVisibilityWhere(notification.visibility)] : []),
             ...(notification.canRegisterForEvent ? [whoCanRegisterWhere(notification.canRegisterForEvent)] : []),
             ...(notification.registeredForEvent ? [registeredForEventWhere(notification.registeredForEvent.id)] : []),
-            ...(permission && !defaultPermissions.includes(permission) ? [{
-                memberships: {
-                    some: {
-                        active: true,
-                        group: { permissions: { some: { permission } } },
-                    },
-                },
-            }] : []),
+            ...(permission ? [holdsPermissionWhere(permission, defaultPermissions)] : []),
         ],
-    }
-}
-
-/** The users registered for the event, on a place or waiting for one. */
-function registeredForEventWhere(eventId: number): Prisma.UserWhereInput {
-    return {
-        EventRegistration: {
-            some: {
-                OR: [{ quota: { variant: { eventId } } }, { waitingListVariant: { eventId } }],
-            },
-        },
     }
 }
 
