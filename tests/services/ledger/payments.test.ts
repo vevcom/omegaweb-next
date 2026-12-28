@@ -906,6 +906,36 @@ describe('a payment can only be claimed by one succeeding transaction', () => {
         expect(await balanceOf(account.id)).toEqual({ amount: DEPOSIT, fees: 0 })
     })
 
+    test('a transaction canceled while it succeeds lets go of its payment, so that it can be reimbursed', async () => {
+        const account = await createAccount('claimorphaned')
+        const { transactionId, paymentId } = await startStripeDeposit(account.id)
+        await prisma.payment.update({ where: { id: paymentId }, data: { state: 'SUCCEEDED', fees: STRIPE_FEE } })
+        let advancing: Promise<unknown> = Promise.resolve()
+        await prisma.$transaction(async tx => {
+            await tx.ledgerTransaction.update({ where: { id: transactionId }, data: { state: 'CANCELED' } })
+            advancing = ledgerTransactionOperations.advance.internalCall({ params: { id: transactionId } })
+            await queriesWaitForALock(1)
+        })
+        await advancing
+
+        expect(await readTransaction(transactionId)).toMatchObject({
+            state: 'CANCELED',
+            payment: { state: 'SUCCEEDED', claimedByTransactionId: null },
+        })
+    })
+
+    test('a settled transaction keeps its fees when it is advanced again', async () => {
+        const account = await createAccount('settledfees')
+        const { transactionId, paymentId } = await startStripeDeposit(account.id)
+        await prisma.payment.update({ where: { id: paymentId }, data: { state: 'SUCCEEDED', fees: STRIPE_FEE } })
+        await ledgerTransactionOperations.advance.internalCall({ params: { id: transactionId } })
+        await prisma.payment.update({ where: { id: paymentId }, data: { fees: STRIPE_FEE * 2 } })
+
+        await ledgerTransactionOperations.advance.internalCall({ params: { id: transactionId } })
+
+        expect(await balanceOf(account.id)).toEqual({ amount: DEPOSIT, fees: STRIPE_FEE })
+    })
+
     test('two concurrent deliveries of the same succeeded webhook never end the transaction FAILED', async () => {
         const account = await createAccount('claimconcurrent')
         const { transactionId, paymentIntentId } = await startStripeDeposit(account.id)

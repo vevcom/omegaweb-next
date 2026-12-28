@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { ledgerMovementContract } from './contract'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { paymentOperations } from '@/services/ledger/payments/operations'
-import { resolveAccountOwnership } from '@/services/ledger/accounts/ownership'
+import { resolveAccountOwnership } from '@/services/ledger/accounts/resolveOwnership'
 import { defineOperation } from '@/services/serviceOperation'
 import type { ExpandedPayment } from '@/services/ledger/payments/types'
 

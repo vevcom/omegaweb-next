@@ -399,11 +399,12 @@ export class RequireBuilder<
         ))
     }
 
-    /** Always authorized, but attaches the Prisma `where` filter `buildFilter` makes from the
-     * session, as `.doubleLevelFilter()` does for visibility. For a listing operation scoped by an
-     * authorizer rule of its own, e.g. the ledger accounts a session owns, or one that combines the levels
-     * with the resource's own columns. Give it a `FilterData` type argument like `.ownership()` if
-     * the filter needs data supplied later via `.data()`. */
+    /** Always authorized, but attaches the filter `buildFilter` makes from the session, as
+     * `.doubleLevelFilter()` does for visibility: a Prisma `where`, or what the operation makes its
+     * own filter from, as the owner of ledger accounts. For a listing operation scoped by an
+     * authorizer of its own, or one that combines the levels with the resource's own columns.
+     * Give it a `FilterData` type argument like `.ownership()` if the filter needs data supplied
+     * later via `.data()`. */
     filter<Filter extends object, FilterData extends object = NoData>(
         buildFilter: (args: { session: SessionMaybeUser } & FilterData) => Filter
     ): RequireBuilder<Data & FilterData, PrismaWhereFilter | Filter, EarlierUser, LastUser> {
