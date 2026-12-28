@@ -24,3 +24,14 @@ export async function applyReordering(
 
     await Promise.all(orderedIds.map((id, position) => setPosition(id, position)))
 }
+
+/** As {@link applyReordering}, with positions from one, where no two items may hold the same position. */
+export async function applyUniqueReordering(
+    orderedIds: number[],
+    existingIds: number[],
+    setPosition: (id: number, position: number) => Awaitable<unknown>,
+): Promise<void> {
+    // By way of the negatives, since no item can take a position another still holds.
+    await applyReordering(orderedIds, existingIds, (id, index) => setPosition(id, -(index + 1)))
+    await Promise.all(orderedIds.map((id, index) => setPosition(id, index + 1)))
+}

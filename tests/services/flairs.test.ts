@@ -2,6 +2,8 @@ import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { flairOperations } from '@/services/flairs/operations'
 import { userPrivateSelection } from '@/services/users/constants'
+import { svgFile } from 'tests/svgFile'
+import { expectNotFound } from 'tests/expectNotFound'
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -83,5 +85,71 @@ describe('the flairs\' rank', () => {
         await expect(reorder(reversed, sessionOf(['USERS_USE']))).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
         await expect(reorder(reversed, Session.empty())).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
         expect(await idsByRank()).toEqual(ids)
+    })
+})
+
+describe('a flair', () => {
+    const image = { imageName: 'Flairbilde', imageAlt: 'Et flairbilde', imageFile: svgFile() }
+    const color = { red: 1, green: 2, blue: 3 }
+
+    const create = (name: string) => flairOperations.create({
+        data: { name, color, ...image },
+        session: sessionOf(['FLAIR_ADMIN']),
+    })
+
+    test('that is deleted takes its image with it and leaves no gap in the rank', async () => {
+        const before = await idsByRank()
+        const [first, second, third] = [await create('Første'), await create('Andre'), await create('Tredje')]
+        expect(await idsByRank()).toEqual([...before, first.id, second.id, third.id])
+
+        await flairOperations.destroy({ params: { flairId: first.id }, session: sessionOf(['FLAIR_ADMIN']) })
+
+        expect(await idsByRank()).toEqual([...before, second.id, third.id])
+        expect(await prisma.image.count({ where: { id: first.imageId } })).toBe(0)
+    })
+
+    test('takes a new image, and keeps the name and colour an update does not name', async () => {
+        const session = sessionOf(['FLAIR_ADMIN'])
+        const { id: flairId, imageId } = await create('Med bilde')
+
+        const newImage = await flairOperations.updateImage({ params: { flairId }, data: image, session })
+        await flairOperations.update({ params: { flairId }, data: { name: 'Nytt navn' }, session })
+
+        expect(await flairOperations.read({ params: { flairId }, session })).toMatchObject({
+            name: 'Nytt navn', colorR: 1, colorG: 2, colorB: 3, image: { id: newImage.id, processedFiles: null },
+        })
+        expect(await prisma.image.count({ where: { id: imageId } })).toBe(0)
+    })
+
+    test('is given to a user and taken back, and doing either twice changes nothing', async () => {
+        const session = sessionOf(['FLAIR_ADMIN', 'USERS_USE'])
+        const flair = await create('Til en bruker')
+        const params = { flairId: flair.id, userId: user.id }
+        const read = () => flairOperations.readUserFlairs({ params: { userId: user.id }, session })
+
+        await flairOperations.assignToUser({ params, session })
+        expect(await flairOperations.assignToUser({ params, session })).toEqual(flair)
+        expect(await read()).toMatchObject([{ ...flair, image: { id: flair.imageId, alt: image.imageAlt } }])
+
+        await flairOperations.unAssignToUser({ params, session })
+        expect(await read()).toEqual([])
+        expect(await flairOperations.unAssignToUser({ params, session })).toEqual(flair)
+    })
+
+    test('is not given when it or the user is missing, but may be taken from a user who is gone', async () => {
+        const session = sessionOf(['FLAIR_ADMIN', 'USERS_USE'])
+        const params = { flairId: -1 }
+        const [flairId] = await idsByRank()
+        await expectNotFound(
+            () => flairOperations.read({ params, session }),
+            () => flairOperations.update({ params, data: { color }, session }),
+            () => flairOperations.updateImage({ params, data: image, session }),
+            () => flairOperations.destroy({ params, session }),
+            () => flairOperations.assignToUser({ params: { flairId: -1, userId: user.id }, session }),
+            () => flairOperations.assignToUser({ params: { flairId, userId: -1 }, session }),
+            () => flairOperations.unAssignToUser({ params: { flairId: -1, userId: user.id }, session }),
+        )
+        expect(await flairOperations.unAssignToUser({ params: { flairId, userId: -1 }, session }))
+            .toMatchObject({ id: flairId })
     })
 })
