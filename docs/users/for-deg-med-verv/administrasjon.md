@@ -15,7 +15,8 @@ Mange av listene er bredere enn skjermen. Dra dem sidelengs for å se resten.
 
 ## På datamaskin
 
-1. Trykk på verktøyene nederst i menyen til venstre. Der står **Administrasjon**.
+1. Trykk på verktøyene i menyen til venstre. Det er **Administrasjon**, og det står sist, rett under de andre sidene.
+   Ser du det ikke, blar du nedover i menyen.
 2. Menyen for administrasjon står hele tiden til venstre for siden. Trykk på det du vil til.
 
 ## Hvilken veiledning gjelder hva?
