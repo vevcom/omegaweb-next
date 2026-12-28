@@ -22,7 +22,9 @@ administrerer utkastet, til du velger en komité eller en gruppe. Velger du en b
 1. Trykk **Administrer**. På telefon drar du raden med faner sidelengs for å se alle.
 2. Under **Om arrangementet** setter du **Sted**, **Start** og **Slutt**. Legg gjerne til kart og
    [tagger](tagger.md). Holder du det sammen med en bedrift, velger du den under **Bedrift**.
-3. Under **Regler** velger du **Venteliste** og **Bindende påmelding**.
+3. Under **Regler** velger du **Venteliste** og **Bindende påmelding**. Er påmeldingen bindende, må de med plass
+   [be dere om å bli meldt av](svare-pa-avmelding.md). Slå på **Krever mobilnummer** hvis dere må kunne ringe dem som
+   kommer. Den som ikke har nummeret på profilen, må skrive det inn for å melde seg på.
 4. Under **Påmelding** og **Betaling** gjør du som i [Sett opp påmelding og betaling](pamelding-og-betaling.md).
 5. Under **Hvem kan hva** velger du hvem som ser arrangementet, og hvilke grupper som administrerer det. Velg en gruppe
    du selv er med i. Ellers mister du tilgangen når du lagrer.
@@ -34,8 +36,10 @@ administrerer utkastet, til du velger en komité eller en gruppe. Velger du en b
 2. Står det «Dette mangler før det kan publiseres:», retter du det først.
 3. Trykk **Publiser**.
 
-Nå er arrangementet synlig, og de som kan melde seg på og følger med på arrangementer, får varsel. Trykk **Avpubliser** for
-å skjule det igjen.
+Nå er arrangementet synlig, og de som kan melde seg på og følger med på arrangementer, får varsel.
+
+Trykk **Avpubliser** og svar **Ja** for å skjule det igjen. De påmeldte er fortsatt påmeldt, men får ikke åpnet
+arrangementet. De får heller ikke beskjed, så [send dem et varsel](folge-opp-pameldte.md#send-varsel) først.
 
 ## Endre etterpå
 
