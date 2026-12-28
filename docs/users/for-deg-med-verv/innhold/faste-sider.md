@@ -24,7 +24,7 @@ Forsiden for dem som er logget inn, fylles av seg selv med det nyeste fra nettsi
 ## Ny student
 
 Siden er for dem som skal begynne på studiet. Den står i menyen bare for dem som ikke er logget inn. Skriv
-`omega.ntnu.no/new-student` i adressefeltet i nettleseren for å åpne den.
+`/new-student` bak adressen til Omegas nettside i adressefeltet i nettleseren for å åpne den.
 
 ## Varsling
 
@@ -36,7 +36,8 @@ Siden sier hva man gjør når man har opplevd noe som ikke skal skje i Omega. Al
 ## Hytta
 
 - Siden om hytta ligger under **Hyttebooking** i menyen.
-- Vilkårene for leie står nederst på `omega.ntnu.no/cabin/book`. Det er dem gjestene godtar når de booker.
+- Vilkårene for leie står nederst på siden der man booker, `/cabin/book` bak adressen til Omegas nettside. Det er dem
+  gjestene godtar når de booker.
 
 De som styrer hytta, kan endre begge.
 

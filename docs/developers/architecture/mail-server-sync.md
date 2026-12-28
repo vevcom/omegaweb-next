@@ -1,6 +1,6 @@
 # Mail server sync
 
-The mail server sync is how the addresses of the aliases and the users, see [Mail addresses](mail-addresses.md), reach the mail server, Stalwart, which cannot read them from the database the way Postfix did. Every minute it makes the server's domains match the sites' mail domains, and the server's view of every alias and every user's address match the database.
+The mail server sync is how the addresses of the aliases and the users, see [Mail addresses](mail-addresses.md), reach the mail server, Stalwart, which cannot read them from the database the way Postfix did. Each run makes the server's domains match the sites' mail domains, and the server's view of every alias and every user's address match the database.
 
 The sites' domains are the only ones it creates, since `sites.json` is the one list of them. The webmail's host and `forward.<webmail host>` are the mail installation's, so the infrastructure's plan for the server holds them and the sync only looks them up, see mail-infrastructure's [Whose the domains are](https://github.com/vevcom/mail-infrastructure/blob/main/docs/developers/mailboxes.md#whose-the-domains-are).
 
@@ -12,7 +12,7 @@ The webmail's host is the domain of the accounts that sign in. The app has no ac
 
 ## When it runs
 
-The sync runs when `EMAIL_ADMIN_URL`, `EMAIL_ADMIN_USER` and `EMAIL_ADMIN_PASSWORD` are set, and keeps mailboxes when `EMAIL_WEBMAIL_URL` is set too (`src/lib/mailServerSync/constants.ts`); the client for the server's JMAP management API is `src/lib/mailServerSync/client.ts`. Code changing aliases, mailing lists or memberships leaves the server to it.
+The sync is the worker `mail`, and how often it runs is in `src/workers/definitions.ts`. It runs only when the settings of the server's management API are all set, and keeps mailboxes only when the webmail is set too, see `src/lib/mailServerSync/constants.ts`. The client for the server's JMAP management API is `src/lib/mailServerSync/client.ts`. Code changing aliases, mailing lists or memberships leaves the server to it.
 
 ## A change the server refuses
 
@@ -29,6 +29,8 @@ A user's own address is a mailbox too: the account they sign in to (`src/lib/mai
 ## Forwarding to a private email
 
 While an address has `forwardsToPrivateEmail` on, its mailbox also sends a copy on: an alias's to the list of the addresses it reaches, a user's straight to their private email. With it off, an alias's mailbox only keeps the mail, and a user's runs no script of ours, so one of their own may run. Without a webmail there is no mailbox to keep mail in, so every address is a list that forwards whatever the setting says.
+
+A report of a failed delivery is kept in the mailbox and not sent on. The copy leaves with the mailbox's address as the one a failure is reported to, so a report sent on would fail at the same address and be reported again, without end. What tells a report from other mail is in `src/lib/mailServerSync/forwarding.ts`.
 
 ## Users without an address
 

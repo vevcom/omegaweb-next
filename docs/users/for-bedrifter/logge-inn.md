@@ -1,8 +1,7 @@
 # Få en bruker og logg inn
 
-Med en bedriftsbruker ser du siden til bedriften din på karrieresiden, med annonsene og brukerne deres. Karrieresiden
-ligger på [contactor.omega.ntnu.no](https://contactor.omega.ntnu.no), og drives av Contactor, bedriftskomiteen til
-linjeforeningen Omega ved NTNU.
+Med en bedriftsbruker ser du siden til bedriften din på karrieresiden, med annonsene og brukerne deres. Karrieresiden drives av
+Contactor, bedriftskomiteen til linjeforeningen Omega ved NTNU.
 
 ## Få en bruker
 
@@ -15,11 +14,13 @@ Du kan ikke registrere deg selv.
 3. Skriv et passord på 12 til 50 tegn under **Passord**, og det samme under **Bekreft passord**.
 4. Trykk **Lagre passord og logg inn**.
 
-Du er nå logget inn, og kommer til forsiden av karrieresiden.
+Du er nå logget inn, og kommer til forsiden av karrieresiden. Lagre den gjerne som bokmerke, så finner du den igjen.
 
 ## Logg inn
 
-1. Åpne [contactor.omega.ntnu.no](https://contactor.omega.ntnu.no).
+1. Åpne karrieresiden. Lenken i e-posten «Velg passord hos Contactor» går dit, også når den er brukt. Da står det «Lenken er
+   ugyldig, utløpt eller allerede brukt.» på siden, men det gjør ikke noe, for menyen virker likevel. Har du ikke e-posten
+   lenger, spør du Contactor om adressen.
 2. På telefon åpner du menyen øverst til høyre og trykker **Logg inn som bedrift**. På nettbrett og datamaskin trykker du
    **Logg inn** og så **Som bedrift**.
 3. Skriv **E-post** og **Passord**, og trykk **Logg inn**.
