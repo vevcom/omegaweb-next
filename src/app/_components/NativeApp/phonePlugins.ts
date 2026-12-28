@@ -1,6 +1,7 @@
 /** What a page may use of the phone, by the name Capacitor knows the plugin by. */
 const importers = {
     App: () => import('@capacitor/app'),
+    Browser: () => import('@capacitor/browser'),
     SystemBars: () => import('@capacitor/core'),
 }
 
@@ -22,6 +23,6 @@ export async function loadPlugin<Name extends PluginName>(name: Name): Promise<P
     return plugins[name]()
 }
 
-function isInApp(): boolean {
+export function isInApp(): boolean {
     return 'Capacitor' in window
 }

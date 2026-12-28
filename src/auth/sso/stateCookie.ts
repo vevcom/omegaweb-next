@@ -17,6 +17,8 @@ export type SsoState = {
     codeVerifier: string,
     nonce: string,
     callbackUrl: AppHref,
+    /** Whether it is the site's app that signs in, which the code is then sent to. */
+    inApp: boolean,
 }
 
 const stateSchema = z.object({
@@ -24,6 +26,8 @@ const stateSchema = z.object({
     codeVerifier: z.string().min(1),
     nonce: z.string().min(1),
     callbackUrl: z.string(),
+    // A cookie the release before set does not say.
+    inApp: z.boolean().default(false),
 })
 
 /** The cookie the state travels in, `__Host-` prefixed on https so no other host can set it. */
@@ -31,8 +35,8 @@ export const ssoCookieOf = (secure: boolean) => ({ name: secure ? '__Host-omega-
 
 const random = () => randomBytes(32).toString('base64url')
 
-export function newSsoState(callbackUrl: AppHref): SsoState {
-    return { state: random(), codeVerifier: random(), nonce: random(), callbackUrl }
+export function newSsoState(callbackUrl: AppHref, { inApp }: Pick<SsoState, 'inApp'>): SsoState {
+    return { state: random(), codeVerifier: random(), nonce: random(), callbackUrl, inApp }
 }
 
 /** The S256 challenge of a verifier, which the provider checks the verifier against. */

@@ -43,6 +43,14 @@ describe('the logout page', () => {
         expect(endSession.searchParams.get('post_logout_redirect_uri')).toBe(`${SITE}/`)
     })
 
+    test('goes straight back to the site in its app, whose web view holds no session of the auth domain', async () => {
+        mockSignOut.mockResolvedValue({ url: SITE })
+        const page = await opened({ Capacitor: {} })
+
+        expect(mockSignOut).toHaveBeenCalledTimes(1)
+        expect(page.location.href).toBe('/')
+    })
+
     test('stays and says so when the sign-out fails, and its button tries again', async () => {
         mockSignOut.mockRejectedValueOnce(new Error('Failed to fetch')).mockResolvedValue({ url: SITE })
         const page = await opened()
@@ -56,11 +64,14 @@ describe('the logout page', () => {
     })
 })
 
-/** The page opened in a document that takes no input, whose button is pressed by the handler React gave it. */
-async function opened() {
+/**
+ * The page opened in a document that takes no input, whose button is pressed by the handler React gave it.
+ * `onWindow` is what an app puts there.
+ */
+async function opened(onWindow: Record<string, unknown> = {}) {
     const location = { href: LOGOUT_PAGE, origin: SITE }
     const document = elementsOnlyDocument(location)
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, window: document.defaultView })
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, window: { ...document.defaultView, ...onWindow } })
     if (!isElement(document.body)) throw new Error('The body is no element.')
     root = createRoot(document.body)
     // An act given a function that returns no promise is not awaited, and its effects run after it.

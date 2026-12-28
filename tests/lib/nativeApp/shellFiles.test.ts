@@ -1,4 +1,5 @@
 import { shellFiles } from '@/lib/nativeApp/shellFiles'
+import { APP_USER_AGENT } from '@/lib/nativeApp/userAgent'
 import { siteDeclarations } from '@/lib/sites/siteDeclaration'
 import { describe, expect, test } from '@jest/globals'
 
@@ -12,6 +13,7 @@ describe('the files of a site\'s app', () => {
             appId: 'no.example.omega',
             appName: 'Sct. Omega',
             backgroundColor: '#131318',
+            appendUserAgent: APP_USER_AGENT,
             server: { url: 'https://omega.example.no', cleartext: false },
             plugins: { SystemBars: { style: 'DARK' } },
         })
