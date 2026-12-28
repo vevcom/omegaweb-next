@@ -11,11 +11,13 @@ export default function PickedEventTags({ linkTo, filter, eventTags }: {
     /** The tags to find the picked ones among. */
     eventTags: EventTag[],
 }) {
+    const pickedTags = eventTags.filter(tag => filter.tagNames?.includes(tag.name))
+    if (!pickedTags.length) return null
     return <div className="
         flex items-center gap-[1em]
         max-mobile:flex-wrap
     ">
-        {eventTags.filter(tag => filter.tagNames?.includes(tag.name)).map(tag => (
+        {pickedTags.map(tag => (
             <TagLink key={tag.name} tag={tag} filter={filter} linkTo={linkTo} />
         ))}
     </div>
