@@ -38,7 +38,7 @@ export default function UserDots({
         <div>
             <div className="flex flex-row flex-wrap items-center gap-2">
                 <span className={dotsClassName(valueLeft)}>
-                    {valueLeft} aktive {valueLeft === 1 ? 'prikk' : 'prikker'}
+                    {valueLeft} {valueLeft === 1 ? 'aktiv prikk' : 'aktive prikker'}
                 </span>
                 <CreateDotForm userId={userId} editMode={editMode} />
             </div>
