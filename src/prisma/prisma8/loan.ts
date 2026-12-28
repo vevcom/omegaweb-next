@@ -1,3 +1,4 @@
+import '@ow-server-only'
 import { EventEmitter } from 'events'
 import type { Client, QueryConfig, QueryResult } from 'pg'
 
@@ -12,10 +13,8 @@ const otherBoundary = new RegExp([
 const nothing: QueryResult = { rows: [], rowCount: 0, command: '', oid: 0, fields: [] }
 
 /**
- * The connection of an open transaction of Prisma 7, as Prisma 8 is lent it. The transaction is not 8's to begin, commit or
- * roll back, nor the connection its to give back to the pool, so what it sends for that goes no further. Once Prisma 7 ends
- * the transaction, also when its time has run out under a callback that goes on, nothing more is sent: the connection is
- * then on its way to another request.
+ * The connection of an open transaction of Prisma 7, as Prisma 8 is lent it: what would begin or end the transaction is not
+ * sent, and nothing is once Prisma 7 has ended it, since the connection is then on its way to another request.
  */
 export class Loan extends EventEmitter {
     private hasEnded = false

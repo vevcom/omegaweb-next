@@ -18,6 +18,10 @@ app's own client and those of the transactions it opens, and throws for any othe
 - **Send the calls in a transaction one at a time.** Prisma 8 refuses another call while a write of several statements is under
   way there, so no `Promise.all` around such writes. A call of Prisma 7 must not run beside one either: it is not refused, but
   lands in the savepoint of that write and is undone with it if it fails.
+- **A transaction inside another has no Prisma 8.** `prisma8Of` throws for the client that `tx.$transaction(...)` gives. The
+  array form, `$transaction([...])`, takes no call of Prisma 8 either: make it a callback when its queries move.
+- **What a failed write leaves.** After one of a single statement nothing more can be sent in the transaction, as with Prisma 7. One
+  of several statements goes back to its savepoint, and the transaction can go on.
 - **Raw SQL that writes ends in `.affectedCount()`.** Raw SQL that returns rows is taken to write nothing, so the caches are not
   told of it. A read with a raw fragment in it is not kept in the shared cache, since nothing says which tables it reads.
 - **An error of the database means the same from both.** `prismaErrorCodeOf` in `src/prisma/errorCode.ts` gives the code of
@@ -28,5 +32,6 @@ app's own client and those of the transactions it opens, and throws for any othe
 
 The two take their connections from one pool. Prisma 7 begins and ends every transaction, and one of 8 is opened inside it on the
 same connection, whose own `BEGIN` and `COMMIT` are not sent (`src/prisma/prisma8/loan.ts`). So a call of 8 costs the trips to the
-database it would without 7, and no more. When Prisma 7 ends a transaction, also because its time ran out, the client of 8 in it
+database it would without 7, and no more. Outside a transaction it first sends an empty statement to a connection that sat idle for
+more than a second, to ask whether it is alive, which Prisma 7 does not. When Prisma 7 ends a transaction, also because its time ran out, the client of 8 in it
 is refused from then on, since the connection is on its way to another request.

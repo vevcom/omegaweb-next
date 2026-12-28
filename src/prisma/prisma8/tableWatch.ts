@@ -1,3 +1,4 @@
+import '@ow-server-only'
 import { tablesOfQuery } from '@/prisma/tableWatch/tablesOfQuery'
 import { seeTablesRead, seeTablesWritten, TablesSeen } from '@/prisma/tableWatch/watch'
 import { tableMap } from '@/prisma-generated-table-map'
@@ -18,9 +19,11 @@ const writtenIn = new WeakMap<ActivityContext, TablesSeen>()
 export const tableWatchOfPrisma8: SqlMiddleware = {
     name: 'tableWatch',
     familyId: 'sql',
-    activityStarted(activity) {
+    activityStarted(activity, context) {
         if (activity.kind === 'statement') {
-            seeTablesRead(tablesOfStatement(astOf(activity.plan), activity.returns).read)
+            const { read, written } = tablesOfStatement(astOf(activity.plan))
+            seeTablesRead(read)
+            if (context.inTransaction()) writtenInTransactionOf(context).add(written)
         }
         return Promise.resolve()
     },
@@ -29,18 +32,15 @@ export const tableWatchOfPrisma8: SqlMiddleware = {
             const written = writtenIn.get(context)
             if (written) await seeTablesWritten(written.tables)
         }
-        if (activity.kind !== 'statement') return
+        if (activity.kind !== 'statement' || context.inTransaction()) return
 
         const ast = astOf(activity.plan)
-        if (field(ast, 'kind') === 'select') return
-        const { written } = tablesOfStatement(ast, activity.returns)
-        if (context.inTransaction()) writtenInTransactionOf(context).add(written)
-        else await seeTablesWritten(written)
+        if (field(ast, 'kind') !== 'select') await seeTablesWritten(tablesOfStatement(ast).written)
     },
 }
 
 /** Raw SQL names no table, and is taken to write only when it returns no rows, as that of Prisma 7 is. */
-export function tablesOfStatement(ast: unknown, returns: string): TablesOfQuery {
+export function tablesOfStatement(ast: unknown): TablesOfQuery {
     const kind = field(ast, 'kind')
     const seen = new TablesSeen()
     addTablesNamedIn(ast, seen)
@@ -48,13 +48,17 @@ export function tablesOfStatement(ast: unknown, returns: string): TablesOfQuery 
     if (kind === 'select') return { read, written: new Set() }
 
     const table = field(field(ast, 'table'), 'name')
-    const model = typeof table === 'string' ? modelOfTable.get(table) : undefined
-    if (typeof table === 'string' && kind === 'insert') return { read, written: new Set([table]) }
-    if (model && kind === 'delete') return { read, written: tablesOfQuery(model, 'deleteMany', {}).written }
-    if (model && kind === 'update') {
-        return { read, written: tablesOfQuery(model, 'updateMany', { data: field(ast, 'set') }).written }
+    if (typeof table !== 'string') {
+        const returnsRows = field(field(ast, 'result'), 'kind') === 'rows'
+        return { read: 'unknown', written: returnsRows ? new Set() : 'unknown' }
     }
-    return { read: 'unknown', written: returns === 'rows' ? new Set() : 'unknown' }
+
+    // The join table of a relation of many to many has no model, and nothing refers to it.
+    const model = modelOfTable.get(table)
+    const changed = kind === 'update' ? field(ast, 'set') : field(field(field(ast, 'onConflict'), 'action'), 'set')
+    if (model && kind === 'delete') return { read, written: tablesOfQuery(model, 'deleteMany', {}).written }
+    if (model && changed) return { read, written: tablesOfQuery(model, 'updateMany', { data: changed }).written }
+    return { read, written: new Set([table]) }
 }
 
 /** Those that name no table. A value sent in is also one, whatever it holds. */

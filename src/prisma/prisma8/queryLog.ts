@@ -1,3 +1,4 @@
+import '@ow-server-only'
 import logger from '@/lib/logger'
 import type { SqlMiddleware } from '@prisma/orm-postgres/family-runtime'
 

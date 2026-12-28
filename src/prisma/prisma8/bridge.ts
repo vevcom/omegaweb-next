@@ -1,3 +1,4 @@
+import '@ow-server-only'
 import { poolForPrisma8, prisma8On } from './client'
 import { Loan } from './loan'
 import { Prisma } from '@/prisma-generated-pn-client'
@@ -7,13 +8,7 @@ import { AsyncLocalStorage } from 'async_hooks'
 import type { Prisma8 } from './client'
 import type { Pool } from 'pg'
 
-/**
- * Lets Prisma 8 work beside Prisma 7, until 7 is removed: the two share one pool, and in a transaction of 7 there is a
- * client of 8 on the connection of that transaction, so what both write commits or is undone together.
- *
- * Each transaction of 7 has one of 8 around its callback. The statements that would begin and end that one are not sent,
- * see {@link Loan}, so it costs no trip to the database and 7 alone decides how the transaction ends.
- */
+/** Lets Prisma 8 work beside Prisma 7 until 7 is removed, see docs/developers/database/prisma-8.md. */
 
 const stateKey = Symbol.for('omegaweb.prisma8')
 const processWide: typeof globalThis & { [stateKey]?: WeakMap<object, Prisma8> } = globalThis
@@ -84,10 +79,20 @@ export const besidePrisma8 = (pool: Pool) => Prisma.defineExtension(client => {
                 const begun: { loan?: Loan } = {}
                 return beginning.run(begun, () => client.$transaction(prisma7 => {
                     if (!begun.loan) throw new Error('A transaction of Prisma 7 began with no connection to lend.')
-                    return lending.run(begun.loan, () => prisma8OnLoans.transaction(prisma8 => {
+                    const { loan } = begun
+                    let refusal: { reason: unknown } | undefined
+                    return lending.run(loan, () => prisma8OnLoans.transaction(async prisma8 => {
                         prisma8ByClient.set(prisma7, prisma8)
-                        return work(prisma7)
-                    }))
+                        try {
+                            return await work(prisma7)
+                        } catch (reason) {
+                            refusal = { reason }
+                            throw reason
+                        }
+                    })).catch((error: unknown) => {
+                        // Beside a write of several statements still under way, Prisma 8 throws that it cannot roll back.
+                        throw refusal ? refusal.reason : error
+                    })
                 }, ...options))
             },
         },

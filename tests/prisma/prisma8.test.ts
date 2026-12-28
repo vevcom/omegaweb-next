@@ -1,10 +1,13 @@
 import { prisma } from '@/prisma-pn-client-instance'
 import { loggableError, prismaErrorCodeOf } from '@/prisma/errorCode'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { prisma8On } from '@/prisma/prisma8/client'
 import { Loan } from '@/prisma/prisma8/loan'
+import { tablesOfStatement } from '@/prisma/prisma8/tableWatch'
 import { onTablesWritten, watchTablesRead } from '@/prisma/tableWatch/watch'
+import { Smorekopp } from '@/services/error'
 import { afterEach, describe, expect, jest, test } from '@jest/globals'
-import { Client } from 'pg'
+import { Client, Pool } from 'pg'
 import type { Tables } from '@/prisma/tableWatch/tablesOfQuery'
 
 const accountsNamed = (name: string) => prisma.ledgerAccount.count({ where: { name } })
@@ -58,6 +61,26 @@ describe('Prisma 8 beside Prisma 7', () => {
             await prisma8Of(tx).orm.public.LedgerAccount.limit(1).all()
         })
         expect(sent).toHaveBeenCalledTimes(4)
+    })
+
+    test('throws what the work threw, also beside a write of several statements still under way', async () => {
+        const { id: groupId } = await prisma.group.findFirstOrThrow({ where: { ledgerAccounts: { none: {} } } })
+        const refusal = new Smorekopp('BAD PARAMETERS', 'Nei.')
+
+        await expect(prisma.$transaction(async tx => {
+            const { LedgerAccount } = prisma8Of(tx).orm.public
+            const savepointSet = Promise.withResolvers<void>()
+            const nested = LedgerAccount.create({
+                type: 'GROUP',
+                name: 'beside a refusal',
+                groups: groups => {
+                    savepointSet.resolve()
+                    return groups.create([{ groupId }])
+                },
+            })
+            await Promise.all([nested, savepointSet.promise.then(() => Promise.reject(refusal))])
+        })).rejects.toBe(refusal)
+        expect(await accountsNamed('beside a refusal')).toBe(0)
     })
 
     test('writes nothing once the time of the transaction has run out', async () => {
@@ -161,6 +184,7 @@ describe('Prisma 8 beside Prisma 7', () => {
         const refused: unknown = await OmegaOrder.create({ order }).then(() => undefined, (error: unknown) => error)
         expect(JSON.stringify(refused)).toContain(`(${order})`)
         expect(JSON.stringify(loggableError(refused))).not.toContain(`(${order})`)
+        expect(loggableError(refused)).toHaveProperty('cause')
     })
 
     test('tells the watch what it reads, and what it writes once the transaction has committed', async () => {
@@ -195,6 +219,39 @@ describe('Prisma 8 beside Prisma 7', () => {
         })
         stop()
         expect(seenWhenTold).toEqual([1])
+    })
+
+    test('tells of what an upsert that changes a key rewrites in other tables', async () => {
+        const { MailAddress } = prisma8Of(prisma).orm.public
+        await prisma.mailAddress.create({ data: { address: 'before@upsert.test' } })
+        const written: Tables[] = []
+        const stop = onTablesWritten(tables => written.push(tables))
+        await MailAddress.upsert({
+            create: { address: 'before@upsert.test', updatedAt: new Date() },
+            update: { address: 'after@upsert.test' },
+            conflictOn: ['address'],
+        })
+        stop()
+        expect(await prisma.mailAddress.count({ where: { address: 'after@upsert.test' } })).toBe(1)
+        expect(written.flatMap(tables => Array.from(tables))).toEqual(expect.arrayContaining(['MailAddress', 'MailAlias']))
+    })
+
+    test('knows that a statement on a join table writes that table', () => {
+        for (const kind of ['insert', 'update', 'delete']) {
+            const ast = { kind, table: { kind: 'table-source', name: '_userFlairs' } }
+            expect(tablesOfStatement(ast).written).toEqual(new Set(['_userFlairs']))
+        }
+    })
+
+    test('refuses to start on another schema than the one it reads', () => {
+        const before = process.env.DB_SCHEMA
+        process.env.DB_SCHEMA = 'another'
+        try {
+            expect(() => prisma8On(new Pool())).toThrow('DB_SCHEMA')
+        } finally {
+            if (before === undefined) Reflect.deleteProperty(process.env, 'DB_SCHEMA')
+            else process.env.DB_SCHEMA = before
+        }
     })
 
     test('does not know what a raw fragment reads', async () => {

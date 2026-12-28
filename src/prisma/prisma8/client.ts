@@ -1,3 +1,4 @@
+import '@ow-server-only'
 import { queryLogOfPrisma8 } from './queryLog'
 import { tableWatchOfPrisma8 } from './tableWatch'
 import contractJson from '@/prisma8-generated/contract.json'
@@ -11,6 +12,10 @@ import type { Pool, PoolConfig } from 'pg'
 const contract = contractFromJson<Contract>(contractJson)
 
 export function prisma8On(pool: Pool) {
+    // Prisma 7 takes the schema of the database from this, while Prisma 8 always asks for `public`.
+    if (process.env.DB_SCHEMA && process.env.DB_SCHEMA !== 'public') {
+        throw new Error('Prisma 8 reads the schema public, so DB_SCHEMA may name no other.')
+    }
     return postgres({
         contract,
         pg: pool,

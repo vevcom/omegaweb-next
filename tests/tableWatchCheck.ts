@@ -80,7 +80,7 @@ jest.doMock('../src/prisma/prisma8/tableWatch', () => {
     const tableWatchOfPrisma8: typeof watch.tableWatchOfPrisma8 = {
         ...watch.tableWatchOfPrisma8,
         beforeEncode({ sql, ast }) {
-            check(sql, [watch.tablesOfStatement(ast, 'rows')])
+            check(sql, [watch.tablesOfStatement(ast)])
         },
     }
     return { ...watch, tableWatchOfPrisma8 }

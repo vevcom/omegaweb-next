@@ -1,3 +1,4 @@
+import '@ow-server-only'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 
 /** What Prisma 8 throws, by the code of Prisma 7 that means the same: the states of Postgres, then codes of its own. */
@@ -13,7 +14,6 @@ const codeByErrorOfPrisma8: Record<string, string> = {
     'ORM.RELATION_ROW_MISSING': 'P2025',
     'RUNTIME.NO_ROWS': 'P2025',
     'RUNTIME.TRANSACTION_CLOSED': 'P2028',
-    'RUNTIME.TRANSACTION_TIMEOUT': 'P2028',
 }
 
 /** What Prisma 8 wraps around the error that kept it from ending a transaction. */
@@ -31,9 +31,11 @@ export function prismaErrorCodeOf(error: unknown): string | undefined {
 /** The error as it may be logged: those of Prisma 8 also hold the values of the row that was refused. */
 export function loggableError(error: unknown): unknown {
     if (!(error instanceof Error) || error instanceof PrismaClientKnownRequestError) return error
-    if (!('sqlState' in error) && !('code' in error && wrappers.has(error.code))) return error
+    // The `detail` is of the error of the driver, which is the cause of one of Prisma 8.
+    if (!['sqlState', 'detail'].some(key => key in error) && !('code' in error && wrappers.has(error.code))) return error
     const { name, message, stack } = error
     const told: Record<string, unknown> = { name, message, stack }
     for (const key of ['code', 'sqlState', 'constraint', 'table', 'column']) told[key] = Reflect.get(error, key)
+    if (error.cause !== undefined) told.cause = loggableError(error.cause)
     return told
 }
