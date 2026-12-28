@@ -72,6 +72,8 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
             if (prevented) return
             if (type === undefined || type === 'submit') submitAround(button)
         }),
+        /** Comes back to the tab from another one. */
+        returnToTab: () => act(() => Promise.resolve(document.hears('visibilitychange', {}))),
         typeIn: (input: FakeNode, value: string) => act(async () => {
             if (isInert(input)) return
             const heard = showTyped(input, value)
@@ -263,11 +265,11 @@ class FakeElement {
 }
 
 function fakeDocument() {
-    const listens = { addEventListener: () => undefined, removeEventListener: () => undefined }
-    const view = { ...listens, HTMLIFrameElement: class {} }
+    const view = { ...listens(), HTMLIFrameElement: class {} }
     const document = {
-        ...listens,
+        ...listens(),
         nodeType: 9,
+        visibilityState: 'visible',
         defaultView: view,
         activeElement: null,
         createTextNode: (text: string) => ({ nodeType: 3, nodeValue: text }),
@@ -278,4 +280,17 @@ function fakeDocument() {
     const documentElement = new FakeElement('HTML', document)
     Object.assign(document, { documentElement })
     return { ...document, documentElement, body: new FakeElement('BODY', document) }
+}
+
+function listens() {
+    const handlers = new Map<string, Set<Handler>>()
+    return {
+        addEventListener: (name: string, handler: Handler) => {
+            handlers.set(name, (handlers.get(name) ?? new Set()).add(handler))
+        },
+        removeEventListener: (name: string, handler: Handler) => {
+            handlers.get(name)?.delete(handler)
+        },
+        hears: (name: string, event: unknown) => handlers.get(name)?.forEach(handler => handler(event)),
+    }
 }

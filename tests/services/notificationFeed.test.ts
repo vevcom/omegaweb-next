@@ -158,6 +158,9 @@ describe('a feed', () => {
         const refused = new Smorekopp('UNAUTHORIZED')
 
         await expect(readPage(other, reader.id)).rejects.toThrow(refused)
+        await expect(feedOperations.readUnseen({
+            params: { userId: reader.id }, session: sessionOf(other),
+        })).rejects.toThrow(refused)
         await expect(feedOperations.markAsSeen({
             params: { userId: reader.id },
             data: { notificationIds: [id] },
@@ -182,6 +185,22 @@ describe('a feed', () => {
         expect(newest).toMatchObject({ notificationId: unseen, seenAt: null })
         expect(oldest).toEqual(first)
         expect((await readPage(other, other.id)).map(item => item.seenAt)).toEqual([null, null])
+    })
+
+    test('gives the three newest of the unseen, with the name of its user in the texts, and the count of all', async () => {
+        const [first, second, third] = [await give(reader.id), await give(reader.id), await give(reader.id)]
+        const [seen, archived, newest] = [await give(reader.id), await give(reader.id), await give(reader.id)]
+        await give(other.id)
+        await markAsSeen(reader, [seen])
+        await archive(reader, archived)
+
+        const unseen = await readUnseen(reader)
+        expect(unseen.count).toBe(4)
+        expect(unseen.newest.map(item => item.notificationId)).toEqual([newest, third, second])
+        expect(unseen.newest[0].notification).toMatchObject({ title: 'test-feed Testine', message: 'Hei Testine Testesen' })
+
+        await markAsSeen(reader, [first, second, third, newest])
+        expect(await readUnseen(reader)).toEqual({ newest: [], count: 0 })
     })
 
     test('has what its user archives in the list of the archived alone, seen, and leaves everyone else\'s', async () => {
@@ -270,6 +289,10 @@ function readPage(user: UserFiltered, userId: number, page: FeedPage = { pageSiz
     return feedOperations.readPage({
         params: { paging: { page, details: { userId, archived: false } } }, session: sessionOf(user),
     })
+}
+
+function readUnseen(user: UserFiltered) {
+    return feedOperations.readUnseen({ params: { userId: user.id }, session: sessionOf(user) })
 }
 
 async function feedIds(userId: number, archived = false) {
