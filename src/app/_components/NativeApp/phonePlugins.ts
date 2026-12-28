@@ -5,6 +5,7 @@ const importers = {
     CapacitorBarcodeScanner: () => import('@capacitor/barcode-scanner'),
     CapacitorCalendar: () => import('@ebarooni/capacitor-calendar'),
     Haptics: () => import('@capacitor/haptics'),
+    PushNotifications: () => import('@capacitor/push-notifications'),
     Share: () => import('@capacitor/share'),
     SystemBars: () => import('@capacitor/core'),
 }

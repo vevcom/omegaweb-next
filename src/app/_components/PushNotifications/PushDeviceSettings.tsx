@@ -9,6 +9,7 @@ import {
     subscribeBrowser,
     usesServerKey,
 } from './browserPushSubscription'
+import { isInApp } from '@/components/NativeApp/phonePlugins'
 import Button from '@/components/UI/Button'
 import useDomainContext from '@/hooks/useDomainContext'
 import { actionErrorText } from '@/services/actionError'
@@ -64,7 +65,7 @@ export default function PushDeviceSettings({ userId, vapidPublicKey, appPlatform
     const [error, setError] = useState<string | null>(null)
 
     useEffect(() => {
-        const reading = 'Capacitor' in window
+        const reading = isInApp()
             ? readAppPushStatus(userId, site, platforms)
             : readBrowserStatus(userId, vapidPublicKey)
         reading.then(setStatus).catch(() => setStatus('unsupported'))
@@ -74,7 +75,7 @@ export default function PushDeviceSettings({ userId, vapidPublicKey, appPlatform
         setPending(true)
         setError(null)
         try {
-            const result = 'Capacitor' in window
+            const result = isInApp()
                 ? await turnOnAppPush(userId, site)
                 : await turnOnBrowserPush(userId, vapidPublicKey ?? '')
             if (typeof result === 'string') {

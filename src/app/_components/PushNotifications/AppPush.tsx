@@ -1,6 +1,7 @@
 'use client'
 
 import { keepAppPushTokenSaved } from './appPushDevice'
+import { isInApp, loadPlugin } from '@/components/NativeApp/phonePlugins'
 import { DomainContext } from '@/lib/sites/context'
 import { pageOfPush } from '@/lib/nativeApp/openedLink'
 import { useEffect } from 'react'
@@ -12,7 +13,7 @@ const tappedPushSchema = z.object({ url: z.string() })
 /** In an app, goes to the page of a push notification that was tapped, and keeps the token pushes come by up to date. */
 export default function AppPush() {
     useEffect(() => {
-        if (!('Capacitor' in window)) return
+        if (!isInApp()) return
         // Never removed, for the reason OpenedLinks gives.
         listenForTaps().catch(() => {})
         keepAppPushTokenSaved(currentContext().hostSite().name).catch(() => {})
@@ -22,12 +23,8 @@ export default function AppPush() {
 }
 
 async function listenForTaps() {
-    const [{ Capacitor }, { PushNotifications }] = await Promise.all([
-        import('@capacitor/core'),
-        import('@capacitor/push-notifications'),
-    ])
-    if (!Capacitor.isPluginAvailable('PushNotifications')) return
-    await PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
+    const plugin = await loadPlugin('PushNotifications')
+    await plugin?.PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
         const tapped = tappedPushSchema.safeParse(notification.data)
         if (!tapped.success) return
         const page = pageOfPush(tapped.data.url, currentContext(), window.location.origin)

@@ -2,6 +2,7 @@ import {
     createAppPushDeviceAction,
     destroyAppPushDeviceAction,
 } from '@/capabilities/notifications/appPushDevice/actions'
+import { loadPlugin } from '@/components/NativeApp/phonePlugins'
 import { AppPlatform } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 import type { SiteName } from '@/lib/sites/site'
@@ -25,7 +26,7 @@ let timesRemoved = 0
  * last may have been someone else.
  */
 export async function readAppPushStatus(userId: number, site: SiteName, platforms: AppPlatform[]): Promise<AppPushStatus> {
-    const { platform, PushNotifications } = await loadPlugin()
+    const { platform, PushNotifications } = await loadPushNotifications()
     if (!platforms.includes(platform)) return 'notConfigured'
     if (!PushNotifications) return 'appTooOld'
 
@@ -41,7 +42,7 @@ export async function readAppPushStatus(userId: number, site: SiteName, platform
 /** Asks for the phone's permission, which it shows a question for the first time only. */
 export async function turnOnAppPush(userId: number, site: SiteName): Promise<AppPushStatus | ActionError> {
     const timesRemovedBefore = timesRemoved
-    const { platform, PushNotifications } = await loadPlugin()
+    const { platform, PushNotifications } = await loadPushNotifications()
     if (!PushNotifications) return 'appTooOld'
 
     const { receive } = await PushNotifications.requestPermissions()
@@ -63,7 +64,7 @@ export async function turnOnAppPush(userId: number, site: SiteName): Promise<App
  * turned off would otherwise be the first that turning them on again got.
  */
 export async function keepAppPushTokenSaved(site: SiteName) {
-    const { platform, PushNotifications } = await loadPlugin()
+    const { platform, PushNotifications } = await loadPushNotifications()
     if (!PushNotifications) return
     await Promise.all([
         PushNotifications.addListener('registration', ({ value: token }) => {
@@ -89,7 +90,7 @@ export async function removeAppPushDevice() {
     localStorage.removeItem(storageKey)
     // Without the server the phone alone turns them off.
     await destroyAppPushDeviceAction({ params: { token: saved.token } }).catch(() => undefined)
-    const { PushNotifications } = await loadPlugin()
+    const { PushNotifications } = await loadPushNotifications()
     await PushNotifications?.unregister()
 }
 
@@ -98,19 +99,16 @@ function waitedFor<Result>(work: Promise<Result>): Promise<Result> {
     return work
 }
 
-async function loadPlugin() {
-    const [{ Capacitor }, { PushNotifications }] = await Promise.all([
-        import('@capacitor/core'),
-        import('@capacitor/push-notifications'),
-    ])
+async function loadPushNotifications() {
+    const [{ Capacitor }, plugin] = await Promise.all([import('@capacitor/core'), loadPlugin('PushNotifications')])
     return {
         platform: Capacitor.getPlatform() === 'ios' ? AppPlatform.IOS : AppPlatform.ANDROID,
         // Null in an app from before it had the plugin, and in an Android app built without Firebase.
-        PushNotifications: Capacitor.isPluginAvailable('PushNotifications') ? PushNotifications : null,
+        PushNotifications: plugin?.PushNotifications ?? null,
     }
 }
 
-type PushNotifications = NonNullable<Awaited<ReturnType<typeof loadPlugin>>['PushNotifications']>
+type PushNotifications = NonNullable<Awaited<ReturnType<typeof loadPushNotifications>>['PushNotifications']>
 
 /** The plugin tells the token by an event, and says nothing at all on a phone that does not reach Apple or Google. */
 async function readToken(PushNotifications: PushNotifications): Promise<string> {
