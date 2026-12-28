@@ -56,7 +56,7 @@ When the schema is done, make the migration and commit it with the schema:
 
 ```bash
 npm run docker:migrate:dev -- --name <name>
-npx prisma generate
+npm run generate
 ```
 
 The first writes the SQL, which for this model holds `CREATE TABLE "License"`. The second makes the TypeScript types on your

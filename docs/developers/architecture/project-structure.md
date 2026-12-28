@@ -13,7 +13,7 @@ src/
 ├── typings/      # Type definitions
 └── workers/      # Work that runs outside requests
 
-generated/        # Made by `npx prisma generate` and not in git
+generated/        # Made by `npm run generate` and not in git
 ├── pn-prisma/    # The Prisma client
 └── table-map/    # The table map, by which the local cache forgets
 ```

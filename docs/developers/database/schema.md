@@ -12,7 +12,7 @@ To remigrate the db, just restart the dev container, which applies any pending m
 To regenerate the client library from the schema file run:
 
 ```bash
-npx prisma generate
+npm run generate
 ```
 
 in the omegaweb-next container

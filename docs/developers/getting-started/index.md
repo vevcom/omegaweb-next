@@ -28,7 +28,7 @@ git clone git@github.com:vevcom/omegaweb-next.git
 2. Copy `sites.example.json` to `sites.json`, see [Development](development.md).
 3. Copy `next-env.default.d.ts` to `next-env.d.ts`.
 4. Install the packages with `npm ci`.
-5. Generate the Prisma client with `npx prisma generate`.
+5. Generate the Prisma client with `npm run generate`.
 
 The first two are what the containers need. The others are for the editor, the linting and the type
 checking on your machine. Then start the app, see [Development](development.md).

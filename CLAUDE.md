@@ -17,7 +17,7 @@ npm run lint                # ESLint. npm run lint:fix fixes what it can
 npm run lint:style          # The CSS and SCSS
 npm run docker:test         # The tests, with a database of their own
 npm test                    # The tests, on a database you have started
-npx prisma generate         # The Prisma client, after a schema change
+npm run generate            # The Prisma client, after a schema change
 npm run docker:migrate:dev -- --name <name>   # The migration a schema change needs
 ```
 
