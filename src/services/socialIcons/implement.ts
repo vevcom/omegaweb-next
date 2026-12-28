@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { socialIconsContract } from './contract'
 import { socialIconsOperations } from './operations'
+import { ownedSocialIcons } from './ownedSocialIcons'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { SpecialSocialIcons } from '@/prisma-generated-pn-types'
 import type { RequireBuilder } from '@/auth/authorizer/Require'
@@ -19,7 +20,9 @@ export function implementSpecialSocialIcons<ReadMark, UpdateMark>(
     return {
         read: defineSubOperation(socialIconsContract.read, {
             read: true,
-            operation: () => socialIconsOperations.internal.readSpecial.internalCall({ params: { special } }),
+            operation: async () => ownedSocialIcons(
+                await socialIconsOperations.internal.readSpecial.internalCall({ params: { special } }),
+            ),
         }).implement(socialIcons.read, { ownershipCheck: () => true }),
 
         update: defineSubOperation(socialIconsContract.update, {

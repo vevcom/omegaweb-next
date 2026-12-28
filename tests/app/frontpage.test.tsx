@@ -6,7 +6,8 @@ import { Session } from '@/auth/session/Session'
 import { companyServerCapabilities } from '@/capabilities/careers/companies/serverCapabilities'
 import { ServiceError } from '@/services/error'
 import { frontpageServerCapabilities } from '@/capabilities/frontpage/serverCapabilities'
-import { noSocialLinks } from '@/services/socialIcons/constants'
+import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
+import { forEachSocialPlatform } from '@/services/socialIcons/constants'
 import { versionsServerCapabilities } from '@/capabilities/versions/serverCapabilities'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { prerender } from 'react-dom/static'
@@ -41,7 +42,7 @@ beforeEach(() => {
     jest.spyOn(versionsServerCapabilities, 'readCurrent')
         .mockResolvedValue({ version: 'v9.9.9', name: 'v9.9.9', releasedAt: new Date() })
     jest.spyOn(frontpageServerCapabilities.socialIcons, 'read')
-        .mockResolvedValue({ ...noSocialLinks, github: socialLink })
+        .mockResolvedValue(ownedSocialIcons({ ...forEachSocialPlatform(() => null), github: 'vevcom' }))
 })
 
 afterEach(() => {

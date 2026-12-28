@@ -1,45 +1,27 @@
-import { socialLinkMaxLength, socialPlatforms } from './constants'
+import { forEachSocialPlatform, writtenSocialInputMaxLength } from './constants'
+import { readSocialInput } from './readInput'
 import { SpecialSocialIcons } from '@/prisma-generated-pn/enums'
 import { z } from 'zod'
-import type { SocialPlatform } from './types'
+import type { SocialPlatformConfig } from './constants'
 
-export const socialIconsDataFieldSchemas = z.object({
-    x: socialLinkTo('x'),
-    facebook: socialLinkTo('facebook'),
-    instagram: socialLinkTo('instagram'),
-    linkedin: socialLinkTo('linkedin'),
-    github: socialLinkTo('github'),
-} satisfies Record<SocialPlatform, z.ZodTypeAny>)
+export const socialIconsDataFieldSchemas = z.object(forEachSocialPlatform(socialInputSchema))
 
 export const socialIconsParamsFieldSchemas = z.object({
     special: z.nativeEnum(SpecialSocialIcons),
 })
 
-/** Gives the address as the browser reads it, which is what was checked, and null for an emptied field. */
-function socialLinkTo(platform: SocialPlatform) {
-    const { name, hosts } = socialPlatforms[platform]
-
-    return z.string().trim().transform((link, context) => {
-        if (link === '') return null
-        const url = URL.canParse(link) ? new URL(link) : null
-        if (!url || !isPlainHttps(url) || !hosts.some(host => host === url.hostname)) {
+/** Gives the input, also out of the address of the page, and null for an emptied field. */
+function socialInputSchema(platform: SocialPlatformConfig) {
+    return z.string().trim().transform((written, context) => {
+        if (written === '') return null
+        const input = written.length > writtenSocialInputMaxLength ? null : readSocialInput(platform, written)
+        if (input === null) {
             context.addIssue({
                 code: z.ZodIssueCode.custom,
-                message: `Lenken må gå til ${name} og starte med https://${hosts[0]}/`,
+                message: `Skriv for eksempel ${platform.example}, eller lim inn adressen til siden på ${platform.name}`,
             })
             return z.NEVER
         }
-        if (url.href.length > socialLinkMaxLength) {
-            context.addIssue({
-                code: z.ZodIssueCode.custom,
-                message: `Lenken kan ha maks ${socialLinkMaxLength} tegn`,
-            })
-            return z.NEVER
-        }
-        return url.href
+        return input
     }).nullable()
-}
-
-function isPlainHttps(url: URL) {
-    return url.protocol === 'https:' && url.port === '' && url.username === '' && url.password === ''
 }

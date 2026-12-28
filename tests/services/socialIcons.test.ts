@@ -1,67 +1,102 @@
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { frontpageOperations } from '@/services/frontpage/operations'
-import { noSocialLinks, socialLinkMaxLength } from '@/services/socialIcons/constants'
+import { socialPlatforms, writtenSocialInputMaxLength } from '@/services/socialIcons/constants'
+import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
+import { readSocialInput } from '@/services/socialIcons/readInput'
 import { socialIconsDataFieldSchemas } from '@/services/socialIcons/schemas'
 import { beforeEach, describe, expect, test } from '@jest/globals'
+import type { SocialPlatform } from '@/services/socialIcons/types'
 
 const visitor = Session.fromJsObject({ user: null, permissions: [], memberships: [] })
 const admin = Session.fromJsObject({ user: null, permissions: ['FRONTPAGE_ADMIN'], memberships: [] })
 
-const instagram = (link: string | null) => socialIconsDataFieldSchemas.shape.instagram.safeParse(link)
+const stored = (platform: SocialPlatform, written: string | null) =>
+    socialIconsDataFieldSchemas.shape[platform].safeParse(written)
+const linkOf = (platform: SocialPlatform, written: string) => socialPlatforms[platform].link(written)
 
-describe('a social link', () => {
+describe('what is stored of a social platform', () => {
     test.each([
-        ['as it is copied', 'https://www.instagram.com/sctomega/', 'https://www.instagram.com/sctomega/'],
-        ['with blanks around it', '  https://instagram.com/sctomega ', 'https://instagram.com/sctomega'],
-        ['in upper case', 'HTTPS://INSTAGRAM.COM/SctOmega', 'https://instagram.com/SctOmega'],
-        ['with the port of https', 'https://instagram.com:443/sctomega', 'https://instagram.com/sctomega'],
-        ['with backslashes, which a browser reads as slashes', 'https:\\\\instagram.com\\sctomega',
-            'https://instagram.com/sctomega'],
-        ['with a line break in it, which a browser drops', 'https://insta\ngram.com/sctomega',
-            'https://instagram.com/sctomega'],
-        ['with what would end an attribute', 'https://instagram.com/"onclick="', 'https://instagram.com/%22onclick=%22'],
-    ])('%s is stored as the browser reads it', (_, link, stored) => {
-        expect(instagram(link).data).toBe(stored)
-        expect(instagram(stored).data).toBe(stored)
+        ['x', 'OmegaVevcom', 'https://x.com/OmegaVevcom'],
+        ['facebook', 'SctOmegaBroderskab', 'https://www.facebook.com/SctOmegaBroderskab'],
+        ['facebook', '1000123', 'https://www.facebook.com/profile.php?id=1000123'],
+        ['facebook', 'groups/2019538734955', 'https://www.facebook.com/groups/2019538734955'],
+        ['facebook', 'people/Ola-Nordmann/61550000', 'https://www.facebook.com/people/Ola-Nordmann/61550000'],
+        ['instagram', 'sct.omega_', 'https://www.instagram.com/sct.omega_'],
+        ['linkedin', 'in/pål-ødegård-1a2b', 'https://www.linkedin.com/in/pål-ødegård-1a2b'],
+        ['linkedin', 'company/contactor-ntnu', 'https://www.linkedin.com/company/contactor-ntnu'],
+        ['github', 'vevcom', 'https://github.com/vevcom'],
+        ['strava', 'athletes/123456', 'https://www.strava.com/athletes/123456'],
+        ['strava', 'clubs/omega-loping', 'https://www.strava.com/clubs/omega-loping'],
+    ] as const)('on %s is %s, also taken out of the address it leads to', (platform, input, link) => {
+        expect(linkOf(platform, input)).toBe(link)
+        for (const written of [input, link, new URL(link).href, link.replace('https://', '')]) {
+            expect(stored(platform, written).data).toBe(input)
+        }
     })
 
     test.each([
-        ['another site', 'https://example.com/sctomega'],
-        ['another platform', 'https://github.com/sctomega'],
-        ['the platform as a subdomain of another host', 'https://instagram.com.example.com/sctomega'],
-        ['the platform at the end of another host', 'https://notinstagram.com/sctomega'],
-        ['a subdomain that is not listed', 'https://l.instagram.com/?u=https://example.com'],
-        ['the platform as a user name', 'https://instagram.com@example.com/'],
-        ['the platform as a user name before a backslash', 'https://example.com\\@instagram.com/'],
-        ['a user name on the platform', 'https://someone@instagram.com/sctomega'],
-        ['a password on the platform', 'https://:secret@instagram.com/sctomega'],
-        ['another port', 'https://instagram.com:8443/sctomega'],
-        ['a trailing dot', 'https://instagram.com./sctomega'],
-        ['a cyrillic letter in the host', 'https://іnstagram.com/sctomega'],
-        ['punycode', 'https://xn--nstagram-9fg.com/sctomega'],
-        ['the platform in the path', 'https://example.com/https://instagram.com/'],
-        ['http', 'http://instagram.com/sctomega'],
+        ['instagram', ' @sctomega ', 'sctomega'],
+        ['instagram', 'https://instagram.com/sctomega/?igsh=abc123#top', 'sctomega'],
+        ['instagram', 'HTTP://INSTAGRAM.COM/SctOmega', 'SctOmega'],
+        ['x', 'https://mobile.twitter.com/OmegaVevcom?s=21', 'OmegaVevcom'],
+        ['linkedin', 'https://no.linkedin.com/in/ola?lipi=urn%3Ali%3Apage%3Ad_flagship3', 'in/ola'],
+        ['facebook', 'https://m.facebook.com/profile.php?id=1000123&sk=about', '1000123'],
+        ['facebook', 'https://facebook.com/1000123', '1000123'],
+        ['x', 'https://x.com/@OmegaVevcom', 'OmegaVevcom'],
+    ] as const)('on %s is read out of what a user pastes: %s', (platform, written, input) => {
+        expect(stored(platform, written).data).toBe(input)
+    })
+
+    test.each([
+        ['instagram', 'https://example.com/sctomega'],
+        ['instagram', 'https://github.com/sctomega'],
+        ['instagram', 'https://instagram.com.example.com/sctomega'],
+        ['instagram', 'https://instagram.com@example.com/sctomega'],
+        ['instagram', 'https://l.instagram.com/?u=sctomega'],
+        ['instagram', 'https://instagram.com/'],
+        ['instagram', 'instagram.com'],
+        ['instagram', 'https://instagram.com/p/abc123'],
+        ['instagram', 'https://instagram.com/%E0%A4%A'],
+        ['instagram', '..'],
+        ['instagram', '../sctomega'],
+        ['instagram', 'sct omega'],
         // eslint-disable-next-line no-script-url
-        ['a script', 'javascript:alert(1)//https://instagram.com/'],
-        ['data', 'data:text/html,https://instagram.com/'],
-        ['no protocol', 'instagram.com/sctomega'],
-        ['a path', '//instagram.com/sctomega'],
-        ['a handle', '@sctomega'],
-        ['a blank in the host', 'https://insta gram.com/sctomega'],
-    ])('to %s is refused', (_, link) => {
-        expect(instagram(link).error?.issues.map(issue => issue.message))
-            .toEqual(['Lenken må gå til Instagram og starte med https://instagram.com/'])
+        ['instagram', 'javascript:alert(1)'],
+        ['facebook', 'https://www.facebook.com/l.php?u=https://example.com'],
+        ['facebook', 'https://www.facebook.com/profile.php'],
+        ['facebook', 'profile.php'],
+        ['facebook', 'https://www.facebook.com/photo/?fbid=123'],
+        ['facebook', 'https://www.facebook.com/L.PHP?u=https://example.com'],
+        ['linkedin', 'https://www.linkedin.com/redir/redirect?url=in/ola'],
+        ['linkedin', 'ola-nordmann'],
+        ['linkedin', 'in/ola?url=https://example.com'],
+        ['github', 'https://github.com/vevcom/omegaweb-next'],
+        ['strava', '123456'],
+        ['x', 'enaltforlangtnavn'],
+    ] as const)('on %s is not %s', (platform, written) => {
+        const { name, example } = socialPlatforms[platform]
+        expect(stored(platform, written).error?.issues.map(issue => issue.message))
+            .toEqual([`Skriv for eksempel ${example}, eller lim inn adressen til siden på ${name}`])
     })
 
-    test('is refused when the address stored would be too long, though what was typed is not', () => {
-        const link = `https://instagram.com/${'ø'.repeat(socialLinkMaxLength / 2)}`
-        expect(link.length).toBeLessThan(socialLinkMaxLength)
-        expect(instagram(link).success).toBe(false)
+    test('is read by its link alone, also where the link has more in front of it', () => {
+        const platform = { ...socialPlatforms.x, link: (input: string) => `https://example.com/add/@${input}` }
+        expect(readSocialInput({ ...platform, otherHosts: [] }, 'https://www.example.com/add/@ola?share=1')).toBe('ola')
     })
 
-    test.each(['', '   ', null])('emptied, as %j, is none', link => {
-        expect(instagram(link)).toMatchObject({ success: true, data: null })
+    test('is not looked for in more text than an address has', () => {
+        const longest = `https://x.com/ola?${'a'.repeat(writtenSocialInputMaxLength)}`.slice(0, writtenSocialInputMaxLength)
+        expect(stored('x', longest).data).toBe('ola')
+        expect(stored('x', `${longest}a`).success).toBe(false)
+    })
+
+    test.each(Object.values(socialPlatforms))('on $field may be the example a user is given', ({ field, example }) => {
+        expect(stored(field, example).data).toBe(example)
+    })
+
+    test.each(['', '   ', null])('is nothing for an emptied field, as %j', written => {
+        expect(stored('instagram', written)).toMatchObject({ success: true, data: null })
     })
 })
 
@@ -71,29 +106,39 @@ describe('the social icons of the footer', () => {
     })
 
     const read = () => frontpageOperations.socialIcons.read({ session: visitor })
-    const github = 'https://github.com/vevcom'
+    const none = ownedSocialIcons(null)
+    const github = 'vevcom'
+    const githubAlone = {
+        links: [{ platform: 'github', name: 'GitHub', link: 'https://github.com/vevcom' }],
+        inputs: { ...none.inputs, github },
+    }
 
     test('have no links and are not made by a read where there is no row', async () => {
-        expect(await read()).toEqual(noSocialLinks)
+        expect(await read()).toEqual(none)
         expect(await prisma.socialIcons.count()).toBe(0)
     })
 
     test('are saved by an administrator of the frontpage alone, and read by anyone', async () => {
         await expect(frontpageOperations.socialIcons.update({ data: { github }, session: visitor }))
             .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
-        expect(await read()).toEqual(noSocialLinks)
+        expect(await read()).toEqual(none)
 
         await frontpageOperations.socialIcons.update({ data: { github }, session: admin })
-        expect(await read()).toEqual({ ...noSocialLinks, github })
+        expect(await read()).toEqual(githubAlone)
     })
 
     test('keep a link the save leaves out, and lose one it empties', async () => {
-        const facebook = 'https://facebook.com/SctOmegaBroderskab/'
+        const facebook = 'SctOmegaBroderskab'
         await frontpageOperations.socialIcons.update({ data: { github, facebook }, session: admin })
         await frontpageOperations.socialIcons.update({ data: { facebook: '' }, session: admin })
 
-        expect(await read()).toEqual({ ...noSocialLinks, github })
+        expect(await read()).toEqual(githubAlone)
         expect(await prisma.socialIcons.count()).toBe(1)
+    })
+
+    test('make no link of something stored that the platform does not take', async () => {
+        await prisma.socialIcons.create({ data: { special: 'FRONTPAGE_FOOTER', github, x: '../redirect?to=example.com' } })
+        expect((await read()).links).toEqual(githubAlone.links)
     })
 
     test('are one row after several first saves at once', async () => {

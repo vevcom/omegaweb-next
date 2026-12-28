@@ -10,6 +10,7 @@ CREATE TABLE "SocialIcons" (
     "instagram" TEXT,
     "linkedin" TEXT,
     "github" TEXT,
+    "strava" TEXT,
 
     CONSTRAINT "SocialIcons_pkey" PRIMARY KEY ("id")
 );
