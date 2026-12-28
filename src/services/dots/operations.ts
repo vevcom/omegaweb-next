@@ -1,7 +1,9 @@
 import '@ow-server-only'
 import { dotContract, dotInternalContract } from './contract'
-import { dotsIncluder } from './constants'
 import { expandDots } from './expandDots'
+import { linked } from '@/prisma/prisma8/linked'
+import { orNotFound } from '@/prisma/prisma8/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { DotExpanded } from './types'
 
@@ -15,12 +17,10 @@ const numberOfActiveDotsForUser = defineSubOperation(dotInternalContract.numberO
 
 const createInternal = defineSubOperation(dotInternalContract.createInternal, {
     read: false,
-    operation: async ({ prisma, params, data: { reasonContext, ...data } }) => prisma.dot.create({
-        data: {
-            ...data,
-            reason: reasonWithContext(data.reason, reasonContext),
-            accuserId: params.accuserId,
-        },
+    operation: async ({ prisma, params, data: { reasonContext, ...data } }) => prisma8Of(prisma).orm.public.Dot.create({
+        ...data,
+        reason: reasonWithContext(data.reason, reasonContext),
+        accuserId: params.accuserId,
     }),
 })
 
@@ -29,14 +29,13 @@ const createManyInternal = defineSubOperation(dotInternalContract.createManyInte
     read: false,
     operation: async ({ prisma, params, data }) => {
         const reason = reasonWithContext(data.reason, data.reasonContext)
-        return prisma.dot.createMany({
-            data: Array.from(new Set(data.userIds)).map(userId => ({
-                userId,
-                value: data.value,
-                reason,
-                accuserId: params.accuserId,
-            })),
-        })
+        const dots = Array.from(new Set(data.userIds)).map(userId => ({
+            userId,
+            value: data.value,
+            reason,
+            accuserId: params.accuserId,
+        }))
+        return { count: await prisma8Of(prisma).orm.public.Dot.createAndCount(dots) }
     },
 })
 
@@ -58,21 +57,16 @@ export const dotOperations = {
 
     update: defineOperation(dotContract.update, {
         read: false,
-        operation: async ({ prisma, params, data }) => prisma.dot.update({
-            where: {
-                id: params.id,
-            },
-            data,
-        }),
+        operation: async ({ prisma, params, data }) => orNotFound(
+            await prisma8Of(prisma).orm.public.Dot.whereUnique({ id: params.id }).updateFirst(data)
+        ),
     }),
 
     destroy: defineOperation(dotContract.destroy, {
         read: false,
-        operation: async ({ prisma, params }) => prisma.dot.delete({
-            where: {
-                id: params.id,
-            },
-        }),
+        operation: async ({ prisma, params }) => orNotFound(
+            await prisma8Of(prisma).orm.public.Dot.whereUnique({ id: params.id }).deleteFirst()
+        ),
     }),
 
     /**
@@ -97,16 +91,19 @@ export const dotOperations = {
  * when only the active ones are wanted, since expiry is inferred from the whole queue of dots.
  */
 async function readExpandedDotsOfUser(prisma: PrismaPossibleTransaction<false>, userId: number) {
+    const { orm } = prisma8Of(prisma)
     const [dots, freezePeriods] = await Promise.all([
-        prisma.dot.findMany({
-            where: {
-                userId,
-            },
-            include: dotsIncluder,
-        }),
-        prisma.dotFreezePeriod.findMany(),
+        orm.public.Dot
+            .where({ userId })
+            .include('user', user => user.select('firstname', 'lastname', 'username'))
+            .include('accuser', accuser => accuser.select('firstname', 'lastname', 'username'))
+            .all(),
+        orm.public.DotFreezePeriod.all(),
     ])
-    return expandDots(dots, freezePeriods)
+    return expandDots(
+        dots.map(dot => ({ ...dot, user: linked(dot.user), accuser: linked(dot.accuser) })),
+        freezePeriods,
+    )
 }
 
 function reasonWithContext(reason: string, context: string | null): string {
