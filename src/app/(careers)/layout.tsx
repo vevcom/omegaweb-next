@@ -38,7 +38,7 @@ export default serverLayout({
     route: careerRoutes.frontpage,
     allowUnregistered: true,
     operation: async ({ session }) => {
-        const [level, socialLinks] = await Promise.all([
+        const [level, socialIcons] = await Promise.all([
             session.user && withFallback(
                 omegaMembershipGroupServerCapabilities.readUserLevel({ params: { userId: session.user.id } }),
                 null,
@@ -56,7 +56,7 @@ export default serverLayout({
             accountLinks: await careerAccountNavDef.visible(session),
             adminNavLinks: await careerAdminNavDef.visible(session),
             searchCategories: searchableCategories(careersSearchCategories, session),
-            socialLinks,
+            socialIcons,
         }
     },
     render: ({ data, children }) => (
@@ -95,7 +95,7 @@ export default serverLayout({
                     {children}
                 </main>
                 <CareersFooter
-                    socialLinks={data.socialLinks}
+                    socialIcons={data.socialIcons}
                     showOmegaLink={data.omegaMember}
                     showCompanyLogin={!data.loggedIn}
                 />

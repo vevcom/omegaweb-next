@@ -8,11 +8,11 @@ import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
 import { careersFrontpageServerCapabilities } from '@/capabilities/careers/frontpage/serverCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import type { SocialLinks } from '@/services/socialIcons/types'
+import type { OwnedSocialIcons } from '@/services/socialIcons/types'
 
 type PropTypes = {
-    /** The links of the social icons, or null where they could not be read. */
-    socialLinks: SocialLinks | null,
+    /** The social icons, or null where they could not be read. */
+    socialIcons: OwnedSocialIcons | null,
     showOmegaLink: boolean,
     /** Whether to offer the login of company users, which is for a visitor who is not signed in. */
     showCompanyLogin: boolean,
@@ -21,7 +21,7 @@ type PropTypes = {
 const headingClassName = 'mb-2 text-s font-semibold tracking-[0.1em] uppercase text-white'
 const textClassName = 'text-white/80 text-m leading-[1.6]'
 
-export default function CareersFooter({ socialLinks, showOmegaLink, showCompanyLogin }: PropTypes) {
+export default function CareersFooter({ socialIcons, showOmegaLink, showCompanyLogin }: PropTypes) {
     return (
         <footer className="mt-20 pb-[env(safe-area-inset-bottom)] bg-careers-navy">
             <div className={`
@@ -38,9 +38,9 @@ export default function CareersFooter({ socialLinks, showOmegaLink, showCompanyL
                         Bedriftskomité for Omega, NTNU. Vi knytter næringslivet sammen med studentene ved
                         kybernetikk og robotikk og elektronisk systemdesign og innovasjon.
                     </p>
-                    {socialLinks && (
+                    {socialIcons && (
                         <SocialIcons
-                            links={socialLinks}
+                            socialIcons={socialIcons}
                             owner="Contactor"
                             capability={ClientCapabilities.under(
                                 ClientCapabilities.under(careersFrontpageClientCapabilities, 'socialIcons'),
