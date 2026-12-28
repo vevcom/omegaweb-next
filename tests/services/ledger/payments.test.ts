@@ -159,7 +159,7 @@ describe('creating payments', () => {
 
     test('a Stripe payment waits until it is initiated, and is then sent to Stripe once', async () => {
         const payment = await paymentOperations.create.internalCall({
-            params: { funds: DEPOSIT, descriptionLong: 'Innskudd', descriptionShort: 'Innskudd' },
+            params: { funds: DEPOSIT, descriptionLong: 'Innskudd til veven', descriptionShort: 'Innskudd' },
         })
         expect(payment.state).toBe('PENDING')
         expect(stripeMocks.createIntent).not.toHaveBeenCalled()
@@ -172,7 +172,12 @@ describe('creating payments', () => {
             clientSecret: expect.stringMatching(/_secret$/),
         })
         expect(stripeMocks.createIntent).toHaveBeenCalledTimes(1)
-        expect(stripeMocks.createIntent.mock.calls[0][0]).toMatchObject({ amount: DEPOSIT, currency: 'nok' })
+        expect(stripeMocks.createIntent.mock.calls[0][0]).toMatchObject({
+            amount: DEPOSIT,
+            currency: 'nok',
+            description: 'Innskudd til veven',
+            statement_descriptor_suffix: 'Innskudd',
+        })
 
         await expect(paymentOperations.initiate.internalCall({ params: { paymentId: payment.id } }))
             .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
