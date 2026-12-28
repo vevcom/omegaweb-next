@@ -6,8 +6,9 @@ noe under **Administrasjon** i menyen. Ser du ikke knappene som står her, har i
 - [Finn fram i Administrasjon](administrasjon.md): hva som ligger der, hvem som ser det, og hvilken veiledning som
   gjelder hva.
 - [Arrangementer](arrangementer/index.md): lag arrangementer, følg opp de påmeldte, og gi prikker.
-- [Innhold på sidene](innhold/index.md): rediger sider, nyheter, artikler og bilder, og løft noe fram på forsiden.
-- [Grupper](grupper/index.md): styr komiteer og andre grupper, og
+- [Innhold på sidene](innhold/index.md): rediger sider, nyheter, artikler og bilder, gi ut Ombul, og løft noe fram på
+  forsiden.
+- [Grupper](grupper/index.md): styr komiteer og andre grupper, lag en søknadsperiode, og
   [gå til en ny orden](grupper/ny-orden.md).
 - [Brukere og tilgang](brukere/index.md): ta opp medlemmer, lag og rett brukere, og gi noen en tilgang.
 - [E-post og varsler](e-post-og-varsler/index.md): lag et e-postalias eller en e-postliste, og send varsler.

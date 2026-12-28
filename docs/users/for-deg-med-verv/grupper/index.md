@@ -6,6 +6,7 @@ Her står det hvordan du styrer en komité eller en annen gruppe, og hva som må
 - [Gå til en ny orden](ny-orden.md)
 - [Styr komiteens chatområde](komiteens-chat.md)
 - [Les søknadene til komiteen](lese-soknader.md)
+- [Lag og styr en søknadsperiode](soknadsperiode.md)
 - [Styr en interessegruppe](interessegruppe.md)
 - [Styr en revygruppe](revygruppe.md)
 - [Lag sidene til en revy](revyen.md)
