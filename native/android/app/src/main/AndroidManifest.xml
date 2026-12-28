@@ -77,6 +77,11 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Google hears of the phone only once the user turns push notifications on, which switches this on. -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

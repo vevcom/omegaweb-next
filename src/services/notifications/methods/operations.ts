@@ -1,11 +1,13 @@
 import '@ow-server-only'
 import { sendNotificationEmails } from './dispatch'
 import { sendNotificationPushes } from './dispatchPush'
-import { pushRecipientIncluder } from './constants'
+import { sendAppPushes } from './dispatchAppPush'
+import { pushIsConfigured, pushRecipientIncluder } from './constants'
 import { sendWeeklyEmailDigest } from './dispatchWeekly'
 import { notificationDispatchIncluder, readChannelChainIds, recipientsWhere } from './recipients'
 import { notificationMethodInternalContract } from './contract'
 import logger from '@/lib/logger'
+import { appPushPlatforms } from '@/lib/appPush/constants'
 import { userBasicSelection } from '@/services/users/constants'
 import { permissionOperations } from '@/services/permissions/operations'
 import { defineSubOperation } from '@/services/serviceOperation'
@@ -45,8 +47,9 @@ export const notificationMethodOperations = {
     }),
 
     /**
-     * Dispatches one notification through the push method, the way dispatchEmail does by email.
-     * Subscriptions that the push services report as gone are deleted.
+     * Dispatches one notification through the push method, the way dispatchEmail does by email: to
+     * the browsers and the phones of those who should receive it, by the keys the server has. Those
+     * that the push services report as gone are deleted.
      */
     dispatchPush: defineSubOperation(notificationMethodInternalContract.dispatchPush, {
         read: false,
@@ -58,19 +61,32 @@ export const notificationMethodOperations = {
 
             const defaultPermissions = await permissionOperations.readDefaultPermissions.internalCall({})
             const chainIds = await readChannelChainIds(prisma, notification.channelId)
-            const recipients = await prisma.browserPushSubscription.findMany({
-                where: {
-                    user: recipientsWhere(notification, 'push', defaultPermissions, chainIds),
-                },
+            const user = recipientsWhere(notification, 'push', defaultPermissions, chainIds)
+            const browsers = pushIsConfigured ? await prisma.browserPushSubscription.findMany({
+                where: { user },
+                include: pushRecipientIncluder,
+            }) : []
+            const phones = await prisma.appPushDevice.findMany({
+                where: { user, platform: { in: appPushPlatforms() } },
                 include: pushRecipientIncluder,
             })
 
-            const { pushed, goneSubscriptionIds } = await sendNotificationPushes(notification, recipients)
+            const [toBrowsers, toPhones] = await Promise.all([
+                sendNotificationPushes(notification, browsers),
+                sendAppPushes(notification, phones),
+            ])
 
             await prisma.browserPushSubscription.deleteMany({
                 where: {
                     id: {
-                        in: goneSubscriptionIds,
+                        in: toBrowsers.goneSubscriptionIds,
+                    },
+                },
+            })
+            await prisma.appPushDevice.deleteMany({
+                where: {
+                    id: {
+                        in: toPhones.goneDeviceIds,
                     },
                 },
             })
@@ -79,7 +95,10 @@ export const notificationMethodOperations = {
                 data: { pushDispatchedAt: new Date() },
             })
 
-            return { pushed, gone: goneSubscriptionIds.length }
+            return {
+                pushed: toBrowsers.pushed + toPhones.pushed,
+                gone: toBrowsers.goneSubscriptionIds.length + toPhones.goneDeviceIds.length,
+            }
         },
     }),
 

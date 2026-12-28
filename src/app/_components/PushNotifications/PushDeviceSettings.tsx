@@ -1,20 +1,26 @@
 'use client'
 
+import { readAppPushStatus, turnOnAppPush } from './appPushDevice'
+import { removePushDevice } from './pushDevice'
 import {
     readBrowserPushSubscription,
     readPushSupport,
-    removeBrowserPushSubscription,
     saveBrowserPushSubscription,
     subscribeBrowser,
     usesServerKey,
 } from './browserPushSubscription'
 import Button from '@/components/UI/Button'
+import useDomainContext from '@/hooks/useDomainContext'
 import { actionErrorText } from '@/services/actionError'
 import { useEffect, useState } from 'react'
+import type { AppPushStatus } from './appPushDevice'
+import type { ActionError } from '@/services/actionTypes'
+import type { AppPlatform } from '@/prisma-generated-pn-types'
 
-type Status = 'loading' | 'unsupported' | 'needsHomeScreen' | 'notConfigured' | 'blocked' | 'off' | 'on'
+type BrowserStatus = 'unsupported' | 'needsHomeScreen' | 'notConfigured' | 'blocked' | 'off' | 'on'
+type Status = 'loading' | BrowserStatus | AppPushStatus
 
-async function readStatus(userId: number, vapidPublicKey: string | null): Promise<Status> {
+async function readBrowserStatus(userId: number, vapidPublicKey: string | null): Promise<BrowserStatus> {
     const support = readPushSupport()
     if (support !== 'supported') return support
     if (!vapidPublicKey) return 'notConfigured'
@@ -31,42 +37,53 @@ async function readStatus(userId: number, vapidPublicKey: string | null): Promis
     return saved.success ? 'on' : 'off'
 }
 
+async function turnOnBrowserPush(userId: number, vapidPublicKey: string): Promise<BrowserStatus | ActionError> {
+    const permission = await Notification.requestPermission()
+    if (permission === 'denied') return 'blocked'
+    if (permission !== 'granted') return 'off'
+
+    const result = await subscribeBrowser(userId, vapidPublicKey)
+    return result.success ? 'on' : result
+}
+
 /**
- * Turns push notifications on or off for the browser it is shown in. A browser already subscribed
+ * Turns push notifications on or off for the browser or the app it is shown in. One already on
  * is saved again for this user, since whoever signed in on it last may have been someone else.
  */
-export default function PushDeviceSettings({ userId, vapidPublicKey }: {
+export default function PushDeviceSettings({ userId, vapidPublicKey, appPlatforms }: {
     userId: number,
     vapidPublicKey: string | null,
+    /** The platforms whose apps the server can push to. */
+    appPlatforms: AppPlatform[],
 }) {
+    const site = useDomainContext().hostSite().name
     const [status, setStatus] = useState<Status>('loading')
+    // As first given, since a page rendered anew brings an equal list that is not the same one.
+    const [platforms] = useState(appPlatforms)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
     useEffect(() => {
-        readStatus(userId, vapidPublicKey).then(setStatus).catch(() => setStatus('unsupported'))
-    }, [userId, vapidPublicKey])
+        const reading = 'Capacitor' in window
+            ? readAppPushStatus(userId, site, platforms)
+            : readBrowserStatus(userId, vapidPublicKey)
+        reading.then(setStatus).catch(() => setStatus('unsupported'))
+    }, [userId, vapidPublicKey, site, platforms])
 
     async function enable() {
-        if (!vapidPublicKey) return
         setPending(true)
         setError(null)
         try {
-            const permission = await Notification.requestPermission()
-            if (permission === 'denied') {
-                setStatus('blocked')
-                return
-            }
-            if (permission !== 'granted') return
-
-            const result = await subscribeBrowser(userId, vapidPublicKey)
-            if (result.success) {
-                setStatus('on')
+            const result = 'Capacitor' in window
+                ? await turnOnAppPush(userId, site)
+                : await turnOnBrowserPush(userId, vapidPublicKey ?? '')
+            if (typeof result === 'string') {
+                setStatus(result)
             } else {
                 setError(actionErrorText(result))
             }
         } catch {
-            setError('Nettleseren kunne ikke skru på push-varsler. Prøv igjen.')
+            setError('Kunne ikke skru på push-varsler. Prøv igjen.')
         } finally {
             setPending(false)
         }
@@ -76,7 +93,7 @@ export default function PushDeviceSettings({ userId, vapidPublicKey }: {
         setPending(true)
         setError(null)
         try {
-            await removeBrowserPushSubscription()
+            await removePushDevice()
             setStatus('off')
         } catch {
             setError('Kunne ikke skru av push-varsler. Prøv igjen.')
@@ -113,6 +130,14 @@ export default function PushDeviceSettings({ userId, vapidPublicKey }: {
             Du har blokkert varsler fra denne siden. Tillat varsler i nettleserens innstillinger for nettstedet,
             som du ofte finner ved hengelåsen i adressefeltet, og last siden på nytt. På iPhone og iPad finner
             du det under Innstillinger, Varslinger og Omega.
+        </p>}
+
+        {status === 'blockedInApp' && <p>
+            Du har blokkert varsler fra appen. Tillat dem i telefonens innstillinger, og åpne denne siden på nytt.
+        </p>}
+
+        {status === 'appTooOld' && <p>
+            Denne utgaven av appen kan ikke få push-varsler. Se etter en oppdatering der du lastet den ned.
         </p>}
 
         {status === 'off' && <>

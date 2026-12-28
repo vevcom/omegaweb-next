@@ -1,8 +1,11 @@
 import { APP_USER_AGENT } from './userAgent'
 import { hexToRgb, moreReadableText } from '@/lib/colors'
+import { z } from 'zod'
 import type { SiteApp } from '@/lib/sites/domainConfig'
 import type { SiteDeclaration } from '@/lib/sites/siteDeclaration'
 import type { CapacitorConfig } from '@capacitor/cli'
+
+const pluginListSchema = z.array(z.object({ pkg: z.string(), classpath: z.string() }))
 
 const webDirectory = 'native/web'
 const offlinePage = 'index.html'
@@ -27,6 +30,11 @@ export function shellFiles(shell: Shell): Record<string, string> {
     }
 }
 
+/** The list `cap sync` writes of the plugins Android loads, without one of them. */
+export function withoutPlugin(pluginList: string, packageName: string): string {
+    return toJson(pluginListSchema.parse(JSON.parse(pluginList)).filter(({ pkg }) => pkg !== packageName))
+}
+
 function capacitorConfig({ app, declaration, origin }: Shell): CapacitorConfig {
     return {
         appId: app.id,
@@ -46,6 +54,8 @@ function capacitorConfig({ app, declaration, origin }: Shell): CapacitorConfig {
                 style: isDark(declaration.background) ? 'DARK' : 'LIGHT',
                 initialViewportFitValueHint: 'cover',
             },
+            // Shown while the app is open too, which neither platform does by itself.
+            PushNotifications: { presentationOptions: ['banner', 'list', 'sound'] },
         },
     }
 }

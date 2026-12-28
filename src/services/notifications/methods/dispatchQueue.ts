@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { notificationMethodOperations } from './operations'
 import { emailDispatch, pushDispatch, pushIsConfigured, weeklyDigest } from './constants'
 import logger from '@/lib/logger'
+import { appPushPlatforms } from '@/lib/appPush/constants'
 import { prisma } from '@/prisma-pn-client-instance'
 import { DateTime } from 'luxon'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -86,14 +87,14 @@ export async function dispatchNextEmailNotification(): Promise<boolean> {
 }
 
 /**
- * Claims one notification that has not been pushed yet and pushes it, unless push is not
- * configured. Run by the notification worker (src/workers/definitions.ts).
+ * Claims one notification that has not been pushed yet and pushes it, unless there are
+ * no keys to push with. Run by the notification worker (src/workers/definitions.ts).
  *
  * @returns whether a notification was claimed and dispatched - if so there may be more waiting,
  * so the caller should come straight back rather than waiting.
  */
 export async function dispatchNextPushNotification(): Promise<boolean> {
-    if (!pushIsConfigured) return false
+    if (!pushIsConfigured && appPushPlatforms().length === 0) return false
 
     const notificationId = await claimNextPushNotification()
     if (notificationId === null) return false
@@ -101,7 +102,7 @@ export async function dispatchNextPushNotification(): Promise<boolean> {
     const result = await notificationMethodOperations.dispatchPush.internalCall({
         params: { notificationId },
     })
-    logger.info(`Notification worker pushed notification ${notificationId} to ${result.pushed} browsers`)
+    logger.info(`Notification worker pushed notification ${notificationId} to ${result.pushed} browsers and phones`)
     return true
 }
 

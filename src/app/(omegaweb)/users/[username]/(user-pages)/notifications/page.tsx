@@ -9,7 +9,9 @@ import {
 import {
     notificationSubscriptionServerCapabilities,
 } from '@/capabilities/notifications/subscription/serverCapabilities'
+import { appPushDeviceCapabilities } from '@/capabilities/notifications/appPushDevice/capabilities'
 import { browserPushSubscriptionCapabilities } from '@/capabilities/notifications/browserPushSubscription/capabilities'
+import { appPushPlatforms } from '@/lib/appPush/constants'
 import { pushIsConfigured, vapid } from '@/services/notifications/methods/constants'
 import PushDeviceSettings from '@/components/PushNotifications/PushDeviceSettings'
 import NotificationSubscriptionTree from '@/components/Notifications/NotificationSubscriptionTree'
@@ -37,6 +39,10 @@ const { page, generateMetadata } = serverPage({
             capability: browserPushSubscriptionCapabilities.create,
             authorizerData: { userId: data.profile.user.id },
         },
+        manageAppPushDevice: {
+            capability: appPushDeviceCapabilities.create,
+            authorizerData: { userId: data.profile.user.id },
+        },
     }),
     render: ({ data, allowed }) => (
         <Card>
@@ -45,6 +51,7 @@ const { page, generateMetadata } = serverPage({
                 <PushDeviceSettings
                     userId={data.profile.user.id}
                     vapidPublicKey={pushIsConfigured ? vapid.publicKey : null}
+                    appPlatforms={allowed.manageAppPushDevice.authorized ? appPushPlatforms() : []}
                 />
             )}
             <NotificationSubscriptionTree

@@ -52,7 +52,6 @@ export async function subscribeBrowser(userId: number, vapidPublicKey: string) {
     return result
 }
 
-/** Signing out calls this first, while the session can still remove the subscription on the server. */
 export async function removeBrowserPushSubscription() {
     const subscription = await readBrowserPushSubscription()
     if (!subscription) return

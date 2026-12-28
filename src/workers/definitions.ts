@@ -28,7 +28,7 @@ import type { Worker } from './types'
 
 // Logged once, when the worker process loads its definitions.
 if (!pushIsConfigured) {
-    logger.warn('Notification worker will not push notifications, since the VAPID keys are not set')
+    logger.warn('Notification worker will not push notifications to browsers, since the VAPID keys are not set')
 }
 if (!mailServerIsManaged) {
     logger.warn('Mail server sync will not run, since EMAIL_ADMIN_URL, EMAIL_ADMIN_USER and EMAIL_ADMIN_PASSWORD '

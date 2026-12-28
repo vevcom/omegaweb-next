@@ -1,7 +1,7 @@
 'use client'
 import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import { isInApp } from '@/components/NativeApp/phonePlugins'
-import { removeBrowserPushSubscription } from '@/components/PushNotifications/browserPushSubscription'
+import { removePushDevice } from '@/components/PushNotifications/pushDevice'
 import Button from '@/components/UI/Button'
 import useDomainContext from '@/hooks/useDomainContext'
 import { DomainContext } from '@/lib/sites/context'
@@ -26,7 +26,7 @@ export default function LogOut({ callbackUrl: callbackAppPath }: { callbackUrl: 
         if (loggingOut.current) return
         loggingOut.current = true
 
-        void removeBrowserPushSubscription()
+        void removePushDevice()
             .catch(() => undefined)
             .then(() => signOut({ redirect: false }))
             .then(() => {

@@ -1,12 +1,13 @@
 import '@ow-server-only'
-import { shellFiles } from './shellFiles'
+import { shellFiles, withoutPlugin } from './shellFiles'
 import { domainConfigFile, readDomainConfig } from '@/lib/sites/domainConfigFile'
 import { Site, siteNameSchema } from '@/lib/sites/site'
 import { siteDeclarations } from '@/lib/sites/siteDeclaration'
 import logger from '@/lib/logger'
 import sharp from 'sharp'
 import { execFileSync } from 'node:child_process'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 /** Makes the native projects the app of the site it is given the name of. */
@@ -26,7 +27,15 @@ async function main() {
     await writeIcons(declaration.icon, declaration.background)
     for (const [path, content] of Object.entries(shellFiles({ app, declaration, origin }))) await write(path, content)
     execFileSync('npx', ['cap', 'sync'], { stdio: 'inherit' })
+    if (!existsSync('native/android/app/google-services.json')) await leaveOutAndroidPush()
     logger.info(`The native projects are ${declaration.shortName} (${app.id}), which loads ${origin}`)
+}
+
+/** The plugin closes an app built without Firebase when it is used, so there the pages are to find none. */
+async function leaveOutAndroidPush() {
+    const path = 'native/android/app/src/main/assets/capacitor.plugins.json'
+    await write(path, withoutPlugin(await readFile(path, 'utf8'), '@capacitor/push-notifications'))
+    logger.warn('The Android app gets no push notifications, since native/android/app/google-services.json is missing')
 }
 
 async function writeIcons(icon: string, background: string) {

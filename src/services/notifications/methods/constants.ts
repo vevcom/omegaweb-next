@@ -57,4 +57,4 @@ export const pushRecipientIncluder = {
     user: {
         select: userBasicSelection,
     },
-} as const satisfies Prisma.BrowserPushSubscriptionInclude
+} as const satisfies Prisma.BrowserPushSubscriptionInclude & Prisma.AppPushDeviceInclude

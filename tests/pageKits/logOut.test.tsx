@@ -13,8 +13,8 @@ const mockSignOut = jest.fn<(options: unknown) => Promise<unknown>>()
 
 // The logout page is imported after the mocks, since an import at the top is run before them.
 jest.mock('next-auth/react', () => ({ signOut: (options: unknown) => mockSignOut(options) }))
-jest.mock('../../src/app/_components/PushNotifications/browserPushSubscription', () => ({
-    removeBrowserPushSubscription: () => Promise.resolve(),
+jest.mock('../../src/app/_components/PushNotifications/pushDevice', () => ({
+    removePushDevice: () => Promise.resolve(),
 }))
 jest.mock('../../src/hooks/useDomainContext', () => ({
     __esModule: true,
