@@ -60,6 +60,7 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
         link: jobAdLinks(careerJobAdPages).jobAd({ articleName: jobAd.article.name, id: jobAd.id }),
         description: jobAd.description || firstTextOf(jobAd.article),
         kind: 'article',
+        image: jobAd.article.coverImage.image,
         ...(!jobAd.active && { robots: { index: false } }),
     }),
     capabilities: () => ({

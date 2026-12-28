@@ -32,7 +32,8 @@ A component that needs the address alone, as `CommitteeLogo` does, takes it from
 3. The `images` worker makes the smaller files, all AVIF, and lists them in `ProcessedImageFiles`. Until then `Image`
    shows the blurred picture.
 4. The worker then makes one JPEG of the picture, listed in the same row, for the programs that take no AVIF, such as many
-   that show a preview of a shared link. No page gives it to them yet.
+   that show a preview of a shared link. `jpegOfImage` in `src/lib/images/imageSource.ts` gives it for the picture of a
+   shared link, see "What a link to a page is shared with" under [Pages](../frontend/calling-services.md#pages-serverpage).
 
 The sizes are `imageSizes` in `src/services/images/subservice/constants.ts`. An image is never made larger, so a small one lacks
 the large sizes, and only `TINY` is always there. The nearest size is shown in place of one that is missing.

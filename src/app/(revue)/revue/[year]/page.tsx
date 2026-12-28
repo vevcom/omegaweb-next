@@ -30,6 +30,7 @@ const { page, generateMetadata } = serverPage({
         link: revueLinks.revue(revue),
         description: firstTextOf(revue.article),
         kind: 'article',
+        image: revue.article.coverImage.image,
     }),
     render: ({ data: { revue, groups } }) => {
         const groupsSection = (

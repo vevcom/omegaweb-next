@@ -7,11 +7,13 @@ import { cabinArticleOperations } from '@/services/cabin/article/operations'
 import { eventOperations } from '@/services/events/operations'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { newsOperations } from '@/services/news/operations'
+import { newStudentOperations } from '@/services/newStudent/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { revueOperations } from '@/services/revue/operations'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { careerJobAdPages } from '@/app/(careers)/career/job-ads/config'
 import { omegaJobAdPages } from '@/app/(omegaweb)/job-ads/config'
+import { createImageWithJpeg } from 'tests/imageCollections'
 import { activeMembersOf, testSession } from 'tests/utils'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { Metadata } from 'next'
@@ -54,6 +56,13 @@ const descriptionOf = {
 let metadataOf: Record<PageKind, (nameAndId?: string) => Promise<Metadata>>
 let pathOf: Record<PageKind, string>
 let member: (permissions: Permission[]) => AnySession
+/** What a page is shared with when its thing has the picture of these tests. */
+const picture = {
+    openGraph: { images: { url: 'https://omega.ntnu.no/store/images/page-cover.jpeg', width: 1200, height: 800 } },
+    twitter: { card: 'summary_large_image' },
+}
+
+let imageId: number
 let jobAdId: number
 let companyId: number
 let others: { conditions: ReturnType<typeof activeMembersOf>[] }[]
@@ -81,7 +90,12 @@ beforeAll(async () => {
     })
     others = [{ conditions: [activeMembersOf(groupId)] }]
 
-    const company = await prisma.company.create({ data: { name: SECRET, description: descriptionOf.company } })
+    imageId = (await createImageWithJpeg('page-cover')).id
+    const { id: logoImageId } = await createImageWithJpeg('page-logo')
+
+    const company = await prisma.company.create({
+        data: { name: SECRET, description: descriptionOf.company, logoImageId },
+    })
     companyId = company.id
     const jobAd = await jobAdOperations.create.internalCall({
         data: {
@@ -124,6 +138,11 @@ beforeAll(async () => {
             articleCategory: { connect: { id: category.id } },
             articleSections: { create: sectionSaying(descriptionOf.article) },
         },
+    })
+
+    await prisma.cmsImage.updateMany({
+        where: { OR: [{ event: { id: event.id } }, { coverImageforArticle: { name: SECRET } }] },
+        data: { imageId },
     })
 
     const [{ eventPage }, { jobAdPage }, companyPage, newsPage, articlePage] = await loading
@@ -176,6 +195,22 @@ describe.each(pageKinds)('the page of one %s', pageKind => {
     })
 })
 
+test.each(['event', 'job ad', 'news article', 'article'] as const)('one %s is shared with its cover', async pageKind => {
+    mockRequest.session = member([permissionOf[pageKind]])
+    await expect(metadataOf[pageKind]()).resolves.toMatchObject(picture)
+})
+
+test('no logo is shared: a company and a job ad without a cover have the site\'s picture', async () => {
+    const jobAd = await jobAdOperations.create.internalCall({
+        data: { articleName: 'Uten forside', companyId, description: '', type: 'FULL_TIME', deadlineKind: 'ROLLING' },
+    })
+    mockRequest.session = member(['JOBAD_USE', 'COMPANY_USE'])
+    for (const metadata of [await metadataOf.company(), await metadataOf['job ad'](`x-${jobAd.id}`)]) {
+        expect(metadata.openGraph?.images).toMatchObject({ url: '/icon-512.png' })
+        expect(metadata).not.toHaveProperty('twitter')
+    }
+})
+
 test('a job ad that is not active is kept out of search results, and one that is active is not', async () => {
     mockRequest.session = member(['JOBAD_USE'])
     await expect(metadataOf['job ad']()).resolves.not.toHaveProperty('robots')
@@ -188,26 +223,38 @@ test('a job ad is shared as an article', async () => {
     await expect(metadataOf['job ad']()).resolves.toMatchObject({ openGraph: { type: 'article' } })
 })
 
-test('the page of the cabin is shared as an article, with its first text and its own address', async () => {
+test('the page of the cabin is shared as an article, with its first text, its cover and its own address', async () => {
     const { generateMetadata } = await import('@/app/(omegaweb)/cabin/page')
     const { id } = await cabinArticleOperations.read.internalCall({})
     await prisma.article.update({
         where: { id },
-        data: { articleSections: { deleteMany: {}, create: sectionSaying('Hytta i marka') } },
+        data: {
+            articleSections: { deleteMany: {}, create: sectionSaying('Hytta i marka') },
+            coverImage: { update: { imageId } },
+        },
     })
     const url = 'https://omega.ntnu.no/cabin'
     const props = { params: Promise.resolve({}), searchParams: Promise.resolve({}) }
     await expect(generateMetadata(props)).resolves.toMatchObject({
+        ...picture,
         description: 'Hytta i marka',
         alternates: { canonical: url },
-        openGraph: { type: 'article', url },
+        openGraph: { ...picture.openGraph, type: 'article', url },
     })
 })
 
-test('the page of a revue names its own address', async () => {
+test('the page for new students is shared with its cover', async () => {
+    const { generateMetadata } = await import('@/app/(omegaweb)/new-student/page')
+    const { id } = await newStudentOperations.read.internalCall({})
+    await prisma.article.update({ where: { id }, data: { coverImage: { update: { imageId } } } })
+    const props = { params: Promise.resolve({}), searchParams: Promise.resolve({}) }
+    await expect(generateMetadata(props)).resolves.toMatchObject(picture)
+})
+
+test('the page of a revue names its own address and is shared with its cover', async () => {
     const { generateMetadata } = await import('@/app/(revue)/revue/[year]/page')
     const colour = '#123456'
-    await revueOperations.create.internalCall({
+    const { articleId } = await revueOperations.create.internalCall({
         data: {
             name: 'Delt revy',
             year: 1987,
@@ -217,10 +264,11 @@ test('the page of a revue names its own address', async () => {
             themeAccent: colour,
         },
     })
+    await prisma.article.update({ where: { id: articleId }, data: { coverImage: { update: { imageId } } } })
     const url = 'https://omega.ntnu.no/revue/1987'
     const props = { params: Promise.resolve({ year: '1987' }), searchParams: Promise.resolve({}) }
     await expect(generateMetadata(props)).resolves
-        .toMatchObject({ alternates: { canonical: url }, openGraph: { url } })
+        .toMatchObject({ ...picture, alternates: { canonical: url }, openGraph: { ...picture.openGraph, url } })
 })
 
 test('a page that gives a title alone is shared with it', async () => {

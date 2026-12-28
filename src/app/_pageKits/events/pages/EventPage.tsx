@@ -292,6 +292,7 @@ export function eventPage(config: EventPagesConfig) {
             title: event.name,
             link: eventHomeLinks(event).event(event),
             description: textOfHtml(event.paragraph.contentHtml ?? ''),
+            image: event.coverImage.image,
         }),
         render: ({ data, allowed, session }) => {
             const { event, tags, committees, access, ledgerAccounts, dotPunishment } = data

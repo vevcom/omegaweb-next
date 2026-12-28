@@ -15,6 +15,7 @@ const { page, generateMetadata } = serverPage({
         link: appHref('/cabin'),
         description: firstTextOf(article),
         kind: 'article',
+        image: article.coverImage.image,
     }),
     render: ({ data: article }) => (
         <PageWrapper transparent hideTitle>
