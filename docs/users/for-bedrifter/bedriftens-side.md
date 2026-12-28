@@ -56,6 +56,3 @@ Den nye logoen erstatter den gamle.
 - Du vil endre navnet på bedriften: ta kontakt med Contactor.
 - «Du er logget inn som bedriftsbruker for …»: du har kommet til en annen av Omegas nettsider. Åpne karrieresiden, og
   [logg inn](logge-inn.md#logg-inn) som bedrift der.
-- «Du har ikke tilgang til denne ressursen»: du har trykket på **Bedrifter** over navnet til bedriften. En
-  bedriftsbruker kan ikke se lista over alle bedriftene. Trykk på navnet til bedriften i menyen, eller under
-  **Min side**, for å komme tilbake.
