@@ -1,3 +1,4 @@
+import { checksOf } from 'tests/migrations/checks'
 import { createChatSpace } from 'tests/chatSpaces'
 import { testSession } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -12,7 +13,8 @@ import { notificationSubscriptionOperations } from '@/services/notifications/sub
 import { workers } from '@/workers/definitions'
 import { userPrivateSelection } from '@/services/users/constants'
 import { Smorekopp } from '@/services/error'
-import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
+import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
+import { readFileSync } from 'node:fs'
 import type { Page } from '@/lib/paging/types'
 import type { NotificationMethodGeneral } from '@/services/notifications/types'
 import type { UserFiltered } from '@/services/users/types'
@@ -26,6 +28,11 @@ let reader: UserFiltered
 let other: UserFiltered
 let channelId: number
 const spaceIds: number[] = []
+
+beforeAll(async () => {
+    const migration = readFileSync('src/prisma/migrations/20261228170000_feed_item_archived/migration.sql', 'utf8')
+    for (const check of checksOf(migration)) await prisma.$executeRawUnsafe(check)
+})
 
 beforeEach(async () => {
     await prisma.notification.updateMany({ data: { feedDispatchedAt: new Date() } })
@@ -85,7 +92,7 @@ describe('the worker', () => {
         await notificationMethodOperations.dispatchFeed.internalCall({ params: { notificationId: id } })
 
         const items = await prisma.feedItem.findMany({ where: { notificationId: id } })
-        expect(items).toEqual([{ userId: reader.id, notificationId: id, seenAt: expect.any(Date) }])
+        expect(items).toMatchObject([{ userId: reader.id, notificationId: id, seenAt: expect.any(Date) }])
     })
 
     test('brings no old notifications once the channel comes to offer the feed', async () => {
@@ -156,6 +163,10 @@ describe('a feed', () => {
             data: { notificationIds: [id] },
             session: sessionOf(other),
         })).rejects.toThrow(refused)
+        await expect(feedOperations.archive({
+            params: { userId: reader.id, notificationId: id },
+            session: sessionOf(other),
+        })).rejects.toThrow(refused)
     })
 
     test('has marked as seen what its user has seen, and no one else\'s', async () => {
@@ -171,6 +182,37 @@ describe('a feed', () => {
         expect(newest).toMatchObject({ notificationId: unseen, seenAt: null })
         expect(oldest).toEqual(first)
         expect((await readPage(other, other.id)).map(item => item.seenAt)).toEqual([null, null])
+    })
+
+    test('has what its user archives in the list of the archived alone, seen, and leaves everyone else\'s', async () => {
+        const [first, second, third] = [await give(reader.id, other.id), await give(reader.id), await give(reader.id)]
+        await archive(reader, first)
+        await archive(reader, third)
+        const archived = await archivedItems(reader.id)
+
+        expect(archived).toMatchObject([
+            { notificationId: third, seenAt: expect.any(Date) },
+            { notificationId: first, seenAt: expect.any(Date) },
+        ])
+        expect(await feedIds(reader.id, true)).toEqual([third, first])
+        expect(await feedIds(reader.id)).toEqual([second])
+        expect(await readPage(other, other.id)).toMatchObject([{ notificationId: first, seenAt: null }])
+
+        await archive(reader, first)
+        expect(await archivedItems(reader.id)).toEqual(archived)
+    })
+
+    test('keeps when an item was seen once it is archived, and the database takes no archived one unseen', async () => {
+        const [id, unseen] = [await give(reader.id), await give(reader.id)]
+        await markAsSeen(reader, [id])
+        const [, { seenAt }] = await readPage(reader, reader.id)
+        await archive(reader, id)
+
+        expect(await archivedItems(reader.id)).toMatchObject([{ notificationId: id, seenAt }])
+        await expect(prisma.feedItem.updateMany({
+            where: { notificationId: unseen },
+            data: { archivedAt: new Date() },
+        })).rejects.toThrow('FeedItem_archived_seen_check')
     })
 })
 
@@ -225,14 +267,24 @@ async function give(...userIds: number[]) {
 }
 
 function readPage(user: UserFiltered, userId: number, page: FeedPage = { pageSize: 10, page: 0, cursor: null }) {
-    return feedOperations.readPage({ params: { paging: { page, details: { userId } } }, session: sessionOf(user) })
+    return feedOperations.readPage({
+        params: { paging: { page, details: { userId, archived: false } } }, session: sessionOf(user),
+    })
 }
 
-async function feedIds(userId: number) {
+async function feedIds(userId: number, archived = false) {
     const items = await feedOperations.readPage.internalCall({
-        params: { paging: { page: { pageSize: 10, page: 0, cursor: null }, details: { userId } } },
+        params: { paging: { page: { pageSize: 10, page: 0, cursor: null }, details: { userId, archived } } },
     })
     return items.map(item => item.notificationId)
+}
+
+function archivedItems(userId: number) {
+    return prisma.feedItem.findMany({ where: { userId, archivedAt: { not: null } }, orderBy: { notificationId: 'desc' } })
+}
+
+async function archive(user: UserFiltered, notificationId: number) {
+    await feedOperations.archive({ params: { userId: user.id, notificationId }, session: sessionOf(user) })
 }
 
 async function markAsSeen(user: UserFiltered, notificationIds: number[]) {

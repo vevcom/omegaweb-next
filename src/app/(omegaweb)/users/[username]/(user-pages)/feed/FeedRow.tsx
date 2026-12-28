@@ -1,16 +1,27 @@
 'use client'
+import ArchiveFeedItemForm from './ArchiveFeedItemForm'
 import Date from '@/components/Date/Date'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
+import { useState } from 'react'
 import { useInView } from 'react-intersection-observer'
 import type { FeedItemFiltered } from '@/services/notifications/feed/types'
 
 type PropTypes = {
     item: FeedItemFiltered,
     markShown: ((notificationId: number) => void) | undefined,
+    /** The user whose feed it is in, or null once it is archived. */
+    archivableBy: number | null,
+    onArchived: () => void,
 }
 
-export default function FeedRow({ item: { notificationId, seenAt, notification }, markShown }: PropTypes) {
+export default function FeedRow({
+    item: { notificationId, seenAt, notification },
+    markShown,
+    archivableBy,
+    onArchived,
+}: PropTypes) {
+    const [archivedNow, setArchivedNow] = useState(false)
     const isNew = seenAt === null
     const { ref } = useInView({
         triggerOnce: true,
@@ -20,6 +31,7 @@ export default function FeedRow({ item: { notificationId, seenAt, notification }
         },
     })
 
+    if (archivedNow) return null
     return (
         <li ref={ref} className="py-4 flex flex-col gap-1">
             <h3 className="m-0 text-m wrap-anywhere">
@@ -32,6 +44,17 @@ export default function FeedRow({ item: { notificationId, seenAt, notification }
                 {notification.channel.name} · <Date date={notification.createdAt} includeSeconds={false} />
             </span>
             <p className="m-0 whitespace-pre-line wrap-anywhere">{notification.message}</p>
+            {archivableBy !== null && (
+                <ArchiveFeedItemForm
+                    userId={archivableBy}
+                    notificationId={notificationId}
+                    title={notification.title}
+                    onArchived={() => {
+                        setArchivedNow(true)
+                        onArchived()
+                    }}
+                />
+            )}
         </li>
     )
 }
