@@ -1,13 +1,13 @@
 # Bruk siden til bedriften
 
-Her ser du hva karrieresiden viser om bedriften din. Er du administrator for bedriften, kan du endre teksten, lenken og
+Her ser du hva karrieresiden viser om bedriften din. Er du administrator for bedriften, kan du endre teksten, lenkene og
 logoen.
 
 ## Se siden, annonsene og arrangementene
 
 1. [Logg inn](logge-inn.md), og trykk på navnet til bedriften. På telefon og nettbrett står det i menyen, og på
    datamaskin under **Min side**.
-2. Under **Oversikt** står logoen, beskrivelsen og nettsiden, slik studentene ser dem.
+2. Under **Oversikt** står logoen, beskrivelsen, nettsiden og ikonene for sosiale medier, slik studentene ser dem.
 3. Under **Jobbannonser** står annonsene deres, delt i **Aktive** og **Arkiverte**. Trykk på en for å lese den. Har dere
    ingen annonser, vises ikke den delen.
 4. Under dem står bedriftspresentasjonene og speedintervjuene deres, også utkast. Et utkast er merket med «Utkast», og
@@ -29,6 +29,16 @@ Dette kan bare administratorer for bedriften.
 4. Trykk **Lagre**.
 
 Endringen vises med en gang. Beskrivelsen og logoen står også ved annonsene deres og i lista over bedrifter.
+
+## Vis bedriften i sosiale medier
+
+Dette kan bare administratorer for bedriften.
+
+1. Trykk **Innstillinger**, og finn **Sosiale medier**.
+2. Lim inn hele adressen til profilen til bedriften i feltet for hver plattform. Tøm feltet for å ta bort et ikon.
+3. Trykk **Lagre**.
+
+Ikonene står under nettsiden på **Oversikt**.
 
 ## Bytt logo
 

@@ -18,7 +18,11 @@ const { page, generateMetadata } = serverPage({
             flex flex-col gap-8 p-8 bg-base-200 border border-careers-line
             max-mobile:p-6
         ">
-            <CompanySettings company={company} navigateOnDestroy={companyRoutes.list.href} />
+            <CompanySettings
+                company={company}
+                socialLinks={company.socialIcons}
+                navigateOnDestroy={companyRoutes.list.href}
+            />
         </section>
     ),
 })

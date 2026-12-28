@@ -8,8 +8,10 @@ import { takeAdvisoryLock } from '@/lib/advisoryLocks'
 import { orderByOf, sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { implementSearchOperation } from '@/services/search/implement'
 import { companyRoutes } from '@/app/(careers)/career/companies/routes'
+import { noSocialLinks, socialLinksSelection } from '@/services/socialIcons/constants'
+import { implementSocialIconsUpdate } from '@/services/socialIcons/implement'
 import { CompanySponsorTier } from '@/prisma-generated-pn-types'
-import type { CompanyExpanded, SponsorCompany } from './types'
+import type { SponsorCompany } from './types'
 
 export const companyOperations = {
     create: defineOperation(companyContract.create, {
@@ -29,10 +31,13 @@ export const companyOperations = {
     read: defineOperation(companyContract.read, {
         read: true,
         authorizerData: ({ params }) => ({ companyId: params.id }),
-        operation: ({ prisma, params: { id } }): Promise<CompanyExpanded> => prisma.company.findUniqueOrThrow({
-            where: { id },
-            include: logoIncluder,
-        }),
+        operation: async ({ prisma, params: { id } }) => {
+            const company = await prisma.company.findUniqueOrThrow({
+                where: { id },
+                include: { ...logoIncluder, socialIcons: { select: socialLinksSelection } },
+            })
+            return { ...company, socialIcons: company.socialIcons ?? noSocialLinks }
+        },
     }),
     readPage: defineOperation(companyContract.readPage, {
         read: true,
@@ -133,6 +138,9 @@ export const companyOperations = {
                 }
                 return uploadedImage
             }, { timeout: 20000 }),
+    }),
+    updateSocialIcons: implementSocialIconsUpdate(companyContract.updateSocialIcons, {
+        authorizerData: ({ implementationParams }) => implementationParams,
     }),
     destroy: defineOperation(companyContract.destroy, {
         read: false,
