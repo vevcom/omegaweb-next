@@ -47,7 +47,11 @@ export default function PageWrapper({
                     {search ? (
                         <div className="flex-wrap gap-2">
                             <HeaderSearch defaultValue={search.value} label={search.label} />
-                            <div className="flex-1 min-w-0 flex items-center justify-end">
+                            {/* On a phone the parts of the header item lie in the row itself and may wrap in it. */}
+                            <div className="
+                                flex-1 min-w-0 flex items-center justify-end
+                                max-mobile:contents
+                            ">
                                 { headerItem }
                             </div>
                         </div>
