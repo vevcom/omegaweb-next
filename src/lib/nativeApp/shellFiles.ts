@@ -1,3 +1,4 @@
+import { hexToRgb, moreReadableText } from '@/lib/colors'
 import type { SiteApp } from '@/lib/sites/domainConfig'
 import type { SiteDeclaration } from '@/lib/sites/siteDeclaration'
 import type { CapacitorConfig } from '@capacitor/cli'
@@ -60,7 +61,7 @@ function xcconfig({ app, declaration }: Shell): string {
 }
 
 function colorSet({ declaration }: Shell) {
-    const [red, green, blue] = channels(declaration.background).map(channel => (channel / 255).toFixed(3))
+    const [red, green, blue] = hexToRgb(declaration.background).map(channel => (channel / 255).toFixed(3))
     return {
         colors: [{ idiom: 'universal', color: { 'color-space': 'srgb', components: { red, green, blue, alpha: '1.000' } } }],
         info: { author: 'xcode', version: 1 },
@@ -68,12 +69,7 @@ function colorSet({ declaration }: Shell) {
 }
 
 function isDark(color: string): boolean {
-    const [red, green, blue] = channels(color)
-    return red * 0.299 + green * 0.587 + blue * 0.114 < 128
-}
-
-function channels(color: string): number[] {
-    return [1, 3, 5].map(start => parseInt(color.slice(start, start + 2), 16))
+    return moreReadableText([color], '#ffffff', '#000000') === '#ffffff'
 }
 
 function toJson(value: object): string {

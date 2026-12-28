@@ -11,7 +11,8 @@ built and released on its own, so an installed one can be older than the site.
 ## What a site is
 
 The short name, the background colour and the icon of a site are the same wherever it is served, so they are in
-`siteDeclarations` in `src/lib/sites/siteDeclaration.ts`, and not in `sites.json`. A site with no icon there cannot be made an app.
+`siteDeclarations` in `src/lib/sites/siteDeclaration.ts`, and not in `sites.json`. Omega's web
+manifest and the themes of the other two sites read them there too. A site with no icon there cannot be made an app.
 
 ## The native projects
 

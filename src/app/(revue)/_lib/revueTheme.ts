@@ -1,4 +1,5 @@
 import { contrastRatio, mixColors, moreReadableText, readableContrast } from '@/lib/colors'
+import { siteDeclarations } from '@/lib/sites/siteDeclaration'
 import type { ThemeColors } from '@/lib/theme'
 
 type ToneColors = Pick<ThemeColors, `--color-${'neutral' | 'info' | 'success' | 'warning' | 'error'}${'' | '-content'}`>
@@ -34,7 +35,7 @@ const revueToneColors: Record<ThemeColors['color-scheme'], ToneColors> = {
 /** A dark stage: warm near-black with cream text, a curtain red and a gold. */
 export const revueTheme: ThemeColors = {
     'color-scheme': 'dark',
-    '--color-base-100': '#140d0c',
+    '--color-base-100': siteDeclarations.REVUE.background,
     '--color-base-200': '#1f1816',
     '--color-base-300': '#2d2522',
     '--color-base-content': '#f3e8d8',
