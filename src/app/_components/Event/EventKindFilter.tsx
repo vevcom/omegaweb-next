@@ -1,14 +1,16 @@
+import KindLinks from './KindLinks'
+import KindsPopUp from './KindsPopUp'
 import { toggled } from '@/pageKits/events/filter'
 import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventKinds } from '@/services/events/kinds'
-import SiteLink from '@/components/SiteLink/SiteLink'
 import type { EventPages } from '@/pageKits/events/config'
+import type { KindChoice } from './KindLinks'
 import type { EventListFilter } from '@/pageKits/events/links'
 import type { narrowedListOf } from '@/pageKits/events/filter'
 
 /**
  * The kinds a list of events is narrowed to, where the pages show several. A kind links to the list
- * with it added or removed, and "Alle" to the list of every kind.
+ * with it added or removed, and "Alle" to the list of every kind. On a phone they are in a pop-up.
  */
 export default function EventKindFilter({ pages, linkTo, filter }: {
     pages: EventPages,
@@ -19,36 +21,22 @@ export default function EventKindFilter({ pages, linkTo, filter }: {
     if (!showsSeveralKinds(pages.config)) return null
     const pickedKinds = filter.kinds ?? []
     const nonePicked = pickedKinds.length === 0
+    const choices: KindChoice[] = [
+        { name: 'Alle', href: linkTo({ ...filter, kinds: [] }).href, picked: nonePicked, leadsHere: nonePicked },
+        ...pages.config.kindsToShow.map(kind => ({
+            name: eventKinds[kind].name,
+            href: linkTo({ ...filter, kinds: toggled(pickedKinds, kind) }).href,
+            picked: pickedKinds.includes(kind),
+        })),
+    ]
 
-    return <nav aria-label="Type arrangement" className="
-        flex items-center gap-1
-        mobile:flex-wrap
-        max-mobile:-m-1 max-mobile:p-1 max-mobile:w-0 max-mobile:min-w-[calc(100%+8px)] max-mobile:overflow-x-auto
-    ">
-        <SiteLink
-            to={linkTo({ ...filter, kinds: [] })}
-            aria-current={nonePicked ? 'true' : undefined}
-            className={choiceClassName(nonePicked)}
-        >
-            Alle
-        </SiteLink>
-        {pages.config.kindsToShow.map(kind => {
-            const picked = pickedKinds.includes(kind)
-            return <SiteLink
-                key={kind}
-                to={linkTo({ ...filter, kinds: toggled(pickedKinds, kind) })}
-                aria-current={picked ? 'true' : undefined}
-                className={choiceClassName(picked)}
-            >
-                {eventKinds[kind].name}
-            </SiteLink>
-        })}
-    </nav>
-}
-
-function choiceClassName(picked: boolean) {
-    return `
-        px-3 py-1 rounded-inner no-underline whitespace-nowrap
-        ${picked ? 'bg-primary text-primary-content font-bold' : 'text-base-content hover:bg-base-300'}
-    `
+    return <>
+        <div className="max-mobile:hidden">
+            <KindLinks choices={choices} />
+        </div>
+        <KindsPopUp
+            choices={choices}
+            pickedText={pickedKinds.map(kind => eventKinds[kind].name).join(', ') || 'Alle typer'}
+        />
+    </>
 }
