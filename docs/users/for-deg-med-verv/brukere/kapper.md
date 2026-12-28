@@ -20,8 +20,8 @@ først, og den bestemmer fargen på profilen. Under **Administrasjon** heter de 
 ## Endre
 
 - Rekkefølgen: dra i håndtaket ved kappen. Den lagres av seg selv.
-- Bildet: trykk **Endre bilde**. Gi bildet et **Navn**, skriv hva det viser i **Alternativ tekst**, velg **Fil**, og
-  trykk **Last opp**.
+- Bildet: trykk **Endre bilde**, velg **Fil**, og trykk **Last opp**. **Navn** og **Alternativ tekst** er fylt ut fra det
+  gamle bildet, så rett dem først hvis de ikke passer til det nye.
 - Navn og farge: trykk **Rediger**, og så **Oppdater flair**. På telefon er **Rediger** bare en pil.
 
 **Slett flair** ligger på samme side som **Oppdater flair**. Alle som har kappen, mister den, og det kan ikke angres.

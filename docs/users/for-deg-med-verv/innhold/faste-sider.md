@@ -10,8 +10,7 @@ dem.
 ## Forsiden for dem som ikke er logget inn
 
 1. Gå til forsiden, og trykk **Gå til utlogget forside** øverst til høyre.
-2. Skru på redigeringsmodus. Du kan endre tekstene, bildene og knappene med lenker. Bildene må du endre på en
-   datamaskin.
+2. Skru på redigeringsmodus. Du kan endre tekstene, bildene og knappene med lenker.
 3. For å endre en lenke trykker du på den, retter **Tekst** og **URL**, og trykker **Endre lenke**.
 4. Trykk **Gå til innlogget forside** når du er ferdig.
 

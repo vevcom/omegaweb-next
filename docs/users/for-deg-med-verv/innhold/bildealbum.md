@@ -34,12 +34,21 @@ En komité, klasse eller interessegruppe du legger til her, gjelder bare for ord
 Trykk **Last opp ett bilde** hvis du vil gi bildet et eget navn og en **Alternativ tekst**, som leses opp for dem som ikke
 ser bildet.
 
-Se gjennom bildene før du laster dem opp. Du kan ikke endre eller slette ett enkelt bilde etterpå.
+Se gjennom bildene, og velg riktig **Lisens**, før du laster dem opp. Lisensen kan du ikke endre etterpå.
+
+## Rett eller slett ett bilde
+
+1. Trykk på tannhjulet i hjørnet av bildet i albumet.
+2. Rett **Navn**, **Alternativ tekst** eller **Kreditert**, og trykk **Oppdater**.
+
+Skal bildet bort, trykker du **Slett bilde** i samme vindu, og svarer **Ja**. Er bildet brukt på en side eller i en
+artikkel, forsvinner det derfra også, og det kan ikke angres. Er selve bildet eller lisensen feil, sletter du det og
+laster det opp på nytt.
 
 ## Endre eller slett albumet
 
-Trykk på tannhjulet. Der endrer du navn og beskrivelse. **Slett samling** sletter albumet og alle bildene i det.
-Er noen av bildene brukt på sider eller i artikler, forsvinner de derfra også.
+Trykk på tannhjulet øverst på siden for albumet. Der endrer du navn og beskrivelse. **Slett samling** sletter albumet og
+alle bildene i det. Er noen av bildene brukt på sider eller i artikler, forsvinner de derfra også.
 
 ## Hvis det ikke virker
 
