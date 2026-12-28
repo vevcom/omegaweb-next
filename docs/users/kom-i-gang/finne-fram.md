@@ -19,6 +19,8 @@ profilen din er øverst til høyre.
 1. Trykk på forstørrelsesglasset, eller på Ctrl+K (⌘K på Mac).
 2. Skriv det du leter etter. **Alt** søker overalt. De andre valgene begrenser søket, og **Navigasjon** finner sider i
    menyen. Et arrangement finner du også på navnet til bedriften det holdes sammen med.
+3. Leter du etter et arrangement som har vært, krysser du av for **Ta med tidligere arrangementer**. Valget ligger under
+   **Alt** og **Arrangementer**.
 
 ## Hvor er det?
 
@@ -28,9 +30,8 @@ profilen din er øverst til høyre.
 - **Broedre iitem Systre**: medlemmene.
 - **Skap**: skap du kan reservere.
 - **Dokumentasjon**: disse veiledningene, også når du ikke er logget inn. Lenken står nederst på forsiden også.
-- Varsling, når du har opplevd noe som ikke skal skje i Omega: skjoldet ved siden av søket på datamaskin. På telefon
-  trykker du **Vilkår og personvern** nederst på forsiden, og så **varsle her** nederst på den siden. Du må være
-  logget inn for å åpne siden om varsling.
+- **Varsling**, når du har opplevd noe som ikke skal skje i Omega: skjoldet ved siden av søket på datamaskin. På telefon
+  står det i menyen, under **Søk**. Du må være logget inn for å åpne siden.
 - Omega-ID, påmeldinger, e-post, chat, konto og prikker: linja nederst på profilen din. Se
   [Profilen din](../profilen/index.md).
 

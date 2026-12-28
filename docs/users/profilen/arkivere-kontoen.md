@@ -9,12 +9,7 @@ slettes ikke.
 2. Gå nederst på siden, og trykk **Arkiver kontoen min**.
 3. Bekreft at du vil.
 
-Kontoen er arkivert når du ikke lenger får logget inn. Med brukernavn og passord står det
-«Feil brukernavn eller passord :(». Med Feide står det «Brukeren er arkivert.»
+Prøver du å logge inn etterpå, står det «Brukeren er arkivert.» Vil du bruke kontoen igjen, tar du kontakt med en
+administrator.
 
-Har du penger på [kontoen din](../penger/kontoen.md), bør du bruke dem opp først.
-
-## Hvis det ikke virker
-
-- «Feil brukernavn eller passord :(»: det samme står når du skriver feil. Er du sikker på at du skrev riktig, kan kontoen
-  være arkivert. Ta kontakt med en administrator.
+Har du penger på [kontoen din](../penger/kontoen.md), bør du bruke dem opp før du arkiverer den.
