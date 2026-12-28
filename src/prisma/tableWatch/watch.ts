@@ -40,12 +40,11 @@ export const tableWatch = Prisma.defineExtension(client => {
         query: {
             $allOperations({ model, operation, args, query }) {
                 const tables = tablesOfQuery(model, operation, args)
-                watchInForce.getStore()?.add(tables.read)
+                seeTablesRead(tables.read)
                 if (tables.written !== 'unknown' && !tables.written.size) return query(args)
 
-                // One that has ended is still in force for what its callback set off and left running.
-                const transaction = transactionInForce.getStore()
-                if (!transaction || transaction.hasEnded) return query(args).finally(() => tellOfWrite(tables.written))
+                const transaction = transactionUnderWay()
+                if (!transaction) return query(args).finally(() => tellOfWrite(tables.written))
                 transaction.written.add(tables.written)
                 return query(args)
             },
@@ -134,20 +133,24 @@ export function onTablesWritten(listener: WriteListener): () => void {
     return () => writeListeners.delete(listener)
 }
 
-/** What the extension does with the tables a call of Prisma 7 reads, for a statement of Prisma 8. */
 export function seeTablesRead(tables: Tables) {
     watchInForce.getStore()?.add(tables)
 }
 
-/** And with those it writes. */
 export async function seeTablesWritten(tables: Tables) {
     if (tables !== 'unknown' && !tables.size) return
-    const transaction = transactionInForce.getStore()
-    if (transaction && !transaction.hasEnded) transaction.written.add(tables)
+    const transaction = transactionUnderWay()
+    if (transaction) transaction.written.add(tables)
     else await tellOfWrite(tables)
 }
 
 type WriteListener = (tables: Tables) => unknown
+
+/** The transaction in force, but not one that has ended, which still is for what its callback set off and left running. */
+function transactionUnderWay() {
+    const transaction = transactionInForce.getStore()
+    return transaction?.hasEnded ? undefined : transaction
+}
 
 function tellOfWrite(tables: Tables) {
     return Promise.all(Array.from(writeListeners, listener => listener(tables)))
