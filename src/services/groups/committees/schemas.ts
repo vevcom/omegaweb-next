@@ -16,6 +16,7 @@ export const committeeDataFieldSchemas = z.object({
 
 export const committeeParamsFieldSchemas = z.object({
     id: z.number(),
+    committeeId: z.number(),
     shortName: z.string(),
     groupId: z.number(),
 })

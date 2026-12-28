@@ -12,6 +12,7 @@ import { categorySearchContract } from '@/services/search/contract'
 import { articleContract } from '@/services/cms/articles/contract'
 import { articleAuthorizers } from '@/services/cms/articles/auth'
 import { cmsParagraphContract } from '@/services/cms/paragraphs/contract'
+import { socialIconsContract } from '@/services/socialIcons/contract'
 import { specialCollectionContract } from '@/services/images/subservice/special/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
@@ -78,6 +79,10 @@ export const committeeContract = defineContract('committees', {
     },
     updateParagraphContent: cmsParagraphContract.updateContent.implement({
         implementationParams: committeeShortName,
+        authorizer: adminOrGroupAdminUnlessPensioned,
+    }),
+    updateSocialIcons: socialIconsContract.update.implement({
+        implementationParams: committeeParamsFieldSchemas.pick({ committeeId: true }),
         authorizer: adminOrGroupAdminUnlessPensioned,
     }),
     article: articleContract.implement({
