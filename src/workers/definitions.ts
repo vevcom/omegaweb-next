@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { processNextImage } from '@/services/images/subservice/processingQueue'
 import {
     dispatchNextEmailNotification,
+    dispatchNextFeedNotification,
     dispatchNextPushNotification,
     sendDueWeeklyDigests,
 } from '@/services/notifications/methods/dispatchQueue'
@@ -52,17 +53,17 @@ export const workers = {
         tick: processNextImage,
     },
 
-    /** Sends all notifications: immediate emails and pushes, and the weekly digest mails. */
+    /** Sends all notifications: immediate emails and pushes, the items of the feeds, and the weekly digest mails. */
     notifications: {
         name: 'Notification worker',
         // How long to wait before looking again once there is nothing to send. Also how soon a due
         // weekly digest goes out.
         intervalMs: 5 * 1000,
-        // Immediate emails and pushes come first; the digest is only looked at once there are none
+        // Immediate emails, pushes and feeds come first; the digest is only looked at once there are none
         // left to send. Each method fails on its own, so a mail server that is down does not hold
-        // back the pushes.
+        // back the others.
         tick: async () => {
-            const [emailed, pushed] = await Promise.all([
+            const [emailed, pushed, fed] = await Promise.all([
                 dispatchNextEmailNotification().catch((error: unknown) => {
                     logger.error(`Notification worker failed to dispatch an email: ${error}`)
                     return false
@@ -71,8 +72,12 @@ export const workers = {
                     logger.error(`Notification worker failed to dispatch a push: ${error}`)
                     return false
                 }),
+                dispatchNextFeedNotification().catch((error: unknown) => {
+                    logger.error(`Notification worker failed to dispatch to the feeds: ${error}`)
+                    return false
+                }),
             ])
-            if (emailed || pushed) return true
+            if (emailed || pushed || fed) return true
             await sendDueWeeklyDigests()
             return false
         },

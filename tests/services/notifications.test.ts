@@ -316,7 +316,7 @@ describe('subscriptions resolve through the channels above', () => {
 
     beforeAll(async () => {
         const rootId = await readRootChannelId()
-        const noWeekly = { email: true, emailWeekly: false, push: true }
+        const noWeekly = { email: true, emailWeekly: false, push: true, feed: false }
         const child = await manualNotificationChannelOperations.create.internalCall({
             data: {
                 visibilityRequirements: [],
@@ -383,7 +383,7 @@ describe('subscriptions resolve through the channels above', () => {
             channelId: childId,
             explicit: false,
             hasAccess: true,
-            methods: { email: true, emailWeekly: false, push: false },
+            methods: { email: true, emailWeekly: false, push: false, feed: false },
         })
         expect(resolved.find(subscription => subscription.channelId === rootId)?.explicit).toBe(true)
     })

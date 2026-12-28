@@ -16,6 +16,7 @@ import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
 import { notificationSubscriptionCapabilities } from '@/capabilities/notifications/subscription/capabilities'
+import { feedCapabilities } from '@/capabilities/notifications/feed/capabilities'
 import { stripeCustomerCapabilities } from '@/capabilities/stripeCustomers/capabilities'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { defineNavDef } from '@/lib/navDef/navDef'
@@ -27,6 +28,7 @@ import {
     faEnvelope,
     faHatWizard,
     faIdCard,
+    faInbox,
     faKey,
     faMoneyBill,
     faPaperPlane,
@@ -83,6 +85,12 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             needsCapabilities: () => [
                 { capability: eventRegistrationCapabilities.readUpcomingOfUser, authorizerData: { userId } },
             ],
+        },
+        {
+            ...page('feed'),
+            name: 'Feed',
+            icon: faInbox,
+            needsCapabilities: () => [{ capability: feedCapabilities.readPage, authorizerData: { userId } }],
         },
         {
             ...page('mail'),

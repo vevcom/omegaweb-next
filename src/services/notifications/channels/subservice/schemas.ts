@@ -7,6 +7,7 @@ export const notificationMethodSchema = z.object({
     email: z.boolean(),
     emailWeekly: z.boolean(),
     push: z.boolean(),
+    feed: z.boolean(),
 })
 
 const audienceFieldSchemas = z.object({

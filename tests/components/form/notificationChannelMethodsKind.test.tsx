@@ -10,9 +10,9 @@ import { describe, expect, test } from '@jest/globals'
 import type { FormStore } from '@/components/Form/formStore'
 import type { NotificationMethodGeneral } from '@/services/notifications/types'
 
-const noWeekly = { email: true, emailWeekly: false, push: true }
-const emailOnly = { email: true, emailWeekly: false, push: false }
-const emailPush = { email: true, emailWeekly: false, push: true }
+const noWeekly = { email: true, emailWeekly: false, push: true, feed: false }
+const emailOnly = { email: true, emailWeekly: false, push: false, feed: false }
+const emailPush = { email: true, emailWeekly: false, push: true, feed: false }
 
 describe('the methods kind of the channel forms', () => {
     test('started under a parent that offers less, starts from what the parent offers, with nothing unsaved', () => {

@@ -6,6 +6,7 @@ const dispatchedNotification = notificationMethodParamsFieldSchemas.pick({ notif
 export const notificationMethodInternalContract = defineSubContract('notificationMethodsInternal', {
     dispatchEmail: { params: dispatchedNotification },
     dispatchPush: { params: dispatchedNotification },
+    dispatchFeed: { params: dispatchedNotification },
     materializeWeeklyOutbox: { params: notificationMethodParamsFieldSchemas.pick({ before: true }) },
     sendWeeklyMail: {},
 })

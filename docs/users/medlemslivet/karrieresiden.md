@@ -21,7 +21,8 @@ Velg **Min side** i menyen. På datamaskin trykker du **Min side** én gang til 
 - **Studie**: klassen og studieprogrammet ditt.
 - **Kontaktinfo og mat**: endre **Mobilnummer** og **Allergier og matpreferanser**, og trykk **Lagre**. Det er de samme
   opplysningene som på [profilen din](../profilen/endre-profilen.md).
-- **Varslinger fra Contactor**: kryss av for **E-post**, **Ukentlig e-post** eller **Push-varsel**, og trykk **Lagre**.
+- **Varslinger fra Contactor**: kryss av for **E-post**, **Ukentlig e-post**, **Push-varsel** eller **Feed**, og trykk
+  **Lagre**. [Feeden](../profilen/feed.md) er på profilen din på Omegas sider.
   Push-varsler må også [skrus på](../profilen/varsler.md#få-push-varsler) på telefonen eller datamaskinen din.
   **Bedriftspresentasjoner** og **Speedintervjuer** har hver sin kanal under, om du vil velge noe annet for dem.
 - **Prikker**: de aktive [prikkene](../arrangementer/prikker.md) dine og når de går ut.

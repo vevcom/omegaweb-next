@@ -1,7 +1,7 @@
 # Notifications
 
-A notification goes out in a channel, to those who subscribe to the channel, by the methods each of them has chosen, such as mail
-or push. The channels form a tree, and a user who has chosen nothing for a channel follows the one above it. The service is
+A notification goes out in a channel, to those who subscribe to the channel, by the methods each of them has chosen, such as mail,
+push or their feed. The channels form a tree, and a user who has chosen nothing for a channel follows the one above it. The service is
 `src/services/notifications/`, and the `notifications` worker of `src/workers/definitions.ts` sends what is waiting.
 
 What a channel is for is its `NotificationChannelPurpose`. A special channel belongs to a service, see
@@ -29,3 +29,13 @@ A channel does not take the access of the one above it, so say it for each.
 
 The exception is a purpose marked `reachesNamed`, the info channel of an event. A notification there that names its users reaches
 them without access too, since one who is removed from an event is told of it once the registration that gave access is gone.
+
+## A user's feed
+
+**The feed** is a method beside mail and push that keeps what it is sent on the user's own page, `/users/[username]/feed`. The
+sub-service is `src/services/notifications/feed/`.
+
+The worker makes a `FeedItem` for each recipient (`dispatchNextFeedNotification` in `methods/dispatchQueue.ts`). The item holds
+no text. It is read from the notification, so the items go when the notification is deleted.
+
+The channels of the chat do not offer the feed.

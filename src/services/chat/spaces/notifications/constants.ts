@@ -5,6 +5,7 @@ export const chatSpaceMentionsChannelMethods: NotificationMethodGeneral = {
     email: true,
     emailWeekly: false,
     push: true,
+    feed: false,
 }
 
 /** A mail per message is noise, so every message reaches a user by push alone. */
@@ -12,6 +13,7 @@ export const chatSpaceAllChannelMethods: NotificationMethodGeneral = {
     email: false,
     emailWeekly: false,
     push: true,
+    feed: false,
 }
 
 /** A channel's name is unique, so it carries the id of the space, which it keeps when the space is renamed. */
