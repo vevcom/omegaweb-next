@@ -17,6 +17,7 @@ const { page, generateMetadata } = serverPage({
         link: appHref('/new-student'),
         description: firstTextOf(article),
         kind: 'article',
+        image: article.coverImage.image,
     }),
     render: ({ data: article }) => (
         <PageWrapper>

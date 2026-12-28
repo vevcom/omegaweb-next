@@ -31,6 +31,7 @@ const { page, generateMetadata } = serverPage({
         link: revueYearRoutes.revue(revue).href,
         description: firstTextOf(revue.article),
         kind: 'article',
+        image: revue.article.coverImage.image,
     }),
     render: ({ data: { revue, groups } }) => {
         const groupsSection = (

@@ -26,6 +26,7 @@ const { page, generateMetadata } = serverPage({
         link: omegaLinks.article(articleCategory, article),
         description: firstTextOf(article),
         kind: 'article',
+        image: article.coverImage.image,
     }),
     render: ({ data }) => (
         <div>
