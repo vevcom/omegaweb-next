@@ -15,10 +15,10 @@ Vinduet blir stående åpent, og taggen kommer i lista under. Nå kan den krysse
 1. Trykk på tannhjulet ved taggen i det samme vinduet.
 2. Endre det du vil, og trykk **Oppdater**. Det gjelder alle arrangementene som har taggen.
 
-For å slette taggen trykker du **Slett** og svarer **Ja**. Det går bare når ingen arrangementer har den, heller ikke gamle.
+For å slette taggen trykker du **Slett** og svarer **Ja**. Det går bare når ingen arrangementer har den, heller ikke
+gamle. Er taggen i bruk, nevner siden arrangementer som har den. Ta den bort der først.
 
 ## Hvis det ikke virker
 
 - Du ser ikke feltene eller tannhjulet: du kan bruke taggene, men ikke endre dem.
 - «Dette finnes allerede.»: en annen tagg har samme navn.
-- «Det du viser til finnes ikke, eller noe annet avhenger av det.»: et arrangement har taggen. Ta den bort der først.
