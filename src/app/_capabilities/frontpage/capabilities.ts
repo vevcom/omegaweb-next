@@ -1,4 +1,5 @@
 import {
+    updateFrontpageSocialIconsAction,
     updateSpecialCmsImageFrontpageAction,
     updateSpecialCmsLinkFrontpageAction,
     updateSpecialCmsParagraphFrontpageSectionAction,
@@ -10,4 +11,5 @@ export const frontpageCapabilities = defineCapabilities(frontpageContract, {
     cmsParagraphs: { updateContent: updateSpecialCmsParagraphFrontpageSectionAction },
     cmsImages: { update: updateSpecialCmsImageFrontpageAction },
     cmsLinks: { update: updateSpecialCmsLinkFrontpageAction },
+    socialIcons: { update: updateFrontpageSocialIconsAction },
 })

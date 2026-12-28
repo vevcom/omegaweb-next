@@ -2,6 +2,7 @@ import LoggedInLandingPage from './LoggedIn'
 import LoggedOutLandingPage from './LoggedOut'
 import ButtonLink from '@/components/UI/ButtonLink'
 import { frontpageCapabilities } from '@/capabilities/frontpage/capabilities'
+import { frontpageServerCapabilities } from '@/capabilities/frontpage/serverCapabilities'
 import { omegaRoutes } from '@/app/(omegaweb)/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { companyServerCapabilities } from '@/capabilities/careers/companies/serverCapabilities'
@@ -11,13 +12,14 @@ import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 const { page } = serverPage({
     route: omegaRoutes.frontpage,
     operation: async ({ searchParams }) => {
-        const [currentVersion, sponsors] = await Promise.all([
+        const [currentVersion, socialLinks, sponsors] = await Promise.all([
             withFallback(versionsServerCapabilities.readCurrent({}), null),
+            withFallback(frontpageServerCapabilities.socialIcons.read({}), null),
             withFallback(companyServerCapabilities.readSponsors({}), []),
         ])
         return {
             frontpageVersion: searchParams.frontpageVersion,
-            footer: { currentVersion, sponsors },
+            footer: { currentVersion, socialLinks, sponsors },
         }
     },
     capabilities: () => ({
