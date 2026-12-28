@@ -187,6 +187,45 @@ describe('push notifications in a site\'s app', () => {
         ])
     })
 
+    test('are turned off when the logout comes while they are first turned on', async () => {
+        await open()
+        const saved = new Promise<void>(resolve => {
+            mockCreate.mockImplementation(async () => {
+                resolve()
+                await new Promise(done => setTimeout(done, 20))
+                return { success: true }
+            })
+        })
+        const turningOn = appPushDevice.turnOnAppPush(1, 'OMEGAWEB')
+        await saved
+        await appPushDevice.removeAppPushDevice()
+        await turningOn
+        expect(mockDestroy.mock.calls).toEqual([[{ params: { token: 'token-1' } }]])
+        expect(localStorage.getItem('appPushDevice')).toBeNull()
+    })
+
+    test('are not turned on when the logout comes while the phone asks for permission', async () => {
+        await open()
+        mockRequestPermissions.mockImplementation(async () => {
+            await appPushDevice.removeAppPushDevice()
+            return { receive: 'granted' }
+        })
+        expect(await appPushDevice.turnOnAppPush(1, 'OMEGAWEB')).toBe('off')
+        expect(mockCreate).not.toHaveBeenCalled()
+    })
+
+    test('are not turned on by a token that comes after the logout', async () => {
+        await open()
+        registration = ['noAnswerYet', {}]
+        const turningOn = appPushDevice.turnOnAppPush(1, 'OMEGAWEB')
+        await new Promise(resolve => setTimeout(resolve, 20))
+        await appPushDevice.removeAppPushDevice()
+        say('registration', { value: 'token-1' })
+        expect(await turningOn).toBe('off')
+        expect(mockCreate).not.toHaveBeenCalled()
+        expect(mockUnregister).toHaveBeenCalledTimes(1)
+    })
+
     test('are not turned on again by a new token that comes while they are turned off', async () => {
         await appPushDevice.keepAppPushTokenSaved('OMEGAWEB')
         await open()

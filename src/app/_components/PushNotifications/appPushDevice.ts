@@ -18,6 +18,7 @@ const registrationTimeoutMs = 20 * 1000
 
 /** The saving under way, which a logout waits for, or it would leave the token behind. */
 let saving: Promise<unknown> = Promise.resolve()
+let timesRemoved = 0
 
 /**
  * An app that has push notifications on is saved again for this user, since whoever signed in in it
@@ -39,6 +40,7 @@ export async function readAppPushStatus(userId: number, site: SiteName, platform
 
 /** Asks for the phone's permission, which it shows a question for the first time only. */
 export async function turnOnAppPush(userId: number, site: SiteName): Promise<AppPushStatus | ActionError> {
+    const timesRemovedBefore = timesRemoved
     const { platform, PushNotifications } = await loadPlugin()
     if (!PushNotifications) return 'appTooOld'
 
@@ -46,10 +48,13 @@ export async function turnOnAppPush(userId: number, site: SiteName): Promise<App
     if (receive === 'denied') return 'blockedInApp'
     if (receive !== 'granted') return 'off'
 
-    const result = await saveDevice({ userId, site, platform, token: await readToken(PushNotifications) })
-    if (result.success) return 'on'
+    const token = await readToken(PushNotifications)
+    // A logout waits neither for the permission nor for the token, which can take long.
+    const loggedOut = timesRemoved !== timesRemovedBefore
+    const result = loggedOut ? null : await waitedFor(saveDevice({ userId, site, platform, token }))
+    if (result?.success) return 'on'
     await PushNotifications.unregister()
-    return result
+    return result ?? 'off'
 }
 
 /**
@@ -75,6 +80,7 @@ export async function keepAppPushTokenSaved(site: SiteName) {
 }
 
 export async function removeAppPushDevice() {
+    timesRemoved++
     await saving
     const saved = savedDevice()
     if (!saved) return
