@@ -10,10 +10,9 @@ Her lager du en ny komité, bestemmer rekkefølgen på dem, og setter en komité
 4. Velg en **Logo** hvis dere har en, og skriv hva den viser i **Alternativ tekst for logo**.
    Den vises i én farge på komiteens side, så velg en som er lett å kjenne igjen uten farger. Uten logo får komiteen en
    felles standardlogo.
-5. Trykk **Opprett**. Vinduet blir stående åpent. Lukk det med krysset, og last siden på nytt for å se komiteen i
-   lista.
+5. Trykk **Opprett**. Vinduet lukkes, og komiteen står i lista.
 
-Trykk så på komiteen i lista, [legg til medlemmene](komiteens-medlemmer.md), og gjør minst én til administrator. Da kan
+Trykk så på komiteen, [legg til medlemmene](komiteens-medlemmer.md), og gjør minst én til administrator. Da kan
 de styre resten selv.
 
 ## Endre navnet
