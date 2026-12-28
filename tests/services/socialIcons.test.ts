@@ -1,12 +1,15 @@
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { frontpageOperations } from '@/services/frontpage/operations'
+import { userOperations } from '@/services/users/operations'
 import { socialPlatforms, writtenSocialInputMaxLength } from '@/services/socialIcons/constants'
 import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
 import { readSocialInput } from '@/services/socialIcons/readInput'
 import { socialIconsDataFieldSchemas } from '@/services/socialIcons/schemas'
 import { beforeEach, describe, expect, test } from '@jest/globals'
+import type { AnySession } from '@/auth/session/Session'
 import type { SocialPlatform } from '@/services/socialIcons/types'
+import type { Permission } from '@/prisma-generated-pn-types'
 
 const visitor = Session.fromJsObject({ user: null, permissions: [], memberships: [] })
 const admin = Session.fromJsObject({ user: null, permissions: ['FRONTPAGE_ADMIN'], memberships: [] })
@@ -146,5 +149,57 @@ describe('the social icons of the footer', () => {
             frontpageOperations.socialIcons.update({ data: { github }, session: admin })
         )))
         expect(await prisma.socialIcons.count()).toBe(1)
+    })
+})
+
+describe('the social icons of a user', () => {
+    const instagramLink = 'https://instagram.com/ola'
+    const createUser = (username: string) => userOperations.create.internalCall({
+        data: {
+            email: `${username}@omega.ntnu.no`,
+            firstname: 'Ola',
+            lastname: 'Nordmann',
+            username,
+            emailVerified: new Date().toISOString(),
+        },
+    })
+    const sessionOf = (user: Awaited<ReturnType<typeof createUser>>, permissions: Permission[] = []) =>
+        Session.fromJsObject({ user, permissions, memberships: [] })
+    const linksOf = async (username: string) =>
+        (await userOperations.readProfile.internalCall({ params: { username } })).user.socialIcons
+
+    test('are saved by the user and by an administrator of users, and by nobody else', async () => {
+        const [owner, other] = [await createUser('iconsowner'), await createUser('iconsother')]
+        const save = (session: AnySession, link: string) =>
+            userOperations.updateSocialIcons({
+                implementationParams: { userId: owner.id }, data: { instagram: link }, session,
+            })
+        expect(await linksOf(owner.username)).toEqual(noSocialLinks)
+
+        await expect(save(sessionOf(other, ['USERS_USE']), instagramLink))
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        await expect(save(visitor, instagramLink)).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        expect(await linksOf(owner.username)).toEqual(noSocialLinks)
+
+        await save(sessionOf(owner), instagramLink)
+        expect(await linksOf(owner.username)).toEqual({ ...noSocialLinks, instagram: instagramLink })
+        await save(sessionOf(other, ['USERS_ADMIN']), '')
+        expect(await linksOf(owner.username)).toEqual(noSocialLinks)
+        expect(await linksOf(other.username)).toEqual(noSocialLinks)
+    })
+
+    test('go with the user, and leave those of others', async () => {
+        const [leaving, staying] = [await createUser('iconsleaving'), await createUser('iconsstaying')]
+        for (const user of [leaving, staying]) {
+            await userOperations.updateSocialIcons({
+                implementationParams: { userId: user.id }, data: { instagram: instagramLink }, session: sessionOf(user),
+            })
+        }
+
+        await userOperations.destroy.internalCall({ params: { id: leaving.id } })
+
+        expect(await prisma.socialIcons.findMany({
+            where: { userId: { in: [leaving.id, staying.id] } }, select: { userId: true },
+        })).toEqual([{ userId: staying.id }])
     })
 })
