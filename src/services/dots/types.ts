@@ -1,5 +1,5 @@
 import type { dotUserFields } from './constants'
-import type { Models, Shape } from '@/prisma/prisma8/types'
+import type { Models, Shape } from '@/prisma/types'
 
 /**
  * The infered fields of a dot. None of them are stored on the dot itself - they are calculated from

@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { dotFreezePeriodContract } from './contract'
-import { orNotFound } from '@/prisma/prisma8/orNotFound'
+import { orNotFound } from '@/prisma/orNotFound'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineOperation } from '@/services/serviceOperation'
 

@@ -1,4 +1,4 @@
-import { linked } from '@/prisma/prisma8/linked'
+import { linked } from '@/prisma/linked'
 
 // Checked by `npx tsc --noEmit` and never run, so jest does not match its name. The
 // `@ts-expect-error` lines are the test: tsc fails on any of them that stops being an error.
