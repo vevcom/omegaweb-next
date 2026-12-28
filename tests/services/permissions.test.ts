@@ -127,6 +127,21 @@ describe('readPermissionsOfUser', () => {
     })
 })
 
+describe('readPermissionMatrix', () => {
+    test('names each group and lists its permissions', async () => {
+        const groupId = await createGroup('perm-matrix', ['OMBUL_USE', 'JOBAD_USE'])
+        const withoutPermissions = await createGroup('perm-matrix-none')
+
+        const matrix = await permissionOperations.readPermissionMatrix.internalCall({})
+
+        expect(matrix.find(group => group.id === groupId)).toMatchObject({
+            name: 'perm-matrix',
+            permissions: ['OMBUL_USE', 'JOBAD_USE'],
+        })
+        expect(matrix.find(group => group.id === withoutPermissions)?.permissions).toEqual([])
+    })
+})
+
 describe('updateGroupPermission', () => {
     test('granting a permission to a group gives it to the members, and removing it takes it away', async () => {
         const member = await createTestUser('permissionsgrantmember')
@@ -151,6 +166,18 @@ describe('updateGroupPermission', () => {
 
         expect(await readPermissionsOfGroup(groupId)).toEqual([])
         expect(await readPermissionsOfUser(member.id)).not.toContain('OMBUL_USE')
+    })
+
+    test('a permission the group holds is not given again, nor one it does not hold taken away', async () => {
+        const groupId = await createGroup('perm-twice', ['OMBUL_USE'])
+        const change = (permission: Permission, value: boolean) => permissionOperations.updateGroupPermission.internalCall({
+            params: { groupId, permission },
+            data: { value },
+        })
+
+        await expect(change('OMBUL_USE', true)).rejects.toMatchObject({ errorCode: 'DUPLICATE' })
+        await expect(change('JOBAD_USE', false)).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+        expect(await readPermissionsOfGroup(groupId)).toEqual(['OMBUL_USE'])
     })
 
     test('invalidates the sessions of the active members of the group', async () => {
@@ -224,6 +251,9 @@ describe('updateDefaultPermissions', () => {
         const permissions = await readPermissionsOfUser(user.id)
         expect(permissions).toEqual(expect.arrayContaining(['COMMITTEE_USE', 'JOBAD_USE']))
         expect(permissions).not.toContain('OMBUL_USE')
+
+        await permissionOperations.updateDefaultPermissions({ data: { permissions: [] }, session })
+        expect(await permissionOperations.readDefaultPermissions({ session: Session.empty() })).toEqual([])
     })
 
     test('invalidates the session of every user', async () => {

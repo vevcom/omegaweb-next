@@ -1,75 +1,65 @@
 import '@ow-server-only'
 import { permissionContract } from './contract'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { invalidateAllUserSessionData, invalidateManyUserSessionData } from '@/services/auth/invalidateSession'
-import { groupsWithRelationsIncluder } from '@/services/groups/constants'
+import { withNameRelations } from '@/services/groups/withNameRelations'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
 import { inferGroupName } from '@/lib/groups/inferGroupName'
 import type { Permission } from '@/prisma-generated-pn-types'
-
 
 export const permissionOperations = {
     readDefaultPermissions: defineOperation(permissionContract.readDefaultPermissions, {
         read: true,
         shared: true,
         operation: async ({ prisma }) =>
-            (await prisma.defaultPermission.findMany()).map(perm => perm.permission)
+            (await prisma8Of(prisma).orm.public.DefaultPermission.all()).map(perm => perm.permission)
     }),
 
     readPermissionsOfUser: defineOperation(permissionContract.readPermissionsOfUser, {
         read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
-        operation: async ({ prisma, params }) => {
+        operation: async ({ prisma, params }): Promise<Permission[]> => {
             const [defaultPermissions, groupPermissions] = await Promise.all([
                 permissionOperations.readDefaultPermissions.internalCall({}),
-                prisma.membership.findMany({
-                    where: {
-                        userId: params.userId,
-                        active: true,
-                    },
-                    select: {
-                        group: {
-                            select: {
-                                permissions: true
-                            }
-                        }
-                    }
-                })
+                prisma8Of(prisma).orm.public.GroupPermission
+                    .where(({ group }) => group.some(
+                        ({ memberships }) => memberships.some({ userId: params.userId, active: true })
+                    ))
+                    .select('permission')
+                    .all(),
             ])
 
-
-            const groupPermsFlatten = groupPermissions.map(group =>
-                group.group.permissions.map(permission => permission.permission)
-            ).flat()
-            const ret: Permission[] = defaultPermissions.concat(groupPermsFlatten)
-
-            return ret.filter((permission, i) => ret.indexOf(permission) === i)
+            return Array.from(new Set([
+                ...defaultPermissions,
+                ...groupPermissions.map(({ permission }) => permission),
+            ]))
         }
     }),
 
     readPermissionsOfGroup: defineOperation(permissionContract.readPermissionsOfGroup, {
         read: true,
-        operation: async ({ prisma, params }) => (await prisma.groupPermission.findMany({
-            where: {
-                groupId: params.groupId
-            }
-        })).map(permission => permission.permission)
+        operation: async ({ prisma, params }) => (
+            await prisma8Of(prisma).orm.public.GroupPermission
+                .where({ groupId: params.groupId })
+                .select('permission')
+                .all()
+        ).map(({ permission }) => permission)
     }),
 
     readPermissionMatrix: defineOperation(permissionContract.readPermissionMatrix, {
         read: true,
         operation: async ({ prisma }) => {
-            const groupsPermission = await prisma.group.findMany({
-                include: {
-                    ...groupsWithRelationsIncluder,
-                    permissions: true
-                }
-            })
+            const groups = await prisma8Of(prisma).orm.public.Group
+                .with(withNameRelations)
+                .include('permissions', permissions => permissions.select('permission'))
+                .all()
 
-            return groupsPermission.map(group => ({
+            return groups.map(group => ({
                 ...group,
                 name: inferGroupName(assertGroupValidity(group)),
-                permissions: group.permissions.map(permission => permission.permission)
+                permissions: group.permissions.map(({ permission }) => permission)
             }))
         }
     }),
@@ -78,20 +68,12 @@ export const permissionOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
-            await prisma.defaultPermission.deleteMany({
-                where: {
-                    permission: {
-                        notIn: data.permissions,
-                    },
-                },
-            })
-
-            await prisma.defaultPermission.createMany({
-                data: data.permissions.map(permission => ({
-                    permission,
-                })),
-                skipDuplicates: true,
-            })
+            const { DefaultPermission } = prisma8Of(prisma).orm.public
+            await DefaultPermission.where(({ permission }) => permission.notIn(data.permissions)).deleteAndCount()
+            await DefaultPermission.createAndCount(
+                data.permissions.map(permission => ({ permission })),
+                { onConflict: 'skip' },
+            )
 
             // Every session holds the default permissions, so every one of them is now stale.
             await invalidateAllUserSessionData(prisma)
@@ -103,43 +85,16 @@ export const permissionOperations = {
     updateGroupPermission: defineOperation(permissionContract.updateGroupPermission, {
         read: false,
         transaction: 'RUNS_IN',
-        operation: async ({ prisma, params, data }) => {
+        operation: async ({ prisma, params: { groupId, permission }, data }) => {
+            const { GroupPermission, Membership } = prisma8Of(prisma).orm.public
             if (data.value) {
-                await prisma.groupPermission.create({
-                    data: {
-                        groupId: params.groupId,
-                        permission: params.permission,
-                    },
-                })
-            } else {
-                await prisma.groupPermission.delete({
-                    where: {
-                        groupId_permission: {
-                            groupId: params.groupId,
-                            permission: params.permission,
-                        }
-                    },
-                })
+                await GroupPermission.create({ groupId, permission })
+            } else if (await GroupPermission.where({ groupId, permission }).deleteAndCount() === 0) {
+                throw new ServiceError('NOT FOUND', 'Fant ikke ressursen.')
             }
 
-            const group = await prisma.group.findUniqueOrThrow({
-                where: {
-                    id: params.groupId
-                },
-                select: {
-                    memberships: {
-                        select: {
-                            userId: true,
-                        },
-                        where: {
-                            active: true,
-                        }
-                    }
-                }
-            })
-
-            const userIds = group.memberships.map(membership => membership.userId)
-            await invalidateManyUserSessionData(prisma, userIds)
+            const members = await Membership.where({ groupId, active: true }).select('userId').all()
+            await invalidateManyUserSessionData(prisma, members.map(({ userId }) => userId))
 
             return data.value
         }
