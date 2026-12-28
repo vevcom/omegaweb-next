@@ -1,9 +1,9 @@
 import '@ow-server-only'
-import { applicationContract } from './contract'
+import { applicationContract, applicationInternalContract } from './contract'
 import { renumberApplicationPriorities } from './renumberPriorities'
 import { ServiceError } from '@/services/error'
 import { applyReordering } from '@/lib/reordering'
-import { defineOperation } from '@/services/serviceOperation'
+import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 
 const applicationWhere = ({ userId, committeeParticipationId }: { userId: number, committeeParticipationId: number }) => ({
     userId_applicationPeriodCommitteeId: {
@@ -198,4 +198,13 @@ export const applicationOperations = {
             })
         },
     }),
+
+    internal: {
+        forgetUser: defineSubOperation(applicationInternalContract.forgetUser, {
+            read: false,
+            operation: async ({ prisma, params }) => {
+                await prisma.application.deleteMany({ where: { userId: params.userId } })
+            },
+        }),
+    },
 } as const

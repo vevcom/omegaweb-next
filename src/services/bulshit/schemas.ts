@@ -7,4 +7,5 @@ export const bulshitDataFieldSchemas = z.object({
 export const bulshitParamsFieldSchemas = z.object({
     id: z.number(),
     bulshitPosterId: z.number(),
+    userId: z.number(),
 })

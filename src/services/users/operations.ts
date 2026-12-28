@@ -30,12 +30,19 @@ import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { decryptAndComparePassword, hashAndEncryptPassword } from '@/auth/passwordHash'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { blocksCalendar } from '@/services/cabin/booking/operations'
+import { cabinBookingOperations } from '@/services/cabin/booking/operations'
+import { dotOperations } from '@/services/dots/operations'
+import { applicationOperations } from '@/services/applications/operations'
+import { lockerReservationOperations } from '@/services/lockers/reservations/operations'
+import { eventRegistrationOperations } from '@/services/events/registration/operations'
+import { notificationChannelOperations } from '@/services/notifications/channels/subservice/operations'
+import { omegaquoteOperations } from '@/services/omegaquotes/operations'
+import { bulshitOperations } from '@/services/bulshit/operations'
 import { sendAccountDeletedMail } from '@/lib/email/systemMail/accountDeleted'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import logger from '@/lib/logger'
-import { Prisma } from '@/prisma-generated-pn-client'
 import crypto from 'node:crypto'
+import type { Prisma } from '@/prisma-generated-pn-types'
 import type { UserPagingReturn } from './types'
 import type { userReadPageParamsSchema } from './schemas'
 import type { z } from 'zod'
@@ -594,22 +601,15 @@ export const userOperations = {
                 await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${params.id} FOR UPDATE`
                 await assertMayBeDeleted(tx, params.id)
 
-                const ofUser = { userId: params.id }
-                await tx.dot.deleteMany({ where: ofUser })
-                await tx.application.deleteMany({ where: ofUser })
-                await tx.lockerReservation.deleteMany({ where: ofUser })
-                await tx.eventRegistration.updateMany({
-                    where: ofUser,
-                    data: { note: null, extraFieldChoices: Prisma.DbNull },
-                })
-                await tx.booking.updateMany({ where: ofUser, data: { tenantNotes: '' } })
-                // Aimed at no one it would go to everyone who subscribes to its channel.
-                await tx.notification.deleteMany({
-                    where: { usersTargeted: { some: { id: params.id }, every: { id: params.id } } },
-                })
-                await tx.dot.updateMany({ where: { accuserId: params.id }, data: { accuserId: null } })
-                await tx.omegaQuote.updateMany({ where: { userPosterId: params.id }, data: { userPosterId: null } })
-                await tx.bulshit.updateMany({ where: { bulshitPosterId: params.id }, data: { bulshitPosterId: null } })
+                const ofUser = { prisma: tx, params: { userId: params.id } }
+                await dotOperations.internal.forgetUser.internalCall(ofUser)
+                await applicationOperations.internal.forgetUser.internalCall(ofUser)
+                await lockerReservationOperations.internal.forgetUser.internalCall(ofUser)
+                await eventRegistrationOperations.internal.forgetUser.internalCall(ofUser)
+                await cabinBookingOperations.internal.forgetUser.internalCall(ofUser)
+                await notificationChannelOperations.forgetUser.internalCall(ofUser)
+                await omegaquoteOperations.internal.forgetUser.internalCall(ofUser)
+                await bulshitOperations.internal.forgetUser.internalCall(ofUser)
 
                 const deleted = await tx.user.delete({
                     where: { id: params.id, deletionRequestedAt: { not: null } },
@@ -797,23 +797,15 @@ async function assertMayBeDeleted(prisma: Prisma.TransactionClient, userId: numb
     if (!deletionRequestedAt) {
         throw new ServiceError('BAD PARAMETERS', 'Brukeren har ikke bedt om å bli slettet, eller har angret.')
     }
-    const coming = await prisma.event.findMany({
-        where: {
-            eventEnd: { gt: new Date() },
-            OR: [
-                { variants: { some: { quotas: { some: { registrations: { some: { userId } } } } } } },
-                { variants: { some: { waitingListRegistrations: { some: { userId } } } } },
-            ],
-        },
-        select: { name: true },
-    })
+    const ofUser = { prisma, params: { userId } }
+    const coming = await eventRegistrationOperations.internal.readComingEventsOfUser.internalCall(ofUser)
     if (coming.length > 0) {
         throw new ServiceError(
             'BAD PARAMETERS',
             `Brukeren er påmeldt ${coming.map(({ name }) => name).join(', ')}, og må meldes av først.`
         )
     }
-    if (await prisma.booking.count({ where: { userId, end: { gt: new Date() }, ...blocksCalendar() } }) > 0) {
+    if (await cabinBookingOperations.internal.userHasComingStay.internalCall(ofUser)) {
         throw new ServiceError(
             'BAD PARAMETERS',
             'Brukeren har reservert hytta, og kan slettes når oppholdet er over eller reservasjonen er utløpt.'

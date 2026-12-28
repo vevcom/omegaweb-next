@@ -8,4 +8,5 @@ export const omegaquoteDataFieldSchemas = z.object({
 export const omegaquoteParamsFieldSchemas = z.object({
     id: z.number(),
     userPosterId: z.number(),
+    userId: z.number(),
 })

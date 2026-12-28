@@ -40,11 +40,22 @@ const createManyInternal = defineSubOperation(dotInternalContract.createManyInte
     },
 })
 
+/** The user's own dots go, and those they gave to others stay without them. */
+const forgetUser = defineSubOperation(dotInternalContract.forgetUser, {
+    read: false,
+    transaction: 'RUNS_IN',
+    operation: async ({ prisma, params }) => {
+        await prisma.dot.deleteMany({ where: { userId: params.userId } })
+        await prisma.dot.updateMany({ where: { accuserId: params.userId }, data: { accuserId: null } })
+    },
+})
+
 export const dotOperations = {
     internal: {
         createInternal,
         createManyInternal,
         numberOfActiveDotsForUser,
+        forgetUser,
     },
     create: defineOperation(dotContract.create, {
         read: false,

@@ -2,7 +2,7 @@ import { omegaquoteDataFieldSchemas, omegaquoteParamsFieldSchemas } from './sche
 import { Require } from '@/auth/authorizer/Require'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { z } from 'zod'
 
 export const omegaquoteContract = defineContract('omegaquotes', {
@@ -26,4 +26,8 @@ export const omegaquoteContract = defineContract('omegaquotes', {
         ),
         authorizer: Require.permission('OMEGAQUOTES_USE'),
     },
+})
+
+export const omegaquoteInternalContract = defineSubContract('omegaquotesInternal', {
+    forgetUser: { params: omegaquoteParamsFieldSchemas.pick({ userId: true }) },
 })

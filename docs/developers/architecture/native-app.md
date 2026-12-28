@@ -184,9 +184,10 @@ Apple takes no app that lets people make an account and not have it deleted from
 So the user's settings on the site have a request for it, which an administrator of users carries out with
 `userOperations.destroy`. Apple allows that it is done by hand, when the user is told how long it takes and when it is done.
 
-A new model that refuses to let its user be deleted needs a line in `destroy`. So does one that keeps what the user wrote, or that
-means something else without its user. A `ChatUser` stays with its `localpart`, see [Chat](chat.md), and what is in the chat itself is
-not deleted by this app.
+A service whose rows refuse to let their user be deleted, keep what the user wrote, or mean something else without their user has
+a `forgetUser` among its internal operations, which removes or changes them, and `destroy` calls each in its transaction. What must stop
+the deletion, as a coming event does, is asked of the service that owns it before anything is removed. A `ChatUser` stays with its
+`localpart`, see [Chat](chat.md), and what is in the chat itself is not deleted by this app.
 
 ## Push notifications
 
