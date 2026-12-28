@@ -20,7 +20,7 @@ const { page, generateMetadata } = serverPage({
         ">
             <CompanySettings
                 company={company}
-                socialLinks={company.socialIcons}
+                socialInputs={company.socialIcons.inputs}
                 navigateOnDestroy={companyRoutes.list.href}
             />
         </section>
