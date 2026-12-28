@@ -41,4 +41,6 @@ sites.json
 
 # the native projects of the apps, which are built outside docker
 native
+# a test reads which links the android app opens
+!native/android/app/src/main/AndroidManifest.xml
 capacitor.config.json
