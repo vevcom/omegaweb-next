@@ -20,9 +20,11 @@ notatet ditt. Har du en tid på et speedintervju, ser bedriften også noe om deg
 ## Finn et arrangement
 
 Øverst på **Hvad der hender** kan du søke etter navnet, og velge **Arrangement**, **Bedriftspresentasjon** eller
-**Speedintervju** for å se bare den typen. Trykk på merkelappen der og velg en tagg for å se bare arrangementer av ett
-slag. Vinduet blir stående åpent, så lukk det med krysset for å se lista. Trykk på taggen en gang til for å ta bort
-valget.
+**Speedintervju** for å se bare den typen. På telefon trykker du **Alle typer** først. Etterpå viser knappen
+hva du har valgt.
+
+Trykk på merkelappen øverst og velg en tagg for å se bare arrangementer av ett slag. Vinduet blir stående åpent, så lukk
+det med krysset for å se lista. Trykk på taggen en gang til for å ta bort valget.
 
 Trykk **Arkiv** øverst på siden for å se arrangementer som har vært.
 
