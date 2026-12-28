@@ -9,6 +9,7 @@ import { Smorekopp } from '@/services/error'
 import { afterEach, describe, expect, jest, test } from '@jest/globals'
 import { Client, Pool } from 'pg'
 import { setTimeout } from 'timers/promises'
+import type { Prisma8 } from '@/prisma/prisma8/client'
 import type { Tables } from '@/prisma/tableWatch/tablesOfQuery'
 
 const accountsNamed = (name: string) => prisma.ledgerAccount.count({ where: { name } })
@@ -41,11 +42,7 @@ describe('Prisma 8 beside Prisma 7', () => {
         const groupId = await groupWithoutAccount()
 
         await expect(prisma.$transaction(async tx => {
-            await prisma8Of(tx).orm.public.LedgerAccount.create({
-                type: 'GROUP',
-                name: 'nested',
-                groups: groups => groups.create([{ groupId }]),
-            })
+            await createAccountOfGroup(prisma8Of(tx), 'nested', groupId)
             expect(await accountsNamed('nested')).toBe(0)
             await tx.ledgerAccount.create({ data: { type: 'GROUP', name: 'after nested' } })
             throw new Error('undone')
@@ -109,11 +106,7 @@ describe('Prisma 8 beside Prisma 7', () => {
         await lockTaken.promise
         const goingOn = Promise.withResolvers<unknown>()
         const transaction = prisma.$transaction(async tx => {
-            const late = prisma8Of(tx).orm.public.LedgerAccount.create({
-                type: 'GROUP',
-                name: 'late nested',
-                groups: groups => groups.create([{ groupId }]),
-            })
+            const late = createAccountOfGroup(prisma8Of(tx), 'late nested', groupId)
             goingOn.resolve(late.then(() => 'written', prismaErrorCodeOf))
             await late
         }, { timeout: 100 })
@@ -209,11 +202,7 @@ describe('Prisma 8 beside Prisma 7', () => {
         const stop = onTablesWritten(async () => {
             seenWhenTold.push(await accountsNamed('nested on the root'))
         })
-        await prisma8Of(prisma).orm.public.LedgerAccount.create({
-            type: 'GROUP',
-            name: 'nested on the root',
-            groups: groups => groups.create([{ groupId }]),
-        })
+        await createAccountOfGroup(prisma8Of(prisma), 'nested on the root', groupId)
         stop()
         expect(seenWhenTold).toEqual([1])
     })
@@ -266,4 +255,12 @@ describe('Prisma 8 beside Prisma 7', () => {
 async function groupWithoutAccount() {
     const { id } = await prisma.group.findFirstOrThrow({ where: { ledgerAccounts: { none: {} } } })
     return id
+}
+
+function createAccountOfGroup(prisma8: Prisma8, name: string, groupId: number) {
+    return prisma8.orm.public.LedgerAccount.create({
+        type: 'GROUP',
+        name,
+        groups: groups => groups.create([{ groupId }]),
+    })
 }
