@@ -4,6 +4,10 @@ The app shows this documentation at `/docs` on Omega's site, for everyone. The p
 server, which only serves markdown files, and the app gives them the site's styling. So the docs of several
 repositories can be shown together, in the version that whoever runs the server mounts there.
 
+The site links to `/docs` from the entry "Dokumentasjon" of `src/app/_components/NavBar/navDef.ts` and from the footer of
+the frontpage. Both are there for everyone, also where the app runs without docs or the docs server is down, since neither
+asks for them.
+
 The service is `src/services/docs/`, and its pages are under `src/app/(omegaweb)/docs/`. The tabs and the tree are in
 the layout of `[tab]`, so they stay as they are, with their scroll position and open folders, when a reader goes to
 another page of the tab. The tree is read again when the browser loads the site anew or the reader changes tab.
