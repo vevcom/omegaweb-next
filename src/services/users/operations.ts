@@ -24,8 +24,9 @@ import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershi
 import { sendUserInvitationEmail } from '@/lib/email/systemMail/userInvitation'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import { noSocialLinks, socialLinksSelection } from '@/services/socialIcons/constants'
+import { socialInputsSelection } from '@/services/socialIcons/constants'
 import { implementSocialIconsUpdate } from '@/services/socialIcons/implement'
+import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
 import { endedLoginSessions, invalidateOneUserSessionData, staleLoginSessions } from '@/services/auth/invalidateSession'
 import { getMembershipFilter } from '@/auth/getMembershipFilter'
 import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
@@ -157,13 +158,13 @@ export const userOperations = {
                 select: {
                     ...userProfileSelection,
                     bioParagraph: true,
-                    socialIcons: { select: socialLinksSelection },
+                    socialIcons: { select: socialInputsSelection },
                     image: { include: expandedImageIncluder },
                 },
             }).then(userData => ({
                 ...userData,
                 image: userData.image ?? defaultProfileImage,
-                socialIcons: userData.socialIcons ?? noSocialLinks,
+                socialIcons: ownedSocialIcons(userData.socialIcons),
             }))
 
             const [committeeMemberships, studyProgrammeMemberships, interestGroupMemberships] = await Promise.all([

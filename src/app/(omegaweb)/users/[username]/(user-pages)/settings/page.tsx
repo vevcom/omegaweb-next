@@ -91,7 +91,7 @@ const { page, generateMetadata } = serverPage({
                 </Form.Allowed>
                 <Form.Allowed submitter={Submitter.setCapability(UpdateSocialIconsSubmitter, socialIcons)}>
                     <UserProfileSettingsCard>
-                        <SocialIconsEditor capability={socialIcons} links={profile.user.socialIcons} standing />
+                        <SocialIconsEditor capability={socialIcons} inputs={profile.user.socialIcons.inputs} standing />
                     </UserProfileSettingsCard>
                 </Form.Allowed>
                 {privateUser && (
