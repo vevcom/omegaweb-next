@@ -1,4 +1,4 @@
-# Gå på en bedriftspresentasjon
+# Gå på en bedriftspresentasjon eller et speedintervju
 
 På en bedriftspresentasjon møter du en bedrift som vil bli kjent med studentene. Du melder deg på som på andre
 arrangementer.

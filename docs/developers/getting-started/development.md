@@ -22,8 +22,9 @@ chat, see [Chat in development](chat.md).
 ## The containers
 
 `npm run docker:dev` starts the services of `docker-compose.dev.yml`: the app, the
-[background workers](../architecture/workers.md), the database, the [docs server](#the-docs) and the
-[Stripe CLI](stripe.md). It shows the log of the app alone, and stops them all when you stop it.
+[background workers](../architecture/workers.md), the database, Redis for the
+[shared cache](../architecture/services/caches.md#redis), the [docs server](#the-docs) and the [Stripe CLI](stripe.md).
+It shows the log of the app alone, and stops them all when you stop it.
 
 Your `src/` is mounted into the app, so a change shows at once. **The `worker` does not reload**, so restart it after a change to
 what it runs.

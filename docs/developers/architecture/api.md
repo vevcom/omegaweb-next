@@ -1,8 +1,8 @@
 # The API
 
 Programs that are not the website, such as the kiosk of a shop, reach the services through the routes under
-`src/app/api/v1/`. The website itself never uses them: a page calls operations and a client component calls
-actions, see [Calling services](../frontend/calling-services.md).
+`src/app/api/v1/`. The website itself never uses them: a page calls operations through server
+capabilities and a client component calls actions, see [Calling services](../frontend/calling-services.md).
 
 **A route of the API is a service operation and nothing more.** `apiHandler` from `src/app/api/apiHandler.ts`
 makes the handler of an operation, so the operation's schemas check the input and its authorizer decides who may
