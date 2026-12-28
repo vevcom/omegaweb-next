@@ -50,6 +50,20 @@ describe('the password link of a company user', () => {
         expect(mail.subject).toBe('Velg passord hos Contactor')
     })
 
+    test('its mail says that it was asked for, not that the company user is new or forgot a password', async () => {
+        const companyUser = await createCompanyUser('konto-bedt-om@example.com')
+        const sentMail = recordSentMail()
+        jest.mocked(render).mockImplementationOnce(body => Promise.resolve(renderToStaticMarkup(body)))
+
+        await companyUserAuthOperations.sendPasswordLink({ params: { id: companyUser.id }, session: companyAdmin })
+
+        const [[mail]] = sentMail.mock.calls
+        expect(mail.subject).toBe('Velg passord hos Contactor')
+        expect(mail.html).toContain('bedt om en lenke for å velge passord')
+        expect(mail.html).not.toContain('registrert som bruker')
+        expect(mail.html).not.toContain('Glemt passord')
+    })
+
     test('sending it is for those who may manage the company user, and the company user themself', async () => {
         const companyUser = await createCompanyUser('konto-hvem@example.com')
         const other = await createCompanyUser('konto-kollega@example.com')
