@@ -1,4 +1,5 @@
 'use client'
+import { loadPlugin } from '@/components/NativeApp/phonePlugins'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { ssoCallbackOfAppUrl } from '@/auth/sso/appReturn'
 import { useEffect, useRef, useState } from 'react'
@@ -44,20 +45,20 @@ export default function AppLogin({ authorizeUrl, redirectUri, again }: PropTypes
 }
 
 async function listenForReturn(signIn: Pick<PropTypes, 'authorizeUrl' | 'redirectUri'>) {
-    if (!('Capacitor' in window)) throw new Error('This is no app')
-    const [{ App }, { Browser }] = await Promise.all([import('@capacitor/app'), import('@capacitor/browser')])
-    return App.addListener('appUrlOpen', ({ url }) => {
+    const [app, browser] = await Promise.all([loadPlugin('App'), loadPlugin('Browser')])
+    if (!app) throw new Error('This is no app')
+    return app.App.addListener('appUrlOpen', ({ url }) => {
         const callback = ssoCallbackOfAppUrl(url, signIn)
         if (!callback) return
         // The tab may have closed itself already, which is refused.
-        Browser.close().catch(() => {})
+        browser?.Browser.close().catch(() => {})
         // In place of this page, so going back does not open the sign in again.
         window.location.replace(callback)
     })
 }
 
 async function openTab(url: string) {
-    const [{ Capacitor }, { Browser }] = await Promise.all([import('@capacitor/core'), import('@capacitor/browser')])
-    if (!Capacitor.isPluginAvailable('Browser')) throw new Error('The app has no browser to open')
-    await Browser.open({ url })
+    const browser = await loadPlugin('Browser')
+    if (!browser) throw new Error('The app has no browser to open')
+    await browser.Browser.open({ url })
 }

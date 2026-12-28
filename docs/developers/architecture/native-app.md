@@ -56,7 +56,7 @@ The phone keeps an address until a page listens for one, so the page takes only 
 (`ssoCallbackOfAppUrl`). The callback sends the app back to the page where it refuses a browser with a line of text.
 
 **Being the app gives no access.** Anything can send that user agent, so `isFromAppOf` only picks between ways open to all, and so
-does `'Capacitor' in window`. Who may do something is decided by an authorizer, as in a browser.
+does `isInApp` in `phonePlugins.ts`. Who may do something is decided by an authorizer, as in a browser.
 
 **The company login does not reach the app.** It goes on to the career site in the tab and drops the app's request, so the browser
 is signed in there and the app is not.

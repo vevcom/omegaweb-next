@@ -1,5 +1,6 @@
 'use client'
 import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
+import { isInApp } from '@/components/NativeApp/phonePlugins'
 import { removeBrowserPushSubscription } from '@/components/PushNotifications/browserPushSubscription'
 import Button from '@/components/UI/Button'
 import useDomainContext from '@/hooks/useDomainContext'
@@ -30,7 +31,7 @@ export default function LogOut({ callbackUrl: callbackAppPath }: { callbackUrl: 
             .then(() => signOut({ redirect: false }))
             .then(() => {
                 // The auth domain's session is in the tab it signed in in, out of the web view's reach.
-                if ('Capacitor' in window) {
+                if (isInApp()) {
                     window.location.href = callbackUrl
                     return
                 }
