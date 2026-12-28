@@ -9,7 +9,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ session }: PageOperationArgs) => {
         await authorizeAdminPage('cabin-periods', session)
-        // The nav item is shown to one who may read either, so each is read for one who may.
+        // The nav item is shown to one who may make a period of either kind, so each is read for one who may.
         const [releasePeriods, pricePeriods, currentReleasePeriod] = await Promise.all([
             withFallback(cabinReleasePeriodServerCapabilities.readMany({}), null, ['UNAUTHORIZED']),
             withFallback(cabinPricePeriodServerCapabilities.readMany({}), null, ['UNAUTHORIZED']),

@@ -8,8 +8,8 @@ import type { EncrypterConfig } from './encrypter'
  * This is done so one can pass environment variables to the function and it will throw an error
  *
  * The hashAndEnctypter uses the hasher and encrypter to hash and encrypt data.
- * it generates two methods one for hashing then encrypting data. And one for comparing
- * this (hashed and encrypted) data with other data.
+ * it generates three methods: one for hashing then encrypting data, one for comparing
+ * this (hashed and encrypted) data with other data, and one that compares where there may be nothing to compare with.
  * @param salt - The number of rounds to use in the hashing.
  * @param encryptionKey - The key to use for encryption.
  * @param encrypterConfig - The configuration for the encryption.
@@ -27,9 +27,9 @@ export function hashAndEncrypter(
         if (!encryptionKey) {
             throw new ServiceError('SERVER ERROR', 'Serveren mangler konfigurasjon')
         }
-        const { hash, compare } = hasher(Number(salt))
+        const { hash, compare, compareToNoHash } = hasher(Number(salt))
         const { encrypt, decrypt } = encrypter(encryptionKey, encrypterConfig)
-        return { hash, compare, encrypt, decrypt }
+        return { hash, compare, compareToNoHash, encrypt, decrypt }
     }
     return {
         hashAndEncrypt: async (data: string) => {
@@ -41,6 +41,16 @@ export function hashAndEncrypter(
             const { compare, decrypt } = getFunctions()
             const decrypted = decrypt(encryptedData)
             return compare(data, decrypted)
-        }
+        },
+        /**
+         * As decryptAndCompare, where there may be nothing to compare with, as for a username no one has. The
+         * comparison is then made all the same and the answer is no, so how long the answer takes does not tell
+         * whether there was something.
+         */
+        decryptAndCompareOrNone: async (data: string, encryptedData: string | null | undefined) => {
+            const { compare, compareToNoHash, decrypt } = getFunctions()
+            if (typeof encryptedData !== 'string') return compareToNoHash(data)
+            return compare(data, decrypt(encryptedData))
+        },
     }
 }
