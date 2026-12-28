@@ -8,7 +8,7 @@ søknadsperiodene, [lager perioden](soknadsperiode.md) og velger hvilke komiteer
 1. Velg **Komitéer** i menyen, og trykk på komiteen.
 2. Trykk **Søknadsperioder** i linja nederst. På telefon er det papirrullen.
 3. Finn perioden. **Søknadstall** viser hvor mange som har søkt.
-4. Trykk på lenkeikonet under **Søknader**.
+4. Trykk på navnet til perioden.
 
 Tallet ved hver søknad er prioriteten søkeren har gitt komiteen. De som har dere som førstevalg, står øverst. Søkerne kan
 endre rekkefølgen fram til **Frist for omprioritering**, så vent med å bruke den til da.
