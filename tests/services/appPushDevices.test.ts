@@ -1,4 +1,4 @@
-import { fakeApns, fakeFcm, forgetPushKeys, unregistered } from 'tests/lib/appPush/fakePushServices'
+import { endFakePushServices, fakeApns, fakeFcm, unregistered } from 'tests/lib/appPush/fakePushServices'
 import { testDomainConfig } from 'tests/testDomains'
 import { testSession } from 'tests/utils'
 import { DomainContext } from '@/lib/sites/context'
@@ -12,7 +12,6 @@ import logger from '@/lib/logger'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { AppPlatform } from '@/prisma-generated-pn-types'
 
-const closing: (() => unknown)[] = []
 let kari: number
 let ola: number
 
@@ -21,8 +20,7 @@ beforeEach(async () => {
     configureApp('ABCDE12345')
 })
 afterEach(async () => {
-    await Promise.all(closing.splice(0).map(close => close()))
-    forgetPushKeys()
+    await endFakePushServices()
     DomainContext.configure(testDomainConfig)
     await prisma.notification.deleteMany({ where: { title: { startsWith: 'test-' } } })
     await prisma.user.deleteMany({ where: { username: { startsWith: 'test-push-' } } })
@@ -60,8 +58,8 @@ describe('the phones a user gets push notifications on', () => {
 
 describe('a notification with push', () => {
     test('goes to the phones of those who chose it, and a phone the app is gone from is forgotten', async () => {
-        const apns = await apnsAnswering(token => ({ status: token === 'dead' ? 410 : 200 }))
-        const fcm = fcmAnswering(token => (token === 'gone' ? unregistered : { status: 200 }))
+        const apns = await fakeApns(token => ({ status: token === 'dead' ? 410 : 200 }))
+        const fcm = fakeFcm(token => (token === 'gone' ? unregistered : { status: 200 }))
         await Promise.all([
             saveDevice(kari, 'a1'), saveDevice(kari, 'dead'),
             saveDevice(kari, 'b2', 'ANDROID'), saveDevice(kari, 'gone', 'ANDROID'),
@@ -77,8 +75,8 @@ describe('a notification with push', () => {
     })
 
     test('reaches the phones of one platform when the other\'s key is refused', async () => {
-        await apnsAnswering(() => ({ status: 403, body: { reason: 'InvalidProviderToken' } }))
-        fcmAnswering(() => ({ status: 200 }))
+        await fakeApns(() => ({ status: 403, body: { reason: 'InvalidProviderToken' } }))
+        fakeFcm(() => ({ status: 200 }))
         await Promise.all([saveDevice(kari, 'a1'), saveDevice(kari, 'b2', 'ANDROID')])
         await choosePush(kari)
 
@@ -87,7 +85,7 @@ describe('a notification with push', () => {
     })
 
     test('says in the log what is wrong with a key, and not what the key is', async () => {
-        await apnsAnswering(() => ({ status: 200 }))
+        await fakeApns(() => ({ status: 200 }))
         process.env.APNS_KEY = 'hemmelig'
         // A team no push has been signed for yet, since a signature is used again.
         configureApp('ZYXWV98765')
@@ -102,7 +100,7 @@ describe('a notification with push', () => {
     })
 
     test('leaves out the phones of a platform the server has no key for, and of a site that ships as no app', async () => {
-        const apns = await apnsAnswering(() => ({ status: 200 }))
+        const apns = await fakeApns(() => ({ status: 200 }))
         await saveDevice(kari, 'b2', 'ANDROID')
         await appPushDeviceOperations.create.internalCall({
             params: { userId: kari }, data: { site: 'CAREERS', platform: 'IOS', token: 'a1' },
@@ -167,16 +165,4 @@ async function createUser(username: string) {
         },
     })
     return id
-}
-
-async function apnsAnswering(answerTo: Parameters<typeof fakeApns>[0]) {
-    const apns = await fakeApns(answerTo)
-    closing.push(apns.close)
-    return apns
-}
-
-function fcmAnswering(answerTo: Parameters<typeof fakeFcm>[0]) {
-    const fcm = fakeFcm(answerTo)
-    closing.push(fcm.close)
-    return fcm
 }

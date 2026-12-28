@@ -1,8 +1,8 @@
 import {
     applePublicKey,
+    endFakePushServices,
     fakeApns,
     fakeFcm,
-    forgetPushKeys,
     googlePublicKey,
     unregistered,
 } from 'tests/lib/appPush/fakePushServices'
@@ -22,16 +22,14 @@ const push = {
 const SENT = { status: 'fulfilled', value: 'SENT' }
 const GONE = { status: 'fulfilled', value: 'GONE' }
 
-const closing: (() => unknown)[] = []
 afterEach(async () => {
-    await Promise.all(closing.splice(0).map(close => close()))
-    forgetPushKeys()
+    await endFakePushServices()
     jest.restoreAllMocks()
 })
 
 describe('Apple\'s push service', () => {
     test('gets a push for the site\'s app, signed by the team\'s key', async () => {
-        const apns = await apnsAnswering(() => ({ status: 200 }))
+        const apns = await fakeApns(() => ({ status: 200 }))
         expect(await pushThroughApns([push])).toEqual([SENT])
 
         const [{ headers, body }] = apns.pushes
@@ -51,7 +49,7 @@ describe('Apple\'s push service', () => {
     })
 
     test('gets more than a batch over one connection, with one signature', async () => {
-        const apns = await apnsAnswering(() => ({ status: 200 }))
+        const apns = await fakeApns(() => ({ status: 200 }))
         const results = await pushThroughApns(Array.from({ length: 120 }, (_, index) => ({ ...push, token: `a${index}` })))
 
         expect(results).toEqual(Array(120).fill(SENT))
@@ -60,7 +58,7 @@ describe('Apple\'s push service', () => {
     })
 
     test('says which phones the app is gone from, and a refusal of our own making is none of them', async () => {
-        await apnsAnswering(token => (
+        await fakeApns(token => (
             token === 'dead'
                 ? { status: 410, body: { reason: 'Unregistered' } }
                 : { status: 400, body: { reason: 'BadDeviceToken' } }
@@ -74,7 +72,7 @@ describe('Apple\'s push service', () => {
     test('that never answers fails the push alone', async () => {
         const timeout = AbortSignal.timeout.bind(AbortSignal)
         jest.spyOn(AbortSignal, 'timeout').mockImplementation(() => timeout(300))
-        await apnsAnswering(token => (token === 'ab12' ? null : { status: 200 }))
+        await fakeApns(token => (token === 'ab12' ? null : { status: 200 }))
         const [silent, answered] = await pushThroughApns([push, { ...push, token: 'cd34' }])
         expect(silent.status).toBe('rejected')
         expect(answered).toEqual(SENT)
@@ -89,7 +87,7 @@ describe('Apple\'s push service', () => {
 
 describe('Google\'s push service', () => {
     test('gets a push by the token it gave the service account', async () => {
-        const fcm = fcmAnswering(() => ({ status: 200 }))
+        const fcm = fakeFcm(() => ({ status: 200 }))
         expect(await pushThroughFcm([push, { ...push, url: null }])).toEqual([SENT, SENT])
 
         expect(verify(fcm.assertions[0], googlePublicKey)).toMatchObject({
@@ -111,14 +109,14 @@ describe('Google\'s push service', () => {
     })
 
     test('says which phones the app is gone from, and a project that is not found is none of them', async () => {
-        fcmAnswering(token => (token === 'dead' ? unregistered : { status: 404, body: { error: { status: 'NOT_FOUND' } } }))
+        fakeFcm(token => (token === 'dead' ? unregistered : { status: 404, body: { error: { status: 'NOT_FOUND' } } }))
         const [gone, refused] = await pushThroughFcm([{ ...push, token: 'dead' }, push])
         expect(gone).toEqual(GONE)
         expect(refused).toMatchObject({ status: 'rejected', reason: new Error('FCM answered 404 NOT_FOUND') })
     })
 
     test('is not asked with a service account that cannot be read, whose key the error leaves out', async () => {
-        const fcm = fcmAnswering(() => ({ status: 200 }))
+        const fcm = fakeFcm(() => ({ status: 200 }))
         process.env.FCM_SERVICE_ACCOUNT = Buffer.from('{"private_key": "hemmelig"').toString('base64')
         const failed = await pushThroughFcm([push]).catch((error: unknown) => String(error))
         expect(failed).toContain('FCM_SERVICE_ACCOUNT')
@@ -126,15 +124,3 @@ describe('Google\'s push service', () => {
         expect(fcm.pushes).toEqual([])
     })
 })
-
-async function apnsAnswering(answerTo: Parameters<typeof fakeApns>[0]) {
-    const apns = await fakeApns(answerTo)
-    closing.push(apns.close)
-    return apns
-}
-
-function fcmAnswering(answerTo: Parameters<typeof fakeFcm>[0]) {
-    const fcm = fakeFcm(answerTo)
-    closing.push(fcm.close)
-    return fcm
-}

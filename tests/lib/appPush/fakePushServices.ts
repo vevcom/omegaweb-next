@@ -8,6 +8,8 @@ import type { AddressInfo } from 'node:net'
 
 const sentSchema = z.object({ message: z.object({ token: z.string() }).passthrough() })
 
+const endings: (() => unknown)[] = []
+
 type Answer = { status: number, body?: unknown }
 
 const apple = generateKeyPairSync('ec', { namedCurve: 'P-256' })
@@ -43,13 +45,11 @@ export async function fakeApns(answerTo: (token: string) => Answer | null) {
     process.env.APNS_ORIGIN = `http://127.0.0.1:${portOf(server.address())}`
     process.env.APNS_KEY = base64(apple.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString())
     process.env.APNS_KEY_ID = 'KEY1234567'
-    return {
-        pushes,
-        connections: () => connections,
-        close: () => new Promise(resolve => {
-            server.close(resolve)
-        }),
-    }
+    const close = () => new Promise(resolve => {
+        server.close(resolve)
+    })
+    endings.push(close)
+    return { pushes, connections: () => connections, close }
 }
 
 /** Google's service in place of `fetch`, which lets nothing out, and the service account in the environment. */
@@ -73,11 +73,13 @@ export function fakeFcm(answerTo: (token: string) => Answer) {
         const { status, body = {} } = answerTo(message.token)
         return Response.json(body, { status })
     })
-    return { pushes, assertions, close: () => fetched.mockRestore() }
+    endings.push(() => fetched.mockRestore())
+    return { pushes, assertions }
 }
 
-/** Takes the keys out of the environment again, so a server without them is what the next test starts from. */
-export function forgetPushKeys() {
+/** Ends the services and takes their keys out of the environment, so the next test starts from a server without them. */
+export async function endFakePushServices() {
+    await Promise.all(endings.splice(0).map(end => end()))
     const names = ['APNS_ORIGIN', 'APNS_KEY', 'APNS_KEY_ID', 'FCM_SERVICE_ACCOUNT']
     for (const name of names) Reflect.deleteProperty(process.env, name)
 }
