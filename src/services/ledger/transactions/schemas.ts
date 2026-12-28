@@ -1,3 +1,4 @@
+import { cabinBookingParamsFieldSchemas } from '@/services/cabin/booking/schemas'
 import { LedgerTransactionPurpose } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
@@ -19,4 +20,5 @@ export const ledgerTransactionParamsFieldSchemas = z.object({
     bookingId: z.number().optional(),
     purchaseId: z.number().optional(),
     paidById: z.number().optional(),
+    bookingSecret: cabinBookingParamsFieldSchemas.shape.secret.optional(),
 })

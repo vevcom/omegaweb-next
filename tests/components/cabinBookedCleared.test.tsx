@@ -23,6 +23,12 @@ import type * as BookingActions from '@/capabilities/cabin/booking/actions'
 const march = (date: number) => new Date(Date.UTC(2026, 2, date))
 const balance = 10_000_00
 const waitsForPayment = 'Du har en reservasjon som venter på betaling.'
+const visitorContact = {
+    firstname: 'Gjest',
+    lastname: 'Gjestesen',
+    email: 'gjest@example.com',
+    mobile: '12345678',
+}
 const realNow = performance.now.bind(performance)
 
 jest.setTimeout(30_000)
@@ -567,6 +573,39 @@ describe('the booking page, after a booking', () => {
         expect(page.text()).toContain('Betalingen gikk ikke gjennom.')
         expect(page.text()).toContain(waitsForPayment)
         expect(stored.size).toBe(1)
+    })
+
+    describe('of a visitor,', () => {
+        beforeEach(async () => {
+            mockSignedIn.session = testSession({ permissions: ['CABIN_USE', 'LEDGER_USE'] })
+            await reloadPage()
+        })
+
+        test('by a card that fails once it is confirmed, says so and is not taken for booked', async () => {
+            await chooseNights()
+            await fillInContact()
+            failOnceConfirmed()
+            await (await startPayingByCard()).over()
+
+            expect(page.text()).toContain('Betalingen gikk ikke gjennom.')
+            await wait(SUCCESS_FEEDBACK_TIME)
+            expect(showsCard()).toBe(true)
+            expect(chosenDays()).toEqual(['12', '13', '14'])
+            expect(mockRefresh).not.toHaveBeenCalled()
+        })
+
+        test('paid for after a reload by a card that fails once it is confirmed, says so and still waits', async () => {
+            await reserveAndStoreAsVisitor()
+            await reloadPage()
+            await page.press('Fullfør betaling')
+            await until(showsCard)
+            failOnceConfirmed()
+            await submitPopUp()
+
+            expect(page.text()).toContain('Betalingen gikk ikke gjennom.')
+            expect(page.text()).toContain(waitsForPayment)
+            expect(stored.size).toBe(1)
+        })
     })
 
     test('that was refused, keeps the days and the bed', async () => {
@@ -1128,6 +1167,14 @@ function reservingUnderWay() {
     return { letGo }
 }
 
+/** Fills in who the visitor is, in the pop-up, and closes it. */
+async function fillInContact() {
+    await page.press('Betal og book')
+    await until(showsCard)
+    for (const [name, value] of Object.entries(visitorContact)) await page.typeIn(inputWith('name', name), value)
+    await page.press('Lukk')
+}
+
 /** Opens the pop-up and submits it with the card shown. */
 async function pressWithCard() {
     await page.press('Betal og book')
@@ -1207,6 +1254,21 @@ async function reserveAndStore() {
         expiresAt: reservation.transactionTimeout,
     }))
     return reservation
+}
+
+async function reserveAndStoreAsVisitor() {
+    const { id: cabinProductId } = await prisma.cabinProduct.findFirstOrThrow({ where: { type: 'CABIN' } })
+    const reservation = await cabinBookingOperations.createCabinBookingNoUser({
+        params: { bookingProducts: [{ cabinProductId, quantity: 1 }] },
+        data: { start: march(12), end: march(14), acceptedTerms: true, ...visitorContact },
+        session: mockSignedIn.session,
+    })
+    stored.set('cabinBookingReservation:guest', JSON.stringify({
+        bookingId: reservation.id,
+        secret: reservation.secret,
+        totalPrice: reservation.totalPrice,
+        expiresAt: reservation.transactionTimeout,
+    }))
 }
 
 async function expectNoneHeld() {

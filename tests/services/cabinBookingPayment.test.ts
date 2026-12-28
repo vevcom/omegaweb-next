@@ -174,6 +174,46 @@ describe('cabin booking payment and release', () => {
         expect(await readPaymentDeadline(booking)).toEqual(booking.transactionTimeout)
     })
 
+    test('a visitor reads how the payment of a booking went by its secret, and by no other', async () => {
+        const booking = await createReservation(new Date('2031-04-10'))
+        const other = await createReservation(new Date('2031-04-20'))
+        const { payment } = await createPayment(booking)
+        await createPayment(other)
+        if (!payment) throw new Error('No payment was made.')
+        const passerby = await createUser('cabinpasserby')
+        const visitor = Session.empty()
+        const signedIn = Session.fromJsObject({ user: passerby, permissions: ['LEDGER_USE'], memberships: [] })
+        const readState = (session: SessionMaybeUser, bookingSecret?: string) =>
+            ledgerTransactionOperations.readStateByPayment({ params: { paymentId: payment.id, bookingSecret }, session })
+
+        await expect(readState(visitor, booking.secret)).resolves.toBe('PENDING')
+        await prisma.ledgerTransaction.updateMany({ where: { bookingId: booking.id }, data: { state: 'FAILED' } })
+        await expect(readState(visitor, booking.secret)).resolves.toBe('FAILED')
+
+        await expect(readState(visitor, other.secret)).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await expect(readState(visitor)).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await expect(readState(signedIn, other.secret)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        await expect(readState(signedIn)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    })
+
+    test('no secret opens the payment of what is no booking', async () => {
+        const user = await createUser('cabinnobooking')
+        const account = await ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
+        const { payment } = await ledgerMovementOperations.createDeposit.internalCall({
+            params: { ledgerAccountId: account.id },
+            data: { provider: 'STRIPE', funds: 100_00 },
+        })
+        if (!payment) throw new Error('No payment was made.')
+        const booking = await createReservation(new Date('2031-05-10'))
+        const readState = (bookingSecret: string) => ledgerTransactionOperations.readStateByPayment({
+            params: { paymentId: payment.id, bookingSecret },
+            session: Session.empty(),
+        })
+
+        await expect(readState(booking.secret)).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await expect(readState('')).rejects.toMatchObject({ errorCode: 'BAD PARAMETERS' })
+    })
+
     test('a second payment attempt is refused while one is pending', async () => {
         const booking = await createReservation(new Date('2030-05-10'))
         await createPayment(booking)
