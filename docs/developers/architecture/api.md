@@ -147,6 +147,7 @@ A file is fetched from `/store/images/<name>`, with no key:
 | The name | The file |
 |---|---|
 | `processedFiles.fsLocationTinySize`, and the same for `Micro`, `Small`, `Medium`, `Large` and `Huge` | The image made smaller, as AVIF. All but `Tiny` may be `null`, and then another size is used |
+| `processedFiles.fsLocationJpeg` | The image as one JPEG, for a reader that takes no AVIF. It is `null` until it is made, which is after the others |
 | `fsLocationOriginal` | The file as it was uploaded |
 
 `processedFiles` is `null` until the smaller files are made, and always for an image whose `type` is `SVG`, which is

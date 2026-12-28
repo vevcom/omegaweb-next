@@ -44,6 +44,11 @@ export const imageProcessing = {
     /** How many times an image is claimed before it is left alone until an admin resets it. */
     maxAttempts: 3,
     /**
+     * The same for an image that has its sizes and lacks only its jpeg. The attempts are counted on, and
+     * getting the sizes may have taken all of maxAttempts, so this leaves as many for the jpeg.
+     */
+    maxAttemptsForJpeg: 6,
+    /**
      * How long a worker can take to process an image before its claim is considered stale and
      * another worker can pick it up. This is a safety valve for when a worker dies mid-processing,
      * and - since a failed attempt keeps its claim - it is also the delay between attempts.
@@ -56,6 +61,14 @@ export const avifConvertionOptions = {
     lossless: false,
     speed: 8, // default is 5
     chromaSubsampling: '4:2:0',
+} as const
+
+/** The jpeg of an image, as wide as link previews ask for, and about as true to it as the avifs are. */
+export const jpegVariant = {
+    width: 1200,
+    quality: 75,
+    /** What a transparent image is laid on, since a jpeg has no transparency. */
+    background: '#ffffff',
 } as const
 
 /**
