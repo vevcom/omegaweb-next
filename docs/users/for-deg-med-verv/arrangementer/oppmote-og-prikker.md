@@ -27,14 +27,31 @@ tid. Trykk **Møtt** der. Når alle har vært inne, trykker du **Fullfør oppmø
 
 1. Vent til arrangementet er over, og sjekk at alle som kom, er krysset av.
 2. Trykk **Gi prikker til de som ikke møtte opp** ved lista over påmeldte.
-3. Ta bort dem som ikke skal ha prikk.
-4. Sett **Antall prikker til hver**, skriv **Grunn**, og send inn.
+3. Trykk på krysset ved dem som ikke skal ha prikk.
+4. Se over **Antall prikker til hver** og **Grunn**. Begge er fylt ut fra før, og du kan endre dem.
+5. Trykk **Gi prikker til …**.
 
-Skal bare én ha prikk, trykker du **Gi prikk** ved navnet i den detaljerte visningen. Se [Prikker](../../arrangementer/prikker.md)
-for hva de fører til.
+De som alt har fått prikk for å ikke møte opp på arrangementet, er ikke med i lista. Se
+[Prikker](../../arrangementer/prikker.md) for hva prikkene fører til.
+
+### Gi prikk til én
+
+1. Trykk **Gi prikk** ved navnet i den detaljerte visningen.
+2. Velg **Grunn**: **Møtte ikke opp**, **Kom for sent** eller **Oppførsel**. Den første kan du velge når arrangementet
+   har begynt, hvis personen har plass og ikke er krysset av.
+3. Se over **Antall prikker**. Tallet er et forslag som følger grunnen.
+4. Skriv gjerne mer i **Med egne ord (valgfritt)**. Personen ser det du skriver. Lar du feltet stå tomt, ser de grunnen
+   og navnet på arrangementet.
+5. Trykk **Gi prikk**. Vinduet lukkes.
+
+Er noen meldt av sent fra et bindende arrangement, gir du prikkene når du [svarer på
+avmeldingen](svare-pa-avmelding.md#godta).
 
 ## Hvis det ikke virker
 
 - «Denne brukeren er ikke påmeldt arrangementet.»: meld dem på først. Se [Følg opp de påmeldte](folge-opp-pameldte.md).
 - «QR-koden er ikke en Omega-ID»: be personen åpne **Omega-ID** på profilen sin.
-- Du ser ikke knappen for å gi prikker til alle: arrangementet er ikke over, eller alle er krysset av.
+- Du ser ikke knappen for å gi prikker til alle: arrangementet er ikke over, eller alle er krysset av eller har fått
+  prikk.
+- Du finner ikke **Møtte ikke opp** under **Grunn**: arrangementet har ikke begynt, eller personen er krysset av, står på
+  ventelisten eller har alt fått den prikken.
