@@ -3,6 +3,7 @@ import { careersAuthLinks } from '@/app/(careers)/career/(auth)/links'
 import { careerLinks } from '@/app/(careers)/links'
 import { careerEventKinds } from '@/app/(careers)/eventKinds'
 import { eventKinds } from '@/services/events/kinds'
+import { displaySlot } from '@/services/events/slots/display'
 import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
 import { eventHomePages } from '@/pageKits/events/homePages'
 import { badgeClassName, sectionHeadingClassName } from '@/app/(careers)/_lib/careersClassNames'
@@ -102,6 +103,11 @@ const { page, generateMetadata } = serverPage({
                                     {displayDate(registration.event.eventStart)}
                                     {registration.event.location && ` · ${registration.event.location}`}
                                 </span>
+                                {registration.slot && (
+                                    <span className="text-s">
+                                        Din tidsluke: <strong>{displaySlot(registration.slot)}</strong>
+                                    </span>
+                                )}
                                 {registration.onWaitingList && (
                                     <span className="text-s font-semibold text-warning">Venteliste</span>
                                 )}
