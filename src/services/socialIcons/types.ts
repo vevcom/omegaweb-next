@@ -1,6 +1,6 @@
 import type { SocialIcons } from '@/prisma-generated-pn-types'
 
-export type SocialPlatform = Exclude<keyof SocialIcons, 'id' | 'special' | keyof SocialIconsOwner>
+export type SocialPlatform = Exclude<keyof SocialIcons, 'id' | 'special' | OwnerColumn>
 
 /** What is stored of an owner for each platform, such as a username, or null where it has none. */
 export type SocialInputs = Pick<SocialIcons, SocialPlatform>
@@ -12,5 +12,7 @@ export type OwnedSocialIcons = {
     inputs: SocialInputs,
 }
 
-/** The column that says whose the icons are. */
-export type SocialIconsOwner = { userId: number }
+/** Whose the icons are, by the column that points at them. */
+export type SocialIconsOwner = { [Column in OwnerColumn]: Record<Column, number> }[OwnerColumn]
+
+type OwnerColumn = 'userId' | 'committeeId'
