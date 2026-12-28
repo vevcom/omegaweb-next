@@ -4,8 +4,7 @@ Her lyser bedrifter ut heltidsjobber, deltidsjobber, praksisplasser, sommerjobbe
 er de samme på Omegaveven og på [karrieresiden](karrieresiden.md).
 
 1. Velg **Jobbannonser** i menyen.
-2. Se gjennom lista. På telefon ser du tittel, bedrift og, når det er plass, type stilling. På datamaskin ser
-   du også stedet. Datoen ved annonsen er søknadsfristen.
+2. Se gjennom lista. Du ser tittel, sted, bedrift og, når det er plass, type stilling. Datoen ved annonsen er søknadsfristen.
 3. Trykk på en annonse for å lese den. På telefon står **Stillingstype**, **Søknadsfrist**, **Sted** og **Arbeidsgiver**
    under teksten. På datamaskin står de til høyre.
 
