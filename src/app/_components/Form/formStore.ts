@@ -1,4 +1,5 @@
 import { pathsOfFiles, readPath, samePathValue, withoutFileSent, withoutPath, withPath } from './paths'
+import { changedInEachLanguage, isSameText } from '@/lib/languages'
 import { actionErrorMessages, createActionError } from '@/services/actionError'
 import type { SaveStatus } from '@/components/UI/SaveStatusIcon'
 import type { ErrorMessage } from '@/services/error'
@@ -686,7 +687,8 @@ export function createFormStore(
                 const name = readPath(values, `${listPath}.${position}.${key}`)
                 return readList(listPath).length > 1 && typeof name === 'string' ? [name] : []
             })
-        return names.length > 0 ? { ...issue, message: `${names.join(', ')}: ${issue.message}` } : issue
+        if (names.length === 0) return issue
+        return { ...issue, message: changedInEachLanguage(issue.message, message => `${names.join(', ')}: ${message}`) }
     }
 
     /**
@@ -862,6 +864,6 @@ function sameSoftIssues(left: PlacedSoftIssue[], right: PlacedSoftIssue[]) {
 
 function sameIssues(left: ErrorMessage[], right: ErrorMessage[]) {
     return left.length === right.length && left.every((issue, index) => (
-        issue.message === right[index].message && issue.path?.join('.') === right[index].path?.join('.')
+        isSameText(issue.message, right[index].message) && issue.path?.join('.') === right[index].path?.join('.')
     ))
 }

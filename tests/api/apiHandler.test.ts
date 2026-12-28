@@ -9,7 +9,7 @@ import { z } from 'zod'
 const thingContract = defineContract('apiHandlerTest', {
     update: {
         params: z.object({ id: z.string().regex(/^\d+$/) }),
-        data: z.object({ name: z.string().min(2) }),
+        data: z.object({ name: z.string().min(2).max(20) }),
         authorizer: Require.nothing(),
     },
 })
@@ -45,5 +45,11 @@ describe('the api handler', () => {
         const badData = await put('3', { name: 'K' })
         expect(badData.status).toBe(400)
         expect(await badData.json()).toMatchObject({ errorCode: 'BAD DATA', errors: [{ path: ['name'] }] })
+    })
+
+    test('says what is wrong as a string in bokmål', async () => {
+        const tooLong = await put('3', { name: 'K'.repeat(21) })
+        expect(await tooLong.json())
+            .toEqual({ errorCode: 'BAD DATA', errors: [{ path: ['name'], message: 'Maks lengde er 20 tegn' }] })
     })
 })

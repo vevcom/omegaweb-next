@@ -1,4 +1,5 @@
 import { Smorekopp } from '@/services/error'
+import type { LanguageText } from '@/lib/languages'
 import type { SessionType, UserGuaranteeOption } from '@/auth/session/Session'
 
 export type AuthSuccessStatus = 'AUTHORIZED' | 'AUTHORIZED_NO_USER'
@@ -11,7 +12,7 @@ export type AuthResultTypeWithoutStatus<
     PrismaWhereFilter extends object | undefined = undefined
 > = {
     session: SessionType<UserGuarantee>,
-    errorMessage?: string,
+    errorMessage?: LanguageText,
     authorized: Authorized,
     prismaWhereFilter: PrismaWhereFilter | undefined,
 }
@@ -51,7 +52,7 @@ export class AuthResult<
         session: SessionType<UserGuarantee>,
         authorized: Authorized,
         prismaWhereFilter: PrismaWhereFilter | undefined,
-        errorMessage?: string
+        errorMessage?: LanguageText
     ) {
         this.authResult = {
             session,
@@ -74,7 +75,7 @@ export class AuthResult<
         return 'UNAUTHENTICATED'
     }
 
-    public get getErrorMessage(): string | undefined {
+    public get getErrorMessage(): LanguageText | undefined {
         return this.authResult.errorMessage
     }
 

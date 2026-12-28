@@ -1,4 +1,5 @@
 'use client'
+import { usePickText } from '#pickText'
 import QrCodeReader from '@/components/QrCodeReader/QrCodeReader'
 import { parseJWTClient } from '@/jwt/parseJWTClient'
 import { actionErrorText } from '@/services/actionError'
@@ -35,16 +36,17 @@ export default function OmegaIdReader({
     singleRead?: boolean,
     qrboxSize?: number,
 }) {
+    const pickText = usePickText()
     const lastRead = useRef({ userId: -1, time: 0 })
 
     const handleScan = async (rawToken: string, showWaiting: () => void): Promise<ScanResult | null> => {
         const token = decompressOmegaId(rawToken)
         if (!token.success) {
-            return { success: false, text: actionErrorText(token) }
+            return { success: false, text: actionErrorText(token, pickText) }
         }
         const parse = await parseJWTClient(token.data, publicKey, expiryOffset ?? 100, 'omegaid')
         if (!parse.success) {
-            return { success: false, text: actionErrorText(parse) }
+            return { success: false, text: actionErrorText(parse, pickText) }
         }
 
         const userId = parse.data

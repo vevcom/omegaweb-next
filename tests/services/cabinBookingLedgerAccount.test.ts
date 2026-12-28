@@ -1,4 +1,4 @@
-import { testSession } from 'tests/utils'
+import { testSession, writtenAs } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
 import { cabinBookingOperations } from '@/services/cabin/booking/operations'
 import { userPrivateSelection } from '@/services/users/constants'
@@ -43,8 +43,8 @@ describe('linking the cabin to the account its bookings are paid into', () => {
         await expect(connect(groupAccountId, ['CABIN_ADMIN'])).rejects.toMatchObject({
             errorCode: 'UNAUTHORIZED',
             errors: [{
-                message: 'Du trenger tillatelse \'LEDGER_ADMIN\' for å få tilgang eller ' +
-                    'Du har ikke tilgang til denne ressursen',
+                message: writtenAs('Du trenger tillatelse \'LEDGER_ADMIN\' for å få tilgang eller ' +
+                    'Du har ikke tilgang til denne ressursen'),
             }],
         })
         expect(await cabinAccountId()).toBe(previousAccountId)
@@ -53,7 +53,9 @@ describe('linking the cabin to the account its bookings are paid into', () => {
     test('a ledger admin who is no cabin admin is refused', async () => {
         await expect(connect(groupAccountId, ['LEDGER_ADMIN'], true)).rejects.toMatchObject({
             errorCode: 'UNAUTHORIZED',
-            errors: [{ message: expect.stringContaining('Du trenger tillatelse \'CABIN_ADMIN\' for å få tilgang') }],
+            errors: [{
+                message: writtenAs(expect.stringContaining('Du trenger tillatelse \'CABIN_ADMIN\' for å få tilgang')),
+            }],
         })
         expect(await cabinAccountId()).toBe(previousAccountId)
     })

@@ -1,6 +1,7 @@
 'use client'
 
 import ProductCard from './ProductCard'
+import { usePickText } from '#pickText'
 import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -38,6 +39,7 @@ export default function ShopUI({ shop, userId, productImages, allowed }: {
     productImages: Record<number, ReactNode>,
     allowed: AllowedCapabilitiesJsObject<'purchase'>,
 }) {
+    const pickText = usePickText()
     const products = shop.products.filter(product => product.active).sort(byName)
     const offSale = shop.products.filter(product => !product.active).sort(byName)
     const updateProduct = Submitter.bind(UpdateShopProductSubmitter, { authorizerData: { visibility: shop.visibility } })
@@ -75,7 +77,7 @@ export default function ShopUI({ shop, userId, productImages, allowed }: {
             }
             const purchaseResult = await createPurchaseAction({ params }, { data, retryKey: retry.keyFor({ params, data }) })
             if (!purchaseResult.success) {
-                setPurchaseError(actionErrorText(purchaseResult))
+                setPurchaseError(actionErrorText(purchaseResult, pickText))
                 return
             }
 

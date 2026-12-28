@@ -8,7 +8,7 @@ import { eventQuotaOperations } from '@/services/events/quotas/operations'
 import { eventVariantOperations } from '@/services/events/variants/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { userOperations } from '@/services/users/operations'
-import { activeMembersOf } from 'tests/utils'
+import { activeMembersOf, writtenAs } from 'tests/utils'
 import { queriesWaitForALock, settled, whileLocked } from 'tests/eventLock'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { MembershipFiltered } from '@/services/groups/types'
@@ -499,7 +499,7 @@ describe('the registration of a user and its note', () => {
         const registration = await register(user, eventId)
         const refusal = {
             errorCode: 'UNAUTHORIZED',
-            errors: [{ message: `${othersRefusal} eller ${othersRefusal}` }],
+            errors: [{ message: writtenAs(`${othersRefusal} eller ${othersRefusal}`) }],
         }
 
         await expect(eventRegistrationOperations.readOfUser({
@@ -525,9 +525,9 @@ describe('the registration of a user and its note', () => {
         })
 
         await expect(updateNotes(guest.id, 'Vegetar', sessionOf(other)))
-            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED', errors: [{ message: othersRefusal }] })
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED', errors: [{ message: writtenAs(othersRefusal) }] })
         await expect(updateNotes(guest.id, 'Vegetar', Session.empty()))
-            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED', errors: [{ message: othersRefusal }] })
+            .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED', errors: [{ message: writtenAs(othersRefusal) }] })
 
         await updateNotes(guest.id, 'Vegetar', organiserSessionOf(organiser))
         expect(await prisma.eventRegistration.findUniqueOrThrow({ where: { id: guest.id } }))

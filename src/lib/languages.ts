@@ -43,6 +43,34 @@ export function textPicker(language: Language) {
     }
 }
 
+/** For what has no reader with a language: the API, the protocols of others and a line in a log. */
+export const pickDefaultText = textPicker(defaultLanguage)
+
+/** The text with the same change made to it in each language it is written in. */
+export function changedInEachLanguage(text: LanguageText, change: (written: string) => string): LanguageText {
+    if (!isWrittenInLanguages(text)) return change(text)
+    return languages.reduce((changed, language) => {
+        const written = text[language]
+        return written === undefined ? changed : { ...changed, [language]: change(written) }
+    }, text)
+}
+
+/** The texts as one, in the languages all of them are written in, so that it is never in two at once. */
+export function joinTexts(texts: LanguageText[], separator: LanguageText): LanguageText {
+    const joinedIn = (language: Language) => texts
+        .map(text => textPicker(language)(text))
+        .join(textPicker(language)(separator))
+    if (!texts.every(isWrittenInLanguages)) return joinedIn(defaultLanguage)
+    return languages
+        .filter(language => texts.every(text => text[language] !== undefined))
+        .reduce((joined, language) => ({ ...joined, [language]: joinedIn(language) }), { nb: joinedIn(defaultLanguage) })
+}
+
+/** Whether two texts read the same in every language. */
+export function isSameText(one: LanguageText, other: LanguageText): boolean {
+    return languages.map(textPicker).every(pickText => pickText(one) === pickText(other))
+}
+
 /** Whether a value is a text written as an object, and not a plain string or anything else. */
 export function isWrittenInLanguages(value: unknown): value is WrittenText {
     return typeof value === 'object' && value !== null && defaultLanguage in value

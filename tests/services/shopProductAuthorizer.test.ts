@@ -3,7 +3,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { productOperations } from '@/services/shop/product/operations'
 import { shopOperations } from '@/services/shop/shop/operations'
 import { productCapabilities } from '@/capabilities/shop/product/capabilities'
-import { activeMembersOf, testSession } from 'tests/utils'
+import { activeMembersOf, testSession, writtenAs } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
 import type { SessionMaybeUser } from '@/auth/session/Session'
@@ -132,6 +132,6 @@ async function expectAnswer(call: Promise<unknown>, caller: Caller, sellers: Sel
         await expect(call).resolves.toBeDefined()
         return
     }
-    const message = sellers === 'several shops' ? `${notShopAdmin} eller ${soldElsewhere}` : notShopAdmin
+    const message = sellers === 'several shops' ? `${notShopAdmin} eller ${soldElsewhere}` : writtenAs(notShopAdmin)
     await expect(call).rejects.toMatchObject({ errors: [{ message }] })
 }

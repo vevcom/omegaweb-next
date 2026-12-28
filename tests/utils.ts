@@ -1,6 +1,6 @@
 import { Session } from '@/auth/session/Session'
 import logger from '@/lib/logger'
-import { jest } from '@jest/globals'
+import { expect, jest } from '@jest/globals'
 import type Mail from 'nodemailer/lib/mailer'
 import type { AnySession, SessionMaybeUser } from '@/auth/session/Session'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -24,6 +24,9 @@ export function testSession(parts: {
         memberships: parts.memberships ?? [],
     } as SessionMaybeUser)
 }
+
+/** Matches a text in several languages by how it is written in bokmål, which may be a matcher too. */
+export const writtenAs = (nb: unknown) => expect.objectContaining({ nb })
 
 /**
  * What `run` gives, and what the log of the Prisma client wrote of each statement it sent.

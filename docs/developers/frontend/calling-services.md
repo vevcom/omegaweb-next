@@ -93,8 +93,8 @@ An action takes what its entry takes: `action()` for no schema, `action({ params
 
 **Who shows a user that an action failed shows it through these**, each given the failed `ActionReturn` itself, the `ActionError` whose `success` is `false`, and never its code or its messages:
 
-- `actionErrorText(failed)` from `src/services/actionError.ts`: one text, a message on each line, for what takes a string, such as a scanner's answer.
-- `actionErrorMessages(failed)`, beside it: the messages, each with the `path` it names, for what places them itself, as a form does at its fields.
+- `actionErrorText(failed, pickText)` from `src/services/actionError.ts`: one text in the reader's language, a message on each line, for what takes a string, such as a scanner's answer.
+- `actionErrorMessages(failed)`, beside it: the messages, each with the `path` it names and still in every language it is written in, for what places them itself, as a form does at its fields.
 - `<ActionErrorMessage failed={failed} />` from `@/components/ActionErrorMessage/ActionErrorMessage`: the text in the colour of a form's general error, for a component that keeps the failed return in its state. It is no live region, so what stands around it carries the `role`.
 
 They give the action's own messages, and the text of its error code (`getDefaultErrorMessage(failed)`) where it gave none, so no caller writes a fallback sentence or reads `.error` or `.errorCode` to make a text. Of `UNAUTHENTICATED` they give the code's text always, so one who is not signed in reads the same sentence whether the browser or the server refused.

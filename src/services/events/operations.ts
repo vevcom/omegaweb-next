@@ -36,6 +36,7 @@ import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
 import { getLocationMapData } from '@/lib/maps/locationMap'
 import { ServiceError } from '@/services/error'
 import { missingOf } from '@/services/softCheck'
+import { joinTexts } from '@/lib/languages'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -54,6 +55,7 @@ import type { VariantStatistics } from './statistics'
 import type { SlotChange } from './slots/types'
 import type { Event, EventKind, EventTag, Prisma } from '@/prisma-generated-pn-types'
 import type { EventExpanded, LinkableEvent, LinkedEvent } from './types'
+import type { LanguageText } from '@/lib/languages'
 import type { SearchFindArgs } from '@/services/search/implement'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 
@@ -720,7 +722,7 @@ export const eventOperations = {
                 await lockRequiredLinkedEvent(prisma, params.id)
                 await assertSeenThroughQuotas(prisma, params.id, { published: true })
                 const problems = await publishProblemsOf(prisma, params.id, prismaWhereFilter)
-                if (problems.length > 0) throw new ServiceError('BAD PARAMETERS', problems.join(' '))
+                if (problems.length > 0) throw new ServiceError('BAD PARAMETERS', joinTexts(problems, ' '))
             }
             const { count: flipped } = await prisma.event.updateMany({
                 where: { id: params.id, published: !data.published },
@@ -946,7 +948,7 @@ async function publishProblemsOf(
     prisma: PrismaPossibleTransaction<false>,
     eventId: number,
     eventsSeen: Prisma.EventWhereInput = {},
-): Promise<string[]> {
+): Promise<LanguageText[]> {
     const event = await prisma.event.findUniqueOrThrow({
         where: { id: eventId },
         select: {

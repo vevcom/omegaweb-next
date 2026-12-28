@@ -3,7 +3,7 @@ import { domainContextOf } from '@/app/domainContextOfRequest'
 import { Session } from '@/auth/session/Session'
 import { NextResponse } from 'next/server'
 import type { ApiError } from '@/api/apiHandler'
-import type { ErrorCode, ErrorMessage } from '@/services/error'
+import type { ErrorCode } from '@/services/error'
 import type { Awaitable } from '@/lib/awaitable'
 import type { NextRequest } from 'next/server'
 
@@ -38,7 +38,7 @@ export type OauthError = {
 }
 
 /** The messages of a service error, as one description. */
-export function describeError(errors: ErrorMessage[]): string {
+export function describeError(errors: ApiError['errors']): string {
     return errors.map(error => error.message).join('. ')
 }
 

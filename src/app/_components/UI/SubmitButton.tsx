@@ -198,7 +198,7 @@ export default function SubmitButton({
                 ${pending ? 'invisible' : ''}
             `}>
                 {
-                    generalErrors?.[0]?.message
+                    pickText(generalErrors?.[0]?.message)
                 }
             </p>
         </div>

@@ -3,7 +3,7 @@ import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
 import { seedDevArticleCategories } from '@/prisma/seeder/src/development/seedDevArticleCategories'
-import { testSession, activeMembersOf } from 'tests/utils'
+import { testSession, activeMembersOf, writtenAs } from 'tests/utils'
 import { createImageInCollectionAdministratedBy } from 'tests/imageCollections'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { SessionMaybeUser } from '@/auth/session/Session'
@@ -395,7 +395,7 @@ describe('changing a category and its articles', () => {
 
         await expect(linkImage(administratingImages(groupTwo))).rejects.toMatchObject({
             errorCode: 'UNAUTHENTICATED',
-            errors: [{ message: "Du trenger tillatelse 'ARTICLE_CATEGORY_ADMIN' for å få tilgang" }],
+            errors: [{ message: writtenAs("Du trenger tillatelse 'ARTICLE_CATEGORY_ADMIN' for å få tilgang") }],
         })
         await expect(linkImage(sessionInGroups(groupOne))).rejects.toMatchObject({
             errorCode: 'UNAUTHENTICATED',

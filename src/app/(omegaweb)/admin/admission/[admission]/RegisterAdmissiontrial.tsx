@@ -1,5 +1,6 @@
 'use client'
 
+import { usePickText } from '#pickText'
 import OmegaIdReader from '@/components/OmegaId/Reader/OmegaIdReader'
 import UserList from '@/components/User/UserList/UserList'
 import { CreateAdmissionTrialSubmitter } from '@/components/Admission/AdmissionSubmitters'
@@ -24,6 +25,7 @@ export default function RegisterAdmissiontrial({
     registrarId: number | undefined,
     omegaIdPublicKey: string,
 }) {
+    const pickText = usePickText()
     const allowed = useAllowed({ searchUsers: ClientCapabilities.under(userClientCapabilities, 'readPage') })
     const createTrial = useAction(ClientCapabilities.bind(
         ClientCapabilities.under(admissionClientCapabilities, 'createTrial'),
@@ -40,7 +42,7 @@ export default function RegisterAdmissiontrial({
                         data: { userId },
                     })
 
-                    if (!results.success) return { success: false, text: actionErrorText(results) }
+                    if (!results.success) return { success: false, text: actionErrorText(results, pickText) }
 
                     const { firstname, lastname } = results.data.user
                     return { success: true, text: `${firstname} ${lastname} er registrert` }

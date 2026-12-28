@@ -11,4 +11,6 @@ export const texts = {
     discard: { nb: 'Forkast', nn: 'Forkast', en: 'Discard' },
     inOrder: { nb: 'I orden', nn: 'I orden', en: 'Nothing missing' },
     noLicense: { nb: 'Ingen lisens', nn: 'Ingen lisens', en: 'No license' },
+    missing: { nb: 'Mangler:', nn: 'Manglar:', en: 'Missing:' },
+    warning: { nb: 'Advarsel:', nn: 'Åtvaring:', en: 'Warning:' },
 } satisfies Texts

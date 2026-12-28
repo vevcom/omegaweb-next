@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import ServiceErrorView from '@/components/ServiceErrorView/ServiceErrorView'
+import { texts as errorTexts } from '@/components/ServiceErrorView/texts'
 import LanguageProvider from '@/contexts/Language'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { Smorekopp } from '@/services/error'
@@ -253,7 +254,8 @@ export function serverPage<
             return withPickedTitle(metadata(loaded.data), loaded.pickText)
         } catch (error) {
             await handleServiceError(error)
-            return { title: 'Feil' }
+            const { uiPreferences } = await RenderCacheServerSession.fromNextAuth()
+            return { title: textPicker(uiPreferences.language)(errorTexts.error) }
         }
     }
 

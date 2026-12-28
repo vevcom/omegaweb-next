@@ -54,6 +54,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | søknad til en komité | søknad til ein komité | committee application |
 | søknadsperiode | søknadsperiode | application period |
 | tilgang | tilgang | permission |
+| tillatelse | løyve | permission |
 | varsel | varsel | notification |
 | varslingskanal | varslingskanal | notification channel |
 | venteliste | venteliste | waiting list |

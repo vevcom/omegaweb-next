@@ -1,6 +1,7 @@
 import { Session } from '@/auth/session/Session'
 // eslint-disable-next-line no-restricted-imports -- A test of the authorizer itself, which nothing else hands out.
 import { ledgerTransactionContract } from '@/services/ledger/transactions/contract'
+import { writtenAs } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 
@@ -62,13 +63,13 @@ describe('ledgerTransactionContract.create', () => {
             createAuthorizer.data(data).auth(session).getErrorMessage
 
         expect(messageOf({ debitLedgerAccountIds: [], accounts: [] }, sessionWith([])))
-            .toBe(permissionMessage('LEDGER_USE'))
+            .toEqual(writtenAs(permissionMessage('LEDGER_USE')))
         expect(messageOf({ debitLedgerAccountIds: [999], accounts: [] }, user))
-            .toBe(permissionMessage('LEDGER_ADMIN'))
+            .toEqual(writtenAs(permissionMessage('LEDGER_ADMIN')))
         expect(messageOf({ debitLedgerAccountIds: [11], accounts: [foreignAccount] }, user))
-            .toBe(`${permissionMessage('LEDGER_ADMIN')} eller Du har ikke tilgang til denne ressursen`)
+            .toEqual(writtenAs(`${permissionMessage('LEDGER_ADMIN')} eller Du har ikke tilgang til denne ressursen`))
         expect(messageOf({ debitLedgerAccountIds: [11], accounts: [foreignAccount] }, sessionWith([])))
-            .toBe(permissionMessage('LEDGER_USE'))
+            .toEqual(writtenAs(permissionMessage('LEDGER_USE')))
     })
 })
 

@@ -5,6 +5,7 @@ import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { cabinBookingOperations } from '@/services/cabin/booking/operations'
 import { maxCabinBookingNights, maxUnpaidReservationsPerBooker } from '@/services/cabin/booking/constants'
 import { userPrivateSelection } from '@/services/users/constants'
+import { writtenAs } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
 import type { UserFiltered } from '@/services/users/types'
@@ -136,8 +137,8 @@ describe('who may reserve', () => {
 
     async function expectRefused(outcomes: PromiseSettledResult<unknown>[], errorCode: string, message: string) {
         expect(outcomes.map((outcome): unknown => outcome.status === 'rejected' && outcome.reason)).toEqual([
-            expect.objectContaining({ errorCode, errors: [{ message }] }),
-            expect.objectContaining({ errorCode, errors: [{ message }] }),
+            expect.objectContaining({ errorCode, errors: [{ message: writtenAs(message) }] }),
+            expect.objectContaining({ errorCode, errors: [{ message: writtenAs(message) }] }),
         ])
         expect(await prisma.booking.count({ where: { start: span.start } })).toBe(0)
     }

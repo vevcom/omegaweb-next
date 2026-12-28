@@ -2,9 +2,11 @@
 import { texts } from './texts'
 import { SubmitterContext } from './submitterContext'
 import { TabContext } from './tabContext'
+import { usePickText } from '#pickText'
 import { TabPanel, useTabs } from '@/components/UI/Tabs'
 import { useCallback, useContext, useEffect, useRef, useSyncExternalStore } from 'react'
 import type { PlacedSoftIssue } from './formStore'
+import type { PickText } from '@/lib/languages'
 import type { FieldState } from './tabContext'
 import type { TabDot } from '@/components/UI/Tabs'
 import type { ReactNode } from 'react'
@@ -17,6 +19,7 @@ import type { ReactNode } from 'react'
  * check found at its fields, with what it found in the check's order.
  */
 export default function Tab({ tab, children }: { tab: string, children: ReactNode }) {
+    const pickText = usePickText()
     const { reportErrors, reportDot, show } = useTabs()
     const contentRef = useRef<HTMLDivElement>(null)
     const refused = useRef(new Set<string>())
@@ -31,8 +34,8 @@ export default function Tab({ tab, children }: { tab: string, children: ReactNod
         if (soft) checked.current.set(path, soft)
         else checked.current.delete(path)
         reportErrors(tab, refused.current.size > 0)
-        reportDot(tab, dotOf(checked.current))
-    }, [reportErrors, reportDot, tab])
+        reportDot(tab, dotOf(checked.current, pickText))
+    }, [reportErrors, reportDot, tab, pickText])
 
     // A submit refused for a field on this tab brings it forward, also when the field showed its error before.
     // `show` renders at once, which React does not allow while it commits.
@@ -60,12 +63,12 @@ export default function Tab({ tab, children }: { tab: string, children: ReactNod
     </TabPanel>
 }
 
-function dotOf(checked: Map<string, PlacedSoftIssue[]>): TabDot | undefined {
+function dotOf(checked: Map<string, PlacedSoftIssue[]>, pickText: PickText): TabDot | undefined {
     if (checked.size === 0) return undefined
     const found = Array.from(checked.values()).flat().sort((one, other) => one.order - other.order)
     if (found.length === 0) return { level: 'ok', label: texts.inOrder }
     return {
         level: found.some(issue => issue.level === 'missing') ? 'missing' : 'warning',
-        label: found.map(issue => issue.message).join(' '),
+        label: found.map(issue => pickText(issue.message)).join(' '),
     }
 }

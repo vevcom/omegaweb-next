@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { ParseError, ServiceError, Smorekopp } from './error'
+import { notFoundText, ParseError, ServiceError, Smorekopp } from './error'
 import { parseData } from './parseData'
 import { actOf, runOnce } from './retryGuard'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
@@ -29,6 +29,7 @@ import type { RequireBuilder } from '@/auth/authorizer/Require'
 import type { z } from 'zod'
 import type { SessionMaybeUser, UserGuaranteeOption } from '@/auth/session/Session'
 import type { Prisma, PrismaClient } from '@/prisma-generated-pn-client'
+import type { LanguageText } from '@/lib/languages'
 import type { Awaitable } from '@/lib/awaitable'
 
 export type InferredOrInput<Schema extends z.ZodTypeAny | undefined, InferredOrInputMode extends 'INFERRED' | 'INPUT'> =
@@ -1165,7 +1166,7 @@ type AuthorizerFilter<EntryAuthorizer extends AnyEntryAuthorizer> =
  * up as a general error in the form that was submitted, so it says what the user can do about it
  * rather than what the database objected to. Any code not listed here is an unknown error.
  */
-const prismaErrorCodes: Record<string, [ServiceErrorCode, string]> = {
+const prismaErrorCodes: Record<string, [ServiceErrorCode, LanguageText]> = {
     // What was sent in
     P2000: ['BAD DATA', 'En av verdiene er for lang.'],
     P2002: ['DUPLICATE', 'Dette finnes allerede.'],
@@ -1173,10 +1174,10 @@ const prismaErrorCodes: Record<string, [ServiceErrorCode, string]> = {
     P2011: ['BAD DATA', 'Et påkrevd felt mangler.'],
     P2020: ['BAD DATA', 'En av verdiene er utenfor gyldig område.'],
     // What was looked up
-    P2001: ['NOT FOUND', 'Fant ikke ressursen.'],
+    P2001: ['NOT FOUND', notFoundText],
     P2015: ['NOT FOUND', 'Fant ikke det som skulle kobles til.'],
     P2018: ['NOT FOUND', 'Fant ikke det som skulle kobles til.'],
-    P2025: ['NOT FOUND', 'Fant ikke ressursen.'],
+    P2025: ['NOT FOUND', notFoundText],
     // Passing trouble on the database side, where trying again is the right response
     P2024: ['SERVER ERROR', 'Databasen svarte ikke i tide. Prøv igjen.'],
     P2028: ['SERVER ERROR', 'Operasjonen tok for lang tid. Prøv igjen.'],

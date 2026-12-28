@@ -12,6 +12,7 @@ import type { SeatingBoard } from '@/services/events/seating/types'
 import type { SlotOfVariant } from '@/services/events/slots/types'
 import type { VariantStatistics } from '@/services/events/statistics'
 import type { EventDetailed } from '@/services/events/types'
+import type { LanguageText } from '@/lib/languages'
 import type { AppHref } from '@/lib/sites/href'
 
 type PropTypes = Omit<SetupFormPropTypes, 'event'> & {
@@ -25,7 +26,7 @@ type PropTypes = Omit<SetupFormPropTypes, 'event'> & {
     statistics: VariantStatistics[] | null,
     seatingBoard: SeatingBoard | null,
     /** What publishing the event as it is saved would be refused with. */
-    publishProblems: string[],
+    publishProblems: LanguageText[],
     /** The slots of each slotted variant, by its id. */
     slotsOfVariants: Record<number, SlotOfVariant[]>,
 }

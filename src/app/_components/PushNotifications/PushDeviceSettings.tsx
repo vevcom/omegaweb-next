@@ -8,6 +8,7 @@ import {
     subscribeBrowser,
     usesServerKey,
 } from './browserPushSubscription'
+import { usePickText } from '#pickText'
 import Button from '@/components/UI/Button'
 import { actionErrorText } from '@/services/actionError'
 import { useEffect, useState } from 'react'
@@ -39,6 +40,7 @@ export default function PushDeviceSettings({ userId, vapidPublicKey }: {
     userId: number,
     vapidPublicKey: string | null,
 }) {
+    const pickText = usePickText()
     const [status, setStatus] = useState<Status>('loading')
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -63,7 +65,7 @@ export default function PushDeviceSettings({ userId, vapidPublicKey }: {
             if (result.success) {
                 setStatus('on')
             } else {
-                setError(actionErrorText(result))
+                setError(actionErrorText(result, pickText))
             }
         } catch {
             setError('Nettleseren kunne ikke skru på push-varsler. Prøv igjen.')
