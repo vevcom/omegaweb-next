@@ -6,7 +6,7 @@ import { feedCapabilities } from '@/capabilities/notifications/feed/capabilities
 const ArchiveFeedItemSubmitter = Submitter.fromCapability(
     { capability: feedCapabilities.archive },
     ({ Step }) => ({ title, afterSave }: { title: string, afterSave: () => void }) => <>
-        <Step afterSave={afterSave} />
+        <Step afterSave={afterSave} runsWhenGone />
         <Form.UnstyledSubmitButton className="btn-neutral" aria-label={`Arkiver ${title}`}>
             Arkiver
         </Form.UnstyledSubmitButton>

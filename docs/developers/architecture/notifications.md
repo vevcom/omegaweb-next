@@ -43,5 +43,6 @@ The channels of the chat do not offer the feed.
 An item is unseen, seen or archived by its times, `seenAt` and `archivedAt`. An archived one is always seen, which the check
 `FeedItem_archived_seen_check` in the database holds it to.
 
-Archiving an item does not refresh the page, since that would start the list over. `FeedList` refreshes once it is left, so that
+Archiving an item does not refresh the page, since that would start the list over. `FeedList` refreshes once it is left,
+or, when the save is still under way then, once it is saved. The refresh empties the router's cache, so that
 the browser's back does not show what was archived.
