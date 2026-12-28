@@ -177,7 +177,7 @@ async function authPathWithCallback(page: 'login' | 'register') {
  * Access to the page itself is decided in `operation`.
  * @param metadata - Optional Next.js metadata from the loaded data. Titles are plain -
  * the root layout's title template appends the site name. A page of a thing also gives its
- * `description`, `link` and `kind`, see {@link PageMetadata}, and what a page leaves out is the site's.
+ * `description`, `link`, `kind` and `image`, see {@link PageMetadata}, and what a page leaves out is the site's.
  * @param render - Renders the page from the loaded data, what is allowed and the session.
  *
  * @example

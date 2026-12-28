@@ -5,8 +5,10 @@ import { testDomainConfig } from 'tests/testDomains'
 import { appHref } from '@/lib/sites/href'
 import { prisma } from '@/prisma-pn-client-instance'
 import { articleRelationsIncluder } from '@/cms/articles/constants'
+import { createImageWithJpeg } from 'tests/imageCollections'
 import { afterAll, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { PageMetadata } from '@/app/sharingMetadata'
+import type { ExpandedImage } from '@/services/images/subservice/types'
 
 const mockRequest = { domain: '', path: '' }
 jest.mock('next/headers', () => ({
@@ -112,6 +114,97 @@ describe('what a page says of itself', () => {
                 url: 'https://omega.ntnu.no/egen',
                 locale: 'nb_NO',
             },
+        })
+    })
+
+    describe('with a picture', () => {
+        const picturePath = '/store/images/shared-picture.jpeg'
+        let image: ExpandedImage
+        beforeAll(async () => {
+            image = await createImageWithJpeg('shared-picture')
+        })
+
+        test('it is shared with the jpeg on a large card, and the picture is not given to Next', async () => {
+            const metadata = await metadataOn('omega.ntnu.no', '/news/1', { title: 'Tittel', link, image })
+            expect(metadata.openGraph?.images).toEqual({
+                url: `https://omega.ntnu.no${picturePath}`, width: 1200, height: 800, alt: 'shared-picture',
+            })
+            expect(metadata.twitter).toEqual({ card: 'summary_large_image' })
+            expect(metadata).not.toHaveProperty('image')
+        })
+
+        test('the address of the picture is on the domain of the page\'s own, whichever it is read on', async () => {
+            for (const [path, origin] of [
+                ['/career/job-ads/x-1', 'https://contactor.no'],
+                ['/revue/2026', 'https://omega.ntnu.no'],
+            ]) {
+                for (const domain of ['omega.ntnu.no', 'contactor.com']) {
+                    await expect(metadataOn(domain, path, { title: 'Tittel', link: appHref(path), image })).resolves
+                        .toMatchObject({ openGraph: { images: { url: `${origin}${picturePath}` } } })
+                }
+            }
+        })
+
+        test('the site\'s own stands on a small card while there is no jpeg to show', async () => {
+            const { processedFiles } = image
+            const withoutJpeg = processedFiles && { ...processedFiles, fsLocationJpeg: null }
+            const pictures: PageMetadata['image'][] = [
+                undefined,
+                null,
+                { ...image, processedFiles: null },
+                { ...image, processedFiles: withoutJpeg },
+                { ...image, type: 'SVG' },
+            ]
+            for (const picture of pictures) {
+                const metadata = await metadataOn('omega.ntnu.no', '/news/1', { title: 'Tittel', link, image: picture })
+                expect(metadata.openGraph?.images).toMatchObject({ url: '/icon-512.png' })
+                // The root layout's, a small card, stands where a page has none.
+                expect(metadata).not.toHaveProperty('twitter')
+                expect(metadata).not.toHaveProperty('image')
+            }
+            await expect(siteMetadataOn('omega.ntnu.no', '/news/1')).resolves
+                .toMatchObject({ twitter: { card: 'summary' } })
+        })
+
+        const sharedWithSize = (widthJpeg: number | null, heightJpeg: number | null) => {
+            const processedFiles = image.processedFiles && { ...image.processedFiles, widthJpeg, heightJpeg }
+            const sized = { ...image, processedFiles }
+            return metadataOn('omega.ntnu.no', '/news/1', { title: 'Tittel', link, image: sized })
+        }
+
+        test('one just wide enough is on a large card', async () => {
+            await expect(sharedWithSize(600, 599)).resolves.toMatchObject({ twitter: { card: 'summary_large_image' } })
+        })
+
+        test.each([
+            ['one pixel too narrow', 599, 400],
+            ['square', 1200, 1200],
+            ['upright', 800, 1200],
+            ['of no known width', null, 800],
+            ['of no known height', 1200, null],
+        ])('one that is %s is still shared, on a small card', async (_, width, height) => {
+            const metadata = await sharedWithSize(width, height)
+            expect(metadata.twitter).toEqual({ card: 'summary' })
+            expect(metadata.openGraph?.images).toEqual({
+                url: `https://omega.ntnu.no${picturePath}`,
+                width: width ?? undefined,
+                height: height ?? undefined,
+                alt: 'shared-picture',
+            })
+        })
+
+        test('its own Open Graph images win over it', async () => {
+            const images = 'https://omega.ntnu.no/eget.png'
+            const metadata = await metadataOn('omega.ntnu.no', '/news/1', { title: 'Tittel', image, openGraph: { images } })
+            expect(metadata.openGraph?.images).toBe(images)
+            expect(metadata).not.toHaveProperty('twitter')
+        })
+
+        test('its own card wins over the large one', async () => {
+            const twitter = { card: 'summary' } as const
+            const metadata = await metadataOn('omega.ntnu.no', '/news/1', { title: 'Tittel', image, twitter })
+            expect(metadata.twitter).toEqual(twitter)
+            expect(metadata.openGraph?.images).toMatchObject({ url: `https://omega.ntnu.no${picturePath}` })
         })
     })
 
