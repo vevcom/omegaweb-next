@@ -8,11 +8,14 @@ type Paging = Parameters<typeof omegaquoteOperations.readPage.internalCall>[0]['
 
 const sameMoment = new Date('2099-01-01T12:00:00.123Z')
 
+/** The last one made is the oldest, so an order by id alone puts it first. */
+const timestamps = [...Array.from({ length: 4 }, () => sameMoment), new Date('2099-01-01T12:00:00.122Z')]
+
 describe('the next page goes on after the last row, also among rows of the same moment and once that row is deleted', () => {
     test('of the omegaquotes', async () => {
         const { id: userPosterId } = await createUser('quoter')
         const created = await prisma.omegaQuote.createManyAndReturn({
-            data: Array.from({ length: 5 }, () => ({ quote: 'q', author: 'a', userPosterId, timestamp: sameMoment })),
+            data: timestamps.map(timestamp => ({ quote: 'q', author: 'a', userPosterId, timestamp })),
         })
         await expectToGoOn(
             created,
@@ -24,7 +27,7 @@ describe('the next page goes on after the last row, also among rows of the same 
     test('of the bulshit', async () => {
         const { id: bulshitPosterId } = await createUser('bulshitter')
         const created = await prisma.bulshit.createManyAndReturn({
-            data: Array.from({ length: 5 }, () => ({ quote: 'q', bulshitPosterId, timestamp: sameMoment })),
+            data: timestamps.map(timestamp => ({ quote: 'q', bulshitPosterId, timestamp })),
         })
         await expectToGoOn(
             created,
@@ -39,7 +42,8 @@ async function expectToGoOn(
     read: (paging: Paging) => Promise<Quote[]>,
     remove: (id: number) => Promise<unknown>,
 ) {
-    const newestFirst = created.map(({ id }) => id).sort((one, other) => other - one)
+    const [oldest, ...others] = created.map(({ id }) => id).sort((one, other) => other - one)
+    const newestFirst = [...others, oldest]
     const first = await read({ page: { page: 0, cursor: null, pageSize: 2 }, details: undefined })
     const { id, timestamp } = first[1]
     await remove(id)
