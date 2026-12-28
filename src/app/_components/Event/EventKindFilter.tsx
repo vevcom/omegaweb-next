@@ -19,7 +19,11 @@ export default function EventKindFilter({ config, listHref, filter }: {
     const pickedKinds = filter.kinds ?? []
     const nonePicked = pickedKinds.length === 0
 
-    return <nav aria-label="Type arrangement" className="flex flex-wrap items-center gap-1">
+    return <nav aria-label="Type arrangement" className="
+        flex items-center gap-1
+        mobile:flex-wrap
+        max-mobile:-m-1 max-mobile:p-1 max-mobile:w-0 max-mobile:min-w-[calc(100%+8px)] max-mobile:overflow-x-auto
+    ">
         <SiteLink
             href={listHref({ ...filter, kinds: [] })}
             aria-current={nonePicked ? 'true' : undefined}

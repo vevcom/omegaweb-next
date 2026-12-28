@@ -21,7 +21,7 @@ const { page, generateMetadata } = serverPage({
         <UserListFiltersProvider>
             <PageWrapper fillHeight search={{ value: data.search, label: 'Søk etter navn' }} headerItem={
                 <div className="
-                    flex items-center justify-end w-full gap-2
+                    flex-1 min-w-0 flex items-center justify-end gap-2
                     max-mobile:justify-between
                 ">
                     <UserListFiltersToggle />
