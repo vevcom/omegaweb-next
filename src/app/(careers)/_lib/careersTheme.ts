@@ -1,8 +1,9 @@
+import { siteDeclarations } from '@/lib/sites/siteDeclaration'
 import type { ThemeColors } from '@/lib/theme'
 
 export const careersTheme: ThemeColors = {
     'color-scheme': 'light',
-    '--color-base-100': '#eef1f6',
+    '--color-base-100': siteDeclarations.CAREERS.background,
     '--color-base-200': '#ffffff',
     '--color-base-300': '#e2e7ef',
     '--color-base-content': '#0f172a',

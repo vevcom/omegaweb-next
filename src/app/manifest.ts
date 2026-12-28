@@ -1,13 +1,15 @@
+import { siteDeclarations } from '@/lib/sites/siteDeclaration'
 import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
+    const { shortName, background } = siteDeclarations.OMEGAWEB
     return {
         name: 'Sct. Omega Broderskab',
-        short_name: 'Sct. Omega',
+        short_name: shortName,
         description: 'Hjemmesiden for linjeforeningen Sanctus Omega Broderskab ved NTNU.',
         start_url: '/',
         display: 'standalone',
-        background_color: '#131318',
+        background_color: background,
         theme_color: '#131316',
         icons: [
             {

@@ -16,5 +16,6 @@
 | `npx prisma generate` | Generates the Prisma client | [The Prisma schema](../database/schema.md) |
 | `npm run docker:reseed` | Wipes the database and seeds it | [Seeding](../database/seeding.md) |
 | `npm run docker:prisma-studio` | Opens Prisma Studio | [Database](../database/index.md) |
+| `npm run app:configure -- <site>` | Makes the native projects that site's app | [Building a site's app](native-app.md) |
 | `docker exec -it -w /workspaces/omegaweb-next pn-dev /bin/bash` | Opens a shell in the development container | [Getting started](index.md#development-container) |
 | `./deploy/k3d/up.sh` | Runs the production images locally | [Trying the production images](../production/trying-the-images.md) |

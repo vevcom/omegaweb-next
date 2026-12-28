@@ -1,3 +1,4 @@
+import SystemBarsTone from '@/components/NativeApp/SystemBarsTone'
 import { themeCss } from '@/lib/theme'
 import type { ThemeColors } from '@/lib/theme'
 
@@ -6,9 +7,9 @@ type PropTypes = {
 }
 
 /**
- * Sets a theme for the whole document: its variables on :root, and the colour of the browser
- * chrome. Rendered by a group layout, so each route group has its own, and server rendered, so
- * the first paint has it rather than the default theme in globals.scss.
+ * Sets a theme for the whole document: its variables on :root, the colour of the browser chrome and,
+ * in an app, the tone of the phone's bars. Rendered by a group layout, so each route group has its
+ * own, and server rendered, so the first paint has it rather than the default theme in globals.scss.
  *
  * The style is deliberately not hoisted (no `precedence`): React never removes a hoisted
  * stylesheet, so after a visit to another group both themes would sit in <head> and the later one
@@ -20,6 +21,7 @@ export default function SiteTheme({ colors }: PropTypes) {
             {/* Hoisted into <head> by React, and removed again when the layout unmounts. */}
             <meta name="theme-color" content={colors['--color-base-100']} />
             <style>{themeCss(colors)}</style>
+            <SystemBarsTone tone={colors['color-scheme']} />
         </>
     )
 }

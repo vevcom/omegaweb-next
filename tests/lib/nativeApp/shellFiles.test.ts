@@ -1,0 +1,43 @@
+import { shellFiles } from '@/lib/nativeApp/shellFiles'
+import { siteDeclarations } from '@/lib/sites/siteDeclaration'
+import { describe, expect, test } from '@jest/globals'
+
+const app = { id: 'no.example.omega', appleTeamId: 'ABCDE12345' }
+const declaration = { shortName: 'Sct. Omega', background: '#131318', icon: null }
+
+describe('the files of a site\'s app', () => {
+    test('name the site in every place the native projects read it from', () => {
+        const files = shellFiles({ app, declaration, origin: 'https://omega.example.no' })
+        expect(JSON.parse(files['capacitor.config.json'])).toMatchObject({
+            appId: 'no.example.omega',
+            appName: 'Sct. Omega',
+            backgroundColor: '#131318',
+            server: { url: 'https://omega.example.no', cleartext: false },
+            plugins: { SystemBars: { style: 'DARK' } },
+        })
+        expect(files['native/ios/App/Site.xcconfig']).toBe([
+            'PRODUCT_BUNDLE_IDENTIFIER = no.example.omega',
+            'APP_DISPLAY_NAME = Sct. Omega',
+            'DEVELOPMENT_TEAM = ABCDE12345',
+            '',
+        ].join('\n'))
+    })
+
+    test('a light site has dark text in the phone\'s bars, and http is let through for a development host alone', () => {
+        const files = shellFiles({
+            app,
+            declaration: { ...declaration, background: '#ffffff' },
+            origin: 'http://omegaweb.localhost:3000',
+        })
+        expect(JSON.parse(files['capacitor.config.json'])).toMatchObject({
+            server: { cleartext: true },
+            plugins: { SystemBars: { style: 'LIGHT' } },
+        })
+    })
+
+    // Xcode's settings, the Android manifest and Capacitor take them without escaping.
+    test.each(Object.entries(siteDeclarations))('what %s declares goes into the native projects as it is', (_, site) => {
+        expect(site.shortName).toMatch(/^[a-zæøå0-9]+([ .-]+[a-zæøå0-9]+)*$/i)
+        expect(site.background).toMatch(/^#[0-9a-f]{6}$/)
+    })
+})
