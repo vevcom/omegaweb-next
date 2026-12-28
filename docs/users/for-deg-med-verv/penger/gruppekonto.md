@@ -6,7 +6,8 @@ ut, og fryser den hvis noe er galt.
 1. Velg **Administrasjon** i menyen, og så **Kontoer**.
 2. Trykk på kontoen i lista.
 
-Lista viser bare kontoene til grupper, ikke kontoene til medlemmene.
+Lista viser bare kontoene til grupper. Kontoen til et medlem finner du fra profilen til personen: trykk
+**Innstillinger**, og så **Administrer konto**. Det kan bare de som styrer alle kontoene.
 
 ## Lag en konto
 
@@ -15,8 +16,8 @@ Lista viser bare kontoene til grupper, ikke kontoene til medlemmene.
 3. Trykk **Opprett konto**. Vinduet lukkes.
 4. Trykk på kontoen i lista, velg **Gruppe** under **Grupper**, og trykk **Legg til**.
 
-Alle som er aktive i gruppen, eier nå kontoen sammen. De kan for eksempel knytte en butikk til den. Krysset ved en
-gruppe tar den bort igjen.
+Alle som er aktive i gruppen, eier nå kontoen sammen. De kan for eksempel knytte en butikk til den. Trykk på krysset ved
+en gruppe, og svar **Ja**, for å ta den bort igjen. Da mister medlemmene i gruppen tilgangen til kontoen.
 
 ## Før penger inn eller ut
 
