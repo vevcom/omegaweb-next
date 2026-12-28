@@ -6,6 +6,7 @@ import {
     faArchive,
     faCog,
     faEye,
+    faFilter,
     faPlus,
     faQrcode,
     faQuestionCircle,
@@ -100,6 +101,11 @@ export const VisibilityHeaderItemPopUp = createIconPopUp(faEye)
  * Component that can be used to show a tag pop up for a page
  */
 export const TagHeaderItemPopUp = createIconPopUp(faTag)
+
+/**
+ * Component that can be used to show what a list is filtered by in a pop up
+ */
+export const FilterHeaderItemPopUp = createIconPopUp(faFilter)
 
 /**
  * Component that can be used to show a archive pop up for a page
