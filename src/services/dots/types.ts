@@ -1,5 +1,4 @@
-import type { Models } from '@/prisma8-generated/contract.d'
-import type { Shape } from '@prisma/orm-postgres/components/runtime'
+import type { Models, Shape } from '@/prisma/prisma8/types'
 
 /**
  * The infered fields of a dot. None of them are stored on the dot itself - they are calculated from

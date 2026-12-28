@@ -27,6 +27,9 @@ app's own client and those of the transactions it opens, and throws for any othe
 - **A write takes no `include` on a table without a primary key.** Prisma 8 then has nothing to find the written row by, and
   throws, which the types do not show. A `@@unique` does not help, since Prisma 7 makes it an index. Read the related row after
   the write.
+- **A required relation goes through `linked`,** as in `linked('Dot', 'accuser', dot.accuser)`, since Prisma 8 types every included
+  row as one that may be missing. It takes only a relation the schema requires, so it no longer compiles once that is made optional.
+- **The types of a service** are made of `Models` and `Shape` from `src/prisma/prisma8/types.ts`.
 - **An error of the database means the same from both.** `prismaErrorCodeOf` in `src/prisma/errorCode.ts` gives the code of
   Prisma 7 for either, and the ServiceOperation system turns it into the same `ServiceError`. A `catch` asks it for the code,
   never for `PrismaClientKnownRequestError`, which Prisma 8 does not throw.

@@ -4,6 +4,7 @@ import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
+import { userBasicFields } from '@/services/users/constants'
 import { invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
 import { Admission } from '@/prisma-generated-pn-types'
 import type { ExpandedAdmissionTrail } from './types'
@@ -79,7 +80,7 @@ export const admissionOperations = {
                 })
                 const user = await orm.public.User
                     .whereUnique({ id: data.userId })
-                    .select('id', 'username', 'firstname', 'lastname')
+                    .select(...userBasicFields)
                     .firstOrThrow()
 
                 // Counted on the same client, so that the trial just written is counted with them.
