@@ -290,6 +290,7 @@ export const eventPage = eventPageKit.page({
         title: event.name,
         link: eventHomeLinks(event).event(event),
         description: textOfHtml(event.paragraph.contentHtml ?? ''),
+        image: event.coverImage.image,
     }),
     render: ({ data, allowed, session, mount, config, routes }) => {
         const pages = { mount, config }

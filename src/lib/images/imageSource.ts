@@ -49,6 +49,17 @@ export function imageSourceForResolution(image: ExpandedImage, resolution: Image
 }
 
 /**
+ * The jpeg of an image, for what takes no avif, such as link previews. Null for svgs, and for a raster image
+ * until the image worker has made it.
+ */
+export function jpegOfImage(image: ExpandedImage) {
+    if (image.type === 'SVG' || !image.processedFiles?.fsLocationJpeg) return null
+
+    const { fsLocationJpeg, widthJpeg, heightJpeg } = image.processedFiles
+    return { src: variantPath(fsLocationJpeg), width: widthJpeg ?? undefined, height: heightJpeg ?? undefined }
+}
+
+/**
  * Builds a srcset from each variant's real width so the browser can pick density itself.
  * Undefined for svgs, unprocessed images, and images with no recorded width.
  */
