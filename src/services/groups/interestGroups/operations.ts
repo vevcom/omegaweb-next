@@ -13,6 +13,8 @@ import { GroupType } from '@/prisma-generated-pn-types'
 import { implementSpecialCmsParagraphs } from '@/cms/paragraphs/implement'
 import { implementArticleSectionOperations } from '@/cms/articleSections/implement'
 import { implementSearchOperation } from '@/services/search/implement'
+import { noSocialLinks, socialLinksSelection } from '@/services/socialIcons/constants'
+import { implementSocialIconsUpdate } from '@/services/socialIcons/implement'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
@@ -79,18 +81,25 @@ export const interestGroupOperations = {
 
     readMany: defineOperation(interestGroupContract.readMany, {
         read: true,
-        operation: ({ prisma }) => prisma.interestGroup.findMany({
-            include: {
-                articleSection: {
-                    include: articleSectionsRelationsIncluder,
+        operation: async ({ prisma }) => {
+            const interestGroups = await prisma.interestGroup.findMany({
+                include: {
+                    articleSection: {
+                        include: articleSectionsRelationsIncluder,
+                    },
+                    group: { select: { pensioned: true } },
+                    socialIcons: { select: socialLinksSelection },
                 },
-                group: { select: { pensioned: true } },
-            },
-            orderBy: [
-                { name: 'asc' },
-                { id: 'asc' },
-            ]
-        })
+                orderBy: [
+                    { name: 'asc' },
+                    { id: 'asc' },
+                ]
+            })
+            return interestGroups.map(interestGroup => ({
+                ...interestGroup,
+                socialIcons: interestGroup.socialIcons ?? noSocialLinks,
+            }))
+        }
     }),
 
     search: implementSearchOperation(interestGroupContract.search, {
@@ -164,6 +173,13 @@ export const interestGroupOperations = {
     }),
 
     articleSection,
+
+    updateSocialIcons: implementSocialIconsUpdate(interestGroupContract.updateSocialIcons, {
+        authorizerData: ({ implementationParams, prisma }) => readGroupOfInterestGroup(
+            prisma,
+            implementationParams.interestGroupId,
+        ),
+    }),
 } as const
 
 /** The group behind an interest group, for its authorizers. */

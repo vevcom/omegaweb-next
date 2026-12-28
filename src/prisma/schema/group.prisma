@@ -124,6 +124,8 @@ model InterestGroup {
 
   articleSection   ArticleSection @relation(fields: [articleSectionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   articleSectionId Int            @unique
+
+  socialIcons SocialIcons?
 }
 
 model ManualGroup {

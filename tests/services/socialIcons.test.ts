@@ -2,6 +2,7 @@ import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { frontpageOperations } from '@/services/frontpage/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
+import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
 import { userOperations } from '@/services/users/operations'
 import { socialPlatforms, writtenSocialInputMaxLength } from '@/services/socialIcons/constants'
 import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
@@ -244,6 +245,53 @@ describe('the social icons of a committee', () => {
         expect(await prisma.socialIcons.findMany({
             where: { committeeId: { in: [leaving.id, staying.id] } }, select: { committeeId: true },
         })).toEqual([{ committeeId: staying.id }])
+    })
+})
+
+describe('the social icons of an interest group', () => {
+    const links = { ...noSocialLinks, instagram: 'https://instagram.com/omegabasket' }
+    const createGroup = (name: string) => interestGroupOperations.create.internalCall({ data: { name } })
+    const linksOf = async (id: number) => (await interestGroupOperations.readMany.internalCall({}))
+        .find(interestGroup => interestGroup.id === id)?.socialIcons
+    const save = (interestGroupId: number, session: AnySession, data: SocialLinks = links) =>
+        interestGroupOperations.updateSocialIcons({ implementationParams: { interestGroupId }, data, session })
+
+    test('are saved by its admins and by the administrators of interest groups, until it is pensioned', async () => {
+        const [interestGroup, other] = [await createGroup('Ikongruppen'), await createGroup('Andre ikoner')]
+        const user = await createUser('iconsinterested')
+        const membershipIn = (groupId: number, isAdmin: boolean) => Session.fromJsObject({
+            user, permissions: ['INTEREST_GROUP_USE'], memberships: [{ groupId, order: 107, active: true, admin: isAdmin }],
+        })
+        const interestGroupAdmin = Session.fromJsObject({ user, permissions: ['INTEREST_GROUP_ADMIN'], memberships: [] })
+        for (const session of [membershipIn(interestGroup.groupId, false), membershipIn(other.groupId, true)]) {
+            await expect(save(interestGroup.id, session)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        }
+        expect(await linksOf(interestGroup.id)).toEqual(noSocialLinks)
+
+        await save(interestGroup.id, membershipIn(interestGroup.groupId, true))
+        expect(await linksOf(interestGroup.id)).toEqual(links)
+        expect(await linksOf(other.id)).toEqual(noSocialLinks)
+        await save(other.id, interestGroupAdmin)
+        expect(await linksOf(other.id)).toEqual(links)
+
+        await prisma.group.update({ where: { id: other.groupId }, data: { pensioned: true } })
+        for (const session of [interestGroupAdmin, membershipIn(other.groupId, true)]) {
+            await expect(save(other.id, session, noSocialLinks)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        }
+        expect(await linksOf(other.id)).toEqual(links)
+    })
+
+    test('go with the group, and leave those of others', async () => {
+        const [leaving, staying] = [await createGroup('Ikoner ut'), await createGroup('Ikoner blir')]
+        const session = Session.fromJsObject({ user: null, permissions: ['INTEREST_GROUP_ADMIN'], memberships: [] })
+        await save(leaving.id, session)
+        await save(staying.id, session)
+
+        await interestGroupOperations.destroy.internalCall({ params: { id: leaving.id } })
+
+        expect(await prisma.socialIcons.findMany({
+            where: { interestGroupId: { in: [leaving.id, staying.id] } }, select: { interestGroupId: true },
+        })).toEqual([{ interestGroupId: staying.id }])
     })
 })
 
