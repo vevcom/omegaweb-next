@@ -48,7 +48,7 @@ export const eventContract = defineContract('events', {
         ),
     },
     read: {
-        params: eventParamsFieldSchemas.pick({ id: true }),
+        params: eventParamsFieldSchemas.pick({ id: true, kinds: true }).partial({ kinds: true }),
         authorizer: canSeeEvent,
     },
     readStatistics: {
@@ -56,7 +56,7 @@ export const eventContract = defineContract('events', {
         authorizer: eventAdminLevel,
     },
     readManyCurrent: {
-        params: eventParamsFieldSchemas.pick({ tags: true, name: true }),
+        params: eventParamsFieldSchemas.pick({ tags: true, kinds: true, name: true }),
         authorizer: visibleEvents,
     },
     saveSetup: {
@@ -98,7 +98,7 @@ export const eventContract = defineContract('events', {
     readManyArchivedPage: {
         params: readPageInputSchemaObject(
             eventParamsFieldSchemas.pick({ id: true }),
-            eventParamsFieldSchemas.pick({ name: true, tags: true }),
+            eventParamsFieldSchemas.pick({ name: true, tags: true, kinds: true }),
         ),
         authorizer: visibleEvents,
     },

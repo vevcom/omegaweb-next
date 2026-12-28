@@ -2,6 +2,7 @@
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventLinks } from '@/pageKits/events/links'
+import { eventKindOptions } from '@/services/events/kinds'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { Committee } from '@/prisma-generated-pn-types'
 
@@ -15,10 +16,10 @@ export const CreateEventSubmitter = Submitter.fromCapability(
         capability: eventCapabilities.create,
         navigateOnSuccess: (saved, config: EventPagesConfig, event) => eventLinks(config).event(event),
     },
-    ({ Field }) => ({ committees, lockedTag }: {
+    ({ Field }) => ({ committees }: {
         committees: Pick<Committee, 'id' | 'name'>[] | null,
-        lockedTag: boolean,
     }) => <>
+        <Field kind="select" name="kind" label="Type" options={eventKindOptions} />
         <Field kind="string" name="name" label="Navn" />
         {committees && <Field
             kind="select"
@@ -29,6 +30,5 @@ export const CreateEventSubmitter = Submitter.fromCapability(
                 ...committees.map(committee => ({ value: committee.id, label: committee.name })),
             ]}
         />}
-        {lockedTag && <Field kind="hidden" name="tagIds" label="Tagger" />}
     </>,
 )

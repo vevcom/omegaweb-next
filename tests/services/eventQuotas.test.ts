@@ -85,6 +85,7 @@ async function createEvent(
     const event = await eventOperations.create.internalCall({
         params: {},
         data: {
+            kind: 'ORDINARY',
             name: 'Kvotearrangement',
             location: 'Lophtet',
             eventStart: new Date(Date.now() + 7 * 24 * HOUR),
@@ -643,7 +644,7 @@ describe('who sees an event with quotas', () => {
         const organiser = await createUser([organisers])
 
         const listedFor = async (testUser: TestUser) => (await eventOperations.readManyCurrent({
-            params: { tags: null }, session: sessionOf(testUser),
+            params: { tags: null, kinds: ['ORDINARY'] }, session: sessionOf(testUser),
         })).map(event => event.id)
 
         await expect(eventOperations.read({ params: { id: eventId }, session: sessionOf(member) }))

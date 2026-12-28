@@ -1,42 +1,24 @@
 import '@ow-server-only'
-import { specialEventTags } from './constants'
+import { shownEventTags } from './constants'
 import { eventTagContract } from './contract'
-import logger from '@/lib/logger'
 import { defineOperation } from '@/services/serviceOperation'
-import { ServiceError } from '@/services/error'
 
 export const eventTagOperations = {
     read: defineOperation(eventTagContract.read, {
         read: true,
         operation: async ({ prisma, params: { id } }) => await prisma.eventTag.findUniqueOrThrow({
             where: {
-                id
+                id,
+                AND: shownEventTags,
             }
         })
     }),
-    readSpecial: defineOperation(eventTagContract.readSpecial, {
-        read: false,
-        operation: async ({ prisma, params: { special } }) => {
-            const tag = await prisma.eventTag.findUnique({
-                where: {
-                    special
-                }
-            })
-            if (!tag) {
-                logger.error(`Special event tag ${special} not found - creating it`)
-                return await prisma.eventTag.create({
-                    data: {
-                        special,
-                        ...specialEventTags[special]
-                    }
-                })
-            }
-            return tag
-        }
-    }),
     readAll: defineOperation(eventTagContract.readAll, {
         read: true,
-        operation: async ({ prisma }) => await prisma.eventTag.findMany({ orderBy: { id: 'asc' } })
+        operation: async ({ prisma }) => await prisma.eventTag.findMany({
+            where: shownEventTags,
+            orderBy: { id: 'asc' },
+        })
     }),
     create: defineOperation(eventTagContract.create, {
         read: false,
@@ -58,7 +40,8 @@ export const eventTagOperations = {
             const colorB = color ? color.blue : undefined
             return await prisma.eventTag.update({
                 where: {
-                    id
+                    id,
+                    AND: shownEventTags,
                 },
                 data: {
                     ...data,
@@ -72,14 +55,8 @@ export const eventTagOperations = {
     destroy: defineOperation(eventTagContract.destroy, {
         read: false,
         operation: async ({ prisma, params }) => {
-            const tag = await prisma.eventTag.findUniqueOrThrow({
-                where: { id: params.id }
-            })
-            if (tag.special) {
-                throw new ServiceError('BAD PARAMETERS', 'Kan ikke slette spesialtagger')
-            }
             await prisma.eventTag.delete({
-                where: { id: params.id }
+                where: { id: params.id, AND: shownEventTags }
             })
         }
     }),

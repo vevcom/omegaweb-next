@@ -383,6 +383,7 @@ describe('the channels an event owns', () => {
         const event = await eventOperations.create.internalCall({
             params: {},
             data: {
+                kind: 'ORDINARY',
                 name: 'Event with channels',
                 location: 'Here',
                 eventStart: new Date(Date.now() + HOUR),

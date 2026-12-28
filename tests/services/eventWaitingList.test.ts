@@ -42,6 +42,7 @@ describe('waiting list promotion on more places', () => {
         const event = await eventOperations.create.internalCall({
             params: {},
             data: {
+                kind: 'ORDINARY',
                 name: 'Test waiting list',
                 location: 'Lophtet',
                 eventStart: new Date(Date.now() + dayMs),
@@ -145,6 +146,7 @@ describe('moving registrations in the queue', () => {
         const event = await eventOperations.create.internalCall({
             params: {},
             data: {
+                kind: 'ORDINARY',
                 name: 'Test queue moving',
                 location: 'Lophtet',
                 eventStart: new Date(Date.now() + dayMs),

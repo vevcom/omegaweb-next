@@ -17,12 +17,6 @@ export const eventTagContract = defineContract('eventTags', {
         data: eventTag,
         authorizer: Require.permission('EVENT_ADMIN'),
     },
-    readSpecial: {
-        params: eventTagParamsFieldSchemas.pick({
-            special: true,
-        }),
-        authorizer: Require.nothing(),
-    },
     read: {
         params: eventTagId,
         authorizer: Require.nothing(),

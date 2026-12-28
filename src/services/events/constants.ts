@@ -1,3 +1,4 @@
+import { shownEventTags } from './tags/constants'
 import { createSelection } from '@/services/createSelection'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { EventCanView } from '@/prisma-generated-pn-types'
@@ -15,6 +16,7 @@ export const eventCanBeViewedByOptions = Object.values(EventCanView).map(opt => 
 
 export const eventFieldsToExpose = [
     'id',
+    'kind',
     'name',
     'location',
     'eventStart',
@@ -91,6 +93,7 @@ export const eventListSelection = {
         }
     },
     eventTagEvents: {
+        where: { tag: shownEventTags },
         include: {
             tag: true
         }

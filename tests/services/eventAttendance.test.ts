@@ -30,6 +30,7 @@ async function createTestEvent(name: string, places = 10) {
     return eventOperations.create.internalCall({
         params: {},
         data: {
+            kind: 'ORDINARY',
             name,
             location: 'Omegakjelleren',
             eventStart: new Date(Date.now() + HOUR),

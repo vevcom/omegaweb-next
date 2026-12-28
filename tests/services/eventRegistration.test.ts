@@ -11,6 +11,7 @@ import { userOperations } from '@/services/users/operations'
 import { activeMembersOf } from 'tests/utils'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { MembershipFiltered } from '@/services/groups/types'
+import type { EventKind } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
 
 const HOUR = 60 * 60 * 1000
@@ -69,12 +70,14 @@ function sessionOf(user: UserFiltered, groupIds: number[] = [membersGroupId]) {
 const organiserSessionOf = (user: UserFiltered) => sessionOf(user, [membersGroupId, organisersGroupId])
 
 async function createEvent({
+    kind = 'ORDINARY',
     places,
     waitingList,
     bindingRegistration = false,
     registrationStart = new Date(Date.now() - HOUR),
     registrationEnd = new Date(Date.now() + 24 * HOUR),
 }: {
+    kind?: EventKind,
     places: number,
     waitingList: boolean,
     bindingRegistration?: boolean,
@@ -84,6 +87,7 @@ async function createEvent({
     const event = await eventOperations.create.internalCall({
         params: {},
         data: {
+            kind,
             name: 'Testarrangement',
             location: 'Lophtet',
             eventStart: new Date(Date.now() + 7 * 24 * HOUR),
@@ -172,6 +176,7 @@ async function createPaidEvent({ committeeId, ledgerAccountId }: { committeeId: 
     const event = await eventOperations.create.internalCall({
         params: {},
         data: {
+            kind: 'ORDINARY',
             name: 'Betalt testarrangement',
             location: 'Lophtet',
             eventStart: new Date(Date.now() + 7 * 24 * HOUR),
@@ -562,6 +567,7 @@ describe('binding registration', () => {
         await expect(eventOperations.create.internalCall({
             params: {},
             data: {
+                kind: 'ORDINARY',
                 name: 'Testarrangement uten påmelding',
                 location: 'Lophtet',
                 eventStart: new Date(Date.now() + 7 * 24 * HOUR),
@@ -884,15 +890,9 @@ describe('deleting an event', () => {
 })
 
 describe('the upcoming registrations of a user', () => {
-    async function tagAsCompanyPresentation(eventId: number) {
-        const tag = await prisma.eventTag.findUniqueOrThrow({ where: { special: 'COMPANY_PRESENTATION' } })
-        await prisma.eventTagEvent.create({ data: { eventId, tagId: tag.id } })
-    }
-
     test('lists the events the user is registered for, and whether they are on the waiting list', async () => {
         const fullEventId = await createEvent({ places: 1, waitingList: true })
-        const presentationId = await createEvent({ places: 5, waitingList: false })
-        await tagAsCompanyPresentation(presentationId)
+        const presentationId = await createEvent({ kind: 'COMPANY_PRESENTATION', places: 5, waitingList: false })
         const other = await createTestUser('upcomingother')
         const user = await createTestUser('upcominguser')
 
@@ -901,7 +901,7 @@ describe('the upcoming registrations of a user', () => {
         await register(user, presentationId)
 
         const all = await eventRegistrationOperations.readUpcomingOfUser({
-            params: { userId: user.id },
+            params: { userId: user.id, kinds: ['ORDINARY', 'COMPANY_PRESENTATION'] },
             session: sessionOf(user),
         })
         expect(all.map(registration => [registration.event.id, registration.onWaitingList])).toEqual(
@@ -910,7 +910,7 @@ describe('the upcoming registrations of a user', () => {
         expect(all).toHaveLength(2)
 
         const presentations = await eventRegistrationOperations.readUpcomingOfUser({
-            params: { userId: user.id, specialTag: 'COMPANY_PRESENTATION' },
+            params: { userId: user.id, kinds: ['COMPANY_PRESENTATION'] },
             session: sessionOf(user),
         })
         expect(presentations.map(registration => registration.event.id)).toEqual([presentationId])
@@ -921,7 +921,7 @@ describe('the upcoming registrations of a user', () => {
         const other = await createTestUser('upcomingtarget')
 
         await expect(eventRegistrationOperations.readUpcomingOfUser({
-            params: { userId: other.id },
+            params: { userId: other.id, kinds: ['ORDINARY'] },
             session: sessionOf(user),
         })).rejects.toThrow(Smorekopp)
     })

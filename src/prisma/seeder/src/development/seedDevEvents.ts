@@ -24,12 +24,6 @@ export const seedDevEvents = defineSeedOperation(async (prisma: PrismaClient) =>
     const endDate = new Date(startDate)
     endDate.setDate(startDate.getDate() + 1)
 
-    const bedPresTag = await prisma.eventTag.findUniqueOrThrow({
-        where: {
-            special: 'COMPANY_PRESENTATION'
-        }
-    })
-
     const { groupId: memberGroupId } = await prisma.omegaMembershipGroup.findUniqueOrThrow({
         where: { omegaMembershipLevel: 'SYSKEN' },
         select: { groupId: true },
@@ -57,6 +51,7 @@ export const seedDevEvents = defineSeedOperation(async (prisma: PrismaClient) =>
     const events: SeedDevEventConfig[] = [
         {
             event: {
+                kind: 'COMPANY_PRESENTATION',
                 name: 'Bedpres med Kongsberg',
                 location: 'EL5',
                 eventStart: startDate,
@@ -68,9 +63,7 @@ export const seedDevEvents = defineSeedOperation(async (prisma: PrismaClient) =>
                 registrationEnd: tomorrow,
                 waitingList: true,
                 bindingRegistration: true,
-                tagIds: [
-                    bedPresTag.id,
-                ],
+                tagIds: [],
                 quotaVisibilityRequirements,
                 visibilityAdminRequirements,
             },
@@ -78,6 +71,7 @@ export const seedDevEvents = defineSeedOperation(async (prisma: PrismaClient) =>
         },
         {
             event: {
+                kind: 'ORDINARY',
                 name: 'Stresset eksamenslesing',
                 location: 'Lesesal',
                 eventStart: startDate,
@@ -95,6 +89,7 @@ export const seedDevEvents = defineSeedOperation(async (prisma: PrismaClient) =>
         },
         {
             event: {
+                kind: 'ORDINARY',
                 name: 'Ohma sin bursdag',
                 location: 'Ohma',
                 eventStart: startDate,

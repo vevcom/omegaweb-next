@@ -84,7 +84,7 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
         authorizer: userIdOrEventAdmin,
     },
     readUpcomingOfUser: {
-        params: eventRegistrationParamsFieldSchemas.pick({ userId: true, specialTag: true }),
+        params: eventRegistrationParamsFieldSchemas.pick({ userId: true, kinds: true }),
         authorizer: userIdOrEventAdmin,
     },
     readOfUser: {

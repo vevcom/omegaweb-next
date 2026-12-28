@@ -51,7 +51,7 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
         const [newsRead, jobAdsRead, eventsRead, promoRead] = await Promise.all([
             newsServerCapabilities.readCurrent({}),
             jobAdServerCapabilities.readActive({}),
-            eventServerCapabilities.readManyCurrent({ params: { tags: null } }),
+            eventServerCapabilities.readManyCurrent({ params: { tags: null, kinds: omegaEventPages.kindsToShow } }),
             promoServerCapabilities.readActive({}),
         ])
 

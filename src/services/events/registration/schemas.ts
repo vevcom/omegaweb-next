@@ -1,8 +1,9 @@
 import { maxDotsForNotShowingUp, REGISTRATION_READER_TYPE } from './constants'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { dotDataFieldSchemas } from '@/services/dots/schemas'
+import { eventParamsFieldSchemas } from '@/services/events/schemas'
 import { searchMaxLength } from '@/services/search/constants'
-import { PaymentProvider, SpecialEventTags } from '@/prisma-generated-pn-types'
+import { PaymentProvider } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 export const eventRegistrationDataFieldSchemas = z.object({
@@ -37,7 +38,7 @@ export const eventRegistrationParamsFieldSchemas = z.object({
     search: z.string().trim().max(searchMaxLength),
     direction: z.enum(['UP', 'DOWN']),
     amountFromBalance: z.number().nonnegative().default(0),
-    specialTag: z.nativeEnum(SpecialEventTags).optional(),
+    kinds: eventParamsFieldSchemas.shape.kinds,
     paidById: z.number().optional(),
     asAdmin: z.boolean(),
 })

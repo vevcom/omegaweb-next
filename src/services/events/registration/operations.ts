@@ -266,8 +266,7 @@ export const eventRegistrationOperations = {
     }),
 
     /**
-     * The registrations of a user for events that have not ended, soonest first. Given a special tag,
-     * only those for events carrying it.
+     * The registrations of a user for events of the given kinds that have not ended, soonest first.
      */
     readUpcomingOfUser: defineOperation(eventRegistrationContract.readUpcomingOfUser, {
         read: true,
@@ -275,9 +274,7 @@ export const eventRegistrationOperations = {
         operation: async ({ prisma, params }): Promise<UpcomingRegistrationOfUser[]> => {
             const event: Prisma.EventWhereInput = {
                 eventEnd: { gte: new Date() },
-                ...(params.specialTag && {
-                    eventTagEvents: { some: { tag: { special: params.specialTag } } },
-                }),
+                kind: { in: params.kinds },
             }
             const registrations = await prisma.eventRegistration.findMany({
                 where: {
