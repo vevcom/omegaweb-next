@@ -93,6 +93,8 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
             target.hears('touchend', { cancelable: true, preventDefault: () => { clicks = false } })
             return { clicks }
         },
+        /** Comes back to the tab from another one. */
+        returnToTab: () => act(() => Promise.resolve(document.hears('visibilitychange', {}))),
         focused: document.focused,
         /** Presses Tab, which takes the focus to the next element in the document that Tab reaches, or to none. */
         pressTab: ({ shift = false } = {}) => act(async () => {
@@ -286,6 +288,7 @@ function fakeDocument() {
     const document = {
         ...listens(),
         nodeType: 9,
+        visibilityState: 'visible',
         defaultView: view,
         createTextNode: (text: string) => ({ nodeType: 3, nodeValue: text }),
         createElement: (nodeName: string) => new FakeElement(nodeName.toUpperCase(), document),

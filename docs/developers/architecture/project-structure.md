@@ -22,8 +22,8 @@ generated/        # Made by `npx prisma generate` and not in git
 
 The app is three websites in one: Omega's, the career site and the revue's. Each is a route group of `src/app/`, `(omegaweb)`,
 `(careers)` and `(revue)`, since each has a layout, a navigation and a theme of its own. The name of a route group is not
-part of the address. `src/app/layout.tsx` is around all three, so it holds the document and the shared providers, and no
-navigation and no theme.
+part of the address. `src/app/layout.tsx` is around all three, so it holds the document, the shared providers and
+the corner that shows what is new in [the feed](notifications.md#the-corner), and no navigation and no theme.
 
 Which domain shows which site is no business of the code. It is said by `sites.json`, see
 [Development](../getting-started/development.md).
