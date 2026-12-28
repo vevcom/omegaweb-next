@@ -17,6 +17,8 @@ type Props<Result> = {
     paymentOf: (result: Result) => ExpandedPayment | null,
     amount?: number,
     customerSessionClientSecret?: string,
+    /** The secret of the cabin booking paid for, by which a visitor may read how the payment went. */
+    bookingSecret?: string,
 }
 
 type CardSteps<Result> = {
@@ -31,7 +33,13 @@ type CardSteps<Result> = {
  * Stripe or the wait gives. A wait that runs out lets the save through, since the webhook settles the
  * payment later.
  */
-export default function CardPayment<Result>({ Step, paymentOf, amount, customerSessionClientSecret }: Props<Result>) {
+export default function CardPayment<Result>({
+    Step,
+    paymentOf,
+    amount,
+    customerSessionClientSecret,
+    bookingSecret,
+}: Props<Result>) {
     const element = useRef<StripePaymentRef>(null)
 
     return <>
@@ -56,7 +64,7 @@ export default function CardPayment<Result>({ Step, paymentOf, amount, customerS
         const refusal = await confirmPayment(payment, element.current)
         if (refusal) return refusal
 
-        const state = await waitForSettledTransaction(payment.id)
+        const state = await waitForSettledTransaction(payment.id, bookingSecret)
         if (state === 'FAILED' || state === 'CANCELED') return 'Betalingen gikk ikke gjennom.'
         return undefined
     }
