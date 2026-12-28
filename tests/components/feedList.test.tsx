@@ -12,12 +12,14 @@ import type { AnySession } from '@/auth/session/Session'
 
 const mockSession: { loading: boolean, session: AnySession } = { loading: false, session: testSession({}) }
 const mockRefresh = jest.fn()
+// What an action waits for before it reads the session.
+let mockHeld: Promise<void> = Promise.resolve()
 const mockDomain = DomainContext.fromAppPath('omega.ntnu.no', '/')
 
 // What a page's providers give is given by mocks. The list is imported after them.
 jest.mock('../../src/auth/session/useSession', () => ({ useSession: () => mockSession }))
 jest.mock('../../src/auth/session/ServerSession', () => ({
-    ServerSession: { fromNextAuth: () => Promise.resolve(mockSession.session) },
+    ServerSession: { fromNextAuth: () => mockHeld.then(() => mockSession.session) },
 }))
 jest.mock('../../src/hooks/useSiteRouter', () => ({
     __esModule: true,
@@ -80,6 +82,7 @@ afterEach(async () => {
     await page.unmount()
     watched.clear()
     mockRefresh.mockReset()
+    mockHeld = Promise.resolve()
     await prisma.notification.deleteMany({ where: { title: { startsWith: 'test-list' } } })
     await prisma.user.deleteMany({ where: { username: 'test-feedlist' } })
 })
@@ -115,6 +118,23 @@ test('an archived item leaves the list at once, and is in the archived one, with
     expect(page.all('BUTTON').map(textOf)).not.toContain('Arkiver')
 })
 
+test('an item whose archiving is answered after the list was left refreshes the page then', async () => {
+    await showList()
+    let answer = () => {}
+    mockHeld = new Promise(resolve => {
+        answer = resolve
+    })
+    await page.press('Arkiver test-list 2')
+    await page.unmount()
+    expect(await archivedTitles()).toEqual([])
+    expect(mockRefresh).not.toHaveBeenCalled()
+
+    answer()
+    await until(async () => (await archivedTitles()).length > 0 && mockRefresh.mock.calls.length > 0)
+    expect(await archivedTitles()).toEqual(['test-list 2'])
+    expect(mockRefresh).toHaveBeenCalledTimes(1)
+})
+
 async function showList({ archived } = { archived: false }) {
     const [{ default: FeedList }, { Paging }, { FeedPaging }, { PagingContext }] = await Promise.all([
         loadingList, loadingPaging, loadingFeedPaging, loadingContext,
@@ -139,6 +159,14 @@ async function seen() {
         where: { userId, seenAt: { not: null } },
         select: { notification: { select: { title: true } } },
         orderBy: { notificationId: 'asc' },
+    })
+    return items.map(item => item.notification.title)
+}
+
+async function archivedTitles() {
+    const items = await prisma.feedItem.findMany({
+        where: { userId, archivedAt: { not: null } },
+        select: { notification: { select: { title: true } } },
     })
     return items.map(item => item.notification.title)
 }
