@@ -1,0 +1,170 @@
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import type { ReactNode } from 'react'
+
+type FakeNode = {
+    nodeType: number,
+    nodeName?: string,
+    nodeValue?: string | null,
+    children?: FakeNode[],
+    parentNode?: FakeNode | null,
+}
+
+type Handler = (event: unknown) => unknown
+
+/**
+ * Renders in a document of elements alone, with no layout and no events of its own, so a test does what a browser
+ * would by the handlers React gave the elements.
+ */
+export async function mountedInFakeDocument(content: ReactNode) {
+    const document = fakeDocument()
+    Object.assign(globalThis, {
+        IS_REACT_ACT_ENVIRONMENT: true,
+        window: document.defaultView,
+        document,
+        self: globalThis,
+        HTMLElement: FakeElement,
+    })
+    const { body } = document
+    if (!isReactContainer(body)) throw new Error('The body is no element.')
+    const root = createRoot(body)
+    // An act given a function that returns no promise is not awaited, and its effects run after it.
+    const render = (children: ReactNode) => act(() => Promise.resolve(root.render(children)))
+    await render(content)
+
+    const all = (tag: string) => below(body).filter(node => node.nodeName === tag)
+    const labelled = (tag: string, label: string) => {
+        const found = all(tag).find(node => [textOf(node), propsOf(node)['aria-label']].includes(label))
+        if (!found) throw new Error(`No ${tag} "${label}".`)
+        return found
+    }
+    /** What the browser does with the form an element stands in, if any, when it submits. */
+    const submitAround = (node: FakeNode) => {
+        const form = ancestorsOf(node).find(ancestor => ancestor.nodeName === 'FORM')
+        if (form) handlerOf(form, 'onSubmit')?.({ preventDefault: () => undefined })
+    }
+    return {
+        all,
+        labelled,
+        render,
+        unmount: () => act(() => Promise.resolve(root.unmount())),
+        text: () => textOf(body),
+        press: (label: string) => act(async () => {
+            const button = labelled('BUTTON', label)
+            const { disabled, type } = propsOf(button)
+            if (disabled) return
+            await handlerOf(button, 'onClick')?.({})
+            // A button is one that submits when it says nothing else.
+            if (type === undefined || type === 'submit') submitAround(button)
+        }),
+        pressEnterIn: (input: FakeNode) => act(() => Promise.resolve(submitAround(input))),
+        /** Lets a key go in an element, as each element around it hears it in turn until one stops it. */
+        releaseKeyIn: (node: FakeNode, key: string) => act(async () => {
+            let reachedWindow = true
+            const event = { key, stopPropagation: () => { reachedWindow = false } }
+            for (const heardBy of [node, ...ancestorsOf(node)]) {
+                if (reachedWindow) await handlerOf(heardBy, 'onKeyUp')?.(event)
+            }
+            return { reachedWindow }
+        }),
+    }
+}
+
+export function below(node: FakeNode): FakeNode[] {
+    return (node.children ?? []).flatMap(child => [child, ...below(child)])
+}
+
+export function textOf(node: FakeNode) {
+    return below(node).map(child => child.nodeValue ?? '').join('')
+}
+
+/** The props React last gave an element, which it keeps on the node. */
+export function propsOf(node: FakeNode): Record<string, unknown> {
+    const props: unknown = Object.entries(node).find(([key]) => key.startsWith('__reactProps'))?.[1]
+    return isRecord(props) ? props : {}
+}
+
+function handlerOf(node: FakeNode, name: string) {
+    const handler = propsOf(node)[name]
+    return isHandler(handler) ? handler : undefined
+}
+
+function ancestorsOf(node: FakeNode): FakeNode[] {
+    return node.parentNode ? [node.parentNode, ...ancestorsOf(node.parentNode)] : []
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null
+}
+
+function isHandler(value: unknown): value is Handler {
+    return typeof value === 'function'
+}
+
+function isReactContainer(node: FakeNode): node is FakeNode & Element {
+    return node.nodeType === 1
+}
+
+class FakeElement {
+    nodeType = 1
+    namespaceURI = 'http://www.w3.org/1999/xhtml'
+    onclick = null
+    style = { setProperty: () => undefined }
+    options: FakeNode[] = []
+    children: FakeNode[] = []
+    parentNode: FakeNode | null = null
+    ownerDocument: unknown
+    nodeName: string
+    tagName: string
+
+    constructor(nodeName: string, ownerDocument: unknown) {
+        this.nodeName = nodeName
+        this.tagName = nodeName
+        this.ownerDocument = ownerDocument
+    }
+
+    set textContent(text: string) {
+        this.children = text === '' ? [] : [{ nodeType: 3, nodeValue: text, parentNode: this }]
+    }
+
+    appendChild(child: FakeNode) {
+        this.insertBefore(child, null)
+    }
+
+    insertBefore(child: FakeNode, before: FakeNode | null) {
+        if (child.parentNode?.children) child.parentNode.children.splice(child.parentNode.children.indexOf(child), 1)
+        this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, child)
+        child.parentNode = this
+    }
+
+    removeChild(child: FakeNode) {
+        this.children.splice(this.children.indexOf(child), 1)
+        child.parentNode = null
+    }
+
+    contains(node: FakeNode) {
+        return node === this || below(this).includes(node)
+    }
+
+    addEventListener() {}
+    removeEventListener() {}
+    setAttribute() {}
+    removeAttribute() {}
+    focus() {}
+}
+
+function fakeDocument() {
+    const listens = { addEventListener: () => undefined, removeEventListener: () => undefined }
+    const view = { ...listens, HTMLIFrameElement: class {} }
+    const document = {
+        ...listens,
+        nodeType: 9,
+        defaultView: view,
+        activeElement: null,
+        createTextNode: (text: string) => ({ nodeType: 3, nodeValue: text }),
+        createElement: (nodeName: string) => new FakeElement(nodeName.toUpperCase(), document),
+        createElementNS: (_: string, nodeName: string) => new FakeElement(nodeName, document),
+    }
+    Object.assign(view, { document })
+    return { ...document, body: new FakeElement('BODY', document) }
+}

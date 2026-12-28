@@ -2,6 +2,7 @@
 import { EventSetupSubmitter } from './EventSetupSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import PopUpProvider from '@/contexts/PopUp'
 import { variantSetupsOf } from '@/services/events/setupDraft'
 import { readLocationMap } from '@/lib/maps/locationMap'
 import type { EventPagesConfig } from '@/pageKits/events/config'
@@ -21,7 +22,7 @@ export type PropTypes = {
     event: Pick<EventDetailed,
         'id' | 'kind' | 'name' | 'location' | 'eventStart' | 'eventEnd' | 'canBeViewedBy' | 'hostedByCommitteeId'
         | 'waitingList' | 'bindingRegistration' | 'allowRegistrationInMultipleVariants' | 'updatedAt'
-        | 'tags' | 'locationMap' | 'variants' | 'ledgerAccount'
+        | 'tags' | 'locationMap' | 'variants' | 'ledgerAccount' | 'company'
     >,
     access: EventAccess,
     /** Whether the admin visibility could be read, so that the form never saves a fallback over it. */
@@ -45,8 +46,14 @@ export type PropTypes = {
 export default function EventSetupForm(props: PropTypes) {
     const { event, access, adminVisibilityKnown, config, eventTags } = props
 
-    return <Form.Form
-        submitter={Submitter.bind(EventSetupSubmitter, { params: { id: event.id }, authorizerData: access })}
+    // The form is in a pop-up itself, which a pop-up opened from the app's provider would replace, so
+    // the company is picked in a provider of its own. It shows that pop-up before the form rather
+    // than in it, where its buttons and Enter would submit the form.
+    return <PopUpProvider><Form.Form
+        submitter={Submitter.bind(EventSetupSubmitter, {
+            params: { id: event.id },
+            authorizerData: { ...access, setsCompany: false },
+        })}
         submitText="Lagre"
         className="flex flex-col min-h-full"
         saveBar
@@ -59,6 +66,7 @@ export default function EventSetupForm(props: PropTypes) {
             eventStart: event.eventStart,
             eventEnd: event.eventEnd,
             hostedByCommitteeId: event.hostedByCommitteeId,
+            companyId: event.company?.id ?? null,
             locationMap: readLocationMap(event.locationMap),
             tagIds: eventTags
                 .filter(tag => event.tags.some(other => other.id === tag.id))
@@ -74,5 +82,5 @@ export default function EventSetupForm(props: PropTypes) {
             ...(adminVisibilityKnown ? { adminRequirements: access.adminVisibility.requirements } : {}),
         }}
         props={props}
-    />
+    /></PopUpProvider>
 }

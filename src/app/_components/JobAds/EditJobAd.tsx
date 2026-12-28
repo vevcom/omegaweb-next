@@ -1,6 +1,6 @@
 'use client'
-import CompanyChooser from './CompanyChooser'
 import { DestroyJobAdSubmitter, UpdateJobAdSubmitter } from './JobAdSubmitters'
+import CompanyChooser from '@/components/Company/CompanyChooser'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { CompanyPaging } from '@/contexts/paging/CompanyPaging'

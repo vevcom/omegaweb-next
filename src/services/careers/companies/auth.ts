@@ -1,5 +1,8 @@
 import { Require } from '@/auth/authorizer/Require'
 
+/** Those who may read the companies, also to pick one for something else, as an event's. */
+export const canReadCompanies = Require.permission('COMPANY_USE')
+
 /** Those who run the companies, or an admin of the company itself. Needs `{ companyId }`. */
 export const adminOrCompanyAdmin = Require.permission('COMPANY_ADMIN').or().companyAdmin()
 

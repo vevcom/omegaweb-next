@@ -1,4 +1,4 @@
-import { adminOrCompanyAdmin, companyAuth } from './auth'
+import { adminOrCompanyAdmin, canReadCompanies, companyAuth } from './auth'
 import { companyDataFieldSchemas, companyParamsFieldSchemas } from './schemas'
 import { categorySearchContract } from '@/services/search/contract'
 import { specialCollectionContract } from '@/services/images/subservice/special/contract'
@@ -30,7 +30,7 @@ export const companyContract = defineContract('companies', {
                 name: true,
             }),
         ),
-        authorizer: Require.permission('COMPANY_USE'),
+        authorizer: canReadCompanies,
     },
     search: categorySearchContract.search.implement({ authorizer: Require.permission('COMPANY_USE') }),
     update: {

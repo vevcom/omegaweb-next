@@ -24,7 +24,7 @@ export default function CreateEventForm({ config, creatorId, committees, default
     return <Form.Form
         submitter={Submitter.bind(CreateEventSubmitter, {
             params: { createdById: creatorId ?? undefined },
-            authorizerData: { callerId: creatorId ?? undefined },
+            authorizerData: { callerId: creatorId ?? undefined, setsCompany: false },
         })}
         title="Nytt arrangement"
         className="min-w-[min(80vw,28rem)]"

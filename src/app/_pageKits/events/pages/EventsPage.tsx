@@ -57,7 +57,7 @@ export function eventsPage(config: EventPagesConfig) {
                     <EventListHeader config={config} filter={filter} eventTags={eventTags}>
                         <Form.Allowed
                             submitter={Submitter.bind(CreateEventSubmitter, {
-                                authorizerData: { callerId: session.user?.id },
+                                authorizerData: { callerId: session.user?.id, setsCompany: false },
                             })}
                         >
                             <AddHeaderItemPopUp popUpKey="CreateEventPopUp">

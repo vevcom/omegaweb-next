@@ -16,6 +16,7 @@ import EventInfoRow from '@/components/Event/EventInfoRow'
 import NotificationSubscriptionTree from '@/components/Notifications/NotificationSubscriptionTree'
 import EventLocationMap from '@/components/Event/EventLocationMap'
 import EventTag from '@/components/Event/EventTag'
+import CompanyLogoAndName from '@/components/Company/CompanyLogoAndName'
 import DateDisplay from '@/components/Date/Date'
 import CmsImage from '@/components/Cms/CmsImage/CmsImage'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
@@ -40,6 +41,7 @@ import { hasNoTime } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { allowedToJsObject, runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -77,7 +79,7 @@ export function eventPage(config: EventPagesConfig) {
 
             const administers = runCapability(session, {
                 capability: eventCapabilities.saveSetup,
-                authorizerData: access,
+                authorizerData: { ...access, setsCompany: false },
             }).authorized
             const ledgerAccounts = administers
                 ? await withFallback(ledgerAccountServerCapabilities.readAccessible({
@@ -179,7 +181,10 @@ export function eventPage(config: EventPagesConfig) {
         },
         capabilities: (data, session) => ({
             destroy: { capability: eventCapabilities.destroy, authorizerData: data.access },
-            saveSetup: { capability: eventCapabilities.saveSetup, authorizerData: data.access },
+            saveSetup: {
+                capability: eventCapabilities.saveSetup,
+                authorizerData: { ...data.access, setsCompany: false },
+            },
             setPublished: { capability: eventCapabilities.setPublished, authorizerData: data.access },
             connectToLedgerAccount: {
                 capability: eventCapabilities.connectToLedgerAccount,
@@ -202,6 +207,10 @@ export function eventPage(config: EventPagesConfig) {
             takeAttendance: {
                 capability: eventRegistrationCapabilities.registerAttendance,
                 authorizerData: session.user ? { ...data.access, userId: session.user.id } : null,
+            },
+            readCompany: {
+                capability: companyCapabilities.read,
+                authorizerData: data.event.company ? { companyId: data.event.company.id } : null,
             },
         }),
         metadata: (data) => ({ title: data.event.name }),
@@ -350,6 +359,9 @@ export function eventPage(config: EventPagesConfig) {
                             flex flex-col gap-2 min-w-0
                             mobile:col-start-2 mobile:row-start-1 mobile:row-span-2
                         ">
+                            {event.company && <EventSection title="Bedrift">
+                                <CompanyLogoAndName company={event.company} allowed={{ readCompany: allowed.readCompany }} />
+                            </EventSection>}
                             {event.variants.length > 0 ? data.variantViews.map(view => (
                                 <EventSection
                                     key={view.variant.id}

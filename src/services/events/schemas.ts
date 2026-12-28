@@ -18,6 +18,7 @@ export const eventDataFieldSchemas = z.object({
     canBeViewedBy: z.nativeEnum(EventCanView),
     // The committee hosting the event, shown on its page.
     hostedByCommitteeId: z.number().int().nullable().optional(),
+    companyId: z.number().int().nullable().optional(),
     // The account a paid event is paid into. Linked apart from the rest of the event (see
     // connectToLedgerAccount), since linking an account takes access to that account.
     ledgerAccountId: z.number().int(),
@@ -106,6 +107,7 @@ export const eventFields = {
     eventEnd: true,
     canBeViewedBy: true,
     hostedByCommitteeId: true,
+    companyId: true,
     tagIds: true,
     waitingList: true,
     bindingRegistration: true,

@@ -4,9 +4,11 @@ import { eventAdminVisibility, eventQuotaVisibility } from './eventVisibility'
 import { newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
 import { eventVariantSetupFormSchema } from '@/services/events/variants/schemas'
 import { Form } from '@/components/Form/Form'
+import CompanyPicker from '@/components/Company/CompanyPicker'
 import OptionCards from '@/components/UI/OptionCards'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import type { LocationMapInput } from './EventLocationInput'
+import type { CompanyPickerProps } from '@/components/Company/CompanyPicker'
 import type { VariantSetup } from '@/services/events/setupDraft'
 
 /** How many are registered to each saved variant and quota by its id, which the form shows and does not send. */
@@ -30,6 +32,19 @@ export const eventSetupKinds = {
     locationMap: Form.defineKind.uncontrolled<{ writes: LocationMapInput, props: Record<never, never> }>(
         undefined,
         ({ field }) => <EventLocationInput name={field.name} defaultValue={field.initialValue} onChange={field.set} />,
+    ),
+    // Null takes the company away, and a pick or a removal leaves the field.
+    company: Form.defineKind.controlled<{ writes: number | null, props: CompanyPickerProps }>(
+        undefined,
+        ({ label, field, known }) => <CompanyPicker
+            label={label}
+            known={known}
+            picked={typeof field.value === 'number' ? field.value : null}
+            onPick={companyId => {
+                field.set(companyId)
+                field.leave()
+            }}
+        />,
     ),
     adminVisibility: eventAdminVisibility.kind,
     quotaVisibility: eventQuotaVisibility.kind,
