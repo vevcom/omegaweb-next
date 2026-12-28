@@ -19,6 +19,7 @@ export async function readEventPageAccess(event: EventDetailed) {
         adminVisibility: adminVisibility ?? EMPTY_VISIBILITY.adminLevel,
         creatorId: event.createdById,
         quotaVisibilities: event.variants.flatMap(variant => variant.quotas.map(quota => quota.visibility)),
+        companyId: event.companyId,
     }
     return { access, adminVisibilityKnown: adminVisibility !== null }
 }

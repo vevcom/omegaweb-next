@@ -18,6 +18,7 @@ export const readEventAccess = defineSubOperation(eventInternalContract.readAcce
                 published: true,
                 canBeViewedBy: true,
                 createdById: true,
+                companyId: true,
                 visibilityAdmin: { include: visibilityIncluder },
                 variants: { select: { quotas: { select: { visibility: { include: visibilityIncluder } } } } },
             },
@@ -28,6 +29,7 @@ export const readEventAccess = defineSubOperation(eventInternalContract.readAcce
             adminVisibility: toMatrix(event.visibilityAdmin),
             creatorId: event.createdById,
             quotaVisibilities: event.variants.flatMap(variant => variant.quotas.map(quota => toMatrix(quota.visibility))),
+            companyId: event.companyId,
         }
     },
 })

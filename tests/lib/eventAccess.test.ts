@@ -2,6 +2,7 @@ import { canSeeEvent, creatorHoldsDraft, visibilitiesShowingEvent } from '@/serv
 // eslint-disable-next-line no-restricted-imports -- A test of the authorizer itself, which nothing else hands out.
 import { eventRegistrationContract } from '@/services/events/registration/contract'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { Session } from '@/auth/session/Session'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
@@ -22,6 +23,7 @@ const event = (changes: Partial<EventAccess>): EventAccess => ({
     adminVisibility: inGroup(ARRKOM),
     creatorId: 7,
     quotaVisibilities: [everyone],
+    companyId: null,
     ...changes,
 })
 const memberOf = (...groupIds: number[]) => Session.fromJsObject({
@@ -29,6 +31,8 @@ const memberOf = (...groupIds: number[]) => Session.fromJsObject({
     permissions: [],
     memberships: groupIds.map(groupId => ({ groupId, active: true, order: 105, admin: false })),
 })
+const registerSelf = (access: EventAccess, session: ReturnType<typeof memberOf>) => eventRegistrationContract.create
+    .authorizer.data({ ...access, userId: 3, variantQuotaVisibilities: access.quotaVisibilities }).auth(session)
 
 describe('visibilitiesShowingEvent', () => {
     test('a published event for all is shown to everyone', () => {
@@ -59,6 +63,38 @@ describe('visibilitiesShowingEvent', () => {
     })
 })
 
+describe('the users of the event\'s company', () => {
+    const companyUserOf = (companyId: number) => Session.fromJsObject({
+        user: null,
+        companyUser: {
+            id: 4,
+            email: 'kari@example.com',
+            firstname: 'Kari',
+            lastname: 'Nordmann',
+            admin: false,
+            company: { id: companyId, name: 'Bedrift AS' },
+        },
+        permissions: [],
+        memberships: [],
+    })
+
+    test('see it, also as a draft, and do nothing else with it', () => {
+        const draft = event({ published: false, canBeViewedBy: 'CAN_REGISTER', companyId: 5 })
+        const { saveSetup } = runCapabilities(companyUserOf(5), {
+            saveSetup: { capability: eventCapabilities.saveSetup, authorizerData: { ...draft, setsCompany: false } },
+        })
+        expect(canSeeEvent.data(draft).auth(companyUserOf(5)).authorized).toBe(true)
+        expect(saveSetup.authorized).toBe(false)
+        expect(registerSelf({ ...draft, published: true }, companyUserOf(5)).authorized).toBe(false)
+    })
+
+    test('are not those of another company, and an event without one has none', () => {
+        const draft = event({ published: false, companyId: 5 })
+        expect(canSeeEvent.data(draft).auth(companyUserOf(6)).authorized).toBe(false)
+        expect(canSeeEvent.data({ ...draft, companyId: null }).auth(companyUserOf(5)).authorized).toBe(false)
+    })
+})
+
 describe('creatorHoldsDraft', () => {
     const noAdministrators: VisibilityMatrix = { requirements: [{ conditions: [] }] }
 
@@ -75,9 +111,6 @@ describe('creatorHoldsDraft', () => {
 })
 
 describe('registering yourself', () => {
-    const registerSelf = (access: EventAccess, session: ReturnType<typeof memberOf>) => eventRegistrationContract.create
-        .authorizer.data({ ...access, userId: 3, variantQuotaVisibilities: access.quotaVisibilities }).auth(session)
-
     test('sends a visitor who is not logged in to the login', () => {
         const { register } = runCapabilities(Session.empty(), {
             register: { capability: eventRegistrationCapabilities.create, authorizerData: null },

@@ -83,6 +83,7 @@ export const eventParamsFieldSchemas = z.object({
     // The user creating the event, who administrates a draft with no host.
     createdById: z.number().int().optional(),
     kinds: z.array(z.nativeEnum(EventKind)),
+    companyId: z.number().int().optional(),
 })
 
 export const waitingListRefiner = (data: {
