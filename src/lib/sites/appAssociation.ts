@@ -6,8 +6,9 @@ import type { SiteApp } from './domainConfig'
  */
 
 /**
- * Apple's file. The app opens every page of the site. The api stays in the browser, since a sign in
- * under way there comes back to it, and so do the files of the store.
+ * Apple's file. The app opens every page of the site but the terms, which someone registering in the browser
+ * reads on the way. The api stays there too, since a sign in under way comes back to it, and so do the files of
+ * the store.
  */
 export function appleAppSiteAssociation({ id, appleTeamId }: SiteApp) {
     if (!appleTeamId) return null
@@ -18,6 +19,7 @@ export function appleAppSiteAssociation({ id, appleTeamId }: SiteApp) {
                 components: [
                     { '/': '/api/*', exclude: true },
                     { '/': '/store/*', exclude: true },
+                    { '/': '/terms', exclude: true },
                     { '/': '*' },
                 ],
             }],

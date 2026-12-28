@@ -30,6 +30,53 @@
 
         </activity>
 
+        <!--
+            Links to the site's pages. /api/, /store/ and /terms stay in the browser, as in
+            appleAppSiteAssociation. The patterns that leave them out are read from Android 12 on.
+            An older one would take every path, so there the alias is off and links open in the browser.
+        -->
+        <activity-alias
+            android:name=".Links"
+            android:targetActivity=".MainActivity"
+            android:enabled="@bool/opens_links"
+            android:exported="true">
+
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="${appHost}" />
+                <data android:path="/" />
+                <data android:pathAdvancedPattern="/[^ast].*" />
+                <data android:path="/a" />
+                <data android:pathAdvancedPattern="/a[^p].*" />
+                <data android:path="/ap" />
+                <data android:pathAdvancedPattern="/ap[^i].*" />
+                <data android:path="/api" />
+                <data android:pathAdvancedPattern="/api[^/].*" />
+                <data android:path="/s" />
+                <data android:pathAdvancedPattern="/s[^t].*" />
+                <data android:path="/st" />
+                <data android:pathAdvancedPattern="/st[^o].*" />
+                <data android:path="/sto" />
+                <data android:pathAdvancedPattern="/sto[^r].*" />
+                <data android:path="/stor" />
+                <data android:pathAdvancedPattern="/stor[^e].*" />
+                <data android:path="/store" />
+                <data android:pathAdvancedPattern="/store[^/].*" />
+                <data android:path="/t" />
+                <data android:pathAdvancedPattern="/t[^e].*" />
+                <data android:path="/te" />
+                <data android:pathAdvancedPattern="/te[^r].*" />
+                <data android:path="/ter" />
+                <data android:pathAdvancedPattern="/ter[^m].*" />
+                <data android:path="/term" />
+                <data android:pathAdvancedPattern="/term[^s].*" />
+                <data android:pathAdvancedPattern="/terms.+" />
+            </intent-filter>
+        </activity-alias>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

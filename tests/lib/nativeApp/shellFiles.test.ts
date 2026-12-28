@@ -21,8 +21,17 @@ describe('the files of a site\'s app', () => {
             'PRODUCT_BUNDLE_IDENTIFIER = no.example.omega',
             'APP_DISPLAY_NAME = Sct. Omega',
             'DEVELOPMENT_TEAM = ABCDE12345',
+            'APP_HOST = omega.example.no',
+            'CODE_SIGN_ENTITLEMENTS = App/App.entitlements',
             '',
         ].join('\n'))
+    })
+
+    test.each([
+        ['a site on http', { app, origin: 'http://omegaweb.localhost:3000' }],
+        ['an app with no Apple team', { app: { id: app.id }, origin: 'https://omega.example.no' }],
+    ])('%s, whose links iOS cannot open in the app, does not ask for them', (_, site) => {
+        expect(shellFiles({ ...site, declaration })['native/ios/App/Site.xcconfig']).not.toContain('ENTITLEMENTS')
     })
 
     test('a light site has dark text in the phone\'s bars, and http is let through for a development host alone', () => {

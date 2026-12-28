@@ -9,6 +9,8 @@ import { readSessionToken, sessionFromCookie } from '@/auth/sso/session'
 import { sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
 import { authLinks } from '@/pageKits/auth/links'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
+import { domainContextOf } from '@/app/domainContextOfRequest'
+import { isFromAppOf } from '@/lib/nativeApp/userAgent'
 import { DomainContext } from '@/lib/sites/context'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { appHref } from '@/lib/sites/href'
@@ -52,11 +54,13 @@ export const GET = providerRoute(apiHandler({
 
 /**
  * Whether an app asks for a code the visitor has not said it may have. One who is signed in already is then sent
- * to the login form too, which says who they are and that an app asks, and lets them go on.
+ * to the login form too, which says who they are and that an app asks, and lets them go on. No app asks from its
+ * own web view, where only a link another app had it open would.
  */
 function appAsksUnseen(request: NextRequest): boolean {
     const signIn = appSignInOf(request.nextUrl.searchParams)
     if (!signIn) return false
+    if (isFromAppOf(domainContextOf(request).siteDomain(), request.headers)) return true
     return consentCookieOf(request).value !== signIn.consent
 }
 

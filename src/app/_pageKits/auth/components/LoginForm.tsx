@@ -23,6 +23,8 @@ type PropTypes = {
     destination: AppHref | null,
     /** The app that asks to be signed in, or null for a browser. */
     appSignIn: AppSignIn | null,
+    /** Logs out someone who is signed in here already. */
+    logout: AppHref,
     initialError: string | null,
 }
 
@@ -45,6 +47,7 @@ export default function LoginForm({
     callbackUrl: callbackAppPath,
     destination,
     appSignIn,
+    logout,
     initialError,
 }: PropTypes) {
     const session = useSession()
@@ -109,7 +112,7 @@ export default function LoginForm({
             {appNotice}
             <p>Du er allerede logget inn som {signedInAs}.</p>
             <SiteLink href={ssoStartHref(callbackAppPath)} onClick={giveConsent}>Fortsett</SiteLink>
-            <SiteLink href={authLinks(config).logout()}>Logg ut</SiteLink>
+            <SiteLink href={logout}>Logg ut</SiteLink>
         </>
     }
 

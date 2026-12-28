@@ -532,6 +532,24 @@ describe('signing in in a site\'s app', () => {
         expect(await decodeSession(cookieOf(landed, SESSION_COOKIE) ?? '')).toMatchObject({ user: { id: user.id } })
     })
 
+    test('a browser goes on from the callback by a page of the site, not by a redirect', async () => {
+        const user = await createUser('app-browser')
+        const started = await start(request(startUrl))
+        const cookies = { [SESSION_COOKIE]: await sessionCookieFor(user.id) }
+        const back = location(await authorize(request(location(started).href, cookies)))
+        const landed = await ssoCallback(request(
+            back.href,
+            { [STATE_COOKIE]: cookieOf(started, STATE_COOKIE) ?? '' },
+            { 'content-security-policy': 'script-src \'nonce-abc\'' },
+        ))
+        expect(landed.status).toBe(200)
+        const page = await landed.text()
+        expect(page).toContain('<script nonce="abc">')
+        expect(page).toContain('const target = "https://omega.ntnu.no/users/me"')
+        expect(await decodeSession(cookieOf(landed, SESSION_COOKIE) ?? '')).toMatchObject({ user: { id: user.id } })
+        expect(cookieOf(landed, STATE_COOKIE)).toBe('')
+    })
+
     test('an answer to no sign in begun here sends the app to its page, and refuses a browser', async () => {
         const stateCookie = cookieOf(await start(request(startUrl, {}, fromApp)), STATE_COOKIE) ?? ''
         const answer = 'https://omega.ntnu.no/api/sso/callback?code=c&state=other'
@@ -622,9 +640,17 @@ describe('signing in in a site\'s app', () => {
         expect(location(started).href).toBe('https://omega.ntnu.no/app-login')
         expect(new URL(begun(started).authorizeUrl).origin).toBe('https://omega.ntnu.no')
 
-        // One who registered in the web view is signed in there already.
         const user = await createUser('app-registered')
         const cookies = { [SESSION_COOKIE]: await sessionCookieFor(user.id) }
+        // The web view never asks for a code itself: a link another app had it open does.
+        const inWebView = await authorize(request(
+            begun(started).authorizeUrl,
+            { ...cookies, ...consentTo(begun(started).authorizeUrl) },
+            fromApp,
+        ))
+        expect(location(inWebView).pathname).toBe('/login')
+
+        // One who registered in the web view is signed in there already.
         expect(location(await start(request(startUrl, cookies, fromApp))).href).toBe('https://omega.ntnu.no/users/me')
     })
 })
