@@ -21,7 +21,8 @@ Skal du legge ut bilder selv, se [Lag et bildealbum](../for-deg-med-verv/innhold
 2. Se hvem som står ved **Kan administrere albumet**, under navnet på albumet.
 3. Spør noen i den gruppen om å ta bort bildet.
 
-De som administrerer albumet, kan slette hele albumet, og så legge ut de andre bildene i et nytt.
+De som administrerer albumet, kan [slette bare det ene
+bildet](../for-deg-med-verv/innhold/bildealbum.md#rett-eller-slett-ett-bilde).
 
 ## Hvis det ikke virker
 
