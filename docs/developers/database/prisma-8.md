@@ -25,8 +25,10 @@ app's own client and those of the transactions it opens, and throws for any othe
 - **Raw SQL that writes ends in `.affectedCount()`.** Raw SQL that returns rows is taken to write nothing, so the caches are not
   told of it. A read with a raw fragment in it is not kept in the shared cache, since nothing says which tables it reads.
 - **An error of the database means the same from both.** `prismaErrorCodeOf` in `src/prisma/errorCode.ts` gives the code of
-  Prisma 7 for either, and the ServiceOperation system turns it into the same `ServiceError`. A `catch` that asks for `PrismaClientKnownRequestError`
-  itself asks for the code instead when its query moves.
+  Prisma 7 for either, and the ServiceOperation system turns it into the same `ServiceError`. A `catch` asks it for the code,
+  never for `PrismaClientKnownRequestError`, which Prisma 8 does not throw.
+- **A `catch` of a missing row becomes a check for null** when its write moves. `updateFirst` and `deleteFirst` give null where Prisma
+  7 threw `P2025`, so the `catch` is never reached.
 
 ## How the two share a transaction
 
