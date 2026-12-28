@@ -1,6 +1,7 @@
 import FooterSponsors from './FooterSponsors'
 import SocialIcons from '@/components/SocialIcons/SocialIcons'
 import StandardImageServer from '@/components/Image/StandardImageServer'
+import { docsRoutes } from '@/app/(omegaweb)/docs/routes'
 import { omegaTermsRoutes } from '@/app/(omegaweb)/terms/routes'
 import { versionRoutes } from '@/app/(omegaweb)/versions/routes'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -69,6 +70,12 @@ function Footer({ currentVersion, repositoryUrl, sponsors }: PropTypes) {
                         text-base-content no-underline
                         hover:underline
                     ">Vilkår og personvern</SiteLink>
+                </p>
+                <p>
+                    <SiteLink to={docsRoutes.frontpage} className="
+                        text-base-content no-underline
+                        hover:underline
+                    ">Dokumentasjon</SiteLink>
                 </p>
                 {currentVersion && (
                     <p>
