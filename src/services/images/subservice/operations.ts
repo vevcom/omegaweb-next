@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { imageCollectionContract, imageCollectionInternalContract } from './contract'
 import { expandedImageIncluder, imagePageOrder } from './constants'
-import { createRasterVariants, originalImageStore, placeholderDataUrlOf } from './imageFiles'
+import { createJpegVariant, createRasterVariants, originalImageStore, placeholderDataUrlOf } from './imageFiles'
 import { uniqueCollectionWhere } from './collections'
 import { visibilityOperations } from '@/services/visibility/operations'
 import { defineSubOperation } from '@/services/serviceOperation'
@@ -94,7 +94,7 @@ export const imageOperations = {
 
     /**
      * On upload time, only the original is saved to the store synchronously (plus a tiny inline
-     * blur placeholder) - the real resized/avif variants are produced in the background by
+     * blur placeholder) - the real resized variants are produced in the background by
      * processImageVariants, so this stays fast enough to run inside a caller's transaction. An
      * original whose image is never committed is an orphan, which the store destroys.
      *
@@ -191,43 +191,60 @@ export const imageOperations = {
     }),
 
     /**
-     * Produces the real avif variants for an already-uploaded image.
-     * See createRasterVariants for which tiers get skipped.
+     * Produces the variants an already-uploaded image lacks: the avifs, unless it has them, and then
+     * its jpeg. The avifs are recorded first, so an image whose jpeg fails is shown all the same, and
+     * is tried again for the jpeg alone. See createRasterVariants for which tiers get skipped.
      * Called by the background worker container (src/workers/definitions.ts), never directly from a request.
      */
     processImageVariants: defineSubOperation(imageCollectionInternalContract.processImageVariants, {
         read: false,
         operation: async ({ prisma, params }) => {
-            const image = await prisma.image.findUniqueOrThrow({ where: { id: params.imageId } })
+            const image = await prisma.image.findUniqueOrThrow({
+                where: { id: params.imageId },
+                include: expandedImageIncluder,
+            })
             if (image.type !== 'RASTER') {
                 throw new ServiceError('BAD PARAMETERS', `Image ${image.id} is an svg and has no variants to process`)
             }
             try {
                 const buffer = await originalImageStore.readFile(image.fsLocationOriginal)
-                const variants = await createRasterVariants(buffer)
-                await prisma.processedImageFiles.create({
-                    data: {
-                        imageId: image.id,
-                        fsLocationMicroSize: variants.micro?.fsLocation,
-                        widthMicroSize: variants.micro?.width,
-                        heightMicroSize: variants.micro?.height,
-                        fsLocationTinySize: variants.tiny.fsLocation,
-                        widthTinySize: variants.tiny.width,
-                        heightTinySize: variants.tiny.height,
-                        fsLocationSmallSize: variants.small?.fsLocation,
-                        widthSmallSize: variants.small?.width,
-                        heightSmallSize: variants.small?.height,
-                        fsLocationMediumSize: variants.medium?.fsLocation,
-                        widthMediumSize: variants.medium?.width,
-                        heightMediumSize: variants.medium?.height,
-                        fsLocationLargeSize: variants.large?.fsLocation,
-                        widthLargeSize: variants.large?.width,
-                        heightLargeSize: variants.large?.height,
-                        fsLocationHugeSize: variants.huge?.fsLocation,
-                        widthHugeSize: variants.huge?.width,
-                        heightHugeSize: variants.huge?.height,
-                    }
-                })
+                let processedFiles = image.processedFiles
+                if (!processedFiles) {
+                    const variants = await createRasterVariants(buffer)
+                    processedFiles = await prisma.processedImageFiles.create({
+                        data: {
+                            imageId: image.id,
+                            fsLocationMicroSize: variants.micro?.fsLocation,
+                            widthMicroSize: variants.micro?.width,
+                            heightMicroSize: variants.micro?.height,
+                            fsLocationTinySize: variants.tiny.fsLocation,
+                            widthTinySize: variants.tiny.width,
+                            heightTinySize: variants.tiny.height,
+                            fsLocationSmallSize: variants.small?.fsLocation,
+                            widthSmallSize: variants.small?.width,
+                            heightSmallSize: variants.small?.height,
+                            fsLocationMediumSize: variants.medium?.fsLocation,
+                            widthMediumSize: variants.medium?.width,
+                            heightMediumSize: variants.medium?.height,
+                            fsLocationLargeSize: variants.large?.fsLocation,
+                            widthLargeSize: variants.large?.width,
+                            heightLargeSize: variants.large?.height,
+                            fsLocationHugeSize: variants.huge?.fsLocation,
+                            widthHugeSize: variants.huge?.width,
+                            heightHugeSize: variants.huge?.height,
+                        }
+                    })
+                }
+                if (processedFiles.fsLocationJpeg === null) {
+                    const jpeg = await createJpegVariant(buffer)
+                    // By the id of the row and not of the image, so the jpeg of a file that has been replaced
+                    // meanwhile is not written into the row of the new one. That there is no row then is no
+                    // failure, so this is an updateMany: the jpeg is left an orphan.
+                    await prisma.processedImageFiles.updateMany({
+                        where: { id: processedFiles.id },
+                        data: { fsLocationJpeg: jpeg.fsLocation, widthJpeg: jpeg.width, heightJpeg: jpeg.height },
+                    })
+                }
                 return { success: true }
             } catch (error) {
                 // A store outage says nothing about the image, so the attempt the claim counted is
