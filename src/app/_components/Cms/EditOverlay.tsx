@@ -20,7 +20,9 @@ export default function EditOverlay() {
                     absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2
                     [&_svg]:w-[min(30px,80%)] [&_svg]:h-[min(30px,80%)] [&_svg]:text-white [&_svg]:transition-[scale]
                     [&_svg]:duration-300 [&_svg]:ease-in-out
+                    tone-light:[&_svg]:text-base-content
                     group-hover:[&>svg]:scale-120 group-hover:[&>svg]:text-primary
+                    tone-light:group-hover:[&>svg]:text-base-content
                 "
             >
                 <FontAwesomeIcon icon={faPencil} />
