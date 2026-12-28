@@ -11,14 +11,13 @@ import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 const { page } = serverPage({
     route: omegaRoutes.frontpage,
     operation: async ({ searchParams }) => {
-        const [currentVersion, repositoryUrl, sponsors] = await Promise.all([
+        const [currentVersion, sponsors] = await Promise.all([
             withFallback(versionsServerCapabilities.readCurrent({}), null),
-            withFallback(versionsServerCapabilities.readRepositoryUrl({}), null),
             withFallback(companyServerCapabilities.readSponsors({}), []),
         ])
         return {
             frontpageVersion: searchParams.frontpageVersion,
-            footer: { currentVersion, repositoryUrl, sponsors },
+            footer: { currentVersion, sponsors },
         }
     },
     capabilities: () => ({
