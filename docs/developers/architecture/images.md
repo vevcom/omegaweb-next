@@ -31,9 +31,19 @@ A component that needs the address alone, as `CommitteeLogo` does, takes it from
    is then done.
 3. The `images` worker makes the smaller files, all AVIF, and lists them in `ProcessedImageFiles`. Until then `Image`
    shows the blurred picture.
+4. The worker then makes one JPEG of the picture, listed in the same row, for the programs that take no AVIF, such as many
+   that show a preview of a shared link. No page gives it to them yet.
 
 The sizes are `imageSizes` in `src/services/images/subservice/constants.ts`. An image is never made larger, so a small one lacks
 the large sizes, and only `TINY` is always there. The nearest size is shown in place of one that is missing.
+
+The JPEG is made whatever the size of the original, as `jpegVariant` in the same file says. It is turned as the EXIF of a photo
+says, which the AVIFs are not, a transparent picture is laid on a background, and it carries no metadata, so it does not
+tell where a photo was taken.
+
+**The worker looks for images that have no smaller files, and for those that lack only the JPEG**, and takes the first kind first,
+so an upload does not wait for the JPEGs of older images. A size may be missing on purpose, so no other file is looked for. An
+image that lacks only the JPEG gets that alone, and its AVIFs stay as they are.
 
 An SVG is shown as it was uploaded at every size, so it has no smaller files and no blurred picture.
 

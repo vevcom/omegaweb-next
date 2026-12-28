@@ -31,6 +31,7 @@ export const storeFileOwners = Object.keys({
     mediumSizeOf: true,
     largeSizeOf: true,
     hugeSizeOf: true,
+    jpegOf: true,
 } satisfies Record<StoreFileOwner, true>) as StoreFileOwner[]
 
 export const storeUpkeep = {

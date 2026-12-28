@@ -30,6 +30,7 @@ model StoreFile {
   mediumSizeOf    ProcessedImageFiles? @relation("mediumSizeFile")
   largeSizeOf     ProcessedImageFiles? @relation("largeSizeFile")
   hugeSizeOf      ProcessedImageFiles? @relation("hugeSizeFile")
+  jpegOf          ProcessedImageFiles? @relation("jpegFile")
 
   @@index([purpose, location])
 }
