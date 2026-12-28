@@ -13,6 +13,7 @@ jobs:
     env:
       DB_URI: postgresql://user:password@localhost:5432/devdb
       SHADOW_DB_URI: postgresql://user:password@localhost:5432/shadowdb
+      PRISMA_DISABLE_TELEMETRY: 1
 
     steps:
     - name: checkout

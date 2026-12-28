@@ -19,7 +19,8 @@ moved. The schema files are those of Prisma 7, and both read them.
 | Has the migrations | Yes | No |
 
 **The command of Prisma 8 reports its use to Prisma** unless `PRISMA_DISABLE_TELEMETRY=1` is set. The npm scripts set it, a bare
-`npx prisma` does not.
+`npx prisma` does not. `skills: { check: false }` in `prisma.config.ts` is another matter: it stops the command from asking for
+copies of Prisma's instructions for coding agents in the project, which it otherwise looks for on disk at each run.
 
 **A new value of an enum goes last in the schema**, since that is where a migration puts it in the database, and Prisma 8
 refuses a database that has them in another order.
