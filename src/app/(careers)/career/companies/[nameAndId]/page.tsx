@@ -63,11 +63,11 @@ const { page, generateMetadata } = serverPage({
                         {company.website}
                     </SiteLink>
                 )}
-                {!company.description && !company.website && !Object.values(company.socialIcons).some(Boolean) && (
+                {!company.description && !company.website && company.socialIcons.links.length === 0 && (
                     <p className="text-base-content/80">Bedriften har ikke lagt inn noe om seg selv ennå.</p>
                 )}
                 <SocialIcons
-                    links={company.socialIcons}
+                    socialIcons={company.socialIcons}
                     owner={company.name}
                     capability={ClientCapabilities.bind(
                         ClientCapabilities.under(companyClientCapabilities, 'updateSocialIcons'),
