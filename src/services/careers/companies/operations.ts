@@ -1,16 +1,11 @@
 import '@ow-server-only'
 import { companyContract } from './contract'
-import {
-    companyPageOrder,
-    companySponsorOrdering,
-    logoIncluder,
-    sponsorSelection,
-} from './constants'
+import { companyPageOrder, logoIncluder, sponsorSelection } from './constants'
 import { companyLogoCollection } from './companyLogoCollection'
 import { defineOperation } from '@/services/serviceOperation'
 import { invalidateCompanySessionData } from '@/services/auth/invalidateSession'
 import { takeAdvisoryLock } from '@/lib/advisoryLocks'
-import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
+import { orderByOf, sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { implementSearchOperation } from '@/services/search/implement'
 import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import { CompanySponsorTier } from '@/prisma-generated-pn-types'
@@ -27,7 +22,7 @@ export const companyOperations = {
             where: {
                 sponsorTier: { not: CompanySponsorTier.NONE },
             },
-            orderBy: companySponsorOrdering,
+            orderBy: orderByOf(companyPageOrder),
             select: sponsorSelection,
         })
     }),
@@ -54,7 +49,7 @@ export const companyOperations = {
         find: ({ prisma, query, take }) => prisma.company.findMany({
             take,
             where: { name: { contains: query, mode: 'insensitive' } },
-            orderBy: companySponsorOrdering,
+            orderBy: orderByOf(companyPageOrder),
             include: logoIncluder,
         }),
         toSearchResult: company => ({
