@@ -1,29 +1,26 @@
-'use client'
-import FollowedLinkBar from './FollowedLinkBar'
-import useDomainContext from '@/hooks/useDomainContext'
-import { isAppWidePath } from '@/lib/sites/context'
-import Link from 'next/link'
-import type { AppHref, ExternalHref } from '@/lib/sites/href'
-import type { ServedOn } from '@/lib/sites/context'
-import type { ComponentProps } from 'react'
+import HrefLink from './HrefLink'
+import { hrefOfLink } from '@/lib/routes/link'
+import type { HrefLinkProps } from './HrefLink'
+import type { Link, LinkHref } from '@/lib/routes/link'
+import type { SiteName } from '@/lib/sites/site'
 
-type PropTypes = Omit<ComponentProps<typeof Link>, 'href'> & {
-    /** A page of the app, from a link object, or a url outside it. Never one already resolved for the domain. */
-    href: AppHref | ExternalHref,
-    /** Go by the main domain of the page's site even from a domain that serves it: the explicit way over to another site. */
-    toMainDomainServingSite?: boolean,
-    /** What the page linked to says of itself, so the link goes straight to the domain serving it. */
-    servedOn?: ServedOn,
-}
-
-/** The props of `next/link` that are its router's alone and mean nothing on an anchor. */
-const ROUTER_PROPS = ['prefetch', 'replace', 'scroll', 'shallow', 'passHref', 'legacyBehavior', 'onNavigate']
+type PropTypes<OnSite extends SiteName> = Omit<HrefLinkProps, 'href'> & ({
+    /** A page of the app, from the routes of its part, or the href of one that has crossed from the server. */
+    to: Link<OnSite> | LinkHref,
+    href?: never,
+} | {
+    /** An address from data or out of the app. Never one already resolved for the domain. */
+    href: HrefLinkProps['href'],
+    to?: never,
+})
 
 /**
  * A link to a page of the app, rendered for the domain the visitor is on: site-relative on the
  * page's own domain, by the site's main domain from another site's domain. Every link in the app
- * goes through it, so `next/link` is imported here and by its `FollowedLinkBar` alone; anything but
+ * goes through it, so `next/link` is imported by its `HrefLink` and `FollowedLinkBar` alone; anything but
  * an app path passes through as it is.
+ *
+ * `<SiteLink<'REVUE'> to={…}>` refuses a page of another site. Without it a link leads to any of them.
  *
  * A link to an app-wide path, such as the sign in's `/api/sso/start`, is a plain anchor: it is a
  * route and no page, so Next's router has nothing to fetch for it or to load ahead, and following
@@ -31,18 +28,10 @@ const ROUTER_PROPS = ['prefetch', 'replace', 'scroll', 'shallow', 'passHref', 'l
  *
  * A link the router follows shows a bar at the top of the page until the new page is there. The browser
  * says so itself for one it follows, to an app-wide path or another domain.
+ *
+ * It is no client component: a link holds functions, which cannot cross from the server to one, so the href is
+ * taken out of it here.
  */
-export default function SiteLink({ href, toMainDomainServingSite, servedOn, children, ...props }: PropTypes) {
-    const context = useDomainContext()
-    const resolved = context.resolveHref(href, { toMainDomainServingSite, servedOn })
-    if (isAppWidePath(resolved)) {
-        const anchorProps = Object.fromEntries(Object.entries(props).filter(([name]) => !ROUTER_PROPS.includes(name)))
-        return <a href={resolved} {...anchorProps}>{children}</a>
-    }
-    return (
-        <Link href={resolved} {...props}>
-            {children}
-            <FollowedLinkBar />
-        </Link>
-    )
+export default function SiteLink<OnSite extends SiteName = SiteName>({ to, href, ...props }: PropTypes<OnSite>) {
+    return <HrefLink href={to === undefined ? href : hrefOfLink(to)} {...props} />
 }

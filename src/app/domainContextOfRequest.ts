@@ -2,11 +2,14 @@ import '@ow-server-only'
 import { CURRENT_PATH_HEADER, SITE_DOMAIN_HEADER } from '@/proxy'
 import { DomainContext } from '@/lib/sites/context'
 import { loadDomainConfig } from '@/lib/sites/loadDomainConfig'
+import { hrefOfLink } from '@/lib/routes/link'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { cache } from 'react'
 import type { ResolveHrefOptions, ServedOn } from '@/lib/sites/context'
 import type { AppHref, DomainContextResolvedHref } from '@/lib/sites/href'
+import type { SiteName } from '@/lib/sites/site'
+import type { Link } from '@/lib/routes/link'
 import type { NextRequest } from 'next/server'
 
 /**
@@ -46,9 +49,12 @@ export async function siteHref(href: AppHref, options?: ResolveHrefOptions): Pro
     return (await domainContextOfRequest()).resolveHref(href, options)
 }
 
-/** Sends the request on to an app path, where it is for the domain the request came to. Throws, as Next's redirect does. */
-export async function siteRedirect(href: AppHref, options?: ResolveHrefOptions): Promise<never> {
-    redirect(await siteHref(href, options))
+/** Sends the request on to a page, where it is for the domain the request came to. Throws, as Next's redirect does. */
+export async function siteRedirect<OnSite extends SiteName = SiteName>(
+    to: Link<OnSite> | AppHref,
+    options?: ResolveHrefOptions,
+): Promise<never> {
+    redirect(await siteHref(hrefOfLink(to), options))
 }
 
 /**
