@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { takeAdvisoryLockOnIds } from '@/lib/advisoryLocks'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 /**
@@ -28,4 +29,13 @@ export async function renumberApplicationPriorities(
         await previous
         await tx.application.update({ where: { id: move.id }, data: { priority: move.priority } })
     }, Promise.resolve())
+}
+
+/**
+ * Taken before the priorities of the users are read, by an applicant's making, ordering and deleting of applications and
+ * by the change of a period that a committee leaves, so no two of these cross. A transaction that also locks a
+ * participation locks that first, so none wait in a ring.
+ */
+export async function lockApplicationsOfUsers(tx: Prisma.TransactionClient, userIds: number[]) {
+    await takeAdvisoryLockOnIds(tx, 'applicationsOfUser', userIds)
 }

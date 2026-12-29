@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { applicationPeriodContract } from './contract'
 import { periodDatesInOrder, periodDatesMessage } from './schemas'
 import { committeesParticipatingIncluder } from './constants'
-import { renumberApplicationPriorities } from '@/services/applications/renumberPriorities'
+import { lockApplicationsOfUsers, renumberApplicationPriorities } from '@/services/applications/renumberPriorities'
 import { videoLinkDefaultText, videoLinkUnsetUrl } from '@/services/applications/committeeParticipation/constants'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import { cmsLinkOperations } from '@/cms/links/operations'
@@ -147,19 +147,23 @@ export const applicationPeriodOperations = {
                 const leaving = participations.filter(
                     participation => !participatingCommitteeIds.includes(participation.committeeId)
                 )
+                const leavingIds = leaving.map(participation => participation.id)
+                await closeToApplications(prisma, leavingIds)
 
                 // The applications to a committee that leaves the period go with it (the
                 // participation cascades), which leaves gaps in the priorities of whoever applied.
                 const applicants = await prisma.application.findMany({
                     where: {
                         applicationPeriodId: period.id,
-                        applicationPeriodCommitteeId: { in: leaving.map(participation => participation.id) },
+                        applicationPeriodCommitteeId: { in: leavingIds },
                     },
                     select: { userId: true },
                     distinct: ['userId'],
                 })
+                const applicantIds = applicants.map(applicant => applicant.userId)
+                await lockApplicationsOfUsers(prisma, applicantIds)
                 await prisma.committeeParticipationInApplicationPeriod.deleteMany({
-                    where: { id: { in: leaving.map(participation => participation.id) } }
+                    where: { id: { in: leavingIds } }
                 })
                 await destroyParticipationCmsParts(prisma, leaving)
                 await createParticipations(prisma, {
@@ -170,7 +174,7 @@ export const applicationPeriodOperations = {
                 })
                 await renumberApplicationPriorities(prisma, {
                     applicationPeriodId: period.id,
-                    userIds: applicants.map(applicant => applicant.userId),
+                    userIds: applicantIds,
                 })
             }
 
@@ -258,3 +262,10 @@ export const applicationPeriodOperations = {
         }
     }),
 } as const
+
+/** Waits for the applications being made to the participations, and holds new ones back, so whoever applied is known. */
+async function closeToApplications(tx: Prisma.TransactionClient, participationIds: number[]) {
+    await tx.$queryRaw`
+        SELECT id FROM "CommitteeParticipationInApplicationPeriod" WHERE id = ANY(${participationIds}) ORDER BY id FOR UPDATE
+    `
+}

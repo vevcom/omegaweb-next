@@ -39,3 +39,18 @@ export async function takeAdvisoryLockOnId(
 ) {
     await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(${advisoryLockOnIdKeys[lock]}::int, ${id}::int)`
 }
+
+/**
+ * Takes the given lock on each of the ids, in one query and from the lowest id to the highest, so two
+ * transactions that take several never each hold one the other waits for.
+ */
+export async function takeAdvisoryLockOnIds(
+    tx: Prisma.TransactionClient,
+    lock: keyof typeof advisoryLockOnIdKeys,
+    ids: number[],
+) {
+    await tx.$queryRaw`
+        SELECT 1 FROM (SELECT id FROM unnest(${ids}::int[]) AS id ORDER BY id) AS ordered
+        CROSS JOIN LATERAL pg_advisory_xact_lock(${advisoryLockOnIdKeys[lock]}::int, ordered.id)
+    `
+}
