@@ -111,7 +111,7 @@ export const eventSeatingOperations = {
         read: false,
         authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.id } }),
         operation: async ({ prisma, params, data }) => {
-            if (data.wishesEnd < new Date()) throw new ServiceError('BAD PARAMETERS', 'Fristen må være frem i tid')
+            if (data.wishesEnd < new Date()) throw new ServiceError('BAD PARAMETERS', texts.deadlineInFuture)
 
             const before = await readSeating(prisma, params.id)
             await prisma.eventSeating.upsert({
@@ -143,7 +143,7 @@ export const eventSeatingOperations = {
                 if ((newest._max.id ?? 0) !== data.version) {
                     throw new ServiceError(
                         'BAD PARAMETERS',
-                        'Noen andre har lagret bordene siden du åpnet dem. Last inn siden på nytt.',
+                        texts.tablesSavedByOther,
                     )
                 }
 
@@ -154,10 +154,10 @@ export const eventSeatingOperations = {
                 const guestsPlaced = new Set<number>()
                 for (const { registrationId, table, seat } of placements) {
                     if (table >= data.plan.seats.length || seat >= data.plan.seats[table]) {
-                        throw new ServiceError('BAD PARAMETERS', 'Noen er plassert på en plass som ikke finnes')
+                        throw new ServiceError('BAD PARAMETERS', texts.noSuchPlace)
                     }
                     if (seatsTaken.has(`${table}:${seat}`) || guestsPlaced.has(registrationId)) {
-                        throw new ServiceError('BAD PARAMETERS', 'Hver plass og hver gjest kan bare brukes én gang')
+                        throw new ServiceError('BAD PARAMETERS', texts.placeAndGuestOnce)
                     }
                     seatsTaken.add(`${table}:${seat}`)
                     guestsPlaced.add(registrationId)

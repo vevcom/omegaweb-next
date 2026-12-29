@@ -1,6 +1,9 @@
 'use client'
 import { OpenSeatingWishesSubmitter, SaveSeatingPlanSubmitter, SetSeatingPublishedSubmitter } from './EventSeatingSubmitters'
 import { startingPlanOf } from './SeatingPlanInput'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
+import { texts as eventTexts } from '@/components/Event/texts'
 import AdminSection from '@/components/Event/AdminSection'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -15,24 +18,25 @@ export default function EventSeating({ eventId, access, board }: {
     access: EventAccess,
     board: SeatingBoard,
 }) {
+    const pickText = usePickText()
     const defaultValues = useMemo(() => ({ plan: startingPlanOf(board), version: board.version }), [board])
     // The board tells its state before the page is painted.
     const [state, setState] = useState<SeatingBoardState>({ seatsAreValid: true, planIsUnsaved: false })
     const { guests, wishes } = board
     const wishing = guests.filter(guest => wishes[guest.id]?.length).length
 
-    if (guests.length === 0) return <p className="m-0 text-base-content/80">Ingen har fått plass ennå.</p>
+    if (guests.length === 0) return <p className="m-0 text-base-content/80">{pickText(texts.noOneHasPlace)}</p>
 
     return <div className="flex flex-col gap-3">
         <div className="
             grid grid-cols-2 gap-2
             max-mobile:grid-cols-1
         ">
-            <AdminSection title="Ønsker">
+            <AdminSection title={texts.wishes}>
                 <p>
-                    {board.wishesEnd
-                        ? `${wishing} av ${guests.length} har sendt ønsker.`
-                        : 'Gjestene får beskjed når du åpner, og kan velge hvem de vil sitte med.'}
+                    {pickText(board.wishesEnd
+                        ? texts.haveSentWishes(wishing, guests.length)
+                        : texts.openingWishesExplained)}
                 </p>
                 <Form.Form
                     submitter={Submitter.bind(OpenSeatingWishesSubmitter, {
@@ -40,24 +44,22 @@ export default function EventSeating({ eventId, access, board }: {
                         authorizerData: access,
                     })}
                     defaultValues={{ wishesEnd: board.wishesEnd ?? undefined }}
-                    submitText={board.wishesEnd ? 'Endre fristen' : 'Åpne for ønsker'}
+                    submitText={board.wishesEnd ? texts.changeDeadline : texts.openForWishes}
                     refreshOnSuccess
                 />
             </AdminSection>
-            <AdminSection title="Publisering">
+            <AdminSection title={eventTexts.publishing}>
                 <p>
-                    {board.publishedAt
-                        ? 'Gjestene ser bordet sitt. Det du lagrer vises for dem med en gang.'
-                        : 'Gjestene ser ikke bordene før du publiserer, og får beskjed når du gjør det.'}
+                    {pickText(board.publishedAt ? texts.seatingIsPublished : texts.seatingIsNotPublished)}
                 </p>
-                {state.planIsUnsaved && <p className="text-base-content/80">Lagre plasseringen før du publiserer.</p>}
+                {state.planIsUnsaved && <p className="text-base-content/80">{pickText(texts.saveSeatingFirst)}</p>}
                 <Form.Form
                     submitter={Submitter.bind(SetSeatingPublishedSubmitter, {
                         params: { id: eventId },
                         authorizerData: access,
                     })}
                     defaultValues={{ published: !board.publishedAt }}
-                    submitText={board.publishedAt ? 'Skjul bordene' : 'Publiser bordene'}
+                    submitText={board.publishedAt ? texts.hideTables : texts.publishTables}
                     submitColor={board.publishedAt ? 'error' : 'success'}
                     disabled={!board.publishedAt && state.planIsUnsaved}
                     refreshOnSuccess
@@ -69,7 +71,7 @@ export default function EventSeating({ eventId, access, board }: {
             submitter={Submitter.bind(SaveSeatingPlanSubmitter, { params: { id: eventId }, authorizerData: access })}
             defaultValues={defaultValues}
             saveBar
-            submitText="Lagre"
+            submitText={eventTexts.save}
             disabled={!state.seatsAreValid}
             refreshOnSuccess
             props={{ board, onState: setState }}
