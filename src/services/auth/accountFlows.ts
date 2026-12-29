@@ -49,7 +49,11 @@ export const userAccountKind = {
             .updateAndCount({ emailVerified: new Date() })
         await invalidateOneUserSessionData(prisma, userId)
     },
-    readEmail: (prisma, userId) => userOperations.read.internalCall({ params: { id: userId }, prisma }),
+    readEmail: (prisma, userId) => prisma8Of(prisma).orm.public.User
+        .whereUnique({ id: userId })
+        .where(userPartitions.unarchived)
+        .select('email', 'emailVerified')
+        .firstOrThrow(),
     writeVerifiedEmail: (prisma, userId, email) => orNotFound(
         prisma8Of(prisma).orm.public.User
             .whereUnique({ id: userId })

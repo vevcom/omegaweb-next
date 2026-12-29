@@ -14,6 +14,7 @@ import { moveFeideAccountToUser } from '@/services/auth/feideAccounts/move'
 import { userPrivateSelection } from '@/services/users/constants'
 import { userAccountKind } from '@/services/auth/accountFlows'
 import { queriesWaitForALock, settled } from 'tests/eventLock'
+import { expectNotFound } from 'tests/expectNotFound'
 import { recordSentMail, testSession } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import { sign } from 'jsonwebtoken'
@@ -298,6 +299,18 @@ describe('archived users', () => {
 
         await expect(resetPassword(token)).rejects.toThrow(new Smorekopp('NOT FOUND'))
         expect(await passwordMatches(user.id, OLD_PASSWORD)).toBe(true)
+    })
+
+    test('a verify email token of an archived user, or of one who is gone, is not found', async () => {
+        const user = await createUserChangedAnHourAgo('archivedverify', { withPassword: false })
+        await archive(user.id)
+        const verify = (userId: number) => authOperations.accountFlows.verifyEmail({
+            params: { token: verifyEmailToken(userId, 'archivedverify-ny@example.com') },
+            session: Session.empty(),
+        })
+
+        await expectNotFound(() => verify(user.id), () => verify(-1))
+        expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).email).toBe(user.email)
     })
 
     test('an archived migrated user cannot be claimed by a Feide login', async () => {
