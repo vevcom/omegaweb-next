@@ -3,7 +3,7 @@ import { Form } from '@/components/Form/Form'
 import HorizontalSelector from '@/components/UI/HorizontalSelector'
 import NumberInput from '@/components/UI/NumberInput'
 import TextInput from '@/components/UI/TextInput'
-import { convertAmount } from '@/lib/currency/convert'
+import { amountInKroner, convertAmount } from '@/lib/currency/convert'
 import type { PaymentProvider } from '@/prisma-generated-pn-types'
 
 const providerNames: Record<PaymentProvider, string> = {
@@ -26,7 +26,7 @@ export const ledgerMovementKinds = {
             min={min}
             step={step}
             required={required}
-            value={typeof field.value === 'number' ? field.value / 100 : ''}
+            value={typeof field.value === 'number' ? amountInKroner(field.value) : ''}
             onChange={event => field.set(event.target.value === '' ? undefined : convertAmount(event.target.value))}
             onBlur={field.leave}
         />,
