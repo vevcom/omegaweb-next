@@ -30,7 +30,7 @@ export default function EditHighlight({ highlight, targets, name }: PropTypes) {
             showButtonContent={<FontAwesomeIcon icon={faPencil} />}
             ariaLabel={`Rediger ${name}`}
         >
-            <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
+            <div className="flex flex-col gap-8">
                 <Form.Form
                     submitter={Submitter.bind(UpdateHighlightSubmitter, { params: { id: highlight.id } })}
                     props={{ targets, highlight }}

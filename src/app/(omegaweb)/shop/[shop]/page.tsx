@@ -83,11 +83,9 @@ const { page, generateMetadata } = serverPage({
                         >
                             <UpdateShopForm shop={shop} />
                             <ConnectShopToLedgerForm shop={shop} ledgerAccounts={ledgerAccounts} />
-                            <div className="mobile:min-w-[350px]">
-                                <WithGroups when={administers} fallback={<Skeleton className="h-60 w-full" />}>
-                                    <ShopVisibilityAdmin shop={shop} />
-                                </WithGroups>
-                            </div>
+                            <WithGroups when={administers} fallback={<Skeleton className="h-60 w-full" />}>
+                                <ShopVisibilityAdmin shop={shop} />
+                            </WithGroups>
                         </SettingsHeaderItemPopUp>
                     </Form.Allowed>
                 </div>

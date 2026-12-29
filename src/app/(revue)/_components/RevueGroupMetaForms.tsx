@@ -26,7 +26,7 @@ export default function RevueGroupMetaForms({
     const params = { revueGroupId: group.id }
 
     return (
-        <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
+        <div className="flex flex-col gap-8">
             <Form.Form
                 submitter={Submitter.bind(UpdateRevueGroupSubmitter, { params, authorizerData: { pensioned } })}
                 defaultValues={{ name: group.name }}

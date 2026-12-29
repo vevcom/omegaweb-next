@@ -35,6 +35,7 @@ They are `PropTypes` in `PopUp.tsx`, and most say themselves what they are. Thre
 - It closes on Escape, on a click outside it, on its close button and when the user goes to another page.
 - Its content is mounted when it opens and unmounted when it closes, so what was typed in it is gone.
 - Focus moves into it when it opens, and back to the button when it closes.
+- It is as wide as its content asks for, and has a least width of its own, so a form in it sets a width only to be wider.
 
 ## A form in a pop-up
 
