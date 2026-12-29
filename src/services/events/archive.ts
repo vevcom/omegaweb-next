@@ -5,6 +5,6 @@ export function archivedEvents() {
     return { eventEnd: { lt: new Date() } } satisfies Prisma.EventWhereInput
 }
 
-export function currentEvents() {
-    return { eventEnd: { gte: new Date() } } satisfies Prisma.EventWhereInput
+export function currentEvents(now = new Date()) {
+    return { eventEnd: { gte: now } } satisfies Prisma.EventWhereInput
 }

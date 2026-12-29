@@ -484,7 +484,7 @@ export const eventOperations = {
             return await prisma.event.findMany({
                 where: {
                     kind: linksTo,
-                    eventEnd: { gte: new Date() },
+                    ...currentEvents(),
                     AND: [
                         { OR: [{ linkedFrom: { is: null } }, { linkedFrom: { id: params.id } }] },
                         prismaWhereFilter ?? {},
