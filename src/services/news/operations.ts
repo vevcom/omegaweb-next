@@ -7,6 +7,7 @@ import {
     oldNewsPageOrder,
     simpleNewsArticleRelationsIncluder
 } from './constants'
+import { newsLib } from './lib'
 import { newNewsArticleNotificationChannel } from './newNewsArticleNotificationChannel'
 import { newsRoutes } from '@/app/(omegaweb)/news/routes'
 import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
@@ -115,7 +116,7 @@ export const newsOperations = {
                 orderBy: newsArticleOrdering,
                 include: simpleNewsArticleRelationsIncluder,
             })
-            return news.map(withCoverImage)
+            return news.map(newsLib.withCoverImage)
         }
     }),
     readOldPage: defineOperation(newsContract.readOldPage, {
@@ -128,7 +129,7 @@ export const newsOperations = {
                 }),
                 include: simpleNewsArticleRelationsIncluder,
             })
-            return news.map(withCoverImage)
+            return news.map(newsLib.withCoverImage)
         }
     }),
     search: implementSearchOperation(newsContract.search, {
@@ -142,7 +143,7 @@ export const newsOperations = {
                 orderBy: newsArticleOrdering,
                 include: simpleNewsArticleRelationsIncluder,
             })
-            return news.map(withCoverImage)
+            return news.map(newsLib.withCoverImage)
         },
         toSearchResult: news => ({
             key: `news-${news.id}`,
@@ -220,18 +221,8 @@ export const newsOperations = {
                 })
             }
 
-            return withCoverImage(news)
+            return newsLib.withCoverImage(news)
         }
     }),
     article,
 } as const
-
-/** Lifts the cover image out of the article, the shape the news lists and cards are built on. */
-function withCoverImage<News extends Prisma.NewsArticleGetPayload<{ include: typeof simpleNewsArticleRelationsIncluder }>>(
-    news: News
-) {
-    return {
-        ...news,
-        coverImage: news.article.coverImage.image
-    }
-}
