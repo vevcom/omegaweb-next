@@ -22,7 +22,7 @@ This page is about declaring a form and mounting it. The others:
 - [Fields](fields.md): the fields, parts shown by a value, lists of rows, tabs and soft checks.
 - [Kinds](kinds.md): what a kind of field is, and a form's own kinds.
 - [Edit mode and gates](edit-mode-and-gates.md): forms shown only in edit mode, and what stands with a form.
-- [Buttons](buttons.md): the form's button, several buttons, and buttons that look like something else.
+- [Buttons](buttons.md): the form's button, a button in a form that saves itself, and buttons that look like something else.
 - [Saving](saving.md): what a form starts from, forms that save themselves, and what happens after a save.
 - [The forms of a sub-service](sub-services.md): forms that know no owner, and the owner's client capabilities.
 
@@ -66,7 +66,7 @@ A form of a capability whose entry asks for the retry guard sends a key beside t
 
 An issue is shown at the field it names, and by the submit button when it names none, whether the browser or the server raised it. A field is checked when it is left, once it has been changed, and after a refused submit the form is checked as its values change.
 
-A field left by pressing a button that submits the form, its own, a `Form.SubmitButton`, a `Submit` or the save bar's, or the button that opens its confirmation, is not checked on that leave, so its error does not come or go and move the button from under the pointer before the click lands. The press lasts from the mouse down on the button to the next mouse up, which a tap sends too. A moment after the mouse up, once the click has submitted or opened the confirmation, the fields left meanwhile are checked, unless a refused submit has already shown every issue, so a press dragged off the button and released checks them too. A field left by Tab onto the button is checked as any other.
+A field left by pressing a button that submits the form, its own, a `Form.SubmitButton` or the save bar's, or the button that opens its confirmation, is not checked on that leave, so its error does not come or go and move the button from under the pointer before the click lands. The press lasts from the mouse down on the button to the next mouse up, which a tap sends too. A moment after the mouse up, once the click has submitted or opened the confirmation, the fields left meanwhile are checked, unless a refused submit has already shown every issue, so a press dragged off the button and released checks them too. A field left by Tab onto the button is checked as any other.
 
 A submit while one is under way does nothing, and neither does one while the check mark of the last one shows, unless the user has changed something since that one was sent. Defaults given again and a value a field shows by itself are no change of the user's. A change takes the check mark away, so the button says what it does again, and what was typed while the save was under way is sent by the next press. In a form that makes something and stays open, such as the one that registers a guest to an event, that press makes another.
 

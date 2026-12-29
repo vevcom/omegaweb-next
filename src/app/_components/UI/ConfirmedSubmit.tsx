@@ -38,7 +38,6 @@ export default function ConfirmedSubmit({
     success,
     takesPress = !success,
     disabled,
-    onSubmitClick,
     askingButton,
 }: {
     text: string,
@@ -47,8 +46,6 @@ export default function ConfirmedSubmit({
     /** Whether a "Ja" is taken while the success shows, as when something was typed since. */
     takesPress?: boolean,
     disabled?: boolean,
-    /** Run by the click that submits, before the form does, and not by the one that asks. */
-    onSubmitClick?: () => void,
     askingButton: RenderAskingButton,
 }) {
     const [confirmedOpen, setConfirmedOpen] = useState(false)
@@ -150,7 +147,6 @@ export default function ConfirmedSubmit({
             return
         }
         answered.current = false
-        onSubmitClick?.()
     }
     const realSubmitButton = (
         <button
@@ -176,7 +172,6 @@ export default function ConfirmedSubmit({
                         color={yesColor}
                         type="submit"
                         disabled={disabled}
-                        onClick={onSubmitClick}
                     >
                         {yes}
                     </Button>

@@ -4,7 +4,7 @@ The props of the form's own button are among those of the tag, see [Mounting a f
 
 ## A form that cannot be pressed
 
-**`disabled`** makes the form's own button, a `Form.SubmitButton`, a `Submit`, the save bar's button and the button that opens a confirmation unable to be pressed, and Enter in a field does not submit. It says nothing of why, which is the page's to say, and the compiler refuses it with `autosave`. See `EventPublishing.tsx`.
+**`disabled`** makes the form's own button, a `Form.SubmitButton`, the save bar's button and the button that opens a confirmation unable to be pressed, and Enter in a field does not submit. It says nothing of why, which is the page's to say, and the compiler refuses it with `autosave`. See `EventPublishing.tsx`.
 
 ## A form that asks first
 
@@ -13,10 +13,6 @@ The props of the form's own button are among those of the tag, see [Mounting a f
 ## A button in the body
 
 `submitButton={false}` leaves the form's own button out, for a `<Form.SubmitButton>` placed in its body, where the form wants it, which submits that form and shows its wait, check mark and the errors that belong to no field, also in a form with a save bar, whose bar then holds no button. It is the shared button and takes its look, `color`, `className` and `confirmation`, as the form's own button does, and the form's `submitColor` when given no colour. A form that is its button alone, such as a move or a toggle, places none: it is given its look where it is mounted, with `submitText`, `submitColor`, `confirmation` and `buttonClassName`, and has no body, or one of its hidden fields.
-
-## Several buttons
-
-A form with several buttons, mounted with `submitButton={false}` too, has a **`Submit`** for each in its body, a member as `Field` is, `<Submit sends={{ notify: true }} color="neutral">Lagre og varsle</Submit>`. It takes the look a `Form.SubmitButton` does, and `sends`, the values it sends beside the fields, which have no field of their own and which the compiler holds to the names and types of the form's schema. The form remembers which was pressed last: that one shows the wait, the check mark and the errors that belong to no field, among them one the schema has for what it sends, and the others show nothing of the submit and cannot be pressed until it is over. Enter in a field presses the first of them. A submit that comes from no `Submit`, as one from a `Form.SubmitButton` placed beside them, sends none of their values.
 
 ## A button in a form that saves itself
 

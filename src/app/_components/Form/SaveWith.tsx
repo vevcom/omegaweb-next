@@ -14,7 +14,7 @@ export function makeSaveWith(OwnStoreContext: Context<FormStore | null>) {
     return function SaveWith({ sends, ...look }: SaveWithLook & { sends: object }) {
         const store = useOwnStore(OwnStoreContext, 'A button that saves')
         if (useContext(SubmitterContext)?.rendersForm) {
-            throw new Error('A SaveWith is inside a form with a submit, where a Submit sends what stands beside the fields.')
+            throw new Error('A SaveWith is inside a form that does not save itself.')
         }
         return <button type="button" {...look} onClick={() => store.saveWith(sends)} />
     }

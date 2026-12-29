@@ -8,7 +8,6 @@ import { kinds as everyKind } from './Kinds/kinds'
 import { makeList } from './List'
 import { makeShow, makeValues } from './Show'
 import { makeSaveWith } from './SaveWith'
-import { makeSubmit } from './SubmitButton'
 import { SubmitterContext, submitterStateOf } from './submitterContext'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
 import { ErrorLaidOverHere } from '@/components/Form/FormContext'
@@ -40,7 +39,6 @@ import type { KindSpec, Kinds } from './Kinds/kind'
 import type { ListOf } from './List'
 import type { ShowOf, ValuesOf } from './Show'
 import type { SaveWithOf } from './SaveWith'
-import type { SubmitOf } from './SubmitButton'
 import type { Colors } from '@/components/UI/SubmitButton'
 import type { Confirmation } from '@/components/UI/ConfirmedSubmit'
 import type { PopUpKeyType } from '@/contexts/PopUp'
@@ -111,7 +109,6 @@ export function makeForm<
         Values,
         Result,
         Step,
-        Submit: makeSubmit(OwnStoreContext),
         SaveWith: makeSaveWith(OwnStoreContext),
         Progress,
     }
@@ -576,7 +573,6 @@ export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = 
     Values: ValuesOf<Data>,
     Result: ResultShownOf<Result>,
     Step: StepOf<Data, Result>,
-    Submit: SubmitOf<Data>,
     SaveWith: SaveWithOf<Data>,
 }
 

@@ -146,7 +146,7 @@ describe('the store of a declared form', () => {
         expect(store.startSubmit()).toEqual({ quote: 'Det ordner seg' })
     })
 
-    test('submits what was typed while the last submit was under way, also from a button, as its success shows', () => {
+    test('submits what was typed while the last submit was under way as its success shows', () => {
         const store = createFormStore(nothingRefused)
         store.mount('quote', '')
         store.startSubmit()
@@ -154,9 +154,7 @@ describe('the store of a declared form', () => {
         store.succeed()
         expect(store.submitState()).toBe('succeeded')
 
-        store.submitFrom('publish', { published: true })
-        expect(store.submittedFrom()).toBe('publish')
-        expect(store.startSubmit()).toEqual({ quote: 'Det ordner seg', published: true })
+        expect(store.startSubmit()).toEqual({ quote: 'Det ordner seg' })
     })
 
     test('takes no second submit as its success shows when only the defaults given have moved since', () => {
