@@ -80,7 +80,9 @@ export function createUntrackedFileDestroyer(files: ListedFiles, {
         untrackedSince = stillUntracked
 
         if (failed.length > 0) {
-            logger.error(`Failed to destroy ${failed.length} untracked file(s) in ${context}`, { errors: failed })
+            logger.error(`Failed to destroy ${failed.length} untracked file(s) in ${context}`, {
+                firstTen: failed.slice(0, 10),
+            })
         }
         if (removed > 0) logger.info(`Destroyed ${removed} untracked file(s) in ${context}`)
         return removed
