@@ -30,7 +30,7 @@ A page that lays out more with the members and shows it by one of those authoriz
 
 ## Adding a group type
 
-The compiler does not find every place that lists the types: a new type is also added to `checkGroupValidity` in `src/lib/groups`, `groupLib.inferGroupNameIfValid` in `groups/lib.ts`, the generics of `groups/types.ts`, `groupsWithRelationsIncluder` and `readGroupsOfUserIncluder`, the lockers' reservation includer and the mail traversal's `groupTypeRelations`.
+The compiler does not find every place that lists the types: a new type is also added to `checkGroupValidity` in `groups/assertGroupValidity.ts`, `groupLib.inferGroupNameIfValid` in `groups/lib.ts`, the generics of `groups/types.ts`, `groupsWithRelationsIncluder` and `readGroupsOfUserIncluder`, the lockers' reservation includer and the mail traversal's `groupTypeRelations`.
 
 ## Pensioned groups
 
