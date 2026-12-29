@@ -3,6 +3,7 @@ import { ParseError, Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userOperations } from '@/services/users/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
+import { expectNotFound } from 'tests/expectNotFound'
 import { decryptAndComparePassword } from '@/auth/passwordHash'
 import { describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
@@ -254,6 +255,89 @@ describe('updateTheme', () => {
     })
 })
 
+describe('the sessions of a user whose account changes', () => {
+    const MISSING = 999_999_999
+    const newPassword = { password: 'et-nytt-passord-456', confirmPassword: 'et-nytt-passord-456' }
+    const sessionsOf = (userId: number) => prisma.loginSession.findMany({ where: { userId }, orderBy: { id: 'asc' } })
+
+    async function createLoggedInUser(username: string) {
+        const user = await createInvitedUser(username)
+        await prisma.loginSession.createMany({
+            data: [{ endedAt: null }, { endedAt: new Date(0) }].map(({ endedAt }, index) => (
+                { id: `${username}${index}`, userId: user.id, expiresAt: new Date(Date.now() + 60_000), endedAt }
+            )),
+        })
+        return user
+    }
+
+    test.each([
+        ['card', (id: number) => userOperations.connectStudentCard.internalCall({
+            params: { id }, data: { studentCard: `card${id}` },
+        })],
+        ['nocard', (id: number) => userOperations.disconnectStudentCard.internalCall({ params: { id } })],
+        ['details', (id: number) => userOperations.update.internalCall({ params: { id }, data: { firstname: 'Ny' } })],
+        ['name', (id: number) => userOperations.update.internalCall({ params: { id }, data: { username: `renamed${id}` } })],
+        ['nothing', (id: number) => userOperations.update.internalCall({ params: { id }, data: {} })],
+    ])('are read anew, and go on: %s', async (name, change) => {
+        const user = await createLoggedInUser(`stale${name}`)
+        const other = await createLoggedInUser(`stale${name}other`)
+        const before = await sessionsOf(user.id)
+
+        await change(user.id)
+
+        expect(await sessionsOf(user.id)).toEqual(
+            before.map(session => ({ ...session, contentRevision: session.contentRevision + 1 }))
+        )
+        expect((await sessionsOf(other.id)).map(session => session.contentRevision))
+            .toEqual(before.map(session => session.contentRevision))
+        await expectNotFound(() => change(MISSING))
+    })
+
+    test('are read anew when the user is changed by username', async () => {
+        const user = await createLoggedInUser('stalebyname')
+        const params = { username: user.username }
+
+        await userOperations.updateProfile.internalCall({ params, data: { mobile: '12345678' } })
+        await userOperations.updateTheme.internalCall({ params, data: { theme: 'SOLARIZED' } })
+
+        expect((await sessionsOf(user.id)).map(session => session.contentRevision)).toEqual([2, 2])
+        await expectNotFound(
+            () => userOperations.updateProfile.internalCall({ params: { username: 'nobody' }, data: {} }),
+            () => userOperations.updateTheme.internalCall({ params: { username: 'nobody' }, data: { theme: 'LIGHT' } }),
+        )
+    })
+
+    test('end with a new password, also a first one, and those ended before keep their time', async () => {
+        const user = await createLoggedInUser('endedsessions')
+        const other = await createLoggedInUser('endedsessionsother')
+
+        await userOperations.updatePassword.internalCall({ params: { id: user.id }, data: newPassword })
+
+        expect(await passwordMatches(user.id, newPassword.password)).toBe(true)
+        const [running, ended] = await sessionsOf(user.id)
+        expect(running.endedAt?.getTime()).toBeGreaterThan(Date.now() - 60_000)
+        expect(ended.endedAt).toEqual(new Date(0))
+        expect((await sessionsOf(other.id))[0].endedAt).toBeNull()
+        await expectNotFound(
+            () => userOperations.updatePassword.internalCall({ params: { id: MISSING }, data: newPassword })
+        )
+    })
+})
+
+test('a username, an email and a student card are one user\'s', async () => {
+    const user = await createInvitedUser('takenone')
+    const other = await createInvitedUser('takentwo')
+    await userOperations.connectStudentCard.internalCall({ params: { id: user.id }, data: { studentCard: 'taken' } })
+    const newUser = { username: 'takenthree', email: 'takenthree@omega.ntnu.no', firstname: 'Test', lastname: 'Testesen' }
+
+    for (const take of [
+        () => userOperations.create.internalCall({ data: { ...newUser, username: user.username } }),
+        () => userOperations.create.internalCall({ data: { ...newUser, email: user.email } }),
+        () => userOperations.update.internalCall({ params: { id: other.id }, data: { username: user.username } }),
+        () => userOperations.connectStudentCard.internalCall({ params: { id: other.id }, data: { studentCard: 'taken' } }),
+    ]) await expect(take()).rejects.toThrow(new Smorekopp('DUPLICATE'))
+})
+
 describe('archive, unarchive and destroy', () => {
     test('a user archives their own account, a users admin anyone, and nobody else', async () => {
         const user = await createInvitedUser('archiveself')
@@ -313,6 +397,36 @@ describe('archive, unarchive and destroy', () => {
         expect(await prisma.user.findUnique({ where: { id: user.id } })).toBeNull()
     })
 
+    test('one archived is not archived again, nor one who is not unarchived', async () => {
+        const user = await createInvitedUser('archivetwice')
+        const params = { id: user.id }
+
+        await expectNotFound(() => userOperations.unarchive.internalCall({ params }))
+        await userOperations.archive.internalCall({ params })
+        await expectNotFound(() => userOperations.archive.internalCall({ params }))
+        expect(await isArchived(user.id)).toBe(true)
+    })
+
+    test('destroying takes what is the user\'s alone, and leaves the ledger account', async () => {
+        const user = await createInvitedUser('destroywhole')
+        await userOperations.updatePassword.internalCall({
+            params: { id: user.id },
+            data: { password: PASSWORD, confirmPassword: PASSWORD },
+        })
+        const { bioParagraphId, ledgerAccountId, vevenMailAddress } = await prisma.user.findUniqueOrThrow({
+            where: { id: user.id },
+        })
+
+        await userOperations.destroy.internalCall({ params: { id: user.id } })
+
+        expect(await prisma.cmsParagraph.count({ where: { id: bioParagraphId } })).toBe(0)
+        expect(await prisma.mailAddress.count({ where: { address: vevenMailAddress ?? undefined } })).toBe(0)
+        expect(await prisma.credentials.count({ where: { userId: user.id } })).toBe(0)
+        expect(await prisma.membership.count({ where: { userId: user.id } })).toBe(0)
+        expect(await prisma.ledgerAccount.count({ where: { id: ledgerAccountId ?? undefined } })).toBe(1)
+        await expectNotFound(() => userOperations.destroy.internalCall({ params: { id: user.id } }))
+    })
+
     async function isArchived(userId: number) {
         return (await prisma.user.findUniqueOrThrow({ where: { id: userId } })).archived
     }
@@ -349,6 +463,16 @@ describe('the profile picture', () => {
         const othersByAdmin = await setPicture(other.username, await usersAdminSession('pictureadmin'))
         expect(await pictureOf(user.id)).toBe(own.id)
         expect(await pictureOf(other.id)).toBe(othersByAdmin.id)
+    })
+
+    test('a new one takes the place of the one before, which is destroyed', async () => {
+        const user = await createInvitedUser('picturetwice')
+
+        const first = await setPicture(user.username, sessionOf(user))
+        const second = await setPicture(user.username, sessionOf(user))
+
+        expect(await pictureOf(user.id)).toBe(second.id)
+        expect(await prisma.image.findUnique({ where: { id: first.id } })).toBeNull()
     })
 
     test('only a users admin looks through the profile pictures', async () => {

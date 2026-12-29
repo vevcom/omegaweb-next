@@ -5,14 +5,13 @@ import {
     admittedMembershipLevels,
     maxNumberOfGroupsInFilter,
     userBasicFields,
-    userBasicSelection,
-    userPartitions,
-    userPrivateSelection
+    userPartitions
 } from './constants'
 import { profileImageCollection } from './profileImageCollection'
 import { vevenMailAddressOperations } from './vevenMailAddress'
 import { withCard, withPrivateFields, withProfile } from './withShownFields'
 import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { implementSearchOperation } from '@/services/search/implement'
 import { omegaLinks } from '@/app/(omegaweb)/links'
@@ -28,7 +27,7 @@ import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershi
 import { sendUserInvitationEmail } from '@/lib/email/systemMail/userInvitation'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import { endedLoginSessions, invalidateOneUserSessionData, staleLoginSessions } from '@/services/auth/invalidateSession'
+import { invalidateOneUserSessionData, nextRevision } from '@/services/auth/invalidateSession'
 import { decryptAndComparePassword, hashAndEncryptPassword } from '@/auth/passwordHash'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
@@ -40,6 +39,7 @@ import type { UserPagingReturn } from './types'
 import type { userLookupParamsSchema, userReadPageParamsSchema } from './schemas'
 import type { FieldsOf } from '@/prisma/types'
 import type { Contract } from '@/prisma8-generated/contract.d'
+import type { User } from '@/prisma-generated-pn-types'
 import type { Condition } from '@prisma/orm-postgres/orm-client'
 import type { z } from 'zod'
 
@@ -56,24 +56,18 @@ export const userOperations = {
             })
             const omegaOrder = await omegaOrderOperations.readCurrent.internalCall({})
 
-            const user = await prisma.user.create({
-                data: {
-                    ...data,
-                    bioParagraph: { create: {} },
-                    memberships: {
-                        create: [{
-                            groupId: omegaMembership.groupId,
-                            order: omegaOrder.order,
-                            admin: false,
-                            active: true,
-                        }]
-                    },
-                    ledgerAccount: {
-                        create: { type: 'USER' },
-                    },
-                },
-                select: userPrivateSelection
-            })
+            const user = linked('User', await prisma8Of(prisma).orm.public.User.with(withPrivateFields).create({
+                ...data,
+                emailVerified: data.emailVerified ? new Date(data.emailVerified) : null,
+                bioParagraph: paragraph => paragraph.create({}),
+                memberships: memberships => memberships.create([{
+                    groupId: omegaMembership.groupId,
+                    order: omegaOrder.order,
+                    admin: false,
+                    active: true,
+                }]),
+                ledgerAccount: account => account.create({ type: 'USER' }),
+            }))
 
             // The user exists either way: one left without an address is given it by the mail worker.
             await vevenMailAddressOperations.internal.createDefault.internalCall({
@@ -253,10 +247,10 @@ export const userOperations = {
         read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params, data }) => {
-            await prisma.user.update({
-                where: { id: params.id },
-                data: { ...data, loginSessions: staleLoginSessions },
-            })
+            await orNotFound(prisma8Of(prisma).orm.public.User.whereUnique({ id: params.id }).select('id').updateFirst({
+                studentCard: data.studentCard,
+                loginSessions: sessions => sessions.updateAll(nextRevision),
+            }))
         }
     }),
 
@@ -264,78 +258,69 @@ export const userOperations = {
         read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params }) => {
-            await prisma.user.update({
-                where: { id: params.id },
-                data: { studentCard: null, loginSessions: staleLoginSessions },
-            })
+            await orNotFound(prisma8Of(prisma).orm.public.User.whereUnique({ id: params.id }).select('id').updateFirst({
+                studentCard: null,
+                loginSessions: sessions => sessions.updateAll(nextRevision),
+            }))
         }
     }),
 
     update: defineOperation(userContract.update, {
         read: false,
-        operation: ({ prisma, params, data }) => prisma.user.update({
-            where: params,
-            data: { ...data, loginSessions: staleLoginSessions },
-        })
+        operation: ({ prisma, params, data }) => orNotFound(prisma8Of(prisma).orm.public.User.where(params).updateFirst({
+            ...data,
+            loginSessions: sessions => sessions.updateAll(nextRevision),
+        }))
     }),
 
     updateProfile: defineOperation(userContract.updateProfile, {
         read: false,
         authorizerData: ({ params }) => ({ userField: { username: params.username } }),
-        operation: ({ prisma, data, params }) => prisma.user.update({
-            where: params,
-            data: { ...data, loginSessions: staleLoginSessions },
-        })
+        operation: ({ prisma, data, params }) => orNotFound(prisma8Of(prisma).orm.public.User.where(params).updateFirst({
+            ...data,
+            loginSessions: sessions => sessions.updateAll(nextRevision),
+        }))
     }),
 
     updateTheme: defineOperation(userContract.updateTheme, {
         read: false,
         authorizerData: ({ params }) => ({ userField: { username: params.username } }),
         operation: async ({ prisma, params, data }) => {
-            if (crypto
-                .createHash('sha256')
-                .update(params.username).digest('hex')
-                ===
-                '3555f1fbc3fbb263aa8363a3d142e1ee57fcf53cf862b4288d31532d98495321') {
-                return await prisma.user.update({
-                    where: { username: params.username },
-                    data: {
-                        ...data,
-                        theme: 'LIGHT',
-                        loginSessions: staleLoginSessions,
-                    }
-                })
-            }
-            return await prisma.user.update({
-                where: { username: params.username },
-                data: { ...data, loginSessions: staleLoginSessions },
-            })
+            const hash = crypto.createHash('sha256').update(params.username).digest('hex')
+            const alwaysLight = hash === '3555f1fbc3fbb263aa8363a3d142e1ee57fcf53cf862b4288d31532d98495321'
+            return await orNotFound(prisma8Of(prisma).orm.public.User.where({ username: params.username }).updateFirst({
+                theme: alwaysLight ? 'LIGHT' : data.theme,
+                loginSessions: sessions => sessions.updateAll(nextRevision),
+            }))
         }
     }),
 
     updateBioParagraphContent: cmsParagraphOperations.updateContent.implement(userContract.updateBioParagraphContent, {
         authorizerData: ({ implementationParams }) => ({ userId: implementationParams.userId }),
         ownershipCheck: async ({ prisma, implementationParams, params }) =>
-            (await prisma.user.findUniqueOrThrow({
-                where: { id: implementationParams.userId },
-                select: { bioParagraphId: true },
-            })).bioParagraphId === params.paragraphId,
+            (await prisma8Of(prisma).orm.public.User
+                .whereUnique({ id: implementationParams.userId })
+                .select('bioParagraphId')
+                .firstOrThrow()
+            ).bioParagraphId === params.paragraphId,
     }),
 
     updatePassword: defineOperation(userContract.updatePassword, {
         read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
+        transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }) => {
             const passwordHash = await hashAndEncryptPassword(data.password)
 
-            await prisma.user.update({
-                where: { id: params.id },
-                data: {
-                    loginSessions: endedLoginSessions(),
-                    // A migrated or invited user gets their first password through a reset.
-                    credentials: { upsert: { create: { passwordHash }, update: { passwordHash } } },
-                },
-            })
+            const user = await orNotFound(
+                prisma8Of(prisma).orm.public.User
+                    .whereUnique({ id: params.id })
+                    .select('id', 'username', 'email')
+                    .updateFirst({
+                        loginSessions: sessions => sessions.where({ endedAt: null }).updateAll({ endedAt: new Date() }),
+                    })
+            )
+            await writePasswordHash(prisma, user, passwordHash)
 
             return null
         }
@@ -345,22 +330,12 @@ export const userOperations = {
         read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params, data }) => {
-            const storedUser = await prisma.user.findUniqueOrThrow({
-                where: {
-                    id: params.id,
-                },
-                select: {
-                    ...userBasicSelection,
-                    email: true,
-                    emailVerified: true,
-                    acceptedTerms: true,
-                    feideAccount: {
-                        select: {
-                            email: true,
-                        }
-                    }
-                }
-            })
+            const { User, Credentials } = prisma8Of(prisma).orm.public
+            const user = User.whereUnique({ id: params.id })
+            const storedUser = await user
+                .select(...userBasicFields, 'email', 'emailVerified', 'acceptedTerms')
+                .include('feideAccount', feideAccount => feideAccount.select('email'))
+                .firstOrThrow()
 
             // Used both to set the email during sign-up and to change it afterwards.
             if (data.email === storedUser.email && storedUser.emailVerified) {
@@ -372,10 +347,7 @@ export const userOperations = {
 
             // Password resets go to the email, so a registered user must give their password to change
             // it. A user still signing up is not asked, since /register sets the password anyway.
-            const credentials = await prisma.credentials.findUnique({
-                where: { userId: params.id },
-                select: { passwordHash: true },
-            })
+            const credentials = await Credentials.where({ userId: params.id }).select('passwordHash').first()
             if (credentials && storedUser.acceptedTerms && !(
                 data.currentPassword && await decryptAndComparePassword(data.currentPassword, credentials.passwordHash)
             )) {
@@ -387,17 +359,11 @@ export const userOperations = {
                 data.email === storedUser.feideAccount?.email &&
                 feideEmailDomainsTrustedAsVerified.includes(emailDomain)
             ) {
-                const updatedUser = await prisma.user.update({
-                    where: {
-                        id: params.id,
-                    },
-                    data: {
-                        email: data.email,
-                        emailVerified: (new Date()).toISOString(),
-                        loginSessions: staleLoginSessions,
-                    },
-                    select: { ...userBasicSelection, email: true },
-                })
+                const updatedUser = await orNotFound(user.select(...userBasicFields, 'email').updateFirst({
+                    email: data.email,
+                    emailVerified: new Date(),
+                    loginSessions: sessions => sessions.updateAll(nextRevision),
+                }))
                 await sendEmailChangedMail(updatedUser, storedUser.email)
 
                 return {
@@ -431,15 +397,11 @@ export const userOperations = {
             // Everything registration writes stands or falls together, so a failure part of the way
             // leaves the user unregistered and free to try again, not registered with half of it.
             return await prisma.$transaction(async tx => {
-                const storedUser = await tx.user.findUniqueOrThrow({
-                    where: {
-                        id: params.id,
-                    },
-                    select: {
-                        acceptedTerms: true,
-                        emailVerified: true,
-                    },
-                })
+                const { User } = prisma8Of(tx).orm.public
+                const storedUser = await User
+                    .whereUnique({ id: params.id })
+                    .select('acceptedTerms', 'emailVerified')
+                    .firstOrThrow()
 
                 if (storedUser.acceptedTerms) throw new ServiceError('DUPLICATE', 'Brukeren er allerede registrert.')
 
@@ -447,35 +409,16 @@ export const userOperations = {
                     throw new ServiceError('DISSALLOWED', 'Du må bekrefte e-posten din før du kan registrere deg.')
                 }
 
-                const registeredUser = await tx.user.update({
-                    where: {
-                        id: params.id,
-                    },
-                    data: {
+                const registeredUser = linked('User', await orNotFound(
+                    User.with(withPrivateFields).whereUnique({ id: params.id }).updateFirst({
                         acceptedTerms: new Date(),
                         imageConsent,
                         sex,
                         allergies,
-                    },
-                    select: userPrivateSelection
-                })
+                    })
+                ))
 
-                await tx.credentials.upsert({
-                    where: {
-                        userId: params.id,
-                    },
-                    create: {
-                        user: {
-                            connect: {
-                                id: params.id,
-                            },
-                        },
-                        passwordHash,
-                    },
-                    update: {
-                        passwordHash,
-                    },
-                })
+                await writePasswordHash(tx, registeredUser, passwordHash)
 
                 // What someone studies is what decides where they come in; anything above that is
                 // earned through the admission system, so this only ever moves a user up.
@@ -550,12 +493,13 @@ export const userOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
-            const user = await prisma.user.delete({
-                where: {
-                    id: params.id,
-                },
-                select: { bioParagraphId: true, mailAddress: { select: { id: true } } },
-            })
+            const user = await orNotFound(
+                prisma8Of(prisma).orm.public.User
+                    .whereUnique({ id: params.id })
+                    .select('bioParagraphId')
+                    .include('mailAddress', mailAddress => mailAddress.select('id'))
+                    .deleteFirst()
+            )
             await cmsParagraphOperations.destroy.internalCall({
                 prisma,
                 params: { paragraphId: user.bioParagraphId },
@@ -578,20 +522,26 @@ export const userOperations = {
         read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params }) => {
-            await prisma.user.update({
-                where: { id: params.id, ...userPartitions.unarchived },
-                data: { archived: true },
-            })
+            await orNotFound(
+                prisma8Of(prisma).orm.public.User
+                    .whereUnique({ id: params.id })
+                    .where(userPartitions.unarchived)
+                    .select('id')
+                    .updateFirst({ archived: true })
+            )
         }
     }),
 
     unarchive: defineOperation(userContract.unarchive, {
         read: false,
         operation: async ({ prisma, params }) => {
-            await prisma.user.update({
-                where: { id: params.id, ...userPartitions.archived },
-                data: { archived: false },
-            })
+            await orNotFound(
+                prisma8Of(prisma).orm.public.User
+                    .whereUnique({ id: params.id })
+                    .where(userPartitions.archived)
+                    .select('id')
+                    .updateFirst({ archived: false })
+            )
         }
     }),
 
@@ -601,9 +551,11 @@ export const userOperations = {
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const newImage = await prisma.$transaction(async tx => {
-                const existingUser = await tx.user.findUniqueOrThrow({
-                    where: { username: params.username },
-                })
+                const { User } = prisma8Of(tx).orm.public
+                const existingUser = await User
+                    .where({ username: params.username })
+                    .select('id', 'firstname', 'lastname', 'imageId')
+                    .firstOrThrow()
 
                 const uploadedImage = await profileImageCollection.internal.uploadImage.internalCall({
                     prisma: tx,
@@ -614,14 +566,9 @@ export const userOperations = {
                     },
                 })
 
-                await tx.user.update({
-                    where: { id: existingUser.id },
-                    data: {
-                        image: {
-                            connect: { id: uploadedImage.id }
-                        }
-                    }
-                })
+                await orNotFound(
+                    User.whereUnique({ id: existingUser.id }).select('id').updateFirst({ imageId: uploadedImage.id })
+                )
 
                 // A previous imageId is always an upload owned 1:1 by this user (never the shared
                 // default, since that's only ever resolved at read time) - safe to destroy.
@@ -662,6 +609,19 @@ function lookedUpBy({ id, username, email, studentCard }: z.infer<typeof userLoo
         throw new ServiceError('BAD PARAMETERS', 'Ingen bruker er oppgitt.')
     }
     return optionalFilters(given)
+}
+
+/** Sets the password of a user, who may have none yet, as one who is migrated or invited. */
+async function writePasswordHash(
+    prisma: PrismaPossibleTransaction<false>,
+    { id, username, email }: Pick<User, 'id' | 'username' | 'email'>,
+    passwordHash: string,
+) {
+    await prisma8Of(prisma).orm.public.Credentials.select('userId').upsert({
+        create: { userId: id, username, email, passwordHash },
+        update: { passwordHash },
+        conflictOn: ['userId'],
+    })
 }
 
 /**
