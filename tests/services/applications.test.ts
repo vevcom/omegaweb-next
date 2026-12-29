@@ -303,3 +303,72 @@ describe('applications', () => {
         await expect(update({ endPriorityDate: new Date(Date.now() + 3 * day) })).resolves.toEqual({ name: periodName })
     })
 })
+
+describe('an application outside the time of its period', () => {
+    const notStarted = {
+        errorCode: 'BAD PARAMETERS',
+        errors: [{ message: 'Søknadsperioden har ikke startet ennå.' }],
+    }
+    const over = {
+        errorCode: 'BAD PARAMETERS',
+        errors: [{ message: 'Søknadsperioden er over.' }],
+    }
+    const text = 'En ny tekst'
+
+    const movePeriod = (startsInDays: number, endsInDays: number) => prisma.applicationPeriod.update({
+        where: { name: otherPeriodName },
+        data: {
+            startDate: new Date(Date.now() + startsInDays * day),
+            endDate: new Date(Date.now() + endsInDays * day),
+            endPriorityDate: new Date(Date.now() + 4 * day),
+        },
+    })
+    const applicationOfUser = () => ({
+        params: { userId: user.id, committeeParticipationId: participationOf.ofOtherPeriod },
+        session: sessionOf(['APPLICATION_USE']),
+    })
+    const update = (data: { text?: string }) => applicationOperations.update({ ...applicationOfUser(), data })
+    const destroy = () => applicationOperations.destroy(applicationOfUser())
+    const textsInPeriod = async () => (await prisma.application.findMany({
+        where: { applicationPeriodCommitteeId: participationOf.ofOtherPeriod },
+        select: { text: true },
+    })).map(application => application.text)
+
+    test('before the start is neither made nor changed, not even by an update without a text, but is deleted', async () => {
+        await movePeriod(1, 2)
+        await expect(apply(participationOf.ofOtherPeriod)).rejects.toMatchObject(notStarted)
+        expect(await textsInPeriod()).toEqual([])
+
+        await movePeriod(-1, 2)
+        await apply(participationOf.ofOtherPeriod)
+        await movePeriod(1, 2)
+        await expect(update({ text })).rejects.toMatchObject(notStarted)
+        await expect(update({})).rejects.toMatchObject(notStarted)
+        expect(await textsInPeriod()).toEqual(['Jeg vil være med'])
+
+        await destroy()
+        expect(await textsInPeriod()).toEqual([])
+    })
+
+    test('after the end is not made, given a text or deleted, but may be ordered or updated without a text', async () => {
+        await movePeriod(-2, -1)
+        await expect(apply(participationOf.ofOtherPeriod)).rejects.toMatchObject(over)
+        expect(await textsInPeriod()).toEqual([])
+
+        await movePeriod(-2, 1)
+        await apply(participationOf.ofOtherPeriod)
+        await update({ text })
+        const { id } = await movePeriod(-2, -1)
+        await expect(update({ text: 'For sent' })).rejects.toMatchObject(over)
+        await expect(destroy()).rejects.toMatchObject(over)
+        expect(await textsInPeriod()).toEqual([text])
+
+        await update({})
+        await applicationOperations.prioritize({
+            params: { userId: user.id, periodId: id },
+            data: { committeeParticipationIds: [participationOf.ofOtherPeriod] },
+            session: sessionOf(['APPLICATION_USE']),
+        })
+        expect(await textsInPeriod()).toEqual([text])
+    })
+})
