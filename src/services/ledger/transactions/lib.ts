@@ -1,4 +1,13 @@
+import { ledgerTransactionFailures } from './constants'
 import type { BalanceRecord } from '@/services/ledger/accounts/types'
+import type { ServiceErrorCode } from '@/services/error'
+
+export const ledgerTransactionLib = {
+    feesFormula,
+    calculateDebitFees,
+    calculateCreditFees,
+    failureErrorCode,
+} as const
 
 /**
  * Calculates fees proportional to the ratio between `entryAmount` and `totalAmount`.
@@ -7,7 +16,7 @@ import type { BalanceRecord } from '@/services/ledger/accounts/types'
  * Deducting 25 Kl.M. is 25% of the total amount, so the fees deducted
  * should also be 25% of the total fees, i.e., 5 Kl.M.
  */
-export function feesFormula(entryAmount: number, totalAmount: number, totalFees: number) {
+function feesFormula(entryAmount: number, totalAmount: number, totalFees: number) {
     if (entryAmount === 0 || totalAmount === 0) return 0
 
     const fees = Math.trunc(totalFees * entryAmount / totalAmount)
@@ -24,7 +33,7 @@ export function feesFormula(entryAmount: number, totalAmount: number, totalFees:
  * Calculates the fees for debit ledger entries (funds < 0) based on
  * the balances of the accounts which are deducted.
  */
-export function calculateDebitFees(ledgerEntries: { funds: number, ledgerAccountId: number }[], balances: BalanceRecord) {
+function calculateDebitFees(ledgerEntries: { funds: number, ledgerAccountId: number }[], balances: BalanceRecord) {
     const debitLedgerEntries = ledgerEntries.filter(entry => entry.funds < 0)
 
     return Object.fromEntries(debitLedgerEntries.map(entry => {
@@ -40,7 +49,7 @@ export function calculateDebitFees(ledgerEntries: { funds: number, ledgerAccount
  * Calculates the fees for credit ledger entries (funds > 0) based on
  * the total amount and total fees of in the transaction.
  */
-export function calculateCreditFees(
+function calculateCreditFees(
     ledgerEntries: { funds: number, fees: number | null, ledgerAccountId: number }[],
     payment: { funds: number, fees: number | null } | null,
 ) {
@@ -74,4 +83,10 @@ export function calculateCreditFees(
 
         return [entry.ledgerAccountId, fees]
     }))
+}
+
+/** The error code for a failed transaction's stored reason, SERVER ERROR for an unknown one. */
+function failureErrorCode(reason: string | null): ServiceErrorCode {
+    const failure = Object.values(ledgerTransactionFailures).find(candidate => candidate.reason === reason)
+    return failure?.errorCode ?? 'SERVER ERROR'
 }
