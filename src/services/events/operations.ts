@@ -136,7 +136,7 @@ const read = defineOperation(eventContract.read, {
 const updateFields = defineSubOperation(eventInternalContract.updateFields, {
     read: false,
     transaction: 'RUNS_IN',
-    operation: async ({ prisma, params, data: { tagIds, locationMap, notifyAboutChange, ...data } }) => {
+    operation: async ({ prisma, params, data: { tagIds, locationMap, ...data } }) => {
         const { Event, EventLocationMap, EventTagEvent } = prisma8Of(prisma).orm.public
         const event = await Event
             .whereUnique({ id: params.id })
@@ -190,13 +190,6 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
         }
         if (data.hostedByCommitteeId) {
             await adoptHostAsAdministrators(prisma, params.id, event.visibilityAdminId, data.hostedByCommitteeId)
-        }
-        if (notifyAboutChange) {
-            await eventNotificationOperations.internal.createInfoNotification.internalCall({
-                prisma,
-                params: { channelId: updatedEvent.infoNotificationChannelId },
-                data: { ...changeNotice(updatedEvent), audience: { registeredForEventId: updatedEvent.id } },
-            })
         }
         return updatedEvent
     },
@@ -575,14 +568,8 @@ export const eventOperations = {
                 const changesToTell = slotChanges.filter(isToldOf)
                 const usersToldOfSlot = changesToTell.flatMap(change => (change.userId === null ? [] : [change.userId]))
                 // The event's own fields go last, since they are checked against its quotas as the save leaves them.
-                const saved = await updateFields.internalCall({
-                    prisma: tx,
-                    params,
-                    data: { ...fields, notifyAboutChange: notifyAboutChange && usersToldOfSlot.length === 0 },
-                })
-                if (notifyAboutChange && usersToldOfSlot.length > 0) {
-                    await notifyOthersOfChange(tx, saved, usersToldOfSlot)
-                }
+                const saved = await updateFields.internalCall({ prisma: tx, params, data: fields })
+                if (notifyAboutChange) await notifyOfChange(tx, saved, usersToldOfSlot)
 
                 const promotedBySave: PromotedRegistration[] = []
                 for (const variantId of variantIds) promotedBySave.push(...await fixVariantPlaces(tx, variantId))
@@ -925,29 +912,31 @@ function changeNotice(event: Pick<Event, 'id' | 'kind' | 'name' | 'eventStart' |
     }
 }
 
-/**
- * Tells those registered to the event that it is changed, but for the users given, who are told
- * with their slot. An empty list of users would mean no restriction, so no one is told then.
- */
-async function notifyOthersOfChange(
+/** Tells those registered to the event that it is changed, but for the users given, who are told with their slot. */
+async function notifyOfChange(
     prisma: Prisma.TransactionClient,
     event: Pick<Event, 'id' | 'kind' | 'name' | 'eventStart' | 'location' | 'infoNotificationChannelId'>,
-    exceptUserIds: number[],
+    toldUserIds: number[],
 ) {
-    const others = await prisma8Of(prisma).orm.public.EventRegistration
-        .select('userId')
-        .where(registeredForEvent(event.id))
-        .where(({ userId }) => userId.isNotNull())
-        .where(({ userId }) => userId.notIn(exceptUserIds))
-        .distinct('userId')
-        .all()
-    const userIds = others.flatMap(registration => (registration.userId === null ? [] : [registration.userId]))
-    if (userIds.length === 0) return
+    const userIds = toldUserIds.length > 0 ? await registeredUserIdsBut(prisma, event.id, toldUserIds) : undefined
+    // An empty list would mean no restriction, so no one is told then.
+    if (userIds?.length === 0) return
     await eventNotificationOperations.internal.createInfoNotification.internalCall({
         prisma,
         params: { channelId: event.infoNotificationChannelId },
         data: { ...changeNotice(event), audience: { userIds, registeredForEventId: event.id } },
     })
+}
+
+async function registeredUserIdsBut(prisma: Prisma.TransactionClient, eventId: number, exceptUserIds: number[]) {
+    const others = await prisma8Of(prisma).orm.public.EventRegistration
+        .select('userId')
+        .where(registeredForEvent(eventId))
+        .where(({ userId }) => userId.isNotNull())
+        .where(({ userId }) => userId.notIn(exceptUserIds))
+        .distinct('userId')
+        .all()
+    return others.flatMap(registration => (registration.userId === null ? [] : [registration.userId]))
 }
 
 /**

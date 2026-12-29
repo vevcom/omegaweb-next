@@ -139,7 +139,6 @@ export const eventInternalContract = defineSubContract('eventsInternal', {
             ...eventFields,
             linkedEventId: true,
             requiresLinkedEventSeat: true,
-            notifyAboutChange: true,
         }).partial(),
     },
 })
