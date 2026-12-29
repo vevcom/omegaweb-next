@@ -23,7 +23,7 @@ export type Confirmation = {
 type AskingButtonProps = {
     type: 'button',
     ref: Ref<HTMLButtonElement>,
-    onClick: () => void,
+    onClick: (event: MouseEvent<HTMLButtonElement>) => void,
     disabled?: boolean,
     'data-confirms-submit': true,
 }
@@ -75,12 +75,17 @@ export default function ConfirmedSubmit({ text, pending, success, disabled, onSu
             </div>
         </div>
     )
+    const ask = (event: MouseEvent<HTMLButtonElement>) => {
+        // The question covers the form, so the browser could not show which field it refuses once it is asked.
+        if (event.currentTarget.form?.reportValidity() === false) return
+        setConfirmedOpen(true)
+    }
     const button = (
         <AskingButton
             render={askingButton}
             type="button"
             ref={askingButtonRef}
-            onClick={() => setConfirmedOpen(true)}
+            onClick={ask}
             disabled={disabled}
             data-confirms-submit
         />
@@ -109,10 +114,10 @@ export default function ConfirmedSubmit({ text, pending, success, disabled, onSu
     }, [confirmedOpen, popUpKey, insidePopUp, show, remove])
 
     // Enter in a field presses the form's first submit button, so it asks too, and submits only for the dialog's "Ja".
-    const submitOnceAnswered = (event: MouseEvent) => {
+    const submitOnceAnswered = (event: MouseEvent<HTMLButtonElement>) => {
         if (!answered.current) {
             event.preventDefault()
-            setConfirmedOpen(true)
+            ask(event)
             return
         }
         answered.current = false

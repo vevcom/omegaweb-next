@@ -21,11 +21,13 @@ checks that it is unique. A pop-up in a list carries the id of its row, as
 
 ## The props
 
-They are `PropTypes` in `PopUp.tsx`, and most say themselves what they are. Two do not:
+They are `PropTypes` in `PopUp.tsx`, and most say themselves what they are. Three do not:
 
 - **`customShowButton`** draws something else than the button. It is a function given `open`, as in
   `src/app/_components/Ledger/Modals/DepositModal.tsx`.
 - **`storeInUrl`** keeps the open pop-up in the address of the page, so a link can open it. Its `popUpKey` must then be text.
+- **`modal={false}`** leaves the page behind within reach. Every pop-up that a card is paid with in has it, since the
+  bank's own check may be put in `<body>`, where a modal dialog covers it and lets no one press it.
 
 ## How it behaves
 

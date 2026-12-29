@@ -75,13 +75,14 @@ describe('the companies opened from the setup form', () => {
         expect(page.text()).toContain('Ingen bedrift')
     })
 
-    test('are closed alone by Escape, which the pop-up of the form behind them never hears', async () => {
+    test('are closed alone when the browser asks their dialog to close, as it does on Escape', async () => {
         const pickable = () => page.all('BUTTON').map(button => propsOf(button)['aria-label'])
-        expect(await page.releaseKeyIn(searchOfList(), 'a')).toEqual({ reachedWindow: true })
+        const dialogs = page.all('DIALOG')
+        expect(dialogs).toHaveLength(2)
         expect(pickable()).toContain('Velg Bedrift AS')
 
-        // Every open pop-up closes on an Escape that reaches the window.
-        expect(await page.releaseKeyIn(searchOfList(), 'Escape')).toEqual({ reachedWindow: false })
+        // The pop-up of the form is around them, so React tells it too.
+        await page.tell(dialogs[1], 'onCancel')
         expect(pickable()).not.toContain('Velg Bedrift AS')
         expect(page.all('BUTTON').map(textOf)).toContain('Lagre')
     })

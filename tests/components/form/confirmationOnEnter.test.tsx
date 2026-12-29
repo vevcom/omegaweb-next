@@ -17,6 +17,7 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({ __esModule: true, default
 jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 
 const confirmation = { confirm: true, text: 'Sikker?' }
+const browserAccepts = jest.fn(() => true)
 const shared = <SubmitButton color="error" success={false} confirmation={confirmation}>Slett</SubmitButton>
 const unstyled = unstyledOf(createFormStore(() => []))
 
@@ -44,6 +45,16 @@ describe.each([
         await page.enterInField()
         await page.press('Nei')
         expect([page.asked(), page.submits()]).toEqual([false, 0])
+    })
+
+    test('asks nothing while the browser refuses a field, which the question would cover', async () => {
+        const page = await mounted(button, insidePopUp)
+        browserAccepts.mockReturnValue(false)
+
+        await page.enterInField()
+        await page.press('Slett')
+        expect([page.asked(), page.submits()]).toEqual([false, 0])
+        browserAccepts.mockReturnValue(true)
     })
 })
 
@@ -147,7 +158,7 @@ function within(node: FakeNode): FakeNode[] {
     return (node.children ?? []).flatMap(child => [child, ...within(child)])
 }
 
-function isHandler(prop: unknown): prop is (event: { preventDefault: () => void }) => void {
+function isHandler(prop: unknown): prop is (event: { preventDefault: () => void, currentTarget?: object }) => void {
     return typeof prop === 'function'
 }
 
@@ -183,6 +194,9 @@ function pressableDocument() {
             setAttribute: () => undefined,
             removeAttribute: () => undefined,
             focus: () => undefined,
+            form: { reportValidity: browserAccepts },
+            showModal: () => undefined,
+            close: () => undefined,
             appendChild: (child: FakeNode) => children.push(child),
             insertBefore: (child: FakeNode, before: FakeNode) => children.splice(children.indexOf(before), 0, child),
             removeChild: (child: FakeNode) => children.splice(children.indexOf(child), 1),
@@ -194,7 +208,7 @@ function pressableDocument() {
             click() {
                 const { type, onClick } = propsOf(this)
                 const preventDefault = jest.fn()
-                if (isHandler(onClick)) onClick({ preventDefault })
+                if (isHandler(onClick)) onClick({ preventDefault, currentTarget: this })
                 const form = within(document.body).find(node => node.nodeName === 'FORM')
                 const onSubmit = form && propsOf(form).onSubmit
                 if (type !== 'submit' || preventDefault.mock.calls.length > 0) return

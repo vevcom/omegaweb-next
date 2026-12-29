@@ -147,7 +147,7 @@ async function mounted(form: ReactNode) {
         if (!button) throw new Error(`No button "${label}".`)
         const { onClick, disabled, type } = propsOf(button)
         if (disabled) return
-        onClick?.()
+        onClick?.({ currentTarget: button })
         if (type === 'submit') propsOf(all('FORM')[0]).onSubmit?.({ preventDefault: () => undefined })
     }
     const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms))
@@ -171,7 +171,7 @@ async function mounted(form: ReactNode) {
 type FakeNode = { nodeType: number, nodeName?: string, nodeValue?: string, children?: FakeNode[] }
 
 type Handled = {
-    onClick?: () => void,
+    onClick?: (event: { currentTarget: object }) => void,
     onSubmit?: (event: { preventDefault: () => void }) => void,
     disabled?: boolean,
     type?: string,

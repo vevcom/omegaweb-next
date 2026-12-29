@@ -30,6 +30,7 @@ export default function DepositModal({
 
     return <PopUp
         popUpKey="depositModal"
+        modal={false}
         customShowButton={(open) => <Button onClick={open} color="primary">Sett inn</Button>}
     >
         <div className="w-[min(500px,calc(100svw-3rem))]">

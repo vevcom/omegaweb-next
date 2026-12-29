@@ -45,6 +45,15 @@ export async function mountedInFakeDocument(content: ReactNode) {
         const form = ancestorsOf(node).find(ancestor => ancestor.nodeName === 'FORM')
         if (form) handlerOf(form, 'onSubmit')?.({ preventDefault: () => undefined })
     }
+    /** Tells an element and then each around it of an event, as React does, and says whether one of them prevented it. */
+    const tell = async (target: FakeNode, handlerName: string) => {
+        let prevented = false
+        const event = { target, preventDefault: () => { prevented = true } }
+        for (const currentTarget of [target, ...ancestorsOf(target)]) {
+            await handlerOf(currentTarget, handlerName)?.({ ...event, currentTarget })
+        }
+        return { prevented }
+    }
     return {
         all,
         labelled,
@@ -55,8 +64,9 @@ export async function mountedInFakeDocument(content: ReactNode) {
             const button = labelled('BUTTON', label)
             const { disabled, type } = propsOf(button)
             if (disabled) return
-            await handlerOf(button, 'onClick')?.({})
+            const { prevented } = await tell(button, 'onClick')
             // A button is one that submits when it says nothing else.
+            if (prevented) return
             if (type === undefined || type === 'submit') submitAround(button)
         }),
         typeIn: (input: FakeNode, value: string) => act(async () => {
@@ -65,15 +75,7 @@ export async function mountedInFakeDocument(content: ReactNode) {
             await handlerOf(input, 'onChange')?.({ target: { value, valueAsNumber: parseFloat(value) } })
         }),
         pressEnterIn: (input: FakeNode) => act(() => Promise.resolve(submitAround(input))),
-        /** Lets a key go in an element, as each element around it hears it in turn until one stops it. */
-        releaseKeyIn: (node: FakeNode, key: string) => act(async () => {
-            let reachedWindow = true
-            const event = { key, stopPropagation: () => { reachedWindow = false } }
-            for (const heardBy of [node, ...ancestorsOf(node)]) {
-                if (reachedWindow) await handlerOf(heardBy, 'onKeyUp')?.(event)
-            }
-            return { reachedWindow }
-        }),
+        tell: (target: FakeNode, handlerName: string) => act(() => tell(target, handlerName)),
     }
 }
 
@@ -83,6 +85,11 @@ export function below(node: FakeNode): FakeNode[] {
 
 export function textOf(node: FakeNode) {
     return below(node).map(child => child.nodeValue ?? '').join('')
+}
+
+/** What was told to an element that is a dialog, first to last. */
+export function toldAsDialog(node: FakeNode) {
+    return node instanceof FakeElement ? node.toldAsDialog : []
 }
 
 /** The props React last gave an element, which it keeps on the node. */
@@ -115,6 +122,10 @@ function handlerOf(node: FakeNode, name: string) {
 
 function ancestorsOf(node: FakeNode): FakeNode[] {
     return node.parentNode ? [node.parentNode, ...ancestorsOf(node.parentNode)] : []
+}
+
+function isInBody(node: FakeNode) {
+    return ancestorsOf(node).some(ancestor => ancestor.nodeName === 'BODY')
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -182,11 +193,35 @@ class FakeElement {
         return node === this || below(this).includes(node)
     }
 
+    /** The form an element stands in, whose fields the browser refuses none of. */
+    get form() {
+        return ancestorsOf(this).find(ancestor => ancestor.nodeName === 'FORM')
+    }
+
+    reportValidity() {
+        return true
+    }
+
     addEventListener() {}
     removeEventListener() {}
     setAttribute() {}
     removeAttribute() {}
     focus() {}
+
+    /** What a dialog was told, and whether it stood in the document then. What the browser does of it is not done here. */
+    toldAsDialog: { name: 'showModal' | 'show' | 'close', inDocument: boolean }[] = []
+
+    showModal() {
+        this.toldAsDialog.push({ name: 'showModal', inDocument: isInBody(this) })
+    }
+
+    show() {
+        this.toldAsDialog.push({ name: 'show', inDocument: isInBody(this) })
+    }
+
+    close() {
+        this.toldAsDialog.push({ name: 'close', inDocument: isInBody(this) })
+    }
 
     getBoundingClientRect() {
         return { top: 0, left: 0, right: 0, bottom: 0 }
