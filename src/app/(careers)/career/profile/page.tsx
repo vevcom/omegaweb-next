@@ -1,4 +1,6 @@
+import { texts } from './texts'
 import ContactInfoForm from './ContactInfoForm'
+import { usePickText } from '#pickText'
 import { careersAuthLinks } from '@/app/(careers)/career/(auth)/links'
 import { careerLinks } from '@/app/(careers)/links'
 import { careerEventKinds } from '@/app/(careers)/eventKinds'
@@ -23,14 +25,15 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import UpdateNotificationSubscription from '@/components/Notifications/UpdateNotificationSubscription'
 import { Fragment } from 'react'
 import type { ReactNode } from 'react'
+import type { LanguageText } from '@/lib/languages'
 
-function Section({ title, children }: { title: string, children: ReactNode }) {
+function Section({ title, children }: { title: LanguageText, children: ReactNode }) {
     return (
         <section className="
             p-8 bg-base-200 border border-careers-line
             max-mobile:p-6
         ">
-            <h2 className="mb-6 text-l text-careers-navy">{title}</h2>
+            <h2 className="mb-6 text-l text-careers-navy">{usePickText()(title)}</h2>
             {children}
         </section>
     )
@@ -62,14 +65,14 @@ const { page, generateMetadata } = serverPage({
 
         return { user, profile, registrations, dots, channels, subscriptions }
     },
-    metadata: () => ({ title: 'Min side' }),
-    render: ({ data: { user, profile, registrations, dots, channels, subscriptions } }) => (
+    metadata: () => ({ title: texts.myPage }),
+    render: ({ data: { user, profile, registrations, dots, channels, subscriptions }, pickText }) => (
         <div className="flex flex-col gap-8 max-w-3xl py-16">
             <div>
                 <span className={`
                     ${badgeClassName}
                     text-careers-accent-dark
-                `}>Min side</span>
+                `}>{pickText(texts.myPage)}</span>
                 <h1 className={`
                     ${sectionHeadingClassName}
                     text-careers-navy
@@ -77,7 +80,7 @@ const { page, generateMetadata } = serverPage({
                 <p className="mt-2 text-m text-base-content/80">{user.email}</p>
             </div>
 
-            <Section title="Mine påmeldinger">
+            <Section title={texts.myRegistrations}>
                 {registrations.length === 0 ? (
                     <p className="text-m text-base-content/80">
                         Du er ikke påmeldt noen kommende arrangementer. Se{' '}
@@ -104,7 +107,7 @@ const { page, generateMetadata } = serverPage({
                                     {registration.event.location && ` · ${registration.event.location}`}
                                 </span>
                                 {registration.onWaitingList && (
-                                    <span className="text-s font-semibold text-warning">Venteliste</span>
+                                    <span className="text-s font-semibold text-warning">{pickText(texts.waitingList)}</span>
                                 )}
                             </li>
                         ))}
@@ -112,17 +115,17 @@ const { page, generateMetadata } = serverPage({
                 )}
             </Section>
 
-            <Section title="Studie">
+            <Section title={texts.studies}>
                 <dl className="
                     grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-m
                     [&>dt]:text-base-content/80
                 ">
-                    <dt>Klasse</dt>
-                    <dd>{profile.class ? ClassLevelConfig[profile.class.level].name : 'Ingen klasse registrert'}</dd>
-                    <dt>Studieprogram</dt>
+                    <dt>{pickText(texts.class)}</dt>
+                    <dd>{profile.class ? ClassLevelConfig[profile.class.level].name : pickText(texts.noClass)}</dd>
+                    <dt>{pickText(texts.studyProgramme)}</dt>
                     <dd>
                         {profile.groups.activeStudyProgrammes.length === 0
-                            ? 'Ingen studieprogram registrert'
+                            ? pickText(texts.noStudyProgramme)
                             : profile.groups.activeStudyProgrammes.map(({ studyProgramme }) => (
                                 <span key={studyProgramme.id} className="block">
                                     {studyProgramme.name} ({studyProgramme.code})
@@ -132,11 +135,11 @@ const { page, generateMetadata } = serverPage({
                 </dl>
             </Section>
 
-            <Section title="Kontaktinfo og mat">
+            <Section title={texts.contactInfo}>
                 <ContactInfoForm username={user.username} mobile={user.mobile} allergies={user.allergies} />
             </Section>
 
-            <Section title="Varslinger fra Contactor">
+            <Section title={texts.notificationsFromContactor}>
                 <div className="flex flex-col gap-6">
                     {channels.map(channel => {
                         const subscription = subscriptions.find(candidate => candidate.channelId === channel.id)
@@ -153,17 +156,23 @@ const { page, generateMetadata } = serverPage({
                 </div>
             </Section>
 
-            <Section title="Prikker">
+            <Section title={texts.dots}>
                 {dots.length === 0 ? (
-                    <p className="text-m text-base-content/80">Du har ingen aktive prikker.</p>
+                    <p className="text-m text-base-content/80">{pickText(texts.noDots)}</p>
                 ) : (
                     <ul className="flex flex-col list-none divide-y divide-careers-line">
                         {dots.map(dot => (
                             <li key={dot.id} className="flex flex-col gap-1 py-3">
                                 <span className="text-m font-semibold">{dot.reason}</span>
                                 <span className="text-s text-base-content/80">
-                                    {dot.valueLeft} av {dot.value} igjen · siste utløper{' '}
-                                    {displayDate(dot.expiryForEachDotValue[dot.expiryForEachDotValue.length - 1], false)}
+                                    {pickText(texts.dotsLeft({
+                                        left: dot.valueLeft,
+                                        given: dot.value,
+                                        lastExpires: displayDate(
+                                            dot.expiryForEachDotValue[dot.expiryForEachDotValue.length - 1],
+                                            false,
+                                        ),
+                                    }))}
                                 </span>
                             </li>
                         ))}
@@ -171,7 +180,9 @@ const { page, generateMetadata } = serverPage({
                 )}
             </Section>
 
-            <SiteLink href={careersAuthLinks.logout()} className="self-start text-m text-base-content/80">Logg ut</SiteLink>
+            <SiteLink href={careersAuthLinks.logout()} className="self-start text-m text-base-content/80">
+                {texts.logOut}
+            </SiteLink>
         </div>
     ),
 })
