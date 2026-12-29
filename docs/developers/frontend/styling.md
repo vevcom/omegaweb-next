@@ -43,7 +43,7 @@ such as `mobile:`, as any class does. Look through them before you write the sam
 - **For a button, use `Button` or `ButtonLink`**, or `buttonClassName()` for something else that is to look like one, rather than
   a `btn-` class alone.
 - A list where each item is a row is `row-list` around `list-row`, with the parts of a row in it.
-  `src/app/(omegaweb)/omegaquotes/OmegaquoteRow.tsx` shows how they fit together.
+  `src/app/(omegaweb)/ombul/OmbulRow.tsx` shows how they fit together.
 
 A class used in one component is not added here. A long list of classes used twice is a constant whose name ends in
 `ClassName`, which the linter then checks as it does `className`.
