@@ -2,9 +2,6 @@ import '@ow-server-only'
 import { visibilityContract, visibilityInternalContract } from './contract'
 import { visibilityLib } from './lib'
 import { defineSubOperation } from '@/services/serviceOperation'
-import type { visibilityRequirementsSchema } from './schemas'
-import type { VisibilityCondition } from './types'
-import type { z } from 'zod'
 
 export const visibilityOperations = {
     create: defineSubOperation(visibilityInternalContract.create, {
@@ -23,7 +20,7 @@ export const visibilityOperations = {
         operation: ({ prisma, data }) =>
             prisma.visibility.create({
                 data: {
-                    requirements: { create: buildRequirementsCreateInput(data.requirements) }
+                    requirements: { create: visibilityLib.buildRequirementsCreateInput(data.requirements) }
                 }
             })
     }),
@@ -46,49 +43,14 @@ export const visibilityOperations = {
                 where: { id: params.visibilityId },
                 include: { requirements: { include: { conditions: true } } },
             })
-            if (sameRequirements(stored, data.requirements)) return visibility
+            if (visibilityLib.sameRequirements(stored, data.requirements)) return visibility
 
             // The conditions go with their requirement by cascade.
             await prisma.visibilityRequirement.deleteMany({ where: { visibilityId: params.visibilityId } })
             return await prisma.visibility.update({
                 where: { id: params.visibilityId },
-                data: { requirements: { create: buildRequirementsCreateInput(data.requirements) } },
+                data: { requirements: { create: visibilityLib.buildRequirementsCreateInput(data.requirements) } },
             })
         }
     }),
 } as const
-
-/**
- * Drops conditions that say the same, so that a requirement listing the same group twice does not
- * collide on the unique indexes of a requirement's conditions.
- */
-function dedupeConditions(conditions: VisibilityCondition[]): VisibilityCondition[] {
-    return Array.from(new Map(conditions.map(condition => [visibilityLib.conditionKey(condition), condition])).values())
-}
-
-/** Shared by update and createWithRequirements so the two cannot drift apart. */
-function buildRequirementsCreateInput(requirements: z.infer<typeof visibilityRequirementsSchema>) {
-    return requirements.map(requirement => ({
-        conditions: {
-            create: dedupeConditions(requirement.conditions).map(({ groupId, order, onlyActive, onlyAdmins }) => ({
-                groupId,
-                order,
-                onlyActive,
-                onlyAdmins,
-            }))
-        }
-    }))
-}
-
-/** Whether the requirements given are the ones stored, whatever order they and their conditions come in. */
-function sameRequirements(
-    stored: { conditions: VisibilityCondition[] }[],
-    given: z.infer<typeof visibilityRequirementsSchema>,
-) {
-    const keysOf = (requirements: { conditions: VisibilityCondition[] }[]) => requirements
-        .map(requirement => Array.from(new Set(requirement.conditions.map(visibilityLib.conditionKey))).sort().join(','))
-        .sort()
-    const storedKeys = keysOf(stored)
-    const givenKeys = keysOf(given)
-    return storedKeys.length === givenKeys.length && storedKeys.every((key, index) => key === givenKeys[index])
-}
