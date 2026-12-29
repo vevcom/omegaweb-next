@@ -10,24 +10,16 @@ import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import Image from '@/components/Image/Image'
 import PopUp from '@/components/PopUp/PopUp'
+import { ombulRoutes } from '@/app/(omegaweb)/ombul/routes'
 import { serverPage } from '@/app/ServerPage'
-import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { appHref } from '@/lib/sites/href'
 import { storeFilePath } from '@/services/store/paths'
-import { notFound } from 'next/navigation'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ yearAndName: string[] }>) => {
-        if (params.yearAndName.length !== 2) notFound()
-
-        const ombul = await ombulServerCapabilities.read({
-            params: {
-                id: decodeVevenUriHandleError(params.yearAndName[1]),
-            },
-        })
-        return { ombul }
-    },
+    route: ombulRoutes.ombul,
+    operation: async ({ params }) => ({
+        ombul: await ombulServerCapabilities.read({ params: { id: params.yearAndName.id } }),
+    }),
     metadata: ({ ombul }) => ({ title: ombul.name }),
     render: ({ data: { ombul } }) => {
         const path = appHref(storeFilePath('OMBUL', ombul.fsLocation))

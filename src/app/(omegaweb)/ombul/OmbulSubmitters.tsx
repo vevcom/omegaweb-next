@@ -1,15 +1,14 @@
 'use client'
 import OmbulCover from './OmbulCover'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { ombulRoutes } from '@/app/(omegaweb)/ombul/routes'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { ombulCapabilities } from '@/capabilities/ombul/capabilities'
-import { appHref } from '@/lib/sites/href'
 
 export const CreateOmbulSubmitter = Submitter.fromCapability({
     capability: ombulCapabilities.create,
-    navigateOnSuccess: (saved, navigateWith, ombul) => omegaLinks.ombul(ombul),
+    navigateOnSuccess: (saved, navigateWith, ombul) => ombulRoutes.ombul(ombul).href,
 }, ({ Field, Values }) => <>
     <h1 className="col-[1/3] row-[1/2]">Lag ny ombul</h1>
     <div className="
@@ -46,7 +45,7 @@ export const CreateOmbulSubmitter = Submitter.fromCapability({
 /** The ombul's name, edited in place, with its button shown while the name typed differs from the name saved. */
 export const UpdateOmbulNameSubmitter = Submitter.fromCapability({
     capability: ombulCapabilities.update,
-    navigateOnSuccess: (saved, navigateWith, ombul) => omegaLinks.ombul(ombul),
+    navigateOnSuccess: (saved, navigateWith, ombul) => ombulRoutes.ombul(ombul).href,
 }, ({ Field, Values }) => <>
     <Field kind="inPlaceText" name="name" label="Navn" as="h1" />
     <Values of={['name']}>{([name]) => (
@@ -58,7 +57,7 @@ export const UpdateOmbulNameSubmitter = Submitter.fromCapability({
 
 export const UpdateOmbulSubmitter = Submitter.fromCapability({
     capability: ombulCapabilities.update,
-    navigateOnSuccess: (saved, navigateWith, ombul) => omegaLinks.ombul(ombul),
+    navigateOnSuccess: (saved, navigateWith, ombul) => ombulRoutes.ombul(ombul).href,
 }, ({ Field }) => <>
     <Field kind="number" name="year" label="År" required />
     <Field kind="number" name="issueNumber" label="Nummer" />
@@ -67,7 +66,7 @@ export const UpdateOmbulSubmitter = Submitter.fromCapability({
 
 export const UpdateOmbulFileSubmitter = Submitter.fromCapability({
     capability: ombulCapabilities.updateFile,
-    navigateOnSuccess: (saved, navigateWith, ombul) => omegaLinks.ombul(ombul),
+    navigateOnSuccess: (saved, navigateWith, ombul) => ombulRoutes.ombul(ombul).href,
 }, ({ Field }) => <Field kind="file" name="ombulFile" label="Ombul-fil" />)
 
 export const UpdateOmbulCoverImageSubmitter = Submitter.fromCapability({
@@ -76,5 +75,5 @@ export const UpdateOmbulCoverImageSubmitter = Submitter.fromCapability({
 
 export const DestroyOmbulSubmitter = Submitter.fromCapability({
     capability: ombulCapabilities.destroy,
-    navigateOnSuccess: () => appHref('/ombul'),
+    navigateOnSuccess: () => ombulRoutes.list.href,
 })

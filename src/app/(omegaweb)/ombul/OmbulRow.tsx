@@ -1,7 +1,6 @@
 import Image from '@/components/Image/Image'
-import { formatVevenUri } from '@/lib/urlEncoding'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
+import { ombulRoutes } from '@/app/(omegaweb)/ombul/routes'
 import type { ExpandedOmbul } from '@/services/ombul/types'
 
 type PropTypes = {
@@ -15,7 +14,7 @@ type PropTypes = {
  */
 export default function OmbulRow({ ombul }: PropTypes) {
     return (
-        <SiteLink href={appHref(`/ombul/${ombul.year}/${formatVevenUri(ombul.name, ombul.id)}`)} className="list-row">
+        <SiteLink to={ombulRoutes.ombul(ombul)} className="list-row">
             <div className="list-row-thumb">
                 <Image
                     disableLinkingToLicense

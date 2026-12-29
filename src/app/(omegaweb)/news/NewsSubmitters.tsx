@@ -1,15 +1,14 @@
 'use client'
 import { newsVisibility } from './newsVisibility'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { newsRoutes } from '@/app/(omegaweb)/news/routes'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { newsCapabilities } from '@/capabilities/news/capabilities'
-import { appHref } from '@/lib/sites/href'
 
 export const CreateNewsSubmitter = Submitter.fromCapability(
     {
         capability: newsCapabilities.create,
         kinds: newsVisibility.kinds,
-        navigateOnSuccess: (saved, navigateWith, news) => omegaLinks.news(news),
+        navigateOnSuccess: (saved, navigateWith, news) => newsRoutes.article(news).href,
     },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />
@@ -30,7 +29,7 @@ export const CreateNewsSubmitter = Submitter.fromCapability(
 export const UpdateNewsSubmitter = Submitter.fromCapability(
     {
         capability: newsCapabilities.update,
-        navigateOnSuccess: (saved, navigateWith, news) => omegaLinks.news(news),
+        navigateOnSuccess: (saved, navigateWith, news) => newsRoutes.article(news).href,
     },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />
@@ -41,7 +40,7 @@ export const UpdateNewsSubmitter = Submitter.fromCapability(
 
 export const DestroyNewsSubmitter = Submitter.fromCapability({
     capability: newsCapabilities.destroy,
-    navigateOnSuccess: () => appHref('/news'),
+    navigateOnSuccess: () => newsRoutes.list.href,
 })
 
 export const SetNewsPublishedSubmitter = Submitter.fromCapability(

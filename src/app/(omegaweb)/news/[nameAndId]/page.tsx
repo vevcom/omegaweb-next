@@ -10,17 +10,15 @@ import SlideInOnView from '@/components/SlideInOnView/SlideInOnView'
 import DraftBanner from '@/components/UI/DraftBanner'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
-import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { EMPTY_VISIBILITY } from '@/auth/visibility/emptyVisibility'
+import { newsRoutes } from '@/app/(omegaweb)/news/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { articleAuthorizerData } from '@/components/Cms/Article/articleAuthorizerData'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) => {
-        const news = await newsServerCapabilities.read({
-            params: { id: decodeVevenUriHandleError(params.nameAndId) },
-        })
+    route: newsRoutes.article,
+    operation: async ({ params }) => {
+        const news = await newsServerCapabilities.read({ params: { id: params.nameAndId.id } })
 
         // Readable only by those who administrate the news article - a visitor without that
         // access simply gets no editing tools.
