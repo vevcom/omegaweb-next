@@ -1,4 +1,7 @@
+import { texts } from '@/services/ledger/texts'
 import { ServiceError } from '@/services/error'
+import { pickDefaultText } from '@/lib/languages'
+import type { LanguageText } from '@/lib/languages'
 import type { ExpandedLedgerTransaction } from './types'
 import type { ServiceErrorCode } from '@/services/error'
 import type { BalanceRecord } from '@/services/ledger/accounts/types'
@@ -6,29 +9,32 @@ import type { LedgerTransactionState, PaymentState } from '@/prisma-generated-pn
 
 type LedgerTransactionTransition = {
     state: LedgerTransactionState,
-    reason?: string,
+    reason?: LanguageText,
     errorCode?: ServiceErrorCode,
 }
 
+type LedgerTransactionFailure = { reason: LanguageText, errorCode: ServiceErrorCode }
+
 /**
  * Every reason a transaction fails for, with the error code a caller reports it under. Broken
- * invariants are SERVER ERROR since no input from a user can cause them.
+ * invariants are SERVER ERROR since no input from a user can cause them. The reason is stored in
+ * the default language, whoever the transaction fails for.
  */
 export const ledgerTransactionFailures = {
-    frozenAccount: { reason: 'En eller flere kontoer er frossene.', errorCode: 'ACCOUNT FROZEN' },
-    failedPayment: { reason: 'Betaling mislyktes.', errorCode: 'BAD PARAMETERS' },
-    paymentAlreadyUsed: { reason: 'Betalingen er allerede brukt av en annen transaksjon.', errorCode: 'BAD PARAMETERS' },
-    mismatchedSigns: { reason: 'Ugyldige beløp og/eller gebyrer.', errorCode: 'SERVER ERROR' },
-    invalidAmountSum: { reason: 'Ugyldig totalbeløp.', errorCode: 'SERVER ERROR' },
-    insufficientFunds: { reason: 'Ikke nok midler for å utføre transaksjonen.', errorCode: 'INSUFFICIENT FUNDS' },
-    missingFees: { reason: 'Manglende gebyrer.', errorCode: 'SERVER ERROR' },
-    invalidFeesSum: { reason: 'Ugyldig sum av gebyrer.', errorCode: 'SERVER ERROR' },
-} as const satisfies Record<string, { reason: string, errorCode: ServiceErrorCode }>
+    frozenAccount: { reason: texts.accountFrozen, errorCode: 'ACCOUNT FROZEN' },
+    failedPayment: { reason: texts.paymentFailed, errorCode: 'BAD PARAMETERS' },
+    paymentAlreadyUsed: { reason: texts.paymentAlreadyUsed, errorCode: 'BAD PARAMETERS' },
+    mismatchedSigns: { reason: texts.invalidAmounts, errorCode: 'SERVER ERROR' },
+    invalidAmountSum: { reason: texts.invalidTotal, errorCode: 'SERVER ERROR' },
+    insufficientFunds: { reason: texts.insufficientFunds, errorCode: 'INSUFFICIENT FUNDS' },
+    missingFees: { reason: texts.feesMissing, errorCode: 'SERVER ERROR' },
+    invalidFeesSum: { reason: texts.invalidFeesTotal, errorCode: 'SERVER ERROR' },
+} as const satisfies Record<string, LedgerTransactionFailure>
 
-/** The error code for a failed transaction's stored reason, SERVER ERROR for an unknown one. */
-export function ledgerTransactionFailureErrorCode(reason: string | null): ServiceErrorCode {
-    const failure = Object.values(ledgerTransactionFailures).find(candidate => candidate.reason === reason)
-    return failure?.errorCode ?? 'SERVER ERROR'
+/** What a transaction failed for, by its stored reason, SERVER ERROR for an unknown one. */
+export function ledgerTransactionFailureOf(storedReason: string | null): LedgerTransactionFailure {
+    return Object.values(ledgerTransactionFailures).find(({ reason }) => pickDefaultText(reason) === storedReason)
+        ?? { reason: storedReason ?? texts.failedForUnknownReason, errorCode: 'SERVER ERROR' }
 }
 
 type LedgerTransactionRuleContext = {

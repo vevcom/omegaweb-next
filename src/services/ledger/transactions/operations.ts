@@ -2,13 +2,14 @@ import '@ow-server-only'
 import { calculateCreditFees, calculateDebitFees } from './calculateFees'
 import {
     determineTransactionState,
-    ledgerTransactionFailureErrorCode,
+    ledgerTransactionFailureOf,
     ledgerTransactionFailures,
 } from './determineTransactionState'
 import { hasPaymentCompletionHook } from './paymentCompletionHooks'
 import { ledgerTransactionContract } from './contract'
 import { expandedLedgerTransactionIncluder } from './constants'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
+import { texts } from '@/services/ledger/texts'
 import { paymentOperations } from '@/services/ledger/payments/operations'
 import { paymentIncluder } from '@/services/ledger/payments/constants'
 import {
@@ -19,6 +20,7 @@ import {
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { Smorekopp, ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
+import { pickDefaultText } from '@/lib/languages'
 import { Prisma as PrismaRuntime } from '@/prisma-generated-pn-client'
 import type { ExpandedLedgerTransaction } from './types'
 import type { ExpandedPayment } from '@/services/ledger/payments/types'
@@ -79,7 +81,7 @@ export const ledgerTransactionOperations = {
             })
 
             if (transaction.state !== 'PENDING') {
-                throw new Smorekopp('BAD PARAMETERS', 'Bare en ventende transaksjon kan kanselleres.')
+                throw new Smorekopp('BAD PARAMETERS', texts.onlyPendingCanBeCanceled)
             }
 
             if (transaction.payment) {
@@ -103,7 +105,7 @@ export const ledgerTransactionOperations = {
             })
             // A concurrent advance() resolved it after the check above, so callers must not act as if it was canceled.
             if (count === 0) {
-                throw new Smorekopp('BAD PARAMETERS', 'Bare en ventende transaksjon kan kanselleres.')
+                throw new Smorekopp('BAD PARAMETERS', texts.onlyPendingCanBeCanceled)
             }
 
             const canceled: ExpandedLedgerTransaction = await ledgerTransactionOperations.read.internalCall({
@@ -287,7 +289,7 @@ export const ledgerTransactionOperations = {
                 // sees it once the success has committed.
                 data: {
                     state: transition.state,
-                    reason: transition.reason,
+                    reason: pickDefaultText(transition.reason),
                     ...(transition.state === 'SUCCEEDED' && hasPaymentCompletionHook(transaction.purpose) && {
                         completionHookRequestedAt: new Date(),
                     }),
@@ -384,10 +386,8 @@ export const ledgerTransactionOperations = {
             // Every transition to FAILED gives its reason (see determineTransactionState), which is the
             // message the caller needs, so the fallback is only a safety net.
             if (transaction.state === 'FAILED') {
-                throw new ServiceError(
-                    ledgerTransactionFailureErrorCode(transaction.reason),
-                    transaction.reason ?? 'Transaksjonen feilet av ukjent årsak.',
-                )
+                const { reason, errorCode } = ledgerTransactionFailureOf(transaction.reason)
+                throw new ServiceError(errorCode, reason)
             }
 
             return transaction

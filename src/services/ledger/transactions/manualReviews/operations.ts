@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { manualReviewContract } from './contract'
 import { manualReviewProblemDescriptions } from './constants'
+import { texts } from '@/services/ledger/texts'
 import { Smorekopp } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import logger from '@/lib/logger'
@@ -76,7 +77,7 @@ export const manualReviewOperations = {
             if (count === 0) {
                 // Throws NOT FOUND for a missing id; otherwise it exists but wasn't OPEN.
                 await prisma.manualTransactionReview.findUniqueOrThrow({ where: { id: params.reviewId } })
-                throw new Smorekopp('BAD PARAMETERS', 'Denne saken er allerede løst.')
+                throw new Smorekopp('BAD PARAMETERS', texts.caseAlreadyResolved)
             }
 
             return await prisma.manualTransactionReview.findUniqueOrThrow({ where: { id: params.reviewId } })
