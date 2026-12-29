@@ -6,11 +6,10 @@ import { administeredBy, seenBy, withSeenBy } from './seenBy'
 import { requiredLinkedEventProblems } from './setupChecks'
 import { eventSetupCheckedOf } from './setupDraft'
 import { registrationQueueTransaction } from './registration/constants'
-import { lockEvent, registrationsOfEvent } from './registration/queue'
+import { lockEvent } from './registration/queue'
 import { fixVariantPlaces, notifyPromoted } from './registration/fixState'
 import { lockRequiredLinkedEvent } from './registration/linkedEventSeat'
 import { isToldOf, notifySlotChanges } from './registration/notifySlotChanges'
-import { eventLinkOmitted } from './constants'
 import { registeredForEvent } from './registration/registeredFor'
 import {
     withCompanyFields,
@@ -44,11 +43,11 @@ import { withLinkedImage } from '@/cms/images/withLinkedImage'
 import { withMethodsAndChildren } from '@/services/notifications/channels/subservice/withMethodsAndChildren'
 import { implementSearchOperation } from '@/services/search/implement'
 import { resolveAccountOwnership } from '@/services/ledger/accounts/resolveOwnership'
-import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import { validTransaction } from '@/services/ledger/transactions/validTransaction'
 import { implementVisibilityRead, toMatrix } from '@/services/visibility/implement'
 import { withRequirements } from '@/services/visibility/withRequirements'
 import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { optionalFilters, or } from '@prisma/orm-postgres/orm-client'
 import type { PromotedRegistration } from './registration/fixState'
@@ -138,10 +137,11 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data: { tagIds, locationMap, notifyAboutChange, ...data } }) => {
-        const event = await prisma.event.findUniqueOrThrow({
-            where: { id: params.id },
-            include: { locationMap: true },
-        })
+        const { Event, EventLocationMap, EventTagEvent } = prisma8Of(prisma).orm.public
+        const event = await Event
+            .whereUnique({ id: params.id })
+            .select('kind', 'name', 'eventStart', 'eventEnd', 'linkedEventId', 'visibilityAdminId')
+            .firstOrThrow()
 
         if ((data.eventStart ?? event.eventStart) > (data.eventEnd ?? event.eventEnd)) {
             throw new ServiceError('BAD PARAMETERS', 'Arrangementet må jo starte før det slutter')
@@ -158,25 +158,18 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
             throw new ServiceError('BAD PARAMETERS', 'Bare et speedintervju kan kreve plass på en bedriftspresentasjon.')
         }
 
-        let mapUpdate: Prisma.EventLocationMapUpdateOneWithoutEventNestedInput | undefined
+        const updatedEvent = await orNotFound(Event.with(withFieldsButLink).whereUnique({ id: params.id }).updateFirst({
+            ...data,
+            // Set here since prisma leaves it when no field of the event's own changes, and a
+            // save of its variants or administrators alone is a save of the event too.
+            updatedAt: new Date(),
+        }))
         if (locationMap) {
             const mapData = getLocationMapData(locationMap)
-            mapUpdate = { upsert: { create: mapData, update: mapData } }
-        } else if (locationMap === null && event.locationMap) {
-            mapUpdate = { delete: true }
+            await EventLocationMap.upsert({ create: { eventId: params.id, ...mapData }, update: mapData })
+        } else if (locationMap === null) {
+            await EventLocationMap.where({ eventId: params.id }).deleteAndCount()
         }
-
-        const updatedEvent = await prisma.event.update({
-            where: { id: params.id },
-            omit: eventLinkOmitted,
-            data: {
-                ...data,
-                locationMap: mapUpdate,
-                // Set here since prisma leaves it when no field of the event's own changes, and a
-                // save of its variants or administrators alone is a save of the event too.
-                updatedAt: new Date(),
-            },
-        })
         await assertSeenThroughQuotas(prisma, params.id)
         if (data.name !== undefined && data.name !== event.name) {
             await eventNotificationOperations.internal.renameChannels.internalCall({
@@ -186,24 +179,14 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
             })
         }
         if (tagIds) {
-            await prisma.eventTagEvent.deleteMany({
-                where: {
-                    eventId: params.id,
-                    NOT: {
-                        tagId: {
-                            in: tagIds
-                        }
-                    }
-                }
-            })
-
-            await prisma.eventTagEvent.createMany({
-                data: tagIds.map(tagId => ({
-                    eventId: params.id,
-                    tagId
-                })),
-                skipDuplicates: true
-            })
+            await EventTagEvent
+                .where({ eventId: params.id })
+                .where(({ tagId }) => tagId.notIn(tagIds))
+                .deleteAndCount()
+            await EventTagEvent.createAndCount(
+                tagIds.map(tagId => ({ eventId: params.id, tagId })),
+                { onConflict: 'skip' },
+            )
         }
         if (data.hostedByCommitteeId) {
             await adoptHostAsAdministrators(prisma, params.id, event.visibilityAdminId, data.hostedByCommitteeId)
@@ -232,11 +215,10 @@ const connectToLedgerAccount = defineOperation(eventContract.connectToLedgerAcco
     operation: async ({ prisma, params, data }) => {
         await assertGroupAccount(prisma, data.ledgerAccountId)
 
-        return await prisma.event.update({
-            where: { id: params.id },
-            omit: eventLinkOmitted,
-            data: { ledgerAccountId: data.ledgerAccountId },
-        })
+        return await orNotFound(prisma8Of(prisma).orm.public.Event
+            .with(withFieldsButLink)
+            .whereUnique({ id: params.id })
+            .updateFirst({ ledgerAccountId: data.ledgerAccountId }))
     },
 })
 
@@ -334,35 +316,30 @@ export const eventOperations = {
                 data: { name: data.name, kind: data.kind },
             })
 
-            // Scalar foreign keys, since prisma will not take an explicit id along with nested connects.
-            const createdEvent = await prisma.event.create({
-                data: {
-                    id,
-                    kind: data.kind,
-                    name: data.name,
-                    location: data.location,
-                    locationMap: data.locationMap ? { create: getLocationMapData(data.locationMap) } : undefined,
-                    eventStart,
-                    eventEnd,
-                    canBeViewedBy: data.canBeViewedBy ?? 'ALL',
-                    hostedByCommitteeId: data.hostedByCommitteeId ?? undefined,
-                    companyId: data.companyId ?? undefined,
-                    waitingList: data.waitingList ?? false,
-                    bindingRegistration: data.bindingRegistration ?? eventKinds[data.kind].firstSetup.bindingRegistration,
-                    allowRegistrationInMultipleVariants: data.allowRegistrationInMultipleVariants,
-                    createdById: params.createdById,
-                    cmsParagraphId: cmsParagraph.id,
-                    coverImageId: cmsImage.id,
-                    visibilityAdminId: visibilityAdmin.id,
-                    ...channels,
-                }
+            const { Event, EventLocationMap, EventTagEvent } = prisma8Of(prisma).orm.public
+            const createdEvent = await Event.create({
+                id,
+                kind: data.kind,
+                name: data.name,
+                location: data.location,
+                eventStart,
+                eventEnd,
+                canBeViewedBy: data.canBeViewedBy ?? 'ALL',
+                hostedByCommitteeId: data.hostedByCommitteeId ?? undefined,
+                companyId: data.companyId ?? undefined,
+                waitingList: data.waitingList ?? false,
+                bindingRegistration: data.bindingRegistration ?? eventKinds[data.kind].firstSetup.bindingRegistration,
+                allowRegistrationInMultipleVariants: data.allowRegistrationInMultipleVariants,
+                createdById: params.createdById,
+                cmsParagraphId: cmsParagraph.id,
+                coverImageId: cmsImage.id,
+                visibilityAdminId: visibilityAdmin.id,
+                ...channels,
             })
-            await prisma.eventTagEvent.createMany({
-                data: (data.tagIds ?? []).map(tagId => ({
-                    eventId: createdEvent.id,
-                    tagId
-                }))
-            })
+            if (data.locationMap) {
+                await EventLocationMap.createAndCount([{ eventId: id, ...getLocationMapData(data.locationMap) }])
+            }
+            await EventTagEvent.createAndCount((data.tagIds ?? []).map(tagId => ({ eventId: id, tagId })))
 
             if (data.takesRegistration) {
                 const ofKind = firstVariantSetup(data.kind, { eventStart, eventEnd })
@@ -563,10 +540,10 @@ export const eventOperations = {
             data: { variants, adminRequirements, ledgerAccountSelection, basedOnUpdatedAt, notifyAboutChange, ...fields },
             caller,
         }) => {
-            const event = await prisma.event.findUniqueOrThrow({
-                where: { id: params.id },
-                select: { visibilityAdminId: true, ledgerAccountId: true },
-            })
+            const event = await prisma8Of(prisma).orm.public.Event
+                .whereUnique({ id: params.id })
+                .select('visibilityAdminId', 'ledgerAccountId')
+                .firstOrThrow()
 
             const { savedEvent, promoted, toldOfSlot } = await prisma.$transaction(async tx => {
                 await lockEvent(tx, params.id)
@@ -659,11 +636,11 @@ export const eventOperations = {
                 const problems = await publishProblemsOf(prisma, params.id, viewer?.seenBy)
                 if (problems.length > 0) throw new ServiceError('BAD PARAMETERS', problems.join(' '))
             }
-            const { count: flipped } = await prisma.event.updateMany({
-                where: { id: params.id, published: !data.published },
-                data: { published: data.published },
-            })
-            const event = await prisma.event.findUniqueOrThrow({ where: { id: params.id }, omit: eventLinkOmitted })
+            const { Event } = prisma8Of(prisma).orm.public
+            const flipped = await Event
+                .where({ id: params.id, published: !data.published })
+                .updateAndCount({ published: data.published })
+            const event = await Event.with(withFieldsButLink).whereUnique({ id: params.id }).firstOrThrow()
 
             if (data.published && flipped) {
                 await eventNotificationOperations.internal.createOwnNotification.internalCall({
@@ -716,17 +693,19 @@ export const eventOperations = {
  */
 async function destroyEvent(prisma: Prisma.TransactionClient, eventId: number) {
     const linkedFrom = await letGoOfLinkingEvent(prisma, eventId)
-    const event = await prisma.event.findUniqueOrThrow({
-        where: { id: eventId },
-        select: {
-            visibilityAdminId: true,
-            notificationChannelId: true,
-            infoNotificationChannelId: true,
-            generalNotificationChannelId: true,
-            variants: { select: { quotas: { select: { visibilityId: true } } } },
-        },
-    })
-    const registrations = registrationsOfEvent(eventId)
+    const { Event, EventRegistration, LedgerTransaction } = prisma8Of(prisma).orm.public
+    const event = await Event
+        .whereUnique({ id: eventId })
+        .select(
+            'visibilityAdminId',
+            'notificationChannelId',
+            'infoNotificationChannelId',
+            'generalNotificationChannelId',
+        )
+        .include('variants', variants => variants
+            .select('id')
+            .include('quotas', quotas => quotas.select('visibilityId')))
+        .firstOrThrow()
 
     // The event lock comes before the registrations', as everywhere registrations move, so this
     // cannot deadlock with a move. The registrations are then locked as createPayment does, so no
@@ -734,7 +713,7 @@ async function destroyEvent(prisma: Prisma.TransactionClient, eventId: number) {
     // event is linked to this one from here on, and when one was linked since it let go
     // of its own the delete is refused, since this lock may not come before a linking event's.
     await lockEvent(prisma, eventId)
-    if (await prisma.event.count({ where: { linkedEventId: eventId } }) > 0) {
+    if (await Event.where({ linkedEventId: eventId }).select('id').first()) {
         throw new ServiceError(
             'BAD PARAMETERS',
             'Et speedintervju ble koblet til bedriftspresentasjonen i det samme. Prøv igjen.'
@@ -747,13 +726,11 @@ async function destroyEvent(prisma: Prisma.TransactionClient, eventId: number) {
         WHERE v."eventId" = ${eventId}
         FOR UPDATE OF r
     `
-    const liveTransaction = await prisma.ledgerTransaction.findFirst({
-        where: {
-            eventRegistration: registrations,
-            OR: [{ state: 'PENDING' }, validTransactionFilter],
-        },
-        select: { id: true },
-    })
+    const liveTransaction = await LedgerTransaction
+        .where(({ eventRegistration }) => eventRegistration.some(registeredForEvent(eventId)))
+        .where(transaction => or(transaction.state.eq('PENDING'), validTransaction(transaction)))
+        .select('id')
+        .first()
     if (liveTransaction) {
         throw new ServiceError(
             'BAD PARAMETERS',
@@ -764,23 +741,16 @@ async function destroyEvent(prisma: Prisma.TransactionClient, eventId: number) {
 
     // Registrations go first: deleting the event cascades to its quotas, which refuse
     // to go while they hold any.
-    await prisma.eventRegistration.deleteMany({ where: registrations })
-    await prisma.event.delete({
-        where: {
-            id: eventId
-        }
-    })
+    await EventRegistration.where(registeredForEvent(eventId)).deleteAndCount()
+    await orNotFound(Event.whereUnique({ id: eventId }).select('id').deleteFirst())
     await eventNotificationOperations.internal.destroyChannels.internalCall({ prisma, params: event })
     await adminVisibility.internal.destroy.internalCall({
         prisma,
         params: { visibilityId: event.visibilityAdminId },
     })
-    await Promise.all(event.variants.flatMap(variant => variant.quotas.map(
-        quota => eventQuotaOperations.visibility.internal.destroy.internalCall({
-            prisma,
-            params: { visibilityId: quota.visibilityId },
-        })
-    )))
+    for (const { visibilityId } of event.variants.flatMap(variant => variant.quotas)) {
+        await eventQuotaOperations.visibility.internal.destroy.internalCall({ prisma, params: { visibilityId } })
+    }
     return linkedFrom
 }
 
@@ -882,10 +852,10 @@ async function hostCommitteeAdminRequirements(
     prisma: PrismaPossibleTransaction<false>,
     committeeId: number,
 ) {
-    const { groupId } = await prisma.committee.findUniqueOrThrow({
-        where: { id: committeeId },
-        select: { groupId: true },
-    })
+    const { groupId } = await prisma8Of(prisma).orm.public.Committee
+        .whereUnique({ id: committeeId })
+        .select('groupId')
+        .firstOrThrow()
     return [{ conditions: [{ groupId, order: null, onlyActive: true, onlyAdmins: false }] }]
 }
 
@@ -964,11 +934,13 @@ async function notifyOthersOfChange(
     event: Pick<Event, 'id' | 'kind' | 'name' | 'eventStart' | 'location' | 'infoNotificationChannelId'>,
     exceptUserIds: number[],
 ) {
-    const others = await prisma.eventRegistration.findMany({
-        where: { ...registrationsOfEvent(event.id), userId: { not: null, notIn: exceptUserIds } },
-        select: { userId: true },
-        distinct: ['userId'],
-    })
+    const others = await prisma8Of(prisma).orm.public.EventRegistration
+        .select('userId')
+        .where(registeredForEvent(event.id))
+        .where(({ userId }) => userId.isNotNull())
+        .where(({ userId }) => userId.notIn(exceptUserIds))
+        .distinct('userId')
+        .all()
     const userIds = others.flatMap(registration => (registration.userId === null ? [] : [registration.userId]))
     if (userIds.length === 0) return
     await eventNotificationOperations.internal.createInfoNotification.internalCall({
@@ -985,10 +957,11 @@ async function notifyOthersOfChange(
  */
 async function assertPlacingKept(prisma: Prisma.TransactionClient, changes: SlotChange[]) {
     for (const change of changes.filter(placed => !placed.removed)) {
-        const registration = await prisma.eventRegistration.findUnique({
-            where: { id: change.registrationId },
-            select: { slot: { select: { start: true } } },
-        })
+        const registration = await prisma8Of(prisma).orm.public.EventRegistration
+            .whereUnique({ id: change.registrationId })
+            .select('id')
+            .include('slot', slot => slot.select('start'))
+            .first()
         if (!registration) {
             throw new ServiceError(
                 'BAD PARAMETERS',
@@ -1007,7 +980,7 @@ async function assertPlacingKept(prisma: Prisma.TransactionClient, changes: Slot
  * `lockEvent`, so that two saves from the same state cannot both pass.
  */
 async function assertNotSavedSince(prisma: PrismaPossibleTransaction<false>, eventId: number, basedOnUpdatedAt: Date) {
-    const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { updatedAt: true } })
+    const event = await prisma8Of(prisma).orm.public.Event.whereUnique({ id: eventId }).select('updatedAt').firstOrThrow()
     if (event.updatedAt.getTime() !== basedOnUpdatedAt.getTime()) {
         throw new ServiceError(
             'BAD PARAMETERS',
@@ -1019,19 +992,20 @@ async function assertNotSavedSince(prisma: PrismaPossibleTransaction<false>, eve
 
 /** Refuses a link but from an event of a kind that links to another, to an event of that kind. */
 async function assertKindsLink(prisma: PrismaPossibleTransaction<false>, kind: EventKind, linkedId: number) {
-    const eventLinked = await prisma.event.findUniqueOrThrow({ where: { id: linkedId }, select: { kind: true } })
-    if (eventKinds[kind].linksTo !== eventLinked.kind) {
+    const event = await prisma8Of(prisma).orm.public.Event.whereUnique({ id: linkedId }).select('kind').firstOrThrow()
+    if (eventKinds[kind].linksTo !== event.kind) {
         throw new ServiceError('BAD PARAMETERS', 'Bare et speedintervju kobles til en bedriftspresentasjon.')
     }
 }
 
 /** Refuses a link to an event that has one linked to it already. */
 async function assertNotLinked(prisma: PrismaPossibleTransaction<false>, linkedId: number) {
-    const eventLinked = await prisma.event.findUniqueOrThrow({
-        where: { id: linkedId },
-        select: { linkedFrom: { select: { id: true } } },
-    })
-    if (eventLinked.linkedFrom) throw new ServiceError('DUPLICATE', 'Bedriftspresentasjonen har allerede et speedintervju.')
+    const event = await prisma8Of(prisma).orm.public.Event
+        .whereUnique({ id: linkedId })
+        .select('id')
+        .include('linkedFrom', linkedFrom => linkedFrom.select('id'))
+        .firstOrThrow()
+    if (event.linkedFrom) throw new ServiceError('DUPLICATE', 'Bedriftspresentasjonen har allerede et speedintervju.')
 }
 
 /**
@@ -1040,27 +1014,22 @@ async function assertNotLinked(prisma: PrismaPossibleTransaction<false>, linkedI
  * lock, so it runs before the linked event's is taken.
  */
 async function letGoOfLinkingEvent(tx: Prisma.TransactionClient, eventId: number) {
-    const linkedFrom = await tx.event.findUnique({
-        where: { linkedEventId: eventId },
-        select: { id: true },
-    })
+    const { Event, EventVariant } = prisma8Of(tx).orm.public
+    const linkedFrom = await Event.where({ linkedEventId: eventId }).select('id').first()
     if (!linkedFrom) return null
     await lockEvent(tx, linkedFrom.id)
-    await tx.event.updateMany({
-        where: { id: linkedFrom.id, linkedEventId: eventId },
-        data: { linkedEventId: null },
-    })
-    const variants = await tx.eventVariant.findMany({ where: { eventId: linkedFrom.id }, select: { id: true } })
+    await Event.where({ id: linkedFrom.id, linkedEventId: eventId }).updateAndCount({ linkedEventId: null })
+    const variants = await EventVariant.where({ eventId: linkedFrom.id }).select('id').all()
     const promoted: PromotedRegistration[] = []
     for (const variant of variants) promoted.push(...await fixVariantPlaces(tx, variant.id))
     return { id: linkedFrom.id, promoted }
 }
 
 async function assertGroupAccount(prisma: PrismaPossibleTransaction<false>, ledgerAccountId: number) {
-    const account = await prisma.ledgerAccount.findUniqueOrThrow({
-        where: { id: ledgerAccountId },
-        select: { type: true },
-    })
+    const account = await prisma8Of(prisma).orm.public.LedgerAccount
+        .whereUnique({ id: ledgerAccountId })
+        .select('type')
+        .firstOrThrow()
     if (account.type !== 'GROUP') {
         throw new ServiceError('BAD PARAMETERS', 'Et arrangement kan bare knyttes til en gruppekonto.')
     }

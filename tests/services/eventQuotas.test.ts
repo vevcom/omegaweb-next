@@ -609,6 +609,21 @@ describe('administrating variants and quotas', () => {
         expect(await prisma.eventQuota.findUnique({ where: { id: spare.id } })).toBeNull()
         expect(await prisma.visibility.findUnique({ where: { id: spare.visibilityId } })).toBeNull()
     })
+
+    test('deleting the event deletes who may register through each of its quotas', async () => {
+        const { eventId } = await createEvent([
+            { quotas: [{ name: 'En', places: 1, visibility: activeIn(groupOne) }, { name: 'To', places: 1 }] },
+            { quotas: [{ name: 'Tre', places: 1 }] },
+        ])
+        const quotas = await prisma.eventQuota.findMany({ where: { variant: { eventId } } })
+        const visibilitiesLeft = () => prisma.visibility.count({
+            where: { id: { in: quotas.map(quota => quota.visibilityId) } },
+        })
+        expect(await visibilitiesLeft()).toBe(3)
+
+        await eventOperations.destroy.internalCall({ params: { id: eventId } })
+        expect(await visibilitiesLeft()).toBe(0)
+    })
 })
 
 describe('who sees an event with quotas', () => {

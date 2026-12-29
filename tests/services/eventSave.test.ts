@@ -113,6 +113,25 @@ describe('saving an event with its registration', () => {
         expect(variants[0].quotas.map(quota => quota.name)).toEqual(['Første', 'Andre'])
     })
 
+    test('keeps the map and the company it leaves out, and takes away those that are null', async () => {
+        const eventId = await createEvent('Har et kart')
+        const { id: companyId } = await prisma.company.create({ data: { name: 'Kart AS', description: '' } })
+        const mapAndCompany = () => prisma.event.findUniqueOrThrow({
+            where: { id: eventId },
+            select: { companyId: true, locationMap: { select: { latitude: true, longitude: true } } },
+        })
+
+        await save(eventId, { companyId, locationMap: { provider: 'OPENSTREETMAP', latitude: 63, longitude: 10 } })
+        await save(eventId, { location: 'Realfagbygget' })
+        expect(await mapAndCompany()).toEqual({ companyId, locationMap: { latitude: 63, longitude: 10 } })
+
+        await save(eventId, { locationMap: { provider: 'OPENSTREETMAP', latitude: 60, longitude: 11 } })
+        expect(await mapAndCompany()).toEqual({ companyId, locationMap: { latitude: 60, longitude: 11 } })
+
+        await save(eventId, { companyId: null, locationMap: null })
+        expect(await mapAndCompany()).toEqual({ companyId: null, locationMap: null })
+    })
+
     test('reorders, renames and removes what the save leaves out', async () => {
         const eventId = await createEvent('Endrer alt')
         await save(eventId, {
@@ -430,6 +449,15 @@ describe('a save based on the event as it was', () => {
         expect((await variantsOf(eventId))[0].quotas).toHaveLength(1)
         await expect(save(eventId, { name: 'Lagret i tide', basedOnUpdatedAt: await updatedAtOf(eventId) }))
             .resolves.toMatchObject({ name: 'Lagret i tide' })
+    })
+
+    test('from a form opened before the event was published is refused', async () => {
+        const { eventId } = await createEventWithQueue('Publisert i mellomtiden')
+        const basedOnUpdatedAt = await updatedAtOf(eventId)
+        await eventOperations.setPublished.internalCall({ params: { id: eventId }, data: { published: true } })
+
+        await expect(save(eventId, { name: 'Fra det gamle skjemaet', basedOnUpdatedAt }))
+            .rejects.toMatchObject({ errorCode: 'BAD PARAMETERS' })
     })
 
     test('is told apart by every save, whatever it changes, and not by someone registering', async () => {

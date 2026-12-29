@@ -82,5 +82,9 @@ describe('the event tags', () => {
         expect(await readTags()).toEqual([course])
         expect(await findTagged('Fest')).toEqual([])
         expect(await findTagged('Kurs')).toEqual([[course]])
+
+        await eventOperations.saveSetup.internalCall({ params: { id }, data: { tagIds: [] } })
+        expect(await readTags()).toEqual([])
+        expect(await findTagged('Kurs')).toEqual([])
     })
 })

@@ -1,4 +1,5 @@
 import { activeMembersOf, testSession } from 'tests/utils'
+import { queriesWaitForALock, settled, whileLocked } from 'tests/eventLock'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { userOperations } from '@/services/users/operations'
@@ -141,7 +142,9 @@ describe('the link of a speed interview to a company presentation', () => {
                 },
             }),
         ]
-        for (const event of written) expect(event).not.toHaveProperty('linkedEventId')
+        const stored = Object.keys(await prisma.event.findUniqueOrThrow({ where: { id: interview } }))
+        const storedButLink = stored.filter(field => field !== 'linkedEventId' && field !== 'requiresLinkedEventSeat')
+        for (const event of written) expect(Object.keys(event).toSorted()).toEqual(storedButLink.toSorted())
     })
 
     test('lets a presentation take one speed interview and no second', async () => {
@@ -174,6 +177,23 @@ describe('the link of a speed interview to a company presentation', () => {
                 .toEqual([expect.objectContaining(refusedWith('DUPLICATE', secondLinkRefused))])
             expect(await prisma.event.count({ where: { linkedEventId: presentation } })).toBe(1)
         }
+    })
+
+    test('finds no presentation when it is deleted while the link waits', async () => {
+        const presentation = await createEvent('COMPANY_PRESENTATION', 'Presentasjon som rekker å slettes')
+        const interview = await createEvent('SPEED_INTERVIEW', 'Intervju som kobles for sent')
+
+        const [deleted, linked] = await whileLocked(presentation, async () => {
+            const deletion = settled(eventOperations.destroy.internalCall({ params: { id: presentation } }))
+            await queriesWaitForALock(1)
+            const linking = settled(link(interview, presentation))
+            await queriesWaitForALock(2)
+            return [deletion, linking]
+        }).then(waiting => Promise.all(waiting))
+
+        expect(deleted).toMatchObject({ ok: true })
+        expect(linked).toMatchObject({ ok: false, error: refusedWith('NOT FOUND') })
+        expect(await linkedOf(interview)).toBeNull()
     })
 
     test.each([

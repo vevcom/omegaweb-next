@@ -2,10 +2,12 @@ import '@ow-server-only'
 import { eventVariantInternalContract } from './contract'
 import { eventQuotaOperations } from '@/services/events/quotas/operations'
 import { eventSlotOperations } from '@/services/events/slots/operations'
-import { registrationsOfVariant } from '@/services/events/registration/queue'
+import { registeredForVariant } from '@/services/events/registration/registeredFor'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { changedFields } from '@/lib/changedFields'
 import { ServiceError } from '@/services/error'
-import { defineSubOperation } from '@/services/serviceOperation'
+import { defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { SlotChange } from '@/services/events/slots/types'
 
 type VariantPeriods = {
@@ -49,30 +51,29 @@ const create = defineSubOperation(eventVariantInternalContract.create, {
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         assertValidVariant(data)
-        const last = await prisma.eventVariant.findFirst({
-            where: { eventId: params.eventId },
-            orderBy: { order: 'desc' },
-            select: { order: true },
-        })
-        return await prisma.eventVariant.create({
-            data: {
-                eventId: params.eventId,
-                order: (last?.order ?? -1) + 1,
-                name: data.name,
-                description: data.description,
-                registrationType: data.registrationType,
-                registrationStart: data.registrationStart,
-                registrationEnd: data.registrationEnd,
-                takesPayment: data.takesPayment,
-                ...(data.takesPayment
-                    ? {
-                        price: data.price,
-                        paymentStart: data.paymentStart,
-                        paymentEnd: data.paymentEnd,
-                        requeueUnpaidRegistrations: data.requeueUnpaidRegistrations,
-                    }
-                    : unpaidVariant),
-            },
+        const { EventVariant } = prisma8Of(prisma).orm.public
+        const last = await EventVariant
+            .where({ eventId: params.eventId })
+            .select('order')
+            .orderBy(({ order }) => order.desc())
+            .first()
+        return await EventVariant.create({
+            eventId: params.eventId,
+            order: (last?.order ?? -1) + 1,
+            name: data.name,
+            description: data.description,
+            registrationType: data.registrationType,
+            registrationStart: data.registrationStart,
+            registrationEnd: data.registrationEnd,
+            takesPayment: data.takesPayment,
+            ...(data.takesPayment
+                ? {
+                    price: data.price,
+                    paymentStart: data.paymentStart,
+                    paymentEnd: data.paymentEnd,
+                    requeueUnpaidRegistrations: data.requeueUnpaidRegistrations,
+                }
+                : unpaidVariant),
         })
     },
 })
@@ -85,11 +86,13 @@ const update = defineSubOperation(eventVariantInternalContract.update, {
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
-        const variant = await prisma.eventVariant.findUniqueOrThrow({ where: { id: params.id } })
+        const { EventVariant } = prisma8Of(prisma).orm.public
+        const saved = EventVariant.whereUnique({ id: params.id })
+        const variant = await saved.firstOrThrow()
         const resulting = { ...variant, ...data }
         assertValidVariant(resulting)
         if (resulting.registrationType !== variant.registrationType
-            && await prisma.eventRegistration.count({ where: registrationsOfVariant(params.id) }) > 0) {
+            && await hasRegistrants(prisma, params.id)) {
             throw new ServiceError(
                 'BAD PARAMETERS',
                 'Varianten har påmeldte, så påmeldingstypen kan ikke endres. '
@@ -97,13 +100,7 @@ const update = defineSubOperation(eventVariantInternalContract.update, {
             )
         }
 
-        return await prisma.eventVariant.update({
-            where: { id: params.id },
-            data: {
-                ...data,
-                ...(resulting.takesPayment ? {} : unpaidVariant),
-            },
-        })
+        return await orNotFound(saved.updateFirst({ ...data, ...(resulting.takesPayment ? {} : unpaidVariant) }))
     },
 })
 
@@ -112,18 +109,16 @@ const destroy = defineSubOperation(eventVariantInternalContract.destroy, {
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {
-        const variant = await prisma.eventVariant.findUniqueOrThrow({
-            where: { id: params.id },
-            select: { quotas: { select: { id: true } } },
-        })
-        if (await prisma.eventRegistration.count({ where: registrationsOfVariant(params.id) }) > 0) {
+        const saved = prisma8Of(prisma).orm.public.EventVariant.whereUnique({ id: params.id }).select('id')
+        const variant = await saved.include('quotas', quotas => quotas.select('id')).firstOrThrow()
+        if (await hasRegistrants(prisma, params.id)) {
             throw new ServiceError('BAD PARAMETERS', 'Varianten har påmeldte. Meld dem av før du fjerner den.')
         }
 
         for (const quota of variant.quotas) {
             await eventQuotaOperations.internal.destroy.internalCall({ prisma, params: { id: quota.id } })
         }
-        await prisma.eventVariant.delete({ where: { id: params.id } })
+        await orNotFound(saved.deleteFirst())
     },
 })
 
@@ -132,10 +127,8 @@ const reorder = defineSubOperation(eventVariantInternalContract.reorder, {
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
-        const variants = await prisma.eventVariant.findMany({
-            where: { eventId: params.eventId },
-            select: { id: true, order: true },
-        })
+        const { EventVariant } = prisma8Of(prisma).orm.public
+        const variants = await EventVariant.where({ eventId: params.eventId }).select('id', 'order').all()
         const given = new Set(data.variantIds)
         if (given.size !== data.variantIds.length || given.size !== variants.length
             || !variants.every(variant => given.has(variant.id))) {
@@ -145,10 +138,7 @@ const reorder = defineSubOperation(eventVariantInternalContract.reorder, {
         const moved = data.variantIds
             .map((variantId, order) => ({ variantId, order }))
             .filter(({ variantId, order }) => variants.find(variant => variant.id === variantId)?.order !== order)
-        await Promise.all(moved.map(({ variantId, order }) => prisma.eventVariant.update({
-            where: { id: variantId },
-            data: { order },
-        })))
+        for (const { variantId, order } of moved) await EventVariant.where({ id: variantId }).updateAndCount({ order })
     },
 })
 
@@ -162,7 +152,7 @@ const saveSetup = defineSubOperation(eventVariantInternalContract.saveSetup, {
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }): Promise<{ variantIds: number[], slotChanges: SlotChange[] }> => {
-        const existing = await prisma.eventVariant.findMany({ where: { eventId: params.eventId } })
+        const existing = await prisma8Of(prisma).orm.public.EventVariant.where({ eventId: params.eventId }).all()
         const keptIds = data.variants.flatMap(variant => (variant.id === undefined ? [] : [variant.id]))
         if (!keptIds.every(id => existing.some(variant => variant.id === id))) {
             throw new ServiceError('BAD PARAMETERS', 'Varianten hører ikke til arrangementet.')
@@ -202,3 +192,11 @@ export const eventVariantOperations = {
         saveSetup,
     },
 } as const
+
+/** Whether someone is registered to the variant, seated or waiting. */
+async function hasRegistrants(prisma: PrismaPossibleTransaction<false>, variantId: number) {
+    return await prisma8Of(prisma).orm.public.EventRegistration
+        .where(registeredForVariant(variantId))
+        .select('id')
+        .first() !== null
+}

@@ -1,10 +1,14 @@
 import '@ow-server-only'
 import { eventQuotaContract, eventQuotaInternalContract } from './contract'
 import { readEventAccess, readEventIdOfQuota } from '@/services/events/access'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { changedFields } from '@/lib/changedFields'
 import { ServiceError } from '@/services/error'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { implementVisibilityRead } from '@/services/visibility/implement'
+import { withRequirements } from '@/services/visibility/withRequirements'
 
 // Who may register through a quota is changed with the quota, by saving the event's setup.
 const visibility = implementVisibilityRead(eventQuotaContract.visibility, {
@@ -12,12 +16,14 @@ const visibility = implementVisibilityRead(eventQuotaContract.visibility, {
         prisma,
         params: { id: await readEventIdOfQuota(prisma, implementationParams.id) },
     }),
-    readVisibility: async ({ prisma, implementationParams, include }) => (
-        await prisma.eventQuota.findUniqueOrThrow({
-            where: { id: implementationParams.id },
-            select: { visibility: { include } },
-        })
-    ).visibility,
+    readVisibility: async ({ prisma, implementationParams }) => {
+        const quota = await prisma8Of(prisma).orm.public.EventQuota
+            .whereUnique({ id: implementationParams.id })
+            .select('id')
+            .include('visibility', quotaVisibility => quotaVisibility.with(withRequirements))
+            .firstOrThrow()
+        return linked('EventQuota', quota).visibility
+    },
 })
 
 /*
@@ -31,24 +37,23 @@ const create = defineSubOperation(eventQuotaInternalContract.create, {
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
-        const last = await prisma.eventQuota.findFirst({
-            where: { variantId: params.variantId },
-            orderBy: { order: 'desc' },
-            select: { order: true },
-        })
+        const { EventQuota } = prisma8Of(prisma).orm.public
+        const last = await EventQuota
+            .where({ variantId: params.variantId })
+            .select('order')
+            .orderBy(({ order }) => order.desc())
+            .first()
         const quotaVisibility = await visibility.internal.create.internalCall({
             prisma,
             data: { requirements: data.visibilityRequirements },
         })
 
-        return await prisma.eventQuota.create({
-            data: {
-                variantId: params.variantId,
-                order: (last?.order ?? -1) + 1,
-                name: data.name,
-                places: data.places,
-                visibilityId: quotaVisibility.id,
-            },
+        return await EventQuota.create({
+            variantId: params.variantId,
+            order: (last?.order ?? -1) + 1,
+            name: data.name,
+            places: data.places,
+            visibilityId: quotaVisibility.id,
         })
     },
 })
@@ -58,7 +63,9 @@ const update = defineSubOperation(eventQuotaInternalContract.update, {
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data: { visibilityRequirements, ...fields } }) => {
-        const quota = await prisma.eventQuota.update({ where: { id: params.id }, data: fields })
+        const quota = await orNotFound(
+            prisma8Of(prisma).orm.public.EventQuota.whereUnique({ id: params.id }).updateFirst(fields)
+        )
         if (visibilityRequirements) {
             await visibility.internal.update.internalCall({
                 prisma,
@@ -75,18 +82,16 @@ const destroy = defineSubOperation(eventQuotaInternalContract.destroy, {
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {
-        const quota = await prisma.eventQuota.findUniqueOrThrow({
-            where: { id: params.id },
-            select: { visibilityId: true, _count: { select: { registrations: true } } },
-        })
-        if (quota._count.registrations > 0) {
+        const saved = prisma8Of(prisma).orm.public.EventQuota.whereUnique({ id: params.id }).select('visibilityId')
+        const quota = await saved.include('registrations', registrations => registrations.count()).firstOrThrow()
+        if (quota.registrations > 0) {
             throw new ServiceError(
                 'BAD PARAMETERS',
                 'Kvoten har påmeldte. Flytt eller meld av dem før du fjerner den.'
             )
         }
 
-        await prisma.eventQuota.delete({ where: { id: params.id } })
+        await orNotFound(saved.deleteFirst())
         await visibility.internal.destroy.internalCall({
             prisma,
             params: { visibilityId: quota.visibilityId },
@@ -99,10 +104,8 @@ const reorder = defineSubOperation(eventQuotaInternalContract.reorder, {
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
-        const quotas = await prisma.eventQuota.findMany({
-            where: { variantId: params.variantId },
-            select: { id: true, order: true },
-        })
+        const { EventQuota } = prisma8Of(prisma).orm.public
+        const quotas = await EventQuota.where({ variantId: params.variantId }).select('id', 'order').all()
         const given = new Set(data.quotaIds)
         if (given.size !== data.quotaIds.length || given.size !== quotas.length
             || !quotas.every(quota => given.has(quota.id))) {
@@ -112,10 +115,7 @@ const reorder = defineSubOperation(eventQuotaInternalContract.reorder, {
         const moved = data.quotaIds
             .map((quotaId, order) => ({ quotaId, order }))
             .filter(({ quotaId, order }) => quotas.find(quota => quota.id === quotaId)?.order !== order)
-        await Promise.all(moved.map(({ quotaId, order }) => prisma.eventQuota.update({
-            where: { id: quotaId },
-            data: { order },
-        })))
+        for (const { quotaId, order } of moved) await EventQuota.where({ id: quotaId }).updateAndCount({ order })
     },
 })
 
@@ -128,10 +128,10 @@ const saveSetup = defineSubOperation(eventQuotaInternalContract.saveSetup, {
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
-        const existing = await prisma.eventQuota.findMany({
-            where: { variantId: params.variantId },
-            select: { id: true, name: true, places: true },
-        })
+        const existing = await prisma8Of(prisma).orm.public.EventQuota
+            .where({ variantId: params.variantId })
+            .select('id', 'name', 'places')
+            .all()
         const keptIds = data.quotas.flatMap(quota => (quota.id === undefined ? [] : [quota.id]))
         if (!keptIds.every(id => existing.some(quota => quota.id === id))) {
             throw new ServiceError('BAD PARAMETERS', 'Kvoten hører ikke til varianten.')

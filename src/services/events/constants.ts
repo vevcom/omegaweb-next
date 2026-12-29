@@ -47,12 +47,6 @@ export const eventFieldsButLink = [
     'extraFields',
 ] as const satisfies Exclude<keyof Event, 'linkedEventId' | 'requiresLinkedEventSeat'>[]
 
-/** Left out of what the writes of an event give, as of `eventFieldsButLink`. */
-export const eventLinkOmitted = {
-    linkedEventId: true,
-    requiresLinkedEventSeat: true,
-} as const satisfies Prisma.EventOmit
-
 export const eventQuotaOrder = [
     { order: 'asc' },
     { id: 'asc' },
