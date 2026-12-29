@@ -70,8 +70,16 @@ describe('a route', () => {
     })
 
     test.each([
-        ['an id that is no number', () => paramsOf(user.posts.post, { username: 'a', postId: 'syv' })],
-        ['a name without an id', () => paramsOf(companies.company, { nameAndId: 'kake' })],
+        ...['syv', '0', '012', '-1', '1.0', '7a', ''].map(postId => [
+            `an id written '${postId}'`, () => paramsOf(user.posts.post, { username: 'a', postId }),
+        ] as const),
+        ...['kake', 'kake-', 'kake-0', 'kake-012', 'kake-12abc', 'kake-1e3', 'kake- 12', 'kake-12-'].flatMap(text => [
+            [`a name and an id written '${text}'`, () => paramsOf(companies.company, { nameAndId: text })],
+            [`a person and an id written '${text}'`, () => (
+                paramsOf(companies.company.user, { nameAndId: 'kake-12', userNameAndId: text })
+            )],
+            [`an issue written '${text}'`, () => paramsOf(issue, { yearAndName: ['2026', text] })],
+        ] as const),
         ['a value that is not declared', () => paramsOf(kind, { kind: 'medium' })],
         ['a year of three digits', () => paramsOf(kind.year, { kind: 'big', year: '202' })],
         ['an issue without a name', () => paramsOf(issue, { yearAndName: ['2026'] })],
@@ -79,6 +87,16 @@ describe('a route', () => {
         ['data above it that cannot be read', () => paramsOf(kind.year, { kind: 'medium', year: '2026' })],
     ])('reads nothing from %s', (_, read) => {
         expect(read()).toBeNull()
+    })
+
+    test.each(['Kake & Co', 'å/b', 'A-1', '-', '', '12', '100%', 'x-0'])('reads the id after the name \'%s\'', name => {
+        const written = (href: string) => decodeURIComponent(href.split('/').at(-1) ?? '')
+        const company = companies.company({ title: name, id: 12 })
+        const person = company.user({ firstname: name, lastname: name, id: 30 })
+        expect(paramsOf(companies.company.user, { nameAndId: written(company.href), userNameAndId: written(person.href) }))
+            .toMatchObject({ nameAndId: { id: 12 }, userNameAndId: { id: 30 } })
+        expect(paramsOf(issue, { yearAndName: ['2026', written(issue({ year: 2026, name, id: 101 }).href)] }))
+            .toMatchObject({ yearAndName: { id: 101 } })
     })
 
     test('is refused by a page whose folder has other names in brackets', () => {
