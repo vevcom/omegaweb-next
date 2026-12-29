@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import { omegaIdClientCapabilities } from '@/capabilities/omegaid/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -16,6 +18,7 @@ export default function OmegaIdElement({ userId, token }: {
     userId: number,
     token: string,
 }) {
+    const pickText = usePickText()
     const [tokenState, setTokenState] = useState(token)
     const [failed, setFailed] = useState<ActionError | null>(null)
 
@@ -51,8 +54,8 @@ export default function OmegaIdElement({ userId, token }: {
         return () => clearInterval(interval)
     })
 
-    if (session.loading) return <p>Laster inn...</p>
-    if (!session.session.user) return <p>Kunne ikke laste Omega-ID fordi du ikke er logget inn.</p>
+    if (session.loading) return <p>{pickText(texts.loading)}</p>
+    if (!session.session.user) return <p>{pickText(texts.notSignedIn)}</p>
     const user = session.session.user
 
     return <div className="

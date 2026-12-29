@@ -1,4 +1,6 @@
 import OmegaIdElement from './OmegaIdElement'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import { generateOmegaIdAction } from '@/capabilities/omegaid/actions'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
@@ -9,7 +11,7 @@ import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSessio
 export default async function OmegaId() {
     const user = (await RenderCacheServerSession.fromNextAuth()).user
     if (!user) {
-        return <p>Kunne ikke laste Omega-ID</p>
+        return <NotLoaded />
     }
 
     const results = await generateOmegaIdAction({ params: { userId: user.id } })
@@ -19,4 +21,8 @@ export default async function OmegaId() {
     }
 
     return <OmegaIdElement userId={user.id} token={results.data} />
+}
+
+function NotLoaded() {
+    return <p>{usePickText()(texts.notLoaded)}</p>
 }

@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { reportClientCapabilities } from '@/capabilities/report/clientCapabilities'
 import { reportServerCapabilities } from '@/capabilities/report/serverCapabilities'
 import Article from '@/cms/Article/Article'
@@ -15,7 +16,7 @@ const reportPageClassName = `
 
 const { page, generateMetadata } = serverPage({
     operation: async () => reportServerCapabilities.read({}),
-    metadata: () => ({ title: 'Varsling' }),
+    metadata: () => ({ title: texts.reporting }),
     render: ({ data: article }) => (
         <PageWrapper transparent hideTitle className={reportPageClassName}>
             <Article
