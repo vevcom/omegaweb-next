@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { eventRegistrationNotAttendedSelection, REGISTRATION_READER_TYPE } from './constants'
-import { queueSegmentOrder, registrationsOfEvent, seatedInEvent } from './queue'
+import { eventRegistrationLib } from './lib'
+import { queueSegmentOrder } from './queue'
 import { orderByOf } from '@/lib/paging/sortedPageSelection'
 import { dotOperations } from '@/services/dots/operations'
 import { Smorekopp } from '@/services/error'
@@ -73,8 +74,8 @@ export async function readAbsentWithoutDot(
 ): Promise<EventRegistrationNotAttended[]> {
     const registrations = await prisma.eventRegistration.findMany({
         where: {
-            ...notAttendedFilter(eventId),
-            user: { dots: { none: noShowDotsOf(eventId) } },
+            ...eventRegistrationLib.notAttendedFilter(eventId),
+            user: { dots: { none: eventRegistrationLib.noShowDotsOf(eventId) } },
         },
         orderBy: orderByOf(queueSegmentOrder(REGISTRATION_READER_TYPE.REGISTRATIONS)),
         select: eventRegistrationNotAttendedSelection,
@@ -109,7 +110,7 @@ async function assertMayGetNoShowDots(
             'Arrangementet har ikke startet, så ingen kan få prikker for ikke å ha møtt opp ennå.'
         )
     }
-    if (!await allRegistered(tx, event.id, userIds, notAttendedFilter(event.id))) {
+    if (!await allRegistered(tx, event.id, userIds, eventRegistrationLib.notAttendedFilter(event.id))) {
         throw new Smorekopp('BAD DATA', refusals.notAbsent)
     }
     if (await someHaveNoShowDot(tx, event.id, userIds)) {
@@ -117,16 +118,12 @@ async function assertMayGetNoShowDots(
     }
 }
 
-function notAttendedFilter(eventId: number): Prisma.EventRegistrationWhereInput {
-    return { ...seatedInEvent(eventId), attendedAt: null }
-}
-
 /** Whether every one of the users is registered to the event, with a registration matching `where` when given. */
 async function allRegistered(
     prisma: PrismaPossibleTransaction<false>,
     eventId: number,
     userIds: number[],
-    where: Prisma.EventRegistrationWhereInput = registrationsOfEvent(eventId)
+    where: Prisma.EventRegistrationWhereInput = eventRegistrationLib.ofEvent(eventId)
 ) {
     const uniqueUserIds = Array.from(new Set(userIds))
     const registered = await prisma.eventRegistration.findMany({
@@ -137,12 +134,8 @@ async function allRegistered(
     return registered.length === uniqueUserIds.length
 }
 
-function noShowDotsOf(eventId: number) {
-    return { eventId, eventReason: 'NO_SHOW' } satisfies Prisma.DotWhereInput
-}
-
 async function someHaveNoShowDot(prisma: PrismaPossibleTransaction<false>, eventId: number, userIds: number[]) {
-    return await prisma.dot.count({ where: { ...noShowDotsOf(eventId), userId: { in: userIds } } }) > 0
+    return await prisma.dot.count({ where: { ...eventRegistrationLib.noShowDotsOf(eventId), userId: { in: userIds } } }) > 0
 }
 
 async function readEventOfDots(prisma: PrismaPossibleTransaction<false>, eventId: number) {

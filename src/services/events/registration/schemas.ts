@@ -58,7 +58,7 @@ export const eventRegistrationParamsFieldSchemas = z.object({
 /**
  * A page of one segment of the registration queue of an event - the registrations that took the
  * places of the event, or the ones on the waiting list past them. The cursor is what the last one
- * shown was sorted by, see `registrationPageCursor`.
+ * shown was sorted by, see `eventRegistrationLib.pageCursor`.
  */
 export const eventRegistrationPageParamsSchema = readPageInputSchemaObject(
     eventRegistrationParamsFieldSchemas.pick({
