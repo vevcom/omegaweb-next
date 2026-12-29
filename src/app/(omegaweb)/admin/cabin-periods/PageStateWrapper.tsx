@@ -2,8 +2,6 @@
 import ReleasePeriodForm from './ReleasePeriodForm'
 import PricePeriodForm from './PricePeriodForm'
 import {
-    CreatePricePeriodSubmitter,
-    CreateReleasePeriodSubmitter,
     DestroyPricePeriodSubmitter,
     DestroyReleasePeriodSubmitter,
     UpdatePricePeriodSubmitter,
@@ -11,7 +9,6 @@ import {
 } from './CabinPeriodSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/app/_components/PopUp/PopUp'
 import { displayDate } from '@/lib/dates/displayDate'
 import { isPricePeriodReleased } from '@/services/cabin/pricePeriod/isPricePeriodReleased'
@@ -29,17 +26,7 @@ export default function PageStateWrapper({
     currentReleasePeriod: ReleasePeriod | null,
 }) {
     return <>
-
-        <Form.Allowed submitter={CreateReleasePeriodSubmitter}>
-            <PopUp
-                popUpKey="CreateNewReleasePeriod"
-                showButtonContent="Nytt slipp"
-                showButtonClass={buttonClassName()}
-            >
-                <ReleasePeriodForm closePopUpOnSuccess="CreateNewReleasePeriod" />
-            </PopUp>
-        </Form.Allowed>
-
+        {releasePeriods && <h2>Slipp</h2>}
         {releasePeriods && <SimpleTable
             header={[
                 'Slipptidspunkt',
@@ -72,16 +59,7 @@ export default function PageStateWrapper({
             ])}
         />}
 
-        <Form.Allowed submitter={CreatePricePeriodSubmitter}>
-            <PopUp
-                popUpKey="CreateNewPricePeriod"
-                showButtonContent="Ny prisperiode"
-                showButtonClass={buttonClassName()}
-            >
-                <PricePeriodForm closePopUpOnSuccess="CreateNewPricePeriod" />
-            </PopUp>
-        </Form.Allowed>
-
+        {pricePeriods && <h2>Prisperioder</h2>}
         {pricePeriods && <SimpleTable
             header={[
                 'Startdato',
@@ -111,6 +89,5 @@ export default function PageStateWrapper({
                     />
             ])}
         />}
-
     </>
 }

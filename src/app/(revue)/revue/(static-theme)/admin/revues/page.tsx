@@ -3,6 +3,7 @@ import CreateRevueForm from '@/app/(revue)/_components/CreateRevueForm'
 import { CreateRevueSubmitter } from '@/app/(revue)/_components/RevueSubmitters'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
+import HeaderRow from '@/components/HeaderItems/HeaderRow'
 import { Form } from '@/components/Form/Form'
 import { revueServerCapabilities } from '@/capabilities/revue/serverCapabilities'
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
@@ -22,14 +23,14 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Revyer' }),
     render: ({ data: { revues, groupsForNewRevue } }) => (
         <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between gap-4">
-                <h1 className="m-0">Revyer</h1>
+            <h1 className="m-0">Revyer</h1>
+            <HeaderRow createItem={
                 <Form.Allowed submitter={CreateRevueSubmitter}>
                     <AddHeaderItemPopUp popUpKey={createPopUpKey}>
                         <CreateRevueForm closePopUpOnSuccess={createPopUpKey} on="admin" groups={groupsForNewRevue} />
                     </AddHeaderItemPopUp>
                 </Form.Allowed>
-            </div>
+            } />
             <p className="m-0 text-base-content/80">
                 Den nyeste revyen er den forsiden løfter frem. Navnet til en revy er navnet på artikkelen dens.
             </p>
