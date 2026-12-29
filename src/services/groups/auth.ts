@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { requireEveryPermissionOrGroupAdmin } from '@/auth/authorizer/RequireEveryPermissionOrGroupAdmin'
 import { Require } from '@/auth/authorizer/Require'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -10,7 +11,7 @@ import type { Permission } from '@/prisma-generated-pn-types'
  */
 export const groupNotPensioned = Require.custom<{ pensioned: boolean }>(
     ({ pensioned }) => !pensioned,
-    { errorMessage: 'Gruppen er pensjonert og kan ikke endres. Gjenopprett den først.' },
+    { errorMessage: texts.isPensioned },
 )
 
 /**

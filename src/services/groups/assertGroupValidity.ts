@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { ServiceError } from '@/services/error'
 import { checkGroupValidity } from '@/lib/groups/checkGroupValidity'
 import type { ValidatedGroup } from '@/lib/groups/checkGroupValidity'
@@ -42,7 +43,7 @@ export function assertGroupValidity<
 > {
     const result = checkGroupValidity(group)
     if (!result.valid) {
-        throw new ServiceError('SERVER ERROR', 'Ånei, serveren er i en ugyldig tilstand. Kontakt en administrator.')
+        throw new ServiceError('SERVER ERROR', texts.invalidState)
     }
     return result.group
 }

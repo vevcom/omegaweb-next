@@ -1,9 +1,10 @@
 import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { Session } from '@/auth/session/Session'
-import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
+import { texts } from '@/services/groups/texts'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
+import { userPrivateSelection } from '@/services/users/constants'
 import { afterEach, describe, expect, test } from '@jest/globals'
 
 const session = Session.fromJsObject({
@@ -66,7 +67,10 @@ describe('pensioning groups', () => {
             data: { pensioned: false },
             session,
         })
-        await expect(restore).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+        await expect(restore).rejects.toMatchObject({
+            errorCode: 'BAD PARAMETERS',
+            errors: [{ message: texts.isNotPensioned }],
+        })
 
         // The group must not have been pulled up to the current order behind its own memberships.
         const group = await prisma.group.findUniqueOrThrow({ where: { id: groupId } })
@@ -100,6 +104,30 @@ describe('pensioning groups', () => {
         expect(await prisma.group.findUniqueOrThrow({ where: { id: groupId } }))
             .toMatchObject({ order: currentOrder })
         expect(await prisma.membership.count({ where: { groupId, active: true } })).toEqual(0)
+    })
+
+    test('a group is not migrated without an admin, nor at all once it is pensioned', async () => {
+        const { groupId, currentOrder, userId } = await createGroupBehindCurrentOrder('uten-admin')
+        const permittedGroupAdmin = Session.fromJsObject({
+            user: await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: userPrivateSelection }),
+            permissions: ['MANUAL_GROUP_ADMIN'],
+            memberships: [{ groupId, order: currentOrder - 1, active: true, admin: true }],
+        })
+        const migrate = () => manualGroupOperations.migrateGroup({
+            params: { groupId },
+            data: { keep: [{ userId, admin: false }] },
+            session: permittedGroupAdmin,
+        })
+        await expect(migrate()).rejects.toMatchObject({
+            errorCode: 'BAD PARAMETERS',
+            errors: [{ message: texts.adminRequired(currentOrder) }],
+        })
+
+        await manualGroupOperations.pension({ params: { groupId }, data: { pensioned: true }, session })
+        await expect(migrate()).rejects.toMatchObject({
+            errorCode: 'UNAUTHORIZED',
+            errors: [{ message: texts.isPensioned }],
+        })
     })
 
     test('pensioning invalidates the sessions of the members it removes', async () => {

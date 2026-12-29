@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 
@@ -9,7 +10,7 @@ export const ReorderCommitteesSubmitter = Submitter.fromCapability(
         return <Field
             kind="order"
             name="committeeIds"
-            label="Rekkefølge"
+            label={texts.displayOrder}
             errorRoom={false}
             className="flex flex-col gap-1"
             itemClassName="flex items-center gap-4 py-2 px-4 bg-base-200"

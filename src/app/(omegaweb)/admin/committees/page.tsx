@@ -2,6 +2,7 @@ import CreateCommitteeForm from './CreateCommitteeForm'
 import CommitteeOrder from './CommitteeOrder'
 import { CreateCommitteeSubmitter } from './CreateCommitteeSubmitters'
 import { ReorderCommitteesSubmitter } from './CommitteeOrderSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
@@ -23,8 +24,8 @@ const { page, generateMetadata } = serverPage({
         ])
         return { committees, expandedGroups, currentOrder }
     },
-    metadata: () => ({ title: 'Komitéer' }),
-    render: ({ data }) => {
+    metadata: () => ({ title: texts.committees }),
+    render: ({ data, pickText }) => {
         const rows = data.committees.flatMap(committee => {
             const expanded = data.expandedGroups.find(group => group.id === committee.groupId)
             return expanded ? [{
@@ -47,12 +48,12 @@ const { page, generateMetadata } = serverPage({
                     </Form.Allowed>
                 }
             >
-                <GroupTypeTable rows={rows} currentOrder={data.currentOrder.order} emptyText="Ingen komitéer" />
+                <GroupTypeTable rows={rows} currentOrder={data.currentOrder.order} emptyText={texts.noCommittees} />
                 <Form.Allowed submitter={ReorderCommitteesSubmitter}>
                     <section className="mt-8">
-                        <h2>Rekkefølge</h2>
+                        <h2>{pickText(texts.displayOrder)}</h2>
                         <p className="text-base-content/80">
-                            Rekkefølgen komitéene vises i på komitésiden. Dra for å flytte.
+                            {pickText(texts.whatDisplayOrderIs)}
                         </p>
                         <CommitteeOrder committees={data.committees
                             .filter(committee => !committee.group.pensioned)

@@ -1,4 +1,5 @@
 import { PeriodSection } from './PeriodSection'
+import { texts } from '@/app/(omegaweb)/committees/texts'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import {
     committeeParticipationServerCapabilities,
@@ -21,8 +22,8 @@ const { page, generateMetadata } = serverPage({
             ),
         }
     },
-    render: ({ data }) => {
-        if (data.committeePeriodes.length === 0) { return 'Fant ingen søknadsperioder' }
+    render: ({ data, pickText }) => {
+        if (data.committeePeriodes.length === 0) { return pickText(texts.noApplicationPeriods) }
 
         return (
             <table className="border-2 border-[hsla(0,0%,70%,0.507)] border-collapse text-center round">
