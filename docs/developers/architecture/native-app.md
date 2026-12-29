@@ -123,6 +123,11 @@ in the browser is one, and so is the way back from Feide where Omega's main doma
 Safari and Chrome do not hand an app the address they are already on, which is read from their
 source code and documented by neither.
 
+## Links to uploaded files
+
+Capacitor's web view does not download. So in an app `StoreFileLinks` opens a link to a file under `/store/`, such as the PDF of an
+issue of the Ombul, in a tab of the phone's browser. The tab may not be signed in, which the store does not ask for.
+
 ## Scanning a QR code
 
 A QR code is read with `QrCodeReader`, which picks how:
