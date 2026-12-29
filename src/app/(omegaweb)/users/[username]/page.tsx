@@ -1,4 +1,4 @@
-import Button from '@/components/UI/Button'
+import ButtonLink from '@/components/UI/ButtonLink'
 import UserProfile, { profileGroupSectionClassName, profileLabelClassName } from '@/components/User/UserProfile'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { flairServerCapabilities } from '@/capabilities/flairs/serverCapabilities'
@@ -152,12 +152,14 @@ const { page, generateMetadata } = serverPage({
                                         />
                                     )}
                                     {isOwnProfile && (
-                                        <SiteLink to={omegaAuthRoutes.logout}>
-                                            <Button color="neutral" className="flex! items-center! gap-[0.5em]!">
-                                                <FontAwesomeIcon icon={faSignOut} />
-                                                <p className="w-[8em]">Logg ut</p>
-                                            </Button>
-                                        </SiteLink>
+                                        <ButtonLink
+                                            to={omegaAuthRoutes.logout}
+                                            color="neutral"
+                                            className="flex! items-center! gap-[0.5em]!"
+                                        >
+                                            <FontAwesomeIcon icon={faSignOut} />
+                                            <p className="w-[8em]">Logg ut</p>
+                                        </ButtonLink>
                                     )}
                                     <UserSettingsNav
                                         username={profile.user.username}
