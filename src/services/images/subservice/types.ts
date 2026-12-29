@@ -8,7 +8,7 @@ import type { UserGuaranteeOption } from '@/auth/session/Session'
  *
  * `type` says which of the two kinds of image this is, and decides which of the raster-only fields
  * carry anything: an svg has no `placeholderDataUrl` and never gets `processedFiles`, because the
- * uploaded file already serves every resolution. Nothing outside `imageSourceForResolution` needs
+ * uploaded file already serves every resolution. Nothing outside `imageLib.sourceForResolution` needs
  * to care - it resolves both kinds to a url.
  */
 export type ExpandedImage = Image & {

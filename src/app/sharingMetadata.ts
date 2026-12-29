@@ -121,7 +121,7 @@ function canonicalUrl(context: DomainContext): string {
 
 /** The jpeg of an image as Open Graph has it, on the domain of the page it is shared with, or null without one. */
 function pictureOf(image: ExpandedImage | null | undefined, pageUrl: string) {
-    const jpeg = image && imageLib.jpegOfImage(image)
+    const jpeg = image && imageLib.jpegOf(image)
     if (!jpeg) return null
     const { src, width, height } = jpeg
     return { url: new URL(src, pageUrl).href, width, height, alt: image.alt }

@@ -29,7 +29,7 @@ type PropTypes = {
 
 export default function LockerRow({ locker }: PropTypes) {
     const reservation = locker.LockerReservation[0]
-    const groupName = reservation?.group ? groupLib.inferGroupNameIfValid(reservation.group) ?? '' : ''
+    const groupName = reservation?.group ? groupLib.inferNameIfValid(reservation.group) ?? '' : ''
     const endDateText = reservation ? endDateOf(reservation.endDate) : ''
 
     return (

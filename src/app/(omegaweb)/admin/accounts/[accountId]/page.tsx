@@ -98,7 +98,7 @@ const { page, generateMetadata } = serverPage({
             {ledgerAccount.type === 'GROUP' && (
                 <Suspendful
                     operation={async () => ({
-                        allGroups: groupLib.flattenExpandedGroups(await groupServerCapabilities.readExpandedOfAllTypes({})),
+                        allGroups: groupLib.flattenExpanded(await groupServerCapabilities.readExpandedOfAllTypes({})),
                     })}
                     section={LedgerAccountGroupsCard}
                     props={{

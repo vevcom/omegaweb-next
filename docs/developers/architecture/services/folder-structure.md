@@ -25,7 +25,7 @@ src/app/_capabilities/[domain]/
 
 **What belongs to one service lives in that service's folder.** `src/lib/` holds only what knows of no single service, such as dates, paging and the sites, and the clients of things outside the site, such as Feide and the mail server.
 
-**`lib.ts`** holds the helpers of a service that need no database and nothing that runs only on the server, so everyone may import it, the pages too. It exports one object, named as the service's operations object is: `visibilityOperations` gives `visibilityLib`. The functions stand below the object:
+**`lib.ts`** holds the helpers of a service that need no database and nothing that runs only on the server, so everyone may import it, the pages too. It exports one object, named as the service's operations object is: `visibilityOperations` gives `visibilityLib`. A function is named for what it does within the service and does not repeat the service's name, since the object's name says it: `docsLib.href`, not `docsLib.docsHref`. The functions stand below the object:
 
 ```typescript
 // src/services/visibility/lib.ts

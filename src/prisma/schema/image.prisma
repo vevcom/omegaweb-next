@@ -64,7 +64,7 @@ model ProcessedImageFiles {
   image                Image      @relation(fields: [imageId], references: [id], onDelete: Cascade)
   imageId              Int        @unique
   // Width and height are nullable including tiny: old rows have no recorded dimensions, so
-  // srcSetForImage falls back to plain src. Micro and small through huge are also skipped,
+  // imageLib.srcSetFor falls back to plain src. Micro and small through huge are also skipped,
   // and so null, for a small source. See createRasterVariants. The sizes are avif, and beside them is
   // one jpeg, for the readers that take no avif. It is made whatever the size of the source, so it is
   // null only until the image worker has made it, or for good where the worker gave it up. Each

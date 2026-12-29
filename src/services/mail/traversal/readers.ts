@@ -130,7 +130,7 @@ function toFlowGroup<Group extends GroupWithNameRelations>(
     group: Group,
     memberships: MembershipFiltered[],
 ): MailFlowGroup & Omit<Group, typeof groupTypeRelations[number]> {
-    const name = groupLib.inferGroupName(assertGroupValidity(group))
+    const name = groupLib.inferName(assertGroupValidity(group))
     // On a copy, since the same group is named once per path that reaches it.
     return { ...withoutRelations({ ...group }, ...groupTypeRelations), name, admin: administrates(group.id, memberships) }
 }
