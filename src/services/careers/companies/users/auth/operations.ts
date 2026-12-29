@@ -3,12 +3,12 @@ import { companyUserAuthContract } from './contract'
 import { companyUserAccountFlows } from './accountFlows'
 import { linked } from '@/prisma/linked'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { ownershipOf } from '@/services/careers/companies/users/ownershipOf'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { sendCompanyUserPasswordMail } from '@/lib/email/systemMail/companyUserPassword'
 import { sendCompanyUserVerifyEmail } from '@/lib/email/systemMail/companyUserEmail'
 import { decryptAndComparePassword } from '@/auth/passwordHash'
-import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 /** How a company user gets and keeps the means to sign in: their password and their email. */
 export const companyUserAuthOperations = {
@@ -19,10 +19,7 @@ export const companyUserAuthOperations = {
      */
     sendPasswordLink: defineOperation(companyUserAuthContract.sendPasswordLink, {
         read: false,
-        authorizerData: async ({ prisma, params }) => {
-            const { companyId } = await companyOf(prisma, params.id)
-            return { companyId, companyUserId: params.id }
-        },
+        authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
         operation: async ({ prisma, params }) => {
             const companyUser = linked('CompanyUser', await prisma8Of(prisma).orm.public.CompanyUser
                 .whereUnique({ id: params.id })
@@ -43,14 +40,10 @@ export const companyUserAuthOperations = {
      */
     registerNewEmail: defineOperation(companyUserAuthContract.registerNewEmail, {
         read: false,
-        authorizerData: async ({ prisma, params }) => {
-            const { companyId } = await companyOf(prisma, params.id)
-            return {
-                companyId,
-                companyUserId: params.id,
-                callerCompanyUserId: params.changedByCompanyUserId,
-            }
-        },
+        authorizerData: async ({ prisma, params }) => ({
+            ...await ownershipOf(prisma, params.id),
+            callerCompanyUserId: params.changedByCompanyUserId,
+        }),
         operation: async ({ prisma, params, data }) => {
             const { CompanyUser } = prisma8Of(prisma).orm.public
             const companyUser = await CompanyUser
@@ -88,10 +81,3 @@ export const companyUserAuthOperations = {
     /** `sendResetPasswordEmail` is asked for by whoever types an email, and answers a wrong one as a right one. */
     accountFlows: companyUserAccountFlows,
 } as const
-
-function companyOf(prisma: PrismaPossibleTransaction<false>, companyUserId: number) {
-    return prisma8Of(prisma).orm.public.CompanyUser
-        .whereUnique({ id: companyUserId })
-        .select('companyId')
-        .firstOrThrow()
-}
