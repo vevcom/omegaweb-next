@@ -9,6 +9,8 @@ const config: Config = {
     coverageProvider: 'v8',
     globalSetup: './tests/globalSetup.ts',
     testEnvironment: './tests/PrismaTestEnvironment.ts',
+    // A worker keeps part of what each test file loaded, and near its heap limit it stalls for seconds to collect it.
+    workerIdleMemoryLimit: '1GB',
     setupFilesAfterEnv: ['./tests/tableWatchCheck.ts', './tests/setup.ts', './tests/cleanup.ts'],
     collectCoverageFrom: ['src/**/*.{ts,tsx}'],
     coverageReporters: ['text-summary'],
