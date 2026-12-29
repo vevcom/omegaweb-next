@@ -1,5 +1,6 @@
 import { jobAdPageKit } from '@/pageKits/jobAds/kit'
 import Image from '@/components/Image/Image'
+import { shortMonths } from '@/lib/dates/shortMonths'
 import SponsorBadge from '@/components/Company/SponsorBadge'
 import { osloDateTime } from '@/lib/dates/oslo'
 import { jobAdDeadlineKind, jobAdType } from '@/services/careers/jobAds/constants'
@@ -15,8 +16,6 @@ type PropTypes = {
     /** Given only to those who may read them. */
     statistics?: JobAdStatistics
 }
-
-const months = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des']
 
 export default function JobAd({ jobAd, mount, statistics }: PropTypes) {
     const image = jobAd.coverImage ?? jobAd.companyLogo
@@ -54,7 +53,7 @@ export default function JobAd({ jobAd, mount, statistics }: PropTypes) {
             <div className="list-row-lead">
                 {deadline ? <>
                     <b>{deadline.day}</b>
-                    <span>{months[deadline.month - 1]}</span>
+                    <span>{shortMonths[deadline.month - 1]}</span>
                 </> : (
                     <span className="text-s text-base-content/80 normal-case text-center">
                         {jobAdDeadlineKind[jobAd.deadlineKind].label}
