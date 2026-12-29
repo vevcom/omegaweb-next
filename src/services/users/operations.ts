@@ -330,11 +330,11 @@ export const userOperations = {
         read: false,
         authorizerData: ({ params }) => ({ userId: params.id }),
         operation: async ({ prisma, params, data }) => {
-            const { User, Credentials } = prisma8Of(prisma).orm.public
-            const user = User.whereUnique({ id: params.id })
-            const storedUser = await user
+            const user = prisma8Of(prisma).orm.public.User.whereUnique({ id: params.id })
+            const { credentials, ...storedUser } = await user
                 .select(...userBasicFields, 'email', 'emailVerified', 'acceptedTerms')
                 .include('feideAccount', feideAccount => feideAccount.select('email'))
+                .include('credentials', stored => stored.select('passwordHash'))
                 .firstOrThrow()
 
             // Used both to set the email during sign-up and to change it afterwards.
@@ -347,7 +347,6 @@ export const userOperations = {
 
             // Password resets go to the email, so a registered user must give their password to change
             // it. A user still signing up is not asked, since /register sets the password anyway.
-            const credentials = await Credentials.where({ userId: params.id }).select('passwordHash').first()
             if (credentials && storedUser.acceptedTerms && !(
                 data.currentPassword && await decryptAndComparePassword(data.currentPassword, credentials.passwordHash)
             )) {
