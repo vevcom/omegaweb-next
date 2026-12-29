@@ -5,6 +5,7 @@ import tsConfigs from 'typescript-eslint'
 import checkFile from 'eslint-plugin-check-file'
 import betterTailwindcss from 'eslint-plugin-better-tailwindcss'
 import { getDefaultSelectors } from 'eslint-plugin-better-tailwindcss/api/defaults'
+import type { Rule } from 'eslint'
 
 // Next.js app-router special filenames are framework-fixed, so they're excluded from the
 // naming-convention rules below instead of flagged as violations.
@@ -192,6 +193,75 @@ const noHostLocalGetters = [
     { property: 'getSeconds', message: 'Host-local getter - use getUTCSeconds or a zoned formatter.' },
     { property: 'getDay', message: 'Host-local getter - use getUTCDay or an explicitly-zoned formatter.' },
 ]
+
+// An errors.ts is in the code of every page that uses it, so it imports only what is named here, and types.
+const importedByErrors = [
+    '(@/lib/errors|\\.)/(commonErrors|databaseErrors|defineErrors|error|oldForm)',
+    '@/lib/languages',
+    '(@|\\.)/(.+/)?texts',
+]
+const onlyWhatErrorsImport = {
+    regex: `^(?!(${importedByErrors.join('|')})$)`,
+    allowTypeImports: true,
+    message: 'An errors.ts may be used in the browser: it imports defineErrors, texts and types. '
+        + 'A pure function it needs is added to importedByErrors in eslint.config.ts.',
+}
+// What still throws a kind and a text of its own. The list only gets shorter: an area declares its errors and leaves it.
+const areasWithErrorsOfTheOldForm = [
+    'src/app/(careers)/career/{companies,profile}/**',
+    'src/app/(revue)/revue/**',
+    'src/app/api/{oidc,v1}/**',
+    'src/auth/{session,sso}/**',
+    'src/lib/{crypto,jwt}/**',
+    'src/lib/reordering.ts',
+    'src/services/serviceOperation.ts',
+    'src/services/accountFlows/**',
+    'src/services/admission/**',
+    'src/services/apiKeys/**',
+    'src/services/applications/**',
+    'src/services/articleCategories/**',
+    'src/services/auth/**',
+    'src/services/cabin/**',
+    'src/services/careers/**',
+    'src/services/chat/**',
+    'src/services/cms/**',
+    'src/services/docs/**',
+    'src/services/events/**',
+    'src/services/groups/**',
+    'src/services/images/**',
+    'src/services/ledger/**',
+    'src/services/licenses/**',
+    'src/services/lockers/**',
+    'src/services/mail/**',
+    'src/services/manualChat/**',
+    'src/services/notifications/**',
+    'src/services/omegaOrder/**',
+    'src/services/omegaid/**',
+    'src/services/revue/**',
+    'src/services/shop/**',
+    'src/services/store/**',
+    'src/services/stripeCustomers/**',
+    'src/services/users/**',
+    'src/services/versions/**',
+    'src/services/visibility/**',
+]
+// Not restricted syntax, since a file has one list of that, and only here are the areas above left out.
+const errorsPlugin = {
+    rules: {
+        'no-old-form': {
+            create: (context: Rule.RuleContext): Rule.RuleListener => ({
+                ["NewExpression[callee.name='ServiceError'][arguments.length>1], "
+                    + "NewExpression[callee.name='Smorekopp'][arguments.0.type='Literal']"]: (node: Rule.Node) => {
+                    context.report({
+                        node,
+                        message: 'Declare the error with defineErrors in the errors.ts of its service, and throw '
+                            + 'new Smorekopp(fooErrors.bar({ ... })). docs/developers/conventions/error-handling.md',
+                    })
+                },
+            }),
+        },
+    },
+}
 
 // What no file may write, in one list since a file has one list of restricted syntax.
 const restrictedSyntax = [
@@ -1287,6 +1357,19 @@ const eslintConfig = defineConfig([
                 { patterns: [...restrictedImportsEverywhere, noOperationInApp], paths: [noNextLink, noNextRouter] },
             ],
         }
+    },
+    {
+        files: ['src/**/errors.ts', 'src/lib/errors/**/*.ts'],
+        rules: {
+            // The rule of the plugin and not the core's, which would replace the bans that hold for every file.
+            '@typescript-eslint/no-restricted-imports': ['error', { patterns: [onlyWhatErrorsImport] }],
+        }
+    },
+    {
+        files: ['src/**/*.{ts,tsx}'],
+        ignores: areasWithErrorsOfTheOldForm,
+        plugins: { errors: errorsPlugin },
+        rules: { 'errors/no-old-form': 'error' },
     },
     {
         // Lets check-file's filename rules run on non-JS files, which ESLint otherwise skips

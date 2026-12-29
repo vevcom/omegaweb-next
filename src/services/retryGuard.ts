@@ -1,5 +1,6 @@
 import '@ow-server-only'
-import { Smorekopp } from './error'
+import { ServiceError } from './error'
+import { retryGuardErrors } from './errors'
 import { canonicalJson } from '@/lib/retryKey/retryKeys'
 import { prisma } from '@/prisma-pn-client-instance'
 import { z } from 'zod'
@@ -49,7 +50,7 @@ export function actOf(
     const caller = callerOf(session)
     if (caller === undefined) return undefined
     const key = retryKeySchema.safeParse(retryKey)
-    if (!key.success) throw new Smorekopp('BAD PARAMETERS', 'Nøkkelen forespørselen ble sendt med, er ugyldig.')
+    if (!key.success) throw new ServiceError(retryGuardErrors.invalidKey())
     const hashed = createHash('sha256').update(canonicalJson(input)).digest('hex')
     return { operation, caller, key: key.data, input: hashed }
 }
@@ -72,7 +73,7 @@ export async function runOnce<Result>(
     const given = resultSchema.safeParse(await run())
     const storable = given.success ? storableResultSchema.safeParse(given.data) : given
     if (!storable.success) {
-        throw new Smorekopp('SERVER ERROR', `${operation} gave what cannot be kept against a retry.`)
+        throw new ServiceError(retryGuardErrors.cannotBeKept({ operation }))
     }
     const { result } = await tx.retryGuard.update({
         where: { operation_caller_key: { operation, caller, key } },
@@ -103,13 +104,13 @@ async function replayed<Result>(
         select: { input: true, result: true },
     })
     if (first.input !== input) {
-        throw new Smorekopp('DUPLICATE', 'Denne forespørselen er alt sendt, med andre verdier.')
+        throw new ServiceError(retryGuardErrors.sentWithOtherValues())
     }
     return readBack(operation, resultSchema, first.result)
 }
 
 function readBack<Result>(operation: string, resultSchema: z.ZodType<Result, z.ZodTypeDef, unknown>, kept: unknown) {
     const read = resultSchema.safeParse(kept)
-    if (!read.success) throw new Smorekopp('SERVER ERROR', `${operation} kept what does not read back as it gave.`)
+    if (!read.success) throw new ServiceError(retryGuardErrors.readsBackOtherwise({ operation }))
     return read.data
 }

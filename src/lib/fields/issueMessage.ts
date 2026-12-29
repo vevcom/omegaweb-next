@@ -1,6 +1,6 @@
 import { isWrittenInLanguages } from '@/lib/languages'
 import type { LanguageText } from '@/lib/languages'
-import type { ErrorMessage } from '@/services/error'
+import type { ErrorMessage } from '@/lib/errors/oldForm'
 import type { z } from 'zod'
 
 /**

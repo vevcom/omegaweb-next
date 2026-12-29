@@ -1,17 +1,18 @@
 import '@ow-server-only'
 import { ParseError, ServiceError, Smorekopp } from './error'
+import { retryGuardErrors, serviceOperationErrors } from './errors'
 import { parseData } from './parseData'
 import { actOf, runOnce } from './retryGuard'
-import { texts } from './texts'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { Require } from '@/auth/authorizer/Require'
 import { LocalCache, LocalCacheKey } from '@/lib/localCache'
+import { commonErrors } from '@/lib/errors/commonErrors'
+import { databaseErrors } from '@/lib/errors/databaseErrors'
 import logger from '@/lib/logger'
 import { SharedCache, SharedCacheKey } from '@/lib/sharedCache'
 import { addSeenByAnAnswer, watchTablesRead } from '@/prisma/tableWatch/watch'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { AsyncLocalStorage } from 'async_hooks'
-import type { ServiceErrorCode } from './error'
 import type {
     ContractEntry,
     Fingerprintable,
@@ -30,7 +31,7 @@ import type { RequireBuilder } from '@/auth/authorizer/Require'
 import type { z } from 'zod'
 import type { SessionMaybeUser, UserGuaranteeOption } from '@/auth/session/Session'
 import type { Prisma, PrismaClient } from '@/prisma-generated-pn-client'
-import type { LanguageText } from '@/lib/languages'
+import type { SmorekoppType } from '@/lib/errors/error'
 import type { Awaitable } from '@/lib/awaitable'
 
 export type InferredOrInput<Schema extends z.ZodTypeAny | undefined, InferredOrInputMode extends 'INFERRED' | 'INPUT'> =
@@ -300,11 +301,11 @@ function callerStandingFor(calledFor: CalledFor): Caller {
 
 function calledForOf({ session, caller }: { session?: SessionMaybeUser, caller?: Caller }): CalledFor {
     if (!caller) {
-        if (!session) throw new Smorekopp('SERVER ERROR', 'A call was handed neither a session nor a caller.')
+        if (!session) throw new Smorekopp(serviceOperationErrors.calledForNobody())
         return { session }
     }
     const calledFor = calledForOfCaller.get(caller)
-    if (!calledFor) throw new Smorekopp('SERVER ERROR', 'A call was handed a caller that no operation made.')
+    if (!calledFor) throw new Smorekopp(serviceOperationErrors.callerOfNoOperation())
     return calledFor
 }
 
@@ -368,11 +369,7 @@ export function withServiceContext<T, Flag extends TransactionFlag>(
 
     const prisma = given.prisma ?? asyncLocalStorage.getStore()?.prisma ?? globalPrisma
     if (!isAppropriateClient(prisma)) {
-        throw new Smorekopp(
-            'SERVER ERROR',
-            `Service operation is configured to open a transaction,
-            but the prisma client in the context is a transaction client.`
-        )
+        throw new Smorekopp(serviceOperationErrors.opensInsideTransaction())
     }
 
     const context: ServiceOperationContext<OpensTransactionOf<Flag>> = { prisma }
@@ -754,7 +751,7 @@ function subOperationParts<
             args: Parameters<typeof implementationArgs.authorizer>[0],
         ) => {
             if (!implementationArgs.authorizer) {
-                throw new Smorekopp('UNAUTHENTICATED', 'This service operation is not externally callable.')
+                throw new Smorekopp(serviceOperationErrors.notExternallyCallable())
             }
             const authorizer = await prismaErrorWrapper(() => implementationArgs.authorizer(args))
             return authorizer.auth(session)
@@ -780,9 +777,7 @@ function subOperationParts<
             if (args.params) {
                 const paramsSchema = serviceOperationConfig.paramsSchema
                 if (!paramsSchema) {
-                    throw new Smorekopp(
-                        'BAD PARAMETERS', 'Service operation recieved params, but has no params schema.'
-                    )
+                    throw new Smorekopp(serviceOperationErrors.takesNoParams())
                 }
                 const paramsParse = paramsSchema.safeParse(args.params)
 
@@ -797,9 +792,7 @@ function subOperationParts<
             if (args.data) {
                 const dataSchema = serviceOperationConfig.dataSchema
                 if (!dataSchema) {
-                    throw new Smorekopp(
-                        'BAD PARAMETERS', 'Service operation recieved data, but has no data schema. 1'
-                    )
+                    throw new Smorekopp(serviceOperationErrors.takesNoData())
                 }
                 const dataParse = parseData(dataSchema, args.data)
                 if (!dataParse.success) {
@@ -829,10 +822,7 @@ function subOperationParts<
             }
 
             if (!expectedArgsArePresent(args, implementationParamsParse)) {
-                throw new Smorekopp(
-                    'SERVER ERROR',
-                    'Service operation recieved invalid arguments.'
-                )
+                throw new Smorekopp(serviceOperationErrors.argumentsMissing())
             }
 
             const run = async (
@@ -856,10 +846,7 @@ function subOperationParts<
                     })
                 )
                 if (!ownershipCheckResult) {
-                    throw new Smorekopp('DISSALLOWED', `
-                        This resource cannot be accessed through this implementation
-                        as the resource implementing this resource does not own it.
-                    `)
+                    throw new ServiceError(serviceOperationErrors.notOwned())
                 }
 
                 await prismaErrorWrapper(
@@ -891,7 +878,7 @@ function subOperationParts<
                     : undefined
                 if (!guard || !act) return body()
                 if (isPrismaClient(prisma)) {
-                    throw new Smorekopp('SERVER ERROR', `${act.operation} is guarded against retries outside a transaction.`)
+                    throw new ServiceError(retryGuardErrors.outsideTransaction({ operation: act.operation }))
                 }
                 return prismaErrorWrapper(() => runOnce(prisma, act, guard.result, body))
             }
@@ -945,7 +932,7 @@ function subOperationParts<
             async ({ prisma }) => {
                 const args = { params: undefined, data: undefined, implementationParams: undefined }
                 if (!expectedArgsArePresent(args, undefined)) {
-                    throw new Smorekopp('SERVER ERROR', 'Only an operation without arguments is asked whom it lets in.')
+                    throw new Smorekopp(serviceOperationErrors.asksOfArguments())
                 }
                 return (await authResultFor(session, { ...args, prisma })).authorized
             },
@@ -1089,7 +1076,7 @@ function enteringFor(caller: Caller): Entering {
     return {
         enter: async (operation, args) => {
             if (!enterableOperations.has(operation)) {
-                throw new Smorekopp('SERVER ERROR', 'A forward tried to enter what is no read.')
+                throw new Smorekopp(serviceOperationErrors.entersNoRead())
             }
             return operation({ ...args, caller })
         },
@@ -1097,7 +1084,7 @@ function enteringFor(caller: Caller): Entering {
             const calledFor = calledForOf({ caller })
             if (calledFor === 'INTERNAL_CALL') return true
             const letsIn = letsInOfOperation.get(operation)
-            if (!letsIn) throw new Smorekopp('SERVER ERROR', 'A forward asked of what is no operation whether it may enter.')
+            if (!letsIn) throw new Smorekopp(serviceOperationErrors.asksOfNoOperation())
             return letsIn(calledFor.session)
         },
     }
@@ -1162,28 +1149,24 @@ type AuthorizerFilter<EntryAuthorizer extends AnyEntryAuthorizer> =
         ? ([Filter] extends [never] ? undefined : Filter)
         : undefined
 
-/**
- * The Prisma errors an operation may run into, and what each means to the user. The message ends
- * up as a general error in the form that was submitted, so it says what the user can do about it
- * rather than what the database objected to. Any code not listed here is an unknown error.
- */
-const prismaErrorCodes: Record<string, [ServiceErrorCode, LanguageText]> = {
+/** The Prisma errors an operation may run into, and what each means to the user. Any code not listed here is unknown. */
+const prismaErrors = new Map<string, () => SmorekoppType>([
     // What was sent in
-    P2000: ['BAD DATA', texts.valueTooLong],
-    P2002: ['DUPLICATE', texts.alreadyExists],
-    P2003: ['BAD PARAMETERS', texts.brokenReference],
-    P2011: ['BAD DATA', texts.requiredFieldMissing],
-    P2020: ['BAD DATA', texts.valueOutOfRange],
+    ['P2000', databaseErrors.valueTooLong],
+    ['P2002', databaseErrors.alreadyExists],
+    ['P2003', databaseErrors.brokenReference],
+    ['P2011', databaseErrors.requiredFieldMissing],
+    ['P2020', databaseErrors.valueOutOfRange],
     // What was looked up
-    P2001: ['NOT FOUND', texts.notFound],
-    P2015: ['NOT FOUND', texts.nothingToConnect],
-    P2018: ['NOT FOUND', texts.nothingToConnect],
-    P2025: ['NOT FOUND', texts.notFound],
+    ['P2001', databaseErrors.notFound],
+    ['P2015', databaseErrors.nothingToConnect],
+    ['P2018', databaseErrors.nothingToConnect],
+    ['P2025', databaseErrors.notFound],
     // Passing trouble on the database side, where trying again is the right response
-    P2024: ['SERVER ERROR', texts.databaseSlow],
-    P2028: ['SERVER ERROR', texts.operationSlow],
-    P2034: ['SERVER ERROR', texts.changedBySomeoneElse],
-}
+    ['P2024', databaseErrors.databaseSlow],
+    ['P2028', databaseErrors.operationSlow],
+    ['P2034', databaseErrors.changedBySomeoneElse],
+])
 
 /**
  * Runs one step of an operation and turns whatever it throws into a service error: a known Prisma
@@ -1199,13 +1182,13 @@ async function prismaErrorWrapper<Result>(call: () => Awaitable<Result>): Promis
 
         if (!(error instanceof PrismaClientKnownRequestError)) {
             logger.error('Unknown error:', error)
-            throw new ServiceError('UNKNOWN ERROR', texts.unknownError)
+            throw new ServiceError(commonErrors['UNKNOWN ERROR']())
         }
 
-        const mapped = prismaErrorCodes[error.code]
-        if (!mapped) {
+        const refusal = prismaErrors.get(error.code)
+        if (!refusal) {
             logger.error('Unknown prisma error:', error)
-            throw new ServiceError('UNKNOWN ERROR', texts.unknownDatabaseError)
+            throw new ServiceError(databaseErrors.unknown())
         }
 
         // A missing row while seeding is expected - upsert() reads before it creates - and the tests
@@ -1214,7 +1197,7 @@ async function prismaErrorWrapper<Result>(call: () => Awaitable<Result>): Promis
         if (process.env.NODE_ENV !== 'test' && !expectedSeedNotFound) {
             logger.error(error)
         }
-        throw new ServiceError(mapped[0], mapped[1])
+        throw new ServiceError(refusal())
     }
 }
 

@@ -5,7 +5,7 @@ import { fromWire } from '@/services/auth/oidc/wire'
 import { texts } from '@/auth/sso/texts'
 import { pickTextOfRequest } from '@/auth/session/readLanguageCookie'
 import { endSession, logoutSession, sidOfCookie } from '@/auth/sso/session'
-import { getHttpErrorCode } from '@/services/error'
+import { kinds } from '@/lib/errors/error'
 import { NextResponse } from 'next/server'
 
 /**
@@ -29,6 +29,6 @@ export const GET = providerRoute(apiHandler({
     },
     respondError: ({ errorCode }, request) => new NextResponse(
         pickTextOfRequest(asNextRequest(request))(texts.notLoggedOut),
-        { status: getHttpErrorCode(errorCode), headers: { ...NO_STORE, 'content-type': 'text/plain; charset=utf-8' } },
+        { status: kinds[errorCode].httpCode, headers: { ...NO_STORE, 'content-type': 'text/plain; charset=utf-8' } },
     ),
 }))

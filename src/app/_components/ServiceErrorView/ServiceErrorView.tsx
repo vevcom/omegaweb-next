@@ -2,6 +2,7 @@ import { texts } from './texts'
 import { usePickText } from '#pickText'
 import StandardImageServer from '@/components/Image/StandardImageServer'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
+import { kinds } from '@/lib/errors/error'
 import { actionErrorMessages, createActionError } from '@/services/actionError'
 import type { Smorekopp } from '@/services/error'
 
@@ -35,7 +36,9 @@ export default function ServiceErrorView({ error }: { error: Smorekopp }) {
                 </div>
                 <div className="wrap-anywhere">
                     <h3>{pickText(message)}</h3>
-                    <p className="text-base-content opacity-60 text-s">{error.httpCode} - {error.errorCode}</p>
+                    <p className="text-base-content opacity-60 text-s">
+                        {kinds[error.errorCode].httpCode} - {error.errorCode}
+                    </p>
                 </div>
             </div>
         </div>
