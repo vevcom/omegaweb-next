@@ -1,10 +1,10 @@
 import { mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
 import { cabinBookingOperations } from '@/services/cabin/booking/operations'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
 import { cabinProductOperations } from '@/services/cabin/product/operations'
-import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
 import type BookAndPay from '@/app/(omegaweb)/cabin/book/BookAndPay'
@@ -48,15 +48,7 @@ let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
 
 beforeAll(async () => {
     StateWrapper = (await loading).default
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: 'cabin-without-price@omega.ntnu.no',
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username: 'cabin-without-price',
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser('cabin-without-price')
     userId = user.id
     mockSignedIn.session = testSession({ user, permissions: ['CABIN_USE'] })
     await prisma.ledgerAccount.create({ data: { type: 'GROUP', name: 'Hyttekonto', special: 'CABIN' } })

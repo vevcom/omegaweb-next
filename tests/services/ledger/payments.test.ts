@@ -1,3 +1,4 @@
+import { createTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { stripe } from '@/lib/stripe'
@@ -66,15 +67,7 @@ const stripeEvent = (type: Stripe.Event['type'], paymentIntentId: string) => ({
 }) as unknown as Stripe.Event
 
 async function createAccount(username: string) {
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser(username)
     return ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
 }
 

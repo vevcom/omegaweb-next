@@ -1,5 +1,6 @@
 import { recordSentMail, activeMembersOf } from 'tests/utils'
 import { changeEventSetup } from 'tests/eventSetup'
+import { createTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -18,7 +19,6 @@ import { requeueNextUnpaidRegistration } from '@/services/events/registration/re
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
-import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { MembershipFiltered } from '@/services/groups/types'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -134,15 +134,7 @@ async function createPaidEvent({ ledgerAccountId }: { ledgerAccountId?: number }
 }
 
 async function createPayer(username: string) {
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser(username)
     // Seating reads memberships from the database, so the session alone is not enough.
     await prisma.membership.create({
         data: { userId: user.id, groupId: membersGroupId, admin: false, active: true, order: currentOrder },

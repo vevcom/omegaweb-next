@@ -1,4 +1,5 @@
 import { createEventWithSlots, groupOf } from 'tests/eventSetup'
+import { createTestUser } from 'tests/users'
 import { recordSentMail, refusedWith, testSession } from 'tests/utils'
 import { slotPlacingSetupOf, slotsToPlaceIn, variantSetupsOf, withPlacesOfSlots } from '@/services/events/setupDraft'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -9,7 +10,6 @@ import { displaySlot } from '@/services/events/slots/display'
 import { slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { eventSlotOperations } from '@/services/events/slots/operations'
 import { userPrivateSelection } from '@/services/users/constants'
-import { userOperations } from '@/services/users/operations'
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { SavedSlots, VariantSetup } from '@/services/events/setupDraft'
 import type { SlotPlacing, SlotPlacingSetup, SlotSchedule } from '@/services/events/slots/types'
@@ -44,14 +44,8 @@ let userIds: number[]
 let sentMail: ReturnType<typeof recordSentMail>
 
 beforeAll(async () => {
-    const users = await Promise.all(Array.from({ length: 5 }, (_, index) => userOperations.create.internalCall({
-        data: {
-            email: `slot-admin-${index}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: `Testesen ${index}`,
-            username: `slot-admin-${index}`,
-            emailVerified: new Date().toISOString(),
-        },
+    const users = await Promise.all(Array.from({ length: 5 }, (_, index) => createTestUser(`slot-admin-${index}`, {
+        lastname: `Testesen ${index}`,
     })))
     userIds = users.map(user => user.id)
 })

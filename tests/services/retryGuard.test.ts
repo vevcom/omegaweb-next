@@ -1,3 +1,4 @@
+import { createTestUser } from 'tests/users'
 import { apiHandler } from '@/api/apiHandler'
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
@@ -7,7 +8,6 @@ import { actOf, forgetOldActs, retryGuardKeptMs, runOnce } from '@/services/retr
 import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { userPrivateSelection } from '@/services/users/constants'
-import { userOperations } from '@/services/users/operations'
 import { Prisma } from '@/prisma-generated-pn-types'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { z } from 'zod'
@@ -74,9 +74,9 @@ let userA: Awaited<ReturnType<typeof readUser>>
 let userB: Awaited<ReturnType<typeof readUser>>
 
 beforeAll(async () => {
-    posterId = (await createUser('retryguardposter')).id
-    userA = await readUser((await createUser('retryguarda')).id)
-    userB = await readUser((await createUser('retryguardb')).id)
+    posterId = (await createTestUser('retryguardposter')).id
+    userA = await readUser((await createTestUser('retryguarda')).id)
+    userB = await readUser((await createTestUser('retryguardb')).id)
 })
 
 const sessionOf = (user: typeof userA, permissions: Permission[] = ['BULSHIT_WRITE']) =>
@@ -410,18 +410,6 @@ function settled(promise: Promise<unknown>) {
         done = true
     })
     return () => done
-}
-
-async function createUser(username: string) {
-    return userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
 }
 
 function readUser(id: number) {

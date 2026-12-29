@@ -1,9 +1,9 @@
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { eventOperations } from '@/services/events/operations'
-import { userOperations } from '@/services/users/operations'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { companyPresentationPages } from '@/app/(careers)/career/company-presentations/config'
 import { speedInterviewPages } from '@/app/(careers)/career/speed-interviews/config'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { EventPages } from '@/pageKits/events/config'
@@ -27,15 +27,7 @@ const NOT_FOUND = 'NEXT_HTTP_ERROR_FALLBACK;404'
 let props: { params: Promise<{ nameAndId: string }>, searchParams: Promise<SearchParams> }
 
 beforeAll(async () => {
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: 'eventnotfound@omega.ntnu.no',
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username: 'eventnotfound',
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser('eventnotfound')
     jest.spyOn(RenderCacheServerSession, 'fromNextAuth').mockResolvedValue(testSession({
         user: { ...user, acceptedTerms: new Date() },
         permissions: ['EVENT_ADMIN'],

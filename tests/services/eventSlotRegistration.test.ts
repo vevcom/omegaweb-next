@@ -1,6 +1,7 @@
 import { recordSentMail, refusedWith, testSession } from 'tests/utils'
 import { changeEventSetup, createEventWithSlots, groupOf } from 'tests/eventSetup'
 import { queriesWaitForALock, settled, whileLocked } from 'tests/eventLock'
+import { createTestUser } from 'tests/users'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
@@ -9,7 +10,6 @@ import { requeueNextUnpaidRegistration } from '@/services/events/registration/re
 import { displaySlot } from '@/services/events/slots/display'
 import { eventSlotOperations } from '@/services/events/slots/operations'
 import { userPrivateSelection } from '@/services/users/constants'
-import { userOperations } from '@/services/users/operations'
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { VisibilityRequirement } from '@/services/visibility/types'
 
@@ -30,14 +30,8 @@ let userIds: number[]
 let sentMail: ReturnType<typeof recordSentMail>
 
 beforeAll(async () => {
-    const users = await Promise.all(Array.from({ length: 6 }, (_, index) => userOperations.create.internalCall({
-        data: {
-            email: `slot-registration-${index}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: `Testesen ${index}`,
-            username: `slot-registration-${index}`,
-            emailVerified: new Date().toISOString(),
-        },
+    const users = await Promise.all(Array.from({ length: 6 }, (_, index) => createTestUser(`slot-registration-${index}`, {
+        lastname: `Testesen ${index}`,
     })))
     userIds = users.map(user => user.id)
 })

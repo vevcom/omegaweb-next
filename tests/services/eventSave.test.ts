@@ -1,3 +1,4 @@
+import { createTestUser } from 'tests/users'
 import { testSession, activeMembersOf } from 'tests/utils'
 import { variantSetupsOf } from '@/services/events/setupDraft'
 import { Smorekopp } from '@/services/error'
@@ -7,7 +8,6 @@ import { eventQuotaOperations } from '@/services/events/quotas/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
-import { userOperations } from '@/services/users/operations'
 import { companyOperations } from '@/services/careers/companies/operations'
 import { EventKind } from '@/prisma-generated-pn-types'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
@@ -38,15 +38,7 @@ beforeAll(async () => {
             manualGroup: { create: { name: 'savers', shortName: 'savers' } },
         },
     })).id
-    const users = await Promise.all(['first', 'second', 'third'].map(name => userOperations.create.internalCall({
-        data: {
-            email: `event-save-${name}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username: `event-save-${name}`,
-            emailVerified: new Date().toISOString(),
-        },
-    })))
+    const users = await Promise.all(['first', 'second', 'third'].map(name => createTestUser(`event-save-${name}`)))
     userIds = users.map(user => user.id)
 })
 
@@ -720,15 +712,7 @@ describe('the company of an event', () => {
     describe('is put on an event only with COMPANY_USE, while keeping or clearing it takes no more', () => {
         let user: UserFiltered
         beforeAll(async () => {
-            user = await userOperations.create.internalCall({
-                data: {
-                    email: 'event-save-company@omega.ntnu.no',
-                    firstname: 'Test',
-                    lastname: 'Testesen',
-                    username: 'event-save-company',
-                    emailVerified: new Date().toISOString(),
-                },
-            })
+            user = await createTestUser('event-save-company')
         })
         const sessionWith = (permissions: Permission[]) => testSession({
             user,

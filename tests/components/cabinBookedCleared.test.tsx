@@ -1,4 +1,5 @@
 import { isHandler, mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
 import PopUpProvider from '@/contexts/PopUp'
@@ -10,7 +11,6 @@ import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operati
 import { cabinProductOperations } from '@/services/cabin/product/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
-import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act, useImperativeHandle } from 'react'
 import type { ReactNode, Ref } from 'react'
@@ -112,15 +112,7 @@ let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
 beforeAll(async () => {
     StateWrapper = (await loading).default
     replaceStripe()
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: 'cabin-cleared@omega.ntnu.no',
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username: 'cabin-cleared',
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser('cabin-cleared')
     userId = user.id
     memberSession = testSession({ user, permissions: ['CABIN_USE', 'LEDGER_USE'] })
     const account = await ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })

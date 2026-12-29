@@ -1,3 +1,4 @@
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -28,15 +29,7 @@ describe('standard images', () => {
     })
 
     test('a read that reaches a missing one answers as the next does, and makes it once', async () => {
-        const user = await userOperations.create.internalCall({
-            data: {
-                email: 'uten-bilde@omega.ntnu.no',
-                firstname: 'Uten',
-                lastname: 'Bilde',
-                username: 'uten-bilde',
-                emailVerified: new Date().toISOString(),
-            },
-        })
+        const user = await createTestUser('uten-bilde', { firstname: 'Uten', lastname: 'Bilde' })
         const readProfile = () => userOperations.readProfile({
             params: { username: user.username },
             session: testSession({ user }),

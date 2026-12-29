@@ -1,9 +1,9 @@
 import { queriesWaitForALock, whileLocked } from 'tests/eventLock'
+import { createTestUser } from 'tests/users'
 import { eventDotRules } from '@/services/events/dotRules'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { dotOperations } from '@/services/dots/operations'
-import { userOperations } from '@/services/users/operations'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
@@ -12,18 +12,6 @@ import type { RegistrantDotReason } from '@/services/events/registration/types'
 
 const HOUR = 60 * 60 * 1000
 const notEventAdmin = "Du trenger tillatelse 'EVENT_ADMIN' for å få tilgang eller Du har ikke tilgang til denne ressursen"
-
-async function createTestUser(username: string) {
-    return userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
-}
 
 /** Every registration of an event, holding a place or on its waiting list. */
 const registrationsOf = (eventId: number) => ({

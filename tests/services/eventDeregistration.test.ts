@@ -2,6 +2,7 @@ import { checksOf } from 'tests/migrations/checks'
 import { queriesWaitForALock, settled } from 'tests/eventLock'
 import { recordSentMail, refusedWith, testSession } from 'tests/utils'
 import { createAdministrators } from 'tests/eventSetup'
+import { createTestUser } from 'tests/users'
 import { prisma } from '@/prisma-pn-client-instance'
 import { displayDots } from '@/services/dots/display'
 import { eventDotRules } from '@/services/events/dotRules'
@@ -696,15 +697,7 @@ test('the database keeps a registration for each request but an approved one', a
 
 async function createUser({ funded = false } = {}) {
     usersMade += 1
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: `deregistration-${usersMade}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: `Testesen ${usersMade}`,
-            username: `deregistration-${usersMade}`,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser(`deregistration-${usersMade}`, { lastname: `Testesen ${usersMade}` })
     if (funded) {
         const account = await ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
         await ledgerMovementOperations.createDeposit.internalCall({
