@@ -1,5 +1,5 @@
 import { SUCCESS_FEEDBACK_TIME } from './constants'
-import { OverlayPopUpContext } from './EditMode'
+import { InsideOverlayContext } from './EditMode'
 import { useMoveAfterSave } from './useMoveAfterSave'
 import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
 import useDomainContext from '@/hooks/useDomainContext'
@@ -52,8 +52,7 @@ export function useAfterSave({
     store, closePopUpOnSuccess, closePopUpDelayMs, refreshOnSuccess, refresh, refreshWhenGone,
 }: {
     store: FormStore,
-    /** The key of the pop-up to close, or true for the one the form stands in. */
-    closePopUpOnSuccess: PopUpKeyType | boolean | undefined,
+    closePopUpOnSuccess: boolean | undefined,
     closePopUpDelayMs: number | undefined,
     refreshOnSuccess: boolean,
     refresh: () => void,
@@ -63,9 +62,9 @@ export function useAfterSave({
     const { push } = useSiteRouter()
     const { path } = useDomainContext()
     const popUps = useContext(PopUpContext)
-    const overlayPopUp = useContext(OverlayPopUpContext)
+    const insideOverlay = useContext(InsideOverlayContext)
     const insidePopUp = useContext(InsidePopUpContext)
-    const popUpToClose = keyToClose(closePopUpOnSuccess ?? overlayPopUp, insidePopUp)
+    const popUpToClose = (closePopUpOnSuccess ?? insideOverlay) ? insidePopUp : null
     const [leaving, setLeaving] = useState(false)
     const moving = useMoveAfterSave(store)
     const refreshOwed = useRef(false)
@@ -133,11 +132,6 @@ export function useAfterSave({
             isWantedLate: () => leavesPage || !gone.current,
         })
     }
-}
-
-function keyToClose(asked: PopUpKeyType | boolean | null, insidePopUp: PopUpKeyType | null) {
-    if (asked === true) return insidePopUp
-    return asked === false ? null : asked
 }
 
 type Timer = ReturnType<typeof setTimeout> | undefined

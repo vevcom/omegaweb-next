@@ -111,7 +111,7 @@ test('a form that stands in no pop-up closes none that is open beside it, and re
 })
 
 async function openedWith(given: { closePopUpDelayMs?: number }) {
-    await opened(await renaming({ closePopUpOnSuccess: 'rename', ...given }))
+    await opened(await renaming({ closePopUpOnSuccess: true, ...given }))
 }
 
 async function opened(form: ReactNode) {
@@ -123,7 +123,7 @@ async function opened(form: ReactNode) {
 }
 
 async function renaming(given: {
-    closePopUpOnSuccess?: string | boolean,
+    closePopUpOnSuccess?: boolean,
     closePopUpDelayMs?: number,
     refreshOnSuccess?: boolean,
     editMode?: 'overlay',
