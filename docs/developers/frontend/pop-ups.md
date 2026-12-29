@@ -14,7 +14,7 @@ In the header of a page, use the ready made ones of `src/app/_components/HeaderI
 
 A page says what its header holds, and `PageWrapper` places it, the same on every page: `createItem`, what makes something
 new, first, then `search`, `headerItem`, the page's own items such as filters and settings, and the link to
-`archiveHref` at the right edge.
+`archiveHref` at the right edge. A page with no `PageWrapper` gives the same to `HeaderRow.tsx` beside the pop-ups.
 
 Where a value is picked from a list in a pop-up, use `PickInPopUp.tsx` beside `PopUp.tsx`, as
 `src/app/_components/Company/CompanyPicker.tsx` does.
