@@ -106,6 +106,19 @@ describe('the lists of job ads', () => {
         expect(ids).not.toContain(inactiveId)
     })
 
+    test('those of the same tier and the same moment are read with the last made first', async () => {
+        const sameMoment = { active: false, createdAt: '2026-04-01T00:00:00Z' }
+        const { id } = await prisma.company.create({ data: { name: 'Annonsetest Samtidig AS', description: '' } })
+        const [first, second, third] = [
+            await createJobAd(id, 'Samtidig en', sameMoment),
+            await createJobAd(id, 'Samtidig to', sameMoment),
+            await createJobAd(id, 'Samtidig tre', sameMoment),
+        ]
+
+        const jobAds = await jobAdOperations.readOfCompany.internalCall({ params: { companyId: id } })
+        expect(jobAds.map(jobAd => jobAd.id)).toEqual([third, second, first])
+    })
+
     test('a search with a limit keeps the active ones', async () => {
         const { rows } = await jobAdOperations.search(careerJobAdPages)({
             params: { query: 'listeTEST', limit: 4 },

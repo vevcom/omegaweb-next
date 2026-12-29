@@ -17,4 +17,5 @@ export const jobAdOptions = Object.values(JobType).map((opt): { value: JobType, 
 export const bestSponsorThenNewest = [
     ({ company }: FieldsOf<'JobAd'>) => company.sponsorTier.asc(),
     ({ article }: FieldsOf<'JobAd'>) => article.createdAt.desc(),
+    ({ id }: FieldsOf<'JobAd'>) => id.desc(),
 ]
