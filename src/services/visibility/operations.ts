@@ -1,16 +1,21 @@
 import '@ow-server-only'
 import { visibilityContract, visibilityInternalContract } from './contract'
 import { conditionKey } from './conditionKey'
+import { withRequirements } from './withRequirements'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { visibilityRequirementsSchema } from './schemas'
 import type { VisibilityCondition } from './types'
+import type { Contract } from '@/prisma8-generated/contract.d'
+import type { CreateInput } from '@prisma/orm-postgres/orm-client'
 import type { z } from 'zod'
 
 export const visibilityOperations = {
     create: defineSubOperation(visibilityInternalContract.create, {
         read: false,
         operation: ({ prisma }) =>
-            prisma.visibility.create({ data: {} })
+            prisma8Of(prisma).orm.public.Visibility.create({})
     }),
 
     /**
@@ -21,17 +26,15 @@ export const visibilityOperations = {
     createWithRequirements: defineSubOperation(visibilityInternalContract.createWithRequirements, {
         read: false,
         operation: ({ prisma, data }) =>
-            prisma.visibility.create({
-                data: {
-                    requirements: { create: buildRequirementsCreateInput(data.requirements) }
-                }
+            prisma8Of(prisma).orm.public.Visibility.create({
+                requirements: requirements => requirementRows(data.requirements).map(row => requirements.create(row)),
             })
     }),
 
     destroy: defineSubOperation(visibilityInternalContract.destroy, {
         read: false,
         operation: ({ prisma, params }) =>
-            prisma.visibility.delete({ where: { id: params.visibilityId } })
+            orNotFound(prisma8Of(prisma).orm.public.Visibility.whereUnique({ id: params.visibilityId }).deleteFirst())
     }),
 
     /**
@@ -42,18 +45,18 @@ export const visibilityOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
-            const { requirements: stored, ...visibility } = await prisma.visibility.findUniqueOrThrow({
-                where: { id: params.visibilityId },
-                include: { requirements: { include: { conditions: true } } },
-            })
+            const { Visibility, VisibilityRequirement } = prisma8Of(prisma).orm.public
+            const { requirements: stored, ...visibility } = await Visibility
+                .with(withRequirements)
+                .whereUnique({ id: params.visibilityId })
+                .firstOrThrow()
             if (sameRequirements(stored, data.requirements)) return visibility
 
             // The conditions go with their requirement by cascade.
-            await prisma.visibilityRequirement.deleteMany({ where: { visibilityId: params.visibilityId } })
-            return await prisma.visibility.update({
-                where: { id: params.visibilityId },
-                data: { requirements: { create: buildRequirementsCreateInput(data.requirements) } },
-            })
+            await VisibilityRequirement.where({ visibilityId: params.visibilityId }).deleteAndCount()
+            return await orNotFound(Visibility.whereUnique({ id: params.visibilityId }).updateFirst({
+                requirements: requirements => requirementRows(data.requirements).map(row => requirements.create(row)),
+            }))
         }
     }),
 } as const
@@ -67,18 +70,20 @@ function dedupeConditions(conditions: VisibilityCondition[]): VisibilityConditio
 }
 
 /** Shared by update and createWithRequirements so the two cannot drift apart. */
-function buildRequirementsCreateInput(requirements: z.infer<typeof visibilityRequirementsSchema>) {
-    return requirements.map(requirement => ({
-        conditions: {
-            create: dedupeConditions(requirement.conditions).map(({ groupId, order, onlyActive, onlyAdmins }) => ({
-                groupId,
-                order,
-                onlyActive,
-                onlyAdmins,
-            }))
-        }
-    }))
+function requirementRows(requirements: z.infer<typeof visibilityRequirementsSchema>): RequirementRow[] {
+    return requirements.map(requirement => {
+        const rows = dedupeConditions(requirement.conditions).map(({ groupId, order, onlyActive, onlyAdmins }) => ({
+            groupId,
+            order,
+            onlyActive,
+            onlyAdmins,
+        }))
+        // A nested `create` refuses an empty list.
+        return { conditions: conditions => (rows.length ? [conditions.create(rows)] : []) }
+    })
 }
+
+type RequirementRow = Pick<CreateInput<Contract, 'VisibilityRequirement', 'public'>, 'conditions'>
 
 /** Whether the requirements given are the ones stored, whatever order they and their conditions come in. */
 function sameRequirements(
