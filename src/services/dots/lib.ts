@@ -1,8 +1,11 @@
-import { dotBaseDuration } from './constants'
-import type { DotExpansion } from './types'
-import type { DotFreezePeriod } from '@/prisma-generated-pn-types'
+import { dotBaseDuration, dotEventReasons } from './constants'
+import type { DotExpansion, FreezePeriod } from './types'
+import type { DotEventReason } from '@/prisma-generated-pn-types'
 
-type FreezePeriod = Pick<DotFreezePeriod, 'start' | 'end'>
+export const dotLib = {
+    expand,
+    forEvent,
+} as const
 
 /**
  * Expands dots with their infered expiry. Expiry is never stored on a dot - it follows from when the
@@ -18,7 +21,7 @@ type FreezePeriod = Pick<DotFreezePeriod, 'start' | 'end'>
  * @param now - The point in time to measure {@link DotExpansion.valueLeft} against.
  * @returns The dots in the order they are served, i.e. in ascending order of expiry.
  */
-export function expandDots<DotType extends { value: number, createdAt: Date }>(
+function expand<DotType extends { value: number, createdAt: Date }>(
     dots: DotType[],
     freezePeriods: FreezePeriod[],
     now: Date = new Date(),
@@ -87,4 +90,14 @@ function addUnfrozenTime(start: Date, duration: number, freezePeriods: FreezePer
     }, { cursor: start, remaining: duration })
 
     return new Date(served.cursor.getTime() + served.remaining)
+}
+
+/** What a dot given for an event holds of it. Its reason says why and at which event, also once that is deleted. */
+function forEvent(reason: string, event: { id: number, name: string, reason: DotEventReason | null }) {
+    const why = reason || (event.reason && dotEventReasons[event.reason])
+    return {
+        reason: why ? `${why} (${event.name})` : event.name,
+        eventId: event.id,
+        eventReason: event.reason,
+    }
 }

@@ -1,4 +1,4 @@
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { DotEventReason, Prisma } from '@/prisma-generated-pn-types'
 
 const dotBaseDurationDays = 30
 
@@ -20,3 +20,11 @@ export const dotsIncluder = {
         }
     }
 } as const satisfies Prisma.DotInclude
+
+/** What a dot given for an event is for, in the words its user reads. A deregistration is not always late. */
+export const dotEventReasons = {
+    NO_SHOW: 'Møtte ikke opp',
+    LATE_DEREGISTRATION: 'Avmelding',
+    LATE_ARRIVAL: 'Kom for sent',
+    BEHAVIOUR: 'Oppførsel',
+} as const satisfies Record<DotEventReason, string>

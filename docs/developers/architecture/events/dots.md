@@ -18,7 +18,7 @@ The administrator chooses the number as they approve, from none to `mostAtOnce`,
 
 ## A dot given for an event
 
-**A dot given for an event** says which, `Dot.eventId`, and why, `Dot.eventReason`: not showing up, a deregistration, coming late or behaviour. Its `reason`, which its user reads, is what the giver wrote, or else the words of `dotEventReasons` (`dots/display.ts`), with the event's name after it, so it still says both once the event is deleted, which takes the link and leaves the dot. A dot of another kind, or given by a server of the release before, has neither, and one given here from a page of that release, which sends no reason, has the event alone and the giver's words.
+**A dot given for an event** says which, `Dot.eventId`, and why, `Dot.eventReason`: not showing up, a deregistration, coming late or behaviour. Its `reason`, which its user reads, is what the giver wrote, or else the words of `dotEventReasons` (`dots/constants.ts`), with the event's name after it, so it still says both once the event is deleted, which takes the link and leaves the dot. A dot of another kind, or given by a server of the release before, has neither, and one given here from a page of that release, which sends no reason, has the event alone and the giver's words.
 
 `createDot` gives one registered a dot for any of them but a deregistration, whose dots are given as it is approved, and `createDotsForNonattendingUsers` gives all who did not show up one each. The forms start at the number `eventDotRules.suggested` has for the event's kind and the reason, which the administrator may change.
 
