@@ -677,6 +677,34 @@ export const texts = {
         en: 'Worked out from those who are still registered. Those who have deregistered are not counted, '
             + 'so the places may have gone faster than it seems.',
     },
+
+    notify: { nb: 'Varsle', nn: 'Varsle', en: 'Notify' },
+    paymentReminder: { nb: 'Betalingspåminnelse', nn: 'Betalingspåminning', en: 'Payment reminder' },
+    paymentReminderExplained: {
+        nb: 'Minner dem som har plass, men ikke har betalt, på å betale. Varselet går i kanalen for viktig '
+            + 'informasjon om arrangementet.',
+        nn: 'Minner dei som har plass, men ikkje har betalt, på å betale. Varselet går i kanalen for viktig '
+            + 'informasjon om arrangementet.',
+        en: 'Reminds those who have a place, but have not paid, to pay. The notification goes in the '
+            + 'channel for important information about the event.',
+    },
+    reminderQueued: {
+        nb: 'Påminnelsen er lagt i køen.',
+        nn: 'Påminninga er lagd i køen.',
+        en: 'The reminder has been added to the queue.',
+    },
+    newNotification: { nb: 'Nytt varsel', nn: 'Nytt varsel', en: 'New notification' },
+    newNotificationExplained: {
+        nb: 'Går i arrangementets egen kanal, til dem som abonnerer på varslinger om arrangementer.',
+        nn: 'Går i den eigne kanalen til arrangementet, til dei som abonnerer på varslingar om arrangement.',
+        en: "Goes in the event's own channel, to those who subscribe to notifications about events.",
+    },
+    allWhoCanRegister: {
+        nb: 'Alle som kan melde seg på',
+        nn: 'Alle som kan melde seg på',
+        en: 'Everyone who can register',
+    },
+    thoseRegistered: { nb: 'De som er meldt på', nn: 'Dei som er melde på', en: 'Those who are registered' },
 } satisfies Texts
 
 function placeCount(places: number) {

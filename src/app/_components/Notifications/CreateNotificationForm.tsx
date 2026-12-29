@@ -10,12 +10,13 @@ import { notificationChannelContract } from '@/services/notifications/channels/s
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import { z } from 'zod'
 import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import type { LanguageText } from '@/lib/languages'
 import type { AppHref } from '@/lib/sites/href'
 import type { VisibilityRequirement } from '@/services/visibility/types'
 
 type Audience = NonNullable<z.input<typeof notificationChannelContract.createNotification.data>['audience']>
 
-type AudienceOption = { label: string, audience: Audience }
+type AudienceOption = { label: LanguageText, audience: Audience }
 
 const NO_REQUIREMENTS: VisibilityRequirement[] = []
 
