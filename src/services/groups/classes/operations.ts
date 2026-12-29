@@ -8,13 +8,12 @@ import {
     implementStraightAwayMigration,
 } from '@/services/groups/implementGroupType'
 import { CLASS_LEVEL_ORDERING } from '@/services/groups/constants'
-import { isInGroupOfType } from '@/services/groups/groupChecks'
+import { awaitsClassBump, isInGroupOfType } from '@/services/groups/groupChecks'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { invalidateManyUserSessionData, invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
 import logger from '@/lib/logger'
 import { GroupType } from '@/prisma-generated-pn-types'
-import { and } from '@prisma/orm-postgres/orm-client'
 import type { ClassLevel } from '@/prisma-generated-pn-types'
 
 /**
@@ -159,13 +158,7 @@ const bumpClasses = defineOperation(classContract.bumpClasses, {
         const classGroups = await Class.select('groupId', 'level').all()
         const groupIdByLevel = new Map(classGroups.map(classGroup => [classGroup.level, classGroup.groupId]))
 
-        const behindAndNotGraduated = Membership
-            .where({ active: true })
-            .where(({ order }) => order.lt(currentOrder))
-            .where(({ group }) => group.some(({ groupType, class: ofClass }) => and(
-                groupType.eq(GroupType.CLASS),
-                ofClass.some(({ level }) => level.neq('GRADUATED')),
-            )))
+        const behindAndNotGraduated = Membership.where(awaitsClassBump(currentOrder))
         const membershipsToBump = await behindAndNotGraduated
             .select('userId', 'admin', 'title')
             .include('group', group => group

@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { and } from '@prisma/orm-postgres/orm-client'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { GroupType } from '@/prisma-generated-pn-types'
 import type { FieldsOf } from '@/prisma/types'
@@ -53,6 +54,18 @@ export async function readGroupOfAuthorizer(prisma: PrismaPossibleTransaction<fa
 /** The condition on a membership that its group is of the given type. */
 export function isInGroupOfType(type: GroupType) {
     return ({ group }: FieldsOf<'Membership'>) => group.some({ groupType: type })
+}
+
+/** The condition on a membership that it is of a class, and that the bump of the classes has yet to move it up. */
+export function awaitsClassBump(currentOrder: number) {
+    return ({ active, order, group }: FieldsOf<'Membership'>) => and(
+        active.eq(true),
+        order.lt(currentOrder),
+        group.some(({ groupType, class: ofClass }) => and(
+            groupType.eq('CLASS'),
+            ofClass.some(({ level }) => level.neq('GRADUATED')),
+        )),
+    )
 }
 
 type GroupCondition = (group: FieldsOf<'Group'>) => Condition<Contract>
