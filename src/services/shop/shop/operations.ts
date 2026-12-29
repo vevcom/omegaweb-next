@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { shopContract } from './contract'
+import { texts } from '@/services/shop/texts'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { resolveAccountOwnership } from '@/services/ledger/accounts/ownership'
@@ -131,7 +132,7 @@ export const shopOperations = {
                 select: { type: true },
             })
             if (account.type !== 'GROUP') {
-                throw new ServiceError('BAD PARAMETERS', 'En butikk kan bare knyttes til en gruppekonto.')
+                throw new ServiceError('BAD PARAMETERS', texts.groupAccountsOnly)
             }
 
             return prisma.shop.update({
@@ -181,7 +182,7 @@ export const shopOperations = {
             })
             const price = data.optionalPrice ?? product.suggestedPrice
             if (price === null) {
-                throw new ServiceError('BAD PARAMETERS', 'Produktet har ingen foreslått pris, så prisen må oppgis.')
+                throw new ServiceError('BAD PARAMETERS', texts.priceMissing)
             }
 
             return prisma.shopProduct.create({

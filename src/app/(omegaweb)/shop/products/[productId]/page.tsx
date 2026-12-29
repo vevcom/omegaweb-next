@@ -1,4 +1,5 @@
 import ProductForm from '@/app/(omegaweb)/shop/products/ProductForm'
+import { texts } from '@/app/(omegaweb)/shop/texts'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { displayAmount } from '@/lib/currency/convert'
@@ -16,7 +17,7 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ productId: string }>) =>
         productServerCapabilities.read({ params: { productId: Number(params.productId) } }),
     metadata: (product) => ({ title: product.name }),
-    render: ({ data: product }) => (
+    render: ({ data: product, pickText }) => (
         <PageWrapper>
             <div className="mb-6 flex flex-wrap items-start gap-6">
                 <div className="w-full max-w-[320px] aspect-square overflow-hidden rounded-round bg-base-300">
@@ -47,15 +48,15 @@ const { page, generateMetadata } = serverPage({
             <table className="ohma-table">
                 <thead>
                     <tr>
-                        <th>Butikk</th>
-                        <th>Aktiv</th>
-                        <th>Pris</th>
+                        <th>{pickText(texts.shop)}</th>
+                        <th>{pickText(texts.active)}</th>
+                        <th>{pickText(texts.price)}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {product.ShopProduct.map(shopProduct => <tr key={shopProduct.shopId}>
                         <td><SiteLink href={appHref(`/shop/${shopProduct.shopId}`)}>{shopProduct.shop.name}</SiteLink></td>
-                        <td>{shopProduct.active ? 'AKTIV' : 'INAKTIV'}</td>
+                        <td>{pickText(shopProduct.active ? texts.isActive : texts.isInactive)}</td>
                         <td>{displayAmount(shopProduct.price, false)}</td>
                     </tr>)}
                 </tbody>

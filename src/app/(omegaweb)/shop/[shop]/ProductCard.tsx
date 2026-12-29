@@ -1,12 +1,14 @@
 'use client'
 
 import { EditProductForShopForm } from './EditProductForShopForm'
+import { usePickText } from '#pickText'
 import Button from '@/components/UI/Button'
 import PopUp from '@/components/PopUp/PopUp'
 import { displayAmount } from '@/lib/currency/convert'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
+import { texts } from '@/app/(omegaweb)/shop/texts'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMinus, faPencil, faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
@@ -28,6 +30,7 @@ const stepButtonClassName = 'grid place-items-center size-9 rounded-full border-
 
 /** One product on the shop's shelf: its photo, what it costs, and how many are in the cart. */
 export default function ProductCard({ shop, product, image, quantity, onAdd, onRemove }: PropTypes) {
+    const pickText = usePickText()
     return (
         <article className={`
             group/card relative flex flex-col overflow-hidden rounded-round bg-base-200
@@ -37,7 +40,7 @@ export default function ProductCard({ shop, product, image, quantity, onAdd, onR
                 {image}
                 {!product.active && (
                     <span className="absolute top-2 left-2 z-1 rounded-full bg-base-100/90 px-3 py-1 text-s font-medium">
-                        Ikke i salg
+                        {pickText(texts.notForSale)}
                     </span>
                 )}
                 {quantity > 0 && (
@@ -94,7 +97,7 @@ export default function ProductCard({ shop, product, image, quantity, onAdd, onR
                                 onClick={onAdd}
                             >
                                 <FontAwesomeIcon icon={faPlus} />
-                                Legg til
+                                {pickText(texts.add)}
                             </Button>
                         ) : (
                             <div className="flex items-center justify-between">
@@ -102,7 +105,7 @@ export default function ProductCard({ shop, product, image, quantity, onAdd, onR
                                     type="button"
                                     className={stepButtonClassName}
                                     onClick={onRemove}
-                                    aria-label={`Fjern én ${product.name}`}
+                                    aria-label={pickText(texts.removeOne(product.name))}
                                 >
                                     <FontAwesomeIcon icon={faMinus} />
                                 </button>
@@ -111,7 +114,7 @@ export default function ProductCard({ shop, product, image, quantity, onAdd, onR
                                     type="button"
                                     className={stepButtonClassName}
                                     onClick={onAdd}
-                                    aria-label={`Legg til én ${product.name}`}
+                                    aria-label={pickText(texts.addOne(product.name))}
                                 >
                                     <FontAwesomeIcon icon={faPlus} />
                                 </button>

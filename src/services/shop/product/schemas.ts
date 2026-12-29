@@ -1,4 +1,6 @@
+import { texts } from '@/services/shop/texts'
 import { Zpn } from '@/lib/fields/zpn'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { convertAmount } from '@/lib/currency/convert'
 import { z } from 'zod'
 
@@ -13,7 +15,7 @@ function convertBarcode(barcode?: string | number) {
     return null
 }
 
-const priceMessage = 'Prisen må være minst 1 kr'
+const priceMessage = issueMessage(texts.priceTooLow)
 
 /** Written in kroner, possibly with øre, and stored in øre. */
 const price = Zpn.requiredNumber(
@@ -30,7 +32,7 @@ const price = Zpn.requiredNumber(
  */
 export const productDataFieldSchemas = z.object({
     productId: z.number().int(),
-    name: z.string().trim().min(3, 'Navnet må være minst 3 tegn').transform(name => name.toUpperCase()),
+    name: z.string().trim().min(3, issueMessage(texts.nameTooShort)).transform(name => name.toUpperCase()),
     description: z.string().trim(),
     barcode: z.string().or(z.number()).optional().transform(convertBarcode),
     // What a shop sells the product for when it is connected without a price of its own. Left empty, there is none.

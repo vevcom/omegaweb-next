@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { purchaseCreationContract } from './contract'
+import { texts } from '@/services/shop/texts'
 import { ServiceError } from '@/services/error'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { userBasicSelection } from '@/services/users/constants'
@@ -26,7 +27,7 @@ export function purchaseCreation(method: PurchaseMethod) {
             })
             const shopAccountId = shop.ledgerAccountId
             if (!shopAccountId) {
-                throw new ServiceError('SERVER ERROR', 'Denne butikken har ingen tilknyttet konto.')
+                throw new ServiceError('SERVER ERROR', texts.shopWithoutAccount)
             }
 
             // The unit prices the shop sells the products at. A product it does not sell, or has
@@ -39,7 +40,7 @@ export function purchaseCreation(method: PurchaseMethod) {
                 },
             })
             if (shopProducts.length !== data.products.length) {
-                throw new ServiceError('BAD PARAMETERS', 'Noen av produktene selges ikke i denne butikken.')
+                throw new ServiceError('BAD PARAMETERS', texts.productsNotSoldHere)
             }
 
             const unitPrices = Object.fromEntries(

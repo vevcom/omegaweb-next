@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { purchaseContract } from './contract'
+import { texts } from '@/services/shop/texts'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { userOperations } from '@/services/users/operations'
@@ -67,7 +68,7 @@ async function readCardOwner(studentCard: string) {
         })
     } catch (error) {
         if (error instanceof ServiceError && error.errorCode === 'NOT FOUND') {
-            throw new ServiceError('NOT FOUND', 'Ingen brukere er koblet til studentkortet.')
+            throw new ServiceError('NOT FOUND', texts.cardWithoutUser)
         }
         throw error
     }

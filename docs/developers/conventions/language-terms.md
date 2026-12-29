@@ -32,6 +32,8 @@ An English text may explain such a name the first time it is used, as in "a soel
 | e-posttjener | e-posttenar | mail server |
 | frysperiode for prikker | frysperiode for prikkar | dot freeze period |
 | gruppe | gruppe | group |
+| gruppekonto | gruppekonto | group account |
+| handlekurv | handlekorg | cart |
 | hovedbok | hovudbok | ledger |
 | hovedstyret | hovudstyret | the main board |
 | hytta | hytta | the cabin |
@@ -52,21 +54,27 @@ An English text may explain such a name the first time it is used, as in "a soel
 | opptaksprøve | opptaksprøve | admission trial |
 | oppmøte | oppmøte | attendance |
 | orden | orden | order |
+| produkt | produkt | product |
+| produktkatalog | produktkatalog | product catalogue |
 | påmelding | påmelding | registration |
 | prikk | prikk | dot |
 | redigeringsmodus | redigeringsmodus | edit mode |
 | reservasjon | reservasjon | reservation |
 | revy | revy | revue |
 | revyundergruppe | revyundergruppe | revue subgroup |
+| saldo | saldo | balance |
 | skap | skap | locker |
 | skaplokasjon | skaplokasjon | locker location |
 | standardtilgang | standardtilgang | default permission |
+| strekkode | strekkode | barcode |
+| studentkort | studentkort | student card |
 | studieprogram | studieprogram | study programme |
 | synlighet | synlegheit | visibility |
 | søknad til en komité | søknad til ein komité | committee application |
 | søknadsperiode | søknadsperiode | application period |
 | tilgang | tilgang | permission |
 | tillatelse | løyve | permission |
+| vare | vare | item |
 | varsel | varsel | notification |
 | varslingskanal | varslingskanal | notification channel |
 | varslingsside | varslingsside | reporting page |

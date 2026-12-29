@@ -1,4 +1,6 @@
 import { userDataFieldSchemas } from '@/services/users/schemas'
+import { texts } from '@/services/shop/texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { z } from 'zod'
 
 export const purchaseDataFieldSchemas = z.object({
@@ -8,10 +10,10 @@ export const purchaseDataFieldSchemas = z.object({
         id: z.number().int(),
         quantity: z.number().int().min(1),
     }))
-        .min(1, 'Du må velge minst ett produkt.')
+        .min(1, issueMessage(texts.mustPickProduct))
         .refine(
             products => new Set(products.map(product => product.id)).size === products.length,
-            'Hvert produkt kan bare stå én gang. Øk antallet i stedet.',
+            issueMessage(texts.productRepeated),
         ),
 })
 

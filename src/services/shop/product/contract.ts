@@ -1,4 +1,5 @@
 import { productDataFieldSchemas, productParamsFieldSchemas } from './schemas'
+import { texts } from '@/services/shop/texts'
 import { cmsImageAuth } from '@/services/cms/images/auth'
 import { cmsImageContract } from '@/services/cms/images/contract'
 import { Require } from '@/auth/authorizer/Require'
@@ -20,7 +21,7 @@ const catalogue = Require.permission('SHOP_ADMIN')
  */
 const catalogueOrSoleShop = catalogue.or()
     .custom<{ soldElsewhere: boolean }>(({ soldElsewhere }) => !soldElsewhere, {
-        errorMessage: 'Produktet selges også i andre butikker, så det endres fra produktkatalogen.',
+        errorMessage: texts.soldElsewhere,
     })
     .custom<{ visibility: DoubleLevelVisibilityMatrix | null }>(({ session, visibility }) => (
         visibility && checkDoubleLevelVisibility(session.memberships, visibility, 'ADMIN')

@@ -1,4 +1,5 @@
 import { purchaseDataFieldSchemas, purchaseResultSchema } from './schemas'
+import { texts } from '@/services/shop/texts'
 import { Require } from '@/auth/authorizer/Require'
 import { checkDoubleLevelVisibility } from '@/auth/visibility/checkVisibility'
 import { shopRegularLevel } from '@/services/shop/shop/auth'
@@ -27,7 +28,7 @@ export const purchaseContract = defineContract('shopPurchases', {
             visibility: DoubleLevelVisibilityMatrix,
         }>(
             ({ membershipsOfUser, visibility }) => checkDoubleLevelVisibility(membershipsOfUser, visibility, 'REGULAR'),
-            { errorMessage: 'Eieren av kortet har ikke tilgang til butikken.' }
+            { errorMessage: texts.cardOwnerMayNotBuy }
         ),
     }),
 
