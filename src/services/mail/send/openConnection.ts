@@ -5,18 +5,17 @@ import type SMTPPool from 'nodemailer/lib/smtp-pool'
 type Timeouts = { connect: number, step: number, answerToMail: number }
 type GetSocket = NonNullable<SMTPPool.Options['getSocket']>
 
-/** When the process may open its next connection, by the clock of `performance`, which is never set back. */
-let nextOpeningAt = 0
-
 /**
  * Opens the connections to the mail server for nodemailer, which has one limit of silence for all that comes after the
  * greeting. The answer to a whole mail is to be waited for longer than any other, so the limit is set here at each step,
  * by what nodemailer logs of the connection. The log is kept nowhere.
  *
- * The process opens them `msBetween` apart, since the `rateLimit` of nodemailer does not hold back the new connection
- * it makes after each mail that is refused.
+ * The connections of one opener are opened `msBetween` apart, since the `rateLimit` of nodemailer does not hold back
+ * the new connection it makes after each mail that is refused. Pools that are to keep that pace together share an opener.
  */
 export function openConnectionWithin(timeouts: Timeouts, msBetween: number): GetSocket {
+    // By the clock of `performance`, which is never set back.
+    let nextOpeningAt = 0
     return (options, callback) => {
         const now = performance.now()
         const openingAt = Math.max(nextOpeningAt, now)
