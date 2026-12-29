@@ -1,11 +1,15 @@
 import '@ow-server-only'
 import { assertGroupValidity } from './assertGroupValidity'
 import { groupContract, groupInternalContract } from './contract'
-import { groupsExpandedIncluder, membershipFilterSelection, readGroupsOfUserIncluder } from './constants'
-import { expandGroup } from './expandGroup'
+import { membershipFieldsToExpose } from './constants'
+import { expandGroup, withExpansion } from './expandGroup'
+import { withNameRelations } from './withNameRelations'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { getMembershipFilter } from '@/auth/getMembershipFilter'
 import { invalidateManyUserSessionData } from '@/services/auth/invalidateSession'
+import { optionalFilters } from '@prisma/orm-postgres/orm-client'
 import type { GroupType } from '@/prisma-generated-pn-types'
 import type { ExpandedGroupsOfAllTypes, MembershipFiltered } from './types'
 
@@ -26,13 +30,16 @@ export const groupOperations = {
      */
     readMembershipsOfUserOfAllTypes: defineSubOperation(groupInternalContract.readMembershipsOfUserOfAllTypes, {
         read: true,
-        operation: async ({ prisma, params }): Promise<MembershipFiltered[]> => prisma.membership.findMany({
-            where: {
-                userId: params.userId,
-                ...(params.order ? getMembershipFilter(params.order) : {}),
-            },
-            select: membershipFilterSelection,
-        })
+        operation: async ({ prisma, params: { userId, order } }): Promise<MembershipFiltered[]> => (
+            await prisma8Of(prisma).orm.public.Membership
+                .where({ userId })
+                .with(optionalFilters({
+                    active: order === 'ACTIVE' ? true : undefined,
+                    order: typeof order === 'number' ? order : undefined,
+                }))
+                .select(...membershipFieldsToExpose)
+                .all()
+        )
     }),
 
     /**
@@ -43,18 +50,13 @@ export const groupOperations = {
         read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
-            const memberships = await prisma.membership.findMany({
-                where: {
-                    userId: params.userId,
-                },
-                include: {
-                    group: {
-                        include: readGroupsOfUserIncluder,
-                    },
-                },
-            })
+            const memberships = await prisma8Of(prisma).orm.public.Membership
+                .where({ userId: params.userId })
+                .select('groupId')
+                .include('group', group => group.with(withNameRelations))
+                .all()
 
-            return memberships.map(membership => assertGroupValidity(membership.group))
+            return memberships.map(membership => assertGroupValidity(linked('Membership', membership).group))
         },
     }),
 
@@ -65,12 +67,12 @@ export const groupOperations = {
     readExpandedOfTypes: defineSubOperation(groupInternalContract.readExpandedOfTypes, {
         read: true,
         operation: async ({ prisma, params }): Promise<ExpandedGroupsOfAllTypes> => {
-            const groups = await prisma.group.findMany({
-                where: { groupType: { in: params.groupTypes } },
-                include: groupsExpandedIncluder,
-                orderBy: { id: 'asc' },
-            })
-            const expanded = groups.map(({ _count, ...group }) => expandGroup({ ...assertGroupValidity(group), _count }))
+            const groups = await prisma8Of(prisma).orm.public.Group
+                .with(withExpansion)
+                .where(({ groupType }) => groupType.in(params.groupTypes))
+                .orderBy(({ id }) => id.asc())
+                .all()
+            const expanded = groups.map(expandGroup)
             const ofType = (groupType: GroupType) => (
                 params.groupTypes.includes(groupType) ? expanded.filter(group => group.groupType === groupType) : null
             )
@@ -96,12 +98,13 @@ export const groupOperations = {
     destroy: defineSubOperation(groupInternalContract.destroy, {
         read: false,
         operation: async ({ prisma, params }) => {
-            const memberships = await prisma.membership.findMany({
-                where: { groupId: params.groupId },
-                select: { userId: true },
-                distinct: ['userId'],
-            })
-            await prisma.group.delete({ where: { id: params.groupId } })
+            const { Group, Membership } = prisma8Of(prisma).orm.public
+            const memberships = await Membership
+                .where({ groupId: params.groupId })
+                .select('userId')
+                .distinct('userId')
+                .all()
+            await orNotFound(Group.whereUnique({ id: params.groupId }).select('id').deleteFirst())
             await invalidateManyUserSessionData(prisma, memberships.map(membership => membership.userId))
         },
     }),

@@ -15,10 +15,7 @@ export async function isGroupOfType(
     groupId: number,
     type: GroupType,
 ): Promise<boolean> {
-    const group = await prisma.group.findUnique({
-        where: { id: groupId },
-        select: { groupType: true },
-    })
+    const group = await prisma8Of(prisma).orm.public.Group.whereUnique({ id: groupId }).select('groupType').first()
     return group?.groupType === type
 }
 
@@ -31,7 +28,7 @@ export async function isGroupPensioned(
     prisma: PrismaPossibleTransaction<false>,
     groupId: number,
 ): Promise<boolean> {
-    const group = await prisma.group.findUnique({ where: { id: groupId }, select: { pensioned: true } })
+    const group = await prisma8Of(prisma).orm.public.Group.whereUnique({ id: groupId }).select('pensioned').first()
     return group?.pensioned ?? false
 }
 
@@ -51,6 +48,11 @@ export async function readGroupOfAuthorizer(prisma: PrismaPossibleTransaction<fa
         .select('id', 'pensioned')
         .firstOrThrow()
     return { groupId: id, pensioned }
+}
+
+/** The condition on a membership that its group is of the given type. */
+export function isInGroupOfType(type: GroupType) {
+    return ({ group }: FieldsOf<'Membership'>) => group.some({ groupType: type })
 }
 
 type GroupCondition = (group: FieldsOf<'Group'>) => Condition<Contract>

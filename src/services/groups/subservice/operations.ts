@@ -7,23 +7,25 @@ import {
     groupTypeContract,
 } from './contract'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
-import { expandGroup } from '@/services/groups/expandGroup'
-import { isGroupPensioned } from '@/services/groups/groupChecks'
-import {
-    groupMembershipIncluder,
-    groupsExpandedIncluder,
-    groupsWithRelationsIncluder,
-    membershipFilterSelection,
-} from '@/services/groups/constants'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { expandGroup, withExpansion } from '@/services/groups/expandGroup'
+import { isGroupPensioned, isInGroupOfType } from '@/services/groups/groupChecks'
+import { membershipFieldsToExpose } from '@/services/groups/constants'
+import { withNameRelations } from '@/services/groups/withNameRelations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { userPartitions } from '@/services/users/constants'
 import { MigratedStraightAwayOnIncrement } from '@/services/omegaOrder/constants'
+import { withCard } from '@/services/users/withShownFields'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
+import { withProcessedFiles } from '@/services/images/subservice/withProcessedFiles'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { invalidateManyUserSessionData, invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
 import { inferGroupName } from '@/lib/groups/inferGroupName'
 import { applyReordering } from '@/lib/reordering'
+import { optionalFilters } from '@prisma/orm-postgres/orm-client'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { GroupType } from '@/prisma-generated-pn-types'
 import type { ExpandedGroup } from '@/services/groups/types'
@@ -41,13 +43,13 @@ export const groupTypeOperations = {
     readExpandedOf: (type: GroupType) => defineSubOperation(groupTypeContract.readExpanded, {
         read: true,
         operation: async ({ prisma }): Promise<ExpandedGroup[]> => {
-            const groups = await prisma.group.findMany({
-                where: { groupType: type },
-                include: groupsExpandedIncluder,
-                orderBy: { id: 'asc' },
-            })
+            const groups = await prisma8Of(prisma).orm.public.Group
+                .with(withExpansion)
+                .where({ groupType: type })
+                .orderBy(({ id }) => id.asc())
+                .all()
 
-            return groups.map(({ _count, ...group }) => expandGroup({ ...assertGroupValidity(group), _count }))
+            return groups.map(expandGroup)
         }
     }),
 
@@ -58,23 +60,18 @@ export const groupTypeOperations = {
     readMembershipsOfUserOf: (type: GroupType) => defineSubOperation(groupTypeContract.readMembershipsOfUser, {
         read: true,
         operation: async ({ prisma, params }) => {
-            const memberships = await prisma.membership.findMany({
-                where: {
-                    userId: params.userId,
-                    group: { groupType: type },
-                },
-                select: {
-                    ...membershipFilterSelection,
-                    title: true,
-                    group: { include: groupsWithRelationsIncluder },
-                },
-                orderBy: { order: 'desc' },
-            })
+            const memberships = await prisma8Of(prisma).orm.public.Membership
+                .where({ userId: params.userId })
+                .where(isInGroupOfType(type))
+                .select(...membershipFieldsToExpose, 'title')
+                .include('group', group => group.with(withNameRelations))
+                .orderBy(({ order }) => order.desc())
+                .all()
 
-            return memberships.map(({ group, ...membership }) => ({
-                ...membership,
-                groupName: inferGroupName(assertGroupValidity(group)),
-            }))
+            return memberships.map(row => {
+                const { group, ...membership } = linked('Membership', row)
+                return { ...membership, groupName: inferGroupName(assertGroupValidity(group)) }
+            })
         }
     }),
 
@@ -85,23 +82,23 @@ export const groupTypeOperations = {
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
             })
 
-            const memberships = await prisma.membership.findMany({
-                where: {
-                    groupId: params.groupId,
-                    active: params.active,
-                    user: userPartitions.unarchived,
-                },
-                include: groupMembershipIncluder,
-                orderBy: [{ position: 'asc' }, { userId: 'asc' }],
-            })
+            const memberships = await prisma8Of(prisma).orm.public.Membership
+                .where({ groupId: params.groupId })
+                .with(optionalFilters({ active: params.active }))
+                .where(({ user }) => user.some(userPartitions.unarchived))
+                .include('user', user => user
+                    .with(withCard)
+                    .include('image', image => image.with(withProcessedFiles)))
+                .orderBy([({ position }) => position.asc(), ({ userId }) => userId.asc()])
+                .all()
 
-            return memberships.map(membership => ({
-                ...membership,
-                user: {
-                    ...membership.user,
-                    image: membership.user.image ?? defaultProfileImage,
-                },
-            }))
+            return memberships.map(row => {
+                const membership = linked('Membership', row)
+                return {
+                    ...membership,
+                    user: { ...membership.user, image: membership.user.image ?? defaultProfileImage },
+                }
+            })
         }
     }),
 
@@ -127,33 +124,26 @@ export const groupTypeOperations = {
             const active = order === group.order ||
                 MigratedStraightAwayOnIncrement[group.groupType]
 
+            const { Membership } = prisma8Of(prisma).orm.public
+            const membershipsOfOrder = Membership.where({ groupId: params.groupId, order })
+
             if (active) {
-                await prisma.membership.updateMany({
-                    where: {
-                        groupId: params.groupId,
-                        userId: { in: data.userIds },
-                        order,
-                    },
-                    data: { active: true, admin },
-                })
+                await membershipsOfOrder
+                    .where(({ userId }) => userId.in(data.userIds))
+                    .updateAndCount({ active: true, admin })
             }
 
-            const { _max: { position: lastPosition } } = await prisma.membership.aggregate({
-                where: { groupId: params.groupId, order },
-                _max: { position: true },
-            })
+            const { lastPosition } = await membershipsOfOrder
+                .aggregate(aggregate => ({ lastPosition: aggregate.max('position') }))
 
-            await prisma.membership.createMany({
-                data: data.userIds.map((userId, index) => ({
-                    groupId: params.groupId,
-                    userId,
-                    admin,
-                    order,
-                    active,
-                    position: (lastPosition ?? -1) + 1 + index,
-                })),
-                skipDuplicates: true,
-            })
+            await Membership.createAndCount(data.userIds.map((userId, index) => ({
+                groupId: params.groupId,
+                userId,
+                admin,
+                order,
+                active,
+                position: (lastPosition ?? -1) + 1 + index,
+            })), { onConflict: 'skip' })
 
             await invalidateManyUserSessionData(prisma, data.userIds)
         },
@@ -172,14 +162,10 @@ export const groupTypeOperations = {
             const group = await readGroupOrderAndType(prisma, params.groupId)
             const order = resolveMembershipOrder(group, params.order)
 
-            await prisma.membership.updateMany({
-                where: {
-                    groupId: params.groupId,
-                    userId: { in: data.userIds },
-                    order,
-                },
-                data: { active: false },
-            })
+            await prisma8Of(prisma).orm.public.Membership
+                .where({ groupId: params.groupId, order })
+                .where(({ userId }) => userId.in(data.userIds))
+                .updateAndCount({ active: false })
 
             await invalidateManyUserSessionData(prisma, data.userIds)
         },
@@ -198,9 +184,11 @@ export const groupTypeOperations = {
             const group = await readGroupOrderAndType(prisma, params.groupId)
             const order = resolveMembershipOrder(group, params.order)
 
-            await prisma.membership.delete({
-                where: { userId_groupId_order: { groupId: params.groupId, userId: data.userId, order } },
-            })
+            await orNotFound(prisma8Of(prisma).orm.public.Membership
+                .where({ groupId: params.groupId, userId: data.userId, order })
+                .select('userId')
+                .deleteAll()
+                .first())
 
             await invalidateOneUserSessionData(prisma, data.userId)
         },
@@ -221,16 +209,10 @@ export const groupTypeOperations = {
             const group = await readGroupOrderAndType(prisma, params.groupId)
             const order = resolveMembershipOrder(group, params.order)
 
-            const membership = await prisma.membership.update({
-                where: {
-                    userId_groupId_order: {
-                        groupId: params.groupId,
-                        userId: data.userId,
-                        order,
-                    },
-                },
-                data: { admin: data.admin },
-            })
+            const membership = await orNotFound(prisma8Of(prisma).orm.public.Membership
+                .where({ groupId: params.groupId, userId: data.userId, order })
+                .updateAll({ admin: data.admin })
+                .first())
 
             await invalidateOneUserSessionData(prisma, data.userId)
             return membership
@@ -250,16 +232,10 @@ export const groupTypeOperations = {
             const group = await readGroupOrderAndType(prisma, params.groupId)
             const order = resolveMembershipOrder(group, params.order)
 
-            return prisma.membership.update({
-                where: {
-                    userId_groupId_order: {
-                        groupId: params.groupId,
-                        userId: data.userId,
-                        order,
-                    },
-                },
-                data: { title: data.title },
-            })
+            return await orNotFound(prisma8Of(prisma).orm.public.Membership
+                .where({ groupId: params.groupId, userId: data.userId, order })
+                .updateAll({ title: data.title })
+                .first())
         }
     }),
 
@@ -274,17 +250,17 @@ export const groupTypeOperations = {
             const group = await readGroupOrderAndType(prisma, params.groupId)
             const order = resolveMembershipOrder(group, params.order)
 
-            const memberships = await prisma.membership.findMany({
-                where: { groupId: params.groupId, order, user: userPartitions.unarchived },
-                select: { userId: true },
-            })
+            const membershipsOfOrder = prisma8Of(prisma).orm.public.Membership
+                .where({ groupId: params.groupId, order })
+                .select('userId')
+
+            const memberships = await membershipsOfOrder
+                .where(({ user }) => user.some(userPartitions.unarchived))
+                .all()
             await applyReordering(
                 data.userIds,
                 memberships.map(membership => membership.userId),
-                (userId, position) => prisma.membership.update({
-                    where: { userId_groupId_order: { userId, groupId: params.groupId, order } },
-                    data: { position },
-                }),
+                (userId, position) => orNotFound(membershipsOfOrder.where({ userId }).updateAll({ position }).first()),
             )
         },
     }),
@@ -314,28 +290,20 @@ export const groupTypeOperations = {
                 )
             }
 
-            await prisma.group.update({
-                where: { id: params.groupId },
-                data: { pensioned: data.pensioned },
-            })
+            const { Group, Membership } = prisma8Of(prisma).orm.public
+            const group = Group.whereUnique({ id: params.groupId }).select('id')
+            await orNotFound(group.updateFirst({ pensioned: data.pensioned }))
 
             if (data.pensioned) {
-                const endedMemberships = await prisma.membership.findMany({
-                    where: { groupId: params.groupId, active: true },
-                    select: { userId: true },
-                })
-                await prisma.membership.updateMany({
-                    where: { groupId: params.groupId, active: true },
-                    data: { active: false },
-                })
+                const endedMemberships = await Membership
+                    .where({ groupId: params.groupId, active: true })
+                    .select('userId')
+                    .updateAll({ active: false })
                 await invalidateManyUserSessionData(prisma, endedMemberships.map(membership => membership.userId))
                 return
             }
 
-            await prisma.group.update({
-                where: { id: params.groupId },
-                data: { order: currentOmegaOrder },
-            })
+            await orNotFound(group.updateFirst({ order: currentOmegaOrder }))
         }
     }),
 
@@ -365,19 +333,9 @@ export const groupTypeOperations = {
                 )
             }
 
-            const membershipsOfOldOrder = await prisma.membership.findMany({
-                where: {
-                    groupId: params.groupId,
-                    order: groupOrder,
-                    active: true,
-                },
-                select: {
-                    userId: true,
-                    admin: true,
-                    title: true,
-                    position: true,
-                },
-            })
+            const { Group, Membership } = prisma8Of(prisma).orm.public
+            const activeOfOldOrder = Membership.where({ groupId: params.groupId, order: groupOrder, active: true })
+            const membershipsOfOldOrder = await activeOfOldOrder.select('userId', 'title', 'position').all()
 
             const activeUserIds = membershipsOfOldOrder.map(membership => membership.userId)
             const adminOfKeptUser = new Map(data.keep.map(kept => [kept.userId, kept.admin]))
@@ -403,32 +361,21 @@ export const groupTypeOperations = {
                 membership => adminOfKeptUser.has(membership.userId)
             )
 
-            await prisma.membership.updateMany({
-                where: {
-                    groupId: params.groupId,
-                    order: groupOrder,
-                    active: true,
-                },
-                data: { active: false },
-            })
+            await activeOfOldOrder.updateAndCount({ active: false })
 
-            await prisma.membership.createMany({
-                data: keptMemberships.map(membership => ({
-                    groupId: params.groupId,
-                    userId: membership.userId,
-                    admin: adminOfKeptUser.get(membership.userId) ?? false,
-                    title: membership.title,
-                    position: membership.position,
-                    order: currentOmegaOrder,
-                    active: true,
-                })),
-                skipDuplicates: true,
-            })
+            await Membership.createAndCount(keptMemberships.map(membership => ({
+                groupId: params.groupId,
+                userId: membership.userId,
+                admin: adminOfKeptUser.get(membership.userId) ?? false,
+                title: membership.title,
+                position: membership.position,
+                order: currentOmegaOrder,
+                active: true,
+            })), { onConflict: 'skip' })
 
-            await prisma.group.update({
-                where: { id: params.groupId },
-                data: { order: currentOmegaOrder },
-            })
+            await orNotFound(
+                Group.whereUnique({ id: params.groupId }).select('id').updateFirst({ order: currentOmegaOrder })
+            )
 
             await invalidateManyUserSessionData(prisma, activeUserIds)
         }
@@ -446,15 +393,12 @@ export const groupTypeOperations = {
 
             // No pensioning to account for here: only the group types migrated by hand can be
             // retired, and these follow omega whether anyone is in them or not.
-            const { count } = await prisma.group.updateMany({
-                where: {
-                    groupType: type,
-                    order: { lt: currentOmegaOrder },
-                },
-                data: { order: currentOmegaOrder },
-            })
+            const migratedGroups = await prisma8Of(prisma).orm.public.Group
+                .where({ groupType: type })
+                .where(({ order }) => order.lt(currentOmegaOrder))
+                .updateAndCount({ order: currentOmegaOrder })
 
-            return { migratedGroups: count }
+            return { migratedGroups }
         }
     }),
 } as const
@@ -468,10 +412,10 @@ async function readGroupOrderAndType(
     prisma: PrismaPossibleTransaction<false>,
     groupId: number,
 ): Promise<GroupOrderAndType> {
-    return prisma.group.findUniqueOrThrow({
-        where: { id: groupId },
-        select: { order: true, groupType: true },
-    })
+    return await prisma8Of(prisma).orm.public.Group
+        .whereUnique({ id: groupId })
+        .select('order', 'groupType')
+        .firstOrThrow()
 }
 
 /**

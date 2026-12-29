@@ -4,7 +4,6 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { tablesOfQuery } from '@/prisma/tableWatch/tablesOfQuery'
 import { onTablesWritten, watchTablesRead } from '@/prisma/tableWatch/watch'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
-import { groupsExpandedIncluder } from '@/services/groups/constants'
 import { flairOperations } from '@/services/flairs/operations'
 import * as generatedClient from '@/prisma-generated-pn-client'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
@@ -30,9 +29,12 @@ describe('the tables of a query', () => {
     })
 
     test('select of a relation, and a filter in a counted relation', () => {
-        expect(tablesOf('Group', 'findMany', { include: groupsExpandedIncluder }).read).toEqual([
-            'Class', 'Committee', 'Group', 'InterestGroup', 'ManualGroup', 'Membership', 'OmegaMembershipGroup',
-            'RevueGroup', 'RevueSubGroup', 'StudyProgramme', 'User',
+        const include = {
+            revueSubGroup: { select: { revueGroup: { select: { name: true } } } },
+            _count: { select: { memberships: { where: { user: { archived: false } } } } },
+        }
+        expect(tablesOf('Group', 'findMany', { include }).read).toEqual([
+            'Group', 'Membership', 'RevueGroup', 'RevueSubGroup', 'User',
         ])
     })
 
