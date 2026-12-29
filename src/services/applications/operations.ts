@@ -153,6 +153,7 @@ export const applicationOperations = {
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
+            await keepParticipations(prisma, [params.committeeParticipationId])
             await lockApplicationsOfUsers(prisma, [params.userId])
             const application = await prisma.application.findUniqueOrThrow({
                 where: applicationWhere(params),
@@ -182,7 +183,8 @@ export const applicationOperations = {
 
 /**
  * Keeps the committees in their period for the rest of the transaction, or waits for one that is leaving. It is the lock
- * Postgres takes for the foreign key of an application that is made, or is changed twice as an order does.
+ * Postgres takes for the foreign key of an application that is made, or is changed twice as an order does. A deletion of
+ * the period waits for it too, so a request that changes several applications in a period keeps one of its committees.
  */
 async function keepParticipations(tx: Prisma.TransactionClient, participationIds: number[]) {
     await tx.$queryRaw`
