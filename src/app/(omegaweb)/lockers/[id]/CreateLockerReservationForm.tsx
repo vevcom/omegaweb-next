@@ -1,4 +1,5 @@
 import { CreateLockerReservationSubmitter } from './LockerReservationSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 
@@ -21,8 +22,8 @@ export default function CreateLockerReservationForm({ lockerId, userId, groupOpt
             props={{ groupOptions }}
             defaultValues={{ groupId: null, indefiniteDate: false }}
             refreshOnSuccess
-            title="Reserver skapet"
-            submitText="Reserver"
+            title={texts.reserveLocker}
+            submitText={texts.reserve}
         />
     )
 }

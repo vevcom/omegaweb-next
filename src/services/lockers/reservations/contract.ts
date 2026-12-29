@@ -1,4 +1,5 @@
 import { lockerReservationDataFieldSchemas, lockerReservationParamsFieldSchemas } from './schemas'
+import { texts } from './texts'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
 
@@ -10,7 +11,7 @@ const memberOfReservingGroup = Require.custom<{ groupId: number | null }>(
     ({ session, groupId }) => groupId === null || session.memberships.some(
         membership => membership.groupId === groupId && membership.active
     ),
-    { errorMessage: 'Du må høre til gruppen du reserverer for.' }
+    { errorMessage: texts.notInGroup }
 )
 
 /**

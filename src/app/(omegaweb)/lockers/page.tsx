@@ -1,6 +1,7 @@
 import LockerIdForm from './LockerIdForm'
 import LockerList from './LockerList'
 import LockerScanner from './LockerScanner'
+import { texts } from './texts'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { LockerPaging } from '@/contexts/paging/LockerPaging'
 import { Paging } from '@/components/Paging/Paging'
@@ -13,7 +14,7 @@ const { page, generateMetadata } = serverPage({
     operation: () => lockerServerCapabilities.readPage({
         params: { paging: { page: { pageSize, page: 0, cursor: null }, details: undefined } },
     }),
-    metadata: () => ({ title: 'Skap' }),
+    metadata: () => ({ title: texts.lockers }),
     render: ({ data: lockers }) => (
         <PageWrapper headerItem={
             <div className="flex justify-between items-end flex-wrap w-full gap-2">

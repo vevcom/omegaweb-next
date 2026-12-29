@@ -1,8 +1,12 @@
+import { texts } from './texts'
+import { usePickText } from '#pickText'
+
 export default function LockerNotFound() {
+    const pickText = usePickText()
     return (
         <div>
-            <h2>Dette skapet finnes ikke</h2>
-            <p>Om du mener dette er en feil, ta kontakt med VevCom.</p>
+            <h2>{pickText(texts.doesNotExist)}</h2>
+            <p>{pickText(texts.contactIfWrong)}</p>
         </div>
     )
 }

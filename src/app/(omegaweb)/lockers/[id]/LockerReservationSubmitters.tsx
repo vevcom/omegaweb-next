@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { lockerReservationCapabilities } from '@/capabilities/lockers/reservations/capabilities'
 
@@ -15,12 +16,12 @@ export const CreateLockerReservationSubmitter = Submitter.fromCapability(
         <Field
             kind="select"
             name="groupId"
-            label="Reserver for"
-            options={[{ value: null, label: 'Meg selv' }, ...groupOptions]}
+            label={texts.reserveFor}
+            options={[{ value: null, label: texts.myself }, ...groupOptions]}
         />
-        <Field kind="boolean" name="indefiniteDate" label="Reserver på ubestemt tid" />
+        <Field kind="boolean" name="indefiniteDate" label={texts.reserveIndefinitely} />
         <Show field="indefiniteDate" is={false}>
-            <Field kind="date" name="endDate" label="Reserver fram til" />
+            <Field kind="date" name="endDate" label={texts.reserveUntil} />
         </Show>
     </>,
 )
@@ -31,12 +32,12 @@ export const UpdateLockerReservationSubmitter = Submitter.fromCapability(
         <Field
             kind="select"
             name="groupId"
-            label="Reserver for"
-            options={[{ value: null, label: 'Meg selv' }, ...groupOptions]}
+            label={texts.reserveFor}
+            options={[{ value: null, label: texts.myself }, ...groupOptions]}
         />
-        <Field kind="boolean" name="indefiniteDate" label="Reserver på ubestemt tid" />
+        <Field kind="boolean" name="indefiniteDate" label={texts.reserveIndefinitely} />
         <Show field="indefiniteDate" is={false}>
-            <Field kind="date" name="endDate" label="Reserver fram til" />
+            <Field kind="date" name="endDate" label={texts.reserveUntil} />
         </Show>
     </>,
 )

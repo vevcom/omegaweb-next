@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { lockerReservationIncluder } from './constants'
 import { lockerContract } from './contract'
 import { lockerReservationOperations } from './reservations/operations'
+import { texts } from './texts'
 import { defineOperation } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { ServiceError } from '@/services/error'
@@ -116,10 +117,7 @@ export const lockerOperations = {
                 },
             })
             if (activeReservations > 0) {
-                throw new ServiceError(
-                    'UNPERMITTED CASCADE',
-                    'Skapet er reservert. Frigi skapet før det slettes.'
-                )
+                throw new ServiceError('UNPERMITTED CASCADE', texts.releaseBeforeDeleting)
             }
 
             // A reservation made in the meantime is active, so it is not deleted here, and the

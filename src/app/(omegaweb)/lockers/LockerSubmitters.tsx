@@ -1,5 +1,6 @@
 'use client'
 import LockerLocationFields from './LockerLocationFields'
+import { texts } from './texts'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { appHref } from '@/lib/sites/href'
@@ -28,7 +29,7 @@ export const CreateLockerSubmitter = Submitter.fromCapability({
     capability: lockerCapabilities.create,
 }, members => (props: LockerLocationProps) => <>
     <LockerLocationFields members={members} props={props} />
-    <members.Field kind="number" name="id" label="Skapnummer" min={0} />
+    <members.Field kind="number" name="id" label={texts.lockerNumber} min={0} />
 </>)
 
 export const UpdateLockerSubmitter = Submitter.fromCapability(

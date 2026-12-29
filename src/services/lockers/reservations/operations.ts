@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { lockerReservationContract, lockerReservationInternalContract } from './contract'
+import { texts } from './texts'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 
@@ -57,7 +58,7 @@ export const lockerReservationOperations = {
             // Two reservations racing past this check are still stopped by the database, which holds
             // one active reservation per locker.
             if (activeReservation) {
-                throw new ServiceError('DUPLICATE', 'Skapet er allerede reservert.')
+                throw new ServiceError('DUPLICATE', texts.alreadyReserved)
             }
 
             return await prisma.lockerReservation.create({
@@ -124,7 +125,7 @@ export const lockerReservationOperations = {
                 }
             })
             if (count === 0) {
-                throw new ServiceError('BAD PARAMETERS', 'Reservasjonen er avsluttet, og kan ikke endres.')
+                throw new ServiceError('BAD PARAMETERS', texts.reservationEnded)
             }
             return await prisma.lockerReservation.findUniqueOrThrow({
                 where: {

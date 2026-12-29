@@ -1,9 +1,10 @@
 import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/capabilities'
+import { errorMessagesOf } from '@/lib/fields/issueMessage'
 import { prisma } from '@/prisma-pn-client-instance'
 import { lockerLocationOperations } from '@/services/lockers/locations/operations'
 import { parseData } from '@/services/parseData'
 import { userOperations } from '@/services/users/operations'
-import { testSession } from 'tests/utils'
+import { testSession, writtenAs } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
 
@@ -84,6 +85,7 @@ describe('the values a form of a locker location submits', () => {
     test('a floor that is no whole number is refused at the floor, in words of its own', () => {
         const parsed = parseData(schema, { building: 'Realfagbygget', floor: 1.5 })
 
-        expect(parsed.error?.issues).toMatchObject([{ path: ['floor'], message: 'Etasje må være et heltall' }])
+        expect(parsed.error && errorMessagesOf(parsed.error))
+            .toEqual([{ path: ['floor'], message: writtenAs('Etasje må være et heltall') }])
     })
 })

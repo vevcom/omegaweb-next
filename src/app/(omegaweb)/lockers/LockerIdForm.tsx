@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import Button from '@/components/UI/Button'
 import NumberInput from '@/components/UI/NumberInput'
 import useSiteRouter from '@/hooks/useSiteRouter'
@@ -26,12 +27,12 @@ export default function LockerIdForm() {
         " onSubmit={goToLocker}>
             <NumberInput
                 name="lockerId"
-                label="Skapnummer"
+                label={texts.lockerNumber}
                 min="1"
                 value={lockerId}
                 onChange={event => setLockerId(event.target.value)}
             />
-            <Button type="submit" color="neutral">Gå til skap</Button>
+            <Button type="submit" color="neutral">{texts.goToLocker}</Button>
         </form>
     )
 }

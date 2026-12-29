@@ -1,4 +1,5 @@
 import { UpdateLockerReservationSubmitter } from './LockerReservationSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 
@@ -29,8 +30,8 @@ export default function UpdateLockerReservationForm({ reservation, groupOptions 
                 endDate: reservation.endDate ?? undefined,
             }}
             refreshOnSuccess
-            title="Endre reservasjonen"
-            submitText="Oppdater"
+            title={texts.changeReservation}
+            submitText={texts.update}
         />
     )
 }

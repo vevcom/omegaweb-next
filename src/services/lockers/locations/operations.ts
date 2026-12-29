@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { lockerLocationIncluder } from './constants'
 import { lockerLocationContract } from './contract'
+import { texts } from './texts'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 
@@ -73,11 +74,11 @@ export const lockerLocationOperations = {
                 include: lockerLocationIncluder,
             })
             if (location._count.lockers > 0) {
-                throw new ServiceError(
-                    'UNPERMITTED CASCADE',
-                    `${location.building} ${location.floor}. etasje har ${location._count.lockers} skap. ` +
-                    'Slett skapene før lokasjonen.'
-                )
+                throw new ServiceError('UNPERMITTED CASCADE', texts.hasLockers({
+                    building: location.building,
+                    floor: location.floor,
+                    lockers: location._count.lockers,
+                }))
             }
 
             await prisma.lockerLocation.delete({
