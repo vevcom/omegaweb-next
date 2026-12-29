@@ -5,30 +5,14 @@ import StatTile from '@/components/UI/StatTile'
 import TextInput from '@/components/UI/TextInput'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { DEFAULT_SEATING_POINTS, NEARNESSES } from '@/services/events/seating/constants'
-import {
-    createSeatingPlan,
-    displaySeats,
-    firstEmptySeat,
-    fulfilledWishes,
-    locksAfterDraft,
-    moveGuest,
-    parseSeats,
-    placesOf,
-    reconcilePlan,
-    resizeKeepingLocks,
-    resizePlan,
-    seatingSummary,
-    sidesOf,
-    swapGuests,
-} from '@/services/events/seating/plan'
+import { eventSeatingLib } from '@/services/events/seating/lib'
 import { eventSeatingDataFieldSchemas } from '@/services/events/seating/schemas'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faLock, faLockOpen } from '@fortawesome/free-solid-svg-icons'
 import { MotionConfig, motion } from 'framer-motion'
 import { Fragment, useLayoutEffect, useState } from 'react'
 import type { DragEvent } from 'react'
-import type { Nearness, SeatPlace, SeatingPlan, SeatingPoints } from '@/services/events/seating/plan'
-import type { SeatingBoard } from '@/services/events/seating/types'
+import type { Nearness, SeatPlace, SeatingBoard, SeatingPlan, SeatingPoints } from '@/services/events/seating/types'
 import type { z } from 'zod'
 
 const DEFAULT_SEATS_PER_TABLE = 8
@@ -81,14 +65,14 @@ export function SeatingPlanInput({ field, board, onState }: {
     ))
     const { selected } = view
 
-    const summary = seatingSummary(plan, guests, wishes)
+    const summary = eventSeatingLib.summary(plan, guests, wishes)
     const nameOf = (id: number) => guests.find(guest => guest.id === id)?.name ?? 'Ukjent'
     const places = seats.reduce((sum, count) => sum + count, 0)
     const selectedGuest = guests.find(guest => guest.id === selected)
     const wishNames = selectedGuest && (wishes[selectedGuest.id] ?? []).map(nameOf).join(', ')
-    const tableIsFull = (index: number) => firstEmptySeat(plan, index) === null
+    const tableIsFull = (index: number) => eventSeatingLib.firstEmptySeat(plan, index) === null
     // An unreadable text leaves the tables as they were, which must not be saved or drafted from as if it said so.
-    const seatsAreValid = parseSeats(view.seatsText) !== null
+    const seatsAreValid = eventSeatingLib.parseSeats(view.seatsText) !== null
     const planIsUnsaved = differsFromSaved(board, seats, placementsOf(plan, locked))
 
     useLayoutEffect(() => {
@@ -102,31 +86,31 @@ export function SeatingPlanInput({ field, board, onState }: {
     }
 
     const changeSeats = (text: string) => {
-        const parsed = parseSeats(text)
+        const parsed = eventSeatingLib.parseSeats(text)
         if (!parsed) {
             setShown({ ...view, seatsText: text })
             return
         }
-        const resized = resizeKeepingLocks(plan, parsed, locked, view.lockedWithoutSeat)
+        const resized = eventSeatingLib.resizeKeepingLocks(plan, parsed, locked, view.lockedWithoutSeat)
         write(resized.plan, locked, { seatsText: text, lockedWithoutSeat: resized.lockedWithoutSeat }, parsed)
     }
 
     const draft = () => {
-        const placesNow = placesOf(plan)
+        const placesNow = eventSeatingLib.placesOf(plan)
         const lockedPlaces = Object.fromEntries(locked.flatMap(id => {
             const place = placesNow.get(id)
             return place ? [[id, place]] : []
         }))
         const drafts = view.drafts + 1
-        const drafted = createSeatingPlan({ guests, wishes, seats, locked: lockedPlaces, seed: drafts, points })
-        const locks = locksAfterDraft(drafted, locked, view.lockedWithoutSeat)
+        const drafted = eventSeatingLib.createPlan({ guests, wishes, seats, locked: lockedPlaces, seed: drafts, points })
+        const locks = eventSeatingLib.locksAfterDraft(drafted, locked, view.lockedWithoutSeat)
         write(drafted, locks.locked, { drafts, selected: null, lockedWithoutSeat: locks.lockedWithoutSeat })
     }
 
     // What was placed by hand stays put when a new draft is made.
     const moveTo = (guestId: number, place: SeatPlace | null) => {
         const there = place === null ? null : plan.tables[place.table][place.seat]
-        const moved = moveGuest(plan, guestId, place)
+        const moved = eventSeatingLib.moveGuest(plan, guestId, place)
         const involved = there === null ? [guestId] : [guestId, there]
         write(moved, [
             ...locked.filter(id => !involved.includes(id)),
@@ -135,13 +119,13 @@ export function SeatingPlanInput({ field, board, onState }: {
     }
 
     const moveToTable = (guestId: number, tableIndex: number | null) => {
-        const place = tableIndex === null ? null : firstEmptySeat(plan, tableIndex)
+        const place = tableIndex === null ? null : eventSeatingLib.firstEmptySeat(plan, tableIndex)
         if (tableIndex === null || place) moveTo(guestId, place)
     }
 
     const swapWith = (guestId: number) => {
         if (dragged === null || dragged === guestId) return
-        const swapped = swapGuests(plan, dragged, guestId)
+        const swapped = eventSeatingLib.swapGuests(plan, dragged, guestId)
         const seated = [dragged, guestId].filter(id => !swapped.unseated.includes(id))
         write(swapped, [...locked.filter(id => id !== dragged && id !== guestId), ...seated])
     }
@@ -157,7 +141,7 @@ export function SeatingPlanInput({ field, board, onState }: {
 
     const renderGuest = (guestId: number, seated: boolean) => {
         const wishCount = wishes[guestId]?.length ?? 0
-        const fulfilled = fulfilledWishes(guestId, plan, wishes).length
+        const fulfilled = eventSeatingLib.fulfilledWishes(guestId, plan, wishes).length
         const isSelected = guestId === selected
         const isWished = selected !== null && wishes[selected]?.includes(guestId)
         const isLocked = locked.includes(guestId)
@@ -336,7 +320,7 @@ export function SeatingPlanInput({ field, board, onState }: {
                     </div>
                     <div className="overflow-x-auto">
                         <div className="flex flex-col gap-1 w-max">
-                            {sidesOf(table.length).map((side, sideIndex) => <Fragment key={sideIndex}>
+                            {eventSeatingLib.sidesOf(table.length).map((side, sideIndex) => <Fragment key={sideIndex}>
                                 {sideIndex === 1 && <div aria-hidden className="h-2 rounded-inner bg-base-300" />}
                                 <ul
                                     aria-label={`Side ${sideIndex + 1}`}
@@ -362,7 +346,8 @@ export function startingPlanOf(board: SeatingBoard): SeatingPlanValue {
         ? board.seats
         : Array<number>(Math.max(1, Math.ceil(board.guests.length / DEFAULT_SEATS_PER_TABLE))).fill(DEFAULT_SEATS_PER_TABLE)
     const guestIds = board.guests.map(guest => guest.id)
-    return { seats, placements: placementsOf(reconcilePlan(resizePlan(board.plan, seats), guestIds), board.locked) }
+    const plan = eventSeatingLib.reconcilePlan(eventSeatingLib.resizePlan(board.plan, seats), guestIds)
+    return { seats, placements: placementsOf(plan, board.locked) }
 }
 
 /** Whether the tables and who sits where differ from the plan saved, which must be saved before it is published. */
@@ -370,7 +355,7 @@ function differsFromSaved(board: SeatingBoard, seats: number[], placements: Seat
     const guestIds = board.guests.map(guest => guest.id)
     return JSON.stringify([seats, placements]) !== JSON.stringify([
         board.seats,
-        placementsOf(reconcilePlan(board.plan, guestIds), board.locked),
+        placementsOf(eventSeatingLib.reconcilePlan(board.plan, guestIds), board.locked),
     ])
 }
 
@@ -387,7 +372,14 @@ type Shown = {
 }
 
 function shownFor(of: unknown, value: SeatingPlanValue): Shown {
-    return { of, seatsText: displaySeats(value.seats), unseated: [], selected: null, drafts: 0, lockedWithoutSeat: [] }
+    return {
+        of,
+        seatsText: eventSeatingLib.displaySeats(value.seats),
+        unseated: [],
+        selected: null,
+        drafts: 0,
+        lockedWithoutSeat: [],
+    }
 }
 
 /** Who sits where by the value, among those registered now, and the others without a table, in the order given first. */

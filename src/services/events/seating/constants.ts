@@ -1,4 +1,4 @@
-import type { SeatingPoints } from './plan'
+import type { SeatingPoints } from './types'
 
 /** How near two guests at a table sit, the nearest first. */
 export const NEARNESSES = ['beside', 'across', 'diagonal', 'table'] as const
