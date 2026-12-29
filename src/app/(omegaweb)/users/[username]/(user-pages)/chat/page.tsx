@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { chatUserServerCapabilities } from '@/capabilities/chat/users/serverCapabilities'
@@ -47,7 +48,7 @@ const { page, generateMetadata } = serverPage({
             chatClientOrigin,
         }
     },
-    render: ({ data }) => {
+    render: ({ data, pickText }) => {
         const { userId, hasChatAccount, spaces, subscriptions, administeredSpaces, chatClientOrigin: chat } = data
         const subscriptionTo = (
             channel: SubscribableChannel,
@@ -73,34 +74,29 @@ const { page, generateMetadata } = serverPage({
         return (
             <div className="flex flex-col gap-4">
                 <Card className="flex flex-col gap-3">
-                    <h2 className="m-0">Chat</h2>
+                    <h2 className="m-0">{pickText(texts.chat)}</h2>
                     <p className="m-0">
-                        {hasChatAccount
-                            ? 'Du logger inn på chatten med samme innlogging som her.'
-                            : 'Du får en konto på chatten første gang du logger inn der, med samme innlogging som her.'}
+                        {pickText(hasChatAccount ? texts.sameLogin : texts.accountAtFirstLogin)}
                     </p>
-                    {chat && <SiteLink href={externalHref(chat)} target="_blank">Åpne chatten</SiteLink>}
+                    {chat && <SiteLink href={externalHref(chat)} target="_blank">{texts.openChat}</SiteLink>}
                 </Card>
 
                 <Card className="flex flex-col">
-                    <h2 className="m-0">Varsler</h2>
+                    <h2 className="m-0">{pickText(texts.notifications)}</h2>
                     <p className="m-0 mt-3 text-base-content/80">
-                        Kanalen Chat gjelder alt på chatten, til du har valgt noe annet for en kanal under den.
-                        Vil du ikke ha varsler fra chatten, slår du av alt der og lagrer med underkanaler.
+                        {pickText(texts.howChannelsFollow)}
                     </p>
                     {subscriptionTo(data.chatChannel, { hasChildren: true })}
                     {subscriptionTo(data.directAndGroupChannel, { depth: 1 })}
                 </Card>
 
                 <Card className="flex flex-col gap-3">
-                    <h2 className="m-0">Chatområder</h2>
+                    <h2 className="m-0">{pickText(texts.chatSpaces)}</h2>
                     {spaces.length === 0
-                        ? <p className="m-0 text-base-content/80">Du er ikke med i noe chatområde.</p>
+                        ? <p className="m-0 text-base-content/80">{pickText(texts.inNoSpace)}</p>
                         : <>
                             <p className="m-0 text-base-content/80">
-                                For hvert chatområde velger du hvordan du varsles om meldinger som nevner deg, og
-                                om alle andre meldinger. Før du har valgt, følger de innstillingene dine for
-                                kanalen Chat over.
+                                {pickText(texts.howToChoose)}
                             </p>
                             <ul className="m-0 p-0 list-none flex flex-col gap-4">
                                 {spaces.map(space => (
@@ -112,12 +108,16 @@ const { page, generateMetadata } = serverPage({
                                                     href={omegaLinks.committee(space.committee)}
                                                     className="text-base-content/80"
                                                 >
-                                                Komiteen
+                                                    {texts.theCommittee}
                                                 </SiteLink>
                                             )}
                                         </div>
-                                        {subscriptionTo(space.mentionsNotificationChannel, { shownAs: 'Omtaler' })}
-                                        {subscriptionTo(space.allNotificationChannel, { shownAs: 'Alle andre meldinger' })}
+                                        {subscriptionTo(space.mentionsNotificationChannel, {
+                                            shownAs: pickText(texts.mentions),
+                                        })}
+                                        {subscriptionTo(space.allNotificationChannel, {
+                                            shownAs: pickText(texts.otherMessages),
+                                        })}
                                     </li>
                                 ))}
                             </ul>
@@ -127,7 +127,7 @@ const { page, generateMetadata } = serverPage({
 
                 {administeredSpaces.length > 0 && (
                     <Card className="flex flex-col gap-3">
-                        <h2 className="m-0">Chatområder du styrer</h2>
+                        <h2 className="m-0">{pickText(texts.spacesYouRun)}</h2>
                         <ul className="m-0 p-0 list-none flex flex-col gap-2">
                             {administeredSpaces.map(space => (
                                 <li key={space.id}>

@@ -80,6 +80,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | strekkode | strekkode | barcode |
 | studentkort | studentkort | student card |
 | studieprogram | studieprogram | study programme |
+| styre (et chatområde) | styre (eit chatområde) | run (a chat space) |
 | synlighet | synlegheit | visibility |
 | søknad til en komité | søknad til ein komité | committee application |
 | søknadsperiode | søknadsperiode | application period |

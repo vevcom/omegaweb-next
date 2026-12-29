@@ -130,7 +130,7 @@ const committeeSpace = ClientCapabilities.bind(ClientCapabilities.under(committe
 const manualSpace = ClientCapabilities.bind(ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpace'), {
     authorizerData: ofAdmins,
 })
-const added = { spaceId: 1, buttonText: 'Legg til', whoCanBeAdded: '' }
+const added = { spaceId: 1, buttonText: 'Legg til' }
 
 export const bindings = [
     ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'chatSpace'), {

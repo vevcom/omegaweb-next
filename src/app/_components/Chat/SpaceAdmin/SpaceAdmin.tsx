@@ -3,6 +3,7 @@ import SpaceRooms from './SpaceRooms'
 import SpaceMembers from './SpaceMembers'
 import AddUsersPopUp from './AddUsersPopUp'
 import { AddMembersSubmitter } from './SpaceSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -11,6 +12,7 @@ import { useCallback } from 'react'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ChatSpaceMemberOverview, ChatSpaceRoomOverview } from '@/services/chat/spaces/types'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
+import type { LanguageText } from '@/lib/languages'
 import type { ReactNode } from 'react'
 
 /**
@@ -44,8 +46,7 @@ export function SpaceAdmin({ capabilities, space, rooms, members, membersSection
             addMembers={<AddMembersPopUp
                 capabilities={capabilities}
                 spaceId={space.id}
-                buttonText="Legg til medlemmer"
-                whoCanBeAdded="Bare de som har logget inn på chatten kan legges til."
+                buttonText={texts.addMembers}
             />}
         />}
     </div>
@@ -55,11 +56,10 @@ export function SpaceAdmin({ capabilities, space, rooms, members, membersSection
  * The pop-up that adds members, shown to those who may read who can be added, with the form shown to those who may
  * add them. Those who can be added are read through the owner's `readAddableUsers`.
  */
-export function AddMembersPopUp({ capabilities, spaceId, buttonText, whoCanBeAdded }: {
+export function AddMembersPopUp({ capabilities, spaceId, buttonText }: {
     capabilities: ClientCapabilities.Of<typeof chatSpaceContract, 'readAddableUsers' | 'addMembers'>,
     spaceId: number,
-    buttonText: string,
-    whoCanBeAdded: string,
+    buttonText: LanguageText,
 }) {
     const addMembers = Submitter.setCapability(AddMembersSubmitter, ClientCapabilities.under(capabilities, 'addMembers'))
     const readAddableUsers = useAction(ClientCapabilities.under(capabilities, 'readAddableUsers'))
@@ -70,8 +70,8 @@ export function AddMembersPopUp({ capabilities, spaceId, buttonText, whoCanBeAdd
     )
     if (!readAddableUsers.authorized) return null
 
-    const popUpKey = `${buttonText} in chat space ${spaceId}`
-    return <AddUsersPopUp popUpKey={popUpKey} buttonText={buttonText} whoCanBeAdded={whoCanBeAdded}>
+    const popUpKey = `Add members in chat space ${spaceId}`
+    return <AddUsersPopUp popUpKey={popUpKey} buttonText={buttonText} whoCanBeAdded={texts.signedInOnly}>
         <Form.Form
             submitter={Submitter.bind(addMembers, { params: { spaceId } })}
             defaultValues={{ userIds: [] }}

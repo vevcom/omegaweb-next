@@ -1,9 +1,12 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { AddMembersPopUp } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import Tag from '@/components/Chat/SpaceAdmin/Tag'
 import { AddMember, RemoveMember } from '@/components/Chat/SpaceAdmin/MemberForms'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
+import type { LanguageText } from '@/lib/languages'
 import type { ReactNode } from 'react'
 import type { CommitteeChatSpacePerson } from '@/services/groups/committees/chatSpace'
 
@@ -17,6 +20,7 @@ type PropTypes = {
 const nameOf = (person: CommitteeChatSpacePerson) => `${person.firstname} ${person.lastname}`
 
 export default function ChatSpacePeople({ capabilities, spaceId, people }: PropTypes) {
+    const pickText = usePickText()
     const active = people.filter(person => person.standing === 'ACTIVE')
     const inactive = people
         .filter(person => person.standing === 'INACTIVE')
@@ -36,10 +40,9 @@ export default function ChatSpacePeople({ capabilities, spaceId, people }: PropT
     return (
         <section className="flex flex-col gap-6">
             <div className="flex flex-col gap-2">
-                <h2>Aktive medlemmer</h2>
+                <h2>{pickText(texts.activeMembers)}</h2>
                 <p className="text-base-content/80">
-                    Aktive medlemmer av komiteen er med i chatområdet av seg selv, fra de har logget inn på chatten
-                    første gang. De kan ikke fjernes her.
+                    {pickText(texts.activeAreInByThemselves)}
                 </p>
                 {active.map(person => (
                     <PersonRow key={person.id} name={nameOf(person)}>
@@ -50,27 +53,26 @@ export default function ChatSpacePeople({ capabilities, spaceId, people }: PropT
 
             {inactive.length > 0 && (
                 <div className="flex flex-col gap-2">
-                    <h2>Tidligere medlemmer</h2>
+                    <h2>{pickText(texts.earlierMembers)}</h2>
                     <p className="text-base-content/80">
-                        Den som slutter i komiteen blir værende i chatområdet til noen fjerner dem.
+                        {pickText(texts.earlierMembersStay)}
                     </p>
                     {inactive.map(person => (
-                        <PersonRow key={person.id} name={nameOf(person)} detail={`Orden ${person.latestOrder}`}>
+                        <PersonRow key={person.id} name={nameOf(person)} detail={texts.ofOrder(person.latestOrder)}>
                             {person.isInSpace && removeButton(person)}
                             {!person.isInSpace && person.hasChatAccount && addButton(person)}
-                            {!person.isInSpace && !person.hasChatAccount && <Tag>Har ikke logget inn på chatten</Tag>}
+                            {!person.isInSpace && !person.hasChatAccount && <Tag>{texts.notSignedIn}</Tag>}
                         </PersonRow>
                     ))}
                 </div>
             )}
 
             <div className="flex flex-col gap-2">
-                <h2>Utenfor komiteen</h2>
+                <h2>{pickText(texts.outsideCommittee)}</h2>
                 <AddMembersPopUp
                     capabilities={capabilities}
                     spaceId={spaceId}
-                    buttonText="Inviter fra utsiden av komiteen"
-                    whoCanBeAdded="Bare de som har logget inn på chatten kan legges til."
+                    buttonText={texts.inviteFromOutside}
                 />
                 {outside.map(person => (
                     <PersonRow key={person.id} name={nameOf(person)}>
@@ -83,19 +85,21 @@ export default function ChatSpacePeople({ capabilities, spaceId, people }: PropT
 }
 
 function activeStatusOf(person: CommitteeChatSpacePerson): ReactNode {
-    if (person.isInSpace) return <Tag>I chatområdet</Tag>
-    if (person.hasChatAccount) return <Tag>Legges til om litt</Tag>
-    return <Tag>Har ikke logget inn på chatten ennå</Tag>
+    if (person.isInSpace) return <Tag>{texts.inSpace}</Tag>
+    if (person.hasChatAccount) return <Tag>{texts.addedSoon}</Tag>
+    return <Tag>{texts.notSignedInYet}</Tag>
 }
 
-function PersonRow({ name, detail, children }: { name: string, detail?: string, children: ReactNode }) {
+function PersonRow({ name, detail, children }: { name: string, detail?: LanguageText, children: ReactNode }) {
+    const pickText = usePickText()
+
     return (
         <div className="
             flex flex-row items-center gap-4 py-2 px-4 rounded-round layer
             [&_form>*:last-child]:mt-0
         ">
             <span className="grow truncate">{name}</span>
-            {detail && <span className="text-base-content/80 text-s">{detail}</span>}
+            {detail && <span className="text-base-content/80 text-s">{pickText(detail)}</span>}
             {children}
         </div>
     )

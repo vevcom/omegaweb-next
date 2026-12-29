@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { chatSpaceContract, chatSpaceInternalContract, chatSpaceNameContract } from './contract'
+import { texts } from '@/services/chat/texts'
 import { chatSpaceNotificationOperations } from '@/services/chat/spaces/notifications/operations'
 import { reserveId } from '@/lib/reserveId'
 import { userOperations } from '@/services/users/operations'
@@ -31,7 +32,7 @@ export const chatSpaceOperations = {
         read: true,
         operation: async ({ prisma, params }) => {
             const space = await prisma.chatSpace.findFirst({ where: liveSpace(params.spaceId) })
-            if (!space) throw new ServiceError('NOT FOUND', 'Fant ikke chatområdet')
+            if (!space) throw new ServiceError('NOT FOUND', texts.spaceNotFound)
             return space
         },
     }),
@@ -99,7 +100,7 @@ export const chatSpaceOperations = {
                 select: { id: true },
             })
             if (chatUsers.length < new Set(data.userIds).size) {
-                throw new ServiceError('BAD DATA', 'Bare de som har logget inn på chatten kan legges til')
+                throw new ServiceError('BAD DATA', texts.signedInOnly)
             }
             await prisma.chatSpaceMember.createMany({
                 data: chatUsers.map(chatUser => ({ spaceId: params.spaceId, chatUserId: chatUser.id })),
@@ -147,7 +148,7 @@ export const chatSpaceOperations = {
         read: false,
         operation: async ({ prisma, params, data }) => {
             const space = await prisma.chatSpace.findFirst({ where: liveSpace(params.spaceId), select: { id: true } })
-            if (!space) throw new ServiceError('NOT FOUND', 'Fant ikke chatområdet')
+            if (!space) throw new ServiceError('NOT FOUND', texts.spaceNotFound)
             return prisma.chatSpaceRoom.create({ data: { spaceId: space.id, name: data.name, isPrivate: data.isPrivate } })
         },
     }),
@@ -171,15 +172,15 @@ export const chatSpaceOperations = {
         read: false,
         operation: async ({ prisma, params, data }) => {
             const room = await prisma.chatSpaceRoom.findFirst({ where: liveRoom(params), select: { isPrivate: true } })
-            if (!room) throw new ServiceError('NOT FOUND', 'Fant ikke rommet')
-            if (!room.isPrivate) throw new ServiceError('BAD DATA', 'Alle i chatområdet kan gå inn i dette rommet')
+            if (!room) throw new ServiceError('NOT FOUND', texts.roomNotFound)
+            if (!room.isPrivate) throw new ServiceError('BAD DATA', texts.roomIsOpen)
 
             const spaceMembers = await prisma.chatSpaceMember.findMany({
                 where: { spaceId: params.spaceId, chatUser: { userId: { in: data.userIds } } },
                 select: { id: true },
             })
             if (spaceMembers.length < new Set(data.userIds).size) {
-                throw new ServiceError('BAD DATA', 'Bare medlemmer av chatområdet kan legges til i et privat rom')
+                throw new ServiceError('BAD DATA', texts.spaceMembersOnly)
             }
             await prisma.chatSpaceRoomMember.createMany({
                 data: spaceMembers.map(spaceMember => ({ roomId: params.roomId, spaceMemberId: spaceMember.id })),

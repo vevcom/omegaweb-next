@@ -1,5 +1,6 @@
 'use client'
 import { SpaceNameSubmitter } from './SpaceSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -14,8 +15,8 @@ export default function SpaceName({ capabilities, space }: {
     return <Form.Form
         submitter={Submitter.bind(submitter, { params: { spaceId: space.id } })}
         defaultValues={{ name: space.name }}
-        title="Navn"
-        submitText="Lagre"
+        title={texts.name}
+        submitText={texts.save}
         refreshOnSuccess
     />
 }

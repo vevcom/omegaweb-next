@@ -1,6 +1,8 @@
 'use client'
 import Tag from './Tag'
 import { RemoveMember } from './MemberForms'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ChatSpaceMemberOverview } from '@/services/chat/spaces/types'
@@ -15,11 +17,13 @@ type PropTypes = {
 }
 
 export default function SpaceMembers({ capability, spaceId, members, addMembers }: PropTypes) {
+    const pickText = usePickText()
+
     return (
         <section className="flex flex-col gap-2">
-            <h2>Medlemmer</h2>
+            <h2>{pickText(texts.members)}</h2>
             {addMembers}
-            {members.length === 0 && <p className="text-base-content/80 italic">Chatområdet har ingen medlemmer.</p>}
+            {members.length === 0 && <p className="text-base-content/80 italic">{pickText(texts.noMembers)}</p>}
             {members.map(member => {
                 const name = `${member.firstname} ${member.lastname}`
                 return (
@@ -31,7 +35,7 @@ export default function SpaceMembers({ capability, spaceId, members, addMembers 
                         "
                     >
                         <span className="grow truncate">{name}</span>
-                        {!member.onHomeserver && <Tag>Venter på chatkonto</Tag>}
+                        {!member.onHomeserver && <Tag>{texts.waitingForAccount}</Tag>}
                         <RemoveMember capability={capability} spaceId={spaceId} userId={member.id} name={name} />
                     </div>
                 )

@@ -1,4 +1,5 @@
 import { CreateManualChatSpaceSubmitter } from './ManualChatSpaceSubmitters'
+import { texts } from './texts'
 import { manualChatSpaceServerCapabilities } from '@/capabilities/manualChat/serverCapabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { serverPage } from '@/app/ServerPage'
@@ -14,8 +15,8 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('chat-spaces', session)
         return manualChatSpaceServerCapabilities.readAll({})
     },
-    metadata: () => ({ title: 'Chatområder' }),
-    render: ({ data: spaces }) => (
+    metadata: () => ({ title: texts.chatSpaces }),
+    render: ({ data: spaces, pickText }) => (
         <PageWrapper
             headerItem={
                 <Form.Allowed submitter={CreateManualChatSpaceSubmitter}>
@@ -26,15 +27,14 @@ const { page, generateMetadata } = serverPage({
             }
         >
             <p className="text-base-content/80 max-w-[70ch]">
-                Chatområder som ikke er en komités. Hvert område styres av dem som velges til det, som bestemmer
-                rommene og medlemmene. Komiteenes chatområder styres fra komiteens egen side.
+                {pickText(texts.whatTheyAre)}
             </p>
             <table className="ohma-table">
                 <thead>
                     <tr>
-                        <th>Navn</th>
-                        <th>Styres av</th>
-                        <th>Medlemmer</th>
+                        <th>{pickText(texts.name)}</th>
+                        <th>{pickText(texts.runBy)}</th>
+                        <th>{pickText(texts.members)}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -44,7 +44,7 @@ const { page, generateMetadata } = serverPage({
                                 <SiteLink href={appHref(`/admin/chat-spaces/${space.id}`)}>{space.name}</SiteLink>
                             </th>
                             <td>
-                                {space.admins.length === 0 && 'Ingen ennå'}
+                                {space.admins.length === 0 && pickText(texts.nobodyYet)}
                                 {space.admins.map(admin => `${admin.firstname} ${admin.lastname}`).join(', ')}
                             </td>
                             <td>{space.memberCount}</td>
