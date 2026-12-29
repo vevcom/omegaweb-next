@@ -1,7 +1,7 @@
 import { Session } from '@/auth/session/Session'
 import logger from '@/lib/logger'
 import { mailHandlerSingleton } from '@/services/mail/send/mailHandler'
-import { jest } from '@jest/globals'
+import { expect, jest } from '@jest/globals'
 import type { AnySession, SessionMaybeUser } from '@/auth/session/Session'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { MembershipFiltered } from '@/services/groups/types'
@@ -91,6 +91,11 @@ export async function waitUntil(condition: () => boolean, timeoutMs = 4000): Pro
         if (Date.now() > deadline) throw new Error('Waited for something that did not happen in time')
         await new Promise(resolve => setTimeout(resolve, 10))
     }
+}
+
+/** What a refusal with that one message matches. */
+export function refusedWith(message: string) {
+    return { errors: [expect.objectContaining({ message })] }
 }
 
 /** A condition of a visibility that lets in the active members of the group, of any order. */
