@@ -48,7 +48,7 @@ group refuses every key, and an operation meant for the API is let through by a 
 A success is `200` with what the operation returned as JSON, and `null` when it returns nothing. Amounts of money
 are whole numbers of øre.
 
-A failure has the status of its error code, from `errorCodes` in `src/services/error.ts`, and a body of the code
+A failure has the status of its error code, from `kinds` in `src/lib/errors/error.ts`, and a body of the code
 and its messages, in bokmål where the message is ours. A message about one field carries its `path`:
 
 ```json
