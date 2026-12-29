@@ -4,6 +4,8 @@ import { z } from 'zod'
 
 const minutes = z.number().int()
 
+const typedMinutes = z.number({ invalid_type_error: 'Minuttene må være et tall' }).nullish()
+
 const placements = z.array(z.object({
     registrationId: z.number().int(),
     slotStart: Zpn.date({ label: 'Ny tidsluke' }).nullable(),
@@ -29,6 +31,22 @@ export const eventSlotDataFieldSchemas = z.object({
         z.object({ removeEveryone: z.literal(true), registrationIds: z.array(z.number().int()) }),
         z.object({ removeEveryone: z.literal(false), placements }),
     ]).nullable().default(null),
+})
+
+/**
+ * A schedule as fields of a variant in the setup form, any of which may be emptied. A list variant
+ * has them too, so what was typed is there again if it is made slotted again.
+ */
+export const slotScheduleSetupSchema = z.object({
+    slotsStart: Zpn.anyDate({ label: 'Første tidsluke' }),
+    // Whether the start was never set by hand or saved, so that it follows the time of the event until one of them is.
+    slotsStartFollows: z.boolean().optional(),
+    slotMinutes: typedMinutes,
+    breakMinutes: typedMinutes,
+    totalMinutes: typedMinutes,
+    longBreaks: z.boolean().default(false),
+    longBreakEveryMinutes: typedMinutes,
+    longBreakMinutes: typedMinutes,
 })
 
 /**
