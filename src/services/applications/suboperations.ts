@@ -5,7 +5,8 @@ import type { Prisma } from '@/prisma-generated-pn-types'
 
 /**
  * Keeps the committees in their period, or waits for one that is leaving. It is the lock Postgres takes for the foreign
- * key of an application that is made, or is changed twice as an order does.
+ * key of an application that is made, or is changed twice as an order does. A deletion of the period waits for it too, so
+ * a request that changes several applications in a period keeps one of its committees.
  */
 export async function keepParticipations(tx: Prisma.TransactionClient, participationIds: number[]) {
     await tx.$queryRaw`
@@ -35,7 +36,7 @@ export async function closeToApplicants(
     }
 }
 
-export async function lockPrioritiesOfApplicant(tx: Prisma.TransactionClient, userId: number) {
+async function lockPrioritiesOfApplicant(tx: Prisma.TransactionClient, userId: number) {
     return {
         ...await lockPriorities(tx, [userId]),
         readLast: async (periodId: number) => {

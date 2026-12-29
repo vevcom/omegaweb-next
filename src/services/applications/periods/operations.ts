@@ -200,13 +200,11 @@ export const applicationPeriodOperations = {
         operation: async ({ prisma, params }) => {
             const period = await prisma.applicationPeriod.findUniqueOrThrow({
                 where: { name: params.name },
-                select: {
-                    id: true,
-                    committeesParticipating: { select: { paragraphId: true, videoLinkId: true } },
-                },
+                select: { id: true },
             })
+            const participations = await closePeriodToApplications(prisma, period.id)
             await prisma.applicationPeriod.delete({ where: { id: period.id } })
-            await destroyParticipationCmsParts(prisma, period.committeesParticipating)
+            await destroyParticipationCmsParts(prisma, participations)
         }
     }),
 
@@ -255,4 +253,18 @@ export const applicationPeriodOperations = {
 /** Keeps the period, and which committees take part in it, as they are: whatever changes either takes this first. */
 async function lockPeriod(tx: Prisma.TransactionClient, periodId: number) {
     await tx.$queryRaw`SELECT id FROM "ApplicationPeriod" WHERE id = ${periodId} FOR UPDATE`
+}
+
+/**
+ * Waits for the applications being made, ordered and deleted in the period, holds back the next of these, and gives the
+ * participations of its committees.
+ */
+async function closePeriodToApplications(tx: Prisma.TransactionClient, periodId: number) {
+    await lockPeriod(tx, periodId)
+    const participations = await tx.committeeParticipationInApplicationPeriod.findMany({
+        where: { applicationPeriodId: periodId },
+        select: { id: true, paragraphId: true, videoLinkId: true },
+    })
+    await closeToApplicants(tx, { periodId, participationIds: participations.map(participation => participation.id) })
+    return participations
 }

@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { applicationContract } from './contract'
-import { keepParticipations, lockPrioritiesOfApplicant } from './suboperations'
+import { keepParticipations } from './suboperations'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 
@@ -121,7 +121,8 @@ export const applicationOperations = {
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
-            const priorities = await lockPrioritiesOfApplicant(prisma, params.userId)
+            const participations = await keepParticipations(prisma, [params.committeeParticipationId])
+            const priorities = await participations.lockPriorities(params.userId)
             const application = await prisma.application.findUniqueOrThrow({
                 where: applicationWhere(params),
                 select: {
