@@ -1,5 +1,5 @@
 'use client'
-import { mailServerLinks } from '@/pageKits/mailServer/links'
+import { mailServerRoutes } from '@/pageKits/mailServer/routes'
 import { mailAddressExternalCapabilities } from '@/capabilities/mail/mailAddressExternal/capabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
@@ -8,7 +8,7 @@ export const CreateMailAddressExternalSubmitter = Submitter.fromCapability(
     {
         capability: mailAddressExternalCapabilities.create,
         navigateOnSuccess: (saved, config: MailServerPagesConfig, created) => (
-            mailServerLinks(config).node('mailaddressExternal', created.id)
+            mailServerRoutes(config).nodesOf({ type: 'mailaddressExternal' }).node(created).href
         ),
     },
     ({ Field }) => <>
@@ -27,5 +27,7 @@ export const UpdateMailAddressExternalSubmitter = Submitter.fromCapability(
 
 export const DestroyMailAddressExternalSubmitter = Submitter.fromCapability({
     capability: mailAddressExternalCapabilities.destroy,
-    navigateOnSuccess: (saved, config: MailServerPagesConfig) => mailServerLinks(config).part('mailaddressExternal'),
+    navigateOnSuccess: (saved, config: MailServerPagesConfig) => (
+        mailServerRoutes(config).part({ part: 'mailaddressExternal' }).href
+    ),
 })

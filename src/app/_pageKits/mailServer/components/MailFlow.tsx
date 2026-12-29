@@ -7,7 +7,7 @@ import {
     DestroyMailingListUserRelationSubmitter,
 } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
-import { mailServerLinks } from '@/pageKits/mailServer/links'
+import { mailServerRoutes } from '@/pageKits/mailServer/routes'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -70,7 +70,7 @@ export default function MailFlow({
     /** The owners of the focused alias or list. */
     owners: VisibilityMatrix,
 }) {
-    const links = mailServerLinks(config)
+    const pages = mailServerRoutes(config)
 
     // Which relations are removable depends on which item is in focus - only relations directly
     // to the focused item can be removed here, and never ones that follow from a via-path. The cross
@@ -219,7 +219,7 @@ export default function MailFlow({
                         text-base-content no-underline wrap-anywhere
                         hover:underline
                     "
-                    href={links.node(chip.type, chip.id)}
+                    to={pages.nodesOf(chip).node(chip)}
                 >
                     {chip.label}
                 </SiteLink>

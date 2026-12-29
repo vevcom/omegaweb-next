@@ -5,13 +5,12 @@ import EditMailAddressExternal from '@/pageKits/mailServer/components/EditMailAd
 import EditUser from '@/pageKits/mailServer/components/EditUser'
 import EditGroup from '@/pageKits/mailServer/components/EditGroup'
 import MailServerTabs from '@/pageKits/mailServer/components/MailServerTabs'
-import { mailServerPartArray } from '@/pageKits/mailServer/links'
+import { mailServerPartArray, mailServerRoutes } from '@/pageKits/mailServer/routes'
 import { mailServerCapabilities } from '@/capabilities/mail/serverCapabilities'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { mailAliasServerCapabilities } from '@/capabilities/mail/alias/serverCapabilities'
 import { mailingListServerCapabilities } from '@/capabilities/mail/list/serverCapabilities'
 import { mailAddressExternalServerCapabilities } from '@/capabilities/mail/mailAddressExternal/serverCapabilities'
-import { MailListTypeArray } from '@/services/mail/constants'
 import { validMailAddressDomains } from '@/services/mail/domains'
 import { mailboxesAreAvailable } from '@/lib/mailServerSync/constants'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
@@ -20,10 +19,8 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { runCapability } from '@/auth/authorizer/capabilities'
 import GroupsProvider from '@/contexts/Groups'
-import { notFound } from 'next/navigation'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailServerPart } from '@/pageKits/mailServer/links'
-import type { PageOperationArgs } from '@/app/ServerPage'
 import type { ErrorCode } from '@/services/error'
 import type { MailFlowObject, MailListTypes } from '@/services/mail/types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
@@ -69,17 +66,8 @@ function partOf(filter: MailListTypes): MailServerPart | null {
 
 /** One node of the mail flow: how mail reaches it and where it goes on, and the forms changing that. */
 export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ filter: string, id: string }>) => {
-        const filter = MailListTypeArray.find(type => type === params.filter)
-        if (!filter) {
-            notFound()
-        }
-
-        const id = Number(params.id)
-        if (!id || id <= 0) {
-            notFound()
-        }
-
+    route: mailServerRoutes(config).nodesOf.node,
+    operation: async ({ params: { filter, id }, session }) => {
         // The gate for one with no user, whom the 404 of a node that is not there would tell which ids exist. They
         // have no memberships, so they own no alias, and list them by permission alone.
         if (!session.user) {

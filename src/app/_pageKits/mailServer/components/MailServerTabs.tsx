@@ -1,4 +1,4 @@
-import { mailServerLinks, mailServerPartArray } from '@/pageKits/mailServer/links'
+import { mailServerPartArray, mailServerRoutes } from '@/pageKits/mailServer/routes'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailServerPart } from '@/pageKits/mailServer/links'
@@ -27,11 +27,11 @@ export default function MailServerTabs({
     config: MailServerPagesConfig,
     active: MailServerPart | null,
 }) {
-    const links = mailServerLinks(config)
+    const pages = mailServerRoutes(config)
     return <nav aria-label="Deler av e-posttjeneren" className="flex flex-wrap gap-1 border-b border-base-300">
         {mailServerPartArray.map(part => <SiteLink
             key={part}
-            href={links.part(part)}
+            to={pages.part({ part })}
             aria-current={part === active ? 'page' : undefined}
             className="
                 -mb-px px-4 py-2 no-underline text-base-content/80 border-b-2 border-transparent
