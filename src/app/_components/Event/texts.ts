@@ -1,3 +1,4 @@
+import { slotsInWords } from '@/services/events/slots/display'
 import type { Texts } from '@/lib/languages'
 
 export const texts = {
@@ -134,6 +135,345 @@ export const texts = {
     chooseSlot: { nb: 'Velg en tidsluke', nn: 'Vel ei tidsluke', en: 'Choose a time slot' },
     yourSlot: { nb: 'Din tidsluke:', nn: 'Tidsluka di:', en: 'Your time slot:' },
     switchTo: (slot: string) => ({ nb: `Bytt til ${slot}`, nn: `Byt til ${slot}`, en: `Switch to ${slot}` }),
+
+    followsEventStart: {
+        nb: 'Følger arrangementets start',
+        nn: 'Følgjer starten på arrangementet',
+        en: 'Follows the start of the event',
+    },
+    firstSlotStarts: { nb: 'Første tidsluke starter', nn: 'Første tidsluke startar', en: 'First time slot starts' },
+    totalMinutes: { nb: 'Varer i alt, minutter', nn: 'Varer i alt, minutt', en: 'Total length, minutes' },
+    slotMinutes: { nb: 'Hver tidsluke, minutter', nn: 'Kvar tidsluke, minutt', en: 'Each time slot, minutes' },
+    breakMinutes: { nb: 'Pause mellom, minutter', nn: 'Pause mellom, minutt', en: 'Break between, minutes' },
+    longBreaks: { nb: 'Lengre pauser innimellom', nn: 'Lengre pausar innimellom', en: 'Longer breaks now and then' },
+    longBreakEveryMinutes: {
+        nb: 'Lengre pause hvert n-te minutt fra start',
+        nn: 'Lengre pause kvart n-te minutt frå start',
+        en: 'Longer break every n minutes from the start',
+    },
+    longBreakMinutes: { nb: 'Lengre pause, minutter', nn: 'Lengre pause, minutt', en: 'Longer break, minutes' },
+    whichBreakIsLonger: {
+        nb: 'Den første pausen som begynner ved eller etter hvert slikt minutt, regnet fra første tidsluke, '
+            + 'blir lengre.',
+        nn: 'Den første pausen som byrjar ved eller etter kvart slikt minutt, rekna frå første tidsluke, '
+            + 'blir lengre.',
+        en: 'The first break that begins at or after each such minute, counted from the first time slot, is '
+            + 'a longer one.',
+    },
+
+    slotHolders: { nb: 'De som har en tidsluke', nn: 'Dei som har ei tidsluke', en: 'Those with a time slot' },
+    slotsReplaced: ({ slots, day, holders }: { slots: number, day: string | null, holders: number }) => ({
+        nb: `Timeplanen gir ${slotsInWords(slots).nb}${day ? ` ${day}` : ''}, og ikke de som er lagret. `
+            + `${holders === 1 ? 'Én har' : `${holders} har`} en tidsluke. `
+            + 'De som får en annen tid, får beskjed når du lagrer.',
+        nn: `Timeplanen gir ${slotsInWords(slots).nn}${day ? ` ${day}` : ''}, og ikkje dei som er lagra. `
+            + `${holders === 1 ? 'Éin har' : `${holders} har`} ei tidsluke. `
+            + 'Dei som får ei anna tid, får beskjed når du lagrar.',
+        en: `The schedule gives ${slotsInWords(slots).en}${day ? ` ${day}` : ''}, and not the ones that are saved. `
+            + `${holders === 1 ? '1 person has' : `${holders} people have`} a time slot. `
+            + 'Those who get another time are told when you save.',
+    }),
+    placeEach: { nb: 'Plasser hver', nn: 'Plasser kvar', en: 'Place each one' },
+    placeEachHint: {
+        nb: 'I en ny tidsluke, eller på ventelisten når de ikke rekker',
+        nn: 'I ei ny tidsluke, eller på ventelista når dei ikkje rekk',
+        en: 'In a new time slot, or on the waiting list when there are not enough time slots',
+    },
+    deregisterAll: { nb: 'Meld av alle', nn: 'Meld av alle', en: 'Deregister everyone' },
+    deregisterAllHint: {
+        nb: 'Alle påmeldte til varianten, også de på ventelisten. Det de har betalt, gis tilbake. Er noen '
+            + 'markert som betalt, må dere betale tilbake selv',
+        nn: 'Alle påmelde til varianten, òg dei på ventelista. Det dei har betalt, blir gitt tilbake. Er '
+            + 'nokon markert som betalt, må de betale tilbake sjølve',
+        en: 'Everyone registered in the variant, also those on the waiting list. What they have paid is '
+            + 'refunded. If anyone is marked as paid, you must refund them yourselves',
+    },
+    hadSlot: (slot: string) => ({ nb: `Hadde ${slot}`, nn: `Hadde ${slot}`, en: `Had ${slot}` }),
+    newSlotFor: (name: string) => ({
+        nb: `Ny tidsluke for ${name}`,
+        nn: `Ny tidsluke for ${name}`,
+        en: `New time slot for ${name}`,
+    }),
+    waitingList: { nb: 'Venteliste', nn: 'Venteliste', en: 'Waiting list' },
+
+    aboutEvent: { nb: 'Om arrangementet', nn: 'Om arrangementet', en: 'About the event' },
+    rules: { nb: 'Regler', nn: 'Reglar', en: 'Rules' },
+    registration: { nb: 'Påmelding', nn: 'Påmelding', en: 'Registration' },
+    whoCanWhat: { nb: 'Hvem kan hva', nn: 'Kven kan kva', en: 'Who can do what' },
+
+    location: { nb: 'Sted', nn: 'Stad', en: 'Place' },
+    start: { nb: 'Start', nn: 'Start', en: 'Start' },
+    end: { nb: 'Slutt', nn: 'Slutt', en: 'End' },
+    company: { nb: 'Bedrift', nn: 'Bedrift', en: 'Company' },
+    belongsTo: { nb: 'Hører til', nn: 'Høyrer til', en: 'Belongs to' },
+    map: { nb: 'Kart', nn: 'Kart', en: 'Map' },
+    notification: { nb: 'Varsling', nn: 'Varsling', en: 'Notification' },
+    notifyRegistered: {
+        nb: 'Varsle de påmeldte om endringen',
+        nn: 'Varsle dei påmelde om endringa',
+        en: 'Notify those registered of the change',
+    },
+    notifyRegisteredHint: {
+        nb: 'Endrer du tid eller sted, bør de som er meldt på få beskjed. De får varselet i kanalen for '
+            + 'viktig informasjon om arrangementet.',
+        nn: 'Endrar du tid eller stad, bør dei som er melde på få beskjed. Dei får varselet i kanalen for '
+            + 'viktig informasjon om arrangementet.',
+        en: 'If you change the time or place, those registered should be told. They get the notification in '
+            + 'the channel for important information about the event.',
+    },
+    severalVariants: {
+        nb: 'Plass i flere varianter',
+        nn: 'Plass i fleire variantar',
+        en: 'Places in several variants',
+    },
+    lastSaved: { nb: 'Sist lagret', nn: 'Sist lagra', en: 'Last saved' },
+    seatRequired: {
+        nb: 'Påmelding krever plass på presentasjonen',
+        nn: 'Påmelding krev plass på presentasjonen',
+        en: 'Registration requires a place at the presentation',
+    },
+
+    mapType: { nb: 'Karttype', nn: 'Karttype', en: 'Type of map' },
+    noMap: { nb: 'Uten kart', nn: 'Utan kart', en: 'No map' },
+    mazeMapHint: {
+        nb: 'Velg et sted i MazeMap og lim inn den fulle lenken fra delingsmenyen.',
+        nn: 'Vel ein stad i MazeMap og lim inn den fulle lenkja frå delingsmenyen.',
+        en: 'Choose a place in MazeMap and paste the full link from the sharing menu.',
+    },
+    mazeMapLink: { nb: 'MazeMap-lenke', nn: 'MazeMap-lenkje', en: 'MazeMap link' },
+    findCoordinates: {
+        nb: 'Finn koordinater i Google Maps',
+        nn: 'Finn koordinatar i Google Maps',
+        en: 'Find coordinates in Google Maps',
+    },
+    latitude: { nb: 'Breddegrad', nn: 'Breiddegrad', en: 'Latitude' },
+    longitude: { nb: 'Lengdegrad', nn: 'Lengdegrad', en: 'Longitude' },
+    previewMap: { nb: 'Forhåndsvis kart', nn: 'Førehandsvis kart', en: 'Preview the map' },
+
+    noLinkedEvent: { nb: 'Ingen', nn: 'Ingen', en: 'None' },
+    choose: { nb: 'Velg', nn: 'Vel', en: 'Choose' },
+    switch: { nb: 'Bytt', nn: 'Byt', en: 'Change' },
+    noneLinkable: {
+        nb: 'Ingen kommende du administrerer er ledige.',
+        nn: 'Ingen kommande du administrerer er ledige.',
+        en: 'None of the upcoming ones you administer are available.',
+    },
+    draft: { nb: 'utkast', nn: 'utkast', en: 'draft' },
+
+    whoSeesEvent: { nb: 'Hvem kan se arrangementet', nn: 'Kven kan sjå arrangementet', en: 'Who can see the event' },
+    visibleTo: { nb: 'Synlig for', nn: 'Synleg for', en: 'Visible to' },
+    whoRegisters: { nb: 'Hvem kan melde seg på', nn: 'Kven kan melde seg på', en: 'Who can register' },
+    whoAdministratesEvent: {
+        nb: 'Hvem kan administrere arrangementet',
+        nn: 'Kven kan administrere arrangementet',
+        en: 'Who can administer the event',
+    },
+    onlyEventAdmin: {
+        nb: 'Uten grupper kan bare de med rettigheten EVENT_ADMIN administrere arrangementet.',
+        nn: 'Utan grupper kan berre dei med løyvet EVENT_ADMIN administrere arrangementet.',
+        en: 'Without groups, only those with the permission EVENT_ADMIN can administer the event.',
+    },
+    administratorsHidden: {
+        nb: 'Du kan ikke se hvem som administrerer arrangementet.',
+        nn: 'Du kan ikkje sjå kven som administrerer arrangementet.',
+        en: 'You cannot see who administers the event.',
+    },
+    whoAdministrates: { nb: 'Hvem kan administrere', nn: 'Kven kan administrere', en: 'Who can administer' },
+    outcome: { nb: 'Slik blir det', nn: 'Slik blir det', en: 'The result' },
+    seenByEveryone: {
+        nb: 'Alle, også de som ikke er logget inn.',
+        nn: 'Alle, òg dei som ikkje er logga inn.',
+        en: 'Everyone, also those who are not signed in.',
+    },
+    creatorOfDraft: {
+        nb: 'Den som opprettet utkastet, til noen administrerer det',
+        nn: 'Den som oppretta utkastet, til nokon administrerer det',
+        en: 'The one who created the draft, until someone administers it',
+    },
+    companyUsers: { nb: 'Bedriftens brukere', nn: 'Brukarane til bedrifta', en: 'The users of the company' },
+    eventAdmins: {
+        nb: 'De med rettigheten EVENT_ADMIN',
+        nn: 'Dei med løyvet EVENT_ADMIN',
+        en: 'Those with the permission EVENT_ADMIN',
+    },
+    draftNotSeenYet: ({ company }: { company: boolean }) => ({
+        nb: 'Arrangementet er et utkast, så bare de som administrerer det'
+            + `${company ? ' og bedriftens brukere' : ''} ser det ennå.`,
+        nn: 'Arrangementet er eit utkast, så berre dei som administrerer det'
+            + `${company ? ' og brukarane til bedrifta' : ''} ser det enno.`,
+        en: 'The event is a draft, so only those who administer it'
+            + `${company ? ' and the users of the company' : ''} see it yet.`,
+    }),
+    changedUnderRegistration: {
+        nb: 'Dette endres under Påmelding.',
+        nn: 'Dette blir endra under Påmelding.',
+        en: 'This is changed under Registration.',
+    },
+    mustSignIn: { nb: 'Må logge inn', nn: 'Må logge inn', en: 'Must sign in' },
+    notSignedIn: { nb: 'Ikke innlogget', nn: 'Ikkje innlogga', en: 'Not signed in' },
+    sees: { nb: 'Ser det', nn: 'Ser det', en: 'Sees it' },
+    mayRegister: { nb: 'Kan melde seg på', nn: 'Kan melde seg på', en: 'Can register' },
+    administrates: { nb: 'Administrerer', nn: 'Administrerer', en: 'Administers' },
+
+    shownWithoutRegistration: {
+        nb: 'Arrangementet vises uten påmelding.',
+        nn: 'Arrangementet blir vist utan påmelding.',
+        en: 'The event is shown without registration.',
+    },
+    noRegistration: { nb: 'Ingen påmelding', nn: 'Inga påmelding', en: 'No registration' },
+    noRegistrationHint: { nb: 'Folk bare møter opp', nn: 'Folk berre møter opp', en: 'People just turn up' },
+    sharedPlaces: { nb: 'Felles plasser', nn: 'Felles plassar', en: 'Shared places' },
+    sharedPlacesHint: { nb: 'Alle i samme kø', nn: 'Alle i same kø', en: 'Everyone in the same queue' },
+    quotas: { nb: 'Kvoter', nn: 'Kvotar', en: 'Quotas' },
+    quotasHint: {
+        nb: 'Plasser holdes av til ulike grupper',
+        nn: 'Plassar blir haldne av til ulike grupper',
+        en: 'Places are kept for different groups',
+    },
+    variants: { nb: 'Varianter', nn: 'Variantar', en: 'Variants' },
+    variantsHint: {
+        nb: 'Folk velger, for eksempel med eller uten VIP',
+        nn: 'Folk vel, til dømes med eller utan VIP',
+        en: 'People choose, for example with or without VIP',
+    },
+    someoneRegistered: { nb: 'Noen er påmeldt', nn: 'Nokon er påmeld', en: 'Someone is registered' },
+    someoneInOtherVariant: {
+        nb: 'Noen er påmeldt en annen variant',
+        nn: 'Nokon er påmeld ein annan variant',
+        en: 'Someone is registered in another variant',
+    },
+    someoneInOtherQuota: {
+        nb: 'Noen er påmeldt en annen kvote',
+        nn: 'Nokon er påmeld ein annan kvote',
+        en: 'Someone is registered in another quota',
+    },
+    addVariant: { nb: 'Legg til variant', nn: 'Legg til variant', en: 'Add a variant' },
+    variantName: { nb: 'Navn på varianten', nn: 'Namn på varianten', en: 'Name of the variant' },
+    variantHasRegistrants: {
+        nb: 'Varianten har påmeldte',
+        nn: 'Varianten har påmelde',
+        en: 'People are registered in the variant',
+    },
+    removeVariant: { nb: 'Fjern varianten', nn: 'Fjern varianten', en: 'Remove the variant' },
+    registrationType: { nb: 'Påmeldingstype', nn: 'Påmeldingstype', en: 'Type of registration' },
+    list: { nb: 'Liste', nn: 'Liste', en: 'List' },
+    listHint: {
+        nb: 'Plassene fylles i den rekkefølgen folk melder seg på',
+        nn: 'Plassane blir fylte i den rekkjefølgja folk melder seg på',
+        en: 'The places are filled in the order people register',
+    },
+    slots: { nb: 'Tidsluker', nn: 'Tidsluker', en: 'Time slots' },
+    slotsHint: {
+        nb: 'Hver får sin egen tid, for eksempel til et intervju',
+        nn: 'Kvar får si eiga tid, til dømes til eit intervju',
+        en: 'Each person gets a time of their own, for example for an interview',
+    },
+    registrationOpens: { nb: 'Påmelding åpner', nn: 'Påmelding opnar', en: 'Registration opens' },
+    registrationCloses: { nb: 'Påmelding stenger', nn: 'Påmelding stengjer', en: 'Registration closes' },
+    registrationInfo: {
+        nb: 'Kort info over påmeldingen, for eksempel når de skal møte',
+        nn: 'Kort info over påmeldinga, til dømes når dei skal møte',
+        en: 'Short info above the registration, for example when to meet',
+    },
+
+    addQuota: { nb: 'Legg til kvote', nn: 'Legg til kvote', en: 'Add a quota' },
+    splitIntoQuotas: {
+        nb: 'Del varianten i kvoter',
+        nn: 'Del varianten i kvotar',
+        en: 'Split the variant into quotas',
+    },
+    quotaName: { nb: 'Navn på kvoten', nn: 'Namn på kvoten', en: 'Name of the quota' },
+    numberOfPlaces: { nb: 'Antall plasser', nn: 'Talet på plassar', en: 'Number of places' },
+    onePerSlot: { nb: 'Én per tidsluke', nn: 'Éin per tidsluke', en: 'One per time slot' },
+    placesOnePerSlot: (places: number) => ({
+        nb: `${places}, én per tidsluke`,
+        nn: `${places}, éin per tidsluke`,
+        en: `${places}, one per time slot`,
+    }),
+    countRegistered: (count: number) => ({
+        nb: `${count} påmeldt`,
+        nn: `${count} ${count === 1 ? 'påmeld' : 'påmelde'}`,
+        en: `${count} registered`,
+    }),
+    changeWho: { nb: 'Endre hvem', nn: 'Endre kven', en: 'Change who' },
+    removeQuota: { nb: 'Fjern kvoten', nn: 'Fjern kvoten', en: 'Remove the quota' },
+    quotaHasRegistrants: {
+        nb: 'Kvoten har påmeldte',
+        nn: 'Kvoten har påmelde',
+        en: 'People are registered in the quota',
+    },
+    movedOnSave: (count: number) => ({
+        nb: `Når du lagrer, flyttes ${count} til neste kvote de kan melde seg på, eller til ventelisten.`,
+        nn: `Når du lagrar, blir ${count} flytta til neste kvote dei kan melde seg på, eller til ventelista.`,
+        en: `When you save, ${count} will be moved to the next quota they can register in, or to the waiting list.`,
+    }),
+    filledNext: { nb: '↓ Fylles deretter', nn: '↓ Blir fylt deretter', en: '↓ Filled next' },
+    onceFull: { nb: '↓ Når alt er fullt', nn: '↓ Når alt er fullt', en: '↓ When everything is full' },
+    waiting: (count: number) => ({ nb: `${count} venter`, nn: `${count} ventar`, en: `${count} waiting` }),
+    fewerSlotsThanPlaces: ({ places, slots }: { places: number, slots: number }) => ({
+        nb: `Kvotene har ${places} plasser, men det er bare ${slotsInWords(slots).nb}.`,
+        nn: `Kvotane har ${places} plassar, men det er berre ${slotsInWords(slots).nn}.`,
+        en: `The quotas have ${places} places, but the number of time slots is only ${slots}.`,
+    }),
+    slotsSharedOut: ({ places, slots }: { places: number, slots: number }) => ({
+        nb: `${places} av ${slotsInWords(slots).nb} er delt ut på kvotene.`,
+        nn: `${places} av ${slotsInWords(slots).nn} er delte ut på kvotane.`,
+        en: `${places} of ${slotsInWords(slots).en} shared out between the quotas.`,
+    }),
+
+    nothingToPay: {
+        nb: 'Arrangementet har ikke påmelding, så det er ingenting å betale for.',
+        nn: 'Arrangementet har ikkje påmelding, så det er ingenting å betale for.',
+        en: 'The event has no registration, so there is nothing to pay for.',
+    },
+    accountPaidInto: { nb: 'Konto pengene går til', nn: 'Konto pengane går til', en: 'Account the money goes to' },
+    variantCostsMoney: (variant: string) => ({
+        nb: `${variant} koster penger`,
+        nn: `${variant} kostar pengar`,
+        en: `${variant} costs money`,
+    }),
+    registrationCostsMoney: {
+        nb: 'Påmeldingen koster penger',
+        nn: 'Påmeldinga kostar pengar',
+        en: 'The registration costs money',
+    },
+    priceInKroner: { nb: 'Pris i kroner', nn: 'Pris i kroner', en: 'Price in kroner' },
+    paymentOpens: { nb: 'Betaling åpner', nn: 'Betaling opnar', en: 'Payment opens' },
+    paymentDeadline: { nb: 'Betalingsfrist', nn: 'Betalingsfrist', en: 'Payment deadline' },
+    requeueUnpaid: {
+        nb: 'Flytt ubetalte bakerst på ventelisten',
+        nn: 'Flytt ubetalte bakarst på ventelista',
+        en: 'Move those who have not paid to the end of the waiting list',
+    },
+
+    publishing: { nb: 'Publisering', nn: 'Publisering', en: 'Publishing' },
+    isPublished: {
+        nb: 'Arrangementet er publisert.',
+        nn: 'Arrangementet er publisert.',
+        en: 'The event is published.',
+    },
+    isDraft: ({ company }: { company: boolean }) => ({
+        nb: `Arrangementet er et utkast som bare administratorene${company ? ' og bedriftens brukere' : ''} ser.`,
+        nn: `Arrangementet er eit utkast som berre administratorane${company ? ' og brukarane til bedrifta' : ''} ser.`,
+        en: `The event is a draft that only the administrators${company ? ' and the users of the company' : ''} see.`,
+    }),
+    missingBeforePublishing: {
+        nb: 'Dette mangler før det kan publiseres:',
+        nn: 'Dette manglar før det kan publiserast:',
+        en: 'This is missing before it can be published:',
+    },
+    publish: { nb: 'Publiser', nn: 'Publiser', en: 'Publish' },
+    unpublish: { nb: 'Avpubliser', nn: 'Avpubliser', en: 'Unpublish' },
+    published: { nb: 'Publisert', nn: 'Publisert', en: 'Published' },
+    deleteEvent: { nb: 'Slett arrangementet', nn: 'Slett arrangementet', en: 'Delete the event' },
+    deleteEventHint: {
+        nb: 'Arrangementet slettes med alle påmeldingene sine. Har noen betalt, må de meldes av først, så '
+            + 'de får pengene tilbake.',
+        nn: 'Arrangementet blir sletta med alle påmeldingane sine. Har nokon betalt, må dei meldast av '
+            + 'først, så dei får pengane tilbake.',
+        en: 'The event is deleted with all its registrations. If anyone has paid, they must be deregistered '
+            + 'first, so that they get their money back.',
+    },
 
     payment: { nb: 'Betaling', nn: 'Betaling', en: 'Payment' },
     price: { nb: 'Pris', nn: 'Pris', en: 'Price' },

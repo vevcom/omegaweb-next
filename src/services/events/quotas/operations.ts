@@ -1,8 +1,10 @@
 import '@ow-server-only'
+import { texts } from './texts'
 import { eventQuotaContract, eventQuotaInternalContract } from './contract'
 import { readEventAccess, readEventIdOfQuota } from '@/services/events/access'
 import { changedFields } from '@/lib/changedFields'
 import { ServiceError } from '@/services/error'
+import { texts as registrationTexts } from '@/services/events/registration/texts'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { implementVisibilityRead } from '@/services/visibility/implement'
 
@@ -80,10 +82,7 @@ const destroy = defineSubOperation(eventQuotaInternalContract.destroy, {
             select: { visibilityId: true, _count: { select: { registrations: true } } },
         })
         if (quota._count.registrations > 0) {
-            throw new ServiceError(
-                'BAD PARAMETERS',
-                'Kvoten har påmeldte. Flytt eller meld av dem før du fjerner den.'
-            )
+            throw new ServiceError('BAD PARAMETERS', texts.hasRegistrants)
         }
 
         await prisma.eventQuota.delete({ where: { id: params.id } })
@@ -106,7 +105,7 @@ const reorder = defineSubOperation(eventQuotaInternalContract.reorder, {
         const given = new Set(data.quotaIds)
         if (given.size !== data.quotaIds.length || given.size !== quotas.length
             || !quotas.every(quota => given.has(quota.id))) {
-            throw new ServiceError('BAD PARAMETERS', 'Rekkefølgen må nevne hver kvote i varianten én gang.')
+            throw new ServiceError('BAD PARAMETERS', texts.orderIncomplete)
         }
 
         const moved = data.quotaIds
@@ -134,7 +133,7 @@ const saveSetup = defineSubOperation(eventQuotaInternalContract.saveSetup, {
         })
         const keptIds = data.quotas.flatMap(quota => (quota.id === undefined ? [] : [quota.id]))
         if (!keptIds.every(id => existing.some(quota => quota.id === id))) {
-            throw new ServiceError('BAD PARAMETERS', 'Kvoten hører ikke til varianten.')
+            throw new ServiceError('BAD PARAMETERS', registrationTexts.quotaOfOtherVariant)
         }
 
         for (const quota of existing) {

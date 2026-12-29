@@ -1,5 +1,6 @@
 'use client'
-
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import Button from '@/components/UI/Button'
 import EventLocationMap from '@/components/Event/EventLocationMap'
 import TextInput from '@/components/UI/TextInput'
@@ -21,6 +22,7 @@ type PropTypes = {
 
 /** The map of an event's place, chosen from MazeMap or by coordinates, with a preview. It starts from `defaultValue`. */
 export default function EventLocationInput({ name, defaultValue, onChange }: PropTypes) {
+    const pickText = usePickText()
     const initialLocation = readLocationMap(defaultValue)
     const initial = {
         provider: initialLocation?.provider ?? 'NONE',
@@ -45,7 +47,7 @@ export default function EventLocationInput({ name, defaultValue, onChange }: Pro
         "
     >
         <Dropdown
-            label="Karttype"
+            label={texts.mapType}
             value={provider}
             onChange={value => {
                 setProvider(value)
@@ -53,17 +55,17 @@ export default function EventLocationInput({ name, defaultValue, onChange }: Pro
                 change({ provider: value })
             }}
             options={[
-                { value: 'NONE', label: 'Uten kart' },
+                { value: 'NONE', label: texts.noMap },
                 { value: 'MAZEMAP', label: 'MazeMap' },
                 { value: 'OPENSTREETMAP', label: 'OpenStreetMap' },
             ]}
         />
         {provider === 'MAZEMAP' && <>
-            <p>Velg et sted i MazeMap og lim inn den fulle lenken fra delingsmenyen.</p>
+            <p>{pickText(texts.mazeMapHint)}</p>
             <TextInput
                 name={`${name}Url`}
-                label="MazeMap-lenke"
-                aria-label="MazeMap-lenke"
+                label={texts.mazeMapLink}
+                aria-label={pickText(texts.mazeMapLink)}
                 required
                 value={mazeMapUrl}
                 onChange={event => {
@@ -74,7 +76,7 @@ export default function EventLocationInput({ name, defaultValue, onChange }: Pro
         </>}
         {provider === 'OPENSTREETMAP' && <>
             <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">
-                Finn koordinater i Google Maps
+                {pickText(texts.findCoordinates)}
             </a>
             <div className="
                 grid grid-cols-2 gap-4
@@ -82,8 +84,8 @@ export default function EventLocationInput({ name, defaultValue, onChange }: Pro
             ">
                 <NumberInput
                     name={`${name}Latitude`}
-                    label="Breddegrad"
-                    aria-label="Breddegrad"
+                    label={texts.latitude}
+                    aria-label={pickText(texts.latitude)}
                     min={-85}
                     max={85}
                     step="any"
@@ -96,8 +98,8 @@ export default function EventLocationInput({ name, defaultValue, onChange }: Pro
                 />
                 <NumberInput
                     name={`${name}Longitude`}
-                    label="Lengdegrad"
-                    aria-label="Lengdegrad"
+                    label={texts.longitude}
+                    aria-label={pickText(texts.longitude)}
                     min={-180}
                     max={180}
                     step="any"
@@ -116,7 +118,7 @@ export default function EventLocationInput({ name, defaultValue, onChange }: Pro
             disabled={!validLocation}
             onClick={() => setPreview(validLocation)}
         >
-            Forhåndsvis kart
+            {texts.previewMap}
         </Button>}
         <EventLocationMap locationMap={preview} height="250px" />
     </fieldset>

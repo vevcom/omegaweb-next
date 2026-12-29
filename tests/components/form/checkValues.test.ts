@@ -1,6 +1,7 @@
 import { checkValues, leftBySave } from '@/components/Form/checkValues'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventSetupChecks } from '@/services/events/setupChecks'
+import { texts as eventTexts } from '@/services/events/texts'
 import { missingOf } from '@/services/softCheck'
 import { describe, expect, test } from '@jest/globals'
 import { z } from 'zod'
@@ -67,6 +68,6 @@ describe('what a save of the values would leave', () => {
         )
 
         expect(missing(startedFrom)).toEqual([])
-        expect(missing(unpicked)).toEqual(['Arrangementet tar betaling, men er ikke knyttet til en konto.'])
+        expect(missing(unpicked)).toEqual([eventTexts.accountMissing])
     })
 })

@@ -3,7 +3,10 @@ import { EventAccessOfSessions, EventQuotaVisibilities, EventSeenBy } from './Ev
 import EventPaymentFields from './EventPaymentFields'
 import EventRegistrationFields from './EventRegistrationFields'
 import EventTagComponent from './EventTag'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
+import { joinTexts } from '@/lib/languages'
 import { eventCanBeViewedByOptions } from '@/services/events/constants'
 import { eventKinds } from '@/services/events/kinds'
 import { requiredLinkedEventProblems } from '@/services/events/setupChecks'
@@ -12,17 +15,18 @@ import type { EventAccess, LinkedEvent } from '@/services/events/types'
 
 /** The body of the setup form, over the tabs of `eventSetupTabs`. */
 export default function EventSetupFields({ members, props }: EventSetupBody) {
+    const pickText = usePickText()
     const { Field, Values } = members
     const { event, access, adminVisibilityKnown, eventTags, committees, linkedEvent, linkable } = props
     const { linksTo } = eventKinds[event.kind]
 
     return <>
         <Form.Tab tab="about">
-            <Form.Section legend="Om arrangementet" columns={2}>
-                <Field kind="string" name="name" label="Navn" />
-                <Field kind="string" name="location" label="Sted" />
-                <Field kind="date" name="eventStart" label="Start" includeTime required />
-                <Field kind="date" name="eventEnd" label="Slutt" includeTime required />
+            <Form.Section legend={texts.aboutEvent} columns={2}>
+                <Field kind="string" name="name" label={texts.name} />
+                <Field kind="string" name="location" label={texts.location} />
+                <Field kind="date" name="eventStart" label={texts.start} includeTime required />
+                <Field kind="date" name="eventEnd" label={texts.end} includeTime required />
                 {/*
                   * Left out when the committees could not be read: offered without the committee
                   * of the event, the select would submit its first option and clear it.
@@ -30,21 +34,21 @@ export default function EventSetupFields({ members, props }: EventSetupBody) {
                 {committees && <Field
                     kind="select"
                     name="hostedByCommitteeId"
-                    label="Arrangeres av"
+                    label={texts.hostedBy}
                     options={[
-                        { value: null, label: 'Ingen komité' },
+                        { value: null, label: texts.noCommittee },
                         ...committees.map(committee => ({ value: committee.id, label: committee.name })),
                     ]}
                 />}
             </Form.Section>
-            <Form.Section legend="Bedrift">
-                <Field kind="company" name="companyId" label="Bedrift" known={event.company} />
+            <Form.Section legend={texts.company}>
+                <Field kind="company" name="companyId" label={texts.company} known={event.company} />
             </Form.Section>
-            {linksTo && <Form.Section legend="Hører til">
+            {linksTo && <Form.Section legend={texts.belongsTo}>
                 <Field
                     kind="linkedEvent"
                     name="linkedEventId"
-                    label={eventKinds[linksTo].name}
+                    label={eventKinds[linksTo].nameText}
                     saved={linkedEvent}
                     linkable={linkable}
                 />
@@ -56,38 +60,37 @@ export default function EventSetupFields({ members, props }: EventSetupBody) {
                     />
                 )}</Values>
             </Form.Section>}
-            <Form.Section legend="Kart">
-                <Field kind="locationMap" name="locationMap" label="Kart" />
+            <Form.Section legend={texts.map}>
+                <Field kind="locationMap" name="locationMap" label={texts.map} />
             </Form.Section>
-            <Form.Section legend="Tagger">
+            <Form.Section legend={texts.tags}>
                 <Field
                     kind="choices"
                     name="tagIds"
-                    label="Tagger"
+                    label={texts.tags}
                     options={eventTags.map(tag => ({
                         value: tag.id,
                         label: <EventTagComponent eventTag={tag} />,
                     }))}
                 />
             </Form.Section>
-            <Form.Section legend="Varsling">
-                <Field kind="boolean" name="notifyAboutChange" label="Varsle de påmeldte om endringen" />
+            <Form.Section legend={texts.notification}>
+                <Field kind="boolean" name="notifyAboutChange" label={texts.notifyRegistered} />
                 <p className="m-0 text-s text-base-content/80">
-                    Endrer du tid eller sted, bør de som er meldt på få beskjed. De får varselet i kanalen for viktig
-                    informasjon om arrangementet.
+                    {pickText(texts.notifyRegisteredHint)}
                 </p>
             </Form.Section>
         </Form.Tab>
 
         <Form.Tab tab="rules">
-            <Form.Section legend="Påmelding" columns={2}>
-                <Field kind="boolean" slider name="waitingList" label="Venteliste" />
+            <Form.Section legend={texts.registration} columns={2}>
+                <Field kind="boolean" slider name="waitingList" label={texts.waitingList} />
                 <Field kind="boolean" slider name="bindingRegistration" label="Bindende påmelding" />
                 <Field
                     kind="boolean"
                     slider
                     name="allowRegistrationInMultipleVariants"
-                    label="Plass i flere varianter"
+                    label={texts.severalVariants}
                 />
             </Form.Section>
         </Form.Tab>
@@ -101,38 +104,38 @@ export default function EventSetupFields({ members, props }: EventSetupBody) {
         </Form.Tab>
 
         <Form.Tab tab="access">
-            <Form.Section legend="Hvem kan se arrangementet">
+            <Form.Section legend={texts.whoSeesEvent}>
                 <div className="max-w-[300px]">
                     <Field
                         kind="select"
                         name="canBeViewedBy"
-                        label="Synlig for"
+                        label={texts.visibleTo}
                         options={eventCanBeViewedByOptions}
                     />
                 </div>
                 {adminVisibilityKnown && <ShownAccess members={members} access={access} part="seenBy" />}
             </Form.Section>
             <div className="flex flex-col gap-2 pb-4">
-                <p className="m-0 font-medium">Hvem kan melde seg på</p>
+                <p className="m-0 font-medium">{pickText(texts.whoRegisters)}</p>
                 <ShownAccess members={members} access={access} part="quotas" />
             </div>
             {adminVisibilityKnown ? <div className="flex flex-col gap-3 pb-4">
-                <p className="m-0 font-medium">Hvem kan administrere arrangementet</p>
+                <p className="m-0 font-medium">{pickText(texts.whoAdministratesEvent)}</p>
                 <p className="m-0 text-s text-base-content/80">
-                    Uten grupper kan bare de med rettigheten EVENT_ADMIN administrere arrangementet.
+                    {pickText(texts.onlyEventAdmin)}
                 </p>
                 <Field kind="adminVisibility" name="adminRequirements" />
             </div> : <div className="pb-4">
-                <p className="m-0 text-base-content/80">Du kan ikke se hvem som administrerer arrangementet.</p>
+                <p className="m-0 text-base-content/80">{pickText(texts.administratorsHidden)}</p>
                 {/* Sends nothing, so the save leaves who administrates as it is, and shows its check. */}
-                <Field kind="hidden" name="adminRequirements" label="Hvem kan administrere" />
+                <Field kind="hidden" name="adminRequirements" label={texts.whoAdministrates} />
             </div>}
             {adminVisibilityKnown && <div className="flex flex-col gap-2 pb-4">
-                <p className="m-0 font-medium">Slik blir det</p>
+                <p className="m-0 font-medium">{pickText(texts.outcome)}</p>
                 <ShownAccess members={members} access={access} part="sessions" />
             </div>}
         </Form.Tab>
-        <Field kind="hidden" name="basedOnUpdatedAt" label="Sist lagret" />
+        <Field kind="hidden" name="basedOnUpdatedAt" label={texts.lastSaved} />
     </>
 }
 
@@ -141,16 +144,17 @@ function LinkedEventSeat({ members: { Field, Show }, saved }: {
     members: EventSetupBody['members'],
     saved: LinkedEvent | null,
 }) {
+    const pickText = usePickText()
     const problems = saved ? requiredLinkedEventProblems(saved) : []
     return <>
         <Field
             kind="boolean"
             slider
             name="requiresLinkedEventSeat"
-            label="Påmelding krever plass på presentasjonen"
+            label={texts.seatRequired}
         />
         {problems.length > 0 && <Show field="requiresLinkedEventSeat" is>
-            <Form.Text className="text-s text-base-content/80">{problems.join(' ')}</Form.Text>
+            <Form.Text className="text-s text-base-content/80">{pickText(joinTexts(problems, ' '))}</Form.Text>
         </Show>}
     </>
 }

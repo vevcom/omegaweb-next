@@ -1,5 +1,7 @@
 import { activeMembersOf, recordSentMail, testSession } from 'tests/utils'
 import { slotPlacingSetupOf, slotsToPlaceIn, variantSetupsOf, withPlacesOfSlots } from '@/services/events/setupDraft'
+import { texts as eventTexts } from '@/services/events/texts'
+import { texts as slotTexts } from '@/services/events/slots/texts'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
@@ -347,9 +349,7 @@ describe('a schedule changed with people in it', () => {
         await expect(eventOperations.saveSetup.internalCall({
             params: { id: event.id },
             data: { allowRegistrationInMultipleVariants: false, variants: [shorter, listSetup] },
-        })).rejects.toMatchObject(refusedWith(
-            'Noen som er plassert, fikk plass i en annen variant og står ikke lenger her. Plasser dem på nytt.'
-        ))
+        })).rejects.toMatchObject(refusedWith(eventTexts.placedInOtherVariant))
         expect(await slotsOf(slotted.id)).toHaveLength(2)
         expect(await registrationOf(moved, slotted.id)).toMatchObject({ slotId: slotted.slots[0].id })
     })
@@ -426,9 +426,7 @@ describe('a schedule changed with people in it', () => {
 
         await expect(changeSchedule(eventId, scheduleOf(2), chosen(
             { registrationId: paidRegistration.id, slotStart: null },
-        ))).rejects.toMatchObject(refusedWith(
-            'Noen som har betalt for plassen sin, er satt på ventelisten. Gi dem en tidsluke, eller meld dem av.'
-        ))
+        ))).rejects.toMatchObject(refusedWith(slotTexts.paidOnWaitingList))
         expect(await slotsOf(variant.id)).toHaveLength(3)
         expect(await registrationOf(paid, variant.id)).toMatchObject({ state: 'IN_QUOTA', slotId: slots[0].id })
         // The board says who has paid, so that the form can say it before the save.
@@ -528,10 +526,7 @@ describe('a schedule changed with people in it', () => {
         await register(eventId, late, slots[1].id)
 
         await expect(saveVariants(eventId, [rescheduled(confirmed, scheduleOf(2), everyoneRemoved)]))
-            .rejects.toMatchObject(refusedWith(
-                'Påmeldingene er endret siden skjemaet ble åpnet. Last inn siden på nytt, '
-                + 'endre timeplanen igjen, og se hvem som meldes av.'
-            ))
+            .rejects.toMatchObject(refusedWith(slotTexts.registrationsChangedBeforeRemoval))
         expect(await holderOf(slots[1].id)).toBe(late)
         expect(await holderOf(slots[0].id)).toBe(early)
 
@@ -555,18 +550,16 @@ describe('a schedule changed with people in it', () => {
             removeEveryone: false as const,
             placements: starts.map((slotStart, index) => ({ registrationId: registrations[ids[index]].id, slotStart })),
         })
-        const changedSince = 'Påmeldingene er endret siden skjemaet ble åpnet. Last inn siden på nytt, '
-            + 'endre timeplanen igjen, og plasser dem.'
+        const changedSince = slotTexts.registrationsChangedBeforePlacing
 
         for (const [slotPlacing, refusal] of [
             [placed([at(0)]), changedSince],
             [placed([at(0), at(17), null]), changedSince],
-            [placed([at(0), at(17)], [0, 0]), 'Noen er plassert to ganger.'],
-            [placed([at(0), at(0)]), 'To er plassert i samme tidsluke.'],
-            [placed([at(0), at(5)]), 'Noen er plassert i en tidsluke som ikke finnes.'],
-            [placed([at(0), null]), 'Noen er satt på ventelisten, men har en ledig plass i en tidsluke. Plasser dem der.'],
-            [null, 'Noen har tidsluker som ikke finnes i den nye timeplanen. Plasser dem i de nye tidslukene, '
-                + 'eller meld av alle.'],
+            [placed([at(0), at(17)], [0, 0]), slotTexts.placedTwice],
+            [placed([at(0), at(0)]), slotTexts.twoInOneSlot],
+            [placed([at(0), at(5)]), slotTexts.placedInUnknownSlot],
+            [placed([at(0), null]), eventTexts.waitingWithSlotFree],
+            [null, slotTexts.holdersNotPlaced],
         ] as const) {
             await expect(sendPlacing(eventId, schedule, slotPlacing)).rejects.toMatchObject(refusedWith(refusal))
             expect(await slotsOf(variant.id)).toEqual(slots)
@@ -592,9 +585,7 @@ describe('a schedule changed with people in it', () => {
                 quotas[0].places = 1
                 quotas[1].places = 2
             },
-        })).rejects.toMatchObject(refusedWith(
-            'Kvotene har ikke plass til alle slik de er plassert. Endre plassene i kvotene, eller plasser dem på nytt.'
-        ))
+        })).rejects.toMatchObject(refusedWith(eventTexts.quotasTooSmall))
         expect(await slotsOf(variant.id)).toEqual(slots)
         expect(await holderOf(slots[1].id)).toBe(userIds[1])
         expect(notifySpy).not.toHaveBeenCalled()
@@ -852,10 +843,7 @@ describe('at the same instant', () => {
                     reason: refusedWith(registrationTexts.slotOfOtherVariant),
                 })
             } else {
-                expect(change.reason).toMatchObject(refusedWith(
-                    'Påmeldingene er endret siden skjemaet ble åpnet. Last inn siden på nytt, '
-                    + 'endre timeplanen igjen, og plasser dem.'
-                ))
+                expect(change.reason).toMatchObject(refusedWith(slotTexts.registrationsChangedBeforePlacing))
                 expect(pick.status).toBe('fulfilled')
             }
             await expectSlotsInStep(variant.id)
@@ -884,9 +872,10 @@ describe('at the same instant', () => {
             return { saving: pending }
         })
 
-        expect(await saving).toEqual([{ status: 'rejected', reason: expect.objectContaining(refusedWith(
-            'Noen som har betalt for plassen sin, er satt på ventelisten. Gi dem en tidsluke, eller meld dem av.'
-        )) }])
+        expect(await saving).toEqual([{
+            status: 'rejected',
+            reason: expect.objectContaining(refusedWith(slotTexts.paidOnWaitingList)),
+        }])
         expect(await registrationOf(userIds[0], variant.id)).toMatchObject({ state: 'IN_QUOTA', slotId: slots[0].id })
     })
 })

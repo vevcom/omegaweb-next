@@ -1,5 +1,6 @@
 'use client'
 import { EventSetupSubmitter } from './EventSetupSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PopUpProvider from '@/contexts/PopUp'
@@ -14,11 +15,11 @@ import type { Committee, EventTag, LedgerAccount } from '@/prisma-generated-pn-t
 
 /** The tabs of the form, for the Tabs around it. */
 export const eventSetupTabs = [
-    { key: 'about', label: 'Om arrangementet' },
-    { key: 'rules', label: 'Regler' },
-    { key: 'registration', label: 'Påmelding' },
-    { key: 'payment', label: 'Betaling' },
-    { key: 'access', label: 'Hvem kan hva' },
+    { key: 'about', label: texts.aboutEvent },
+    { key: 'rules', label: texts.rules },
+    { key: 'registration', label: texts.registration },
+    { key: 'payment', label: texts.payment },
+    { key: 'access', label: texts.whoCanWhat },
 ]
 
 export type PropTypes = {
@@ -69,7 +70,7 @@ export default function EventSetupForm(props: PropTypes) {
             params: { id: event.id },
             authorizerData: withNothingPicked(access),
         })}
-        submitText="Lagre"
+        submitText={texts.save}
         className="flex flex-col min-h-full"
         saveBar
         confirmation={question === null ? undefined : { confirm: true, text: question }}

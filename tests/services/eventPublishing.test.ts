@@ -1,5 +1,7 @@
 import { Session } from '@/auth/session/Session'
+import { joinTexts } from '@/lib/languages'
 import { Smorekopp } from '@/services/error'
+import { texts as eventTexts } from '@/services/events/texts'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventVariantOperations } from '@/services/events/variants/operations'
@@ -77,7 +79,7 @@ describe('creating an event from a name', () => {
             session: creator,
         })).rejects.toMatchObject({
             errorCode: 'BAD PARAMETERS',
-            errors: [{ message: 'Velg hvem som arrangerer eller kan administrere arrangementet' }],
+            errors: [{ message: eventTexts.chooseHostOrAdministrators }],
         })
     })
 
@@ -215,7 +217,7 @@ describe('publishing', () => {
 
         await expect(setPublished(event.id)).rejects.toMatchObject({
             errorCode: 'BAD PARAMETERS',
-            errors: [{ message: 'Sett når arrangementet starter og slutter. Sett hvor arrangementet er.' }],
+            errors: [{ message: joinTexts([eventTexts.timeMissing, eventTexts.locationMissing], ' ') }],
         })
 
         await fillIn(event.id)

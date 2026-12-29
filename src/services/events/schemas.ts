@@ -1,4 +1,8 @@
 import { eventVariantSetupFormSchema } from './variants/schemas'
+import { texts } from './texts'
+import { texts as quotaTexts } from './quotas/texts'
+import { texts as variantTexts } from './variants/texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { locationMapSchema } from '@/lib/maps/locationMap'
 import { convertAmount } from '@/lib/currency/convert'
 import { Zpn } from '@/lib/fields/zpn'
@@ -30,16 +34,16 @@ export const eventDataFieldSchemas = z.object({
     // changes to these, go through the variant and quota services.
     takesRegistration: z.boolean(),
     // Left out, a slotted variant has as many as it has slots, and a list none.
-    places: z.number({ invalid_type_error: 'Antall plasser må være et tall' })
-        .int('Antall plasser må være et helt tall')
-        .min(0, 'Antall plasser kan ikke være negativt')
+    places: z.number({ invalid_type_error: issueMessage(quotaTexts.placesNotNumber) })
+        .int(issueMessage(quotaTexts.placesNotWhole))
+        .min(0, issueMessage(quotaTexts.placesNegative))
         .optional(),
     registrationStart: Zpn.date({ label: 'Påmeldingsstart' }).optional(),
     registrationEnd: Zpn.date({ label: 'Påmeldingsslutt' }).optional(),
     takesPayment: z.boolean().default(false),
     // In kroner, stored in øre.
-    price: z.number({ invalid_type_error: 'Prisen må være et tall' })
-        .min(0, 'Prisen kan ikke være negativ')
+    price: z.number({ invalid_type_error: issueMessage(variantTexts.priceNotNumber) })
+        .min(0, issueMessage(variantTexts.priceNegative))
         .transform(val => convertAmount(val))
         .optional(),
     paymentStart: Zpn.date({ label: 'Betalingsstart' }).optional(),
@@ -59,11 +63,11 @@ export const eventDataFieldSchemas = z.object({
     // Created with an empty admin visibility the event would be administrable by anyone until
     // someone narrowed it. A requirement with no conditions can never be satisfied, and so means
     // no one but those bypassing with EVENT_ADMIN.
-    visibilityAdminRequirements: visibilityRequirementsSchema.min(1, 'Du må velge hvem som kan administrere arrangementet'),
+    visibilityAdminRequirements: visibilityRequirementsSchema.min(1, issueMessage(texts.chooseAdministrators)),
 
     // What the form on the event's page holds besides the event's own fields. See saveSetup.
     variants: eventVariantSetupFormSchema,
-    adminRequirements: visibilityRequirementsSchema.min(1, 'Du må velge hvem som kan administrere arrangementet'),
+    adminRequirements: visibilityRequirementsSchema.min(1, issueMessage(texts.chooseAdministrators)),
     // None while no account is picked, which leaves the link as it is.
     ledgerAccountSelection: z.number().int().nullable().transform(id => id ?? undefined),
     // The `updatedAt` of the event as the form was filled in from it. A save based on an event that
@@ -95,7 +99,7 @@ export const waitingListRefiner = (data: {
     takesRegistration?: boolean
 }) => (data.takesRegistration || !data.waitingList)
 
-export const waitingListMessage = 'Kan ikke ha venteliste uten påmelding'
+export const waitingListMessage = issueMessage(texts.waitingListWithoutRegistration)
 
 // Judges only a binding that is given. Left out, the kind decides, also for an event that takes no registration yet.
 export const bindingRegistrationRefiner = (data: {
@@ -103,7 +107,7 @@ export const bindingRegistrationRefiner = (data: {
     takesRegistration?: boolean
 }) => (data.takesRegistration || !data.bindingRegistration)
 
-export const bindingRegistrationMessage = 'Kan ikke ha bindende påmelding uten påmelding'
+export const bindingRegistrationMessage = issueMessage(texts.bindingWithoutRegistration)
 
 export const eventFields = {
     name: true,

@@ -1,5 +1,8 @@
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
+import { texts as eventTexts } from '@/services/events/texts'
+import { texts as variantTexts } from '@/services/events/variants/texts'
+import { texts as slotTexts } from '@/services/events/slots/texts'
 import { firstRegistrationPeriod, firstVariantSetup } from '@/services/events/firstSetup'
 import { newFirstVariantSetup } from '@/services/events/setupDraft'
 import { slotsOrProblem } from '@/services/events/slots/schedule'
@@ -155,7 +158,7 @@ describe('an event created with one end of its registration period', () => {
         const registrationStart = new Date(Date.now() + 5 * DAY)
 
         await expect(create(kind, { ...timeIn(30 * DAY), registrationStart })).rejects.toMatchObject({
-            errors: [expect.objectContaining({ message: 'Påmeldingen må jo starte før den slutter' })],
+            errors: [expect.objectContaining({ message: variantTexts.endsBeforeStart })],
         })
     })
 })
@@ -247,13 +250,13 @@ describe('the schedule of a slotted first variant of a draft without a time', ()
 
         const first = newFirstVariantSetup('Påmelding', draft.eventStart, firstVariantSetup(draft.kind, draft))
         expect(first).toMatchObject({ registrationType: 'SLOTTED', slotsStart: undefined })
-        expect(slotsOrProblem(first).problem?.message).toBe('Sett når den første tidsluken starter.')
+        expect(slotsOrProblem(first).problem?.message).toEqual(slotTexts.startMissing)
         expect(firstVariantSetup(draft.kind, winter).slotSchedule?.start).toEqual(winter.eventStart)
     })
 
     test('is not made at creation, which refuses registration until the event has a time', async () => {
         await expect(create('SPEED_INTERVIEW', { takesRegistration: true })).rejects.toMatchObject({
-            errors: [{ message: 'Sett når arrangementet er før det tar påmelding, så tidslukene kan legges etter det.' }],
+            errors: [{ message: eventTexts.timeBeforeRegistration }],
         })
     })
 })

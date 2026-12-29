@@ -1,9 +1,12 @@
 import { hasNoAdministrators } from './auth'
 import { isNoInstant } from './variants/schemas'
 import { placesOf } from './quotas/placesOf'
-import { slotsInWords } from './slots/display'
 import { slotsOrProblem, wholeMinute } from './slots/schedule'
+import { texts as slotTexts } from './slots/texts'
+import { texts } from './texts'
+import { changedInEachLanguage } from '@/lib/languages'
 import { defineSoftCheck } from '@/services/softCheck'
+import type { LanguageText } from '@/lib/languages'
 import type { SlotScheduleSetup } from './slots/types'
 import type { LinkedEvent } from './types'
 import type { EventCanView, EventRegistrationType } from '@/prisma-generated-pn-types'
@@ -26,46 +29,48 @@ export const eventSetupChecks = defineSoftCheck<EventSetupChecked>({
     const variants = setup.variants ?? []
     const { eventStart, eventEnd } = setup
     if (!isInstant(eventStart) || !isInstant(eventEnd) || hasNoTime({ eventStart, eventEnd }) || eventStart > eventEnd) {
-        flag('missing', ['eventEnd'], 'Sett når arrangementet starter og slutter.')
+        flag('missing', ['eventEnd'], texts.timeMissing)
     }
-    if (!setup.location?.trim()) flag('missing', ['location'], 'Sett hvor arrangementet er.')
+    if (!setup.location?.trim()) flag('missing', ['location'], texts.locationMissing)
     if (setup.canBeViewedBy === 'CAN_REGISTER' && !variants.some(variant => variant.quotas.length > 0)) {
-        flag('missing', ['canBeViewedBy'], 'Bare de som kan melde seg på ser arrangementet, men det har ingen kvoter.')
+        flag('missing', ['canBeViewedBy'], texts.seenByNoOne)
     }
     if (hasNoAdministrators({ requirements: setup.adminRequirements ?? [] })) {
-        flag('missing', ['adminRequirements'], 'Velg hvem som kan administrere arrangementet.')
+        flag('missing', ['adminRequirements'], texts.administratorsMissing)
     }
     if (variants.some(variant => variant.takesPayment) && typeof setup.ledgerAccountSelection !== 'number') {
-        flag('missing', ['ledgerAccountSelection'], 'Arrangementet tar betaling, men er ikke knyttet til en konto.')
+        flag('missing', ['ledgerAccountSelection'], texts.accountMissing)
     }
 
     variants.forEach((variant, index) => {
-        const name = variants.length > 1 ? `${variant.name}: ` : ''
+        const named = (text: LanguageText) => (
+            variants.length > 1 ? changedInEachLanguage(text, written => `${variant.name}: ${written}`) : text
+        )
         if (!isInstant(variant.registrationStart) || !isInstant(variant.registrationEnd)) {
             const unset = isInstant(variant.registrationStart) ? 'registrationEnd' : 'registrationStart'
-            flag('missing', ['variants', index, unset], `${name}Påmeldingsperioden må settes.`)
+            flag('missing', ['variants', index, unset], named(texts.registrationPeriodMissing))
         } else if (variant.registrationStart >= variant.registrationEnd) {
-            flag('missing', ['variants', index, 'registrationEnd'], `${name}Påmeldingen slutter før den starter.`)
+            flag('missing', ['variants', index, 'registrationEnd'], named(texts.registrationEndsBeforeStart))
         } else if (eventStart && variant.registrationEnd > eventStart) {
             flag('warning', ['variants', index, 'registrationEnd'],
-                `${name}Påmeldingen slutter etter at arrangementet har startet.`)
+                named(texts.registrationEndsAfterEventStart))
         }
         if (variant.registrationType === 'SLOTTED') {
             slotFindings(setup, variant).forEach(({ path, message }) => (
-                flag('missing', ['variants', index, ...path], `${name}${message}`)
+                flag('missing', ['variants', index, ...path], named(message))
             ))
         } else if (variant.quotas.every(quota => !quota.places)) {
-            flag('warning', ['variants', index, 'quotas', 0, 'places'], `${name}Ingen plasser er satt.`)
+            flag('warning', ['variants', index, 'quotas', 0, 'places'], named(texts.placesMissing))
         }
         if (!variant.takesPayment) return
-        if (!variant.price) flag('missing', ['variants', index, 'price'], `${name}Prisen mangler.`)
+        if (!variant.price) flag('missing', ['variants', index, 'price'], named(texts.priceMissing))
         if (!isInstant(variant.paymentStart) || !isInstant(variant.paymentEnd)) {
             const unset = isInstant(variant.paymentStart) ? 'paymentEnd' : 'paymentStart'
-            flag('missing', ['variants', index, unset], `${name}Betalingsperioden må settes.`)
+            flag('missing', ['variants', index, unset], named(texts.paymentPeriodMissing))
         } else if (variant.paymentStart >= variant.paymentEnd) {
-            flag('missing', ['variants', index, 'paymentEnd'], `${name}Betalingen slutter før den starter.`)
+            flag('missing', ['variants', index, 'paymentEnd'], named(texts.paymentEndsBeforeStart))
         } else if (variant.registrationEnd && variant.paymentEnd < variant.registrationEnd) {
-            flag('warning', ['variants', index, 'paymentEnd'], `${name}Betalingsfristen er før påmeldingen stenger.`)
+            flag('warning', ['variants', index, 'paymentEnd'], named(texts.paymentEndsBeforeRegistration))
         }
     })
 })
@@ -77,12 +82,12 @@ export const eventSetupChecks = defineSoftCheck<EventSetupChecked>({
  */
 export function requiredLinkedEventProblems({ published, takesRegistration, hidden = false }: {
     hidden?: boolean,
-} & Pick<LinkedEvent, 'published' | 'takesRegistration'>): string[] {
+} & Pick<LinkedEvent, 'published' | 'takesRegistration'>): LanguageText[] {
     if (published && takesRegistration) return []
-    if (hidden) return ['Påmeldingen krever plass på en presentasjon som ikke er klar for påmelding.']
+    if (hidden) return [texts.presentationNotReady]
     return [
-        ...(published ? [] : ['Påmeldingen krever plass på bedriftspresentasjonen, som ikke er publisert.']),
-        ...(takesRegistration ? [] : ['Påmeldingen krever plass på bedriftspresentasjonen, som ikke tar påmelding.']),
+        ...(published ? [] : [texts.presentationNotPublished]),
+        ...(takesRegistration ? [] : [texts.presentationWithoutRegistration]),
     ]
 }
 
@@ -125,22 +130,22 @@ type VariantSetupChecked = SlotScheduleSetup & {
 function slotFindings(
     { eventStart, eventEnd }: EventSetupChecked,
     variant: VariantSetupChecked,
-): { path: (string | number)[], message: string }[] {
+): { path: (string | number)[], message: LanguageText }[] {
     const { slots, problem } = slotsOrProblem(variant)
     if (!slots) return [{ path: [problem.field], message: problem.message }]
 
-    const findings: { path: (string | number)[], message: string }[] = []
+    const findings: { path: (string | number)[], message: LanguageText }[] = []
     const places = placesOf(variant.quotas)
     if (places !== slots.length) {
         findings.push({
             path: ['quotas', 0, 'places'],
-            message: `Kvotene har ${places} plasser til sammen, men det er ${slotsInWords(slots.length)}.`,
+            message: slotTexts.placesNotSlots({ places, slots: slots.length }),
         })
     }
     // A schedule starts on a whole minute, so an event starting within that minute holds it.
     if (isInstant(eventStart) && isInstant(eventEnd) && !hasNoTime({ eventStart, eventEnd })
         && (slots[0].start < wholeMinute(eventStart) || slots[slots.length - 1].end > eventEnd)) {
-        findings.push({ path: ['slotsStart'], message: 'Tidslukene ligger utenfor tiden arrangementet varer.' })
+        findings.push({ path: ['slotsStart'], message: slotTexts.slotsOutsideEvent })
     }
     return findings
 }

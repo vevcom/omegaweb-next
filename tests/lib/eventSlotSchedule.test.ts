@@ -4,6 +4,7 @@ import {
     slotsOfSchedule,
     slotsOrProblem,
 } from '@/services/events/slots/schedule'
+import { texts as slotTexts } from '@/services/events/slots/texts'
 import { osloDateTime } from '@/lib/dates/oslo'
 import { describe, expect, test } from '@jest/globals'
 import type { SlotSchedule } from '@/services/events/slots/types'
@@ -58,32 +59,32 @@ describe('the slots of a schedule', () => {
     test('are at their shortest three minutes, and at their longest two hours', () => {
         expect(countOf({ slotMinutes: 3, breakMinutes: 0, totalMinutes: 30 })).toBe(10)
         expect(countOf({ slotMinutes: 120, breakMinutes: 0, totalMinutes: 720 })).toBe(6)
-        expect(problemOf({ slotMinutes: 2 })).toBe('En tidsluke må vare fra 3 til 120 minutter.')
-        expect(problemOf({ slotMinutes: 121 })).toBe('En tidsluke må vare fra 3 til 120 minutter.')
-        expect(problemOf({ slotMinutes: 10.5 })).toBe('En tidsluke må vare fra 3 til 120 minutter.')
+        expect(problemOf({ slotMinutes: 2 })).toEqual(slotTexts.slotLength({ min: 3, max: 120 }))
+        expect(problemOf({ slotMinutes: 121 })).toEqual(slotTexts.slotLength({ min: 3, max: 120 }))
+        expect(problemOf({ slotMinutes: 10.5 })).toEqual(slotTexts.slotLength({ min: 3, max: 120 }))
     })
 
     test('have a break of up to an hour, in a schedule of up to twelve hours', () => {
         expect(countOf({ breakMinutes: 60, totalMinutes: 720 })).toBe(11)
-        expect(problemOf({ breakMinutes: 61 })).toBe('Pausen mellom tidslukene må være fra 0 til 60 minutter.')
-        expect(problemOf({ breakMinutes: -1 })).toBe('Pausen mellom tidslukene må være fra 0 til 60 minutter.')
-        expect(problemOf({ totalMinutes: 721 })).toBe('Timeplanen må vare fra 1 til 720 minutter.')
+        expect(problemOf({ breakMinutes: 61 })).toEqual(slotTexts.breakLength({ min: 0, max: 60 }))
+        expect(problemOf({ breakMinutes: -1 })).toEqual(slotTexts.breakLength({ min: 0, max: 60 }))
+        expect(problemOf({ totalMinutes: 721 })).toEqual(slotTexts.scheduleLength({ min: 1, max: 720 }))
     })
 
     test('are at most a hundred', () => {
         expect(countOf({ slotMinutes: 3, breakMinutes: 0, totalMinutes: 300 })).toBe(100)
         expect(problemOf({ slotMinutes: 3, breakMinutes: 0, totalMinutes: 303 }))
-            .toBe('Timeplanen gir 101 tidsluker, men det kan være maks 100.')
+            .toEqual(slotTexts.tooManySlots({ slots: 101, max: 100 }))
     })
 
     test('are at least one', () => {
         expect(countOf({ slotMinutes: 120, totalMinutes: 120 })).toBe(1)
         expect(problemOf({ slotMinutes: 120, totalMinutes: 119 }))
-            .toBe('Timeplanen gir ingen tidsluker. Gjør den lengre, eller tidslukene kortere.')
+            .toEqual(slotTexts.noSlotsGiven)
     })
 
     test('need a start', () => {
-        const problem = { field: 'slotsStart', message: 'Sett når den første tidsluken starter.' }
+        const problem = { field: 'slotsStart', message: slotTexts.startMissing }
         const setup = slotScheduleSetupOf(schedule())
         expect(slotsOrProblem({ ...setup, slotsStart: null }).problem).toEqual(problem)
         expect(slotsOrProblem({ ...setup, slotsStart: new Date('') }).problem).toEqual(problem)
@@ -107,15 +108,15 @@ describe('a longer break', () => {
 
     test('has both a length and an interval, and is longer than the ordinary break', () => {
         expect(problemOf({ longBreakEveryMinutes: 60, longBreakMinutes: null }))
-            .toBe('En lengre pause må være lengre enn den vanlige, og maks 120 minutter.')
+            .toEqual(slotTexts.longBreakLength(120))
         expect(problemOf({ longBreakEveryMinutes: null, longBreakMinutes: 10 }))
-            .toBe('Det må gå fra 10 til 720 minutter mellom de lengre pausene.')
+            .toEqual(slotTexts.longBreakInterval({ min: 10, max: 720 }))
         expect(problemOf({ longBreakEveryMinutes: 9, longBreakMinutes: 10 }))
-            .toBe('Det må gå fra 10 til 720 minutter mellom de lengre pausene.')
+            .toEqual(slotTexts.longBreakInterval({ min: 10, max: 720 }))
         expect(problemOf({ breakMinutes: 5, longBreakEveryMinutes: 60, longBreakMinutes: 5 }))
-            .toBe('En lengre pause må være lengre enn den vanlige, og maks 120 minutter.')
+            .toEqual(slotTexts.longBreakLength(120))
         expect(problemOf({ longBreakEveryMinutes: 60, longBreakMinutes: 121 }))
-            .toBe('En lengre pause må være lengre enn den vanlige, og maks 120 minutter.')
+            .toEqual(slotTexts.longBreakLength(120))
         expect(problemOf({ breakMinutes: 5, longBreakEveryMinutes: 60, longBreakMinutes: 6 })).toBeUndefined()
     })
 })

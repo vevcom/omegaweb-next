@@ -1,8 +1,10 @@
 import '@ow-server-only'
 import { eventVariantInternalContract } from './contract'
+import { texts } from './texts'
 import { eventQuotaOperations } from '@/services/events/quotas/operations'
 import { eventSlotOperations } from '@/services/events/slots/operations'
 import { registrationsOfVariant } from '@/services/events/registration/queue'
+import { texts as registrationTexts } from '@/services/events/registration/texts'
 import { changedFields } from '@/lib/changedFields'
 import { ServiceError } from '@/services/error'
 import { defineSubOperation } from '@/services/serviceOperation'
@@ -20,17 +22,17 @@ type VariantPeriods = {
 /** Passes the values the variant will have, so a partial update is judged whole. */
 function assertValidVariant(variant: VariantPeriods) {
     if (variant.registrationStart > variant.registrationEnd) {
-        throw new ServiceError('BAD PARAMETERS', 'Påmeldingen må jo starte før den slutter')
+        throw new ServiceError('BAD PARAMETERS', texts.endsBeforeStart)
     }
     if (!variant.takesPayment) return
     if (!variant.price) {
-        throw new ServiceError('BAD PARAMETERS', 'En variant som tar betaling må ha en pris')
+        throw new ServiceError('BAD PARAMETERS', texts.priceMissing)
     }
     if (!variant.paymentStart || !variant.paymentEnd) {
-        throw new ServiceError('BAD PARAMETERS', 'Betalingsdatoer må settes når varianten tar betaling')
+        throw new ServiceError('BAD PARAMETERS', texts.paymentPeriodMissing)
     }
     if (variant.paymentStart > variant.paymentEnd) {
-        throw new ServiceError('BAD PARAMETERS', 'Betalingen må jo starte før den slutter')
+        throw new ServiceError('BAD PARAMETERS', texts.paymentEndsBeforeStart)
     }
 }
 
@@ -90,11 +92,7 @@ const update = defineSubOperation(eventVariantInternalContract.update, {
         assertValidVariant(resulting)
         if (resulting.registrationType !== variant.registrationType
             && await prisma.eventRegistration.count({ where: registrationsOfVariant(params.id) }) > 0) {
-            throw new ServiceError(
-                'BAD PARAMETERS',
-                'Varianten har påmeldte, så påmeldingstypen kan ikke endres. '
-                + 'Meld dem av først, eller legg til en ny variant med den andre typen.'
-            )
+            throw new ServiceError('BAD PARAMETERS', texts.typeKept)
         }
 
         return await prisma.eventVariant.update({
@@ -117,7 +115,7 @@ const destroy = defineSubOperation(eventVariantInternalContract.destroy, {
             select: { quotas: { select: { id: true } } },
         })
         if (await prisma.eventRegistration.count({ where: registrationsOfVariant(params.id) }) > 0) {
-            throw new ServiceError('BAD PARAMETERS', 'Varianten har påmeldte. Meld dem av før du fjerner den.')
+            throw new ServiceError('BAD PARAMETERS', texts.hasRegistrants)
         }
 
         for (const quota of variant.quotas) {
@@ -139,7 +137,7 @@ const reorder = defineSubOperation(eventVariantInternalContract.reorder, {
         const given = new Set(data.variantIds)
         if (given.size !== data.variantIds.length || given.size !== variants.length
             || !variants.every(variant => given.has(variant.id))) {
-            throw new ServiceError('BAD PARAMETERS', 'Rekkefølgen må nevne hver variant i arrangementet én gang.')
+            throw new ServiceError('BAD PARAMETERS', texts.orderIncomplete)
         }
 
         const moved = data.variantIds
@@ -165,7 +163,7 @@ const saveSetup = defineSubOperation(eventVariantInternalContract.saveSetup, {
         const existing = await prisma.eventVariant.findMany({ where: { eventId: params.eventId } })
         const keptIds = data.variants.flatMap(variant => (variant.id === undefined ? [] : [variant.id]))
         if (!keptIds.every(id => existing.some(variant => variant.id === id))) {
-            throw new ServiceError('BAD PARAMETERS', 'Varianten hører ikke til arrangementet.')
+            throw new ServiceError('BAD PARAMETERS', registrationTexts.variantOfOtherEvent)
         }
 
         for (const variant of existing) {

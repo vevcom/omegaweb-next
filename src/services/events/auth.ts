@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { Require } from '@/auth/authorizer/Require'
 import { visibilityFilter } from '@/auth/visibility/visibilityFilter'
 import { canReadCompanies } from '@/services/careers/companies/auth'
@@ -104,7 +105,7 @@ export const mayPutCompany = Require.anyOf(keepsCompany, canReadCompanies)
 export const mayLinkEvent = Require.custom<{ linksEvent: EventAccess | null }>(
     ({ session, linksEvent }) => linksEvent === null
         || eventAdminLevel.data(linksEvent).auth(session).authorized,
-    { errorMessage: 'Du kan bare koble til en bedriftspresentasjon du administrerer.' },
+    { errorMessage: texts.onlyOwnPresentations },
 )
 
 /**

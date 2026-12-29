@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { eventSlotContract, eventSlotInternalContract } from './contract'
-import { slotsInWords } from './display'
+import { texts } from './texts'
 import { sameSlots, slotsOfSchedule } from './schedule'
 import { slotHolderForCompanySelection, slotScheduleSelection } from './constants'
 import { readEventAccessOfVariant } from '@/services/events/access'
@@ -57,10 +57,10 @@ const saveSchedule = defineSubOperation(eventSlotInternalContract.saveSchedule, 
             },
         })
         if (variant.registrationType === 'SLOTTED' && !schedule) {
-            throw new ServiceError('BAD PARAMETERS', 'En variant med tidsluker må ha en timeplan.')
+            throw new ServiceError('BAD PARAMETERS', texts.withoutSchedule)
         }
         if (variant.registrationType === 'LIST' && schedule) {
-            throw new ServiceError('BAD PARAMETERS', 'Bare en variant med tidsluker har en timeplan.')
+            throw new ServiceError('BAD PARAMETERS', texts.listWithSchedule)
         }
 
         const saved = variant.slotSchedule
@@ -89,10 +89,7 @@ const saveSchedule = defineSubOperation(eventSlotInternalContract.saveSchedule, 
         const places = placesOf(variant.quotas)
         const slotCount = await prisma.eventSlot.count({ where: { variantId } })
         if (places !== slotCount) {
-            throw new ServiceError(
-                'BAD PARAMETERS',
-                `Kvotene har ${places} plasser til sammen, men det er ${slotsInWords(slotCount)}. De må være like mange.`
-            )
+            throw new ServiceError('BAD PARAMETERS', texts.placesMustBeSlots({ places, slots: slotCount }))
         }
         return changes
     },
@@ -209,10 +206,7 @@ async function replaceSlots(
 ): Promise<SlotChange[]> {
     const holders = await readHolders(prisma, variantId)
     if (!placing && holders.length > 0) {
-        throw new ServiceError(
-            'BAD PARAMETERS',
-            'Noen har tidsluker som ikke finnes i den nye timeplanen. Plasser dem i de nye tidslukene, eller meld av alle.'
-        )
+        throw new ServiceError('BAD PARAMETERS', texts.holdersNotPlaced)
     }
     if (placing?.removeEveryone) await assertRemovingWhoWasConfirmed(prisma, variantId, placing.registrationIds)
     const removed = placing?.removeEveryone
@@ -227,7 +221,7 @@ async function replaceSlots(
     if (await prisma.eventRegistration.count({ where: { id: { in: toWaitingList }, ...hasPaid } }) > 0) {
         throw new ServiceError(
             'BAD PARAMETERS',
-            'Noen som har betalt for plassen sin, er satt på ventelisten. Gi dem en tidsluke, eller meld dem av.'
+            texts.paidOnWaitingList
         )
     }
 
@@ -296,11 +290,7 @@ async function assertRemovingWhoWasConfirmed(prisma: Prisma.TransactionClient, v
     })
     const known = new Set(confirmed)
     if (registrations.length !== known.size || registrations.some(({ id }) => !known.has(id))) {
-        throw new ServiceError(
-            'BAD PARAMETERS',
-            'Påmeldingene er endret siden skjemaet ble åpnet. Last inn siden på nytt, '
-            + 'endre timeplanen igjen, og se hvem som meldes av.'
-        )
+        throw new ServiceError('BAD PARAMETERS', texts.registrationsChangedBeforeRemoval)
     }
 }
 
@@ -315,27 +305,23 @@ function placementsOf(
     placements: { registrationId: number, slotStart: Date | null }[],
 ) {
     if (new Set(placements.map(placement => placement.registrationId)).size !== placements.length) {
-        throw new ServiceError('BAD PARAMETERS', 'Noen er plassert to ganger.')
+        throw new ServiceError('BAD PARAMETERS', texts.placedTwice)
     }
     const named = placements.flatMap(({ registrationId, slotStart }) => {
         const holder = holders.find(candidate => candidate.id === registrationId)
         return holder ? [{ holder, slotStart }] : []
     })
     if (named.length !== placements.length || named.length !== holders.length) {
-        throw new ServiceError(
-            'BAD PARAMETERS',
-            'Påmeldingene er endret siden skjemaet ble åpnet. Last inn siden på nytt, '
-            + 'endre timeplanen igjen, og plasser dem.'
-        )
+        throw new ServiceError('BAD PARAMETERS', texts.registrationsChangedBeforePlacing)
     }
     const placed = named.map(({ holder, slotStart }) => {
         const slot = slotStart && slots.find(candidate => candidate.start.getTime() === slotStart.getTime())
-        if (slot === undefined) throw new ServiceError('BAD PARAMETERS', 'Noen er plassert i en tidsluke som ikke finnes.')
+        if (slot === undefined) throw new ServiceError('BAD PARAMETERS', texts.placedInUnknownSlot)
         return { holder, slot }
     })
     const taken = placed.flatMap(({ slot }) => (slot ? [slot] : []))
     if (new Set(taken).size !== taken.length) {
-        throw new ServiceError('BAD PARAMETERS', 'To er plassert i samme tidsluke.')
+        throw new ServiceError('BAD PARAMETERS', texts.twoInOneSlot)
     }
     return placed
 }

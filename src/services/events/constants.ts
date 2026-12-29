@@ -1,12 +1,14 @@
+import { texts } from './texts'
+import { type LanguageText } from '@/lib/languages'
 import { createSelection } from '@/services/createSelection'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { EventCanView } from '@/prisma-generated-pn-types'
 import type { Event, Prisma } from '@/prisma-generated-pn-types'
 
 export const eventCanBeViewedBy = {
-    ALL: { label: 'Alle' },
-    CAN_REGISTER: { label: 'Alle som kan melde seg på' }
-} satisfies Record<EventCanView, { label: string }>
+    ALL: { label: texts.seenByEveryone },
+    CAN_REGISTER: { label: texts.seenByRegistrable }
+} satisfies Record<EventCanView, { label: LanguageText }>
 
 export const eventCanBeViewedByOptions = Object.values(EventCanView).map(opt => ({
     value: opt,

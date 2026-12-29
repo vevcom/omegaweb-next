@@ -1,5 +1,6 @@
-import { testSession, activeMembersOf } from 'tests/utils'
+import { testSession, activeMembersOf, refusedAt } from 'tests/utils'
 import { variantSetupsOf } from '@/services/events/setupDraft'
+import { texts as variantTexts } from '@/services/events/variants/texts'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
@@ -266,16 +267,13 @@ describe('saving an event with its registration', () => {
             paymentEnd: period.registrationEnd,
             quotas: [{ name: 'Alle', places: 5, ...open }],
         }
-        const refusedAt = (key: string, message: string) => ({
-            parseError: { error: { issues: [{ path: ['variants', 0, key], message }] } },
-        })
 
         await expect(save(id, { variants: [{ ...paid, price: -5 }] }))
-            .rejects.toMatchObject(refusedAt('price', 'Prisen kan ikke være negativ'))
+            .rejects.toMatchObject(refusedAt(['variants', 0, 'price'], variantTexts.priceNegative))
         await expect(save(id, { variants: [{ ...paid, paymentStart: new Date(NaN) }] }))
-            .rejects.toMatchObject(refusedAt('paymentStart', 'Betalingsstart er ugyldig'))
+            .rejects.toMatchObject(refusedAt(['variants', 0, 'paymentStart'], variantTexts.paymentStartInvalid))
         await expect(save(id, { variants: [{ ...paid, paymentEnd: null }] }))
-            .rejects.toMatchObject(refusedAt('paymentEnd', 'Betalingsslutt er ugyldig'))
+            .rejects.toMatchObject(refusedAt(['variants', 0, 'paymentEnd'], variantTexts.paymentEndInvalid))
         expect(await variantsOf(id)).toHaveLength(0)
     })
 

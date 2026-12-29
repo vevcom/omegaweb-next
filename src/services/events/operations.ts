@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { hasNoAdministrators } from './auth'
+import { texts } from './texts'
 import { eventContract, eventInternalContract } from './contract'
 import { assertSeenThroughQuotas, linksEvent, readEventAccess, readLinkedEvent, setsCompany } from './access'
 import { requiredLinkedEventProblems } from './setupChecks'
@@ -155,7 +156,7 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
         })
 
         if ((data.eventStart ?? event.eventStart) > (data.eventEnd ?? event.eventEnd)) {
-            throw new ServiceError('BAD PARAMETERS', 'Arrangementet må jo starte før det slutter')
+            throw new ServiceError('BAD PARAMETERS', texts.startsAfterEnd)
         }
         if (typeof data.linkedEventId === 'number' && data.linkedEventId !== event.linkedEventId) {
             // Before the lock, so that it is only ever taken on a linked event by its linking event.
@@ -166,7 +167,7 @@ const updateFields = defineSubOperation(eventInternalContract.updateFields, {
             await assertNotLinked(prisma, data.linkedEventId)
         }
         if (data.requiresLinkedEventSeat && !eventKinds[event.kind].linksTo) {
-            throw new ServiceError('BAD PARAMETERS', 'Bare et speedintervju kan kreve plass på en bedriftspresentasjon.')
+            throw new ServiceError('BAD PARAMETERS', texts.onlyInterviewsRequireSeat)
         }
 
         let mapUpdate: Prisma.EventLocationMapUpdateOneWithoutEventNestedInput | undefined
@@ -325,14 +326,14 @@ export const eventOperations = {
             const eventStart = data.eventStart ?? new Date(Date.now() + UNSET_EVENT_TIME_OFFSET_MS)
             const eventEnd = data.eventEnd ?? eventStart
             if (eventStart > eventEnd) {
-                throw new ServiceError('BAD PARAMETERS', 'Arrangementet må jo starte før det slutter')
+                throw new ServiceError('BAD PARAMETERS', texts.startsAfterEnd)
             }
             if (data.takesPayment && !data.takesRegistration) {
-                throw new ServiceError('BAD PARAMETERS', 'Kan ikke ta betaling uten påmelding')
+                throw new ServiceError('BAD PARAMETERS', texts.paymentWithoutRegistration)
             }
 
             if (!data.visibilityAdminRequirements && !data.hostedByCommitteeId && params.createdById === undefined) {
-                throw new ServiceError('BAD PARAMETERS', 'Velg hvem som arrangerer eller kan administrere arrangementet')
+                throw new ServiceError('BAD PARAMETERS', texts.chooseHostOrAdministrators)
             }
             const adminRequirements = data.visibilityAdminRequirements
                 ?? (data.hostedByCommitteeId
@@ -394,10 +395,7 @@ export const eventOperations = {
                 const ofKind = firstVariantSetup(data.kind, { eventStart, eventEnd })
                 const schedule = ofKind.slotSchedule
                 if (ofKind.registrationType === 'SLOTTED' && !schedule) {
-                    throw new ServiceError(
-                        'BAD PARAMETERS',
-                        'Sett når arrangementet er før det tar påmelding, så tidslukene kan legges etter det.'
-                    )
+                    throw new ServiceError('BAD PARAMETERS', texts.timeBeforeRegistration)
                 }
                 const periodOfKind = data.registrationStart || data.registrationEnd ? null : ofKind.registrationPeriod
                 const variant = await eventVariantOperations.internal.create.internalCall({
@@ -800,10 +798,7 @@ async function destroyEvent(prisma: Prisma.TransactionClient, eventId: number) {
     // of its own the delete is refused, since this lock may not come before a linking event's.
     await lockEvent(prisma, eventId)
     if (await prisma.event.count({ where: { linkedEventId: eventId } }) > 0) {
-        throw new ServiceError(
-            'BAD PARAMETERS',
-            'Et speedintervju ble koblet til bedriftspresentasjonen i det samme. Prøv igjen.'
-        )
+        throw new ServiceError('BAD PARAMETERS', texts.justLinked)
     }
     await prisma.$queryRaw`
         SELECT r."id" FROM "EventRegistration" r
@@ -820,11 +815,7 @@ async function destroyEvent(prisma: Prisma.TransactionClient, eventId: number) {
         select: { id: true },
     })
     if (liveTransaction) {
-        throw new ServiceError(
-            'BAD PARAMETERS',
-            'Arrangementet har betalte påmeldinger eller betalinger under behandling. '
-            + 'Meld av deltakerne først, så de får pengene tilbake.'
-        )
+        throw new ServiceError('BAD PARAMETERS', texts.hasPayments)
     }
 
     // Registrations go first: deleting the event cascades to its quotas, which refuse
@@ -1046,15 +1037,12 @@ async function assertPlacingKept(prisma: Prisma.TransactionClient, changes: Slot
             select: { slot: { select: { start: true } } },
         })
         if (!registration) {
-            throw new ServiceError(
-                'BAD PARAMETERS',
-                'Noen som er plassert, fikk plass i en annen variant og står ikke lenger her. Plasser dem på nytt.'
-            )
+            throw new ServiceError('BAD PARAMETERS', texts.placedInOtherVariant)
         }
         if (registration.slot?.start.getTime() === change.after?.start.getTime()) continue
         throw new ServiceError('BAD PARAMETERS', change.after
-            ? 'Kvotene har ikke plass til alle slik de er plassert. Endre plassene i kvotene, eller plasser dem på nytt.'
-            : 'Noen er satt på ventelisten, men har en ledig plass i en tidsluke. Plasser dem der.')
+            ? texts.quotasTooSmall
+            : texts.waitingWithSlotFree)
     }
 }
 
@@ -1065,11 +1053,7 @@ async function assertPlacingKept(prisma: Prisma.TransactionClient, changes: Slot
 async function assertNotSavedSince(prisma: PrismaPossibleTransaction<false>, eventId: number, basedOnUpdatedAt: Date) {
     const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { updatedAt: true } })
     if (event.updatedAt.getTime() !== basedOnUpdatedAt.getTime()) {
-        throw new ServiceError(
-            'BAD PARAMETERS',
-            'Arrangementet er lagret etter at skjemaet ble lastet. Trykk «Forkast» for å få det slik det er lagret nå, '
-            + 'og gjør så endringene dine på nytt.'
-        )
+        throw new ServiceError('BAD PARAMETERS', texts.savedSince)
     }
 }
 
@@ -1077,7 +1061,7 @@ async function assertNotSavedSince(prisma: PrismaPossibleTransaction<false>, eve
 async function assertKindsLink(prisma: PrismaPossibleTransaction<false>, kind: EventKind, linkedId: number) {
     const linked = await prisma.event.findUniqueOrThrow({ where: { id: linkedId }, select: { kind: true } })
     if (eventKinds[kind].linksTo !== linked.kind) {
-        throw new ServiceError('BAD PARAMETERS', 'Bare et speedintervju kobles til en bedriftspresentasjon.')
+        throw new ServiceError('BAD PARAMETERS', texts.onlyInterviewsLinked)
     }
 }
 
@@ -1087,7 +1071,7 @@ async function assertNotLinked(prisma: PrismaPossibleTransaction<false>, linkedI
         where: { id: linkedId },
         select: { linkedFrom: { select: { id: true } } },
     })
-    if (linked.linkedFrom) throw new ServiceError('DUPLICATE', 'Bedriftspresentasjonen har allerede et speedintervju.')
+    if (linked.linkedFrom) throw new ServiceError('DUPLICATE', texts.alreadyLinked)
 }
 
 /**
@@ -1118,6 +1102,6 @@ async function assertGroupAccount(prisma: PrismaPossibleTransaction<false>, ledg
         select: { type: true },
     })
     if (account.type !== 'GROUP') {
-        throw new ServiceError('BAD PARAMETERS', 'Et arrangement kan bare knyttes til en gruppekonto.')
+        throw new ServiceError('BAD PARAMETERS', texts.onlyGroupAccounts)
     }
 }

@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { slotClock, slotDay, slotsInWords, slotTime } from '@/services/events/slots/display'
 import type { EventSetupBody } from './EventSetupSubmitters'
 import type { Slot } from '@/services/events/slots/types'
@@ -13,6 +15,8 @@ export default function EventSlotScheduleFields({ members: { Field, Show }, slot
     /** Where a schedule that has no start yet begins, see `slotsStartOf`. */
     suggestedStart: Date | null,
 }) {
+    const pickText = usePickText()
+
     return <div className="flex flex-col gap-3">
         <div className="
             grid grid-cols-2 gap-x-4 gap-y-2
@@ -21,23 +25,23 @@ export default function EventSlotScheduleFields({ members: { Field, Show }, slot
             <Field
                 kind="slotsStartFollows"
                 name="variants.slotsStartFollows"
-                label="Følger arrangementets start"
+                label={texts.followsEventStart}
                 errorRoom={false}
             >
                 {(follows, stopFollowing) => <Field
                     kind="slotsStart"
                     name="variants.slotsStart"
-                    label="Første tidsluke starter"
+                    label={texts.firstSlotStarts}
                     suggested={suggestedStart}
                     follows={follows}
                     onSetByHand={stopFollowing}
                 />}
             </Field>
-            <Field kind="number" name="variants.totalMinutes" label="Varer i alt, minutter" className={minutesClassName} />
-            <Field kind="number" name="variants.slotMinutes" label="Hver tidsluke, minutter" className={minutesClassName} />
-            <Field kind="number" name="variants.breakMinutes" label="Pause mellom, minutter" className={minutesClassName} />
+            <Field kind="number" name="variants.totalMinutes" label={texts.totalMinutes} className={minutesClassName} />
+            <Field kind="number" name="variants.slotMinutes" label={texts.slotMinutes} className={minutesClassName} />
+            <Field kind="number" name="variants.breakMinutes" label={texts.breakMinutes} className={minutesClassName} />
         </div>
-        <Field kind="boolean" name="variants.longBreaks" label="Lengre pauser innimellom" slider />
+        <Field kind="boolean" name="variants.longBreaks" label={texts.longBreaks} slider />
         <Show field="variants.longBreaks" is={true}>
             <div className="
                 grid grid-cols-2 gap-x-4 gap-y-2
@@ -46,18 +50,18 @@ export default function EventSlotScheduleFields({ members: { Field, Show }, slot
                 <Field
                     kind="number"
                     name="variants.longBreakEveryMinutes"
-                    label="Lengre pause hvert n-te minutt fra start"
+                    label={texts.longBreakEveryMinutes}
                     className={minutesClassName}
                 />
                 <Field
                     kind="number"
                     name="variants.longBreakMinutes"
-                    label="Lengre pause, minutter"
+                    label={texts.longBreakMinutes}
                     className={minutesClassName}
                 />
             </div>
             <p className="m-0 text-s text-base-content/80">
-                Den første pausen som begynner ved eller etter hvert slikt minutt, regnet fra første tidsluke, blir lengre.
+                {pickText(texts.whichBreakIsLonger)}
             </p>
         </Show>
         {slots && <SlotsPreview slots={slots} />}
@@ -66,13 +70,14 @@ export default function EventSlotScheduleFields({ members: { Field, Show }, slot
 
 /** The slots as they will be saved, in Oslo time, the day written out where it is not the first slot's. */
 function SlotsPreview({ slots }: { slots: Slot[] }) {
+    const pickText = usePickText()
     const first = slots[0]
     const last = slots[slots.length - 1]
     const onOtherDay = (date: Date) => (slotDay(date) === slotDay(first.start) ? '' : `${slotDay(date)} `)
 
     return <div className="flex flex-col gap-1">
         <p className="m-0 text-s text-base-content/80">
-            {slotsInWords(slots.length)}, {slotDay(first.start)} {slotTime(first.start)}–
+            {pickText(slotsInWords(slots.length))}, {slotDay(first.start)} {slotTime(first.start)}–
             {onOtherDay(last.end)}{slotTime(last.end)}
         </p>
         <ol className="m-0 p-0 list-none flex flex-wrap gap-1">

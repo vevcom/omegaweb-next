@@ -24,5 +24,9 @@ export function slotTime(date: Date) {
 }
 
 export function slotsInWords(count: number) {
-    return count === 1 ? '1 tidsluke' : `${count} tidsluker`
+    return {
+        nb: count === 1 ? '1 tidsluke' : `${count} tidsluker`,
+        nn: count === 1 ? '1 tidsluke' : `${count} tidsluker`,
+        en: count === 1 ? '1 time slot' : `${count} time slots`,
+    }
 }

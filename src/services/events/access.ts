@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { linkedEventSelection } from './constants'
 import { eventInternalContract } from './contract'
+import { texts } from './texts'
 import { passesVisibilityWhere } from '@/auth/visibility/passesVisibilityWhere'
 import { ServiceError } from '@/services/error'
 import { defineSubOperation } from '@/services/serviceOperation'
@@ -109,11 +110,7 @@ export async function assertSeenThroughQuotas(
     })
     if (!(state?.published ?? event.published) || event.canBeViewedBy !== 'CAN_REGISTER') return
     if (await prisma.eventQuota.count({ where: { variant: { eventId } } }) === 0) {
-        throw new ServiceError(
-            'BAD PARAMETERS',
-            'Arrangementet er bare synlig for dem som kan melde seg på, så det må ha minst én kvote. '
-            + 'En kvote uten plasser holder.'
-        )
+        throw new ServiceError('BAD PARAMETERS', texts.seenThroughQuotas)
     }
 }
 

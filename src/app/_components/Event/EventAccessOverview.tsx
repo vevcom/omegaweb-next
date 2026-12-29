@@ -1,13 +1,17 @@
 'use client'
 import { eventQuotaVisibility } from './eventVisibility'
+import { texts } from './texts'
 import { usePickText } from '#pickText'
 import { describeVisibility } from '@/components/Visibility/describeVisibility'
+import { texts as buttonTexts } from '@/components/UI/texts'
+import { texts as visibilityTexts } from '@/components/Visibility/texts'
 import { Session } from '@/auth/session/Session'
 import useAllowed, { allowedFor } from '@/hooks/capabilities/useAllowed'
 import useFlatGroups from '@/hooks/useFlatGroups'
 import { creatorHoldsDraft, visibilitiesShowingEvent, withNothingPicked } from '@/services/events/auth'
 import { eventClientCapabilities } from '@/capabilities/events/clientCapabilities'
 import { eventRegistrationClientCapabilities } from '@/capabilities/events/registration/clientCapabilities'
+import { texts as registrationTexts } from '@/services/events/registration/texts'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { useSession } from '@/auth/session/useSession'
 import type { AuthResultAny } from '@/auth/authorizer/AuthResult'
@@ -35,29 +39,29 @@ export function EventSeenBy({ access }: { access: EventAccess }) {
 
     return <div className="flex flex-col gap-1">
         {showing.some(passesEveryone)
-            ? <p className="m-0">Alle, også de som ikke er logget inn.</p>
+            ? <p className="m-0">{pickText(texts.seenByEveryone)}</p>
             : <ul className="m-0 pl-5">
                 {described.map(who => <li key={who}>{who}</li>)}
-                {creatorHoldsDraft(access) && <li>Den som opprettet utkastet, til noen administrerer det</li>}
-                {access.companyId !== null && <li>Bedriftens brukere</li>}
-                <li>De med rettigheten EVENT_ADMIN</li>
+                {creatorHoldsDraft(access) && <li>{pickText(texts.creatorOfDraft)}</li>}
+                {access.companyId !== null && <li>{pickText(texts.companyUsers)}</li>}
+                <li>{pickText(texts.eventAdmins)}</li>
             </ul>}
         {!access.published && <p className={noteClassName}>
-            Arrangementet er et utkast, så bare de som administrerer det
-            {access.companyId !== null && ' og bedriftens brukere'} ser det ennå.
+            {pickText(texts.draftNotSeenYet({ company: access.companyId !== null }))}
         </p>}
     </div>
 }
 
 /** Who may register, quota by quota, as the Påmelding tab has it. */
 export function EventQuotaVisibilities({ variants }: { variants: VariantSetup[] }) {
+    const pickText = usePickText()
     const quotas = variants.flatMap((variant, variantIndex) => variant.quotas.map((quota, quotaIndex) => ({
         variant,
         quota,
         key: `${variantIndex}.${quotaIndex}`,
     })))
 
-    if (quotas.length === 0) return <p className="m-0 text-base-content/80">Arrangementet har ikke påmelding.</p>
+    if (quotas.length === 0) return <p className="m-0 text-base-content/80">{pickText(registrationTexts.noRegistration)}</p>
     return <>
         <ul className="m-0 pl-5">
             {quotas.map(({ variant, quota, key }) => <li key={key}>
@@ -67,17 +71,18 @@ export function EventQuotaVisibilities({ variants }: { variants: VariantSetup[] 
                 <eventQuotaVisibility.Description visibility={{ requirements: quota.visibilityRequirements ?? [] }} />
             </li>)}
         </ul>
-        <p className={noteClassName}>Dette endres under Påmelding.</p>
+        <p className={noteClassName}>{pickText(texts.changedUnderRegistration)}</p>
     </>
 }
 
 /** `whenLoggedIn` is for what a visitor who is not logged in is sent to the login for. */
 function Answer({ capability, whenLoggedIn = false }: { capability: AuthResultAny, whenLoggedIn?: boolean }) {
-    const no = whenLoggedIn && capability.status === 'UNAUTHENTICATED' ? 'Må logge inn' : 'Nei'
+    const pickText = usePickText()
+    const no = whenLoggedIn && capability.status === 'UNAUTHENTICATED' ? texts.mustSignIn : buttonTexts.no
     return <td className={`
         px-2 py-1
         ${capability.authorized ? 'font-medium' : 'text-base-content/80'}
-    `}>{capability.authorized ? 'Ja' : no}</td>
+    `}>{pickText(capability.authorized ? buttonTexts.yes : no)}</td>
 }
 
 /**
@@ -86,6 +91,7 @@ function Answer({ capability, whenLoggedIn = false }: { capability: AuthResultAn
  * it before saving.
  */
 export function EventAccessOfSessions({ access }: { access: EventAccess }) {
+    const pickText = usePickText()
     const session = useSession()
     const capabilities = (userId: number | undefined) => ({
         see: ClientCapabilities.bind(ClientCapabilities.under(eventClientCapabilities, 'read'), { authorizerData: access }),
@@ -99,8 +105,12 @@ export function EventAccessOfSessions({ access }: { access: EventAccess }) {
         ),
     })
     const rows = [
-        { who: 'Ikke innlogget', allowed: allowedFor(Session.empty(), capabilities(undefined)) },
-        { who: 'Deg', allowed: useAllowed(capabilities(session.loading ? undefined : session.session.user?.id)) },
+        { key: 'visitor', who: texts.notSignedIn, allowed: allowedFor(Session.empty(), capabilities(undefined)) },
+        {
+            key: 'viewer',
+            who: texts.you,
+            allowed: useAllowed(capabilities(session.loading ? undefined : session.session.user?.id)),
+        },
     ]
     const takesRegistration = access.quotaVisibilities.length > 0
 
@@ -108,15 +118,15 @@ export function EventAccessOfSessions({ access }: { access: EventAccess }) {
         <table className="w-full text-left text-s">
             <thead>
                 <tr>
-                    <th scope="col" className="px-2 py-1">Hvem</th>
-                    <th scope="col" className="px-2 py-1">Ser det</th>
-                    {takesRegistration && <th scope="col" className="px-2 py-1">Kan melde seg på</th>}
-                    <th scope="col" className="px-2 py-1">Administrerer</th>
+                    <th scope="col" className="px-2 py-1">{pickText(visibilityTexts.who)}</th>
+                    <th scope="col" className="px-2 py-1">{pickText(texts.sees)}</th>
+                    {takesRegistration && <th scope="col" className="px-2 py-1">{pickText(texts.mayRegister)}</th>}
+                    <th scope="col" className="px-2 py-1">{pickText(texts.administrates)}</th>
                 </tr>
             </thead>
             <tbody>
-                {rows.map(({ who, allowed }) => <tr key={who} className="border-t border-base-300">
-                    <th scope="row" className="px-2 py-1 font-medium">{who}</th>
+                {rows.map(({ key, who, allowed }) => <tr key={key} className="border-t border-base-300">
+                    <th scope="row" className="px-2 py-1 font-medium">{pickText(who)}</th>
                     <Answer capability={allowed.see} />
                     {takesRegistration && <Answer
                         capability={allowed.register}

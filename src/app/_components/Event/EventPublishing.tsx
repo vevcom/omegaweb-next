@@ -2,6 +2,7 @@
 import AdminSection from './AdminSection'
 import { SetEventPublishedSubmitter } from './EventSetupSubmitters'
 import { DestroyEventSubmitter } from './EventSubmitters'
+import { texts } from './texts'
 import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -23,19 +24,17 @@ export default function EventPublishing({ event, access, config, problems }: Pro
     const pickText = usePickText()
 
     return <div className="flex flex-col gap-4 min-w-0">
-        <h2 className="m-0">Publisering</h2>
+        <h2 className="m-0">{pickText(texts.publishing)}</h2>
 
         <Form.Allowed submitter={Submitter.bind(SetEventPublishedSubmitter, { authorizerData: access })}>
             <AdminSection>
                 <p>
-                    {event.published && 'Arrangementet er publisert.'}
-                    {!event.published && <>
-                        Arrangementet er et utkast som bare administratorene
-                        {access.companyId !== null && ' og bedriftens brukere'} ser.
-                    </>}
+                    {pickText(event.published
+                        ? texts.isPublished
+                        : texts.isDraft({ company: access.companyId !== null }))}
                 </p>
                 {!event.published && problems.length > 0 && <>
-                    <p className="font-medium">Dette mangler før det kan publiseres:</p>
+                    <p className="font-medium">{pickText(texts.missingBeforePublishing)}</p>
                     <ul className="m-0 pl-5">
                         {problems.map((problem, index) => <li key={index}>{pickText(problem)}</li>)}
                     </ul>
@@ -47,7 +46,7 @@ export default function EventPublishing({ event, access, config, problems }: Pro
                     })}
                     defaultValues={{ published: !event.published }}
                     refreshOnSuccess
-                    submitText={event.published ? 'Avpubliser' : 'Publiser'}
+                    submitText={event.published ? texts.unpublish : texts.publish}
                     submitColor={event.published ? 'error' : 'success'}
                     disabled={!event.published && problems.length > 0}
                     className="w-auto!"
@@ -56,16 +55,15 @@ export default function EventPublishing({ event, access, config, problems }: Pro
         </Form.Allowed>
 
         <Form.Allowed submitter={Submitter.bind(DestroyEventSubmitter, { authorizerData: access })}>
-            <AdminSection title="Slett arrangementet">
+            <AdminSection title={texts.deleteEvent}>
                 <p>
-                    Arrangementet slettes med alle påmeldingene sine. Har noen betalt, må de meldes av først, så de
-                    får pengene tilbake.
+                    {pickText(texts.deleteEventHint)}
                 </p>
                 <Form.Form
                     submitter={Submitter.bind(DestroyEventSubmitter, { params: { id: event.id }, authorizerData: access })}
                     navigateWith={config}
                     refreshOnSuccess
-                    submitText="Slett arrangementet"
+                    submitText={texts.deleteEvent}
                     submitColor="error"
                     confirmation={{
                         confirm: true,

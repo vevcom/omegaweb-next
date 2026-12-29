@@ -1,17 +1,19 @@
 import { activeMembersOf, testSession } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
+import { texts as eventTexts } from '@/services/events/texts'
 import { userOperations } from '@/services/users/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
+import type { LanguageText } from '@/lib/languages'
 import type { AnySession } from '@/auth/session/Session'
 import type { EventKind } from '@/prisma-generated-pn-types'
 import type { VisibilityRequirement } from '@/services/visibility/types'
 
 const HOUR = 60 * 60 * 1000
 
-const secondLinkRefused = 'Bedriftspresentasjonen har allerede et speedintervju.'
+const secondLinkRefused = eventTexts.alreadyLinked
 
-const refusedWith = (errorCode: string, message?: string) => ({
+const refusedWith = (errorCode: string, message?: LanguageText) => ({
     errorCode,
     ...(message ? { errors: [expect.objectContaining({ message })] } : {}),
 })
@@ -186,7 +188,7 @@ describe('the link of a speed interview to a company presentation', () => {
         const event = await createEvent(from, `Kobles fra ${name}`)
 
         await expect(link(event, linked)).rejects.toMatchObject(
-            refusedWith('BAD PARAMETERS', 'Bare et speedintervju kobles til en bedriftspresentasjon.')
+            refusedWith('BAD PARAMETERS', eventTexts.onlyInterviewsLinked)
         )
         expect(await linkedOf(event)).toBeNull()
     })

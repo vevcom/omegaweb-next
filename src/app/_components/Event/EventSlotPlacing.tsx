@@ -1,7 +1,9 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { placementsIn, slotPlacingSetupOf } from '@/services/events/setupDraft'
 import { slotPlacingSetupSchema } from '@/services/events/slots/schemas'
-import { displaySlot, onOneDay, slotDay, slotsInWords } from '@/services/events/slots/display'
+import { displaySlot, onOneDay, slotDay } from '@/services/events/slots/display'
 import OptionCards from '@/components/UI/OptionCards'
 import { SelectString } from '@/components/UI/Select'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
@@ -11,13 +13,8 @@ import type { Slot, SlotBoard, SlotPlacingSetup } from '@/services/events/slots/
 const WAITING_LIST = 'WAITING_LIST'
 
 const placings = [
-    { value: 'PLACE', title: 'Plasser hver', hint: 'I en ny tidsluke, eller på ventelisten når de ikke rekker' },
-    {
-        value: 'REMOVE',
-        title: 'Meld av alle',
-        hint: 'Alle påmeldte til varianten, også de på ventelisten. Det de har betalt, gis tilbake. '
-            + 'Er noen markert som betalt, må dere betale tilbake selv',
-    },
+    { value: 'PLACE', title: texts.placeEach, hint: texts.placeEachHint },
+    { value: 'REMOVE', title: texts.deregisterAll, hint: texts.deregisterAllHint },
 ] as const
 
 /**
@@ -35,6 +32,7 @@ export default function EventSlotPlacing({ held, slots, board, onChoose, onFollo
     /** Takes the placing as the schedule and those registered change it, which is no choice of the administrator. */
     onFollow: (placing: SlotPlacingSetup) => void,
 }) {
+    const pickText = usePickText()
     const choice = hasShapeOf(slotPlacingSetupSchema, held) ? held : { removeEveryone: false, chosen: [], placing: null }
     const following = slotPlacingSetupOf(choice, board, slots)
     useLayoutEffect(() => {
@@ -49,18 +47,20 @@ export default function EventSlotPlacing({ held, slots, board, onChoose, onFollo
     const placements = placementsIn(slots, board, chosen)
     const slotOptions = [
         ...slots.map(slot => ({ value: String(slot.start.getTime()), label: displaySlot(slot) })),
-        { value: WAITING_LIST, label: 'Venteliste' },
+        { value: WAITING_LIST, label: texts.waitingList },
     ]
     const twoInOneSlot = !removeEveryone && sharesASlot(placements)
     // The save refuses these, as it keeps a place that is paid for.
     const paidWaiting = removeEveryone ? [] : placements.filter(placement => placement.paid && !placement.slotStart)
 
     return <div className="flex flex-col gap-2">
-        <p className="m-0 font-medium">De som har en tidsluke</p>
+        <p className="m-0 font-medium">{pickText(texts.slotHolders)}</p>
         <p className="m-0 text-s text-base-content/80">
-            Timeplanen gir {slotsInWords(slots.length)}{onOneDay(slots) && ` ${slotDay(slots[0].start)}`}, og ikke de som
-            er lagret. {placements.length === 1 ? 'Én har' : `${placements.length} har`} en tidsluke. De som får en annen
-            tid, får beskjed når du lagrer.
+            {pickText(texts.slotsReplaced({
+                slots: slots.length,
+                day: onOneDay(slots) ? slotDay(slots[0].start) : null,
+                holders: placements.length,
+            }))}
         </p>
         <OptionCards
             options={[...placings]}
@@ -73,9 +73,11 @@ export default function EventSlotPlacing({ held, slots, board, onChoose, onFollo
                 max-mobile:grid-cols-1
             ">
                 <span>{placement.name}</span>
-                <span className="text-s text-base-content/80 tabular-nums">Hadde {displaySlot(placement.slot)}</span>
+                <span className="text-s text-base-content/80 tabular-nums">
+                    {pickText(texts.hadSlot(displaySlot(placement.slot)))}
+                </span>
                 <SelectString
-                    label={`Ny tidsluke for ${placement.name}`}
+                    label={texts.newSlotFor(placement.name)}
                     options={slotOptions}
                     value={placement.slotStart ? String(placement.slotStart.getTime()) : WAITING_LIST}
                     onChange={value => choose({

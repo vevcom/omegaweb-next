@@ -1,14 +1,17 @@
+import { texts } from './texts'
 import { eventQuotaInternalDataFieldSchemas } from '@/services/events/quotas/schemas'
 import { eventSlotDataFieldSchemas, slotPlacingSetupSchema } from '@/services/events/slots/schemas'
 import { slotsOrProblem } from '@/services/events/slots/schedule'
 import { EventRegistrationType } from '@/prisma-generated-pn-types'
 import { convertAmount } from '@/lib/currency/convert'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
+import type { LanguageText } from '@/lib/languages'
 import type { SlotScheduleSetup } from '@/services/events/slots/types'
 
 const eventVariantDataFieldSchemas = z.object({
-    name: z.string().trim().min(1, 'Varianten må ha et navn').max(50, 'Navnet kan ha maks 50 tegn'),
+    name: z.string().trim().min(1, issueMessage(texts.nameMissing)).max(50, issueMessage(texts.nameTooLong)),
     registrationStart: z.date(),
     description: z.string().trim().max(120, 'Maks 120 tegn').nullish()
         .transform(value => value || null),
@@ -40,7 +43,7 @@ export const eventVariantFields = {
     requeueUnpaidRegistrations: true,
 } as const
 
-const minutes = z.number({ invalid_type_error: 'Minuttene må være et tall' }).nullish()
+const minutes = z.number({ invalid_type_error: issueMessage(texts.minutesNotNumber) }).nullish()
 
 // A variant with its quotas as a save of the whole event gives it. One without an id is new.
 const variantSetup = {
@@ -75,11 +78,11 @@ export const eventVariantSetupFormSchema = z.array(eventVariantDataFieldSchemas.
     registrationStart: Zpn.date({ label: 'Påmeldingsstart' }),
     registrationEnd: Zpn.date({ label: 'Påmeldingsslutt' }),
     takesPayment: z.boolean().default(false),
-    price: z.number({ invalid_type_error: 'Prisen må være et tall' }).nullish(),
-    paymentStart: anyDate('Betalingsstart'),
-    paymentEnd: anyDate('Betalingsslutt'),
+    price: z.number({ invalid_type_error: issueMessage(texts.priceNotNumber) }).nullish(),
+    paymentStart: anyDate(texts.paymentStartInvalid),
+    paymentEnd: anyDate(texts.paymentEndInvalid),
     requeueUnpaidRegistrations: z.boolean().default(false),
-    slotsStart: anyDate('Første tidsluke'),
+    slotsStart: anyDate(texts.slotsStartInvalid),
     slotsStartFollows: z.boolean().optional(),
     slotMinutes: minutes,
     breakMinutes: minutes,
@@ -91,19 +94,19 @@ export const eventVariantSetupFormSchema = z.array(eventVariantDataFieldSchemas.
 }).superRefine((variant, context) => {
     const refuse = (
         key: 'price' | 'paymentStart' | 'paymentEnd' | keyof SlotScheduleSetup,
-        message: string,
+        message: LanguageText,
     ) => context.addIssue({
         code: z.ZodIssueCode.custom,
         path: [key],
-        message,
+        message: issueMessage(message),
     })
     const { problem } = variant.registrationType === 'SLOTTED' ? slotsOrProblem(variant) : { problem: null }
     if (problem) refuse(problem.field, problem.message)
     if (!variant.takesPayment) return
-    if (typeof variant.price !== 'number') refuse('price', 'En variant som tar betaling må ha en pris')
-    else if (variant.price < 0) refuse('price', 'Prisen kan ikke være negativ')
-    if (isNoInstant(variant.paymentStart)) refuse('paymentStart', 'Betalingsstart er ugyldig')
-    if (isNoInstant(variant.paymentEnd)) refuse('paymentEnd', 'Betalingsslutt er ugyldig')
+    if (typeof variant.price !== 'number') refuse('price', texts.priceMissing)
+    else if (variant.price < 0) refuse('price', texts.priceNegative)
+    if (isNoInstant(variant.paymentStart)) refuse('paymentStart', texts.paymentStartInvalid)
+    if (isNoInstant(variant.paymentEnd)) refuse('paymentEnd', texts.paymentEndInvalid)
 }).transform(variant => ({
     ...variant,
     slotSchedule: variant.registrationType === 'SLOTTED' ? slotsOrProblem(variant).schedule : null,
@@ -124,8 +127,8 @@ export const eventVariantSetupFormSchema = z.array(eventVariantDataFieldSchemas.
  * A date that may be no instant, such as an emptied date field writes, for a field checked only when
  * it is used. Such a date has no JSON, so an action is sent null for it.
  */
-function anyDate(label: string) {
-    return z.custom<Date>(value => value instanceof Date, { message: `${label} er ugyldig` }).nullish()
+function anyDate(message: LanguageText) {
+    return z.custom<Date>(value => value instanceof Date, { message: issueMessage(message) }).nullish()
 }
 
 export function isNoInstant(date: Date | null | undefined) {
