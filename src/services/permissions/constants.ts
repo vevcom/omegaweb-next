@@ -464,11 +464,11 @@ export const permissionConfig = {
         canBeDefault: false,
     },
     LICENSE_ADMIN: {
-        name: { nb: 'Lisensadministrator', nn: 'Lisensadministrator', en: 'License administrator' },
+        name: { nb: 'Lisensadministrator', nn: 'Lisensadministrator', en: 'Licence administrator' },
         description: {
             nb: 'kan administrere lisenser. Alle som eier et bilde kan legge til en lisens uavhengig av denne tillatelsen',
             nn: 'kan administrere lisensar. Alle som eig eit bilete, kan leggje til ein lisens uavhengig av dette løyvet',
-            en: 'can administer licenses. Everyone who owns an image can add a license regardless of this permission',
+            en: 'can administer licences. Everyone who owns an image can add a licence regardless of this permission',
         },
         category: 'diverse admin',
         canBeDefault: false,
@@ -518,7 +518,7 @@ export const permissionConfig = {
         description: {
             nb: 'Lag søknadsperioder, les søknader og administrer/moderere søknader. Komitémedlemmer kan også lese '
                 + 'søknader til sin komité.',
-            nn: 'Lag søknadsperiodar, les søknader og administrer/moderer søknader. Komitémedlemmer kan også lese '
+            nn: 'Lag søknadsperiodar, les søknader og administrer/moderer søknader. Komitémedlemmer kan òg lese '
                 + 'søknader til komiteen sin.',
             en: 'Create application periods, read applications and administer/moderate applications. Committee '
                 + 'members can also read the applications to their own committee.',
