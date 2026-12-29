@@ -72,9 +72,7 @@ export default function PdfDocument({ src, className }: PropTypes) {
     }
 
     return (
-        <div className={`
-            ${className}
-        `}>
+        <div className={className}>
             <Document
                 file={src}
                 onLoadSuccess={onDocumentLoadSuccess}

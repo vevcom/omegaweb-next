@@ -19,7 +19,7 @@ export default function TextInput({
     color = 'base',
     background = 'base200',
     compact = false,
-    className,
+    className = '',
     id,
     ...props
 }: PropTypes) {

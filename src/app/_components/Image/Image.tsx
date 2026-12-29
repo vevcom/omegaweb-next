@@ -57,7 +57,7 @@ export default function Image({
     width,
     sizes,
     resolution: explicitResolution,
-    imageContainerClassName,
+    imageContainerClassName = '',
     creditPlacement = 'bottom',
     hideCredit = false,
     hideCopyRight = false,

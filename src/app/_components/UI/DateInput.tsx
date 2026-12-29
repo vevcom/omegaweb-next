@@ -21,7 +21,7 @@ export default function DateInput({
     label = 'default',
     color = 'base',
     background = 'base200',
-    className,
+    className = '',
     defaultValue,
     includeTime = false,
     id,
