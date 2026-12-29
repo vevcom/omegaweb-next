@@ -522,7 +522,7 @@ describe('updateUserLevel keeps the levels a user has been through', () => {
         expect(all.find(membership => levelOf(membership) === 'SYSKEN')?.active).toBe(false)
     })
 
-    test('a user who does not exist is not found, whichever level they would be put at', async () => {
+    test('a user who does not exist is not found, put at a level that asks for no trials', async () => {
         await expectNotFound(() => setLevel(0, 'SOELLE'), () => setLevel(0, 'DEN_GEMENE_HOB'))
     })
 

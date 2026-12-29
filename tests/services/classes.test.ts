@@ -53,6 +53,10 @@ const change = (userId: number, level: ClassLevel, atOrder?: number) => classOpe
     data: { level },
 })
 
+const revisionOf = async (sessionId: string) => (
+    await prisma.loginSession.findUniqueOrThrow({ where: { id: sessionId } })
+).contentRevision
+
 const bump = () => classOperations.bumpClasses.internalCall({})
 
 beforeAll(async () => {
@@ -116,9 +120,6 @@ describe('the bump of the classes', () => {
 
         expect(await prisma.membership.findFirstOrThrow({ where: { userId: moved, groupId: groupIdOf.THREE } }))
             .toMatchObject({ admin: true, title: 'Klassetillitsvalgt' })
-        const revisionOf = async (id: string) => (
-            await prisma.loginSession.findUniqueOrThrow({ where: { id } })
-        ).contentRevision
         expect(await revisionOf(ofMoved.sid)).toBeGreaterThan(ofMoved.contentRevision)
         expect(await revisionOf(ofGraduated.sid)).toBe(ofGraduated.contentRevision)
     })
@@ -160,6 +161,19 @@ describe('changing the class of a user', () => {
 
         expect(await changes.both).toHaveLength(2)
         expect(await classesOf(userId)).toEqual([['TWO', order, 'active']])
+    })
+
+    test('marks the sessions of the user as stale, and no others', async () => {
+        const [userId, other] = [await createIn('ONE', order), await createIn('ONE', order)]
+        const [ofUser, ofOther] = [
+            await sessionTokenOf(userId, 'credentials'),
+            await sessionTokenOf(other, 'credentials'),
+        ]
+
+        await change(userId, 'TWO')
+
+        expect(await revisionOf(ofUser.sid)).toBeGreaterThan(ofUser.contentRevision)
+        expect(await revisionOf(ofOther.sid)).toBe(ofOther.contentRevision)
     })
 
     test('of an earlier order leaves the later class the active one', async () => {
