@@ -1,5 +1,6 @@
 import ProductForm from './ProductForm'
 import { CreateProductSubmitter } from './ProductSubmitters'
+import { texts } from '@/app/(omegaweb)/shop/texts'
 import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -21,8 +22,8 @@ const { page, generateMetadata } = serverPage({
             null,
         ),
     }),
-    metadata: () => ({ title: 'Produkter' }),
-    render: ({ data: { products, defaultImage } }) => (
+    metadata: () => ({ title: texts.products }),
+    render: ({ data: { products, defaultImage }, pickText }) => (
         <PageWrapper
             headerItem={
                 <Form.Allowed submitter={CreateProductSubmitter}>
@@ -36,10 +37,10 @@ const { page, generateMetadata } = serverPage({
                 <thead>
                     <tr>
                         <th></th>
-                        <th>Produkt</th>
-                        <th>Beskrivelse</th>
-                        <th>Strekkode</th>
-                        <th>Foreslått pris</th>
+                        <th>{pickText(texts.product)}</th>
+                        <th>{pickText(texts.description)}</th>
+                        <th>{pickText(texts.barcode)}</th>
+                        <th>{pickText(texts.suggestedPrice)}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -60,7 +61,7 @@ const { page, generateMetadata } = serverPage({
                         <td>
                             <SiteLink
                                 style={{ display: 'contents' }}
-                                aria-label={`Gå til produktsiden for ${product.name}`}
+                                aria-label={texts.goToProduct(product.name)}
                                 href={appHref(`/shop/products/${product.id}`)}
                                 passHref
                             >

@@ -1,6 +1,8 @@
 'use client'
+import { usePickText } from '#pickText'
 import { CreateShopProductSubmitter, UpdateShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
 import { UpdateProductInShopSubmitter } from '@/app/(omegaweb)/shop/products/ProductSubmitters'
+import { texts } from '@/app/(omegaweb)/shop/texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
@@ -20,6 +22,7 @@ export function EditProductForShopForm({
     product?: ShopPageProduct,
     closePopUpOnSuccess?: PopUpKeyType,
 }) {
+    const pickText = usePickText()
     const productAuthorizerData = { visibility: shop.visibility, soldElsewhere: product?.soldElsewhere ?? false }
 
     if (!product) {
@@ -28,7 +31,7 @@ export function EditProductForShopForm({
                 params: { shopId: shop.id },
                 authorizerData: { visibility: shop.visibility },
             })}
-            submitText="Lag nytt produkt"
+            submitText={texts.createProduct}
             refreshOnSuccess
             closePopUpOnSuccess={closePopUpOnSuccess}
         />
@@ -42,7 +45,7 @@ export function EditProductForShopForm({
             })}
             props={{ productName: product.name }}
             defaultValues={{ price: product.price / 100, active: product.active }}
-            submitText="Oppdater"
+            submitText={texts.update}
             refreshOnSuccess
             closePopUpOnSuccess={closePopUpOnSuccess}
         />
@@ -51,16 +54,14 @@ export function EditProductForShopForm({
                 params: { productId: product.id },
                 authorizerData: productAuthorizerData,
             })}
-            fallback={<p>
-                Produktet selges også i andre butikker, så navn, beskrivelse og strekkode endres fra produktkatalogen.
-            </p>}
+            fallback={<p>{pickText(texts.changedFromCatalogue)}</p>}
             defaultValues={{
                 name: product.name,
                 description: product.description,
                 barcode: product.barcode ?? '',
                 suggestedPrice: product.suggestedPrice === null ? null : product.suggestedPrice / 100,
             }}
-            submitText="Oppdater produkt"
+            submitText={texts.updateProduct}
             refreshOnSuccess
             closePopUpOnSuccess={closePopUpOnSuccess}
         />

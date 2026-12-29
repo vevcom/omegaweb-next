@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { productContract } from './contract'
 import { productImageIncluder } from './constants'
+import { texts } from '@/services/shop/texts'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { shopOperations } from '@/services/shop/shop/operations'
@@ -76,7 +77,7 @@ export const productOperations = {
             })
             const notFound = () => new ServiceError(
                 'NOT FOUND',
-                `Fant ingen vare med strekkode ${params.barcode} i butikk ${params.shopId}.`
+                texts.noProductWithBarcode(params.barcode, params.shopId),
             )
             if (!product) throw notFound()
 

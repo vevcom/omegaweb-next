@@ -1,5 +1,6 @@
 import CreateShopForm from './CreateShopForm'
 import { CreateShopSubmitter } from './ShopSubmitters'
+import { texts } from './texts'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { Form } from '@/components/Form/Form'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
@@ -23,13 +24,13 @@ const { page, generateMetadata } = serverPage({
         administerProducts: { capability: productCapabilities.readMany },
         create: { capability: shopCapabilities.create },
     }),
-    metadata: () => ({ title: 'Butikker' }),
-    render: ({ data: shops, allowed }) => (
+    metadata: () => ({ title: texts.shops }),
+    render: ({ data: shops, allowed, pickText }) => (
         <PageWrapper
             headerItem={
                 <div className="flex items-center gap-[1em]">
                     {allowed.administerProducts.authorized && (
-                        <HeaderItemLink href={appHref('/shop/products')} label="Produkter" icon={faBox} />
+                        <HeaderItemLink href={appHref('/shop/products')} label={texts.products} icon={faBox} />
                     )}
                     <Form.Allowed submitter={CreateShopSubmitter}>
                         <AddHeaderItemPopUp popUpKey="createShop">
@@ -47,7 +48,7 @@ const { page, generateMetadata } = serverPage({
             }
         >
             {shops.length === 0 ? (
-                <p className="text-base-content/80">Det finnes ingen butikker ennå.</p>
+                <p className="text-base-content/80">{pickText(texts.noShops)}</p>
             ) : (
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
                     {sortObjectsByName(shops).map(shop => (
@@ -74,7 +75,7 @@ const { page, generateMetadata } = serverPage({
                                 mt-auto flex items-center gap-2 pt-2 text-s font-medium text-primary
                                 [&_svg]:text-inherit
                             ">
-                                Gå til butikken
+                                {pickText(texts.goToShop)}
                                 <FontAwesomeIcon icon={faArrowRight} className="
                                     size-3! transition-transform duration-300
                                     group-hover:translate-x-1

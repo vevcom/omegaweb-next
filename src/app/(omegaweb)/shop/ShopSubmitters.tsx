@@ -1,7 +1,9 @@
 'use client'
 import { shopVisibility } from './shopVisibility'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import PickedText from '@/components/UI/PickedText'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { appHref } from '@/lib/sites/href'
 import type { LedgerAccount, Product } from '@/prisma-generated-pn-types'
@@ -13,8 +15,8 @@ export const CreateShopSubmitter = Submitter.fromCapability(
         navigateOnSuccess: (saved, navigateWith, shop) => appHref(`/shop/${shop.id}`),
     },
     ({ Field }) => <>
-        <Field kind="string" name="name" label="Butikk" />
-        <Field kind="string" name="description" label="Beskrivelse" />
+        <Field kind="string" name="name" label={texts.shop} />
+        <Field kind="string" name="description" label={texts.description} />
         {/*
           * The levels are collected here rather than after the fact: a shop created with an empty
           * admin level would be administrable by anyone until it was narrowed.
@@ -29,8 +31,8 @@ export const CreateShopSubmitter = Submitter.fromCapability(
 )
 
 export const UpdateShopSubmitter = Submitter.fromCapability({ capability: shopCapabilities.update }, ({ Field }) => <>
-    <Field kind="string" name="name" label="Butikk" />
-    <Field kind="string" name="description" label="Beskrivelse" />
+    <Field kind="string" name="name" label={texts.shop} />
+    <Field kind="string" name="description" label={texts.description} />
 </>)
 
 export const ConnectShopToLedgerSubmitter = Submitter.fromCapability(
@@ -38,7 +40,7 @@ export const ConnectShopToLedgerSubmitter = Submitter.fromCapability(
     ({ Field }) => ({ ledgerAccounts }: { ledgerAccounts: Pick<LedgerAccount, 'id' | 'name'>[] }) => <Field
         kind="select"
         name="ledgerAccountId"
-        label="Konto"
+        label={texts.account}
         options={ledgerAccounts.map(account => ({
             label: account.name ?? `Konto ${account.id}`,
             value: account.id,
@@ -49,28 +51,26 @@ export const ConnectShopToLedgerSubmitter = Submitter.fromCapability(
 export const CreateShopProductSubmitter = Submitter.fromCapability({
     capability: shopCapabilities.createProduct,
 }, ({ Field }) => <>
-    <h3>Nytt produkt</h3>
-    <Field kind="string" name="name" label="Navn" />
-    <Field kind="string" name="description" label="Beskrivelse" />
-    <Field kind="string" name="barcode" label="Strekkode" />
-    <Field kind="number" name="price" label="Pris" step={0.01} min={1} />
-    <Form.Text className="text-s text-base-content/80">
-        Bilde legges til på produktkortet når produktet er laget.
-    </Form.Text>
+    <h3><PickedText>{texts.newProduct}</PickedText></h3>
+    <Field kind="string" name="name" label={texts.name} />
+    <Field kind="string" name="description" label={texts.description} />
+    <Field kind="string" name="barcode" label={texts.barcode} />
+    <Field kind="number" name="price" label={texts.price} step={0.01} min={1} />
+    <Form.Text className="text-s text-base-content/80">{texts.imageComesLater}</Form.Text>
 </>)
 
 export const ConnectShopProductSubmitter = Submitter.fromCapability(
     { capability: shopCapabilities.connectProduct },
     ({ Field }) => ({ products }: { products: Pick<Product, 'id' | 'name'>[] }) => <>
-        <h3>Eksisterende produkt</h3>
-        <Field kind="select" name="productId" label="Produkt" options={products.map(product => ({
+        <h3><PickedText>{texts.existingProduct}</PickedText></h3>
+        <Field kind="select" name="productId" label={texts.product} options={products.map(product => ({
             label: product.name,
             value: product.id,
         }))} />
         <Field
             kind="number"
             name="optionalPrice"
-            label="Pris (tom for produktets foreslåtte pris)"
+            label={texts.optionalPrice}
             step={0.01}
             min={1}
         />
@@ -80,8 +80,8 @@ export const ConnectShopProductSubmitter = Submitter.fromCapability(
 export const UpdateShopProductSubmitter = Submitter.fromCapability(
     { capability: shopCapabilities.updateProduct },
     ({ Field }) => ({ productName }: { productName: string }) => <>
-        <h3>{productName} i butikken</h3>
-        <Field kind="number" name="price" label="Pris" step={0.01} min={1} />
-        <Field kind="boolean" name="active" label="Aktiv" />
+        <h3><PickedText>{texts.inTheShop(productName)}</PickedText></h3>
+        <Field kind="number" name="price" label={texts.price} step={0.01} min={1} />
+        <Field kind="boolean" name="active" label={texts.active} />
     </>,
 )

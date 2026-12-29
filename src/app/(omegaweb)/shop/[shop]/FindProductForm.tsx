@@ -1,5 +1,6 @@
 'use client'
 import { ConnectShopProductSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
+import { texts } from '@/app/(omegaweb)/shop/texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { Product } from '@/prisma-generated-pn-types'
@@ -20,7 +21,7 @@ export default function FindProductForm({
             params: { shopId: shop.id },
             authorizerData: { visibility: shop.visibility },
         })}
-        submitText="Legg til produkt"
+        submitText={texts.addProduct}
         refreshOnSuccess
         closePopUpOnSuccess="addProductToShop"
         props={{ products }}

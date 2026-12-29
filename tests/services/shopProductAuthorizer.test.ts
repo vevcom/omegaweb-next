@@ -132,6 +132,6 @@ async function expectAnswer(call: Promise<unknown>, caller: Caller, sellers: Sel
         await expect(call).resolves.toBeDefined()
         return
     }
-    const message = sellers === 'several shops' ? `${notShopAdmin} eller ${soldElsewhere}` : writtenAs(notShopAdmin)
-    await expect(call).rejects.toMatchObject({ errors: [{ message }] })
+    const message = sellers === 'several shops' ? `${notShopAdmin} eller ${soldElsewhere}` : notShopAdmin
+    await expect(call).rejects.toMatchObject({ errors: [{ message: writtenAs(message) }] })
 }

@@ -6,6 +6,7 @@ import FindProductForm from './FindProductForm'
 import { EditProductForShopForm } from './EditProductForShopForm'
 import { administersShop } from './administersShop'
 import { CreateShopProductSubmitter, UpdateShopSubmitter } from '@/app/(omegaweb)/shop/ShopSubmitters'
+import { texts } from '@/app/(omegaweb)/shop/texts'
 import CmsImage from '@/cms/CmsImage/CmsImage'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import { Form } from '@/components/Form/Form'
@@ -66,7 +67,7 @@ const { page, generateMetadata } = serverPage({
                             authorizerData: { visibility: shop.visibility },
                         })}
                     >
-                        <AddHeaderItemPopUp popUpKey="addProductToShop" label="Produkt">
+                        <AddHeaderItemPopUp popUpKey="addProductToShop" label={texts.product}>
                             <FindProductForm shop={shop} products={unconnectedProducts} />
                             <EditProductForShopForm shop={shop} closePopUpOnSuccess="addProductToShop" />
                         </AddHeaderItemPopUp>

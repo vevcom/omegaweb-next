@@ -1,5 +1,6 @@
 'use client'
 import { CreateProductSubmitter, UpdateProductSubmitter } from './ProductSubmitters'
+import { texts } from '@/app/(omegaweb)/shop/texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { Product } from '@/prisma-generated-pn-types'
@@ -25,7 +26,7 @@ export default function ProductForm({
             barcode: product.barcode ?? '',
             suggestedPrice: product.suggestedPrice ? product.suggestedPrice / 100 : null,
         }}
-        submitText="Oppdater produkt"
+        submitText={texts.updateProduct}
         refreshOnSuccess
     />
 }
