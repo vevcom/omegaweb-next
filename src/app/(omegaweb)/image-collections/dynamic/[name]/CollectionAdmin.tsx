@@ -88,7 +88,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, ref
                                 "
                                 title="Last opp bilder"
                                 submitText="Last opp"
-                                closePopUpOnSuccess="UploadImages"
+                                closePopUpOnSuccess
                                 defaultValues={{ imageLicenseId: null }}
                                 props={{ afterSave: refreshImages }}
                             />
@@ -97,7 +97,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, ref
                                 submitter={Submitter.bind(upload, { params: { collectionId } })}
                                 title="Last opp bilde"
                                 submitText="Last opp"
-                                closePopUpOnSuccess="UploadImages"
+                                closePopUpOnSuccess
                                 defaultValues={{ imageLicenseId: null }}
                                 props={{ afterSave: refreshImages }}
                             />
@@ -127,7 +127,7 @@ export default function CollectionAdmin({ collection, doubleLevelVisibility, ref
                     refreshOnSuccess
                     title="Rediger samling"
                     submitText="Oppdater"
-                    closePopUpOnSuccess="Edit"
+                    closePopUpOnSuccess
                 />
                 <Form.Form
                     submitter={Submitter.bind(destroy, { params: { collectionId } })}

@@ -31,7 +31,7 @@ export default function ConnectShopToLedgerForm({
                 defaultValues={shop.ledgerAccountId === null ? {} : { ledgerAccountId: shop.ledgerAccountId }}
                 submitText="Knytt til konto"
                 refreshOnSuccess
-                closePopUpOnSuccess="shopSettings"
+                closePopUpOnSuccess
                 props={{ ledgerAccounts }}
             />}
     </Form.Allowed>

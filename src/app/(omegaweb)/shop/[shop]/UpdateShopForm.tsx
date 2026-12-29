@@ -15,6 +15,6 @@ export default function UpdateShopForm({ shop }: {
         defaultValues={{ name: shop.name, description: shop.description ?? '' }}
         submitText="Oppdater butikk"
         refreshOnSuccess
-        closePopUpOnSuccess="shopSettings"
+        closePopUpOnSuccess
     />
 }
