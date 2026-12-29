@@ -1,16 +1,16 @@
 'use client'
+import { texts } from './texts'
+import PickedText from '@/components/UI/PickedText'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 
 export const CreateUserSubmitter = Submitter.fromCapability({ capability: userCapabilities.create }, ({ Field }) => <>
-    <Field kind="string" label="E-post" name="email"/>
-    <Field kind="string" label="Brukernavn" name="username"/>
-    <Field kind="string" label="Fornavn" name="firstname"/>
-    <Field kind="string" label="Etternavn" name="lastname"/>
+    <Field kind="string" label={texts.email} name="email"/>
+    <Field kind="string" label={texts.username} name="username"/>
+    <Field kind="string" label={texts.firstname} name="firstname"/>
+    <Field kind="string" label={texts.lastname} name="lastname"/>
     <Form.Text>
-        <p>
-            Når en bruker opprettes, får brukeren tilsendt en e-post med en lenke for å fullføre registreringen.
-        </p>
+        <p><PickedText>{texts.newUserGetsEmail}</PickedText></p>
     </Form.Text>
 </>)
