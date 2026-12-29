@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { assertGroupValidity } from './assertGroupValidity'
 import { groupContract, groupInternalContract } from './contract'
 import { groupsExpandedIncluder, membershipFilterSelection, readGroupsOfUserIncluder } from './constants'
-import { expandGroup } from './expandGroup'
+import { groupLib } from './lib'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { getMembershipFilter } from '@/auth/getMembershipFilter'
 import { invalidateManyUserSessionData } from '@/services/auth/invalidateSession'
@@ -70,7 +70,7 @@ export const groupOperations = {
                 include: groupsExpandedIncluder,
                 orderBy: { id: 'asc' },
             })
-            const expanded = groups.map(({ _count, ...group }) => expandGroup({ ...assertGroupValidity(group), _count }))
+            const expanded = groups.map(({ _count, ...group }) => groupLib.expand({ ...assertGroupValidity(group), _count }))
             const ofType = (groupType: GroupType) => (
                 params.groupTypes.includes(groupType) ? expanded.filter(group => group.groupType === groupType) : null
             )
