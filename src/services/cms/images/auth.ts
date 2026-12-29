@@ -9,10 +9,14 @@ import type { RequireBuilder } from '@/auth/authorizer/Require'
 
 type CollectionOfImage = { special: SpecialCollection | null, visibility: DoubleLevelVisibilityMatrix }
 
-/** The data of an authorizer of the cms image update: the collection of the image it links in, null when it links none. */
-export type LinkedImageAuthorizerData = { linkedImageCollection: CollectionOfImage | null }
-
-const linkImageErrorMessage = 'Du kan bare bruke bilder fra samlinger du administrerer'
+/**
+ * The data of an authorizer of the cms image update: the collection of the image it links in, null when it links none.
+ * An image that does not exist has no collection, and is linked by no one. `refusal` is what one who may edit the cms
+ * image is told when the image is refused.
+ */
+export type LinkedImageAuthorizerData = {
+    linkedImageCollection: { collection: CollectionOfImage | null, refusal: string } | null,
+}
 
 export const cmsImageAuth = {
     /**
@@ -27,13 +31,17 @@ export const cmsImageAuth = {
 function updateAuthorizer<OwnerData extends object>(ownerAuthorizer: OwnerAuthorizer<OwnerData>) {
     return Require
         .custom<OwnerData>(args => asOneCheck(ownerAuthorizer.data(args))(args))
-        .custom<LinkedImageAuthorizerData>(linksAdministratedImage, { errorMessage: linkImageErrorMessage })
+        .custom<LinkedImageAuthorizerData>(linksAdministratedImage)
 }
 
 function linksAdministratedImage(
     { session, linkedImageCollection }: { session: SessionMaybeUser } & LinkedImageAuthorizerData
-) {
-    return !linkedImageCollection || administratesCollection(linkedImageCollection).auth(session).authorized
+): { success: true } | { success: false, errorMessage: string } {
+    if (!linkedImageCollection) return { success: true }
+    const { collection, refusal } = linkedImageCollection
+    return collection && administratesCollection(collection).auth(session).authorized
+        ? { success: true }
+        : { success: false, errorMessage: refusal }
 }
 
 /** An authorizer as one check, so its message is its own whichever of its branches fails. */

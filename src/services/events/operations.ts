@@ -43,7 +43,7 @@ import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { displayDate } from '@/lib/dates/displayDate'
 import { reserveId } from '@/lib/reserveId'
 import { cmsImageOperations } from '@/cms/images/operations'
-import { linkedImageAuthorizerData } from '@/cms/images/implement'
+import { implementCmsImageUpdate } from '@/cms/images/implement'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { availableNotificationMethodIncluder } from '@/services/notifications/channels/subservice/constants'
@@ -690,18 +690,11 @@ export const eventOperations = {
 
     connectToLedgerAccount,
 
-    updateCmsCoverImage: cmsImageOperations.update.implement(eventContract.updateCmsCoverImage, {
-        authorizerData: async args => ({
-            ...await readEventAccess.internalCall({
-                prisma: args.prisma,
-                params: { id: args.implementationParams.eventId },
-            }),
-            ...await linkedImageAuthorizerData(args),
-        }),
-        ownershipCheck: async ({ implementationParams, params }) =>
-            (await read.internalCall({
-                params: { id: implementationParams.eventId },
-            })).coverImage.id === params.cmsImageId
+    updateCmsCoverImage: implementCmsImageUpdate(eventContract.updateCmsCoverImage, {
+        authorizerData: ({ prisma, implementationParams }) => (
+            readEventAccess.internalCall({ prisma, params: { id: implementationParams.eventId } })
+        ),
+        ownershipCheck: isCoverImageOfEvent,
     }),
 
     /**
@@ -1119,4 +1112,12 @@ async function assertGroupAccount(prisma: PrismaPossibleTransaction<false>, ledg
     if (account.type !== 'GROUP') {
         throw new ServiceError('BAD PARAMETERS', 'Et arrangement kan bare knyttes til en gruppekonto.')
     }
+}
+
+async function isCoverImageOfEvent({ params, implementationParams }: {
+    params: { cmsImageId: number },
+    implementationParams: { eventId: number },
+}) {
+    const { coverImage } = await read.internalCall({ params: { id: implementationParams.eventId } })
+    return coverImage.id === params.cmsImageId
 }

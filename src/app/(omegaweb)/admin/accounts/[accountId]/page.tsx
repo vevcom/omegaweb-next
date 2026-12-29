@@ -13,6 +13,9 @@ import { ledgerTransactionServerCapabilities } from '@/capabilities/ledger/trans
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
 import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
 import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capabilities'
+import { userCapabilities } from '@/capabilities/users/capabilities'
+import SiteLink from '@/components/SiteLink/SiteLink'
+import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { Suspendful } from '@/app/Suspendful'
 import { appHref } from '@/lib/sites/href'
@@ -22,16 +25,28 @@ import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ accountId: string }>) => {
+    operation: async ({ params, session }: PageOperationArgs<{ accountId: string }>) => {
         const accountId = Number(params.accountId)
 
         if (!accountId) {
             notFound()
         }
 
-        const ledgerAccount = await ledgerAccountServerCapabilities.read({ params: { ledgerAccountId: accountId } })
+        const { member, ...ledgerAccount } = await ledgerAccountServerCapabilities.read({
+            params: { ledgerAccountId: accountId },
+        })
         const balance = await ledgerAccountServerCapabilities.calculateBalance({ params: { ledgerAccountId: accountId } })
-        return { ledgerAccount, balance }
+
+        // LEDGER_ADMIN opens the account, but who the member is takes what their profile takes.
+        const opensProfile = member && !member.archived && runCapability(session, {
+            capability: userCapabilities.readProfile,
+            authorizerData: { userField: { username: member.username } },
+        }).authorized
+        return { ledgerAccount, balance, member: opensProfile ? member : null }
+    },
+    metadata: ({ ledgerAccount, member }) => {
+        if (ledgerAccount.type === 'GROUP') return { title: ledgerAccount.name ?? 'Gruppekonto' }
+        return { title: member ? `Kontoen til ${member.firstname} ${member.lastname}` : 'Medlemskonto' }
     },
     capabilities: ({ ledgerAccount }, session) => ({
         update: {
@@ -60,8 +75,14 @@ const { page, generateMetadata } = serverPage({
             }
             : { capability: ledgerAccountCapabilities.update, authorizerData: { accounts: [ledgerAccount.ownership] } },
     }),
-    render: ({ data: { ledgerAccount, balance }, allowed }) => (
+    render: ({ data: { ledgerAccount, balance, member }, allowed }) => (
         <div className="flex flex-col gap-2">
+            {member && (
+                <p className="px-(--card-padding) pt-(--card-padding)">
+                    Kontoen tilhører{' '}
+                    <SiteLink href={appHref(`/users/${member.username}`)}>{member.firstname} {member.lastname}</SiteLink>
+                </p>
+            )}
             {ledgerAccount.type === 'GROUP' && allowed.update.authorized && (
                 <PopUp
                     popUpKey="editLedgerAccountDetails"

@@ -1,4 +1,5 @@
 import { UpdateDefaultPermissionsSubmitter } from './DefaultPermissionsSubmitters'
+import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { Form } from '@/components/Form/Form'
 import { permissionServerCapabilities } from '@/capabilities/permissions/serverCapabilities'
 import { permissionsAllowedAsDefault } from '@/services/permissions/constants'
@@ -15,8 +16,7 @@ const { page, generateMetadata } = serverPage({
     },
     metadata: () => ({ title: 'Standardtilganger' }),
     render: ({ data: defaultPermissions }) => (
-        <>
-            <h1 className="text-base-content">Standardtilganger</h1>
+        <PageWrapper>
             <i>Dette er tilganger alle har på nettsiden, uavhengig av innlogging og gruppetilhørighet.</i>
             <Form.Form
                 submitter={UpdateDefaultPermissionsSubmitter}
@@ -26,7 +26,7 @@ const { page, generateMetadata } = serverPage({
                 }}
                 props={{ defaultPermissions }}
             />
-        </>
+        </PageWrapper>
     ),
 })
 

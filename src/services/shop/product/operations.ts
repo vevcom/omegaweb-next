@@ -5,7 +5,7 @@ import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { shopOperations } from '@/services/shop/shop/operations'
 import { cmsImageOperations } from '@/cms/images/operations'
-import { linkedImageAuthorizerData } from '@/cms/images/implement'
+import { implementCmsImageUpdate } from '@/cms/images/implement'
 import type { ExtendedProduct } from './types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
@@ -105,18 +105,23 @@ export const productOperations = {
     }),
 
     /** Changes the product's photo, for those who may change the product. */
-    updateCmsImage: cmsImageOperations.update.implement(productContract.updateCmsImage, {
-        authorizerData: async args => ({
-            ...await productAuthorizerData(args.prisma, args.implementationParams.productId),
-            ...await linkedImageAuthorizerData(args),
-        }),
-        ownershipCheck: async ({ implementationParams, params, prisma }) =>
-            (await prisma.product.findUniqueOrThrow({
-                where: { id: implementationParams.productId },
-                select: { imageId: true },
-            })).imageId === params.cmsImageId,
+    updateCmsImage: implementCmsImageUpdate(productContract.updateCmsImage, {
+        authorizerData: ({ prisma, implementationParams }) => productAuthorizerData(prisma, implementationParams.productId),
+        ownershipCheck: isPhotoOfProduct,
     }),
 } as const
+
+async function isPhotoOfProduct({ prisma, params, implementationParams }: {
+    prisma: Prisma.TransactionClient,
+    params: { cmsImageId: number },
+    implementationParams: { productId: number },
+}) {
+    const { imageId } = await prisma.product.findUniqueOrThrow({
+        where: { id: implementationParams.productId },
+        select: { imageId: true },
+    })
+    return imageId === params.cmsImageId
+}
 
 /**
  * The facts of the update authorizer: the visibility of the one shop selling the product, none when it is

@@ -114,9 +114,10 @@ export function ErrorLaidOverHere({ role, className, children }: {
  * anchor, as wide as the anchor or a little wider, on a background, so nothing moves when it comes or
  * goes, and clicks pass through it. Where the browser has anchor positioning it is fixed to the
  * anchor, so a pop-up or a table that scrolls does not cut it off, unless a transform, a filter or a
- * containment stands between, and it turns above the anchor where there is no room below. Elsewhere
- * the anchor's declarations are dropped, and it stands right below the anchor inside the piece, which
- * is `relative`, where what scrolls may cut it off.
+ * containment stands between, and it turns above the anchor where there is no room below, and out to
+ * the left from the anchor's right edge where there is none to the right. Elsewhere the anchor's
+ * declarations are dropped, and it stands right below the anchor inside the piece, which is
+ * `relative`, where what scrolls may cut it off.
  */
 function LaidOverError({ anchorName, role, className, children }: {
     anchorName: string,
@@ -139,7 +140,7 @@ function LaidOverError({ anchorName, role, className, children }: {
                 top: 'anchor(bottom)',
                 left: 'anchor(left)',
                 maxWidth: 'max(anchor-size(width), 16rem)',
-                positionTryFallbacks: 'flip-block',
+                positionTryFallbacks: 'flip-block, flip-inline, flip-block flip-inline',
             }}
         >
             {children}

@@ -4,6 +4,7 @@ import { serverPage } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async () => omegaIdServerCapabilities.readPublicKey({}),
+    metadata: () => ({ title: 'Omega-ID' }),
     render: ({ data: publicKey }) => <OmegaIdContainer publicKey={publicKey} />,
 })
 

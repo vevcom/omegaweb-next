@@ -1,4 +1,5 @@
 import ResolveManualReviewForm from './ResolveManualReviewForm'
+import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { manualReviewServerCapabilities } from '@/capabilities/ledger/transactions/manualReviews/serverCapabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { displayAmount } from '@/lib/currency/convert'
@@ -13,8 +14,7 @@ const { page, generateMetadata } = serverPage({
     },
     metadata: () => ({ title: 'Trenger oppfølging' }),
     render: ({ data: reviews }) => (
-        <div className="p-[1em]">
-            <h1>Saker som trenger oppfølging</h1>
+        <PageWrapper>
             <p>
                 Åpne saker om en transaksjon eller betaling (f.eks. en Stripe-dispute, en refusjon gjort
                 direkte hos Stripe, en automatisk tilbakebetaling som mislyktes, eller en feil funnet av
@@ -56,7 +56,7 @@ const { page, generateMetadata } = serverPage({
                     </tbody>
                 </table>
             )}
-        </div>
+        </PageWrapper>
     ),
 })
 

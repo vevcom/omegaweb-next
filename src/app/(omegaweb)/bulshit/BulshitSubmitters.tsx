@@ -1,6 +1,7 @@
 'use client'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
+import { bulshitOpening } from '@/services/bulshit/constants'
 
 export const CreateBulshitSubmitter = Submitter.fromCapability({
     capability: bulshitCapabilities.create,
@@ -8,7 +9,7 @@ export const CreateBulshitSubmitter = Submitter.fromCapability({
     <Field
         kind="text"
         name="quote"
-        label="Bulshit"
+        label={`${bulshitOpening} …`}
         placeholder="Bulshit"
         className="h-[100px] max-h-[300px]"
     />
