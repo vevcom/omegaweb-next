@@ -3,7 +3,7 @@ import { shopVisibility } from './shopVisibility'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
-import { appHref } from '@/lib/sites/href'
+import { shopRoutes } from '@/app/(omegaweb)/shop/routes'
 import { ledgerAccountName } from '@/services/ledger/accounts/ledgerAccountName'
 import type { LedgerAccount, Product } from '@/prisma-generated-pn-types'
 
@@ -11,7 +11,7 @@ export const CreateShopSubmitter = Submitter.fromCapability(
     {
         capability: shopCapabilities.create,
         kinds: shopVisibility.kinds,
-        navigateOnSuccess: (saved, navigateWith, shop) => appHref(`/shop/${shop.id}`),
+        navigateOnSuccess: (saved, navigateWith, shop) => shopRoutes.shop(shop).href,
     },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Butikk" />

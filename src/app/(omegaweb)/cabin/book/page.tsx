@@ -13,9 +13,9 @@ import { stripeCustomerServerCapabilities } from '@/capabilities/stripeCustomers
 import { displayDate } from '@/lib/dates/displayDate'
 import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { runCapability } from '@/auth/authorizer/capabilities'
+import { cabinRoutes } from '@/app/(omegaweb)/cabin/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import type { PageOperationArgs } from '@/app/ServerPage'
 import type { ReleasePeriod } from '@/prisma-generated-pn-types'
 
 function findCurrentReleasePeriod(releasePeriods: ReleasePeriod[]) {
@@ -39,7 +39,8 @@ function findNextReleasePeriod(releasePeriods: ReleasePeriod[]) {
 }
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: cabinRoutes.book,
+    operation: async ({ session }) => {
         const [cabinAvailability, releasePeriods, pricePeriods, cabinProducts] = await Promise.all([
             cabinBookingServerCapabilities.readAvailability({}),
             cabinReleasePeriodServerCapabilities.readMany({}),

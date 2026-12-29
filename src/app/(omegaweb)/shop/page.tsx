@@ -10,13 +10,14 @@ import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
+import { shopRoutes } from '@/app/(omegaweb)/shop/routes'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import { faArrowRight, faBox, faStore } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 const { page, generateMetadata } = serverPage({
+    route: shopRoutes.list,
     operation: () => shopServerCapabilities.readMany({}),
     capabilities: () => ({
         // The product catalogue is for those who administer products across shops.
@@ -29,7 +30,7 @@ const { page, generateMetadata } = serverPage({
             headerItem={
                 <div className="flex items-center gap-[1em]">
                     {allowed.administerProducts.authorized && (
-                        <HeaderItemLink href={appHref('/shop/products')} label="Produkter" icon={faBox} />
+                        <HeaderItemLink href={shopRoutes.products.href} label="Produkter" icon={faBox} />
                     )}
                     <Form.Allowed submitter={CreateShopSubmitter}>
                         <AddHeaderItemPopUp popUpKey="createShop">
@@ -53,7 +54,7 @@ const { page, generateMetadata } = serverPage({
                     {sortObjectsByName(shops).map(shop => (
                         <SiteLink
                             key={shop.id}
-                            href={appHref(`/shop/${shop.id}`)}
+                            to={shopRoutes.shop(shop)}
                             className="
                                 group flex flex-col gap-3 rounded-round bg-base-200 p-5 text-base-content no-underline
                                 transition-colors duration-300

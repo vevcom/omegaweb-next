@@ -5,16 +5,15 @@ import { displayAmount } from '@/lib/currency/convert'
 import { productServerCapabilities } from '@/capabilities/shop/product/serverCapabilities'
 import { productClientCapabilities } from '@/capabilities/shop/product/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { shopRoutes } from '@/app/(omegaweb)/shop/routes'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 /** One product of the catalogue: what it is, and the shops that sell it. */
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ productId: string }>) =>
-        productServerCapabilities.read({ params: { productId: Number(params.productId) } }),
+    route: shopRoutes.products.product,
+    operation: ({ params }) => productServerCapabilities.read({ params }),
     metadata: (product) => ({ title: product.name }),
     render: ({ data: product }) => (
         <PageWrapper>
@@ -54,7 +53,9 @@ const { page, generateMetadata } = serverPage({
                 </thead>
                 <tbody>
                     {product.ShopProduct.map(shopProduct => <tr key={shopProduct.shopId}>
-                        <td><SiteLink href={appHref(`/shop/${shopProduct.shopId}`)}>{shopProduct.shop.name}</SiteLink></td>
+                        <td>
+                            <SiteLink to={shopRoutes.shop({ id: shopProduct.shopId })}>{shopProduct.shop.name}</SiteLink>
+                        </td>
                         <td>{shopProduct.active ? 'AKTIV' : 'INAKTIV'}</td>
                         <td>{displayAmount(shopProduct.price, false)}</td>
                     </tr>)}
