@@ -74,6 +74,7 @@ export const userProfileSelection = {
 export const userPrivateSelection = {
     ...userProfileSelection,
     theme: true,
+    language: true,
     mobile: true,
     emailVerified: true,
     acceptedTerms: true,

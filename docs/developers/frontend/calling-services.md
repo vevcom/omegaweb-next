@@ -53,6 +53,7 @@ export { generateMetadata }
 - A read happens in the `operation` of a `serverPage`, a `serverLayout` or a `Suspendful`, never in a bare async component: a component is handed what it shows, as the frontpage hands its footer the version and the sponsors. Some components still read for themselves, and [Other server components](#other-server-components-withpagesession) names every one. Nothing new does.
 - A service error thrown from `operation` renders `ServiceErrorView` in place of the page; `NOT FOUND` becomes `notFound()` and `UNAUTHENTICATED` redirects to login. Wrap calls whose failure should not take the page down in `withFallback(promise, fallback)`. It falls back on every service error; pass the error codes as a third argument to fall back only on those, for example `withFallback(promise, null, ['NOT FOUND'])`.
 - Access to the page is decided in `operation`, by the authorizers of the operations it calls, or explicitly: admin pages call `authorizeAdminPage(path, session)`. `capabilities` does not guard the page. It declares what the user may do on it, under keys named for what each allows, and `render` receives the results as `allowed`. See [Capabilities](../architecture/capabilities.md).
+- `render` also receives `pickText`, which gives a text in the language of the one who reads, see [Languages](../conventions/languages.md#in-a-component).
 - The page title comes from `metadata`. Don't render `PageTitleSetter` in a page built with `serverPage`.
 - A logged-in user who has not finished registering (accepted the terms on `/register`) is sent there by `serverPage` and `serverLayout` before `operation` runs. Only the registration pages pass `allowUnregistered: true`.
 - A page is served on its site. Only the pages of the auth kit and of the company login pass `servedOn: 'auth-domain'`, see [Authentication](../architecture/authentication.md). A request on a domain that does not serve the page is redirected before anything else runs. Every page is built with `serverPage` for that reason too, also one that loads nothing; the logout page is the one exception and sends the request on itself.
@@ -61,7 +62,7 @@ export { generateMetadata }
 
 ## Layouts: `serverLayout`
 
-Layouts that load data are built with `serverLayout`, also from `@/app/ServerPage`. It works like `serverPage` for layouts. The operation gets `params` and `session`; layouts have no `searchParams`. `render` also receives `children`:
+Layouts that load data are built with `serverLayout`, also from `@/app/ServerPage`. It works like `serverPage` for layouts. The operation gets `params` and `session`; layouts have no `searchParams`. `render` receives what a page's does, `pickText` too, and `children`:
 
 ```tsx
 export default serverLayout({

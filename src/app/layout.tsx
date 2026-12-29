@@ -3,11 +3,12 @@ import EditModeProvider from '@/contexts/EditMode'
 import PopUpProvider from '@/contexts/PopUp'
 import { PageTitleProvider } from '@/contexts/PageTitle'
 import DomainContextProvider from '@/contexts/DomainContextProvider'
+import LanguageProvider from '@/contexts/Language'
 import { DomainContext } from '@/lib/sites/context'
 import { domainContextOfRequest } from '@/app/domainContextOfRequest'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import ServiceWorkerRegister from '@/UI/ServiceWorkerRegister'
-import { Theme, lightThemes } from '@/lib/theme'
+import { lightThemes } from '@/lib/theme'
 import { Inter } from 'next/font/google'
 import '@/styles/tailwind.css'
 import '@/styles/globals.scss'
@@ -62,21 +63,23 @@ export default async function RootLayout({ children }: PropTypes) {
     const domainContext = await domainContextOfRequest()
 
     const serverSession = await RenderCacheServerSession.fromNextAuth()
-    const theme = serverSession.user?.theme ?? Theme.STANDARD
+    const { theme, language } = serverSession.uiPreferences
 
     return (
-        <html lang="nb" data-tone={lightThemes.has(theme) ? 'light' : 'dark'} data-scroll-behavior="smooth">
+        <html lang={language} data-tone={lightThemes.has(theme) ? 'light' : 'dark'} data-scroll-behavior="smooth">
             <body className={inter.className}>
                 <ServiceWorkerRegister />
                 <SessionProvider nextAuthSession={nextAuthSession} serverSession={serverSession.toJsObject()}>
                     <DomainContextProvider config={DomainContext.configForBrowser()} data={domainContext.toData()}>
-                        <EditModeProvider>
-                            <PopUpProvider>
-                                <PageTitleProvider>
-                                    {children}
-                                </PageTitleProvider>
-                            </PopUpProvider>
-                        </EditModeProvider>
+                        <LanguageProvider language={language}>
+                            <EditModeProvider>
+                                <PopUpProvider>
+                                    <PageTitleProvider>
+                                        {children}
+                                    </PageTitleProvider>
+                                </PopUpProvider>
+                            </EditModeProvider>
+                        </LanguageProvider>
                     </DomainContextProvider>
                 </SessionProvider>
             </body>

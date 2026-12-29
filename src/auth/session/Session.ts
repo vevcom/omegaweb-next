@@ -1,3 +1,6 @@
+import { defaultLanguage, isLanguage } from '@/lib/languages'
+import { Theme } from '@/prisma-generated-pn/enums'
+import type { Language } from '@/lib/languages'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
 import type { MembershipFiltered } from '@/services/groups/types'
@@ -39,6 +42,7 @@ export type SessionType<UserGuarantee extends UserGuaranteeOption> = OwnerOfGuar
     permissions: Permission[],
     apiKeyId?: number,
     sid?: string,
+    cookieLanguage?: Language,
 }
 
 export type SessionUser = SessionType<'HAS_USER'>
@@ -93,6 +97,23 @@ export class Session<UserGuarantee extends UserGuaranteeOption> {
      */
     public get sid() {
         return this.session.sid
+    }
+
+    /**
+     * How the one who has the session wants the site shown.
+     * Only the session of a render knows the cookie, so a client component asks `usePickText`. A token from before users
+     * had a language holds none.
+     */
+    public get uiPreferences() {
+        const { user, cookieLanguage = defaultLanguage } = this.session
+        return {
+            theme: user?.theme ?? Theme.STANDARD,
+            language: isLanguage(user?.language) ? user.language : cookieLanguage,
+        }
+    }
+
+    public withCookieLanguage(cookieLanguage: Language | undefined): Session<UserGuarantee> {
+        return new Session<UserGuarantee>({ ...this.session, cookieLanguage })
     }
 
     /**
