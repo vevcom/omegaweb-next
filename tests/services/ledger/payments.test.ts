@@ -3,6 +3,7 @@ import { Smorekopp } from '@/services/error'
 import { stripe } from '@/lib/stripe'
 import logger from '@/lib/logger'
 import { prisma } from '@/prisma-pn-client-instance'
+import { paymentStartTransaction } from '@/services/ledger/payments/constants'
 import { paymentOperations } from '@/services/ledger/payments/operations'
 import { stripeWebhookCallback } from '@/services/ledger/payments/stripeWebhookCallback'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
@@ -12,6 +13,7 @@ import { manualReviewOperations } from '@/services/ledger/transactions/manualRev
 import { refundOperations } from '@/services/ledger/refunds/operations'
 import { reimburseUnclaimedPayments } from '@/services/ledger/sweeper'
 import { userOperations } from '@/services/users/operations'
+import { queriesWaitForALock } from 'tests/eventLock'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import Stripe from 'stripe'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -187,6 +189,54 @@ describe('creating payments', () => {
             .toMatchObject({ state: 'CANCELED', stripePayment: { paymentIntentId: null } })
         expect(stripeMocks.cancelIntent).toHaveBeenCalledTimes(1)
         expect(stripeMocks.cancelIntent.mock.calls[0][0]).toBe('pi_test_raced')
+    })
+
+    test('an initiation that cannot be written cancels the intent it made', async () => {
+        const payment = await paymentOperations.create.internalCall({
+            params: { funds: DEPOSIT },
+        })
+        stripeMocks.createIntent.mockImplementationOnce(async () => {
+            await prisma.stripePayment.delete({ where: { paymentId: payment.id } })
+            return { id: 'pi_test_unwritten', client_secret: 'pi_test_unwritten_secret' } as never
+        })
+        stripeMocks.cancelIntent.mockRejectedValueOnce(new Error('Stripe is away'))
+
+        await expect(paymentOperations.initiate.internalCall({ params: { paymentId: payment.id } }))
+            .rejects.toThrow(new Smorekopp('NOT FOUND'))
+
+        expect(await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).toMatchObject({ state: 'PENDING' })
+        expect(stripeMocks.cancelIntent.mock.calls.map(([id]) => id)).toEqual(['pi_test_unwritten'])
+    })
+
+    test('the write of an initiation is given the time of a rush', async () => {
+        const payment = await paymentOperations.create.internalCall({ params: { funds: DEPOSIT } })
+        const transaction = jest.spyOn(prisma, '$transaction')
+
+        await paymentOperations.initiate.internalCall({ params: { paymentId: payment.id } })
+
+        expect(transaction.mock.calls.map(([, options]) => options)).toEqual([paymentStartTransaction])
+    })
+
+    test('a cancel that an initiation got ahead of cancels the intent of that initiation', async () => {
+        const payment = await paymentOperations.create.internalCall({
+            params: { funds: DEPOSIT },
+        })
+        let canceling: Promise<unknown> = Promise.resolve()
+        // The initiation, held between its write and its commit until the cancel waits for it.
+        await prisma.$transaction(async tx => {
+            await tx.payment.update({
+                where: { id: payment.id },
+                data: {
+                    state: 'PROCESSING',
+                    stripePayment: { update: { paymentIntentId: 'pi_test_ahead', clientSecret: 'pi_test_ahead_secret' } },
+                },
+            })
+            canceling = paymentOperations.cancel.internalCall({ params: { paymentId: payment.id } })
+            await queriesWaitForALock(1)
+        })
+
+        expect(await canceling).toMatchObject({ state: 'CANCELED' })
+        expect(stripeMocks.cancelIntent.mock.calls.map(([id]) => id)).toEqual(['pi_test_ahead'])
     })
 })
 
@@ -854,6 +904,36 @@ describe('a payment can only be claimed by one succeeding transaction', () => {
             .toMatchObject({ claimedByTransactionId: first.id })
         // Only the first transaction's deposit ever actually applied.
         expect(await balanceOf(account.id)).toEqual({ amount: DEPOSIT, fees: 0 })
+    })
+
+    test('a transaction canceled while it succeeds lets go of its payment, so that it can be reimbursed', async () => {
+        const account = await createAccount('claimorphaned')
+        const { transactionId, paymentId } = await startStripeDeposit(account.id)
+        await prisma.payment.update({ where: { id: paymentId }, data: { state: 'SUCCEEDED', fees: STRIPE_FEE } })
+        let advancing: Promise<unknown> = Promise.resolve()
+        await prisma.$transaction(async tx => {
+            await tx.ledgerTransaction.update({ where: { id: transactionId }, data: { state: 'CANCELED' } })
+            advancing = ledgerTransactionOperations.advance.internalCall({ params: { id: transactionId } })
+            await queriesWaitForALock(1)
+        })
+        await advancing
+
+        expect(await readTransaction(transactionId)).toMatchObject({
+            state: 'CANCELED',
+            payment: { state: 'SUCCEEDED', claimedByTransactionId: null },
+        })
+    })
+
+    test('a settled transaction keeps its fees when it is advanced again', async () => {
+        const account = await createAccount('settledfees')
+        const { transactionId, paymentId } = await startStripeDeposit(account.id)
+        await prisma.payment.update({ where: { id: paymentId }, data: { state: 'SUCCEEDED', fees: STRIPE_FEE } })
+        await ledgerTransactionOperations.advance.internalCall({ params: { id: transactionId } })
+        await prisma.payment.update({ where: { id: paymentId }, data: { fees: STRIPE_FEE * 2 } })
+
+        await ledgerTransactionOperations.advance.internalCall({ params: { id: transactionId } })
+
+        expect(await balanceOf(account.id)).toEqual({ amount: DEPOSIT, fees: STRIPE_FEE })
     })
 
     test('two concurrent deliveries of the same succeeded webhook never end the transaction FAILED', async () => {

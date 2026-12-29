@@ -5,5 +5,5 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 export const LedgerTransactionPaging = PagingContext.fromCapability({
     capability: ClientCapabilities.under(ledgerTransactionClientCapabilities, 'readPage'),
-    getCursor: ({ lastElement }) => ({ id: lastElement.id }),
+    getCursor: ({ lastElement: { createdAt, id } }) => ({ createdAt, id }),
 })

@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { refundContract } from './contract'
 import { prismaErrorCodeOf } from '@/prisma/errorCode'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
@@ -15,13 +16,11 @@ export const refundOperations = {
     reverseTransaction: defineOperation(refundContract.reverseTransaction, {
         read: false,
         operation: async ({ prisma, params }) => {
-            const original = await prisma.ledgerTransaction.findUniqueOrThrow({
-                where: { id: params.originalTransactionId },
-                select: {
-                    state: true,
-                    ledgerEntries: { select: { ledgerAccountId: true, funds: true } },
-                },
-            })
+            const original = await prisma8Of(prisma).orm.public.LedgerTransaction
+                .whereUnique({ id: params.originalTransactionId })
+                .select('state')
+                .include('ledgerEntries', entries => entries.select('ledgerAccountId', 'funds'))
+                .firstOrThrow()
             if (original.state !== 'SUCCEEDED') {
                 throw new ServiceError('BAD PARAMETERS', 'Bare en vellykket transaksjon kan reverseres.')
             }
@@ -65,15 +64,12 @@ export const refundOperations = {
     reimburseUnappliedPayment: defineOperation(refundContract.reimburseUnappliedPayment, {
         read: false,
         operation: async ({ prisma, params }) => {
-            const original = await prisma.ledgerTransaction.findUniqueOrThrow({
-                where: { id: params.originalTransactionId },
-                select: {
-                    state: true,
-                    purpose: true,
-                    payment: { select: { id: true, funds: true, provider: true, state: true } },
-                    ledgerEntries: { select: { ledgerAccountId: true, funds: true } },
-                },
-            })
+            const original = await prisma8Of(prisma).orm.public.LedgerTransaction
+                .whereUnique({ id: params.originalTransactionId })
+                .select('state', 'purpose')
+                .include('payment', payment => payment.select('id', 'funds', 'provider', 'state'))
+                .include('ledgerEntries', entries => entries.select('ledgerAccountId', 'funds'))
+                .firstOrThrow()
 
             if (original.state !== 'FAILED' && original.state !== 'CANCELED') {
                 throw new ServiceError(
@@ -138,13 +134,11 @@ async function createCorrection(
     })
 
     try {
-        await prisma.refund.create({
-            data: {
-                originalTransactionId,
-                refundTransactionId: refundTransaction.id,
-                reason,
-                type,
-            },
+        await prisma8Of(prisma).orm.public.Refund.create({
+            originalTransactionId,
+            refundTransactionId: refundTransaction.id,
+            reason,
+            type,
         })
     } catch (error) {
         if (prismaErrorCodeOf(error) === 'P2002') {

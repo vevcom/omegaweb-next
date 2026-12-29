@@ -1,6 +1,8 @@
 import '@ow-server-only'
 import { manualReviewContract } from './contract'
 import { manualReviewProblemDescriptions } from './constants'
+import { loggableError } from '@/prisma/errorCode'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { Smorekopp } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import logger from '@/lib/logger'
@@ -20,18 +22,18 @@ export const manualReviewOperations = {
             try {
                 logger.error(
                     `MANUAL ADMIN ACTION REQUIRED! ${problemDescription} (${subject})`,
-                    params.error && { error: params.error }
+                    params.error && { error: loggableError(params.error) }
                 )
-                await prisma.manualTransactionReview.create({
-                    data: {
-                        transactionId: params.transactionId,
-                        paymentId: params.paymentId,
-                        problem: params.problem,
-                        problemDescription,
-                    },
+                await prisma8Of(prisma).orm.public.ManualTransactionReview.create({
+                    transactionId: params.transactionId,
+                    paymentId: params.paymentId,
+                    problem: params.problem,
+                    problemDescription,
                 })
             } catch (error) {
-                logger.error(`MANUAL ADMIN ACTION REQUIRED! Could not record a manual review (${subject}).`, { error })
+                logger.error(`MANUAL ADMIN ACTION REQUIRED! Could not record a manual review (${subject}).`, {
+                    error: loggableError(error),
+                })
             }
         },
     }),
@@ -42,24 +44,16 @@ export const manualReviewOperations = {
      */
     readOpen: defineOperation(manualReviewContract.readOpen, {
         read: true,
-        operation: async ({ prisma }) => prisma.manualTransactionReview.findMany({
-            where: { state: 'OPEN' },
-            include: {
-                transaction: {
-                    select: { id: true, purpose: true, state: true, ledgerEntries: { select: { funds: true } } },
-                },
-                payment: {
-                    select: {
-                        id: true,
-                        provider: true,
-                        state: true,
-                        funds: true,
-                        ledgerTransactions: { select: { id: true }, orderBy: { id: 'asc' } },
-                    },
-                },
-            },
-            orderBy: { createdAt: 'desc' },
-        })
+        operation: async ({ prisma }) => prisma8Of(prisma).orm.public.ManualTransactionReview
+            .where({ state: 'OPEN' })
+            .include('transaction', transaction => transaction
+                .select('id', 'purpose', 'state')
+                .include('ledgerEntries', entries => entries.select('funds')))
+            .include('payment', payment => payment
+                .select('id', 'provider', 'state', 'funds')
+                .include('ledgerTransactions', transactions => transactions.select('id').orderBy(({ id }) => id.asc())))
+            .orderBy(({ createdAt }) => createdAt.desc())
+            .all(),
     }),
 
     /** Marks an open manual review resolved, with the admin's own account of how. */
@@ -69,17 +63,15 @@ export const manualReviewOperations = {
             // Guarded in the update itself, not a separate read then write - two admins
             // resolving the same review at once would otherwise both pass a plain read and the
             // second would silently overwrite the first's resolutionDescription.
-            const { count } = await prisma.manualTransactionReview.updateMany({
-                where: { id: params.reviewId, state: 'OPEN' },
-                data: { state: 'RESOLVED', resolutionDescription: data.resolutionDescription },
-            })
-            if (count === 0) {
-                // Throws NOT FOUND for a missing id; otherwise it exists but wasn't OPEN.
-                await prisma.manualTransactionReview.findUniqueOrThrow({ where: { id: params.reviewId } })
-                throw new Smorekopp('BAD PARAMETERS', 'Denne saken er allerede løst.')
-            }
+            const { ManualTransactionReview } = prisma8Of(prisma).orm.public
+            const count = await ManualTransactionReview
+                .where({ id: params.reviewId, state: 'OPEN' })
+                .updateAndCount({ state: 'RESOLVED', resolutionDescription: data.resolutionDescription })
 
-            return await prisma.manualTransactionReview.findUniqueOrThrow({ where: { id: params.reviewId } })
+            // Before the count is looked at, since a review that does not exist gives 0 too.
+            const review = await ManualTransactionReview.whereUnique({ id: params.reviewId }).firstOrThrow()
+            if (count === 0) throw new Smorekopp('BAD PARAMETERS', 'Denne saken er allerede løst.')
+            return review
         },
     }),
 } as const

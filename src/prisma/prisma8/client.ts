@@ -31,4 +31,6 @@ export function poolForPrisma8(config: PoolConfig) {
 }
 
 /** What a service queries with: the root client of Prisma 8, or that of a transaction. */
-export type Prisma8 = Pick<ReturnType<typeof prisma8On>, 'orm' | 'sql' | 'raw' | 'query' | 'execute'>
+export type Prisma8 = Pick<Root, 'orm' | 'sql' | 'raw' | 'query' | 'execute' | 'prepare'> & Partial<Pick<Root, 'runtime'>>
+
+type Root = ReturnType<typeof prisma8On>

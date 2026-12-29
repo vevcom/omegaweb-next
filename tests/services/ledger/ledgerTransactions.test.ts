@@ -1,4 +1,5 @@
 import { allSettledOrThrow } from 'tests/utils'
+import { queriesWaitForALock } from 'tests/eventLock'
 import { prisma } from '@/prisma/client'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { userOperations } from '@/services/users/operations'
@@ -218,24 +219,9 @@ async function meetingAtTheLock(ledgerAccountIds: number[], transfers: (() => Pr
             SELECT id FROM "LedgerAccount" WHERE id = ANY(${ledgerAccountIds}) ORDER BY id FOR NO KEY UPDATE
         `
         results = Promise.allSettled(transfers.map(start => start()))
-        await untilWaitingForLocks(transfers.length)
+        await queriesWaitForALock(transfers.length)
     })
     return results
-}
-
-async function untilWaitingForLocks(count: number) {
-    const deadline = Date.now() + 4000
-    while (await countWaitingForLocks() < count) {
-        if (Date.now() > deadline) throw new Error('The transfers never came to wait for the lock')
-        await new Promise(resolve => setTimeout(resolve, 10))
-    }
-}
-
-async function countWaitingForLocks() {
-    const waiting = await prisma.$queryRaw<{ pid: number }[]>`
-        SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'
-    `
-    return waiting.length
 }
 
 async function amountsOf(ledgerAccountIds: number[]) {

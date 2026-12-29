@@ -13,6 +13,7 @@ export const ledgerAccountDataFieldSchemas = z.object({
 
 export const ledgerAccountParamsFieldSchemas = z.object({
     id: z.number(),
+    createdAt: z.date(),
     userId: z.number().optional(),
     ledgerAccountId: z.number().optional(),
     ledgerAccountIds: z.number().array().optional(),

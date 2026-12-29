@@ -1,60 +1,13 @@
 import '@ow-server-only'
 import { ledgerAccountContract } from './contract'
-import { resolveAccountOwnership, resolveAccountsOwnership } from './ownership'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { ownershipOf, resolveAccountOwnership, resolveAccountsOwnership, withOwners } from './resolveOwnership'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineOperation } from '@/services/serviceOperation'
-import type { LedgerAccount, LedgerAccountType, Prisma } from '@/prisma-generated-pn-types'
+import { and, optionalFilters, or } from '@prisma/orm-postgres/orm-client'
 import type { Balance, BalanceRecord, ExpandedLedgerAccount } from './types'
-
-const ownershipIncluder = {
-    user: { select: { id: true } },
-    groups: { select: { groupId: true } },
-} as const satisfies Prisma.LedgerAccountInclude
-
-const expandLedgerAccount = (
-    { user, groups, ...account }: Prisma.LedgerAccountGetPayload<{ include: typeof ownershipIncluder }>
-): ExpandedLedgerAccount => {
-    const groupIds = groups.map(group => group.groupId)
-    return { ...account, groupIds, ownership: { userId: user?.id ?? null, groupIds } }
-}
-
-/** The actual write behind both update and updateAsAdmin - only the authorizer and the data each
- * may touch differ between them. */
-async function writeAccountUpdate(
-    prisma: Prisma.TransactionClient,
-    accountId: number,
-    { addGroupIds, removeGroupIds, ...scalarData }: {
-        name?: string,
-        payoutAccountNumber?: string,
-        frozen?: boolean,
-        addGroupIds?: number[],
-        removeGroupIds?: number[],
-    },
-): Promise<LedgerAccount> {
-    return prisma.ledgerAccount.update({
-        where: {
-            id: accountId,
-        },
-        data: {
-            ...scalarData,
-            // Only the given group ids are touched, so concurrent updates to different groups don't
-            // clobber each other.
-            ...((addGroupIds?.length || removeGroupIds?.length) && {
-                groups: {
-                    ...(removeGroupIds?.length && {
-                        deleteMany: { groupId: { in: removeGroupIds } },
-                    }),
-                    ...(addGroupIds?.length && {
-                        createMany: {
-                            data: addGroupIds.map(groupId => ({ groupId })),
-                            skipDuplicates: true,
-                        },
-                    }),
-                },
-            }),
-        },
-    })
-}
+import type { LedgerAccountOwnership } from './ownership'
+import type { LedgerAccount, LedgerAccountType, Prisma } from '@/prisma-generated-pn-types'
 
 export const ledgerAccountOperations = {
     /**
@@ -67,20 +20,12 @@ export const ledgerAccountOperations = {
      */
     create: defineOperation(ledgerAccountContract.create, {
         read: false,
-        operation: async ({ prisma, data }): Promise<LedgerAccount> => prisma.ledgerAccount.create({
-            data: {
-                type: 'GROUP',
-                name: data.name,
-                groups: data.groupIds ? {
-                    createMany: {
-                        data: data.groupIds.map(groupId => ({
-                            groupId
-                        }))
-                    },
-                } : undefined,
-                payoutAccountNumber: data.payoutAccountNumber,
-                frozen: data.frozen,
-            }
+        operation: async ({ prisma, data }): Promise<LedgerAccount> => prisma8Of(prisma).orm.public.LedgerAccount.create({
+            type: 'GROUP',
+            name: data.name,
+            groups: groups => (data.groupIds?.length ? groups.create(data.groupIds.map(groupId => ({ groupId }))) : []),
+            payoutAccountNumber: data.payoutAccountNumber,
+            frozen: data.frozen,
         }),
     }),
 
@@ -101,13 +46,12 @@ export const ledgerAccountOperations = {
             accounts: [await resolveAccountOwnership(prisma, params)],
         }),
         operation: async ({ prisma, params }): Promise<ExpandedLedgerAccount> => {
-            const account = await prisma.ledgerAccount.findFirstOrThrow({
-                where: {
-                    id: params.ledgerAccountId,
-                    user: params.userId !== undefined ? { id: params.userId } : undefined,
-                },
-                include: ownershipIncluder,
-            })
+            const { ledgerAccountId, userId } = params
+            const account = await prisma8Of(prisma).orm.public.LedgerAccount
+                .with(optionalFilters({ id: ledgerAccountId }))
+                .with(accounts => userId !== undefined && accounts.where(({ user }) => user.some({ id: userId })))
+                .with(withOwners)
+                .firstOrThrow()
 
             return expandLedgerAccount(account)
         },
@@ -134,21 +78,16 @@ export const ledgerAccountOperations = {
             accounts: await resolveAccountsOwnership(prisma, params),
         }),
         operation: async ({ prisma, params }): Promise<LedgerAccount[]> => {
-            const filters: Prisma.LedgerAccountWhereInput[] = []
+            const { ledgerAccountIds = [], userIds = [], groupIds = [] } = params
 
-            if (params.ledgerAccountIds?.length) {
-                filters.push({ id: { in: params.ledgerAccountIds } })
-            }
-            if (params.userIds?.length) {
-                filters.push({ user: { id: { in: params.userIds } } })
-            }
-            if (params.groupIds?.length) {
-                filters.push({ groups: { some: { groupId: { in: params.groupIds } } } })
-            }
-
-            return await prisma.ledgerAccount.findMany({
-                where: { OR: filters },
-            })
+            return await prisma8Of(prisma).orm.public.LedgerAccount
+                .where(account => or(
+                    account.id.in(ledgerAccountIds),
+                    account.user.some(user => user.id.in(userIds)),
+                    account.groups.some(group => group.groupId.in(groupIds)),
+                ))
+                .orderBy(account => account.id.asc())
+                .all()
         }
     }),
 
@@ -167,19 +106,21 @@ export const ledgerAccountOperations = {
      */
     readAccessible: defineOperation(ledgerAccountContract.readAccessible, {
         read: true,
-        operation: async ({ prisma, params }, prismaWhereFilter): Promise<ExpandedLedgerAccount[]> => {
+        operation: async ({ prisma, params }, owner?: LedgerAccountOwnership): Promise<ExpandedLedgerAccount[]> => {
             const types: LedgerAccountType[] = [
                 ...(params.includeGroupAccounts ? ['GROUP' as const] : []),
                 ...(params.includeUserAccounts ? ['USER' as const] : []),
             ]
 
-            const accounts = await prisma.ledgerAccount.findMany({
-                where: {
-                    type: { in: types },
-                    ...prismaWhereFilter,
-                },
-                include: ownershipIncluder,
-            })
+            const accounts = await prisma8Of(prisma).orm.public.LedgerAccount
+                .where(account => account.type.in(types))
+                .with(ofTypes => owner && ofTypes.where(account => or(
+                    ...(owner.userId !== null ? [account.user.some({ id: owner.userId })] : []),
+                    account.groups.some(group => group.groupId.in(owner.groupIds)),
+                )))
+                .orderBy(account => account.id.asc())
+                .with(withOwners)
+                .all()
 
             return accounts.map(expandLedgerAccount)
         }
@@ -188,16 +129,13 @@ export const ledgerAccountOperations = {
     readPage: defineOperation(ledgerAccountContract.readPage, {
         read: true,
         operation: async ({ params: { paging }, prisma }): Promise<(LedgerAccount & { balance: Balance })[]> => {
-            const accounts = await prisma.ledgerAccount.findMany({
-                where: {
-                    type: paging.details.accountType,
-                },
-                orderBy: [
-                    { createdAt: 'desc' },
-                    { id: 'desc' },
-                ],
-                ...cursorPagingSelection(paging.page),
-            })
+            const { page, details: { accountType } } = paging
+            const accounts = await prisma8Of(prisma).orm.public.LedgerAccount
+                .with(optionalFilters({ type: accountType }))
+                .orderBy([account => account.createdAt.desc(), account => account.id.desc()])
+                .with(sorted => page.cursor && sorted.cursor(page.cursor))
+                .limit(page.pageSize)
+                .all()
 
             const balances = accounts.length > 0
                 ? await ledgerAccountOperations.calculateBalances.internalCall({
@@ -280,27 +218,17 @@ export const ledgerAccountOperations = {
                 })).map(account => account.id)
                 : params.ledgerAccountIds ?? []
 
-            const balanceArray = await prisma.ledgerEntry.groupBy({
-                by: ['ledgerAccountId'],
-                where: {
-                    // Select which accounts we want to calculate the balance for
-                    ledgerAccountId: {
-                        in: ids,
-                    },
-                    OR: [
-                        // Every entry counts once its transaction has succeeded.
-                        { ledgerTransaction: { state: 'SUCCEEDED' } },
-                        // A debit, taking funds or fees, also counts while its transaction is pending.
-                        // This is our way of reserving the funds until the transaction is complete.
-                        { ledgerTransaction: { state: 'PENDING' }, OR: [{ funds: { lt: 0 } }, { fees: { lt: 0 } }] },
-                    ],
-                },
-                // Select what fields we should sum
-                _sum: {
-                    funds: true,
-                    fees: true,
-                },
-            })
+            const balanceArray = await prisma8Of(prisma).orm.public.LedgerEntry
+                .where(({ ledgerAccountId }) => ledgerAccountId.in(ids))
+                .where(({ ledgerTransaction, funds, fees }) => or(
+                    // Every entry counts once its transaction has succeeded.
+                    ledgerTransaction.some({ state: 'SUCCEEDED' }),
+                    // A debit, taking funds or fees, also counts while its transaction is pending.
+                    // This is our way of reserving the funds until the transaction is complete.
+                    and(ledgerTransaction.some({ state: 'PENDING' }), or(funds.lt(0), fees.lt(0))),
+                ))
+                .groupBy('ledgerAccountId')
+                .aggregate(sums => ({ funds: sums.sum('funds'), fees: sums.sum('fees') }))
 
             // Convert the array to an object as it's more convenient for lookups and
             // replace all nulls with zeros to handle accounts with no entries yet.
@@ -310,8 +238,8 @@ export const ledgerAccountOperations = {
                 ...balanceArray.map((balance): [number, Balance] => [
                     balance.ledgerAccountId,
                     {
-                        amount: balance._sum.funds ?? 0,
-                        fees: balance._sum.fees ?? 0
+                        amount: balance.funds ?? 0,
+                        fees: balance.fees ?? 0
                     }
                 ])
             ])
@@ -346,3 +274,36 @@ export const ledgerAccountOperations = {
         }
     }),
 } as const
+
+function expandLedgerAccount(
+    { user, groups, ...account }: LedgerAccount & Parameters<typeof ownershipOf>[0]
+): ExpandedLedgerAccount {
+    const ownership = ownershipOf({ user, groups })
+    return { ...account, groupIds: ownership.groupIds, ownership }
+}
+
+/** The actual write behind both update and updateAsAdmin - only the authorizer and the data each
+ * may touch differ between them. */
+async function writeAccountUpdate(
+    prisma: Prisma.TransactionClient,
+    accountId: number,
+    { addGroupIds = [], removeGroupIds = [], ...scalarData }: {
+        name?: string,
+        payoutAccountNumber?: string,
+        frozen?: boolean,
+        addGroupIds?: number[],
+        removeGroupIds?: number[],
+    },
+): Promise<LedgerAccount> {
+    return orNotFound(prisma8Of(prisma).orm.public.LedgerAccount.whereUnique({ id: accountId }).updateFirst({
+        ...scalarData,
+        // Only the given group ids are touched, so concurrent updates to different groups don't
+        // clobber each other.
+        groups: groups => [
+            ...(removeGroupIds.length ? [groups.where(({ groupId }) => groupId.in(removeGroupIds)).deleteAll()] : []),
+            ...(addGroupIds.length
+                ? [groups.create(addGroupIds.map(groupId => ({ groupId })), { onConflict: 'skip' })]
+                : []),
+        ],
+    }))
+}

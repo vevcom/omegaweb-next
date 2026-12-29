@@ -1,6 +1,3 @@
-import type { expandedLedgerTransactionIncluder } from './constants'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { expanded } from './expandedTransactions'
 
-export type ExpandedLedgerTransaction = Prisma.LedgerTransactionGetPayload<{
-    include: typeof expandedLedgerTransactionIncluder,
-}>
+export type ExpandedLedgerTransaction = ReturnType<typeof expanded>

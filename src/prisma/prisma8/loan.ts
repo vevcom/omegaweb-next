@@ -34,7 +34,9 @@ export class Loan extends EventEmitter {
         if (this.hasEnded) {
             throw Object.assign(new Error('The transaction has ended.'), { code: 'RUNTIME.TRANSACTION_CLOSED' })
         }
-        return await this.connection.query(query)
+        // The client on loans and the root one each count the names of what they prepare from one, on the same connections.
+        const named = typeof query !== 'string' && query.name !== undefined
+        return await this.connection.query(named ? { ...query, name: `loan_${query.name}` } : query)
     }
 
     public release() {

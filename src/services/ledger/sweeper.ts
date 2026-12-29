@@ -3,8 +3,10 @@ import { stalePendingTransactionMs } from '@/services/ledger/transactions/consta
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { manualReviewOperations } from '@/services/ledger/transactions/manualReviews/operations'
 import { refundOperations } from '@/services/ledger/refunds/operations'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma } from '@/prisma-pn-client-instance'
 import logger from '@/lib/logger'
+import { and } from '@prisma/orm-postgres/orm-client'
 import type { ManualReviewProblem } from '@/prisma-generated-pn-types'
 
 // The common failure path of the ledger, run by the ledger worker, so callers don't each handle
@@ -34,17 +36,16 @@ async function flag(
  * was never applied, and canceling also cancels the Stripe payment intent.
  */
 export async function cancelStaleLedgerTransactions() {
-    const stale = await prisma.ledgerTransaction.findMany({
-        where: {
-            state: 'PENDING',
-            createdAt: { lt: new Date(Date.now() - stalePendingTransactionMs) },
-            legacy: { is: null },
-            manualReviews: { none: { problem: 'STALE_PENDING' } },
-        },
-        select: { id: true },
-        orderBy: { id: 'asc' },
-        take: batchSize,
-    })
+    const { LedgerTransaction } = prisma8Of(prisma).orm.public
+    const stale = await LedgerTransaction
+        .where({ state: 'PENDING' })
+        .where(({ createdAt }) => createdAt.lt(new Date(Date.now() - stalePendingTransactionMs)))
+        .where(({ legacy }) => legacy.none())
+        .where(({ manualReviews }) => manualReviews.none({ problem: 'STALE_PENDING' }))
+        .select('id')
+        .orderBy(({ id }) => id.asc())
+        .limit(batchSize)
+        .all()
 
     let canceled = 0
     for (const { id } of stale) {
@@ -59,7 +60,7 @@ export async function cancelStaleLedgerTransactions() {
             canceled++
         } catch (error) {
             // Failing because it settled in the meantime, e.g. a webhook arriving, is not a problem.
-            const { state } = await prisma.ledgerTransaction.findUniqueOrThrow({ where: { id }, select: { state: true } })
+            const { state } = await LedgerTransaction.whereUnique({ id }).select('state').firstOrThrow()
             if (state === 'PENDING') await flag({ transactionId: id }, 'STALE_PENDING', error)
         }
     }
@@ -74,18 +75,17 @@ export async function cancelStaleLedgerTransactions() {
  * since no money moved outside the ledger for them.
  */
 export async function reimburseUnclaimedPayments() {
-    const unclaimed = await prisma.payment.findMany({
-        where: {
-            provider: 'STRIPE',
-            state: 'SUCCEEDED',
-            claimedByTransactionId: null,
-            ledgerTransactions: { every: { state: { not: 'PENDING' }, legacy: { is: null } } },
-            manualReviews: { none: { problem: 'UNCLAIMED_PAYMENT' } },
-        },
-        select: { id: true, ledgerTransactions: { select: { id: true }, orderBy: { id: 'desc' }, take: 1 } },
-        orderBy: { id: 'asc' },
-        take: batchSize,
-    })
+    const unclaimed = await prisma8Of(prisma).orm.public.Payment
+        .where({ provider: 'STRIPE', state: 'SUCCEEDED', claimedByTransactionId: null })
+        .where(({ ledgerTransactions }) => ledgerTransactions.every(
+            ({ state, legacy }) => and(state.neq('PENDING'), legacy.none())
+        ))
+        .where(({ manualReviews }) => manualReviews.none({ problem: 'UNCLAIMED_PAYMENT' }))
+        .select('id')
+        .include('ledgerTransactions', transactions => transactions.select('id').orderBy(({ id }) => id.desc()).limit(1))
+        .orderBy(({ id }) => id.asc())
+        .limit(batchSize)
+        .all()
 
     let reimbursed = 0
     for (const payment of unclaimed) {

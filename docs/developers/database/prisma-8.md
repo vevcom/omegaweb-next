@@ -42,7 +42,8 @@ app's own client and those of the transactions it opens, and throws for any othe
   client below the operations, which takes `PrismaPossibleTransaction<false>`.
 - **An equality goes in `where({ … })`, any other condition in a `.where(({ endDate }) => endDate.gte(now))` of its own.** `and` is
   for inside an `or` or the filter of a relation. `in([])` matches nothing, so an empty list needs no check.
-- **A page of a list** is read as [Paging](../frontend/paging.md) says.
+- **A page of a list** is read as [Paging](../frontend/paging.md) says, and `expectToGoOn` tests that the next one goes on.
+- **A row is locked** with `forNoKeyUpdate()`, which lets others write rows that refer to it.
 - **The number of rows of a relation** is `.include('lockers', lockers => lockers.count())`, and of the model itself
   `.aggregate(aggregate => ({ trials: aggregate.count() }))`. `combine` reads one relation in several ways at once.
 - **A write whose rows are not used** is `updateAndCount`, `deleteAndCount` or `createAndCount`, which takes
@@ -73,7 +74,15 @@ app's own client and those of the transactions it opens, and throws for any othe
 - **A row read with a relation the schema requires goes through `linked`,** as in `linked('Dot', dot)`, since Prisma 8 types a row
   included with a callback as one that may be missing. One call is enough for all the row includes, however deep, but it does not
   look into what `combine` gives. Once a relation is made optional, the code that takes its row for granted no longer compiles.
-- **The types of a service** are made of `Models`, `Shape` and `Only` from `src/prisma/types.ts`.
+- **An optional equality is `.with(optionalFilters({ type }))`,** which leaves out what is undefined, as Prisma 7's `where` did. Any
+  other optional condition is `.with(rows => value !== undefined && rows.where(…))`.
+- **A value that is `undefined` is left out of a write,** as with Prisma 7: an update leaves the column as it was, and a create
+  takes its default. One difference: when every value is `undefined`, `updateAndCount` sends nothing and counts zero.
+- **The types of a service** are made of `Models`, `Shape` and `Only` from `src/prisma/types.ts`. A function of a row takes
+  `RowOf<typeof withExpansion>`, what that fragment, or function of the client, reads.
+- **A day is read as text,** `'2026-12-29'`, where Prisma 7 gave a `Date`.
+- **A large read that is run often is prepared once** with `prepare`, since Prisma 8 builds its statement anew on each call, which
+  can take longer than the answer. What is prepared runs on `preparedOn(prisma)`, in the transaction of `prisma` if it is one.
 - **An error of the database means the same from both.** `prismaErrorCodeOf` in `src/prisma/errorCode.ts` gives the code of
   Prisma 7 for either, and the ServiceOperation system turns it into the same `ServiceError`. A `catch` asks it for the code,
   never for `PrismaClientKnownRequestError`, which Prisma 8 does not throw.

@@ -1,6 +1,6 @@
 import { prisma } from '@/prisma-pn-client-instance'
 import { loggableError, prismaErrorCodeOf } from '@/prisma/errorCode'
-import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { preparedOn, prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma8On } from '@/prisma/prisma8/client'
 import { Loan } from '@/prisma/prisma8/loan'
 import { tablesOfStatement } from '@/prisma/prisma8/tableWatch'
@@ -31,6 +31,19 @@ describe('Prisma 8 beside Prisma 7', () => {
 
         expect(await accountsNamed('of seven')).toBe(0)
         expect(await accountsNamed('of eight')).toBe(0)
+    })
+
+    test('leaves out what is undefined in a write', async () => {
+        const { Payment } = prisma8Of(prisma).orm.public
+        const { id } = await Payment.create({ provider: 'MANUAL', state: undefined, funds: 100, fees: 5 })
+        const payment = Payment.whereUnique({ id })
+        expect(await payment.firstOrThrow()).toMatchObject({ state: 'PENDING', fees: 5 })
+
+        expect(await Payment.where({ id }).updateAndCount({ state: 'FAILED', fees: undefined })).toBe(1)
+        expect(await payment.firstOrThrow()).toMatchObject({ state: 'FAILED', fees: 5 })
+
+        // With nothing to set it finds no row, though there is one.
+        expect(await Payment.where({ id }).updateAndCount({ fees: undefined })).toBe(0)
     })
 
     test('commits with the transaction of Prisma 7', async () => {
@@ -141,6 +154,10 @@ describe('Prisma 8 beside Prisma 7', () => {
         const passed = ['SAVEPOINT a', 'RELEASE SAVEPOINT a', 'ROLLBACK TO SAVEPOINT a', 'ROLLBACK WORK TO a', 'SELECT 1']
         for (const statement of passed) await loan.query(statement)
         expect(sent).toEqual(passed)
+
+        const prepared = { name: 'prepared_1', text: 'SELECT $1', values: [1] }
+        await loan.query(prepared)
+        expect(sent.at(-1)).toEqual({ ...prepared, name: 'loan_prepared_1' })
     })
 
     test('refuses a client kept from a transaction that has ended, and one it does not know', async () => {
@@ -194,6 +211,37 @@ describe('Prisma 8 beside Prisma 7', () => {
         stop()
         expect(written.map(tables => Array.from(tables).includes('LedgerAccount'))).toEqual([true, true])
         expect(Array.from(written[1])).toContain('GroupLedgerAccount')
+    })
+
+    test('a prepared read stands where it is run, and tells the watch what it reads', async () => {
+        const named = await prisma8Of(prisma).prepare({ name: 'pg/text@1' }, ({ name }) => (
+            prisma8Of(prisma).orm.public.LedgerAccount.where(account => account.name.eq(name)).prepared.all()
+        ))
+        const read = async (client: object) => (await named.query(preparedOn(client), { name: 'prepared' })).length
+
+        await prisma.$transaction(async tx => {
+            await tx.ledgerAccount.create({ data: { type: 'GROUP', name: 'prepared' } })
+            expect(await read(tx)).toBe(1)
+            expect(await read(prisma)).toBe(0)
+        })
+        const { result, seen } = watchTablesRead(() => read(prisma))
+        expect(await result).toBe(1)
+        expect(Array.from(seen.tables)).toEqual(['LedgerAccount'])
+    })
+
+    test('two prepared reads may be run in one order in transactions and in the other outside them', async () => {
+        const prepared = (field: 'name' | 'payoutAccountNumber') => prisma8Of(prisma).prepare({}, () => (
+            prisma8Of(prisma).orm.public.LedgerAccount.select(field).limit(1).prepared.all()
+        ))
+        const [one, other] = [await prepared('name'), await prepared('payoutAccountNumber')]
+        const onEveryConnection = Array.from({ length: 20 })
+
+        await Promise.all(onEveryConnection.map(async () => await one.query(preparedOn(prisma), {})))
+        await Promise.all(onEveryConnection.map(() => prisma.$transaction(async tx => {
+            await other.query(preparedOn(tx), {})
+            await one.query(preparedOn(tx), {})
+        })))
+        await expect(other.query(preparedOn(prisma), {})).resolves.toBeDefined()
     })
 
     test('tells of a write of several statements when others see it', async () => {

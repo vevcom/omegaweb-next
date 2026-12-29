@@ -7,19 +7,18 @@ import {
 } from './determineTransactionState'
 import { hasPaymentCompletionHook } from './paymentCompletionHooks'
 import { ledgerTransactionContract } from './contract'
-import { expandedLedgerTransactionIncluder } from './constants'
+import { expanded, readExpandedTransaction, withExpansion } from './expandedTransactions'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { paymentOperations } from '@/services/ledger/payments/operations'
-import { paymentIncluder } from '@/services/ledger/payments/constants'
+import { expandedPayments, paymentOperations } from '@/services/ledger/payments/operations'
 import {
     resolveAccountOwnership,
     resolveAccountsOwnership,
     resolveTransactionAccounts,
-} from '@/services/ledger/accounts/ownership'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+} from '@/services/ledger/accounts/resolveOwnership'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { Smorekopp, ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
-import { Prisma as PrismaRuntime } from '@/prisma-generated-pn-client'
+import { or } from '@prisma/orm-postgres/orm-client'
 import type { ExpandedLedgerTransaction } from './types'
 import type { ExpandedPayment } from '@/services/ledger/payments/types'
 
@@ -32,12 +31,7 @@ export const ledgerTransactionOperations = {
         authorizerData: async ({ params, prisma }) => ({
             accounts: await resolveTransactionAccounts(prisma, params.id),
         }),
-        operation: async ({ prisma, params }) => await prisma.ledgerTransaction.findUniqueOrThrow({
-            where: {
-                id: params.id,
-            },
-            include: expandedLedgerTransactionIncluder,
-        }),
+        operation: ({ prisma, params }) => readExpandedTransaction(prisma, params.id),
     }),
 
     /**
@@ -48,21 +42,21 @@ export const ledgerTransactionOperations = {
     readStateByPayment: defineOperation(ledgerTransactionContract.readStateByPayment, {
         read: true,
         authorizerData: async ({ params, prisma }) => {
-            const transaction = await prisma.ledgerTransaction.findFirst({
-                where: { paymentId: params.paymentId },
-                orderBy: { id: 'asc' },
-                select: { id: true },
-            })
+            const transaction = await prisma8Of(prisma).orm.public.LedgerTransaction
+                .where({ paymentId: params.paymentId })
+                .orderBy(({ id }) => id.asc())
+                .select('id')
+                .first()
             return {
                 accounts: transaction ? await resolveTransactionAccounts(prisma, transaction.id) : [],
             }
         },
         operation: async ({ prisma, params }) => {
-            const transaction = await prisma.ledgerTransaction.findFirstOrThrow({
-                where: { paymentId: params.paymentId },
-                orderBy: { id: 'asc' },
-                select: { state: true },
-            })
+            const transaction = await prisma8Of(prisma).orm.public.LedgerTransaction
+                .where({ paymentId: params.paymentId })
+                .orderBy(({ id }) => id.asc())
+                .select('state')
+                .firstOrThrow()
             return transaction.state
         },
     }),
@@ -91,16 +85,10 @@ export const ledgerTransactionOperations = {
                 })
             }
 
-            const { count } = await prisma.ledgerTransaction.updateMany({
-                where: {
-                    id: params.id,
-                    state: 'PENDING', // Protect against canceling a transaction that just resolved.
-                },
-                data: {
-                    state: 'CANCELED',
-                    reason: 'Kansellert.',
-                },
-            })
+            const count = await prisma8Of(prisma).orm.public.LedgerTransaction
+                // Protect against canceling a transaction that just resolved.
+                .where({ id: params.id, state: 'PENDING' })
+                .updateAndCount({ state: 'CANCELED', reason: 'Kansellert.' })
             // A concurrent advance() resolved it after the check above, so callers must not act as if it was canceled.
             if (count === 0) {
                 throw new Smorekopp('BAD PARAMETERS', 'Bare en ventende transaksjon kan kanselleres.')
@@ -129,10 +117,7 @@ export const ledgerTransactionOperations = {
             if (!transaction.payment) return null
 
             if (transaction.payment.state !== 'PENDING') {
-                return await prisma.payment.findUniqueOrThrow({
-                    where: { id: transaction.payment.id },
-                    include: paymentIncluder,
-                })
+                return await expandedPayments(prisma).whereUnique({ id: transaction.payment.id }).firstOrThrow()
             }
 
             try {
@@ -175,21 +160,16 @@ export const ledgerTransactionOperations = {
         authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: params.paging.details.accountId })],
         }),
-        operation: async ({ prisma, params }) => await prisma.ledgerTransaction.findMany({
-            where: {
-                ledgerEntries: {
-                    some: {
-                        ledgerAccountId: params.paging.details.accountId,
-                    },
-                },
-            },
-            include: expandedLedgerTransactionIncluder,
-            orderBy: [
-                { createdAt: 'desc' },
-                { id: 'desc' },
-            ],
-            ...cursorPagingSelection(params.paging.page)
-        })
+        operation: async ({ prisma, params: { paging: { page, details: { accountId } } } }) => {
+            const transactions = await prisma8Of(prisma).orm.public.LedgerTransaction
+                .where(transaction => transaction.ledgerEntries.some({ ledgerAccountId: accountId }))
+                .orderBy([transaction => transaction.createdAt.desc(), transaction => transaction.id.desc()])
+                .with(sorted => page.cursor && sorted.cursor(page.cursor))
+                .limit(page.pageSize)
+                .with(withExpansion)
+                .all()
+            return transactions.map(expanded)
+        },
     }),
 
     /**
@@ -212,10 +192,10 @@ export const ledgerTransactionOperations = {
             // only while still PENDING, so a transaction that settled concurrently keeps its fees.
             if (creditFees) {
                 for (const entry of transaction.ledgerEntries.filter(credit => credit.funds > 0)) {
-                    await prisma.ledgerEntry.updateMany({
-                        where: { id: entry.id, ledgerTransaction: { state: 'PENDING' } },
-                        data: { fees: creditFees[entry.ledgerAccountId] },
-                    })
+                    await prisma8Of(prisma).orm.public.LedgerEntry
+                        .where({ id: entry.id })
+                        .where(({ ledgerTransaction }) => ledgerTransaction.some({ state: 'PENDING' }))
+                        .updateAndCount({ fees: creditFees[entry.ledgerAccountId] })
                     entry.fees = creditFees[entry.ledgerAccountId] ?? entry.fees
                 }
             }
@@ -229,12 +209,12 @@ export const ledgerTransactionOperations = {
                 .map(entry => entry.ledgerAccountId)))
                 .sort((one, other) => one - other)
             if (debitLedgerAccountIds.length > 0) {
-                await prisma.$queryRaw`
-                    SELECT id FROM "LedgerAccount"
-                    WHERE id IN (${PrismaRuntime.join(debitLedgerAccountIds)})
-                    ORDER BY id
-                    FOR NO KEY UPDATE
-                `
+                await prisma8Of(prisma).orm.public.LedgerAccount
+                    .where(({ id }) => id.in(debitLedgerAccountIds))
+                    .orderBy(({ id }) => id.asc())
+                    .select('id')
+                    .forNoKeyUpdate()
+                    .all()
             }
 
             // Live balance, not limited to entries before this id: a later debit that already SUCCEEDED
@@ -248,14 +228,11 @@ export const ledgerTransactionOperations = {
                 : {}
 
             // Find frozen accounts, if any, among the involved ledger accounts.
-            const frozenAccounts = await prisma.ledgerAccount.findMany({
-                where: {
-                    id: {
-                        in: transaction.ledgerEntries.map(entry => entry.ledgerAccountId),
-                    },
-                    frozen: true,
-                }
-            })
+            const involvedAccountIds = transaction.ledgerEntries.map(entry => entry.ledgerAccountId)
+            const frozenAccounts = await prisma8Of(prisma).orm.public.LedgerAccount
+                .where({ frozen: true })
+                .where(({ id }) => id.in(involvedAccountIds))
+                .all()
             const frozenAccountIds = new Set(frozenAccounts.map(account => account.id))
 
             let transition = determineTransactionState({ transaction, balances, frozenAccountIds })
@@ -264,35 +241,26 @@ export const ledgerTransactionOperations = {
             // SUCCEEDED transition. The `where` also accepts this transaction's own earlier claim, so a
             // serialized retry (e.g. a duplicate webhook) doesn't fail.
             if (transaction.state === 'PENDING' && transition.state === 'SUCCEEDED' && transaction.payment) {
-                const { count: claimed } = await prisma.payment.updateMany({
-                    where: {
-                        id: transaction.payment.id,
-                        OR: [{ claimedByTransactionId: null }, { claimedByTransactionId: params.id }],
-                    },
-                    data: { claimedByTransactionId: params.id },
-                })
+                const claimed = await prisma8Of(prisma).orm.public.Payment
+                    .where({ id: transaction.payment.id })
+                    .where(({ claimedByTransactionId: claimant }) => or(claimant.isNull(), claimant.eq(params.id)))
+                    .updateAndCount({ claimedByTransactionId: params.id })
                 if (claimed === 0) {
                     transition = { state: 'FAILED', ...ledgerTransactionFailures.paymentAlreadyUsed }
                 }
             }
 
-            // We use `updateMany` in stead of just `update` here because
-            // we don't want to throw in case the record is not found.
-            const { count } = await prisma.ledgerTransaction.updateMany({
-                where: {
-                    id: params.id,
-                    state: 'PENDING', // Protect against changing final state.
-                },
+            const count = await prisma8Of(prisma).orm.public.LedgerTransaction
+                .where({ id: params.id, state: 'PENDING' }) // Protect against changing final state.
                 // Requested in the same write as the success, so the payment completion worker only
                 // sees it once the success has committed.
-                data: {
+                .updateAndCount({
                     state: transition.state,
                     reason: transition.reason,
                     ...(transition.state === 'SUCCEEDED' && hasPaymentCompletionHook(transaction.purpose) && {
                         completionHookRequestedAt: new Date(),
                     }),
-                },
-            })
+                })
 
             transaction = await ledgerTransactionOperations.read.internalCall({
                 params: { id: params.id },
@@ -301,10 +269,9 @@ export const ledgerTransactionOperations = {
             // A concurrent cancel() can commit between our claim and the update above (count 0), orphaning
             // the claim so no reimbursement would ever run. Release it, if it is ours.
             if (count === 0 && transaction.state !== 'SUCCEEDED' && transaction.paymentId !== null) {
-                await prisma.payment.updateMany({
-                    where: { id: transaction.paymentId, claimedByTransactionId: params.id },
-                    data: { claimedByTransactionId: null },
-                })
+                await prisma8Of(prisma).orm.public.Payment
+                    .where({ id: transaction.paymentId, claimedByTransactionId: params.id })
+                    .updateAndCount({ claimedByTransactionId: null })
             }
 
             return transaction
@@ -357,22 +324,15 @@ export const ledgerTransactionOperations = {
                 fees: entry.fees ?? fees[entry.ledgerAccountId] ?? null
             }))
 
-            const { id } = await prisma.ledgerTransaction.create({
-                data: {
-                    purpose: params.purpose,
-                    state: 'PENDING',
-                    ledgerEntries: {
-                        create: entries,
-                    },
-                    paymentId: params.paymentId,
-                    description: params.description,
-                    eventRegistrationId: params.eventRegistrationId,
-                    bookingId: params.bookingId,
-                    purchaseId: params.purchaseId,
-                },
-                select: {
-                    id: true,
-                },
+            const { id } = await prisma8Of(prisma).orm.public.LedgerTransaction.select('id').create({
+                purpose: params.purpose,
+                state: 'PENDING',
+                ledgerEntries: ledgerEntries => (entries.length ? ledgerEntries.create(entries) : []),
+                paymentId: params.paymentId,
+                description: params.description,
+                eventRegistrationId: params.eventRegistrationId,
+                bookingId: params.bookingId,
+                purchaseId: params.purchaseId,
             })
 
             const transaction: ExpandedLedgerTransaction = await ledgerTransactionOperations.advance.internalCall({

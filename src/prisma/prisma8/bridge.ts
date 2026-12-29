@@ -26,6 +26,12 @@ export function prisma8Of(prisma7: object): Prisma8 {
     return prisma8
 }
 
+/** What a prepared query runs on: a transaction itself, but the runtime of the root client, which refuses it otherwise. */
+export function preparedOn(prisma7: object) {
+    const prisma8 = prisma8Of(prisma7)
+    return prisma8.runtime?.() ?? prisma8
+}
+
 /** The adapter of a client that {@link besidePrisma8} is given. */
 export class PrismaPgWithLoans extends PrismaPg {
     override async connect() {
