@@ -3,10 +3,10 @@ import { omegaOrderContract } from './contract'
 import { groupTypesMigratedStraightAway } from './constants'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { groupTypesConfig } from '@/services/groups/constants'
+import { awaitsClassBump } from '@/services/groups/groupChecks'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { GroupType } from '@/prisma-generated-pn/client'
-import { and } from '@prisma/orm-postgres/orm-client'
 import type { OmegaOrderRequirement } from './types'
 
 export const omegaOrderOperations = {
@@ -33,12 +33,7 @@ export const omegaOrderOperations = {
                 .aggregate(aggregate => ({ behind: aggregate.count() }))
 
             const { classMembershipsNotBumped } = await Membership
-                .where({ active: true })
-                .where(membership => membership.order.lt(order))
-                .where(membership => membership.group.some(group => and(
-                    group.groupType.eq(GroupType.CLASS),
-                    group.class.some(ofGroup => ofGroup.level.neq('GRADUATED')),
-                )))
+                .where(awaitsClassBump(order))
                 .aggregate(aggregate => ({ classMembershipsNotBumped: aggregate.count() }))
 
             const migrationRequirements = Object.values(GroupType).map(groupType => {

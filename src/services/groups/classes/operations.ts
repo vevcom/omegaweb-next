@@ -1,10 +1,14 @@
 import '@ow-server-only'
 import { classContract } from './contract'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import {
     implementGroupType,
     implementStraightAwayMigration,
 } from '@/services/groups/implementGroupType'
 import { CLASS_LEVEL_ORDERING } from '@/services/groups/constants'
+import { awaitsClassBump, isInGroupOfType } from '@/services/groups/groupChecks'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { defineOperation } from '@/services/serviceOperation'
 import { invalidateManyUserSessionData, invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
@@ -27,14 +31,12 @@ const migration = implementStraightAwayMigration(classContract.migration, GroupT
 
 const readMany = defineOperation(classContract.readMany, {
     read: true,
-    operation: async ({ prisma }) => prisma.class.findMany()
+    operation: async ({ prisma }) => await prisma8Of(prisma).orm.public.Class.all()
 })
 
 const read = defineOperation(classContract.read, {
     read: true,
-    operation: async ({ prisma, params }) => prisma.class.findUniqueOrThrow({
-        where: params,
-    })
+    operation: ({ prisma, params }) => prisma8Of(prisma).orm.public.Class.where(params).firstOrThrow()
 })
 
 /**
@@ -51,24 +53,18 @@ const read = defineOperation(classContract.read, {
 const readClassOfUser = defineOperation(classContract.readClassOfUser, {
     read: true,
     operation: async ({ prisma, params }): Promise<{ level: ClassLevel, order: number } | null> => {
-        const memberships = await prisma.membership.findMany({
-            where: {
-                userId: params.userId,
-                active: true,
-                group: { groupType: GroupType.CLASS },
-            },
-            select: {
-                order: true,
-                group: {
-                    select: {
-                        class: { select: { level: true } },
-                    },
-                },
-            },
-            orderBy: { order: 'desc' },
-        })
+        const memberships = await prisma8Of(prisma).orm.public.Membership
+            .where({ userId: params.userId, active: true })
+            .where(isInGroupOfType(GroupType.CLASS))
+            .select('order')
+            .include('group', group => group
+                .select('id')
+                .include('class', ofClass => ofClass.select('level')))
+            .orderBy(({ order }) => order.desc())
+            .all()
 
-        const classes = memberships.flatMap(membership => {
+        const classes = memberships.flatMap(row => {
+            const membership = linked('Membership', row)
             const level = membership.group.class?.level
             return level ? [{ level, order: membership.order }] : []
         })
@@ -104,81 +100,36 @@ const changeClassOfUser = defineOperation(classContract.changeClassOfUser, {
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
-        const targetClass = await prisma.class.findUniqueOrThrow({
-            where: { level: data.level },
-            select: {
-                groupId: true,
-                group: { select: { order: true } },
-            },
-        })
+        const { Class, Membership } = prisma8Of(prisma).orm.public
+        const targetClass = linked('Class', await Class
+            .where({ level: data.level })
+            .select('groupId')
+            .include('group', group => group.select('order'))
+            .firstOrThrow())
         const order = params.order ?? targetClass.group.order
 
-        const classMembershipsOfUser = {
-            userId: params.userId,
-            group: { groupType: GroupType.CLASS },
-        }
+        const placement = { userId: params.userId, groupId: targetClass.groupId, order }
+        const classMembershipsOfUser = Membership.where({ userId: params.userId }).where(isInGroupOfType(GroupType.CLASS))
 
         // One per order: any other class the user is registered in for this order makes way.
-        await prisma.membership.deleteMany({
-            where: {
-                ...classMembershipsOfUser,
-                order,
-                groupId: { not: targetClass.groupId },
-            },
-        })
+        await classMembershipsOfUser
+            .where({ order })
+            .where(({ groupId }) => groupId.neq(targetClass.groupId))
+            .deleteAndCount()
 
-        await prisma.membership.upsert({
-            where: {
-                userId_groupId_order: {
-                    userId: params.userId,
-                    groupId: targetClass.groupId,
-                    order,
-                },
-            },
-            create: {
-                userId: params.userId,
-                groupId: targetClass.groupId,
-                order,
-                admin: false,
-                active: false,
-            },
-            update: {},
-        })
+        await Membership.createAndCount([{ ...placement, admin: false, active: false }], { onConflict: 'skip' })
 
         // One active, and it is the membership of the highest order - which is the one just
         // placed unless the user already had a later one.
-        await prisma.membership.updateMany({
-            where: classMembershipsOfUser,
-            data: { active: false },
-        })
-        const highest = await prisma.membership.findFirstOrThrow({
-            where: classMembershipsOfUser,
-            orderBy: { order: 'desc' },
-            select: { groupId: true, order: true },
-        })
-        await prisma.membership.update({
-            where: {
-                userId_groupId_order: {
-                    userId: params.userId,
-                    groupId: highest.groupId,
-                    order: highest.order,
-                },
-            },
-            data: { active: true },
-        })
+        await classMembershipsOfUser.updateAndCount({ active: false })
+        const highest = await classMembershipsOfUser
+            .orderBy(membership => membership.order.desc())
+            .select('userId', 'groupId', 'order')
+            .firstOrThrow()
+        await orNotFound(Membership.where(highest).select('userId').updateAll({ active: true }).first())
 
         await invalidateOneUserSessionData(prisma, params.userId)
-        const membership = prisma.membership.findUniqueOrThrow({
-            where: {
-                userId_groupId_order: {
-                    userId: params.userId,
-                    groupId: targetClass.groupId,
-                    order,
-                },
-            },
-        })
-
-        return membership
+        return await Membership.where(placement).firstOrThrow()
     }
 })
 
@@ -203,31 +154,17 @@ const bumpClasses = defineOperation(classContract.bumpClasses, {
     operation: async ({ prisma }) => {
         const { order: currentOrder } = await omegaOrderOperations.readCurrent.internalCall({})
 
-        const classGroups = await prisma.class.findMany({
-            select: { groupId: true, level: true },
-        })
+        const { Class, Membership } = prisma8Of(prisma).orm.public
+        const classGroups = await Class.select('groupId', 'level').all()
         const groupIdByLevel = new Map(classGroups.map(classGroup => [classGroup.level, classGroup.groupId]))
 
-        const membershipsToBump = await prisma.membership.findMany({
-            where: {
-                active: true,
-                order: { lt: currentOrder },
-                group: {
-                    groupType: GroupType.CLASS,
-                    class: { level: { not: 'GRADUATED' } },
-                },
-            },
-            select: {
-                userId: true,
-                admin: true,
-                title: true,
-                group: {
-                    select: {
-                        class: { select: { level: true } },
-                    },
-                },
-            },
-        })
+        const behindAndNotGraduated = Membership.where(awaitsClassBump(currentOrder))
+        const membershipsToBump = await behindAndNotGraduated
+            .select('userId', 'admin', 'title')
+            .include('group', group => group
+                .select('id')
+                .include('class', ofClass => ofClass.select('level')))
+            .all()
 
         if (membershipsToBump.length === 0) return { bumped: 0, deactivated: 0 }
 
@@ -235,17 +172,16 @@ const bumpClasses = defineOperation(classContract.bumpClasses, {
 
         // A user already registered in a class of the current order keeps that placement: they hold
         // one class membership per order, so there is no second one to create for them.
-        const placedInCurrentOrder = await prisma.membership.findMany({
-            where: {
-                order: currentOrder,
-                userId: { in: userIds },
-                group: { groupType: GroupType.CLASS },
-            },
-            select: { userId: true },
-        })
+        const placedInCurrentOrder = await Membership
+            .where({ order: currentOrder })
+            .where(({ userId }) => userId.in(userIds))
+            .where(isInGroupOfType(GroupType.CLASS))
+            .select('userId')
+            .all()
         const alreadyPlaced = new Set(placedInCurrentOrder.map(membership => membership.userId))
 
-        const newMemberships = membershipsToBump.flatMap(membership => {
+        const newMemberships = membershipsToBump.flatMap(row => {
+            const membership = linked('Membership', row)
             const level = membership.group.class?.level
             if (!level || alreadyPlaced.has(membership.userId)) return []
 
@@ -263,25 +199,9 @@ const bumpClasses = defineOperation(classContract.bumpClasses, {
             }]
         })
 
-        const { count } = await prisma.membership.updateMany({
-            where: {
-                active: true,
-                order: { lt: currentOrder },
-                group: {
-                    groupType: GroupType.CLASS,
-                    class: { level: { not: 'GRADUATED' } },
-                },
-            },
-            data: { active: false },
-        })
-
-        await prisma.membership.createMany({
-            data: newMemberships,
-            skipDuplicates: true,
-        })
+        const deactivated = await behindAndNotGraduated.updateAndCount({ active: false })
+        await Membership.createAndCount(newMemberships, { onConflict: 'skip' })
         await invalidateManyUserSessionData(prisma, userIds)
-
-        const { deactivated } = { deactivated: count }
 
         return { bumped: newMemberships.length, deactivated }
     }

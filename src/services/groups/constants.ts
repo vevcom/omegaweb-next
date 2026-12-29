@@ -1,6 +1,4 @@
 import { createSelection } from '@/services/createSelection'
-import { userCardSelection, userPartitions } from '@/services/users/constants'
-import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import type { ClassLevel, GroupType, Membership, OmegaMembershipLevel, Prisma } from '@/prisma-generated-pn-types'
 import type { GroupTypeInfo } from './types'
 
@@ -102,34 +100,6 @@ export const groupsWithRelationsIncluder = {
     revueSubGroup: { select: { revueGroup: { select: { name: true } } } },
 } as const satisfies Prisma.GroupInclude
 
-export const groupsExpandedIncluder = {
-    ...groupsWithRelationsIncluder,
-    memberships: {
-        take: 1,
-        orderBy: {
-            order: 'asc'
-        },
-        select: {
-            order: true
-        }
-    },
-    _count: {
-        select: {
-            memberships: { where: { active: true, user: userPartitions.unarchived } },
-        },
-    },
-} as const satisfies Prisma.GroupInclude
-
-export const readGroupsOfUserIncluder = {
-    class: true,
-    committee: true,
-    interestGroup: true,
-    manualGroup: true,
-    omegaMembershipGroup: true,
-    studyProgramme: true,
-    revueSubGroup: { include: { revueGroup: { select: { name: true } } } },
-} as const satisfies Prisma.GroupInclude
-
 export const membershipFieldsToExpose = [
     'active',
     'order',
@@ -137,16 +107,3 @@ export const membershipFieldsToExpose = [
     'admin'
 ] as const satisfies (keyof Membership)[]
 export const membershipFilterSelection = createSelection([...membershipFieldsToExpose])
-
-/**
- * A membership together with the user it belongs to, as the common `readMembers` operation
- * returns it. The profile image is resolved against the default profile image at read time.
- */
-export const groupMembershipIncluder = {
-    user: {
-        select: {
-            ...userCardSelection,
-            image: { include: expandedImageIncluder },
-        }
-    }
-} as const satisfies Prisma.MembershipInclude
