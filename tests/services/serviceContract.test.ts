@@ -1,5 +1,5 @@
 import { omegaquoteOperations } from '@/services/omegaquotes/operations'
-import { userOperations } from '@/services/users/operations'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { UserFiltered } from '@/services/users/types'
@@ -44,15 +44,3 @@ describe('an operation made from a contract entry runs the authorizer of its ent
             .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
     })
 })
-
-function createTestUser(username: string) {
-    return userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
-}

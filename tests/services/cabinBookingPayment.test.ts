@@ -1,3 +1,4 @@
+import { createTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma/client'
 import { stripe } from '@/lib/stripe'
@@ -5,7 +6,6 @@ import { cabinBookingOperations } from '@/services/cabin/booking/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
-import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 
@@ -83,15 +83,7 @@ function callerRefusal(errorCode: 'UNAUTHENTICATED' | 'UNAUTHORIZED') {
 }
 
 function createUser(username: string) {
-    return userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Hytte',
-            lastname: 'Betaler',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    return createTestUser(username, { firstname: 'Hytte', lastname: 'Betaler' })
 }
 
 async function readBookingState(bookingId: number) {

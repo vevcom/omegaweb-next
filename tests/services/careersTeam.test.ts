@@ -4,8 +4,8 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { careersTeamOperations } from '@/services/careers/team/operations'
 import { careersTeamPersonOperations } from '@/services/careers/team/persons/operations'
 import { frontpageOperations } from '@/services/frontpage/operations'
-import { userOperations } from '@/services/users/operations'
 import { withServiceContext } from '@/services/serviceOperation'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
@@ -115,15 +115,7 @@ describe('the authorizers of the careers team, from its contract', () => {
     let department: { id: number, paragraphId: number }
 
     beforeAll(async () => {
-        const user = await userOperations.create.internalCall({
-            data: {
-                email: 'careersteam@omega.ntnu.no',
-                firstname: 'Test',
-                lastname: 'Testesen',
-                username: 'careersteam',
-                emailVerified: new Date().toISOString(),
-            },
-        })
+        const user = await createTestUser('careersteam')
         signedIn = testSession({ user, permissions: ['JOBAD_USE'] })
         department = await careersTeamOperations.createDepartment({ data: { name: 'Arrangement' }, session: teamEditor })
     })

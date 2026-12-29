@@ -5,10 +5,10 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { purchaseOperations } from '@/services/shop/purchase/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
-import { userOperations } from '@/services/users/operations'
 import { productOperations } from '@/services/shop/product/operations'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
 import { userPrivateSelection } from '@/services/users/constants'
+import { createTestUser } from 'tests/users'
 import { activeMembersOf } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 
@@ -66,15 +66,7 @@ beforeAll(async () => {
 
 /** A user with a student card and money on their account, allowed to shop unless told otherwise. */
 async function createBuyer(username: string, { mayShop = true } = {}) {
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser(username)
     const studentCard = `card-${username}`
     await prisma.user.update({ where: { id: user.id }, data: { studentCard } })
 

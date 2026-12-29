@@ -7,6 +7,7 @@ import { DomainContext } from '@/lib/sites/context'
 import { eventOperations } from '@/services/events/operations'
 import { userOperations } from '@/services/users/operations'
 import { createAdministrators } from 'tests/eventSetup'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { beforeAll, expect, jest, test } from '@jest/globals'
 import { prerender } from 'react-dom/static'
@@ -76,15 +77,7 @@ test('the page says the number is missing to a user without one, on an event tha
 })
 
 async function sessionOfUser(username: string, mobile: string) {
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser(username)
     await userOperations.updateProfile.internalCall({ params: { username }, data: { mobile } })
     return testSession({ user: { ...user, acceptedTerms: new Date() } })
 }

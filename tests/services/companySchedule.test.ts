@@ -1,4 +1,5 @@
 import { createAdministrators } from 'tests/eventSetup'
+import { createTestUser } from 'tests/users'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
@@ -37,14 +38,10 @@ let students: { id: number, email: string }[]
 let order: number
 
 async function createStudent(index: number) {
-    return await userOperations.create.internalCall({
-        data: {
-            email: `company-schedule-${index}@example.com`,
-            firstname: 'Student',
-            lastname: `Nummer ${index}`,
-            username: `company-schedule-${index}`,
-            emailVerified: new Date().toISOString(),
-        },
+    return await createTestUser(`company-schedule-${index}`, {
+        email: `company-schedule-${index}@example.com`,
+        firstname: 'Student',
+        lastname: `Nummer ${index}`,
     })
 }
 

@@ -3,7 +3,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { lockerOperations } from '@/services/lockers/operations'
 import { lockerLocationOperations } from '@/services/lockers/locations/operations'
 import { lockerReservationOperations } from '@/services/lockers/reservations/operations'
-import { userOperations } from '@/services/users/operations'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { MembershipFiltered } from '@/services/groups/types'
@@ -18,18 +18,6 @@ const FLOOR = 1
 let nextLockerId = 900000
 let currentOrder: number
 let groupId: number
-
-async function createTestUser(username: string) {
-    return userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
-}
 
 function sessionOf(user: UserFiltered | null, memberships: Omit<MembershipFiltered, 'order'>[] = []) {
     return testSession({

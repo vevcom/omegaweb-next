@@ -1,23 +1,11 @@
+import { createTestUser } from 'tests/users'
 import { admissionOperations } from '@/services/admission/operations'
 import { allAdmissions } from '@/services/admission/constants'
 import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
-import { userOperations } from '@/services/users/operations'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { beforeAll, describe, expect, test } from '@jest/globals'
-
-async function createTestUser(username: string) {
-    return userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
-}
 
 const readOmegaMemberships = (userId: number) => prisma.membership.findMany({
     where: {

@@ -9,10 +9,10 @@ import { eventNotificationChannel } from '@/services/events/eventNotificationCha
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { userOperations } from '@/services/users/operations'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
 import { Smorekopp } from '@/services/error'
+import { createTestUser } from 'tests/users'
 import { activeMembersOf } from 'tests/utils'
 import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { VisibilityRequirement } from '@/services/visibility/types'
@@ -482,14 +482,9 @@ describe('the channels an event owns', () => {
             },
         })
         eventId = event.id
-        const user = await userOperations.create.internalCall({
-            data: {
-                email: 'channel-registrant@omega.ntnu.no',
-                firstname: 'Kanal',
-                lastname: 'Testesen',
-                username: 'channelregistrant',
-                emailVerified: new Date().toISOString(),
-            },
+        const user = await createTestUser('channelregistrant', {
+            email: 'channel-registrant@omega.ntnu.no',
+            firstname: 'Kanal',
         })
         userId = user.id
     })

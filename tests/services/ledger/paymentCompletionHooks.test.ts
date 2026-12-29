@@ -4,8 +4,8 @@ import { ledgerTransactionOperations } from '@/services/ledger/transactions/oper
 import { paymentOperations } from '@/services/ledger/payments/operations'
 import { runNextPaymentCompletionHook } from '@/services/ledger/transactions/paymentCompletionHooks'
 import { blocksCalendar } from '@/services/cabin/booking/operations'
-import { userOperations } from '@/services/users/operations'
 import logger from '@/lib/logger'
+import { createTestUser } from 'tests/users'
 import { recordSentMail } from 'tests/utils'
 import { manualReviewOperations } from '@/services/ledger/transactions/manualReviews/operations'
 import { render } from '@react-email/render'
@@ -16,15 +16,7 @@ const PRICE = 50_00
 const dayMs = 24 * 60 * 60 * 1000
 
 async function createAccount(username: string) {
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser(username)
     return ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
 }
 

@@ -1,3 +1,4 @@
+import { createTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { companyOperations } from '@/services/careers/companies/operations'
@@ -371,13 +372,5 @@ describe('the social icons of a company', () => {
 })
 
 function createUser(username: string) {
-    return userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Ola',
-            lastname: 'Nordmann',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    return createTestUser(username, { firstname: 'Ola', lastname: 'Nordmann' })
 }

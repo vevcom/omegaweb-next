@@ -1,9 +1,9 @@
 import { isHandler, mountedInFakeDocument, propsOf, until } from 'tests/fakeDocument'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userPrivateSelection } from '@/services/users/constants'
-import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import type { AnySession } from '@/auth/session/Session'
@@ -45,15 +45,7 @@ let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
 let userId: number
 
 beforeAll(async () => {
-    const { id } = await userOperations.create.internalCall({
-        data: {
-            email: 'windows@omega.ntnu.no',
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username: 'windows',
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const { id } = await createTestUser('windows')
     userId = id
     mockSignedIn.session = testSession({
         user: await prisma.user.findUniqueOrThrow({ where: { id }, select: userPrivateSelection }),

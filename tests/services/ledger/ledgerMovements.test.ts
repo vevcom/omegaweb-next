@@ -6,7 +6,7 @@ import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementContract } from '@/services/ledger/movements/contract'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
 import { STRIPE_MINIMUM_PAYMENT_AMOUNT } from '@/services/ledger/payments/constants'
-import { userOperations } from '@/services/users/operations'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { Session } from '@/auth/session/Session'
@@ -82,15 +82,7 @@ describe('creating deposits', () => {
     })
 
     async function createUserWithAccount(username: string) {
-        const user = await userOperations.create.internalCall({
-            data: {
-                email: `${username}@omega.ntnu.no`,
-                firstname: 'Test',
-                lastname: 'Testesen',
-                username,
-                emailVerified: new Date().toISOString(),
-            },
-        })
+        const user = await createTestUser(username)
         const account = await ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
         return { userId: user.id, accountId: account.id }
     }

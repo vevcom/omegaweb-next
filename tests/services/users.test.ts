@@ -1,3 +1,4 @@
+import { createTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { ParseError, Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -12,15 +13,7 @@ const PASSWORD = 'et-godt-passord-123'
 
 /** A user invited with a verified email, who has not registered yet. */
 async function createInvitedUser(username: string) {
-    return userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    return createTestUser(username)
 }
 
 const sessionOf = (user: Awaited<ReturnType<typeof createInvitedUser>>) =>

@@ -2,7 +2,7 @@ import { Require } from '@/auth/authorizer/Require'
 import { stripeCustomerCapabilities } from '@/capabilities/stripeCustomers/capabilities'
 import { stripe } from '@/lib/stripe'
 import { stripeCustomerOperations } from '@/services/stripeCustomers/operations'
-import { userOperations } from '@/services/users/operations'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { afterEach, describe, expect, jest, test } from '@jest/globals'
 
@@ -12,15 +12,7 @@ describe('creating a customer session', () => {
     })
 
     test('one the customer\'s own authorizer refuses gets no session', async () => {
-        const user = await userOperations.create.internalCall({
-            data: {
-                email: 'stripesession@omega.ntnu.no',
-                firstname: 'Test',
-                lastname: 'Testesen',
-                username: 'stripesession',
-                emailVerified: new Date().toISOString(),
-            },
-        })
+        const user = await createTestUser('stripesession')
         const session = testSession({ user, permissions: [], memberships: [] })
         jest.spyOn(stripe.customers, 'create').mockRejectedValue(new Error('The customer was let through'))
         // Both authorizers ask the same today, so the customer's is made to refuse the one it would let in.

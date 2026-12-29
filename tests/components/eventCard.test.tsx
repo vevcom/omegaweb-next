@@ -1,10 +1,10 @@
 import { createAdministrators } from 'tests/eventSetup'
+import { createTestUser } from 'tests/users'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { prisma } from '@/prisma-pn-client-instance'
 import { DomainContext } from '@/lib/sites/context'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { userOperations } from '@/services/users/operations'
 import { expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { EventKind } from '@/prisma-generated-pn-types'
@@ -73,15 +73,7 @@ test('a row of the upcoming registrations says the slot of one who holds one, an
 
 /** The row of the one event a new user is registered for, in the slot if one is given. */
 async function rowOfOneRegistered(username: string, eventId: number, slotId?: number) {
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser(username)
     await eventRegistrationOperations.createAsAdmin.internalCall({ params: { eventId }, data: { userId: user.id, slotId } })
 
     const { default: UpcomingRegistrationRow } = await loadingRegistration

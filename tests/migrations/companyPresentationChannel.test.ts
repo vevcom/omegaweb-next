@@ -1,6 +1,6 @@
+import { createTestUser } from 'tests/users'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
-import { userOperations } from '@/services/users/operations'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { allNotificationMethodsOff, allNotificationMethodsOn } from '@/services/notifications/constants'
 import { beforeAll, describe, expect, test } from '@jest/globals'
@@ -49,14 +49,10 @@ describe('the migration moving the company presentations under a channel of thei
         ordinaryId = await createEvent('ORDINARY')
 
         for (const name of Object.keys(choicesOfUsers)) {
-            userIds[name] = (await userOperations.create.internalCall({
-                data: {
-                    email: `migration-${name}@omega.ntnu.no`,
-                    firstname: 'Migrasjon',
-                    lastname: name,
-                    username: `migration${name.toLowerCase()}`,
-                    emailVerified: new Date().toISOString(),
-                },
+            userIds[name] = (await createTestUser(`migration${name.toLowerCase()}`, {
+                email: `migration-${name}@omega.ntnu.no`,
+                firstname: 'Migrasjon',
+                lastname: name,
             })).id
         }
         // When the migration ran, a user had no subscription but those they had chosen.

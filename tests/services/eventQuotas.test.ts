@@ -1,4 +1,5 @@
 import { changeEventSetup, removeQuota, removeVariant, setQuotaPlaces, setQuotaRequirements } from 'tests/eventSetup'
+import { createTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
 import { ServiceError, Smorekopp } from '@/services/error'
@@ -8,7 +9,6 @@ import { eventOperations } from '@/services/events/operations'
 import { eventQuotaOperations } from '@/services/events/quotas/operations'
 import { eventVariantOperations } from '@/services/events/variants/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { userOperations } from '@/services/users/operations'
 import { activeMembersOf } from 'tests/utils'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { MembershipFiltered } from '@/services/groups/types'
@@ -45,14 +45,9 @@ async function createManualGroup(shortName: string) {
 /** A user with real memberships in the groups, which the place-fixing pass reads. */
 async function createUser(groupIds: number[]) {
     userCounter++
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: `quota-user-${userCounter}@omega.ntnu.no`,
-            firstname: 'Kvote',
-            lastname: 'Testesen',
-            username: `quotauser${userCounter}`,
-            emailVerified: new Date().toISOString(),
-        },
+    const user = await createTestUser(`quotauser${userCounter}`, {
+        email: `quota-user-${userCounter}@omega.ntnu.no`,
+        firstname: 'Kvote',
     })
     await prisma.membership.createMany({
         data: groupIds.map(groupId => ({ userId: user.id, groupId, admin: false, active: true, order: currentOrder })),

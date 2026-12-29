@@ -1,9 +1,9 @@
 import { mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { speedInterviewPages } from '@/app/(careers)/career/speed-interviews/config'
 import PopUpProvider from '@/contexts/PopUp'
 import { DomainContext } from '@/lib/sites/context'
-import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import type { ComponentProps } from 'react'
@@ -81,15 +81,7 @@ let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
 
 beforeAll(async () => {
     RegistrationUI = (await loading).default
-    user = await userOperations.create.internalCall({
-        data: {
-            email: 'slots@omega.ntnu.no',
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username: 'registration-slots',
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    user = await createTestUser('registration-slots', { email: 'slots@omega.ntnu.no' })
 })
 
 afterEach(async () => {

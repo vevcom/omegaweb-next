@@ -7,8 +7,8 @@ import { DomainContext } from '@/lib/sites/context'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { userOperations } from '@/services/users/operations'
 import { createAdministrators } from 'tests/eventSetup'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { beforeAll, expect, jest, test } from '@jest/globals'
 import { prerender } from 'react-dom/static'
@@ -48,15 +48,7 @@ let eventId: number
 
 beforeAll(async () => {
     const [administrator, registrant] = await Promise.all(['dotspageadmin', 'dotspageabsent'].map(username =>
-        userOperations.create.internalCall({
-            data: {
-                email: `${username}@omega.ntnu.no`,
-                firstname: 'Test',
-                lastname: 'Testesen',
-                username,
-                emailVerified: new Date().toISOString(),
-            },
-        })
+        createTestUser(username)
     ))
     mockRequest.session = testSession({
         user: { ...administrator, acceptedTerms: new Date() },

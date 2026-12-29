@@ -1,10 +1,10 @@
+import { createTestUser } from 'tests/users'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventKinds } from '@/services/events/kinds'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { notifyPromotedFromWaitingList } from '@/services/events/registration/notifyPromotedFromWaitingList'
-import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { EventKind } from '@/prisma-generated-pn-types'
 
@@ -50,14 +50,9 @@ describe.each([
                 visibilityAdminRequirements: [{ conditions: [] }],
             },
         })
-        const user = await userOperations.create.internalCall({
-            data: {
-                email: `varsellenke-${kind.toLowerCase()}@omega.ntnu.no`,
-                firstname: 'Varsel',
-                lastname: 'Lenkesen',
-                username: `varsellenke-${kind.toLowerCase()}`,
-                emailVerified: new Date().toISOString(),
-            },
+        const user = await createTestUser(`varsellenke-${kind.toLowerCase()}`, {
+            firstname: 'Varsel',
+            lastname: 'Lenkesen',
         })
         userId = user.id
         const quota = await prisma.eventQuota.findFirstOrThrow({ where: { variant: { eventId: event.id } } })

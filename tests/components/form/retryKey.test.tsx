@@ -1,8 +1,8 @@
+import { createTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userPrivateSelection } from '@/services/users/constants'
-import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type * as FormStoreModule from '@/components/Form/formStore'
@@ -62,15 +62,7 @@ beforeAll(async () => {
     const [loadedFixtures, loadedForm] = await loading
     fixtures = loadedFixtures
     Form = loadedForm.Form
-    const { id } = await userOperations.create.internalCall({
-        data: {
-            email: 'retrykeys@omega.ntnu.no',
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username: 'retrykeys',
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const { id } = await createTestUser('retrykeys')
     const user = await prisma.user.findUniqueOrThrow({ where: { id }, select: userPrivateSelection })
     mockRequest.session = Session.fromJsObject({ user, permissions: [], memberships: [] })
 })

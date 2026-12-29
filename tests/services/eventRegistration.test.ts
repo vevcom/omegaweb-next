@@ -11,6 +11,7 @@ import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { userOperations } from '@/services/users/operations'
 import { activeMembersOf } from 'tests/utils'
 import { queriesWaitForALock, settled, whileLocked } from 'tests/eventLock'
+import { createTestUser as createUser } from 'tests/users'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { MembershipFiltered } from '@/services/groups/types'
 import type { EventKind } from '@/prisma-generated-pn-types'
@@ -42,15 +43,7 @@ async function createManualGroup(shortName: string) {
  * waiting list reads memberships from the database, so the session alone is not enough there.
  */
 async function createTestUser(username: string, { member = true } = {}) {
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createUser(username)
     if (member) {
         await prisma.membership.create({
             data: { userId: user.id, groupId: membersGroupId, admin: false, active: true, order: currentOrder },
