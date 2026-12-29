@@ -3,6 +3,7 @@ import {
     DestroyFreezePeriodSubmitter,
     UpdateFreezePeriodSubmitter,
 } from './FreezePeriodSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -13,6 +14,7 @@ import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/c
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
+import type { LanguageText } from '@/lib/languages'
 
 const statusBadge = 'py-[0.2em] px-[0.6em] rounded-[0.4em] whitespace-nowrap'
 
@@ -43,8 +45,8 @@ const { page, generateMetadata } = serverPage({
         updateFreezePeriod: { capability: dotFreezePeriodCapabilities.update },
         destroyFreezePeriod: { capability: dotFreezePeriodCapabilities.destroy },
     }),
-    metadata: () => ({ title: 'Frysperioder for prikker' }),
-    render: ({ data: freezePeriods, allowed }) => {
+    metadata: () => ({ title: texts.freezePeriods }),
+    render: ({ data: freezePeriods, allowed, pickText }) => {
         const now = new Date()
 
         return (
@@ -52,30 +54,26 @@ const { page, generateMetadata } = serverPage({
                 <AddHeaderItemPopUp popUpKey={createPopUpKey}>
                     <Form.Form
                         submitter={CreateFreezePeriodSubmitter}
-                        title="Ny frysperiode"
-                        submitText="Lag frysperiode"
+                        title={texts.newFreezePeriod}
+                        submitText={texts.createFreezePeriod}
                         closePopUpOnSuccess={createPopUpKey}
                         refreshOnSuccess
                     />
                 </AddHeaderItemPopUp>
             }>
                 <div className="p-[1em]">
-                    <i>Dette er perioder der prikker ikke fjernes</i>
-                    <p>
-                        Tid inne i en frysperiode teller ikke mot hvor lenge en prikk varer. Utløpstider regnes ut
-                        på nytt hver gang prikker leses, så en frysperiode som legges til eller endres her påvirker
-                        også prikker som allerede er delt ut.
-                    </p>
+                    <i>{pickText(texts.whatTheyAre)}</i>
+                    <p>{pickText(texts.howTheyCount)}</p>
                     {
                         freezePeriods.length === 0 ?
-                            <i>Ingen frysperioder er lagt inn</i> :
+                            <i>{pickText(texts.noFreezePeriods)}</i> :
                             <table className="ohma-table">
                                 <thead>
                                     <tr>
-                                        <th>Start</th>
-                                        <th>Slutt</th>
-                                        <th>Grunn</th>
-                                        <th>Status</th>
+                                        <th>{pickText(texts.start)}</th>
+                                        <th>{pickText(texts.end)}</th>
+                                        <th>{pickText(texts.reason)}</th>
+                                        <th>{pickText(texts.status)}</th>
                                         <th></th>
                                     </tr>
                                 </thead>
@@ -89,7 +87,9 @@ const { page, generateMetadata } = serverPage({
                                                 <td><DateDisplay date={freezePeriod.end} includeTime={false} /></td>
                                                 <td>{freezePeriod.reason}</td>
                                                 <td>
-                                                    <span className={statusClass[status.style]}>{status.text}</span>
+                                                    <span className={statusClass[status.style]}>
+                                                        {pickText(status.text)}
+                                                    </span>
                                                 </td>
                                                 <td>
                                                     <SettingsHeaderItemPopUp
@@ -105,7 +105,7 @@ const { page, generateMetadata } = serverPage({
                                                                 end: freezePeriod.end,
                                                                 reason: freezePeriod.reason,
                                                             }}
-                                                            title="Endre frysperiode"
+                                                            title={texts.changeFreezePeriod}
                                                             submitText="Endre"
                                                             refreshOnSuccess
                                                         />
@@ -116,7 +116,7 @@ const { page, generateMetadata } = serverPage({
                                                             submitter={Submitter.bind(DestroyFreezePeriodSubmitter, {
                                                                 params: { id: freezePeriod.id },
                                                             })}
-                                                            submitText="Slett"
+                                                            submitText={texts.delete}
                                                             submitColor="error"
                                                             confirmation={{
                                                                 confirm: true,
@@ -141,14 +141,14 @@ const { page, generateMetadata } = serverPage({
 })
 
 type FreezePeriodStatus = {
-    text: string
+    text: LanguageText
     style: 'upcoming' | 'active' | 'finished'
 }
 
 function statusOf(freezePeriod: { start: Date, end: Date }, now: Date): FreezePeriodStatus {
-    if (now < freezePeriod.start) return { text: 'Kommende', style: 'upcoming' }
-    if (now < freezePeriod.end) return { text: 'Aktiv', style: 'active' }
-    return { text: 'Ferdig', style: 'finished' }
+    if (now < freezePeriod.start) return { text: texts.upcoming, style: 'upcoming' }
+    if (now < freezePeriod.end) return { text: texts.active, style: 'active' }
+    return { text: texts.finished, style: 'finished' }
 }
 
 export default page

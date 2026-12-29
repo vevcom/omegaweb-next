@@ -1,4 +1,6 @@
 import { dotFreezePeriodDataFieldSchemas, dotFreezePeriodParamsFieldSchemas } from './schemas'
+import { texts } from './texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
 
@@ -6,7 +8,7 @@ const freezePeriod = dotFreezePeriodDataFieldSchemas.pick({
     start: true,
     end: true,
     reason: true,
-}).refine(data => data.start < data.end, 'Frysperioden må slutte etter at den starter.')
+}).refine(data => data.start < data.end, issueMessage(texts.endsBeforeStart))
 
 const freezePeriodId = dotFreezePeriodParamsFieldSchemas.pick({
     id: true,
