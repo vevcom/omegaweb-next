@@ -1,6 +1,6 @@
 'use client'
 import { RequestDeregistrationSubmitter } from './DeregistrationSubmitters'
-import DateDisplay from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { displayDots } from '@/services/dots/display'

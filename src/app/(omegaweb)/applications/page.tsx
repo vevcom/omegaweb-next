@@ -6,7 +6,7 @@ import { committeeServerCapabilities } from '@/capabilities/groups/committees/se
 import { applicationRoutes } from '@/app/(omegaweb)/applications/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import Date from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
 
@@ -43,7 +43,7 @@ const { page, generateMetadata } = serverPage({
                         <SiteLink to={applicationRoutes.period(period)}>
                             {period.name}
                         </SiteLink>
-                        <Date date={period.endDate} includeTime />
+                        <DateDisplay date={period.endDate} includeTime />
                     </li>
                 ))}
             </ol>

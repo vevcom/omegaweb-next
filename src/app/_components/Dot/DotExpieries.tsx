@@ -1,4 +1,4 @@
-import DateDisplay from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import type { DotExpanded } from '@/services/dots/types'
 
 type PropTypes = {

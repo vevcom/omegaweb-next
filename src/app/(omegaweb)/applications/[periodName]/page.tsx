@@ -5,7 +5,7 @@ import {
 } from '@/capabilities/applications/committeeParticipation/clientCapabilities'
 import ButtonLink from '@/components/UI/ButtonLink'
 import { buttonClassName } from '@/components/UI/buttonClassName'
-import { default as DateComponent } from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import CountDown from '@/components/CountDown/CountDown'
 import BackdropImage from '@/components/BackdropImage/BackdropImage'
@@ -267,15 +267,15 @@ const { page, generateMetadata } = serverPage({
                     <div className="flex flex-wrap gap-2">
                         <div className={periodDateItemClassName}>
                             <b>Søknadsstart:</b>
-                            <DateComponent date={period.startDate} includeTime />
+                            <DateDisplay date={period.startDate} includeTime />
                         </div>
                         <div className={periodDateItemClassName}>
                             <b>Søknadsfrist:</b>
-                            <DateComponent date={period.endDate} includeTime />
+                            <DateDisplay date={period.endDate} includeTime />
                         </div>
                         <div className={periodDateItemClassName}>
                             <b>Frist for prioritering:</b>
-                            <DateComponent date={period.endPriorityDate} includeTime />
+                            <DateDisplay date={period.endPriorityDate} includeTime />
                         </div>
 
                         {

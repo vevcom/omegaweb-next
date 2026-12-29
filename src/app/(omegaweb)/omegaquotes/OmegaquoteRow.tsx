@@ -1,4 +1,4 @@
-import Date from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faQuoteLeft } from '@fortawesome/free-solid-svg-icons'
 import type { OmegaquoteFiltered } from '@/services/omegaquotes/types'
@@ -29,7 +29,7 @@ export default function OmegaquoteRow({ quote }: PropTypes) {
             </div>
 
             <div className="list-row-meta">
-                <span><Date date={quote.timestamp} includeTime={false} /></span>
+                <span><DateDisplay date={quote.timestamp} includeTime={false} /></span>
             </div>
         </div>
     )
