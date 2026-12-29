@@ -6,8 +6,7 @@ import { imageCollectionIdOrNameSchema } from '@/services/images/subservice/sche
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { defineContract } from '@/services/serviceContract'
 import { Require } from '@/auth/authorizer/Require'
-import { doubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFilter'
-import type { DoubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFilter'
+import type { ImageCollectionFilter } from './types'
 
 export const dynamicImageContract = defineContract('dynamicImages', {
     readCollection: {
@@ -16,12 +15,14 @@ export const dynamicImageContract = defineContract('dynamicImages', {
     },
     readCollectionPage: {
         params: readPageInputSchemaObject(
-            dynamicImageParamsFieldSchemas.pick({ id: true }),
+            dynamicImageParamsFieldSchemas.pick({ createdAt: true, name: true }),
             dynamicImageParamsFieldSchemas.pick({ showOnlyCollectionsSessionAdministrates: true }),
         ),
         authorizer: Require.permission('IMAGE_ADMIN').or()
-            .filter<DoubleLevelVisibilityFilter, { onlyAdministrated: boolean }>(({ session, onlyAdministrated }) =>
-                doubleLevelVisibilityFilter(session.memberships, onlyAdministrated ? 'ADMIN' : 'REGULAR')),
+            .filter<ImageCollectionFilter, { onlyAdministrated: boolean }>(({ session, onlyAdministrated }) => ({
+                visibleTo: session.memberships,
+                level: onlyAdministrated ? 'ADMIN' : 'REGULAR',
+            })),
     },
     createCollection: {
         data: dynamicImageDataFieldSchemas.pick({

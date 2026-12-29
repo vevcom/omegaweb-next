@@ -1,5 +1,4 @@
 import { Require } from '@/auth/authorizer/Require'
-import { doubleLevelVisibilityFilter, visibilityFilter } from '@/auth/visibility/visibilityFilter'
 import { visibleTo } from '@/auth/visibility/visibleTo'
 import { testSession } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
@@ -12,23 +11,6 @@ const expectedFilter = { visibleTo: memberships }
 const sessionWith = (permissions: Permission[]) => testSession({ user: null, permissions, memberships })
 const visitor = sessionWith([])
 const admin = sessionWith(['EVENT_ADMIN'])
-
-describe('doubleLevelVisibilityFilter', () => {
-    test('the admin filter matches the admin level alone', () => {
-        expect(doubleLevelVisibilityFilter(memberships, 'ADMIN')).toEqual({
-            visibilityAdmin: visibilityFilter(memberships),
-        })
-    })
-
-    test('the regular filter matches either level, as passing the admin level passes the regular level', () => {
-        expect(doubleLevelVisibilityFilter(memberships, 'REGULAR')).toEqual({
-            OR: [
-                { visibilityRegular: visibilityFilter(memberships) },
-                { visibilityAdmin: visibilityFilter(memberships) },
-            ],
-        })
-    })
-})
 
 /**
  * An operation reads a missing filter as "show everything", so a chain that loses the filter of

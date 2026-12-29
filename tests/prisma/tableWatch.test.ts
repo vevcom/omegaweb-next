@@ -3,7 +3,7 @@ import { tableMap } from '@/prisma-generated-table-map'
 import { prisma } from '@/prisma-pn-client-instance'
 import { tablesOfQuery } from '@/prisma/tableWatch/tablesOfQuery'
 import { onTablesWritten, watchTablesRead } from '@/prisma/tableWatch/watch'
-import { expandedImageCollectionIncluder, expandedImageIncluder } from '@/services/images/subservice/constants'
+import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { groupsExpandedIncluder } from '@/services/groups/constants'
 import { flairOperations } from '@/services/flairs/operations'
 import * as generatedClient from '@/prisma-generated-pn-client'
@@ -19,7 +19,12 @@ const tablesOf = (model: string | undefined, operation: string, args: unknown) =
 
 describe('the tables of a query', () => {
     test('include at any depth, with take, orderBy and _count', () => {
-        expect(tablesOf('ImageCollection', 'findMany', { include: expandedImageCollectionIncluder })).toEqual({
+        const include = {
+            coverImage: { include: expandedImageIncluder },
+            images: { take: 1, orderBy: { createdAt: 'asc' }, include: expandedImageIncluder },
+            _count: { select: { images: true } },
+        }
+        expect(tablesOf('ImageCollection', 'findMany', { include })).toEqual({
             read: ['Image', 'ImageCollection', 'ProcessedImageFiles'], written: [],
         })
     })

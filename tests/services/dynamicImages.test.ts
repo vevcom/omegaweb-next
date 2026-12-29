@@ -3,6 +3,7 @@ import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { testSession, activeMembersOf } from 'tests/utils'
+import { expectToGoOn, moments } from 'tests/goesOn'
 import { beforeAll, beforeEach, describe, expect, test } from '@jest/globals'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { MembershipFiltered } from '@/services/groups/types'
@@ -407,6 +408,23 @@ describe('the images of a collection', () => {
     })
 })
 
+test('the images of a collection go on by id, also when the last of the page before is deleted', async () => {
+    const collection = await createCollection()
+    const created: number[] = []
+    for (let count = 0; count < 5; count++) created.push(await createImageIn(collection.id))
+    const readPage = (page: { page: 0, cursor: null } | { page: number, cursor: { imageId: number } }) =>
+        dynamicImageOperations.imageCollection.readPageOfImagesInCollection({
+            params: { collectionId: collection.id, paging: { page: { ...page, pageSize: 3 } } },
+            session: Session.empty(),
+        })
+
+    const first = await readPage({ page: 0, cursor: null })
+    await prisma.image.delete({ where: { id: first[2].id } })
+    const second = await readPage({ page: 1, cursor: { imageId: first[2].id } })
+
+    expect([...first, ...second].map(({ id }) => id)).toEqual(created)
+})
+
 describe('the collections visibility', () => {
     test('the double level matrix is readable with the regular level', async () => {
         const collection = await createCollection({ regularLevel: activeIn(groupOne) })
@@ -526,6 +544,27 @@ describe('paging over collections', () => {
 
         expect(ids).toContain(administrated.id)
         expect(ids).not.toContain(onlyVisible.id)
+    })
+})
+
+test('the collections go on by when they were made and then by name', async () => {
+    const created: { id: number }[] = []
+    for (const createdAt of moments) {
+        created.push(await prisma.imageCollection.create({
+            data: {
+                name: `Side ${moments.length - created.length}`,
+                createdAt,
+                visibilityRegular: { create: {} },
+                visibilityAdmin: { create: {} },
+            },
+        }))
+    }
+    await expectToGoOn({
+        created,
+        details: { showOnlyCollectionsSessionAdministrates: false },
+        read: dynamicImageOperations.readCollectionPage.internalCall,
+        cursorOf: ({ createdAt, name }) => ({ createdAt, name }),
+        remove: id => prisma.imageCollection.delete({ where: { id } }),
     })
 })
 

@@ -83,13 +83,3 @@ export type ImageExtension = typeof allowedExtensions[number]
 export const expandedImageIncluder = {
     processedFiles: true,
 } satisfies Prisma.ImageInclude
-
-export const expandedImageCollectionIncluder = {
-    coverImage: { include: expandedImageIncluder },
-    images: {
-        take: 1,
-        orderBy: { createdAt: 'asc' },
-        include: expandedImageIncluder,
-    },
-    _count: { select: { images: true } },
-} satisfies Prisma.ImageCollectionInclude

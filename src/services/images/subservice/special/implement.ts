@@ -1,13 +1,15 @@
 import '@ow-server-only'
 import { specialCollectionContract, specialCollectionInternalContract } from './contract'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { imageOperations } from '@/services/images/subservice/operations'
-import { expandImageCollection } from '@/services/images/subservice/collections'
-import { expandedImageCollectionIncluder, type ImageExtension } from '@/services/images/subservice/constants'
+import { expandImageCollection, withCover } from '@/services/images/subservice/withCover'
 import { ServiceError } from '@/services/error'
 import logger from '@/lib/logger'
 import { visibilityOperations } from '@/services/visibility/operations'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
+import type { ImageExtension } from '@/services/images/subservice/constants'
 import type { ExpandedImageCollection, SpecialCollectionAuthorizer } from '@/services/images/subservice/types'
 import type { ImplementedEntry } from '@/services/serviceContract'
 
@@ -30,19 +32,13 @@ export function implementSpecialCollection<ReadMark, PageMark>(
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma }) => {
-            const existing = await prisma.imageCollection.findUnique({
-                where: { special },
-                select: { id: true },
-            })
+            const { ImageCollection } = prisma8Of(prisma).orm.public
+            const existing = await ImageCollection.where({ special }).select('id').first()
             if (existing) {
-                const updated = await prisma.imageCollection.update({
-                    where: { special },
-                    data: {
-                        name: config.name,
-                        description: config.description,
-                    },
-                    include: expandedImageCollectionIncluder,
-                })
+                const updated = await orNotFound(ImageCollection
+                    .with(withCover)
+                    .whereUnique({ id: existing.id })
+                    .updateFirst({ name: config.name, description: config.description }))
                 return expandImageCollection(updated, null)
             }
 
@@ -54,23 +50,12 @@ export function implementSpecialCollection<ReadMark, PageMark>(
             const visibilityRegular = await visibilityOperations.create.internalCall({ prisma })
             const visibilityAdmin = await visibilityOperations.create.internalCall({ prisma })
 
-            const created = await prisma.imageCollection.create({
-                data: {
-                    special,
-                    name: config.name,
-                    description: config.description,
-                    visibilityAdmin: {
-                        connect: {
-                            id: visibilityAdmin.id,
-                        }
-                    },
-                    visibilityRegular: {
-                        connect: {
-                            id: visibilityRegular.id,
-                        }
-                    }
-                },
-                include: expandedImageCollectionIncluder,
+            const created = await ImageCollection.with(withCover).create({
+                special,
+                name: config.name,
+                description: config.description,
+                visibilityAdminId: visibilityAdmin.id,
+                visibilityRegularId: visibilityRegular.id,
             })
             return expandImageCollection(created, null)
         }
@@ -84,12 +69,7 @@ export function implementSpecialCollection<ReadMark, PageMark>(
     const readCollectionInternal = async (
         { prisma }: { prisma: PrismaPossibleTransaction<false> }
     ): Promise<ExpandedImageCollection> => {
-        const stored = await prisma.imageCollection.findUnique({
-            where: {
-                special,
-            },
-            include: expandedImageCollectionIncluder,
-        })
+        const stored = await prisma8Of(prisma).orm.public.ImageCollection.with(withCover).where({ special }).first()
         // Note: we do not pass the a standard image in here as calling
         // on the standard images service might cause an infinite loop,
         // as the standard collection is read to validate that the standard
@@ -111,13 +91,10 @@ export function implementSpecialCollection<ReadMark, PageMark>(
      */
     const assertImageInCollection = async (prisma: PrismaPossibleTransaction<false>, imageId: number) => {
         const { id: collectionId } = await readCollectionInternal({ prisma })
-        const image = await prisma.image.findFirst({
-            where: {
-                id: imageId,
-                collectionId,
-            },
-            select: { id: true }
-        })
+        const image = await prisma8Of(prisma).orm.public.Image
+            .where({ id: imageId, collectionId })
+            .select('id')
+            .first()
         if (!image) {
             throw new ServiceError(
                 'BAD PARAMETERS',

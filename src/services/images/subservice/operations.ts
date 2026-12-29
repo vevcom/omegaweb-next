@@ -1,33 +1,31 @@
 import '@ow-server-only'
 import { imageCollectionContract, imageCollectionInternalContract } from './contract'
-import { expandedImageIncluder } from './constants'
 import { createRasterVariants, originalImageStore, placeholderDataUrlOf } from './imageFiles'
 import { uniqueCollectionWhere } from './collections'
+import { withProcessedFiles } from './withProcessedFiles'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { visibilityOperations } from '@/services/visibility/operations'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError, Smorekopp } from '@/services/error'
 import { StoreUnavailableError } from '@/services/store/locations'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 
 export const imageOperations = {
     destroyCollection: defineSubOperation(imageCollectionContract.destroyCollection, {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
-            const collection = await prisma.imageCollection.findUnique({
-                where: { id: params.collectionId },
-                include: {
-                    images: {
-                        select: {
-                            // Uses of an image that refuse to let it be deleted.
-                            flair: { select: { id: true } },
-                            promo: { select: { id: true } },
-                            ombul: { select: { id: true } },
-                            committee: { select: { id: true } },
-                        }
-                    }
-                }
-            })
+            const stored = prisma8Of(prisma).orm.public.ImageCollection.whereUnique({ id: params.collectionId })
+            const collection = await stored
+                .select('visibilityAdminId', 'visibilityRegularId')
+                .include('images', images => images
+                    .select('id')
+                    // Uses of an image that refuse to let it be deleted.
+                    .include('flair', flair => flair.select('id'))
+                    .include('promo', promo => promo.select('id'))
+                    .include('ombul', ombul => ombul.select('id'))
+                    .include('committee', committee => committee.select('id')))
+                .first()
             if (!collection) throw new ServiceError('NOT FOUND', 'Fant ikke samlingen')
 
             const blockingUses = [
@@ -43,9 +41,7 @@ export const imageOperations = {
                 )
             }
 
-            await prisma.imageCollection.delete({
-                where: { id: params.collectionId },
-            })
+            await orNotFound(stored.select('id').deleteFirst())
             await visibilityOperations.destroy.internalCall({
                 prisma,
                 params: { visibilityId: collection.visibilityAdminId },
@@ -59,11 +55,9 @@ export const imageOperations = {
     updateCollection: defineSubOperation(imageCollectionContract.updateCollection, {
         read: false,
         operation: async ({ prisma, params, data }) => {
+            const { Image, ImageCollection } = prisma8Of(prisma).orm.public
             if (data.coverImageId !== undefined) {
-                const image = await prisma.image.findUnique({
-                    where: { id: data.coverImageId },
-                    select: { collectionId: true }
-                })
+                const image = await Image.whereUnique({ id: data.coverImageId }).select('collectionId').first()
 
                 if (!image) {
                     throw new ServiceError('NOT FOUND', 'Bilde ikke funnet')
@@ -77,18 +71,11 @@ export const imageOperations = {
                 }
             }
 
-            return prisma.imageCollection.update({
-                where: { id: params.collectionId },
-                data: {
-                    name: data.collectionName,
-                    description: data.collectionDescription,
-                    coverImage: {
-                        connect: data.coverImageId ? {
-                            id: data.coverImageId
-                        } : undefined
-                    }
-                }
-            })
+            return await orNotFound(ImageCollection.whereUnique({ id: params.collectionId }).updateFirst({
+                name: data.collectionName,
+                description: data.collectionDescription,
+                coverImageId: data.coverImageId,
+            }))
         }
     }),
 
@@ -107,7 +94,7 @@ export const imageOperations = {
     uploadImage: defineSubOperation(imageCollectionInternalContract.uploadImage, {
         read: false,
         operation: async ({ prisma, params, data }) => {
-            const { imageFile, ...meta } = data
+            const { imageFile, imageLicenseId, ...meta } = data
             // The file is checked before anything is written: its content decides its type, out of this
             // implementation's subset, and a raster image is decoded to make its placeholder, which turns
             // away anything sharp cannot read. The type also decides whether this is a vector or
@@ -117,22 +104,19 @@ export const imageOperations = {
             const placeholderDataUrl = ext === 'svg' ? null : await placeholderDataUrlOf(buffer)
 
             const original = await originalImageStore.createFile(buffer, params.allowedExtensions)
-            return await prisma.image.create({
-                data: {
-                    name: meta.imageName,
-                    alt: meta.imageAlt,
-                    license: meta.imageLicenseId ? { connect: { id: meta.imageLicenseId } } : undefined,
-                    credit: meta.imageCredit,
-                    standardImage: params.uploadAsStandardImage,
-                    originalFile: { connect: { name: original.name } },
-                    extOriginal: original.ext,
-                    collection: {
-                        connect: uniqueCollectionWhere(params)
-                    },
-                    type: original.ext === 'svg' ? 'SVG' : 'RASTER',
-                    placeholderDataUrl,
-                },
-                include: expandedImageIncluder,
+            const { Image, ImageCollection } = prisma8Of(prisma).orm.public
+            const collection = await ImageCollection.where(uniqueCollectionWhere(params)).select('id').firstOrThrow()
+            return await Image.with(withProcessedFiles).create({
+                name: meta.imageName,
+                alt: meta.imageAlt,
+                license: imageLicenseId ? license => license.connect({ id: imageLicenseId }) : undefined,
+                credit: meta.imageCredit,
+                standardImage: params.uploadAsStandardImage,
+                fsLocationOriginal: original.name,
+                extOriginal: original.ext,
+                collectionId: collection.id,
+                type: original.ext === 'svg' ? 'SVG' : 'RASTER',
+                placeholderDataUrl,
             })
         }
     }),
@@ -150,10 +134,10 @@ export const imageOperations = {
         read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params: { allowedExtensions, ...params }, data: { imageFile } }) => {
-            const image = await prisma.image.findUniqueOrThrow({
-                where: { id: params.imageId },
-                select: { id: true, fsLocationOriginal: true },
-            })
+            const image = await prisma8Of(prisma).orm.public.Image
+                .whereUnique({ id: params.imageId })
+                .select('id', 'fsLocationOriginal')
+                .firstOrThrow()
 
             const buffer = Buffer.from(await imageFile.arrayBuffer())
             const storedOriginal = await originalImageStore.readFile(image.fsLocationOriginal).catch((error: unknown) => {
@@ -169,21 +153,17 @@ export const imageOperations = {
 
             const original = await originalImageStore.createFile(buffer, allowedExtensions)
             await prisma.$transaction(async (tx) => {
-                await tx.processedImageFiles.deleteMany({
-                    where: { imageId: image.id },
-                })
-                await tx.image.update({
-                    where: { id: image.id },
-                    data: {
-                        type: original.ext === 'svg' ? 'SVG' : 'RASTER',
-                        fsLocationOriginal: original.name,
-                        extOriginal: original.ext,
-                        placeholderDataUrl,
-                        processingStartedAt: null,
-                        processingAttempts: 0,
-                        processingError: null,
-                    }
-                })
+                const { Image, ProcessedImageFiles } = prisma8Of(tx).orm.public
+                await ProcessedImageFiles.where({ imageId: image.id }).deleteAndCount()
+                await orNotFound(Image.whereUnique({ id: image.id }).select('id').updateFirst({
+                    type: original.ext === 'svg' ? 'SVG' : 'RASTER',
+                    fsLocationOriginal: original.name,
+                    extOriginal: original.ext,
+                    placeholderDataUrl,
+                    processingStartedAt: null,
+                    processingAttempts: 0,
+                    processingError: null,
+                }))
             })
 
             return { replaced: true }
@@ -198,47 +178,46 @@ export const imageOperations = {
     processImageVariants: defineSubOperation(imageCollectionInternalContract.processImageVariants, {
         read: false,
         operation: async ({ prisma, params }) => {
-            const image = await prisma.image.findUniqueOrThrow({ where: { id: params.imageId } })
+            const { Image, ProcessedImageFiles } = prisma8Of(prisma).orm.public
+            const stored = Image.whereUnique({ id: params.imageId })
+            const image = await stored.select('id', 'type', 'fsLocationOriginal').firstOrThrow()
             if (image.type !== 'RASTER') {
                 throw new ServiceError('BAD PARAMETERS', `Image ${image.id} is an svg and has no variants to process`)
             }
             try {
                 const buffer = await originalImageStore.readFile(image.fsLocationOriginal)
                 const variants = await createRasterVariants(buffer)
-                await prisma.processedImageFiles.create({
-                    data: {
-                        imageId: image.id,
-                        fsLocationMicroSize: variants.micro?.fsLocation,
-                        widthMicroSize: variants.micro?.width,
-                        heightMicroSize: variants.micro?.height,
-                        fsLocationTinySize: variants.tiny.fsLocation,
-                        widthTinySize: variants.tiny.width,
-                        heightTinySize: variants.tiny.height,
-                        fsLocationSmallSize: variants.small?.fsLocation,
-                        widthSmallSize: variants.small?.width,
-                        heightSmallSize: variants.small?.height,
-                        fsLocationMediumSize: variants.medium?.fsLocation,
-                        widthMediumSize: variants.medium?.width,
-                        heightMediumSize: variants.medium?.height,
-                        fsLocationLargeSize: variants.large?.fsLocation,
-                        widthLargeSize: variants.large?.width,
-                        heightLargeSize: variants.large?.height,
-                        fsLocationHugeSize: variants.huge?.fsLocation,
-                        widthHugeSize: variants.huge?.width,
-                        heightHugeSize: variants.huge?.height,
-                    }
-                })
+                await ProcessedImageFiles.createAndCount([{
+                    imageId: image.id,
+                    fsLocationMicroSize: variants.micro?.fsLocation,
+                    widthMicroSize: variants.micro?.width,
+                    heightMicroSize: variants.micro?.height,
+                    fsLocationTinySize: variants.tiny.fsLocation,
+                    widthTinySize: variants.tiny.width,
+                    heightTinySize: variants.tiny.height,
+                    fsLocationSmallSize: variants.small?.fsLocation,
+                    widthSmallSize: variants.small?.width,
+                    heightSmallSize: variants.small?.height,
+                    fsLocationMediumSize: variants.medium?.fsLocation,
+                    widthMediumSize: variants.medium?.width,
+                    heightMediumSize: variants.medium?.height,
+                    fsLocationLargeSize: variants.large?.fsLocation,
+                    widthLargeSize: variants.large?.width,
+                    heightLargeSize: variants.large?.height,
+                    fsLocationHugeSize: variants.huge?.fsLocation,
+                    widthHugeSize: variants.huge?.width,
+                    heightHugeSize: variants.huge?.height,
+                }])
                 return { success: true }
             } catch (error) {
                 // A store outage says nothing about the image, so the attempt the claim counted is
                 // given back, and the image is tried again once its claim goes stale.
-                await prisma.image.update({
-                    where: { id: image.id },
-                    data: {
-                        processingAttempts: error instanceof StoreUnavailableError ? { decrement: 1 } : undefined,
-                        processingError: String(error),
-                    }
-                })
+                await orNotFound(stored.select('id').updateFirst(({ processingAttempts }, { fns }) => ({
+                    processingAttempts: error instanceof StoreUnavailableError
+                        ? fns.raw`${processingAttempts} - 1`.returns('pg/int4@1')
+                        : undefined,
+                    processingError: String(error),
+                })))
                 return { success: false, error: String(error) }
             }
         }
@@ -246,60 +225,51 @@ export const imageOperations = {
 
     readPageOfImagesInCollection: defineSubOperation(imageCollectionContract.readPageOfImagesInCollection, {
         read: true,
-        operation: async ({ prisma, params }) => {
-            const { cursor, ...rest } = cursorPagingSelection(params.paging.page)
-            return await prisma.image.findMany({
-                where: {
-                    collectionId: params.collectionId,
-                },
-                include: expandedImageIncluder,
-                ...rest,
-                cursor: cursor ? { id: cursor.imageId } : undefined,
-            })
-        },
+        operation: async ({ prisma, params: { collectionId, paging: { page: { cursor, pageSize } } } }) =>
+            await prisma8Of(prisma).orm.public.Image
+                .with(withProcessedFiles)
+                .where({ collectionId })
+                .orderBy(({ id }) => id.asc())
+                .with(sorted => cursor && sorted.cursor({ id: cursor.imageId }))
+                .limit(pageSize)
+                .all(),
     }),
 
     updateImageMeta: defineSubOperation(imageCollectionContract.updateImageMeta, {
         read: false,
-        operation: async ({ prisma, params, data }) =>
-            await prisma.image.update({
-                where: {
-                    id: params.imageId,
-                },
-                include: expandedImageIncluder,
-                data: {
-                    license: data.imageLicenseId !== undefined ? {
-                        ...(data.imageLicenseId ? { connect: { id: data.imageLicenseId } } : { disconnect: true })
-                    } : undefined,
-                    name: data.imageName,
-                    alt: data.imageAlt,
-                    credit: data.imageCredit,
-                }
-            })
+        operation: async ({ prisma, params, data: { imageLicenseId, ...meta } }) => await orNotFound(
+            prisma8Of(prisma).orm.public.Image
+                .with(withProcessedFiles)
+                .whereUnique({ id: params.imageId })
+                .updateFirst({
+                    license: imageLicenseId === undefined ? undefined : license => (
+                        imageLicenseId ? license.connect({ id: imageLicenseId }) : license.disconnect()
+                    ),
+                    name: meta.imageName,
+                    alt: meta.imageAlt,
+                    credit: meta.imageCredit,
+                })
+        )
     }),
 
     /** Deletes the image. Its files are orphans from then on, which the store destroys. */
     destroyImage: defineSubOperation(imageCollectionContract.destroyImage, {
         read: false,
         operation: async ({ prisma, params }) => {
-            await prisma.image.delete({
-                where: {
-                    id: params.imageId,
-                },
-            })
+            await orNotFound(
+                prisma8Of(prisma).orm.public.Image.whereUnique({ id: params.imageId }).select('id').deleteFirst()
+            )
         }
     }),
 
     readCollectionOfImage: defineSubOperation(imageCollectionInternalContract.readCollectionOfImage, {
         read: true,
-        operation: async ({ prisma, params }) =>
-            (await prisma.image.findUniqueOrThrow({
-                where: {
-                    id: params.imageId,
-                },
-                select: {
-                    collection: true,
-                }
-            })).collection
+        operation: async ({ prisma, params }) => (
+            await prisma8Of(prisma).orm.public.Image
+                .whereUnique({ id: params.imageId })
+                .select('id')
+                .include('collection')
+                .firstOrThrow()
+        ).collection
     })
 } as const
