@@ -11,6 +11,7 @@ The GitHub workflows are in `.github/workflows/`, one file each.
 | `migrations` | The migrations do not apply to an empty database, or the schema was changed without one, see [Migrations](../database/migrations.md) |
 | `build` | One of the two production images does not build |
 | `manifests` | An overlay in `deploy/overlays/` does not build, or does not fit the Kubernetes schemas |
+| `app` | The Android or the iOS project of the sites' apps does not build, or a plugin or Capacitor was changed without what follows in `native/`, see [Checking that the apps build](../architecture/native-app.md#checking-that-the-apps-build) |
 | `docs` | A page breaks a rule of [Writing docs](../writing-docs.md#checking-the-docs) |
 | `claude review` | The review could not be made. What it finds is in its comment, and does not make it fail |
 
@@ -36,8 +37,8 @@ of the jobs:
 | `migrations` | `migrations` |
 | `images (prod)` and `images (tools)` | `build` |
 
-The others are not required: `docs`, `validate` of the workflow `manifests` and `review` of `claude review`. GitHub lets a pull
-request be merged when one of them has failed, so look at them yourself.
+The others are not required: `docs`, `validate` of the workflow `manifests`, `android` and `ios` of `app`, and `review` of
+`claude review`. GitHub lets a pull request be merged when one of them has failed, so look at them yourself.
 
 ## On a release
 
