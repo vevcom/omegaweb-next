@@ -1,15 +1,27 @@
 import '@ow-server-only'
 import { chatUserContract } from './contract'
 import { CHAT_LOCALPART_ATTEMPTS, chatLocalpartAt, isReservedChatLocalpart } from './localpart'
+import { linked } from '@/prisma/linked'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { prisma as root } from '@/prisma-pn-client-instance'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import { allNotificationMethodsOn } from '@/services/notifications/constants'
+import { notificationMethodsArray } from '@/services/notifications/constants'
 import { chatClientOrigin } from '@/services/chat/constants'
 import { chatServer } from '@/lib/chatSync/constants'
 
-const subscribableChannel = {
-    select: { id: true, name: true, description: true, availableMethods: { select: allNotificationMethodsOn } },
-} as const
+const withMethods = prisma8Of(root).orm.public.NotificationChannel.fragment(channels => channels
+    .select('id', 'name', 'description')
+    .include('availableMethods', methods => methods.select(...notificationMethodsArray)))
+
+/** The space of a membership, with what a user chooses of its two notification channels. */
+const withSpace = prisma8Of(root).orm.public.ChatSpaceMember.fragment(memberships => memberships
+    .select('id')
+    .include('space', space => space
+        .select('id', 'name')
+        .include('committee', committee => committee.select('shortName'))
+        .include('mentionsNotificationChannel', channel => channel.with(withMethods))
+        .include('allNotificationChannel', channel => channel.with(withMethods))))
 
 export const chatUserOperations = {
     /**
@@ -22,24 +34,19 @@ export const chatUserOperations = {
         read: false,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
-            const existing = await prisma.chatUser.findUnique({ where: { userId: params.userId } })
+            const { ChatUser, User } = prisma8Of(prisma).orm.public
+            const ofUser = ChatUser.where({ userId: params.userId })
+            const existing = await ofUser.first()
             if (existing) return existing
 
-            const user = await prisma.user.findUniqueOrThrow({
-                where: { id: params.userId },
-                select: { id: true, username: true },
-            })
+            const user = await User.whereUnique({ id: params.userId }).select('id', 'username').firstOrThrow()
             for (let attempt = 0; attempt < CHAT_LOCALPART_ATTEMPTS; attempt++) {
                 const localpart = chatLocalpartAt(user, attempt)
                 if (isReservedChatLocalpart(localpart)) continue
-                const taken = await prisma.chatUser.findUnique({ where: { localpart }, select: { id: true } })
-                if (taken) continue
-                // Two sign ins of the same user at once both end up here, and the second gets the first's row.
-                return prisma.chatUser.upsert({
-                    where: { userId: user.id },
-                    create: { userId: user.id, localpart },
-                    update: {},
-                })
+                // Skipped when another has the localpart, or when the user got an account from a sign in at the same time.
+                const created = await ChatUser.createAll([{ userId: user.id, localpart }], { onConflict: 'skip' }).first()
+                const chatUser = created ?? await ofUser.first()
+                if (chatUser) return chatUser
             }
             throw new ServiceError('SERVER ERROR', `Fant ikke noe ledig brukernavn på chatten til ${user.username}`)
         },
@@ -50,7 +57,7 @@ export const chatUserOperations = {
         read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
-            const chatUser = await prisma.chatUser.findUnique({ where: { userId: params.userId } })
+            const chatUser = await prisma8Of(prisma).orm.public.ChatUser.where({ userId: params.userId }).first()
             if (!chatUser) throw new ServiceError('NOT FOUND', 'Brukeren har ingen chatkonto')
             return chatUser
         },
@@ -61,29 +68,17 @@ export const chatUserOperations = {
         read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
-            const chatUser = await prisma.chatUser.findUnique({
-                where: { userId: params.userId },
-                select: {
-                    spaceMemberships: {
-                        where: { space: { destroyedAt: null } },
-                        select: {
-                            space: {
-                                select: {
-                                    id: true,
-                                    name: true,
-                                    committee: { select: { shortName: true } },
-                                    mentionsNotificationChannel: subscribableChannel,
-                                    allNotificationChannel: subscribableChannel,
-                                },
-                            },
-                        },
-                        orderBy: { space: { name: 'asc' } },
-                    },
-                },
-            })
+            const chatUser = await prisma8Of(prisma).orm.public.ChatUser
+                .where({ userId: params.userId })
+                .select('id')
+                .include('spaceMemberships', memberships => memberships
+                    .with(withSpace)
+                    .where(({ space }) => space.some({ destroyedAt: null }))
+                    .orderBy(({ space }) => space.name.asc()))
+                .first()
             return {
                 hasChatAccount: chatUser !== null,
-                spaces: chatUser?.spaceMemberships.map(membership => membership.space) ?? [],
+                spaces: chatUser ? linked('ChatUser', chatUser).spaceMemberships.map(({ space }) => space) : [],
             }
         },
     }),
@@ -98,10 +93,10 @@ export const chatUserOperations = {
             const { serverName } = chatServer
             if (!chatClientOrigin || !serverName) return { chatIsSetUp: false, url: null }
 
-            const chatUser = await prisma.chatUser.findUnique({
-                where: { userId: params.userId, deactivatedAt: null },
-                select: { localpart: true },
-            })
+            const chatUser = await prisma8Of(prisma).orm.public.ChatUser
+                .where({ userId: params.userId, deactivatedAt: null })
+                .select('localpart')
+                .first()
             return {
                 chatIsSetUp: true,
                 url: chatUser && `${chatClientOrigin}/#/user/@${chatUser.localpart}:${serverName}?action=chat`,

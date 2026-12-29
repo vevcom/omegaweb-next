@@ -70,6 +70,15 @@ describe('opting in to the chat', () => {
         expect(second).toEqual(first)
     })
 
+    test('gives two users who are after one localpart at the same time one each', async () => {
+        const users = await Promise.all([createUser('chat-øyvind'), createUser('chat-oeyvind')])
+        const accounts = await Promise.all(users.map(({ user, session }) => (
+            chatUserOperations.optIn({ params: { userId: user.id }, session })
+        )))
+        expect(accounts.map(({ userId }) => userId)).toEqual(users.map(({ user }) => user.id))
+        expect(accounts.map(({ localpart }) => localpart).sort()).toEqual(['chat-oeyvind', 'chat-oeyvind2'])
+    })
+
     test('puts a number after a localpart another user has', async () => {
         const first = await createUser('chat-åse')
         const second = await createUser('chat-aase')

@@ -6,6 +6,8 @@ import {
     chatSpaceChannelNames,
     chatSpaceMentionsChannelMethods,
 } from './constants'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { chatNotificationChannel } from '@/services/chat/chatNotificationChannel'
 import { implementNotificationChannelsForPurpose } from '@/services/notifications/channels/implementForPurpose'
 import { defineSubOperation } from '@/services/serviceOperation'
@@ -57,15 +59,18 @@ export const chatSpaceNotificationOperations = {
             read: false,
             transaction: 'RUNS_IN',
             operation: async ({ prisma, params, data }): Promise<void> => {
-                const space = await prisma.chatSpace.findUniqueOrThrow({
-                    where: { id: params.spaceId },
-                    select: { mentionsNotificationChannelId: true, allNotificationChannelId: true },
-                })
+                const { ChatSpace, NotificationChannel } = prisma8Of(prisma).orm.public
+                const space = await ChatSpace
+                    .whereUnique({ id: params.spaceId })
+                    .select('mentionsNotificationChannelId', 'allNotificationChannelId')
+                    .firstOrThrow()
                 const names = chatSpaceChannelNames(data.name, params.spaceId)
                 await Promise.all([
                     { id: space.mentionsNotificationChannelId, name: names.mentions },
                     { id: space.allNotificationChannelId, name: names.all },
-                ].map(({ id, name }) => prisma.notificationChannel.update({ where: { id }, data: { name } })))
+                ].map(({ id, name }) => orNotFound(
+                    NotificationChannel.whereUnique({ id }).select('id').updateFirst({ name })
+                )))
             },
         }),
 
@@ -91,7 +96,12 @@ function implementForSpaces(
     return implementNotificationChannelsForPurpose({
         purpose,
         channels: channelsConfig,
-        ownershipCheck: async ({ prisma, channelId }) =>
-            await prisma.chatSpace.count({ where: { [channelKey]: channelId } }) > 0,
+        ownershipCheck: async ({ prisma, channelId }) => {
+            const space = await prisma8Of(prisma).orm.public.ChatSpace
+                .where(row => row[channelKey].eq(channelId))
+                .select('id')
+                .first()
+            return space !== null
+        },
     })
 }
