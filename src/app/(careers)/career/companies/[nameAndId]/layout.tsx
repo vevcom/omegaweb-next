@@ -1,23 +1,23 @@
 import CompanyTabs from './CompanyTabs'
 import { companyNavDef } from './companyNavDef'
 import { getCompany } from './getCompany'
-import { careerLinks } from '@/app/(careers)/links'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import { badgeClassName, sectionHeadingClassName } from '@/app/(careers)/_lib/careersClassNames'
 import SponsorBadge from '@/components/Company/SponsorBadge'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { serverLayout } from '@/app/ServerPage'
-import type { LayoutOperationArgs } from '@/app/ServerPage'
 
 /** The frame of a company's pages: its name, and the tabs the viewer may open. */
 export default serverLayout({
-    operation: async ({ params, session }: LayoutOperationArgs<{ nameAndId: string }>) => {
-        const company = await getCompany(params.nameAndId)
+    route: companyRoutes.company,
+    operation: async ({ params, session }) => {
+        const company = await getCompany(params.nameAndId.id)
         return { company, navLinks: await companyNavDef(company).visible(session) }
     },
     render: ({ data: { company, navLinks }, children }) => (
         <div className="flex flex-col gap-8 max-w-3xl py-16">
             <div>
-                <SiteLink href={careerLinks.companies()} className={`
+                <SiteLink to={companyRoutes.list} className={`
                     ${badgeClassName}
                     text-careers-accent-dark
                 `}>Bedrifter</SiteLink>

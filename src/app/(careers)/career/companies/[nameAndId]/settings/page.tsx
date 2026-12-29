@@ -1,14 +1,14 @@
 import { companyNavDef } from '@/app/(careers)/career/companies/[nameAndId]/companyNavDef'
 import { getCompany } from '@/app/(careers)/career/companies/[nameAndId]/getCompany'
-import { careerLinks } from '@/app/(careers)/links'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import CompanySettings from '@/components/Company/CompanySettings'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 /** The forms for managing a company. Each form is shown to those its own authorizer lets through. */
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ nameAndId: string }>) => {
-        const company = await getCompany(params.nameAndId)
+    route: companyRoutes.company.settings,
+    operation: async ({ params, session }) => {
+        const company = await getCompany(params.nameAndId.id)
         await companyNavDef(company).authorize('settings', session)
         return company
     },
@@ -18,7 +18,7 @@ const { page, generateMetadata } = serverPage({
             flex flex-col gap-8 p-8 bg-base-200 border border-careers-line
             max-mobile:p-6
         ">
-            <CompanySettings company={company} navigateOnDestroy={careerLinks.companies()} />
+            <CompanySettings company={company} navigateOnDestroy={companyRoutes.list.href} />
         </section>
     ),
 })

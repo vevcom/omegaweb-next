@@ -1,4 +1,4 @@
-import { careerLinks } from '@/app/(careers)/links'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
@@ -11,21 +11,21 @@ export function companyNavDef(company: { id: number, name: string }) {
         {
             key: 'overview',
             name: 'Oversikt',
-            href: careerLinks.company(company),
+            href: companyRoutes.company(company).href,
             icon: faBuilding,
             needsCapabilities: () => [{ capability: companyCapabilities.read, authorizerData: ownership }],
         },
         {
             key: 'users',
             name: 'Brukere',
-            href: careerLinks.companyUsers(company),
+            href: companyRoutes.company(company).users.href,
             icon: faUsers,
             needsCapabilities: () => [{ capability: companyUserCapabilities.readOfCompany, authorizerData: ownership }],
         },
         {
             key: 'settings',
             name: 'Innstillinger',
-            href: careerLinks.companySettings(company),
+            href: companyRoutes.company(company).settings.href,
             icon: faCog,
             needsCapabilities: () => [
                 { capability: companyCapabilities.update, authorizerData: ownership },

@@ -1,10 +1,11 @@
 import CareerAdminSidebar from './CareerAdminSidebar'
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
+import { careerAdminRoutes } from '@/app/(careers)/career/admin/routes'
 import { serverLayout } from '@/app/ServerPage'
-import type { LayoutOperationArgs } from '@/app/ServerPage'
 
 export default serverLayout({
-    operation: ({ session }: LayoutOperationArgs) => careerAdminNavDef.visible(session),
+    route: careerAdminRoutes.frontpage,
+    operation: ({ session }) => careerAdminNavDef.visible(session),
     render: ({ data: links, children }) => (
         <div className="
             flex gap-8 py-8
