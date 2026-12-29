@@ -120,6 +120,41 @@ describe('a manual chat space', () => {
         expect(homeserver.room(spaceRoomId!).members).toContain(homeserver.userIdOf('kari'))
     })
 
+    test('is listed by name with its admins, longest standing first, each once, and the count of its members', async () => {
+        const boss = await createUser('sjef', { mayAdministerSpaces: true })
+        const kari = await createUser('kari')
+        const ola = await createUser('ola')
+        const [spill, brett] = [
+            await manualChatSpaceOperations.create({ data: { name: 'Spillkveld' }, session: boss.session }),
+            await manualChatSpaceOperations.create({ data: { name: 'Brettspill' }, session: boss.session }),
+        ]
+        const addAdmins = (userIds: number[]) =>
+            manualChatSpaceOperations.addAdmins({ ...ofSpace(spill), data: { userIds }, session: boss.session })
+        await addAdmins([ola.user.id])
+        await addAdmins([boss.user.id])
+        await addAdmins([])
+        await addAdmins([kari.user.id, ola.user.id])
+        await prisma.manualChatSpaceAdmin.updateMany({
+            where: { userId: boss.user.id },
+            data: { createdAt: new Date('2020-01-01') },
+        })
+        await manualChatSpaceOperations.addMembers({
+            ...ofSpace(spill),
+            data: { userIds: [kari.user.id, ola.user.id] },
+            session: boss.session,
+        })
+
+        const admins = [boss, ola, kari].map(({ user: { id, username, firstname, lastname } }) => (
+            { id, username, firstname, lastname }
+        ))
+        await expect(manualChatSpaceOperations.readAll({ session: boss.session })).resolves.toEqual([
+            { id: brett.id, name: 'Brettspill', admins: [], memberCount: 0 },
+            { id: spill.id, name: 'Spillkveld', admins, memberCount: 2 },
+        ])
+        await expect(manualChatSpaceOperations.read({ ...ofSpace(spill), session: boss.session }))
+            .resolves.toMatchObject({ admins })
+    })
+
     test('is not a committee\'s space, which this service leaves alone', async () => {
         const boss = await createUser('sjef', { mayAdministerSpaces: true })
         const committees = await createChatSpace({ purpose: 'COMMITTEE', name: 'Komité' })

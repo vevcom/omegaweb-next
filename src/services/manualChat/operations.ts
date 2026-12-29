@@ -1,10 +1,21 @@
 import '@ow-server-only'
 import { readManualChatSpaceAdminUserIds } from './roles'
 import { manualChatSpaceContract } from './contract'
+import { linked } from '@/prisma/linked'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { prisma as root } from '@/prisma-pn-client-instance'
 import { implementChatSpaceName, implementChatSpaces } from '@/services/chat/spaces/implement'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
+import { userBasicFields } from '@/services/users/constants'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
+import type { RowOf } from '@/prisma/types'
+
+/** Includes what {@link adminUsersOf} takes, the admin of longest standing first. */
+const withUser = prisma8Of(root).orm.public.ManualChatSpaceAdmin.fragment(admins => admins
+    .orderBy(({ createdAt }) => createdAt.asc())
+    .select('id')
+    .include('user', user => user.select(...userBasicFields)))
 
 const adminsOf = async ({ prisma, params }: { prisma: PrismaPossibleTransaction<false>, params: { spaceId: number } }) => ({
     adminUserIds: await readManualChatSpaceAdminUserIds({ prisma, spaceId: params.spaceId }),
@@ -22,14 +33,6 @@ const named = implementChatSpaceName(manualChatSpaceContract.chatSpaceName, {
     authorizerDataConfig: {},
 })
 
-async function assertIsLiveManualSpace(prisma: PrismaPossibleTransaction<false>, spaceId: number) {
-    const space = await prisma.chatSpace.findFirst({ where: { id: spaceId, purpose: 'MANUAL', destroyedAt: null } })
-    if (!space) throw new ServiceError('NOT FOUND', 'Fant ikke chatområdet')
-    return space
-}
-
-const userOverview = { id: true, username: true, firstname: true, lastname: true } as const
-
 const create = defineOperation(manualChatSpaceContract.create, {
     read: false,
     operation: ({ prisma, data }) => implemented.internal.create.internalCall({ prisma, data }),
@@ -38,20 +41,16 @@ const create = defineOperation(manualChatSpaceContract.create, {
 const readAll = defineOperation(manualChatSpaceContract.readAll, {
     read: true,
     operation: async ({ prisma }) => {
-        const spaces = await prisma.chatSpace.findMany({
-            where: { purpose: 'MANUAL', destroyedAt: null },
-            select: {
-                id: true,
-                name: true,
-                manualAdmins: { select: { user: { select: userOverview } }, orderBy: { createdAt: 'asc' } },
-                _count: { select: { members: true } },
-            },
-            orderBy: { name: 'asc' },
-        })
-        return spaces.map(({ manualAdmins, _count, ...space }) => ({
+        const spaces = await liveManualSpaces(prisma)
+            .select('id', 'name')
+            .include('manualAdmins', admins => admins.with(withUser))
+            .include('members', members => members.count())
+            .orderBy(({ name }) => name.asc())
+            .all()
+        return spaces.map(({ manualAdmins, members, ...space }) => ({
             ...space,
-            admins: manualAdmins.map(admin => admin.user),
-            memberCount: _count.members,
+            admins: adminUsersOf(manualAdmins),
+            memberCount: members,
         }))
     },
 })
@@ -60,21 +59,21 @@ const read = defineOperation(manualChatSpaceContract.read, {
     read: true,
     authorizerData: adminsOf,
     operation: async ({ prisma, params }) => {
-        const space = await assertIsLiveManualSpace(prisma, params.spaceId)
-        const [rooms, members, admins] = await Promise.all([
+        const space = await liveManualSpaces(prisma)
+            .where({ id: params.spaceId })
+            .select('id', 'name', 'matrixRoomId')
+            .include('manualAdmins', admins => admins.with(withUser))
+            .first()
+        if (!space) throw spaceNotFound()
+        const [rooms, members] = await Promise.all([
             implemented.internal.readRooms.internalCall({ prisma, params }),
             implemented.internal.readMembers.internalCall({ prisma, params }),
-            prisma.manualChatSpaceAdmin.findMany({
-                where: { spaceId: params.spaceId },
-                select: { user: { select: userOverview } },
-                orderBy: { createdAt: 'asc' },
-            }),
         ])
         return {
             space: { id: space.id, name: space.name, onHomeserver: space.matrixRoomId !== null },
             rooms,
             members,
-            admins: admins.map(admin => admin.user),
+            admins: adminUsersOf(space.manualAdmins),
         }
     },
 })
@@ -83,21 +82,22 @@ const read = defineOperation(manualChatSpaceContract.read, {
 const readAdministered = defineOperation(manualChatSpaceContract.readAdministered, {
     read: true,
     authorizerData: ({ params }) => ({ userId: params.userId }),
-    operation: ({ prisma, params }) => prisma.chatSpace.findMany({
-        where: { purpose: 'MANUAL', destroyedAt: null, manualAdmins: { some: { userId: params.userId } } },
-        select: { id: true, name: true },
-        orderBy: { name: 'asc' },
-    }),
+    operation: async ({ prisma, params }) => await liveManualSpaces(prisma)
+        .where(({ manualAdmins }) => manualAdmins.some({ userId: params.userId }))
+        .select('id', 'name')
+        .orderBy(({ name }) => name.asc())
+        .all(),
 })
 
 const addAdmins = defineOperation(manualChatSpaceContract.addAdmins, {
     read: false,
     operation: async ({ prisma, params, data }) => {
-        await assertIsLiveManualSpace(prisma, params.spaceId)
-        await prisma.manualChatSpaceAdmin.createMany({
-            data: data.userIds.map(userId => ({ spaceId: params.spaceId, userId })),
-            skipDuplicates: true,
-        })
+        const space = await liveManualSpaces(prisma).where({ id: params.spaceId }).select('id').first()
+        if (!space) throw spaceNotFound()
+        await prisma8Of(prisma).orm.public.ManualChatSpaceAdmin.createAndCount(
+            data.userIds.map(userId => ({ spaceId: params.spaceId, userId })),
+            { onConflict: 'skip' },
+        )
     },
 })
 
@@ -105,9 +105,10 @@ const addAdmins = defineOperation(manualChatSpaceContract.addAdmins, {
 const removeAdmins = defineOperation(manualChatSpaceContract.removeAdmins, {
     read: false,
     operation: async ({ prisma, params, data }) => {
-        await prisma.manualChatSpaceAdmin.deleteMany({
-            where: { spaceId: params.spaceId, userId: { in: data.userIds } },
-        })
+        await prisma8Of(prisma).orm.public.ManualChatSpaceAdmin
+            .where({ spaceId: params.spaceId })
+            .where(({ userId }) => userId.in(data.userIds))
+            .deleteAndCount()
     },
 })
 
@@ -129,3 +130,15 @@ export const manualChatSpaceOperations = {
     addRoomMembers: implemented.addRoomMembers,
     removeRoomMembers: implemented.removeRoomMembers,
 } as const
+
+function liveManualSpaces(prisma: PrismaPossibleTransaction<false>) {
+    return prisma8Of(prisma).orm.public.ChatSpace.where({ purpose: 'MANUAL', destroyedAt: null })
+}
+
+function adminUsersOf(admins: RowOf<typeof withUser>[]) {
+    return admins.map(admin => linked('ManualChatSpaceAdmin', admin).user)
+}
+
+function spaceNotFound() {
+    return new ServiceError('NOT FOUND', 'Fant ikke chatområdet')
+}
