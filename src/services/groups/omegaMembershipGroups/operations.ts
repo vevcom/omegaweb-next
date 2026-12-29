@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { omegaMembershipGroupContract, omegaMembershipGroupInternalContract } from './contract'
+import { texts } from './texts'
 import {
     implementGroupType,
     implementStraightAwayMigration,
@@ -255,7 +256,7 @@ const updateUserOrder = defineOperation(omegaMembershipGroupContract.updateUserO
         ])
 
         if (!order) {
-            throw new ServiceError('BAD DATA', `Den ${data.order}'dis orden finnes ikke.`)
+            throw new ServiceError('BAD DATA', texts.orderDoesNotExist(data.order))
         }
 
         // The membership is unique on user, group and order, so anything already sitting where
