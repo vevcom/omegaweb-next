@@ -5,6 +5,7 @@ import { userOperations } from '@/services/users/operations'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
+import { expectNotFound } from 'tests/expectNotFound'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 
 async function createTestUser(username: string) {
@@ -519,6 +520,10 @@ describe('updateUserLevel keeps the levels a user has been through', () => {
         const all = await readAllOmegaMemberships(user.id)
         expect(all.filter(membership => levelOf(membership) === 'SOELLE')).toHaveLength(1)
         expect(all.find(membership => levelOf(membership) === 'SYSKEN')?.active).toBe(false)
+    })
+
+    test('a user who does not exist is not found, whichever level they would be put at', async () => {
+        await expectNotFound(() => setLevel(0, 'SOELLE'), () => setLevel(0, 'DEN_GEMENE_HOB'))
     })
 
     test('a user holds at most one membership per level', async () => {

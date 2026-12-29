@@ -1,19 +1,24 @@
 import '@ow-server-only'
 import { omegaMembershipGroupContract, omegaMembershipGroupInternalContract } from './contract'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import {
     implementGroupType,
     implementStraightAwayMigration,
 } from '@/services/groups/implementGroupType'
 import { OMEGA_MEMBERSHIP_LEVEL_RANKING } from '@/services/groups/constants'
+import { isInGroupOfType } from '@/services/groups/groupChecks'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { admissionOperations } from '@/services/admission/operations'
 import { allAdmissions } from '@/services/admission/constants'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
 import { ServiceError } from '@/services/error'
 import logger from '@/lib/logger'
 import { GroupType } from '@/prisma-generated-pn-types'
-import type { OmegaMembershipLevel, Prisma } from '@/prisma-generated-pn-types'
+import { and } from '@prisma/orm-postgres/orm-client'
+import type { OmegaMembershipLevel } from '@/prisma-generated-pn-types'
 
 const commonGroupOperations = implementGroupType(omegaMembershipGroupContract.groupType, GroupType.OMEGA_MEMBERSHIP_GROUP)
 
@@ -21,14 +26,12 @@ const migration = implementStraightAwayMigration(omegaMembershipGroupContract.mi
 
 const readMany = defineOperation(omegaMembershipGroupContract.readMany, {
     read: true,
-    operation: async ({ prisma }) => prisma.omegaMembershipGroup.findMany()
+    operation: async ({ prisma }) => await prisma8Of(prisma).orm.public.OmegaMembershipGroup.all()
 })
 
 const read = defineOperation(omegaMembershipGroupContract.read, {
     read: true,
-    operation: async ({ prisma, params }) => prisma.omegaMembershipGroup.findUniqueOrThrow({
-        where: params,
-    })
+    operation: ({ prisma, params }) => prisma8Of(prisma).orm.public.OmegaMembershipGroup.where(params).firstOrThrow()
 })
 
 /**
@@ -47,16 +50,14 @@ const read = defineOperation(omegaMembershipGroupContract.read, {
 const inferUserLevel = defineOperation(omegaMembershipGroupContract.inferUserLevel, {
     read: true,
     operation: async ({ prisma, params }): Promise<OmegaMembershipLevel> => {
-        const partOfOmega = await prisma.membership.findFirst({
-            where: {
-                userId: params.userId,
-                group: {
-                    groupType: GroupType.STUDY_PROGRAMME,
-                    studyProgramme: { partOfOmega: true },
-                },
-            },
-            select: { groupId: true },
-        })
+        const partOfOmega = await prisma8Of(prisma).orm.public.Membership
+            .where({ userId: params.userId })
+            .where(({ group }) => group.some(({ groupType, studyProgramme }) => and(
+                groupType.eq(GroupType.STUDY_PROGRAMME),
+                studyProgramme.some({ partOfOmega: true }),
+            )))
+            .select('groupId')
+            .first()
 
         return partOfOmega ? 'SOELLE' : 'DEN_GEMENE_HOB'
     }
@@ -96,71 +97,42 @@ const writeUserLevel = defineSubOperation(omegaMembershipGroupInternalContract.w
 
         const becomesSysken = omegaMembershipGTEQ(params.omegaMembershipLevel, 'SYSKEN')
 
+        const { AdmissionTrial, Membership } = prisma8Of(prisma).orm.public
         if (becomesSysken) {
-        // Upserting by way of `skipDuplicates`, so a trial the user really did sit keeps
-        // the date and the registrar it was sat with.
-            await prisma.admissionTrial.createMany({
-                data: allAdmissions.map(admission => ({
-                    userId: params.userId,
-                    admission,
-                })),
-                skipDuplicates: true,
-            })
+            // Those they have are skipped, so a trial the user really did sit keeps
+            // the date and the registrar it was sat with.
+            await AdmissionTrial.createAndCount(
+                allAdmissions.map(admission => ({ userId: params.userId, admission })),
+                { onConflict: 'skip' },
+            )
         } else {
-            await prisma.admissionTrial.deleteMany({
-                where: {
-                    userId: params.userId,
-                }
-            })
+            await AdmissionTrial.where({ userId: params.userId }).deleteAndCount()
         }
 
-        await prisma.membership.updateMany({
-            where: {
-                userId: params.userId,
-                group: {
-                    groupType: GroupType.OMEGA_MEMBERSHIP_GROUP,
-                },
-            },
-            data: { active: false },
-        })
+        await Membership
+            .where({ userId: params.userId })
+            .where(isInGroupOfType(GroupType.OMEGA_MEMBERSHIP_GROUP))
+            .updateAndCount({ active: false })
 
-        const held = await prisma.membership.findFirst({
-            where: {
-                userId: params.userId,
-                groupId: group.groupId,
-            },
-            orderBy: { order: 'desc' },
-            select: { order: true },
-        })
+        const membershipsOfLevel = Membership.where({ userId: params.userId, groupId: group.groupId })
+        const held = await membershipsOfLevel.orderBy(({ order }) => order.desc()).select('order').first()
 
         if (held) {
-            await prisma.membership.update({
-                where: {
-                    userId_groupId_order: {
-                        userId: params.userId,
-                        groupId: group.groupId,
-                        order: held.order,
-                    },
-                },
-                data: { active: true },
-            })
+            await orNotFound(membershipsOfLevel
+                .where({ order: held.order })
+                .select('userId')
+                .updateAll({ active: true })
+                .first())
             return
         }
 
-        await prisma.membership.create({
-            data: {
-                active: true,
-                user: {
-                    connect: { id: params.userId },
-                },
-                group: {
-                    connect: { id: group.groupId },
-                },
-                admin: false,
-                omegaOrder: {
-                    connect: { order: currentOmegaOrder.order },
-                },
-            }
+        await Membership.create({
+            // `connect` says that a user who is gone is not found.
+            user: user => user.connect({ id: params.userId }),
+            groupId: group.groupId,
+            order: currentOmegaOrder.order,
+            active: true,
+            admin: false,
         })
     },
 })
@@ -251,7 +223,7 @@ const updateUserOrder = defineOperation(omegaMembershipGroupContract.updateUserO
             read.internalCall({
                 params: { omegaMembershipLevel: current.level },
             }),
-            prisma.omegaOrder.findUnique({ where: { order: data.order } }),
+            prisma8Of(prisma).orm.public.OmegaOrder.whereUnique({ order: data.order }).first(),
         ])
 
         if (!order) {
@@ -260,23 +232,14 @@ const updateUserOrder = defineOperation(omegaMembershipGroupContract.updateUserO
 
         // The membership is unique on user, group and order, so anything already sitting where
         // this one is moving to is the same membership recorded twice and makes way for it.
-        await prisma.membership.deleteMany({
-            where: {
-                userId: params.userId,
-                groupId: group.groupId,
-                order: data.order,
-            },
-        })
-        await prisma.membership.update({
-            where: {
-                userId_groupId_order: {
-                    userId: params.userId,
-                    groupId: group.groupId,
-                    order: current.order,
-                },
-            },
-            data: { order: data.order },
-        })
+        const membershipsOfLevel = prisma8Of(prisma).orm.public.Membership
+            .where({ userId: params.userId, groupId: group.groupId })
+        await membershipsOfLevel.where({ order: data.order }).deleteAndCount()
+        await orNotFound(membershipsOfLevel
+            .where({ order: current.order })
+            .select('userId')
+            .updateAll({ order: data.order })
+            .first())
 
         // The memberships a session carries hold the order they are of.
         await invalidateOneUserSessionData(prisma, params.userId)
@@ -311,24 +274,18 @@ function omegaMembershipGTEQ(lhs: OmegaMembershipLevel, rhs: OmegaMembershipLeve
  * The active omega memberships of a user, with the level each one is in. There should be exactly
  * one - `readUserLevel` is what decides what to do when there is not.
  */
-async function readActiveOmegaMemberships(prisma: Prisma.TransactionClient, userId: number) {
-    const memberships = await prisma.membership.findMany({
-        where: {
-            userId,
-            active: true,
-            group: { groupType: GroupType.OMEGA_MEMBERSHIP_GROUP },
-        },
-        select: {
-            order: true,
-            group: {
-                select: {
-                    omegaMembershipGroup: { select: { omegaMembershipLevel: true } },
-                },
-            },
-        },
-    })
+async function readActiveOmegaMemberships(prisma: PrismaPossibleTransaction<false>, userId: number) {
+    const memberships = await prisma8Of(prisma).orm.public.Membership
+        .where({ userId, active: true })
+        .where(isInGroupOfType(GroupType.OMEGA_MEMBERSHIP_GROUP))
+        .select('order')
+        .include('group', group => group
+            .select('id')
+            .include('omegaMembershipGroup', ofLevel => ofLevel.select('omegaMembershipLevel')))
+        .all()
 
-    return memberships.flatMap(membership => {
+    return memberships.flatMap(row => {
+        const membership = linked('Membership', row)
         const level = membership.group.omegaMembershipGroup?.omegaMembershipLevel
         return level ? [{ level, order: membership.order }] : []
     })
