@@ -88,6 +88,9 @@ app's own client and those of the transactions it opens, and throws for any othe
   `where({ name })` with `first`.
 - **`updateFirst` found by anything but the primary key is several statements,** so it cannot go in a `Promise.all` in a transaction.
   `updateAndCount` is one.
+- **A row that may be used once is taken in one statement** by `where({ codeHash }).deleteAll().first()`, which gives the row it
+  removed, or null.
+- **An increment is SQL:** ``updateAndCount(({ rank }, { fns }) => ({ rank: fns.raw`${rank} + 1`.returns('pg/int4@1') }))``.
 - **The types of a service** are made of `Models`, `Shape` and `Only` from `src/prisma/types.ts`. A function of a row takes
   `RowOf<typeof withExpansion>`, what that fragment, or function of the client, reads,
   and one of the fields in a condition `FieldsOf<'Membership'>`.

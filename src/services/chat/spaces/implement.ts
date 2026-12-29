@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { chatSpaceOperations } from './subservice/operations'
 import { chatSpaceOwnerInternalContract } from './subservice/contract'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { chatSpaceContract, chatSpaceNameContract } from './subservice/contract'
 import type { ArgsAuthGetterAndOwnershipCheck, AuthorizerDataConfig } from '@/services/serviceOperation'
@@ -28,10 +29,10 @@ export function implementChatSpaces<
     },
 ) {
     const ownsSpace = async (args: OfSpaceArgs<ImplementationParamsSchema>): Promise<boolean> => {
-        const space = await args.prisma.chatSpace.findUnique({
-            where: { id: args.params.spaceId },
-            select: { purpose: true },
-        })
+        const space = await prisma8Of(args.prisma).orm.public.ChatSpace
+            .whereUnique({ id: args.params.spaceId })
+            .select('purpose')
+            .first()
         return space?.purpose === purpose && await ownershipCheck(args)
     }
     const owned: {

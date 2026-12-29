@@ -1,10 +1,13 @@
 import '@ow-server-only'
 import { loginSessionContract, loginSessionInternalContract } from './contract'
 import { loginSessionExtendedEvery, loginSessionLifetime } from './constants'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { userPartitions } from '@/services/users/constants'
+import { and } from '@prisma/orm-postgres/orm-client'
 import { randomBytes } from 'node:crypto'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { Contract } from '@/prisma8-generated/contract.d'
+import type { FieldsOf } from '@/prisma/types'
+import type { Condition } from '@prisma/orm-postgres/orm-client'
 import type { JWT } from 'next-auth/jwt'
 
 /**
@@ -12,10 +15,12 @@ import type { JWT } from 'next-auth/jwt'
  * signed in with.
  */
 const ownerMayHaveIt = {
-    credentials: { user: { ...userPartitions.unarchived, credentials: { isNot: null } } },
-    feide: { user: { ...userPartitions.unarchived, feideAccount: { isNot: null } } },
-    'company-credentials': { companyUser: { active: true, credentials: { isNot: null } } },
-} as const satisfies Record<JWT['provider'], Prisma.LoginSessionWhereInput>
+    credentials: ({ user }) => user.some(({ archived, credentials }) => and(archived.eq(false), credentials.some())),
+    feide: ({ user }) => user.some(({ archived, feideAccount }) => and(archived.eq(false), feideAccount.some())),
+    'company-credentials': ({ companyUser }) => companyUser.some(
+        ({ active, credentials }) => and(active.eq(true), credentials.some())
+    ),
+} satisfies Record<JWT['provider'], (loginSession: FieldsOf<'LoginSession'>) => Condition<Contract>>
 
 export const loginSessionOperations = {
     /** Ends a login session, and with it the session on every site it was handed on to. */
@@ -24,7 +29,9 @@ export const loginSessionOperations = {
         authorizerData: ({ params }) => params,
         operation: async ({ prisma, params: { sid } }) => {
             // It may be ended already, or gone.
-            await prisma.loginSession.updateMany({ where: { id: sid, endedAt: null }, data: { endedAt: new Date() } })
+            await prisma8Of(prisma).orm.public.LoginSession
+                .where({ id: sid, endedAt: null })
+                .updateAndCount({ endedAt: new Date() })
         },
     }),
 
@@ -32,14 +39,13 @@ export const loginSessionOperations = {
         start: defineSubOperation(loginSessionInternalContract.start, {
             read: false,
             operation: async ({ prisma, data: owner }) => {
-                const { id: sid, contentRevision } = await prisma.loginSession.create({
-                    data: {
+                const { id: sid, contentRevision } = await prisma8Of(prisma).orm.public.LoginSession
+                    .select('id', 'contentRevision')
+                    .create({
                         ...owner,
                         id: randomBytes(16).toString('base64url'),
                         expiresAt: new Date(Date.now() + loginSessionLifetime),
-                    },
-                    select: { id: true, contentRevision: true },
-                })
+                    })
                 return { sid, contentRevision }
             },
         }),
@@ -47,10 +53,10 @@ export const loginSessionOperations = {
         /** Whose a login session is: the id of the user or of the company user, and null for the other. */
         readOwner: defineSubOperation(loginSessionInternalContract.readOwner, {
             read: true,
-            operation: ({ prisma, params: { sid } }) => prisma.loginSession.findUniqueOrThrow({
-                where: { id: sid },
-                select: { userId: true, companyUserId: true },
-            }),
+            operation: async ({ prisma, params: { sid } }) => await prisma8Of(prisma).orm.public.LoginSession
+                .whereUnique({ id: sid })
+                .select('userId', 'companyUserId')
+                .firstOrThrow(),
         }),
 
         /**
@@ -62,20 +68,21 @@ export const loginSessionOperations = {
             read: false,
             operation: async ({ prisma, params: { sid, provider } }) => {
                 const now = Date.now()
-                const loginSession = await prisma.loginSession.findUnique({
-                    where: { id: sid, endedAt: null, expiresAt: { gt: new Date(now) }, ...ownerMayHaveIt[provider] },
-                    select: { contentRevision: true, expiresAt: true },
-                })
+                const { LoginSession } = prisma8Of(prisma).orm.public
+                const loginSession = await LoginSession
+                    .whereUnique({ id: sid })
+                    .where({ endedAt: null })
+                    .where(({ expiresAt }) => expiresAt.gt(new Date(now)))
+                    .where(ownerMayHaveIt[provider])
+                    .select('contentRevision', 'expiresAt')
+                    .first()
                 if (!loginSession) return null
 
                 const { contentRevision, expiresAt } = loginSession
                 const extendedTo = now + loginSessionLifetime
                 if (extendedTo - expiresAt.getTime() >= loginSessionExtendedEvery) {
                     // By the end that was read, so of the requests that come at once one writes.
-                    await prisma.loginSession.updateMany({
-                        where: { id: sid, expiresAt },
-                        data: { expiresAt: new Date(extendedTo) },
-                    })
+                    await LoginSession.where({ id: sid, expiresAt }).updateAndCount({ expiresAt: new Date(extendedTo) })
                 }
                 return { sid, contentRevision }
             },

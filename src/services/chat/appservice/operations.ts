@@ -1,6 +1,8 @@
 import '@ow-server-only'
 import { chatAppserviceContract } from './contract'
 import { roomMessageEventSchema, roomRedactionEventSchema } from './schemas'
+import { linked } from '@/prisma/linked'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { chatHomeserverToken } from '@/lib/chatSync/constants'
 import { defineOperation } from '@/services/serviceOperation'
 import type { RoomMessageEvent } from './schemas'
@@ -33,46 +35,44 @@ export const chatAppserviceOperations = {
                 return removal.success ? removal.data.redacts ?? removal.data.content?.redacts ?? [] : []
             })
 
+            const { ChatSpaceRoom, ChatSpace, ChatRoomMessage } = prisma8Of(prisma).orm.public
             const matrixRoomIds = messages.map(message => message.room_id)
             const [rooms, spaces] = await Promise.all([
-                prisma.chatSpaceRoom.findMany({
-                    where: { matrixRoomId: { in: matrixRoomIds } },
-                    select: { id: true, matrixRoomId: true, destroyedAt: true, space: { select: { destroyedAt: true } } },
-                }),
-                prisma.chatSpace.findMany({
-                    where: { matrixRoomId: { in: matrixRoomIds } },
-                    select: { matrixRoomId: true },
-                }),
+                ChatSpaceRoom
+                    .where(({ matrixRoomId }) => matrixRoomId.in(matrixRoomIds))
+                    .select('id', 'matrixRoomId', 'destroyedAt')
+                    .include('space', space => space.select('destroyedAt'))
+                    .all(),
+                ChatSpace.where(({ matrixRoomId }) => matrixRoomId.in(matrixRoomIds)).select('matrixRoomId').all(),
             ])
             const roomIdOf = new Map(rooms
-                .filter(room => room.destroyedAt === null && room.space.destroyedAt === null)
+                .filter(room => room.destroyedAt === null)
+                .filter(room => linked('ChatSpaceRoom', room).space.destroyedAt === null)
                 .map(room => [room.matrixRoomId, room.id]))
             // A room being destroyed is still a space's, and so is the room a space itself is.
             const ofSpaces = new Set([...rooms, ...spaces].map(room => room.matrixRoomId))
 
             // The homeserver sends a transaction again until it is taken, so a message may come twice.
-            await prisma.chatRoomMessage.createMany({
-                skipDuplicates: true,
-                data: messages.flatMap(message => {
-                    const roomId = roomIdOf.get(message.room_id)
-                    const isOutsideSpaces = !ofSpaces.has(message.room_id)
-                    if (roomId === undefined && !isOutsideSpaces) return []
-                    const mentions = message.content['m.mentions']
-                    return [{
-                        roomId,
-                        standaloneMatrixRoomId: isOutsideSpaces ? message.room_id : null,
-                        matrixEventId: message.event_id,
-                        senderMatrixId: message.sender,
-                        mentionedMatrixIds: mentions?.user_ids ?? [],
-                        mentionsRoom: mentions?.room ?? false,
-                        sentAt: new Date(message.origin_server_ts),
-                    }]
-                }),
-            })
+            await ChatRoomMessage.createAndCount(messages.flatMap(message => {
+                const roomId = roomIdOf.get(message.room_id)
+                const isOutsideSpaces = !ofSpaces.has(message.room_id)
+                if (roomId === undefined && !isOutsideSpaces) return []
+                const mentions = message.content['m.mentions']
+                return [{
+                    roomId,
+                    standaloneMatrixRoomId: isOutsideSpaces ? message.room_id : null,
+                    matrixEventId: message.event_id,
+                    senderMatrixId: message.sender,
+                    mentionedMatrixIds: mentions?.user_ids ?? [],
+                    mentionsRoom: mentions?.room ?? false,
+                    sentAt: new Date(message.origin_server_ts),
+                }]
+            }), { onConflict: 'skip' })
             // After the messages are kept, so one removed in the transaction that brought it goes too.
-            await prisma.chatRoomMessage.deleteMany({
-                where: { matrixEventId: { in: removedEventIds }, notifiedAt: null },
-            })
+            await ChatRoomMessage
+                .where(({ matrixEventId }) => matrixEventId.in(removedEventIds))
+                .where({ notifiedAt: null })
+                .deleteAndCount()
         },
     }),
 } as const

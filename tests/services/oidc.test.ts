@@ -174,6 +174,15 @@ describe('the OpenID Connect provider', () => {
         await refused(exchange(code, verifier), 'DISSALLOWED')
     })
 
+    test('hands a code on once, however many exchange it at the same time', async () => {
+        const { verifier, challenge } = pkce()
+        const { code } = await issue(await createUser('at-once'), challenge)
+
+        const exchanges = await Promise.allSettled(Array.from({ length: 8 }, () => exchange(code, verifier)))
+
+        expect(exchanges.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+    })
+
     test('ignores scopes it does not know, and refuses a request without openid', async () => {
         const actor = await createUser('scopes')
         const { verifier, challenge } = pkce()

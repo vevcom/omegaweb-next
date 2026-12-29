@@ -2,10 +2,17 @@ import '@ow-server-only'
 import { destroyStoreContent, locationsFrom, storeBackends } from './locations'
 import { storeDirectories } from './paths'
 import { storeFileOwners, storeUpkeep, type StoreFileOwner } from './constants'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma } from '@/prisma-pn-client-instance'
 import logger from '@/lib/logger'
-import type { Prisma, StoreFileLocation, StoreFilePurpose } from '@/prisma-generated-pn-types'
+import { and, or } from '@prisma/orm-postgres/orm-client'
+import type { StoreFileLocation, StoreFilePurpose } from '@/prisma-generated-pn-types'
 import type { Awaitable } from '@/lib/awaitable'
+import type { FieldsOf } from '@/prisma/types'
+import type { Contract } from '@/prisma8-generated/contract.d'
+import type { Condition } from '@prisma/orm-postgres/orm-client'
+
+const { StoreFile } = prisma8Of(prisma).orm.public
 
 /** What the worker of a purpose goes by, from its implementStore. */
 export type StoreUpkeep = {
@@ -17,24 +24,21 @@ export type StoreUpkeep = {
 
 type FileOfPurpose = { id: number, name: string, location: StoreFileLocation }
 
-/** No row refers to the file through any of the relations. */
-function referredToByNone(owners: readonly StoreFileOwner[]): Prisma.StoreFileWhereInput[] {
-    return owners.map(owner => ({ [owner]: { is: null } }))
-}
-
 /** The files of a purpose that match, a batch at a time and in the order they were made. */
 async function* filesOfPurpose(
     purpose: StoreFilePurpose,
-    where: Prisma.StoreFileWhereInput,
+    matches: (file: FieldsOf<'StoreFile'>) => Condition<Contract>,
 ): AsyncGenerator<FileOfPurpose[]> {
     let lastId = 0
     for (;;) {
-        const files = await prisma.storeFile.findMany({
-            where: { AND: [{ purpose, id: { gt: lastId } }, where] },
-            orderBy: { id: 'asc' },
-            take: storeUpkeep.batchSize,
-            select: { id: true, name: true, location: true },
-        })
+        const files = await StoreFile
+            .where({ purpose })
+            .where(matches)
+            .orderBy(({ id }) => id.asc())
+            .cursor({ id: lastId })
+            .limit(storeUpkeep.batchSize)
+            .select('id', 'name', 'location')
+            .all()
         if (files.length === 0) return
         lastId = files[files.length - 1].id
         yield files
@@ -50,11 +54,15 @@ async function* filesOfPurpose(
 export async function reportFilesOfOtherOwners({ purpose, owners }: StoreUpkeep): Promise<void> {
     const others = storeFileOwners.filter(owner => !owners.includes(owner))
     if (others.length === 0) return
-    const files = await prisma.storeFile.findMany({
-        where: { purpose, OR: others.map(owner => ({ [owner]: { isNot: null } })) },
-        select: { name: true, ...Object.fromEntries(others.map(owner => [owner, { select: { id: true } }])) },
-    })
-    if (files.length === 0) return
+    const misused = await filesWithOwners()
+        .where({ purpose })
+        .where(file => or(...others.map(owner => file[owner].some())))
+        .all()
+    if (misused.length === 0) return
+    const files = misused.map(file => ({
+        name: file.name,
+        ...Object.fromEntries(others.map(owner => [owner, file[owner]])),
+    }))
     logger.error(`${files.length} store file(s) of ${purpose} are referred to through another relation than ${
         owners.join(', ')
     }`, { files })
@@ -76,17 +84,18 @@ export async function destroyOrphans(
     progress?: () => void,
     now = Date.now(),
 ): Promise<number> {
-    const orphaned = {
-        createdAt: { lt: new Date(now - storeUpkeep.orphanGraceMs) },
-        AND: referredToByNone(storeFileOwners),
-    } satisfies Prisma.StoreFileWhereInput
+    const createdBefore = new Date(now - storeUpkeep.orphanGraceMs)
+    const isOrphan = (file: FieldsOf<'StoreFile'>) => and(
+        file.createdAt.lt(createdBefore),
+        ...storeFileOwners.map(owner => file[owner].none()),
+    )
     let destroyed = 0
     const failures: unknown[] = []
 
-    for await (const files of filesOfPurpose(purpose, orphaned)) {
+    for await (const files of filesOfPurpose(purpose, isOrphan)) {
         for (const file of files) {
             progress?.()
-            const { count } = await prisma.storeFile.deleteMany({ where: { id: file.id, ...orphaned } })
+            const count = await StoreFile.where({ id: file.id }).where(isOrphan).deleteAndCount()
             if (count === 0) continue
             destroyed++
             await destroyStoreContent(`${storeDirectories[purpose]}/${file.name}`).catch((error: unknown) => {
@@ -115,13 +124,10 @@ type LostFile = { name: string } & Partial<Record<StoreFileOwner, { id: number }
  */
 async function repairOrCollectLost({ repairLost }: StoreUpkeep, files: FileOfPurpose[]): Promise<LostFile[]> {
     if (files.length === 0) return []
-    const lost: LostFile[] = await prisma.storeFile.findMany({
-        where: {
-            id: { in: files.map(file => file.id) },
-            OR: storeFileOwners.map(owner => ({ [owner]: { isNot: null } })),
-        },
-        select: { name: true, ...Object.fromEntries(storeFileOwners.map(owner => [owner, { select: { id: true } }])) },
-    })
+    const lost = await filesWithOwners()
+        .where(({ id }) => id.in(files.map(file => file.id)))
+        .where(file => or(...storeFileOwners.map(owner => file[owner].some())))
+        .all()
     if (lost.length > 0) await repairLost?.(lost.map(file => file.name))
     return lost
 }
@@ -174,7 +180,7 @@ export async function moveFilesToPreferredLocation(upkeep: StoreUpkeep, progress
         return moved + corrected
     }
 
-    for await (const files of filesOfPurpose(purpose, { location: { not: target.location } })) {
+    for await (const files of filesOfPurpose(purpose, ({ location }) => location.neq(target.location))) {
         const inNoLocation: FileOfPurpose[] = []
         for (const file of files) {
             // Once per file whatever is done with it, since each costs a read of its location.
@@ -184,7 +190,7 @@ export async function moveFilesToPreferredLocation(upkeep: StoreUpkeep, progress
             const content = source ? await source.read(key) : null
             if (content === null) {
                 if (await target.backend.exists(key)) {
-                    await prisma.storeFile.updateMany({ where: { id: file.id }, data: { location: target.location } })
+                    await StoreFile.where({ id: file.id }).updateAndCount({ location: target.location })
                     corrected++
                 } else if (!source) {
                     unreachable.set(file.location, (unreachable.get(file.location) ?? 0) + 1)
@@ -201,7 +207,7 @@ export async function moveFilesToPreferredLocation(upkeep: StoreUpkeep, progress
                 lost.push(...await repairOrCollectLost(upkeep, inNoLocation))
                 return report()
             }
-            await prisma.storeFile.updateMany({ where: { id: file.id }, data: { location: target.location } })
+            await StoreFile.where({ id: file.id }).updateAndCount({ location: target.location })
             await source?.destroy(key).catch((error: unknown) => {
                 logger.error(`Failed to destroy ${key} in ${file.location} after moving it: ${error}`)
             })
@@ -226,7 +232,7 @@ export async function findLostFilesOnVolume(upkeep: StoreUpkeep, progress?: () =
     if (target.location !== 'VOLUME') return 0
     const lost: LostFile[] = []
 
-    for await (const files of filesOfPurpose(purpose, { location: target.location })) {
+    for await (const files of filesOfPurpose(purpose, ({ location }) => location.eq(target.location))) {
         const inNoLocation: FileOfPurpose[] = []
         for (const file of files) {
             progress?.()
@@ -234,7 +240,7 @@ export async function findLostFilesOnVolume(upkeep: StoreUpkeep, progress?: () =
             if (await target.backend.exists(key)) continue
             const found = await firstLocationWith(key, others)
             if (found) {
-                await prisma.storeFile.updateMany({ where: { id: file.id }, data: { location: found } })
+                await StoreFile.where({ id: file.id }).updateAndCount({ location: found })
             } else {
                 inNoLocation.push(file)
             }
@@ -251,4 +257,18 @@ async function firstLocationWith(key: string, locations: ReturnType<typeof locat
         if (await backend.exists(key)) return location
     }
     return null
+}
+
+/** The files by name, each with the id of the row that refers to it through each relation, or null. */
+function filesWithOwners() {
+    return StoreFile
+        .select('name')
+        .include('ombul', ombul => ombul.select('id'))
+        .include('originalOfImage', image => image.select('id'))
+        .include('microSizeOf', processed => processed.select('id'))
+        .include('tinySizeOf', processed => processed.select('id'))
+        .include('smallSizeOf', processed => processed.select('id'))
+        .include('mediumSizeOf', processed => processed.select('id'))
+        .include('largeSizeOf', processed => processed.select('id'))
+        .include('hugeSizeOf', processed => processed.select('id'))
 }

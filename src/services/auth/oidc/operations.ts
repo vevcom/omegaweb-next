@@ -5,11 +5,11 @@ import { OIDC_CODE_LIFETIME_MS, OIDC_TOKEN_LIFETIME_S, oidcIssuer } from './cons
 import { userClaims } from './scopes'
 import { discoveryDocument } from './discovery'
 import { jwks, signAccessToken, signIdToken, verifyAccessToken } from './tokens'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
 import { loginProviderSchema } from '@/services/auth/loginSessions/schemas'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { createHash, randomBytes } from 'node:crypto'
 import type { Prisma } from '@/prisma-generated-pn-client'
 import type { z } from 'zod'
@@ -26,12 +26,12 @@ type ExchangeParams = z.output<typeof oidcContract.exchangeCode.params>
  * refused alike, so a refusal tells nothing about which.
  */
 async function redeemCode(prisma: Prisma.TransactionClient, params: ExchangeParams) {
-    const stored = await prisma.oidcAuthorizationCode.delete({
-        where: { codeHash: hashOf(params.code) },
-    }).catch((error: unknown) => {
-        if (error instanceof PrismaClientKnownRequestError && error.code === 'P2025') return null
-        throw error
-    })
+    // `deleteFirst` would find the row by its hash first, in a statement of its own.
+    const stored = await prisma8Of(prisma).orm.public.OidcAuthorizationCode
+        .where({ codeHash: hashOf(params.code) })
+        .select('expiresAt', 'clientId', 'redirectUri', 'codeChallenge', 'provider', 'sid', 'scope', 'nonce')
+        .deleteAll()
+        .first()
     const valid = stored !== null
         && stored.expiresAt.getTime() > Date.now()
         && stored.clientId === params.clientId
@@ -78,21 +78,20 @@ export const oidcOperations = {
             })
             if (userId !== null) await client.beforeCode?.(userId, caller)
             // Expired codes are no use to anyone, so each new one sweeps them out.
-            await prisma.oidcAuthorizationCode.deleteMany({ where: { expiresAt: { lt: new Date() } } })
+            const { OidcAuthorizationCode } = prisma8Of(prisma).orm.public
+            await OidcAuthorizationCode.where(({ expiresAt }) => expiresAt.lt(new Date())).deleteAndCount()
             const code = randomBytes(32).toString('base64url')
-            await prisma.oidcAuthorizationCode.create({
-                data: {
-                    codeHash: hashOf(code),
-                    provider: params.provider,
-                    sid: params.sid,
-                    clientId: client.id,
-                    redirectUri: params.redirectUri,
-                    scope: scopes.join(' '),
-                    nonce: params.nonce,
-                    codeChallenge: params.codeChallenge,
-                    expiresAt: new Date(Date.now() + OIDC_CODE_LIFETIME_MS),
-                },
-            })
+            await OidcAuthorizationCode.createAndCount([{
+                codeHash: hashOf(code),
+                provider: params.provider,
+                sid: params.sid,
+                clientId: client.id,
+                redirectUri: params.redirectUri,
+                scope: scopes.join(' '),
+                nonce: params.nonce,
+                codeChallenge: params.codeChallenge,
+                expiresAt: new Date(Date.now() + OIDC_CODE_LIFETIME_MS),
+            }])
             return { code, state: params.state, redirectUri: params.redirectUri }
         },
     }),

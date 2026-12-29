@@ -12,6 +12,9 @@ import { Site } from '@/lib/sites/site'
 import { invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
 import { moveFeideAccountToUser } from '@/services/auth/feideAccounts/move'
 import { userPrivateSelection } from '@/services/users/constants'
+import { userAccountKind } from '@/services/auth/accountFlows'
+import { queriesWaitForALock, settled } from 'tests/eventLock'
+import { expectNotFound } from 'tests/expectNotFound'
 import { recordSentMail, testSession } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import { sign } from 'jsonwebtoken'
@@ -97,6 +100,22 @@ describe('reset password', () => {
         await expect(resetPassword(token, 'enda-et-passord-123'))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
         expect(await passwordMatches(user.id, NEW_PASSWORD)).toBe(true)
+    })
+
+    test('a reset token used twice at the same time sets one password', async () => {
+        const user = await createUserChangedAnHourAgo('resettwice', { withPassword: true })
+        const token = resetPasswordToken(user.id)
+
+        const resets = await prisma.$transaction(async tx => {
+            await userAccountKind.lockAccount(tx, user.id)
+            const started = [resetPassword(token), resetPassword(token, 'enda-et-passord-123')].map(settled)
+            await queriesWaitForALock(2)
+            return started
+        }, { timeout: 20_000 })
+        const results = await Promise.all(resets)
+
+        expect(results.filter(({ ok }) => ok)).toHaveLength(1)
+        expect(results).toContainEqual({ ok: false, error: new Smorekopp('JWT INVALID') })
     })
 
     test('a reset token issued before the password was last changed is refused', async () => {
@@ -280,6 +299,18 @@ describe('archived users', () => {
 
         await expect(resetPassword(token)).rejects.toThrow(new Smorekopp('NOT FOUND'))
         expect(await passwordMatches(user.id, OLD_PASSWORD)).toBe(true)
+    })
+
+    test('a verify email token of an archived user, or of one who is gone, is not found', async () => {
+        const user = await createUserChangedAnHourAgo('archivedverify', { withPassword: false })
+        await archive(user.id)
+        const verify = (userId: number) => authOperations.accountFlows.verifyEmail({
+            params: { token: verifyEmailToken(userId, 'archivedverify-ny@example.com') },
+            session: Session.empty(),
+        })
+
+        await expectNotFound(() => verify(user.id), () => verify(-1))
+        expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).email).toBe(user.email)
     })
 
     test('an archived migrated user cannot be claimed by a Feide login', async () => {

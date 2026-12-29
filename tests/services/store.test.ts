@@ -191,6 +191,73 @@ describe('the worker of a purpose', () => {
         expect(bucket.files.has(key(name))).toBe(false)
     })
 
+    test('keeps a file in use through any of the relations, and destroys each once it is not', async () => {
+        const [pdfOfOmbul, original, micro, tiny, small, medium, large, huge] = await Promise.all(
+            Array.from({ length: 8 }, async () => (await ombulStore.createFile(pdf)).name)
+        )
+        const names = [pdfOfOmbul, original, micro, tiny, small, medium, large, huge]
+        const { coverImageId } = await createOmbulOf(pdfOfOmbul, original)
+        await prisma.processedImageFiles.create({
+            data: {
+                imageId: coverImageId,
+                fsLocationMicroSize: micro,
+                fsLocationTinySize: tiny,
+                fsLocationSmallSize: small,
+                fsLocationMediumSize: medium,
+                fsLocationLargeSize: large,
+                fsLocationHugeSize: huge,
+            },
+        })
+        await makeOld(...names)
+
+        await runWorker()
+        expect(await Promise.all(names.map(location))).toEqual(names.map(() => 'S3'))
+
+        // Those a small image has not are null, which says nothing of any other file.
+        await prisma.processedImageFiles.update({
+            where: { imageId: coverImageId },
+            data: { fsLocationMicroSize: null, fsLocationHugeSize: null },
+        })
+        await runWorker()
+        expect(await Promise.all([micro, huge].map(location))).toEqual([null, null])
+        const inUse = [pdfOfOmbul, original, tiny, small, medium, large]
+        expect(await Promise.all(inUse.map(location))).toEqual(inUse.map(() => 'S3'))
+
+        await prisma.ombul.delete({ where: { fsLocation: pdfOfOmbul } })
+        await prisma.image.delete({ where: { id: coverImageId } })
+        await runWorker()
+        expect(await Promise.all(names.map(location))).toEqual(names.map(() => null))
+    })
+
+    test('keeps an orphan that is taken in use after it was found to be one, and goes on to the next', async () => {
+        const first = await ombulStore.createFile(pdf)
+        const second = await ombulStore.createFile(pdf)
+        const third = await ombulStore.createFile(pdf)
+        await makeOld(first.name, second.name, third.name)
+        jest.spyOn(bucket, 'destroy').mockImplementationOnce(async () => {
+            await createOmbulOf(second.name)
+            return true
+        })
+
+        await runWorker()
+
+        expect(await location(first.name)).toBeNull()
+        expect(await location(second.name)).toBe('S3')
+        expect(bucket.files.has(key(second.name))).toBe(true)
+        expect(await location(third.name)).toBeNull()
+    })
+
+    test('goes on past the first batch', async () => {
+        const names = Array.from({ length: storeUpkeep.batchSize + 1 }, (_, index) => `batch-${index}.pdf`)
+        await prisma.storeFile.createMany({
+            data: names.map(name => ({ name, purpose: 'OMBUL', location: 'S3', createdAt: new Date(0) })),
+        })
+
+        await runWorker()
+
+        expect(await prisma.storeFile.count({ where: { name: { in: names } } })).toBe(0)
+    })
+
     test('destroys an orphan in both locations, as a move that failed half way leaves it', async () => {
         const { name } = await ombulStore.createFile(pdf)
         await fileSystemBackend.write(key(name), pdf)

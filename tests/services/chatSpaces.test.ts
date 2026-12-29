@@ -1,4 +1,5 @@
 import { createChatSpace } from 'tests/chatSpaces'
+import { expectNotFound } from 'tests/expectNotFound'
 import { implementChatSpaceName, implementChatSpaces } from '@/services/chat/spaces/implement'
 import { chatSpaceContract, chatSpaceNameContract } from '@/services/chat/spaces/subservice/contract'
 import { defineContract } from '@/services/serviceContract'
@@ -155,6 +156,43 @@ describe('the chat spaces of a service', () => {
 
         await expect(mySpaces.createRoom({ params, session, data: { name: 'Prat', isPrivate: false } }))
             .rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+    })
+
+    test('are not found once they are destroyed, and neither are their rooms', async () => {
+        const { session } = await createUser('spaces-gone')
+        const params = { spaceId: (await createMine()).id }
+        const room = await mySpaces.createRoom({ params, session, data: { name: 'Prat', isPrivate: true } })
+        const ofRoom = { ...params, roomId: room.id }
+        await mySpaces.destroyRoom({ params: ofRoom, session })
+        await mySpaces.destroy({ params, session })
+
+        await expectNotFound(
+            () => mySpaces.update({ params, session, data: { name: 'Mine igjen' } }),
+            () => mySpaces.destroy({ params, session }),
+            () => mySpaces.updateRoom({ params: ofRoom, session, data: { name: 'Prat igjen' } }),
+            () => mySpaces.destroyRoom({ params: ofRoom, session }),
+            () => mySpaces.addRoomMembers({ params: ofRoom, session, data: { userIds: [] } }),
+        )
+    })
+
+    test('lose those removed from a private room from that room alone', async () => {
+        const { user, session } = await createUser('spaces-unpicked')
+        const params = { spaceId: (await createMine()).id }
+        const users = { userIds: [user.id] }
+        await mySpaces.addMembers({ params, session, data: users })
+        const [styret, valg] = [
+            await mySpaces.createRoom({ params, session, data: { name: 'Styret', isPrivate: true } }),
+            await mySpaces.createRoom({ params, session, data: { name: 'Valg', isPrivate: true } }),
+        ]
+        await mySpaces.addRoomMembers({ params: { ...params, roomId: styret.id }, session, data: users })
+        await mySpaces.addRoomMembers({ params: { ...params, roomId: valg.id }, session, data: users })
+
+        await mySpaces.removeRoomMembers({ params: { ...params, roomId: styret.id }, session, data: users })
+
+        await expect(mySpaces.readRooms({ params, session })).resolves.toMatchObject([
+            { id: styret.id, pickedMembers: [] },
+            { id: valg.id, pickedMembers: [{ id: user.id }] },
+        ])
     })
 
     test('have private rooms, which take members of the space and lose them with the space', async () => {
