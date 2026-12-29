@@ -1,10 +1,12 @@
+import { texts } from './texts'
 import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import React, { useImperativeHandle } from 'react'
+import type { LanguageText } from '@/lib/languages'
 
 export type StripePaymentRef = {
-    submit: () => Promise<string | null>;
-    confirmPayment: (clientSecret: string) => Promise<string | null>;
-    confirmSetup: (clientSecret: string) => Promise<string | null>;
+    submit: () => Promise<LanguageText | null>;
+    confirmPayment: (clientSecret: string) => Promise<LanguageText | null>;
+    confirmSetup: (clientSecret: string) => Promise<LanguageText | null>;
 }
 
 type Props = {
@@ -17,16 +19,16 @@ export default function StripePayment({ ref }: Props) {
 
     useImperativeHandle(ref, () => ({
         submit: async () => {
-            if (!stripe || !elements) return 'Stripe er ikke initialisert ennå.'
+            if (!stripe || !elements) return texts.notReady
 
             const { error } = await elements.submit()
 
-            if (error) return error.message || 'En feil oppsto da betalingen skulle sendes inn.'
+            if (error) return error.message || texts.notSubmitted
 
             return null
         },
         confirmPayment: async (clientSecret: string) => {
-            if (!stripe || !elements) return 'Stripe er ikke initialisert ennå.'
+            if (!stripe || !elements) return texts.notReady
 
             const { error } = await stripe.confirmPayment({
                 clientSecret,
@@ -39,12 +41,12 @@ export default function StripePayment({ ref }: Props) {
                 redirect: 'if_required',
             })
 
-            if (error) return error.message || 'En feil oppsto da betalingen skulle bekreftes.'
+            if (error) return error.message || texts.notConfirmed
 
             return null
         },
         confirmSetup: async (clientSecret: string) => {
-            if (!stripe || !elements) return 'Stripe er ikke initialisert ennå.'
+            if (!stripe || !elements) return texts.notReady
 
             const { error } = await stripe.confirmSetup({
                 clientSecret,
@@ -54,7 +56,7 @@ export default function StripePayment({ ref }: Props) {
                 },
             })
 
-            if (error) return error.message || 'En feil oppsto ved lagring av informasjon.'
+            if (error) return error.message || texts.notSaved
 
             return null
         }

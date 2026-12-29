@@ -3,7 +3,8 @@ import Card from '@/components/UI/Card'
 import ButtonLink from '@/components/UI/ButtonLink'
 import PickedText from '@/components/UI/PickedText'
 import LedgerTransactionRow from '@/components/Ledger/Transactions/LedgerTransactionRow'
-import LedgerTransactionTable, { emptyTransactionsText } from '@/components/Ledger/Transactions/LedgerTransactionTable'
+import LedgerTransactionTable from '@/components/Ledger/Transactions/LedgerTransactionTable'
+import { texts as transactionTexts } from '@/components/Ledger/Transactions/texts'
 import { componentWithSkeleton } from '@/app/componentWithSkeleton'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowRight } from '@fortawesome/free-solid-svg-icons'
@@ -27,7 +28,9 @@ export const LedgerAccountTransactionSummary = componentWithSkeleton<Known, Read
     ({ accountId, transactionsHref, loaded, Skeleton, transactions }) => (
         <Card>
             <h2 className="text-base-content"><PickedText>{texts.transactions}</PickedText></h2>
-            {loaded && transactions.length === 0 ? <p className="text-base-content">{emptyTransactionsText}</p> : (
+            {loaded && transactions.length === 0 ? (
+                <p className="text-base-content"><PickedText>{transactionTexts.noTransactions}</PickedText></p>
+            ) : (
                 <div className="overflow-x-auto">
                     <LedgerTransactionTable>
                         {loaded ? transactions.map(transaction => (

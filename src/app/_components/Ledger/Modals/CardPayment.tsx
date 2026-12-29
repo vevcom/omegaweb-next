@@ -5,6 +5,7 @@ import { Form } from '@/components/Form/Form'
 import { lazy, useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { Awaitable } from '@/lib/awaitable'
+import type { LanguageText } from '@/lib/languages'
 import type { ExpandedPayment } from '@/services/ledger/payments/types'
 import type { StripePaymentRef } from '@/components/Stripe/StripePayment'
 
@@ -20,8 +21,8 @@ type Props<Result> = {
 }
 
 type CardSteps<Result> = {
-    beforeSave: () => Awaitable<string | void>,
-    afterSave: (result: Result) => Awaitable<string | void>,
+    beforeSave: () => Awaitable<LanguageText | void>,
+    afterSave: (result: Result) => Awaitable<LanguageText | void>,
 }
 
 /**

@@ -1,4 +1,7 @@
 'use client'
+import { texts } from './texts'
+import useTransactionNames from './useTransactionNames'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { displayAmount } from '@/lib/currency/convert'
@@ -8,7 +11,8 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { ledgerTransactionCapabilities } from '@/capabilities/ledger/transactions/capabilities'
 import useAllowed from '@/hooks/capabilities/useAllowed'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
-import type { LedgerTransactionPurpose, LedgerTransactionState, PaymentProvider } from '@/prisma-generated-pn-types'
+import type { LanguageText } from '@/lib/languages'
+import type { PaymentProvider } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
 
 const CancelLedgerTransactionSubmitter = Submitter.fromCapability({
@@ -20,36 +24,24 @@ type Props = {
     accountId: number,
 }
 
-export const transactionPurposeNames: Record<LedgerTransactionPurpose, string> = {
-    SHOP_PURCHASE: 'Kjøp i butikk (for eksempel Kiogeskabet)',
-    EVENT_PAYMENT: 'Arrangementsbetaling',
-    CABIN_BOOKING: 'Hyttebooking',
-    DEPOSIT: 'Innskudd',
-    PAYOUT: 'Utbetaling',
-    REFUND: 'Refusjon',
+const paymentProviderNames: Record<PaymentProvider, LanguageText> = {
+    STRIPE: texts.bankCard,
+    MANUAL: texts.manualTransfer,
 }
 
-export const transactionStateNames: Record<LedgerTransactionState, string> = {
-    PENDING: 'Under behandling',
-    SUCCEEDED: 'Fullført',
-    FAILED: 'Feilet',
-    CANCELED: 'Avbrutt',
-}
+function DetailRow({ label, value }: { label: LanguageText, value: LanguageText | ReactNode }) {
+    const pickText = usePickText()
 
-const paymentProviderNames: Record<PaymentProvider, string> = {
-    STRIPE: 'Bankkort',
-    MANUAL: 'Manuell overføring',
-}
-
-function DetailRow({ label, value }: { label: string, value: ReactNode }) {
     return <div className="flex justify-between gap-2">
-        <span className="text-base-content/80">{label}</span>
-        <span className="text-base-content/80">{value}</span>
+        <span className="text-base-content/80">{pickText(label)}</span>
+        <span className="text-base-content/80">{pickText(value)}</span>
     </div>
 }
 
 export default function LedgerTransactionDetails({ transaction, accountId }: Props) {
     const allowed = useAllowed({ viewFees: ClientCapabilities.under(ledgerAccountClientCapabilities, 'readPage') })
+    const pickText = usePickText()
+    const { transactionPurposeNames, transactionStateNames } = useTransactionNames()
     const totalFunds = (
         transaction.ledgerEntries.reduce((sum, entry) => sum + Math.abs(entry.funds), 0)
         + Math.abs(transaction.payment?.funds ?? 0)
@@ -63,21 +55,21 @@ export default function LedgerTransactionDetails({ transaction, accountId }: Pro
     return <div className="w-[min(500px,90vw)] m-6 flex flex-col gap-2">
         <h3 className="text-base-content">{transactionPurposeNames[transaction.purpose]}</h3>
 
-        <DetailRow label="Dato" value={displayDate(transaction.createdAt)} />
-        <DetailRow label="Status" value={transactionStateNames[transaction.state]} />
-        <DetailRow label="Beløp" value={displayAmount(totalFunds, false)} />
-        {accountEntry && <DetailRow label="Saldoendring" value={displayAmount(accountEntry.funds, false, true)} />}
+        <DetailRow label={texts.date} value={displayDate(transaction.createdAt)} />
+        <DetailRow label={texts.status} value={transactionStateNames[transaction.state]} />
+        <DetailRow label={texts.amount} value={displayAmount(totalFunds, false)} />
+        {accountEntry && <DetailRow label={texts.balanceChange} value={displayAmount(accountEntry.funds, false, true)} />}
         {allowed.viewFees.authorized && accountEntry?.fees !== null && accountEntry?.fees !== undefined && (
-            <DetailRow label="Gebyrendring" value={displayAmount(accountEntry.fees, false, true)} />
+            <DetailRow label={texts.feeChange} value={displayAmount(accountEntry.fees, false, true)} />
         )}
-        {transaction.description && <DetailRow label="Beskrivelse" value={transaction.description} />}
-        {transaction.reason && <DetailRow label="Årsak" value={transaction.reason} />}
+        {transaction.description && <DetailRow label={texts.description} value={transaction.description} />}
+        {transaction.reason && <DetailRow label={texts.reason} value={transaction.reason} />}
         {transaction.payment && (
             <DetailRow
-                label="Betalingsmetode"
+                label={texts.paymentMethod}
                 value={
                     transaction.payment.manualPayment?.bankAccountNumber
-                        ? `${paymentProviderNames[transaction.payment.provider]} `
+                        ? `${pickText(paymentProviderNames[transaction.payment.provider])} `
                             + `(${transaction.payment.manualPayment.bankAccountNumber})`
                         : paymentProviderNames[transaction.payment.provider]
                 }
@@ -89,18 +81,18 @@ export default function LedgerTransactionDetails({ transaction, accountId }: Pro
                 mt-2 flex flex-col gap-2
                 [&_h4]:m-0
             ">
-                <h4>Hyttebooking</h4>
+                <h4>{pickText(texts.cabinBooking)}</h4>
                 <DetailRow
-                    label="Periode"
+                    label={texts.period}
                     value={
                         `${displayDate(transaction.booking.start, false)} `
                         + `– ${displayDate(transaction.booking.end, false)}`
                     }
                 />
-                <DetailRow label="Medlemmer" value={transaction.booking.numberOfMembers} />
-                <DetailRow label="Ikke-medlemmer" value={transaction.booking.numberOfNonMembers} />
-                <DetailRow label="Pris" value={displayAmount(transaction.booking.totalPrice, false)} />
-                {transaction.booking.event && <DetailRow label="Arrangement" value={transaction.booking.event.name} />}
+                <DetailRow label={texts.members} value={transaction.booking.numberOfMembers} />
+                <DetailRow label={texts.nonMembers} value={transaction.booking.numberOfNonMembers} />
+                <DetailRow label={texts.price} value={displayAmount(transaction.booking.totalPrice, false)} />
+                {transaction.booking.event && <DetailRow label={texts.event} value={transaction.booking.event.name} />}
             </div>
         )}
 
@@ -109,15 +101,15 @@ export default function LedgerTransactionDetails({ transaction, accountId }: Pro
                 mt-2 flex flex-col gap-2
                 [&_h4]:m-0
             ">
-                <h4>Arrangement</h4>
-                <DetailRow label="Navn" value={registrationVariant.event.name} />
-                <DetailRow label="Variant" value={registrationVariant.name} />
-                <DetailRow label="Kvote" value={transaction.eventRegistration?.quota?.name ?? 'På ventelisten'} />
+                <h4>{pickText(texts.event)}</h4>
+                <DetailRow label={texts.name} value={registrationVariant.event.name} />
+                <DetailRow label={texts.variant} value={registrationVariant.name} />
+                <DetailRow label={texts.quota} value={transaction.eventRegistration?.quota?.name ?? texts.onWaitingList} />
                 {registrationVariant.event.location && (
-                    <DetailRow label="Sted" value={registrationVariant.event.location} />
+                    <DetailRow label={texts.location} value={registrationVariant.event.location} />
                 )}
                 <DetailRow
-                    label="Tidspunkt"
+                    label={texts.time}
                     value={
                         `${displayDate(registrationVariant.event.eventStart)} `
                         + `– ${displayDate(registrationVariant.event.eventEnd)}`
@@ -131,8 +123,8 @@ export default function LedgerTransactionDetails({ transaction, accountId }: Pro
                 mt-2 flex flex-col gap-2
                 [&_h4]:m-0
             ">
-                <h4>Kjøp</h4>
-                <DetailRow label="Butikk" value={transaction.purchase.shop.name} />
+                <h4>{pickText(texts.purchase)}</h4>
+                <DetailRow label={texts.shop} value={transaction.purchase.shop.name} />
                 <ul className="m-0 pl-6">
                     {transaction.purchase.PurchaseProduct.map(purchaseProduct => (
                         <li key={purchaseProduct.productId}>

@@ -1,7 +1,9 @@
 'use client'
 
 import LedgerTransactionRow from './LedgerTransactionRow'
-import LedgerTransactionTable, { emptyTransactionsText } from './LedgerTransactionTable'
+import LedgerTransactionTable from './LedgerTransactionTable'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { LedgerTransactionPaging } from '@/contexts/paging/LedgerTransactionPaging'
 import { Paging } from '@/components/Paging/Paging'
 import { PagingContext } from '@/contexts/paging/PagingContext'
@@ -13,13 +15,15 @@ type Props = {
 }
 
 export default function TransactionList({ accountId, ownership }: Props) {
+    const pickText = usePickText()
+
     return <Paging.Provider
         paging={PagingContext.bind(LedgerTransactionPaging, { authorizerData: { accounts: [ownership] } })}
         startPage={{ page: 0, pageSize: 10 }}
         details={{ accountId }} serverRenderedData={[]}
     >
         <Paging.Empty paging={LedgerTransactionPaging}>
-            <p className="text-base-content">{emptyTransactionsText}</p>
+            <p className="text-base-content">{pickText(texts.noTransactions)}</p>
         </Paging.Empty>
         <Paging.EndlessScroll
             paging={LedgerTransactionPaging}

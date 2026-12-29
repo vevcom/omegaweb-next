@@ -1,5 +1,7 @@
 'use client'
 
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
@@ -10,6 +12,7 @@ import { stripeCustomerCapabilities } from '@/capabilities/stripeCustomers/capab
 import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { Awaitable } from '@/lib/awaitable'
+import type { LanguageText } from '@/lib/languages'
 import type { StripePaymentRef } from '@/components/Stripe/StripePayment'
 
 const AddPaymentMethodSubmitter = Submitter.fromCapability(
@@ -22,19 +25,20 @@ type PropTypes = {
 }
 
 export default function PaymentMethodModal({ userId }: PropTypes) {
+    const pickText = usePickText()
     const addOfUser = Submitter.bind(AddPaymentMethodSubmitter, { authorizerData: { userId } })
 
     return (
         <Form.Allowed submitter={addOfUser}>
             <PopUp
                 popUpKey="PaymentMethodModal"
-                customShowButton={(open) => <Button onClick={open} className="self-start">Legg til bankkort</Button>}
+                customShowButton={(open) => <Button onClick={open} className="self-start">{texts.addBankCard}</Button>}
             >
-                <h3>Legg til bankkort</h3>
+                <h3>{pickText(texts.addBankCard)}</h3>
                 <div className="w-[min(500px,calc(100svw-3rem))]">
                     <Form.Form
                         submitter={Submitter.bind(addOfUser, { params: { userId } })}
-                        submitText="Legg til bankkort"
+                        submitText={texts.addBankCard}
                     />
                 </div>
             </PopUp>
@@ -43,8 +47,8 @@ export default function PaymentMethodModal({ userId }: PropTypes) {
 }
 
 type SetupSteps = {
-    beforeSave: () => Awaitable<string | void>,
-    afterSave: (result: { setupIntentClientSecret: string }) => Awaitable<string | void>,
+    beforeSave: () => Awaitable<LanguageText | void>,
+    afterSave: (result: { setupIntentClientSecret: string }) => Awaitable<LanguageText | void>,
 }
 
 function CardSetup({ Step }: { Step: (props: SetupSteps) => ReactNode }) {
@@ -61,13 +65,13 @@ function CardSetup({ Step }: { Step: (props: SetupSteps) => ReactNode }) {
 
     // Stripe's submit is called before anything is awaited, so it runs in the press that submitted.
     async function submitElement() {
-        if (!element.current) return 'Noe gikk galt da Stripe skulle lastes inn.'
+        if (!element.current) return texts.stripeNotLoaded
         const refusal = await element.current.submit()
         return refusal ?? undefined
     }
 
     async function confirmSetup({ setupIntentClientSecret }: { setupIntentClientSecret: string }) {
-        if (!element.current) return 'Noe gikk galt da Stripe skulle lastes inn.'
+        if (!element.current) return texts.stripeNotLoaded
         const refusal = await element.current.confirmSetup(setupIntentClientSecret)
         return refusal ?? undefined
     }
