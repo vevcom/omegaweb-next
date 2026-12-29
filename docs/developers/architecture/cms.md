@@ -25,7 +25,7 @@ Before anything parses it, its schema refuses markdown over `paragraphMarkdownLi
 
 The markdown is CommonMark with GitHub's strikethrough of two tildes, which the server renders with `{ strikethrough: true }`. The rich text editor (`RichTextInput` in `_components/UI/`, tiptap) starts from `contentMd` and says what is typed as markdown, made by `src/lib/markdown/editorMarkdown.ts`, which escapes text so that what is typed is stored as typed.
 
-Markdown has no empty paragraph, so a blank line typed in the editor is not stored, and is gone after a reload, from the editor and from the page. A paragraph imported as html has no `contentMd`: the editor starts from its sanitized `contentHtml` (`paragraphEditorContent`), and it is markdown from its first save. That html is why `CmsParagraph` sanitizes `contentHtml` again when it shows it.
+Markdown has no empty paragraph, so a blank line typed in the editor is not stored, and is gone after a reload, from the editor and from the page. The page shows no blank at the ends of a line, so one typed there is not stored either, but a no-break space is, and a blank at the ends of bold, italic or struck text is stored outside it. A paragraph imported as html has no `contentMd`: the editor starts from its sanitized `contentHtml` (`paragraphEditorContent`), and it is markdown from its first save. That html is why `CmsParagraph` sanitizes `contentHtml` again when it shows it.
 
 **The editor gets no feature markdown cannot say**, such as underline, colours or tables, since the markdown is what is stored. A feature that markdown can say is added to both directions of `editorMarkdown.ts` and to the syntax the server renders.
 

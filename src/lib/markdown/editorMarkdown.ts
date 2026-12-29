@@ -5,7 +5,7 @@ import { gfmStrikethrough } from 'micromark-extension-gfm-strikethrough'
 import { gfmStrikethroughFromMarkdown, gfmStrikethroughToMarkdown } from 'mdast-util-gfm-strikethrough'
 import type { JSONContent } from '@tiptap/react'
 import type { CmsParagraph } from '@/prisma-generated-pn-types'
-import type { BlockContent, ListItem, Nodes, PhrasingContent, RootContent } from 'mdast'
+import type { BlockContent, ListItem, Nodes, PhrasingContent, Resource, RootContent } from 'mdast'
 
 // The marks that wrap text, in the order they are nested, outermost first. Code is a leaf of markdown, so it is
 // written apart from them.
@@ -22,14 +22,15 @@ type Wrapper = Extract<PhrasingContent, { type: 'link' | 'strong' | 'emphasis' |
  * The markdown is CommonMark with GitHub's strikethrough, which says everything the editor can make,
  * and is what the server renders with `markdownToSafeHtml(markdown, { strikethrough: true })`.
  * Text is escaped where markdown would read it as syntax, so what was typed is stored as it was typed.
- * Markdown has no empty paragraph, so a blank line in the editor is not stored.
+ * Markdown has no empty paragraph, so a blank line in the editor is not stored, and no blanks at the ends of a
+ * line, so they are not stored either.
  */
 export function markdownToEditorContent(markdown: string): JSONContent {
     const root = fromMarkdown(markdown, {
         extensions: [gfmStrikethrough(strikethroughSyntax)],
         mdastExtensions: [gfmStrikethroughFromMarkdown()],
     })
-    const linkDefinitions = new Map<string, string>()
+    const linkDefinitions = new Map<string, Resource>()
     collectLinkDefinitions(root, linkDefinitions)
     const content = blocksToEditor(root.children, linkDefinitions)
     return { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] }
@@ -50,7 +51,7 @@ export function paragraphEditorContent(paragraph: Pick<CmsParagraph, 'contentMd'
     return paragraph.contentMd.trim() ? markdownToEditorContent(paragraph.contentMd) : sanitizeHtml(paragraph.contentHtml)
 }
 
-function blocksToEditor(nodes: RootContent[], linkDefinitions: Map<string, string>): JSONContent[] {
+function blocksToEditor(nodes: RootContent[], linkDefinitions: Map<string, Resource>): JSONContent[] {
     return nodes.flatMap((node): JSONContent[] => {
         switch (node.type) {
             case 'paragraph': {
@@ -88,14 +89,14 @@ function blocksToEditor(nodes: RootContent[], linkDefinitions: Map<string, strin
     })
 }
 
-function listItemToEditor(item: ListItem, linkDefinitions: Map<string, string>): JSONContent {
+function listItemToEditor(item: ListItem, linkDefinitions: Map<string, Resource>): JSONContent {
     const content = blocksToEditor(item.children, linkDefinitions)
     // An item of the editor starts with a paragraph.
     if (content[0]?.type !== 'paragraph') content.unshift({ type: 'paragraph' })
     return { type: 'listItem', content }
 }
 
-function inlineToEditor(nodes: PhrasingContent[], marks: Mark[], linkDefinitions: Map<string, string>): JSONContent[] {
+function inlineToEditor(nodes: PhrasingContent[], marks: Mark[], linkDefinitions: Map<string, Resource>): JSONContent[] {
     return nodes.flatMap((node): JSONContent[] => {
         switch (node.type) {
             // A line ending inside a paragraph is shown as a space, so the editor shows it as one too.
@@ -110,10 +111,10 @@ function inlineToEditor(nodes: PhrasingContent[], marks: Mark[], linkDefinitions
             case 'delete':
                 return inlineToEditor(node.children, [...marks, { type: 'strike' }], linkDefinitions)
             case 'link':
-                return inlineToEditor(node.children, [...marks, linkMark(node.url)], linkDefinitions)
+                return inlineToEditor(node.children, [...marks, linkMark(node)], linkDefinitions)
             case 'linkReference': {
-                const href = linkDefinitions.get(node.identifier)
-                const withLink = href === undefined ? marks : [...marks, linkMark(href)]
+                const definition = linkDefinitions.get(node.identifier)
+                const withLink = definition ? [...marks, linkMark(definition)] : marks
                 return inlineToEditor(node.children, withLink, linkDefinitions)
             }
             case 'break':
@@ -124,8 +125,8 @@ function inlineToEditor(nodes: PhrasingContent[], marks: Mark[], linkDefinitions
     })
 }
 
-function linkMark(href: string): Mark {
-    return { type: 'link', attrs: { href } }
+function linkMark({ url, title }: Resource): Mark {
+    return { type: 'link', attrs: title ? { href: url, title } : { href: url } }
 }
 
 function textToEditor(text: string, marks: Mark[]): JSONContent {
@@ -133,8 +134,8 @@ function textToEditor(text: string, marks: Mark[]): JSONContent {
 }
 
 // The first definition of a label is the one markdown uses.
-function collectLinkDefinitions(node: Nodes, linkDefinitions: Map<string, string>) {
-    if (node.type === 'definition' && !linkDefinitions.has(node.identifier)) linkDefinitions.set(node.identifier, node.url)
+function collectLinkDefinitions(node: Nodes, linkDefinitions: Map<string, Resource>) {
+    if (node.type === 'definition' && !linkDefinitions.has(node.identifier)) linkDefinitions.set(node.identifier, node)
     if ('children' in node) node.children.forEach(child => collectLinkDefinitions(child, linkDefinitions))
 }
 
@@ -199,7 +200,8 @@ function listItemToMarkdown(item: JSONContent): ListItem {
  * so bold text with a link in it is one strong node around the link and not two. A mark this does not know
  * leaves its text plain.
  */
-function inlineToMarkdown(nodes: JSONContent[]): PhrasingContent[] {
+function inlineToMarkdown(content: JSONContent[]): PhrasingContent[] {
+    const nodes = withoutBlanksAtLineEnds(content)
     const root: { children: PhrasingContent[] } = { children: [] }
     const open: { mark: Mark, node: Wrapper }[] = []
     const innermost = () => open.at(-1)?.node ?? root
@@ -226,13 +228,83 @@ function inlineToMarkdown(nodes: JSONContent[]): PhrasingContent[] {
             innermost().children.push({ type: 'text', value: node.text ?? '' })
         }
     }
-    return root.children
+    return withBlanksOutsideMarks(root.children)
+}
+
+// A no-break space is kept, since the page shows it wherever it stands.
+function withoutBlanksAtLineEnds(nodes: JSONContent[]): JSONContent[] {
+    const withoutLeading = withoutBlanksFromLineEdge(nodes, /^[ \t]+/)
+    return withoutBlanksFromLineEdge([...withoutLeading].reverse(), /[ \t]+$/).reverse()
+}
+
+/** Takes the blanks matched off what comes first in each line, in the order the nodes are given. */
+function withoutBlanksFromLineEdge(nodes: JSONContent[], blanks: RegExp): JSONContent[] {
+    let atEdge = true
+    return nodes.flatMap(node => {
+        if (node.type === 'hardBreak') {
+            atEdge = true
+            return [node]
+        }
+        if (!atEdge || node.marks?.some(mark => mark.type === 'code')) {
+            atEdge = false
+            return [node]
+        }
+        const text = (node.text ?? '').replace(blanks, '')
+        atEdge = text === ''
+        return text ? [{ ...node, text }] : []
+    })
+}
+
+/**
+ * Bold, italic and struck text cannot start or end with a blank or a line break in markdown, which would be
+ * written as a character reference, so those at its ends are moved out of it.
+ */
+function withBlanksOutsideMarks(nodes: PhrasingContent[]): PhrasingContent[] {
+    return nodes.flatMap((node): PhrasingContent[] => {
+        switch (node.type) {
+            case 'link':
+                return [{ ...node, children: withBlanksOutsideMarks(node.children) }]
+            case 'strong':
+            case 'emphasis':
+            case 'delete': {
+                const children = withBlanksOutsideMarks(node.children).flatMap(withBlanksApart)
+                const first = children.findIndex(child => !isBlank(child))
+                if (first < 0) return children
+                const end = children.findLastIndex(child => !isBlank(child)) + 1
+                return [
+                    ...children.slice(0, first),
+                    { ...node, children: children.slice(first, end) },
+                    ...children.slice(end),
+                ]
+            }
+            default:
+                return [node]
+        }
+    })
+}
+
+function withBlanksApart(node: PhrasingContent): PhrasingContent[] {
+    if (node.type !== 'text') return [node]
+    const start = node.value.length - node.value.trimStart().length
+    const end = Math.max(start, node.value.trimEnd().length)
+    return [node.value.slice(0, start), node.value.slice(start, end), node.value.slice(end)]
+        .filter(value => value !== '')
+        .map(value => ({ type: 'text', value }))
+}
+
+function isBlank(node: PhrasingContent) {
+    return node.type === 'break' || (node.type === 'text' && node.value.trim() === '')
 }
 
 function markToMarkdown(mark: Mark): Wrapper | null {
     switch (mark.type) {
         case 'link':
-            return { type: 'link', url: typeof mark.attrs?.href === 'string' ? mark.attrs.href : '', children: [] }
+            return {
+                type: 'link',
+                url: typeof mark.attrs?.href === 'string' ? mark.attrs.href : '',
+                title: typeof mark.attrs?.title === 'string' ? mark.attrs.title : null,
+                children: [],
+            }
         case 'bold':
             return { type: 'strong', children: [] }
         case 'italic':
@@ -245,7 +317,8 @@ function markToMarkdown(mark: Mark): Wrapper | null {
 }
 
 function sameMark(a: Mark, b: Mark) {
-    return a.type === b.type && (a.type !== 'link' || a.attrs?.href === b.attrs?.href)
+    if (a.type !== b.type) return false
+    return a.type !== 'link' || (a.attrs?.href === b.attrs?.href && a.attrs?.title === b.attrs?.title)
 }
 
 function isInline(node: JSONContent) {

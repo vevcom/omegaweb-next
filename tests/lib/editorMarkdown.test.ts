@@ -17,7 +17,7 @@ const bold = { type: 'bold' }
 const lineBreak = { type: 'hardBreak' }
 const heading = (...content: JSONContent[]) => ({ type: 'heading', attrs: { level: 2 }, content })
 const bulletList = (...items: JSONContent[]) => ({ type: 'bulletList', content: items })
-const link = (href: string) => ({ type: 'link', attrs: { href } })
+const link = (href: string, title?: string) => ({ type: 'link', attrs: title ? { href, title } : { href } })
 
 /**
  * What a user makes in the editor, and the markdown it is stored as. Each is stored, read back into the
@@ -30,6 +30,12 @@ const typed: [string, JSONContent, string][] = [
         '## Tittel\n\ntekst'],
     ['a link', document(paragraph(text('les '), text('her', link('https://omega.ntnu.no/a_b?x=1&y=2')))),
         'les [her](https://omega.ntnu.no/a_b?x=1\\&y=2)'],
+    ['a link with a title', document(paragraph(text('les '), text('her', link('https://omega.ntnu.no', 'Si "hei"')))),
+        'les [her](https://omega.ntnu.no "Si \\"hei\\"")'],
+    ['two links to one address with a title each', document(paragraph(
+        text('en', link('https://omega.ntnu.no', 'Første')),
+        text('to', link('https://omega.ntnu.no', 'Andre')),
+    )), '[en](https://omega.ntnu.no "Første")[to](https://omega.ntnu.no "Andre")'],
     ['a bullet list', document({
         type: 'bulletList',
         content: [listItem(paragraph(text('en'))), listItem(paragraph(text('to')))],
@@ -94,6 +100,53 @@ describe('the markdown of the paragraph editor', () => {
         expect(editorContentToMarkdown(typedDocument)).toBe(markdown)
         expect(markdownToEditorContent(markdown)).toEqual(readBack)
         expect(editorContentToMarkdown(readBack)).toBe(markdown)
+    })
+
+    // Markdown drops a blank at the ends of a line, so it would be stored as a character reference.
+    test.each<[string, JSONContent, string]>([
+        ['first in a paragraph', document(paragraph(text(' \tSkrevet av harambe.'))), 'Skrevet av harambe.'],
+        ['last in a paragraph', document(paragraph(text('Slutt  '))), 'Slutt'],
+        ['at the ends of a heading', document(heading(text(' Tittel '))), '## Tittel'],
+        ['alone in a heading', document(heading(text('  ')), paragraph(text('a'))), '##\n\na'],
+        ['last in a list item', document(bulletList(listItem(paragraph(text('en '))))), '- en'],
+        ['on both sides of a line break', document(paragraph(text('en '), lineBreak, text(' to'))), 'en\\\nto'],
+        ['alone after the last line break', document(paragraph(text('en'), lineBreak, text(' '))), 'en'],
+        ['alone in bold first in a paragraph', document(paragraph(text(' ', bold), text(' en'))), 'en'],
+        ['first in a link first in a paragraph', document(paragraph(text(' her', link('https://omega.ntnu.no')))),
+            '[her](https://omega.ntnu.no)'],
+    ])('a blank %s is not stored', (_name, typedDocument, markdown) => {
+        expect(editorContentToMarkdown(typedDocument)).toBe(markdown)
+        expect(editorContentToMarkdown(markdownToEditorContent(markdown))).toBe(markdown)
+    })
+
+    // Markdown reads no marks around a blank or a line break at their ends, so it would be stored as one too.
+    test.each<[string, JSONContent, string]>([
+        ['a blank last in bold', document(paragraph(text('fet ', bold), text('ord'))), '**fet** ord'],
+        ['a blank first in italic', document(paragraph(text('et'), text(' ord', { type: 'italic' }))), 'et *ord*'],
+        ['a blank alone in bold', document(paragraph(text('et'), text(' ', bold), text('ord'))), 'et ord'],
+        ['blanks around a link in bold', document(paragraph(
+            text('se ', bold), text('her', link('https://omega.ntnu.no'), bold), text(' nå', bold),
+        )), '**se** [**her**](https://omega.ntnu.no) **nå**'],
+        ['blanks around bold in struck text', document(paragraph(
+            text('en ', { type: 'strike' }), text('to', bold, { type: 'strike' }), text(' tre', { type: 'strike' }),
+        )), '~~en~~ **~~to~~** ~~tre~~'],
+        ['a line break last in bold', document(paragraph(text('en', bold), { ...lineBreak, marks: [bold] }, text('to'))),
+            '**en**\\\nto'],
+        ['a no-break space last in bold', document(paragraph(text('10\u00a0', bold), text('kr'))), '**10**\u00a0kr'],
+    ])('%s is stored outside the mark', (_name, typedDocument, markdown) => {
+        expect(editorContentToMarkdown(typedDocument)).toBe(markdown)
+        expect(editorContentToMarkdown(markdownToEditorContent(markdown))).toBe(markdown)
+    })
+
+    test('a blank that is shown is stored as it was typed', () => {
+        const typedDocument = document(
+            paragraph(text('\u00a0\u00a0innrykk\u00a0')),
+            paragraph(text(' a ', { type: 'code' })),
+            paragraph(text('to  blanke')),
+        )
+        const markdown = '\u00a0\u00a0innrykk\u00a0\n\n`  a  `\n\nto  blanke'
+        expect(editorContentToMarkdown(typedDocument)).toBe(markdown)
+        expect(markdownToEditorContent(markdown)).toEqual(typedDocument)
     })
 
     test('a list item with nothing in it is not stored, so the item above it is read as it was typed', () => {
@@ -167,14 +220,14 @@ describe('the markdown of the paragraph editor', () => {
             '[lenke][omega] <b>rå html</b>',
             '- # tittel i en liste',
             'Kl. 18~20 og 21~22',
-            '[omega]: https://omega.ntnu.no',
-            '[Omega]: https://feil.no',
+            '[omega]: https://omega.ntnu.no "Omega"',
+            '[Omega]: https://feil.no "Feil"',
         ].join('\n\n'))
 
         schema.nodeFromJSON(readBack).check()
         expect(readBack).toEqual(document(
             paragraph(text('en linje fortsetter')),
-            paragraph(text('lenke', link('https://omega.ntnu.no')), text(' '), text('rå html')),
+            paragraph(text('lenke', link('https://omega.ntnu.no', 'Omega')), text(' '), text('rå html')),
             {
                 type: 'bulletList',
                 content: [listItem(paragraph(), {
