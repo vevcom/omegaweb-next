@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import PickedText from '@/components/UI/PickedText'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -12,17 +14,17 @@ export const ChangeEmailSubmitter = Submitter.fromCapability(
     { capability: userCapabilities.registerNewEmail },
     ({ Field, Result }) => ({ user }: ChangeEmailProps) => <>
         <Form.Text>
-            <p>Nåværende e-post: {user.email}{user.emailVerified ? '' : ' (ikke bekreftet)'}</p>
+            <p><PickedText>
+                {user.emailVerified ? texts.currentEmail(user.email) : texts.currentUnconfirmedEmail(user.email)}
+            </PickedText></p>
         </Form.Text>
-        <Field kind="string" name="email" label="Ny e-post" />
+        <Field kind="string" name="email" label={texts.newEmail} />
         {user.acceptedTerms && (
-            <Field kind="password" name="currentPassword" label="Nåværende passord" current />
+            <Field kind="password" name="currentPassword" label={texts.currentPassword} current />
         )}
-        <Form.SubmitButton>Endre e-post</Form.SubmitButton>
-        <Result>{result => result && <p>
-            {result.verified
-                ? `E-posten er ${result.email}.`
-                : `Vi har sendt en bekreftelseslenke til ${result.email}. E-posten endres når lenken er fulgt.`}
-        </p>}</Result>
+        <Form.SubmitButton>{texts.changeEmail}</Form.SubmitButton>
+        <Result>{result => result && <p><PickedText>
+            {result.verified ? texts.emailIs(result.email) : texts.confirmationSentTo(result.email)}
+        </PickedText></p>}</Result>
     </>,
 )

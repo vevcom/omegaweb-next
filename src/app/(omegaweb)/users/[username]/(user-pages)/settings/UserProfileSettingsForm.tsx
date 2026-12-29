@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { UpdateUserProfileSubmitter } from './UserSettingsSubmitters'
 import UserProfileSettingsCard from './UserProfileSettingsCard'
 import { Form } from '@/components/Form/Form'
@@ -21,8 +22,8 @@ export default function UserProfileSettingsForm({ user, emailDomain } : PropType
                 <Form.Form
                     submitter={Submitter.bind(updateProfile, { params: { username: user.username } })}
                     props={{ emailDomain }}
-                    title="Profilinnstillinger"
-                    submitText="Lagre"
+                    title={texts.profileSettings}
+                    submitText={texts.save}
                     defaultValues={{
                         mobile: user.mobile ?? '',
                         allergies: user.allergies || '',

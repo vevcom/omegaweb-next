@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import UserSettingsForm from './UserProfileSettingsForm'
 import UserProfileSettingsCard from './UserProfileSettingsCard'
 import ChangeEmailForm from './ChangeEmailForm'
@@ -10,6 +11,7 @@ import ArchiveUserForm from './ArchiveUserForm'
 import { UpdateProfileImageSubmitter } from './ProfileImageSubmitters'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import Image from '@/components/Image/Image'
+import PickedText from '@/components/UI/PickedText'
 import { ParagraphEditor, UpdateParagraphSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import { Form } from '@/components/Form/Form'
@@ -65,13 +67,13 @@ const { page, generateMetadata } = serverPage({
             <div className="flex flex-col gap-2">
                 <Form.Allowed submitter={profileImage}>
                     <UserProfileSettingsCard>
-                        <h2>Profilbilde</h2>
+                        <h2><PickedText>{texts.profilePicture}</PickedText></h2>
                         <div className="flex flex-wrap items-start gap-[1em]">
                             <Image width={300} image={profile.user.image} alt={profile.user.image.alt} />
                             <Form.Form
                                 submitter={Submitter.bind(profileImage, { params: { username: profile.user.username } })}
                                 className="w-fit!"
-                                submitText="Last opp"
+                                submitText={texts.upload}
                                 refreshOnSuccess
                             />
                         </div>
@@ -79,7 +81,7 @@ const { page, generateMetadata } = serverPage({
                 </Form.Allowed>
                 <Form.Allowed submitter={Submitter.setCapability(UpdateParagraphSubmitter, bio)}>
                     <UserProfileSettingsCard>
-                        <h2>Bio</h2>
+                        <h2><PickedText>{texts.bio}</PickedText></h2>
                         <ParagraphEditor capability={bio} cmsParagraph={profile.user.bioParagraph} standing />
                     </UserProfileSettingsCard>
                 </Form.Allowed>

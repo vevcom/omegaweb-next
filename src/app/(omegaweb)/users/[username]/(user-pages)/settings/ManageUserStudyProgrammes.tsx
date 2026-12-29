@@ -3,6 +3,8 @@ import {
     StudyProgrammeAddMembersSubmitter,
     StudyProgrammeRemoveMembersSubmitter,
 } from './StudyProgrammeMembershipSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { useState } from 'react'
@@ -40,6 +42,7 @@ export default function ManageUserStudyProgrammes({
     studyProgrammes,
     memberships,
 }: PropTypes) {
+    const pickText = usePickText()
     const memberOf = memberships.flatMap(membership => {
         const programme = studyProgrammes.find(option => option.groupId === membership.groupId)
         return programme ? [{ ...programme, order: membership.order }] : []
@@ -49,10 +52,10 @@ export default function ManageUserStudyProgrammes({
 
     return (
         <div className="flex flex-col gap-2">
-            <h2>Studieprogram</h2>
+            <h2>{pickText(texts.studyProgrammes)}</h2>
 
             {memberOf.length === 0 ? (
-                <p className="text-base-content/80 italic">Brukeren står ikke på noe studieprogram.</p>
+                <p className="text-base-content/80 italic">{pickText(texts.noStudyProgramme)}</p>
             ) : (
                 <div className="flex flex-col gap-1">
                     {memberOf.map(programme => (
@@ -89,7 +92,7 @@ function RemoveStudyProgrammeMembershipForm({ userId, programme }: {
             [&_p:empty]:min-h-0! [&_p:empty]:m-0!
             [&>*:last-child]:mt-0!
         "
-        submitText="Fjern"
+        submitText={texts.remove}
         submitColor="error"
         refreshOnSuccess
         confirmation={{
@@ -114,7 +117,7 @@ function AddStudyProgrammeMembershipForm({ userId, available }: {
         })}
         defaultValues={{ userIds: [userId] }}
         className="max-w-[30rem]!"
-        submitText="Legg til"
+        submitText={texts.add}
         refreshOnSuccess
         props={{ available, groupId: groupIdToAdd, pick: setGroupIdToAdd }}
     />

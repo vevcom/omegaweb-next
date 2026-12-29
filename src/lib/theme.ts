@@ -1,18 +1,19 @@
 import { Theme } from '@/prisma-generated-pn-types'
+import type { LanguageText } from '@/lib/languages'
 import type { CSSProperties } from 'react'
 
 export { Theme }
 
-export const themeLabels: Record<Theme, string> = {
-    [Theme.STANDARD]: 'Mørk',
-    [Theme.LIGHT]: 'Lys',
+export const themeLabels: Record<Theme, LanguageText> = {
+    [Theme.STANDARD]: { nb: 'Mørk', nn: 'Mørk', en: 'Dark' },
+    [Theme.LIGHT]: { nb: 'Lys', nn: 'Lys', en: 'Light' },
     [Theme.LUXURY]: 'Fænsy pænsy',
-    [Theme.SOLARIZED]: 'Solarisert',
-    [Theme.STJERNE_INNBYGGER]: 'Stjerneinnbygger',
-    [Theme.HOT_DOG_STAND]: 'Pølsebod',
-    [Theme.OW_BASIC]: 'Alt var bedre før',
-    [Theme.VALENTINE]: 'Rosa',
-    [Theme.VALENTINE_DARK]: 'Mørk Rosa',
+    [Theme.SOLARIZED]: { nb: 'Solarisert', nn: 'Solarisert', en: 'Solarized' },
+    [Theme.STJERNE_INNBYGGER]: { nb: 'Stjerneinnbygger', nn: 'Stjerneinnbyggjar', en: 'Star citizen' },
+    [Theme.HOT_DOG_STAND]: { nb: 'Pølsebod', nn: 'Pølsebu', en: 'Hot dog stand' },
+    [Theme.OW_BASIC]: { nb: 'Alt var bedre før', nn: 'Alt var betre før', en: 'Everything was better before' },
+    [Theme.VALENTINE]: { nb: 'Rosa', nn: 'Rosa', en: 'Pink' },
+    [Theme.VALENTINE_DARK]: { nb: 'Mørk Rosa', nn: 'Mørk Rosa', en: 'Dark pink' },
 }
 
 /** A daisyUI theme: its keys are the declarations of a `@plugin "daisyui/theme"` block. */

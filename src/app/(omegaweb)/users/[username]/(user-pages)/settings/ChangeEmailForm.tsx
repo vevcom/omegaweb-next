@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { ChangeEmailSubmitter } from './ChangeEmailSubmitters'
 import UserProfileSettingsCard from './UserProfileSettingsCard'
 import { Form } from '@/components/Form/Form'
@@ -26,7 +27,7 @@ export default function ChangeEmailForm({ user }: PropTypes) {
                         user: { email: user.email, emailVerified: user.emailVerified, acceptedTerms: user.acceptedTerms },
                     }}
                     defaultValues={{ email: user.email }}
-                    title="E-post"
+                    title={texts.email}
                     submitButton={false}
                     refreshOnSuccess
                 />

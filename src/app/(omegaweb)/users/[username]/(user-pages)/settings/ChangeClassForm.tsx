@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { ChangeClassSubmitter } from './ChangeClassSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -25,7 +26,7 @@ export default function ChangeClassForm({ userId, currentLevel }: PropTypes) {
             submitter={Submitter.bind(ChangeClassSubmitter, { params: { userId } })}
             props={{ currentLevel }}
             defaultValues={{ level: currentLevel ?? CLASS_LEVEL_ORDERING[0] }}
-            title="Klasse"
+            title={texts.class}
             submitButton={false}
             refreshOnSuccess
         />

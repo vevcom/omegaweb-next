@@ -1,8 +1,10 @@
 import { Session } from '@/auth/session/Session'
 import { ParseError, Smorekopp } from '@/services/error'
+import { texts } from '@/services/users/texts'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userOperations } from '@/services/users/operations'
 import { decryptAndComparePassword } from '@/auth/passwordHash'
+import { refusedAt } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import type { Language } from '@/lib/languages'
 import type { AnySession } from '@/auth/session/Session'
@@ -210,6 +212,21 @@ describe('updatePassword', () => {
         })).rejects.toThrow(ParseError)
 
         expect(await passwordMatches(user.id, PASSWORD)).toBe(true)
+    })
+})
+
+describe('updateProfile', () => {
+    test('a mobile number with spaces is refused', async () => {
+        const user = await createInvitedUser('mobileone')
+
+        await expect(userOperations.updateProfile({
+            params: { username: user.username },
+            data: { mobile: '987 65 432' },
+            session: sessionOf(user),
+        })).rejects.toMatchObject({
+            errorCode: 'BAD DATA',
+            ...refusedAt(['mobile'], texts.mobileDigitsOnly),
+        })
     })
 })
 

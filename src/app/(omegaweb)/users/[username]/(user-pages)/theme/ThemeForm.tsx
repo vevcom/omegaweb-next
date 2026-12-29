@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { UpdateThemeSubmitter } from './ThemeSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -31,7 +32,7 @@ export default function ThemeForm({ username, activeTheme }: PropTypes) {
                         ${theme === activeTheme ? 'border-primary' : 'border-transparent'}
                     `}
                     refreshOnSuccess
-                    submitText="Velg tema"
+                    submitText={texts.chooseTheme}
                 />
             ))}
         </div>

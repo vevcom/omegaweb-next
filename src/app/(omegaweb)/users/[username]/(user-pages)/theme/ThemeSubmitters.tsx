@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import PickedText from '@/components/UI/PickedText'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { themes, themeLabels } from '@/lib/theme'
@@ -31,9 +33,9 @@ export const UpdateThemeSubmitter = Submitter.fromCapability(
         const colors = themes[theme]
         const bg = (key: ColorKey) => ({ backgroundColor: colors[`--color-${key}`] })
         return <>
-            <Field kind="hidden" name="theme" label="Tema" />
+            <Field kind="hidden" name="theme" label={texts.theme} />
             <div className="bg-base-200 -mx-4 -mt-4 mb-0 p-4 text-xl text-base-content/80">
-                {themeLabels[theme]}
+                <PickedText>{themeLabels[theme]}</PickedText>
             </div>
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex-1 flex flex-wrap content-start gap-1.5">
