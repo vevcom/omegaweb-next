@@ -1,4 +1,5 @@
-import { pushDispatch, vapid, vapidSubject } from './constants'
+import { pushDispatch } from './constants'
+import { vapid, vapidSubject } from './vapid'
 import { notificationMethodLib } from './lib'
 import { truncate } from '@/lib/texts'
 import logger from '@/lib/logger'

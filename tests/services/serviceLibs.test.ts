@@ -53,6 +53,9 @@ function firstOffenceOf(start: string): string {
 }
 
 function stepsFrom(file: string): Step[] {
+    if (/\bprocess\.env\b/.test(readFileSync(join(root, file), 'utf8'))) {
+        return [{ offence: 'process.env, which is empty in a browser' }]
+    }
     return runtimeImportsOf(file).flatMap(imported => {
         if ('unreadable' in imported) return [{ offence: `${imported.unreadable}, which names no file to follow` }]
         const step = follow(imported.from, file)
