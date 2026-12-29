@@ -8,7 +8,11 @@ import type { SiteName } from '@/lib/sites/site'
 export function authRoutes<const OnSite extends SiteName>({ site, mountPath }: AuthPagesConfig & { site: OnSite }) {
     return routes({ site, mount: mountPath }, {
         loginForm: page('login', {}, {
-            query: { callbackUrl: QueryParams.callbackUrl, destination: QueryParams.destination },
+            query: {
+                callbackUrl: QueryParams.callbackUrl,
+                destination: QueryParams.destination,
+                error: QueryParams.signInError,
+            },
         }),
         logout: page('logout'),
         register: page('register', {}, { query: { callbackUrl: QueryParams.callbackUrl } }),

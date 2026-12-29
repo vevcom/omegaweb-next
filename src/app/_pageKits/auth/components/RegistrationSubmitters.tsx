@@ -4,7 +4,7 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { sexConfig } from '@/services/users/constants'
-import { authLinks } from '@/pageKits/auth/links'
+import { termsHrefs } from '@/pageKits/auth/flowHrefs'
 import { Sex } from '@/prisma-generated-pn-types'
 import { signIn } from 'next-auth/react'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
@@ -30,7 +30,7 @@ export const RegisterSubmitter = Submitter.fromCapability(
             kind="linkedBox"
             name="acceptedTerms"
             label="Jeg godtar"
-            link={{ href: authLinks(config).terms(), text: 'vilkårene og personvernerklæringen' }}
+            link={{ href: termsHrefs[config.site], text: 'vilkårene og personvernerklæringen' }}
         />
         <Step
             // Not awaited, so the check mark shows while the browser signs in and leaves.

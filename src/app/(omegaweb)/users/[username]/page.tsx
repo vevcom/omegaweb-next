@@ -18,7 +18,8 @@ import { interestGroupRoutes } from '@/app/(omegaweb)/interest-groups/routes'
 import { omegaRoutes } from '@/app/(omegaweb)/routes'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { omegaAuthRoutes } from '@/app/(omegaweb)/(auth)/routes'
-import { omegaAuthLinks } from '@/app/(omegaweb)/(auth)/links'
+import { omegaAuthPages } from '@/app/(omegaweb)/(auth)/config'
+import { signInHref } from '@/pageKits/auth/flowHrefs'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faSignOut } from '@fortawesome/free-solid-svg-icons'
 import React from 'react'
@@ -29,7 +30,7 @@ const { page, generateMetadata } = serverPage({
         if (params.username === 'me') {
             // The login lands here, and would send a company user straight back.
             if (session.companyUser) await siteRedirect(omegaRoutes.frontpage)
-            await siteRedirect(session.user ? userRoutes.user(session.user) : omegaAuthLinks.login())
+            await siteRedirect(session.user ? userRoutes.user(session.user) : signInHref(omegaAuthPages))
         }
 
         const profile = await userServerCapabilities.readProfile({

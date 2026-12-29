@@ -3,8 +3,8 @@ import { careerSignInUrl, signInAsCompanyUser } from '@/app/(careers)/career/(co
 import { careerRoutes } from '@/app/(careers)/routes'
 import { careersAuthRoutes } from '@/app/(careers)/career/(auth)/routes'
 import { companyForgotPasswordRoutes } from '@/app/(careers)/career/(company-auth)/company-forgot-password/routes'
-import { careersAuthLinks } from '@/app/(careers)/career/(auth)/links'
 import { careersAuthPages } from '@/app/(careers)/career/(auth)/config'
+import { signInHref } from '@/pageKits/auth/flowHrefs'
 import TextInput from '@/UI/TextInput'
 import SubmitButton from '@/UI/SubmitButton'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -74,7 +74,7 @@ export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref
         <LoginSwitch
             names={careersAuthPages.secondLogin.names}
             current="second"
-            otherHref={careersAuthLinks.login({ callbackUrl: callbackUrl ?? undefined })}
+            otherHref={signInHref(careersAuthPages, { callbackUrl: callbackUrl ?? undefined })}
         />
         <h1>Bedriftsinnlogging</h1>
         {/* POST, so a submit before the page is hydrated never puts the password in the url. */}

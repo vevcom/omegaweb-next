@@ -19,7 +19,8 @@ import PageTitleSetter from '@/contexts/PageTitleSetter'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { newStudentRoutes } from '@/app/(omegaweb)/new-student/routes'
 import { careerRoutes } from '@/app/(careers)/routes'
-import { omegaAuthLinks } from '@/app/(omegaweb)/(auth)/links'
+import { omegaAuthPages } from '@/app/(omegaweb)/(auth)/config'
+import { signInHref } from '@/pageKits/auth/flowHrefs'
 import { externalHref } from '@/lib/sites/href'
 import { faAngleDown } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -49,7 +50,7 @@ export default function LoggedOutLandingPage({ footer }: { footer: FooterProps }
                         <ButtonLink color="neutral" className={`
                             font-medium
                             ${ctaLayout}
-                        `} href={omegaAuthLinks.login()}>Logg inn</ButtonLink>
+                        `} href={signInHref(omegaAuthPages)}>Logg inn</ButtonLink>
                         <ButtonLink className={`
                             font-bold
                             ${ctaLayout}

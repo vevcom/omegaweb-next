@@ -1,4 +1,5 @@
 import { authPagePaths } from './paths'
+import { secondLoginCallback } from './flowHrefs'
 import { ssoStartHref } from '@/auth/sso/links'
 import { defineLinks } from '@/lib/sites/defineLinks'
 import { QueryParams } from '@/lib/queryParams/queryParams'
@@ -73,14 +74,12 @@ export function secondLoginHref(secondLogin: SecondLogin, options?: CallbackOpti
     return appHref(`${secondLogin.href}?${QueryParams.callbackUrl.encodeUrl(options.callbackUrl)}`)
 }
 
-/**
- * The page the login form's switch to the second login carries: the `destination` the authorize
- * endpoint hands on, or else the form's own callbackUrl. Without the endpoint, on the auth domain
- * itself, that is the page. Through it without a destination, because the page was too long or the
- * url was made by hand, it is the authorization, which the second login refuses for its frontpage.
- */
+/** See `secondLoginCallback`, which a page with its route calls with what the route has read. */
 export function secondLoginCallbackUrl(searchParams: SearchParams): AppHref | null {
-    return QueryParams.destination.decode(searchParams) ?? QueryParams.callbackUrl.decode(searchParams)
+    return secondLoginCallback({
+        callbackUrl: QueryParams.callbackUrl.decode(searchParams),
+        destination: QueryParams.destination.decode(searchParams),
+    })
 }
 
 function joinQuery(...parts: (string | null)[]): string | null {

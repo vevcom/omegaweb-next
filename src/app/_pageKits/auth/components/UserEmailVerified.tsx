@@ -1,6 +1,7 @@
 'use client'
 import { useSession } from '@/auth/session/useSession'
-import { authLinks } from '@/pageKits/auth/links'
+import { afterLoginHref, signInHref } from '@/pageKits/auth/flowHrefs'
+import { authRoutes } from '@/pageKits/auth/routes'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { useEffect } from 'react'
@@ -16,11 +17,11 @@ type PropTypes = {
 
 /** Where a user goes from a verified email. A user who has not finished registering is sent on to it. */
 export default function UserEmailVerified({ account, config }: PropTypes) {
-    const links = authLinks(config)
+    const pages = authRoutes(config)
     const session = useSession()
     const { push } = useSiteRouter()
     const sessionUserId = session.loading ? null : session.session.user?.id ?? null
-    const registerHref = account.id === sessionUserId && !account.acceptedTerms ? links.register() : null
+    const registerHref = account.id === sessionUserId && !account.acceptedTerms ? pages.register.href : null
 
     useEffect(() => {
         if (registerHref) push(registerHref, { servedOn: 'auth-domain' })
@@ -32,7 +33,7 @@ export default function UserEmailVerified({ account, config }: PropTypes) {
         // not just ask the user to do so. Escpecially since invited users can't login with feide.
         return <>
             <p>E-postadressen er bekreftet.</p>
-            <SiteLink href={links.login()}>Logg inn</SiteLink>
+            <SiteLink href={signInHref(config)}>Logg inn</SiteLink>
         </>
     }
 
@@ -40,12 +41,12 @@ export default function UserEmailVerified({ account, config }: PropTypes) {
         return <>
             <p>E-postadressen er bekreftet.</p>
             <p>Ops, du er visst logget inn som noen andre. Det kan skape litt problemer.</p>
-            <SiteLink href={links.logout()}>Logg ut</SiteLink>
+            <SiteLink to={pages.logout}>Logg ut</SiteLink>
         </>
     }
 
     return <>
         <p>E-postadressen er bekreftet.</p>
-        <SiteLink href={links.afterLogin()}>Fortsett</SiteLink>
+        <SiteLink href={afterLoginHref(config)}>Fortsett</SiteLink>
     </>
 }

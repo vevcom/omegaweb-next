@@ -1,23 +1,22 @@
 import LoginForm from '@/pageKits/auth/components/LoginForm'
-import { authLinks, secondLoginCallbackUrl } from '@/pageKits/auth/links'
-import { QueryParams } from '@/lib/queryParams/queryParams'
+import { afterLoginHref, secondLoginCallback } from '@/pageKits/auth/flowHrefs'
+import { authRoutes } from '@/pageKits/auth/routes'
 import { serverPage } from '@/app/ServerPage'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 /**
  * NextAuth sends a failed sign-in to the login page of the domain it ran on, which the proxy
  * serves as this site's, so the error arrives here with no handover.
  */
 export function loginPage(config: AuthPagesConfig) {
-    const links = authLinks(config)
     return serverPage({
+        route: authRoutes(config).loginForm,
         servedOn: 'auth-domain',
         allowUnregistered: true,
-        operation: ({ searchParams }: PageOperationArgs) => ({
-            error: typeof searchParams.error === 'string' ? searchParams.error : null,
-            callbackUrl: QueryParams.callbackUrl.decode(searchParams) ?? links.afterLogin(),
-            destination: secondLoginCallbackUrl(searchParams),
+        operation: ({ searchParams }) => ({
+            error: searchParams.error,
+            callbackUrl: searchParams.callbackUrl ?? afterLoginHref(config),
+            destination: secondLoginCallback(searchParams),
         }),
         metadata: () => ({ title: 'Logg inn' }),
         render: ({ data }) => <LoginForm

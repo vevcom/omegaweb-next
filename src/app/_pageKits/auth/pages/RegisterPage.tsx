@@ -1,25 +1,24 @@
 import RegistrationForm from '@/pageKits/auth/components/RegistrationForm'
-import { authLinks } from '@/pageKits/auth/links'
-import { QueryParams } from '@/lib/queryParams/queryParams'
+import { afterLoginHref } from '@/pageKits/auth/flowHrefs'
+import { authRoutes } from '@/pageKits/auth/routes'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { siteRedirect } from '@/app/domainContextOfRequest'
 import { notFound } from 'next/navigation'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 export function registerPage(config: AuthPagesConfig) {
-    const links = authLinks(config)
     return serverPage({
+        route: authRoutes(config).register,
         servedOn: 'auth-domain',
         allowUnregistered: true,
-        operation: async ({ searchParams, session }: PageOperationArgs) => {
-            const callbackUrl = QueryParams.callbackUrl.decode(searchParams) ?? links.afterLogin()
+        operation: async ({ searchParams, session }) => {
+            const callbackUrl = searchParams.callbackUrl ?? afterLoginHref(config)
             if (!session.user) notFound()
             const updatedUser = await userServerCapabilities.read({ params: { id: session.user.id } })
             if (updatedUser.acceptedTerms) await siteRedirect(callbackUrl)
             if (!updatedUser.emailVerified) {
-                await siteRedirect(links.registerEmail({ callbackUrl }), { servedOn: 'auth-domain' })
+                await siteRedirect(authRoutes(config).registerEmail.query({ callbackUrl }), { servedOn: 'auth-domain' })
             }
             return { updatedUser, callbackUrl }
         },
