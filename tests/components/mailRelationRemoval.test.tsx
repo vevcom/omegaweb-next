@@ -45,7 +45,7 @@ test('the cross of an address on a list asks before the address is taken off', a
         mailaddressExternal: [{ ...external, ...connected }],
     })
 
-    expect(markup).toMatch(/<button[^>]*aria-label="Fjern kari@example.com"[^>]*type="button"/)
+    expect(markup).toMatch(/<button[^>]*aria-label="Fjern kari@example.com"[^>]*type="submit"/)
     expect(markup).toContain('<q>Er du sikker på at du vil fjerne koblingen til kari@example.com? '
         + 'E-post sendes ikke lenger den veien.</q>')
 })

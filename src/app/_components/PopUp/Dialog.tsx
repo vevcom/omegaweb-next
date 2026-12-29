@@ -9,6 +9,8 @@ type PropTypes = {
     close: () => void,
     /** The button that opened the dialog, for one that may be opened without the button having the focus. */
     triggerRef?: RefObject<HTMLButtonElement | null>,
+    /** What has the focus first, for a dialog where that is not its first control. */
+    firstFocusRef?: RefObject<HTMLButtonElement | null>,
     /** False leaves the rest of the page within reach. */
     modal?: boolean,
     ariaLabelledBy?: string,
@@ -26,6 +28,7 @@ export default function Dialog({
     children,
     close,
     triggerRef,
+    firstFocusRef,
     modal = true,
     ariaLabelledBy,
     className,
@@ -40,12 +43,13 @@ export default function Dialog({
         triggerRef?.current?.focus({ preventScroll: true })
         if (modal) dialog?.showModal()
         else dialog?.show()
+        firstFocusRef?.current?.focus()
         return () => {
             // From one that is not modal, the browser gives the focus back only if it is inside.
             if (!modal) dialog?.focus()
             dialog?.close()
         }
-    }, [triggerRef, modal])
+    }, [triggerRef, firstFocusRef, modal])
 
     // The browser lets Escape close a modal dialog alone, and of those the innermost.
     const closeByEscape = useEffectEvent((event: KeyboardEvent) => {

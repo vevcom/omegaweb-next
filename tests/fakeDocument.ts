@@ -202,6 +202,10 @@ class FakeElement {
         return true
     }
 
+    requestSubmit() {
+        handlerOf(this, 'onSubmit')?.({ preventDefault: () => undefined })
+    }
+
     addEventListener() {}
     removeEventListener() {}
     setAttribute() {}

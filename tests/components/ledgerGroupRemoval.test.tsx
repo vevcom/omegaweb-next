@@ -36,7 +36,7 @@ test('the cross of a group asks before the group is taken off the account', asyn
         groups={[group]}
     />)
 
-    expect(markup).toMatch(/<button[^>]*aria-label="Fjern Vevkom"[^>]*type="button"/)
+    expect(markup).toMatch(/<button[^>]*aria-label="Fjern Vevkom"[^>]*type="submit"/)
     expect(markup).toContain('<q>Er du sikker på at du vil fjerne Vevkom fra kontoen? '
         + 'Medlemmene mister tilgangen gruppen gir dem til kontoen.</q>')
 })

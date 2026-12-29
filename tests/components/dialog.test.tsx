@@ -1,5 +1,7 @@
-import { mountedInFakeDocument, toldAsDialog } from 'tests/fakeDocument'
+import { mountedInFakeDocument, textOf, toldAsDialog } from 'tests/fakeDocument'
 import Dialog from '@/components/PopUp/Dialog'
+import ConfirmedSubmit from '@/components/UI/ConfirmedSubmit'
+import PopUpProvider from '@/contexts/PopUp'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { createRef } from 'react'
 
@@ -74,6 +76,24 @@ describe('a dialog that is not modal', () => {
         await page.render(null)
         expect(toldAtFocus).toEqual([[{ name: 'show', inDocument: true }]])
     })
+})
+
+test('a question has the focus on «Nei» once it is open', async () => {
+    await page.render(<PopUpProvider>
+        <ConfirmedSubmit success={false} askingButton={asking => <button {...asking}>Slett</button>} />
+    </PopUpProvider>)
+    const focused: { text: string, opened: number }[] = []
+    const focus = jest.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function record(this: HTMLElement) {
+        const button = page.all('BUTTON').find(node => Object.is(node, this))
+        focused.push({
+            text: button ? textOf(button) : '',
+            opened: page.all('DIALOG').flatMap(toldAsDialog).length,
+        })
+    })
+    await page.press('Slett')
+    focus.mockRestore()
+
+    expect(focused).toEqual([{ text: 'Slett', opened: 0 }, { text: 'Nei', opened: 1 }])
 })
 
 describe('Escape', () => {

@@ -1,7 +1,7 @@
 import { mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
 import { testSession } from 'tests/utils'
 import { speedInterviewPages } from '@/app/(careers)/career/speed-interviews/config'
-import { InsidePopUpContext } from '@/contexts/PopUp'
+import PopUpProvider from '@/contexts/PopUp'
 import { DomainContext } from '@/lib/sites/context'
 import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
@@ -162,10 +162,9 @@ describe('a binding registration', () => {
 
     test('is said to bind from a place on to one who joins the waiting list', async () => {
         await show(open)
-        // Inside a pop-up the question is asked in place.
-        await page.render(<InsidePopUpContext.Provider value>
+        await page.render(<PopUpProvider>
             {registration(open, { event: binding, eligibility: { placeAvailable: false, seatRefusal: null } })}
-        </InsidePopUpContext.Provider>)
+        </PopUpProvider>)
         await page.press('Meld meg på ventelisten')
         expect(page.text()).toContain('Påmeldingen er bindende fra du får plass.')
     })

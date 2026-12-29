@@ -14,12 +14,6 @@ type PopUpContextType = {
 
 export const PopUpContext = createContext<PopUpContextType>(null)
 
-/**
- * Whether a component is rendered inside an open pop-up. Only one pop-up is shown at a time, so
- * whatever would open another from there has to stay inside this one.
- */
-export const InsidePopUpContext = createContext(false)
-
 export default function PopUpProvider({ children }: { children: React.ReactNode }) {
     const [keyOfCurrentNode, setKeyOfCurrentNode] = useState<PopUpKeyType>()
     const [container, setContainer] = useState<HTMLElement | null>(null)

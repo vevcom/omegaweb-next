@@ -2,7 +2,7 @@
 
 import Dialog from './Dialog'
 import { popUpClassNames } from './popUpClassNames'
-import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
+import { PopUpContext } from '@/contexts/PopUp'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import useDomainContext from '@/hooks/useDomainContext'
 import { appHref } from '@/lib/sites/href'
@@ -18,16 +18,18 @@ type DialogPropTypes = {
     children: ReactNode,
     triggerRef: RefObject<HTMLButtonElement | null>,
     close: () => void,
+    firstFocusRef?: RefObject<HTMLButtonElement | null>,
     modal?: boolean,
     ariaLabelledBy?: string,
 }
 
-/** An open pop-up, shown through a portal where the PopUpProvider shows pop-ups. */
-export function PopUpDialog({ children, triggerRef, close, modal, ariaLabelledBy }: DialogPropTypes) {
+/** The box of an open pop-up and of a question, shown through a portal where the PopUpProvider shows pop-ups. */
+export function PopUpDialog({ children, triggerRef, close, firstFocusRef, modal, ariaLabelledBy }: DialogPropTypes) {
     return (
         <Dialog
             close={close}
             triggerRef={triggerRef}
+            firstFocusRef={firstFocusRef}
             modal={modal}
             ariaLabelledBy={ariaLabelledBy}
             className={popUpClassNames.main}
@@ -38,11 +40,7 @@ export function PopUpDialog({ children, triggerRef, close, modal, ariaLabelledBy
                 <FontAwesomeIcon icon={faXmark} />
             </button>
             <div className={popUpClassNames.overflow}>
-                <div>
-                    <InsidePopUpContext.Provider value={true}>
-                        { children }
-                    </InsidePopUpContext.Provider>
-                </div>
+                <div>{children}</div>
             </div>
         </Dialog>
     )

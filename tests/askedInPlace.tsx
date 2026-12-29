@@ -9,7 +9,7 @@ import type ConfirmedSubmit from '@/components/UI/ConfirmedSubmit'
 jest.mock('../src/app/_components/UI/ConfirmedSubmit', () => ({
     __esModule: true,
     default: ({ text, askingButton }: ComponentProps<typeof ConfirmedSubmit>) => <>
-        {askingButton({ type: 'button', ref: null, onClick: () => undefined, 'data-confirms-submit': true })}
+        {askingButton({ type: 'submit', ref: null, onClick: () => undefined })}
         <q>{text}</q>
     </>,
 }))

@@ -1,6 +1,6 @@
 import { Session } from '@/auth/session/Session'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
-import { InsidePopUpContext } from '@/contexts/PopUp'
+import PopUpProvider from '@/contexts/PopUp'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -96,9 +96,9 @@ describe('a form with several submit buttons', () => {
     })
 
     test('sends by the answer to a confirmation and not by the button that asks it', async () => {
-        const page = await mounted(<InsidePopUpContext.Provider value>
+        const page = await mounted(<PopUpProvider>
             <Form.Form submitter={fixtures.ConfirmedSubmitter} defaultValues={{ title: 'Fest' }} submitButton={false} />
-        </InsidePopUpContext.Provider>)
+        </PopUpProvider>)
         await page.press('Varsle')
         expect(fixtures.server.calls).toEqual([])
 
@@ -147,8 +147,14 @@ async function mounted(form: ReactNode) {
         if (!button) throw new Error(`No button "${label}".`)
         const { onClick, disabled, type } = propsOf(button)
         if (disabled) return
-        onClick?.({ currentTarget: button })
-        if (type === 'submit') propsOf(all('FORM')[0]).onSubmit?.({ preventDefault: () => undefined })
+        let prevented = false
+        onClick?.({
+            currentTarget: button,
+            preventDefault: () => {
+                prevented = true
+            },
+        })
+        if (type === 'submit' && !prevented) submitFormIn(document.body)
     }
     const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms))
     const pressAtOnce = (...labels: string[]) => act(async () => {
@@ -171,7 +177,7 @@ async function mounted(form: ReactNode) {
 type FakeNode = { nodeType: number, nodeName?: string, nodeValue?: string, children?: FakeNode[] }
 
 type Handled = {
-    onClick?: (event: { currentTarget: object }) => void,
+    onClick?: (event: { currentTarget: object, preventDefault: () => void }) => void,
     onSubmit?: (event: { preventDefault: () => void }) => void,
     disabled?: boolean,
     type?: string,
@@ -190,6 +196,12 @@ function propsOf(node: FakeNode): Handled {
     const props: unknown = Object.entries(node).find(([key]) => key.startsWith('__reactProps'))?.[1]
     if (!isHandled(props)) throw new Error('React gave the node no props.')
     return props
+}
+
+/** Submits the one form of the page. */
+function submitFormIn(body: FakeNode) {
+    const form = below(body).find(node => node.nodeName === 'FORM')
+    if (form) propsOf(form).onSubmit?.({ preventDefault: () => undefined })
 }
 
 function isHandled(props: unknown): props is Handled {
@@ -229,6 +241,12 @@ function elementsOnlyDocument() {
             namespaceURI: 'http://www.w3.org/1999/xhtml',
             onclick: null,
             addEventListener: () => undefined,
+            focus: () => undefined,
+            get form(): object {
+                return { reportValidity: () => true, requestSubmit: () => submitFormIn(document.body) }
+            },
+            showModal: () => undefined,
+            close: () => undefined,
             setAttribute: () => undefined,
             removeAttribute: () => undefined,
             appendChild: (child: FakeNode) => children.push(child),

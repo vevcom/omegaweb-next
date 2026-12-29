@@ -29,7 +29,7 @@ const loading = import('@/components/Event/ManuallyPaidToggle')
 
 test('taking back that a registration is paid asks first, and marking it paid does not', async () => {
     const paid = await toggleOf(true)
-    expect(paid).toMatch(/<button[^>]*type="button"[^>]*>Fjern betalt</)
+    expect(paid).toMatch(/<button[^>]*type="submit"[^>]*>Fjern betalt</)
     expect(paid).toContain('<q>Er du sikker på at påmeldingen til Kari Nordmann ikke lenger skal være markert som betalt? '
         + 'Den regnes da som ubetalt.</q>')
 

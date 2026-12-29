@@ -186,10 +186,7 @@ async function openedBy(session: AnySession) {
     )))
 
     const all = (tag: string, within: FakeNode = document.body) => below(within).filter(node => node.nodeName === tag)
-    // Those a reader finds, so not the one a form that asks first is submitted with.
-    const buttonsIn = (part: FakeNode) => all('BUTTON', part)
-        .filter(button => propOf(button, 'aria-hidden') !== 'true')
-        .map(nameOf)
+    const buttonsIn = (part: FakeNode) => all('BUTTON', part).map(nameOf)
     // The innermost element around an image and its buttons.
     const tiles = () => all('IMG').map(image => (
         all('DIV').filter(div => below(div).includes(image) && all('BUTTON', div).length > 0).at(-1)
@@ -218,10 +215,14 @@ async function openedBy(session: AnySession) {
         /** As a browser does: the click, and then the submit of the form around a button that submits. */
         press: (name: string) => act(() => {
             const button = found('BUTTON', shown => nameOf(shown) === name)
-            if (propOf(button, 'onClick')) call(button, 'onClick', { currentTarget: button })
-            if (propOf(button, 'type') === 'submit') {
-                call(found('FORM', form => below(form).includes(button)), 'onSubmit', { preventDefault: () => undefined })
-            }
+            const submit = () => call(
+                found('FORM', around => below(around).includes(button)),
+                'onSubmit',
+                { preventDefault: () => undefined },
+            )
+            const preventDefault = jest.fn()
+            if (propOf(button, 'onClick')) call(button, 'onClick', { currentTarget: button, preventDefault })
+            if (propOf(button, 'type') === 'submit' && preventDefault.mock.calls.length === 0) submit()
             return Promise.resolve()
         }),
     }
@@ -310,6 +311,13 @@ function elementsOnlyDocument() {
             namespaceURI: 'http://www.w3.org/1999/xhtml',
             onclick: null,
             ...listens,
+            get form(): object | undefined {
+                const form = below(document.body).find(node => node.nodeName === 'FORM' && below(node).includes(this))
+                return form && {
+                    reportValidity: () => true,
+                    requestSubmit: () => call(form, 'onSubmit', { preventDefault: () => undefined }),
+                }
+            },
             focus: () => undefined,
             showModal: () => undefined,
             close: () => undefined,

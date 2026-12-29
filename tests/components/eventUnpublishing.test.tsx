@@ -20,7 +20,7 @@ const loading = import('@/components/Event/EventPublishing')
 
 test('unpublishing an event asks first, and publishing it does not', async () => {
     const published = await publishingOf({ published: true })
-    expect(published).toMatch(/<button[^>]*type="button"[^>]*>Avpubliser</)
+    expect(published).toMatch(/<button[^>]*type="submit"[^>]*>Avpubliser</)
     expect(published).toContain('synlig for de som kan administrere det. De påmeldte er fortsatt påmeldt')
 
     const draft = await publishingOf({ published: false })

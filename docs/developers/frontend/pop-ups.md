@@ -70,5 +70,5 @@ The content is drawn by a React portal in the `PopUpProvider` of `src/contexts/P
   `<html>`, the user's own theme.
 
 A pop-up opened from inside a pop-up would close the one it stands in. Where both must be open, the content of the
-outer one is wrapped in a `PopUpProvider` of its own, as `src/app/_components/Event/TagHeaderItem.tsx` does. A
-component can ask `InsidePopUpContext` whether it stands in a pop-up.
+outer one is wrapped in a `PopUpProvider` of its own, as `src/app/_components/Event/TagHeaderItem.tsx` does. The
+question a form asks before it submits needs none: it is a dialog of its own, in front of the pop-up.
