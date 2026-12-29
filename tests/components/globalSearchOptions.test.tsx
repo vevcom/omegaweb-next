@@ -1,4 +1,4 @@
-import { mountedInFakeDocument, propsOf } from 'tests/fakeDocument'
+import { mountedInFakeDocument, propsOf, toldAsDialog } from 'tests/fakeDocument'
 import { eventSearchOptions } from '@/services/events/searchOptions'
 import { appHref } from '@/lib/sites/href'
 import { act } from 'react'
@@ -84,6 +84,21 @@ describe('the options in the search window', () => {
         expect(search.boxes()).toEqual([])
         await search.unmount()
     })
+})
+
+test('the search window is a modal dialog, which Escape and a press outside close', async () => {
+    const search = await openedSearch(['users'])
+    const dialogs = () => search.all('DIALOG')
+    expect(dialogs().flatMap(toldAsDialog)).toEqual([{ name: 'showModal', inDocument: true }])
+
+    await search.tell(dialogs()[0], 'onCancel')
+    expect(dialogs()).toEqual([])
+
+    await search.press('Søk')
+    await search.tell(dialogs()[0], 'onPointerDown')
+    await search.tell(dialogs()[0], 'onClick')
+    expect(dialogs()).toEqual([])
+    await search.unmount()
 })
 
 async function openedSearch(categories: SearchCategory[]) {

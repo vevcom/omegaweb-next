@@ -3,8 +3,7 @@ import Checkbox from '@/UI/Checkbox'
 import ModeSwitch from '@/UI/ModeSwitch'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import Image from '@/components/Image/Image'
-import useKeyPress from '@/hooks/useKeyPress'
-import useClickOutsideRef from '@/hooks/useClickOutsideRef'
+import Dialog from '@/components/PopUp/Dialog'
 import useCloseWithPage from '@/hooks/useCloseWithPage'
 import { useDebounce } from '@/hooks/useDebounce'
 import { searchCategories } from '@/services/search/constants'
@@ -162,8 +161,6 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
             clear()
         }
         const { closing, closeWithPage } = useCloseWithPage(close)
-        const ref = useClickOutsideRef(close)
-        useKeyPress('Escape', close)
 
         // What was typed or pointed at while the page was on its way would otherwise be there the next time.
         const clearIfClosed = useEffectEvent(() => {
@@ -184,12 +181,6 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
             window.addEventListener('keydown', handleShortcut)
             return () => window.removeEventListener('keydown', handleShortcut)
         }, [isOpen, setIsOpen])
-
-        useEffect(() => {
-            if (isOpen) {
-                inputRef.current?.focus()
-            }
-        }, [isOpen])
 
         useEffect(() => {
             tabsRef.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -340,11 +331,9 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
         if (!isOpen) return null
 
         return (
-            <div className="
-                fixed inset-0 bg-[rgba(0,0,0,0.55)] z-20 flex justify-center pt-[12vh]
-                max-mobile:pt-0
-            ">
-                <div className="
+            <Dialog
+                close={close}
+                className="
                     w-[min(800px,90vw)] max-h-[70svh] h-[70svh]
                     bg-[color-mix(in_srgb,var(--color-base-100),transparent_40%)] backdrop-blur-[8px]
                     backdrop-saturate-[140%] rounded-round flex flex-col gap-2 p-4 overflow-hidden
@@ -353,136 +342,138 @@ export function defineGlobalSearch({ capability, placeholder }: GlobalSearchConf
                     max-mobile:pr-[calc(--spacing(4)+env(safe-area-inset-right))]
                     max-mobile:pb-[calc(--spacing(4)+env(safe-area-inset-bottom))]
                     max-mobile:pl-[calc(--spacing(4)+env(safe-area-inset-left))]
-                " ref={ref}>
-                    <div className="flex items-center gap-2 shrink-0">
-                        <FontAwesomeIcon icon={faMagnifyingGlass} className="shrink-0 text-base-content/80" />
-                        {/* eslint-disable-next-line no-restricted-syntax -- TextInput has a frame and a label. */}
-                        <input
-                            ref={inputRef}
-                            type="text"
-                            className="
-                                flex-1 min-w-0 border-none bg-transparent outline-none text-l text-base-content
-                                placeholder:text-base-content/80
-                            "
-                            placeholder={placeholder}
-                            autoComplete="off"
-                            value={query}
-                            onChange={handleQueryChange}
-                            onKeyDown={handleKeyDown}
-                        />
-                        {loading && <FontAwesomeIcon icon={faSpinner} spin className="shrink-0 text-base-content/80" />}
-                        <button
-                            type="button"
-                            className="
-                                hidden
-                                max-mobile:block
-                                shrink-0 bg-transparent border-none p-2 cursor-pointer text-l
-                            "
-                            aria-label="Lukk søk"
-                            onClick={close}
-                        >
-                            <FontAwesomeIcon icon={faXmark} />
-                        </button>
-                    </div>
-                    <div ref={tabsRef} className="shrink-0">
-                        <ScrollArea orientation="horizontal" scrollerClassName="
-                            pb-2
-                            [&>div]:w-max
-                        ">
-                            <ModeSwitch options={availableCategories} value={category} onChange={handleCategoryChange} />
-                        </ScrollArea>
-                        {optionsInView.map(option => (
-                            <Checkbox
-                                key={`${option.owner}.${option.name}`}
-                                label={option.label}
-                                checked={option.on}
-                                onChange={event => handleOptionChange(option, event.target.checked)}
-                            />
-                        ))}
-                    </div>
-                    <div className="overflow-y-auto flex-1 min-h-0 flex flex-col gap-3">
-                        {
-                            flatItems.length === 0 ? (
-                                <p className="my-4 text-center text-base-content/80">
-                                    {trimmedQuery || debouncedQuery ? 'Ingen treff' : 'Begynn å skrive for å søke'}
-                                </p>
-                            ) : sections.map(section => (
-                                <div key={section.label} className="flex flex-col gap-1">
-                                    <span className="text-s uppercase text-base-content/80">{section.label}</span>
-                                    <ul className="list-none m-0 p-0 flex flex-col gap-0.5">
-                                        {section.items.map(item => {
-                                            const index = flatItems.indexOf(item)
-                                            return (
-                                                <li key={item.key}>
-                                                    <SiteLink
-                                                        href={item.href}
-                                                        className={`
-                                                            flex items-center gap-2 p-2 rounded-[calc(0.5*var(--gap))]
-                                                            no-underline transition-colors duration-300
-                                                            ${index === safeActiveIndex
-                                                    ? 'bg-primary text-primary-content'
-                                                    : `
-                                                        text-base-content
-                                                        hover:bg-base-300
-                                                    `}
-                                                        `}
-                                                        onMouseEnter={() => setActiveIndex(index)}
-                                                        onClick={closeWithPage}
-                                                    >
-                                                        <span className="
-                                                            relative shrink-0 size-10 rounded-[calc(0.5*var(--gap))]
-                                                            overflow-hidden flex items-center justify-center bg-base-300
-                                                            text-base-content/80
-                                                            [&_div]:w-full [&_div]:h-full
-                                                            [&_img]:absolute [&_img]:inset-0 [&_img]:w-full [&_img]:h-full
-                                                            [&_img]:object-cover
-                                                        ">
-                                                            {item.thumb.type === 'image' ? (
-                                                                <Image
-                                                                    image={item.thumb.image}
-                                                                    width={40}
-                                                                    hideCredit
-                                                                    hideCopyRight
-                                                                />
-                                                            ) : (
-                                                                <FontAwesomeIcon icon={item.thumb.icon} />
-                                                            )}
-                                                        </span>
-                                                        <span className="
-                                                            flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap
-                                                        ">
-                                                            {item.label}
-                                                        </span>
-                                                        {item.sublabel && (
-                                                            <span className="shrink-0 text-s text-inherit opacity-70">
-                                                                {item.sublabel}
-                                                            </span>
-                                                        )}
-                                                    </SiteLink>
-                                                </li>
-                                            )
-                                        })}
-                                    </ul>
-                                </div>
-                            ))
-                        }
-                    </div>
-                    <div className="
-                        shrink-0 flex flex-wrap gap-3 pt-2 border-t border-base-300 text-s text-base-content/80
-                    ">
-                        <span><kbd className={kbdClassName}>↑</kbd><kbd className={kbdClassName}>↓</kbd> Naviger</span>
-                        <span><kbd className={kbdClassName}>↵</kbd> Velg</span>
-                        <span><kbd className={kbdClassName}>Tab</kbd> Bytt fane</span>
-                        {firstOption && (
-                            <span>
-                                <kbd className={kbdClassName}>Alt</kbd><kbd className={kbdClassName}>↵</kbd>
-                                {` ${firstOption.shortLabel}`}
-                            </span>
-                        )}
-                        <span><kbd className={kbdClassName}>Esc</kbd> Lukk</span>
-                    </div>
+                "
+                backdropClassName="
+                    size-full bg-[rgba(0,0,0,0.55)] flex justify-center pt-[12vh]
+                    max-mobile:pt-0
+                "
+            >
+                <div className="flex items-center gap-2 shrink-0">
+                    <FontAwesomeIcon icon={faMagnifyingGlass} className="shrink-0 text-base-content/80" />
+                    {/* eslint-disable-next-line no-restricted-syntax -- TextInput has a frame and a label. */}
+                    <input
+                        ref={inputRef}
+                        type="text"
+                        className="
+                            flex-1 min-w-0 border-none bg-transparent outline-none text-l text-base-content
+                            placeholder:text-base-content/80
+                        "
+                        placeholder={placeholder}
+                        autoComplete="off"
+                        value={query}
+                        onChange={handleQueryChange}
+                        onKeyDown={handleKeyDown}
+                    />
+                    {loading && <FontAwesomeIcon icon={faSpinner} spin className="shrink-0 text-base-content/80" />}
+                    <button
+                        type="button"
+                        className="
+                            hidden
+                            max-mobile:block
+                            shrink-0 bg-transparent border-none p-2 cursor-pointer text-l
+                        "
+                        aria-label="Lukk søk"
+                        onClick={close}
+                    >
+                        <FontAwesomeIcon icon={faXmark} />
+                    </button>
                 </div>
-            </div>
+                <div ref={tabsRef} className="shrink-0">
+                    <ScrollArea orientation="horizontal" scrollerClassName="
+                        pb-2
+                        [&>div]:w-max
+                    ">
+                        <ModeSwitch options={availableCategories} value={category} onChange={handleCategoryChange} />
+                    </ScrollArea>
+                    {optionsInView.map(option => (
+                        <Checkbox
+                            key={`${option.owner}.${option.name}`}
+                            label={option.label}
+                            checked={option.on}
+                            onChange={event => handleOptionChange(option, event.target.checked)}
+                        />
+                    ))}
+                </div>
+                <div className="overflow-y-auto flex-1 min-h-0 flex flex-col gap-3">
+                    {
+                        flatItems.length === 0 ? (
+                            <p className="my-4 text-center text-base-content/80">
+                                {trimmedQuery || debouncedQuery ? 'Ingen treff' : 'Begynn å skrive for å søke'}
+                            </p>
+                        ) : sections.map(section => (
+                            <div key={section.label} className="flex flex-col gap-1">
+                                <span className="text-s uppercase text-base-content/80">{section.label}</span>
+                                <ul className="list-none m-0 p-0 flex flex-col gap-0.5">
+                                    {section.items.map(item => {
+                                        const index = flatItems.indexOf(item)
+                                        return (
+                                            <li key={item.key}>
+                                                <SiteLink
+                                                    href={item.href}
+                                                    className={`
+                                                        flex items-center gap-2 p-2 rounded-[calc(0.5*var(--gap))]
+                                                        no-underline transition-colors duration-300
+                                                        ${index === safeActiveIndex
+                                                ? 'bg-primary text-primary-content'
+                                                : `
+                                                    text-base-content
+                                                    hover:bg-base-300
+                                                `}
+                                                    `}
+                                                    onMouseEnter={() => setActiveIndex(index)}
+                                                    onClick={closeWithPage}
+                                                >
+                                                    <span className="
+                                                        relative shrink-0 size-10 rounded-[calc(0.5*var(--gap))]
+                                                        overflow-hidden flex items-center justify-center bg-base-300
+                                                        text-base-content/80
+                                                        [&_div]:w-full [&_div]:h-full
+                                                        [&_img]:absolute [&_img]:inset-0 [&_img]:w-full [&_img]:h-full
+                                                        [&_img]:object-cover
+                                                    ">
+                                                        {item.thumb.type === 'image' ? (
+                                                            <Image
+                                                                image={item.thumb.image}
+                                                                width={40}
+                                                                hideCredit
+                                                                hideCopyRight
+                                                            />
+                                                        ) : (
+                                                            <FontAwesomeIcon icon={item.thumb.icon} />
+                                                        )}
+                                                    </span>
+                                                    <span className="
+                                                        flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap
+                                                    ">
+                                                        {item.label}
+                                                    </span>
+                                                    {item.sublabel && (
+                                                        <span className="shrink-0 text-s text-inherit opacity-70">
+                                                            {item.sublabel}
+                                                        </span>
+                                                    )}
+                                                </SiteLink>
+                                            </li>
+                                        )
+                                    })}
+                                </ul>
+                            </div>
+                        ))
+                    }
+                </div>
+                <div className="shrink-0 flex flex-wrap gap-3 pt-2 border-t border-base-300 text-s text-base-content/80">
+                    <span><kbd className={kbdClassName}>↑</kbd><kbd className={kbdClassName}>↓</kbd> Naviger</span>
+                    <span><kbd className={kbdClassName}>↵</kbd> Velg</span>
+                    <span><kbd className={kbdClassName}>Tab</kbd> Bytt fane</span>
+                    {firstOption && (
+                        <span>
+                            <kbd className={kbdClassName}>Alt</kbd><kbd className={kbdClassName}>↵</kbd>
+                            {` ${firstOption.shortLabel}`}
+                        </span>
+                    )}
+                    <span><kbd className={kbdClassName}>Esc</kbd> Lukk</span>
+                </div>
+            </Dialog>
         )
     }
 
