@@ -175,7 +175,7 @@ const updateLogo = defineOperation(committeeContract.updateLogo, {
             }
 
             return uploadedImage
-        })
+        }, { timeout: 20000 })
         return newImage
     }
 })
