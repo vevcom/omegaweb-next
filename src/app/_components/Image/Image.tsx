@@ -66,8 +66,8 @@ export default function Image({
     tintAspectRatio = 1,
     ...props
 }: PropTypes) {
-    const url = imageLib.imageSourceForResolution(image, explicitResolution ?? imageLib.resolutionForWidth(width))
-    const srcSet = explicitResolution ? undefined : imageLib.srcSetForImage(image)
+    const url = imageLib.sourceForResolution(image, explicitResolution ?? imageLib.resolutionForWidth(width))
+    const srcSet = explicitResolution ? undefined : imageLib.srcSetFor(image)
     const imageWidthStyle = { '--image-width': `${width}px` } as CSSProperties
 
     return (

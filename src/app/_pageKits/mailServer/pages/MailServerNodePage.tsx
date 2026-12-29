@@ -90,7 +90,7 @@ export const mailServerNodePage = mailServerPageKit.page({
             filter === 'alias' ? mailAliasServerCapabilities.mailAddress.read({ implementationParams: { id } }) : null,
         ])
 
-        const domains = filter === 'alias' ? mailLib.validMailAddressDomains() : []
+        const domains = filter === 'alias' ? mailLib.validAddressDomains() : []
 
         const viewerId = session.user?.id
         const ledGroupIds = session.memberships
@@ -129,7 +129,7 @@ export const mailServerNodePage = mailServerPageKit.page({
                             data={results}
                             mailaliases={aliases}
                             mailAddressExternal={externalAddresses}
-                            groups={groupLib.flattenExpandedGroups(allGroupTypes)}
+                            groups={groupLib.flattenExpanded(allGroupTypes)}
                             owners={owners}
                             viewerId={viewerId}
                             ledGroupIds={ledGroupIds}

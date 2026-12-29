@@ -3,11 +3,11 @@ import { storeFilePath } from '@/services/store/paths'
 import type { ExpandedImage, ImageResolution, ImageSize } from './types'
 
 export const imageLib = {
-    imageSourceForResolution,
-    jpegOfImage,
-    srcSetForImage,
+    sourceForResolution,
+    jpegOf,
+    srcSetFor,
     resolutionForWidth,
-    imageBatches,
+    batches,
 } as const
 
 /** Smallest to largest. Fallback walks this list when a tier is missing. */
@@ -38,7 +38,7 @@ const widthsBySize: [ImageSize, number][] = [
  * nearest smaller tier that does exist is served instead, falling back upward past micro since
  * tiny is the one guaranteed to exist once processedFiles does.
  */
-function imageSourceForResolution(image: ExpandedImage, resolution: ImageResolution): string {
+function sourceForResolution(image: ExpandedImage, resolution: ImageResolution): string {
     if (image.type === 'SVG') return originalPath(image)
     if (resolution === 'ORIGINAL') return originalPath(image)
     if (!image.processedFiles) return image.placeholderDataUrl ?? originalPath(image)
@@ -70,7 +70,7 @@ function imageSourceForResolution(image: ExpandedImage, resolution: ImageResolut
  * The jpeg of an image, for what takes no avif, such as link previews. Null for svgs, and for a raster image
  * until the image worker has made it.
  */
-function jpegOfImage(image: ExpandedImage) {
+function jpegOf(image: ExpandedImage) {
     if (image.type === 'SVG' || !image.processedFiles?.fsLocationJpeg) return null
 
     const { fsLocationJpeg, widthJpeg, heightJpeg } = image.processedFiles
@@ -81,7 +81,7 @@ function jpegOfImage(image: ExpandedImage) {
  * Builds a srcset from each variant's real width so the browser can pick density itself.
  * Undefined for svgs, unprocessed images, and images with no recorded width.
  */
-function srcSetForImage(image: ExpandedImage): string | undefined {
+function srcSetFor(image: ExpandedImage): string | undefined {
     if (image.type === 'SVG' || !image.processedFiles) return undefined
 
     const { processedFiles } = image
@@ -117,13 +117,13 @@ function resolutionForWidth(width: number): ImageSize {
  * The files in batches, in their order, each sent in one upload request: at most `maxImageCountInOneBatch` files and
  * `maxImageBatchSizeBytes` in all, and a file too large to share a batch alone.
  */
-function imageBatches(files: File[]): File[][] {
-    return files.reduce<File[][]>((batches, file) => {
-        const last = batches.at(-1)
+function batches(files: File[]): File[][] {
+    return files.reduce<File[][]>((earlier, file) => {
+        const last = earlier.at(-1)
         const size = last?.reduce((total, batched) => total + batched.size, 0) ?? 0
         if (!last || last.length >= maxImageCountInOneBatch || size + file.size > maxImageBatchSizeBytes) {
-            return [...batches, [file]]
+            return [...earlier, [file]]
         }
-        return [...batches.slice(0, -1), [...last, file]]
+        return [...earlier.slice(0, -1), [...last, file]]
     }, [])
 }

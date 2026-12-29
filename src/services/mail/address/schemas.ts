@@ -15,8 +15,8 @@ export const mailAddressDataFieldSchemas = z.object({
         .max(MAIL_ADDRESS_LOCAL_PART_MAX_LENGTH, `Maks ${MAIL_ADDRESS_LOCAL_PART_MAX_LENGTH} tegn foran @`)
         .regex(MAIL_ADDRESS_LOCAL_PART, 'Bare bokstaver, tall og . _ + - mellom dem'),
     domain: z.string().trim().toLowerCase().refine(
-        domain => mailLib.validMailAddressDomains().includes(domain),
-        () => ({ message: `Domenet er ugyldig. Gyldige domener er: ${mailLib.validMailAddressDomains().join(', ')}` }),
+        domain => mailLib.validAddressDomains().includes(domain),
+        () => ({ message: `Domenet er ugyldig. Gyldige domener er: ${mailLib.validAddressDomains().join(', ')}` }),
     ),
     forwardsToPrivateEmail: z.boolean(),
 })

@@ -39,7 +39,7 @@ const { page, generateMetadata } = serverPage({
             aliases,
             // An address is on the mail server once the server is managed, so it is not shown before.
             vevenMailAddress: mailServerIsManaged ? vevenMailAddress : null,
-            domains: mailLib.validMailAddressDomains(),
+            domains: mailLib.validAddressDomains(),
             webmail: mailboxesAreAvailable ? mailServerWebmail?.origin ?? null : null,
         }
     },

@@ -54,7 +54,7 @@ function list(nodes: DocsNode[], origin: string): List {
 /** A link to the page, or the title alone of a folder without one. */
 function entry({ title, page }: DocsNode, origin: string): PhrasingContent {
     const text = { type: 'text', value: title } as const
-    return page ? { type: 'link', url: `${origin}${docsLib.docsMarkdownHref(page)}`, children: [text] } : text
+    return page ? { type: 'link', url: `${origin}${docsLib.markdownHref(page)}`, children: [text] } : text
 }
 
 function heading(depth: Heading['depth'], value: string): Heading {

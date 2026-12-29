@@ -7,7 +7,7 @@ A section of a page that loads on its own is a `Suspendful` from `@/app/Suspendf
 ```tsx
 <Suspendful
     operation={async () => ({
-        allGroups: groupLib.flattenExpandedGroups(await groupServerCapabilities.readExpandedOfAllTypes({})),
+        allGroups: groupLib.flattenExpanded(await groupServerCapabilities.readExpandedOfAllTypes({})),
     })}
     section={LedgerAccountGroupsCard}
     props={{

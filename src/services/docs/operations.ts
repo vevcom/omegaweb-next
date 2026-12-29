@@ -41,8 +41,8 @@ export const docsOperations = {
     readMarkdown: defineOperation(docsContract.readMarkdown, {
         read: true,
         operation: async ({ params }) => {
-            const page = docsPathOf(docsLib.docsPageOfFile(params.file))
-            const { node, unreadPages } = await readNode(docsLib.docsNodePathOf(page))
+            const page = docsPathOf(docsLib.pageOfFile(params.file))
+            const { node, unreadPages } = await readNode(docsLib.nodePathOf(page))
             if (!node.page || pageAddress(node.page) !== pageAddress(page)) throw new Smorekopp('NOT FOUND')
             return orPageError(page, unreadPages, () => readDocsPage(page))
         },
