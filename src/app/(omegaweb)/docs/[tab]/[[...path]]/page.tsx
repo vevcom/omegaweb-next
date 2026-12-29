@@ -1,15 +1,15 @@
 import DocsArticle from './DocsArticle'
 import { docsContentClassName } from './docsContentClassName'
+import { docsRoutes } from '@/app/(omegaweb)/docs/routes'
 import { serverPage } from '@/app/ServerPage'
 import { docsServerCapabilities } from '@/capabilities/docs/serverCapabilities'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { docsHref, docsMarkdownHref } from '@/services/docs/docsHref'
-import type { PageOperationArgs } from '@/app/ServerPage'
+import { docsMarkdownHref } from '@/services/docs/docsHref'
 
 const { page, generateMetadata } = serverPage({
-    operation: ({ params: { tab, path = [] } }: PageOperationArgs<{ tab: string, path?: string[] }>) =>
-        docsServerCapabilities.read({ params: { path: [tab, ...path] } }),
+    route: docsRoutes.tab.node,
+    operation: ({ params: { tab, path } }) => docsServerCapabilities.read({ params: { path: [tab, ...path] } }),
     metadata: ({ node }) => ({
         title: node.title,
         alternates: node.page && { types: { 'text/markdown': docsMarkdownHref(node.page) } },
@@ -20,9 +20,9 @@ const { page, generateMetadata } = serverPage({
                 <div className={docsContentClassName}>
                     <h1>{node.title}</h1>
                     <ul>
-                        {node.children.map(child => (
-                            <li key={child.path.join('/')}>
-                                <SiteLink href={docsHref(child.path)}>{child.title}</SiteLink>
+                        {node.children.map(({ title, path: [tab, ...path] }) => (
+                            <li key={path.join('/')}>
+                                <SiteLink to={docsRoutes.tab({ tab }).node({ path })}>{title}</SiteLink>
                             </li>
                         ))}
                     </ul>

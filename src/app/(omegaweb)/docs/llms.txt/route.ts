@@ -1,7 +1,7 @@
 import { docsRoute, textResponse } from '@/app/(omegaweb)/docs/docsRoute'
 import { redirectUrlFor } from '@/app/domainContextOfRequest'
 import { apiHandler } from '@/api/apiHandler'
-import { appHref } from '@/lib/sites/href'
+import { docsRoutes } from '@/app/(omegaweb)/docs/routes'
 import { docsOperations } from '@/services/docs/operations'
 import type { NextRequest } from 'next/server'
 
@@ -9,6 +9,6 @@ import type { NextRequest } from 'next/server'
 export const GET = (request: NextRequest) => apiHandler({
     ...docsRoute,
     serviceOperation: docsOperations.readList,
-    params: () => ({ origin: redirectUrlFor(request, appHref('/docs')).origin }),
+    params: () => ({ origin: redirectUrlFor(request, docsRoutes.frontpage.href).origin }),
     respond: list => textResponse(list, 'text/plain'),
 })(request)

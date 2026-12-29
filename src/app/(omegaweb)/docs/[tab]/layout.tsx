@@ -1,19 +1,19 @@
 import DocsTree from './DocsTree'
+import { docsRoutes } from '@/app/(omegaweb)/docs/routes'
 import { serverLayout, withFallback } from '@/app/ServerPage'
 import { docsServerCapabilities } from '@/capabilities/docs/serverCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import SlideInMenu from '@/components/SlideInMenu/SlideInMenu'
 import { appHref } from '@/lib/sites/href'
 import { docsTabs, docsTabTitles } from '@/services/docs/constants'
-import { docsHref } from '@/services/docs/docsHref'
-import type { LayoutOperationArgs } from '@/app/ServerPage'
 
 /**
  * The tabs and the tree around a page. They stay as they are when the reader goes to another page of the tab. Without a
  * tree the tabs are still there, and the page shows the error, since it needs the tree too.
  */
 export default serverLayout({
-    operation: async ({ params: { tab } }: LayoutOperationArgs<{ tab: string }>) => ({
+    route: docsRoutes.tab,
+    operation: async ({ params: { tab } }) => ({
         currentTab: tab,
         reading: await withFallback(docsServerCapabilities.readTree({ params: { tab } }), null, ['SERVER ERROR']),
     }),
@@ -25,7 +25,7 @@ export default serverLayout({
                 {docsTabs.map(tab => (
                     <SiteLink
                         key={tab}
-                        href={docsHref([tab])}
+                        to={docsRoutes.tab({ tab }).node({ path: [] })}
                         aria-current={tab === currentTab ? 'true' : undefined}
                         className={`
                             px-4 py-2 rounded-inner no-underline
