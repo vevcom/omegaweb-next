@@ -5,8 +5,6 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { useSession } from '@/auth/session/useSession'
 
-const createPopUpKey = 'createDot'
-
 type PropTypes = {
     userId: number,
     /** Shows the button only in edit mode, as on a profile, and otherwise outright. */
@@ -23,7 +21,7 @@ export default function CreateDotForm({ userId, editMode }: PropTypes) {
     if (session.loading || !session.session.user) return null
     const accuserId = session.session.user.id
     const popUp = (
-        <AddHeaderItemPopUp popUpKey={createPopUpKey} scale={18}>
+        <AddHeaderItemPopUp popUpKey="createDot" scale={18}>
             <Form.Form
                 submitter={Submitter.bind(CreateDotSubmitter, {
                     params: { accuserId },
@@ -32,7 +30,7 @@ export default function CreateDotForm({ userId, editMode }: PropTypes) {
                 defaultValues={{ value: 1, userId }}
                 title="Gi ny prikk"
                 submitText="Gi prikk"
-                closePopUpOnSuccess={createPopUpKey}
+                closePopUpOnSuccess
                 refreshOnSuccess
             />
         </AddHeaderItemPopUp>

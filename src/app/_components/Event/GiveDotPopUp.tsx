@@ -48,7 +48,7 @@ export default function GiveDotPopUp({
                         defaultValues={{ eventReason: first, value: eventDotRules.suggested[eventKind][first] }}
                         title={`Gi prikk til ${registrantName}`}
                         submitText="Gi prikk"
-                        closePopUpOnSuccess={popUpKey}
+                        closePopUpOnSuccess
                         refreshOnSuccess
                     />
                 </div>

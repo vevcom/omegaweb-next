@@ -7,11 +7,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 
 export default function AddTeamPerson({ departmentId }: { departmentId: number }) {
-    const popUpKey = `AddCareersTeamPerson${departmentId}`
-
     return <Form.Editable submitter={CreateTeamPersonSubmitter}>
         <PopUp
-            popUpKey={popUpKey}
+            popUpKey={`AddCareersTeamPerson${departmentId}`}
             showButtonClass="
                 flex flex-col items-center justify-center gap-2 aspect-4/5 w-full border border-dashed border-base-300
                 bg-transparent text-base-content/80 cursor-pointer transition-colors
@@ -27,7 +25,7 @@ export default function AddTeamPerson({ departmentId }: { departmentId: number }
                 title="Ny person"
                 submitText="Legg til"
                 refreshOnSuccess
-                closePopUpOnSuccess={popUpKey}
+                closePopUpOnSuccess
             />
         </PopUp>
     </Form.Editable>
