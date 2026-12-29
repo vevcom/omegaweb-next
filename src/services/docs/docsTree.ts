@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { docsMaxDepth, docsTabTitles, docsTreeTimeoutMs } from './constants'
 import { docsLib } from './lib'
 import { docsLinks, docsTitle } from './docsHtml'
-import { folderAddress, logDocsFault, pageAddress, readDocsFolder, readDocsPage } from './docsServer'
+import { logDocsFault, readDocsFolder, readDocsPage } from './docsServer'
 import { docsNamePattern } from './schemas'
 import { Smorekopp } from '@/services/error'
 import { cache } from 'react'
@@ -46,7 +46,7 @@ export const readDocsTree = cache(async (tab: DocsTab) => {
         const { unreadFolders, unreadPages, cut } = reading
         return { tree, whole: !unreadFolders.length && !unreadPages.length && !cut, unreadFolders, unreadPages }
     } catch (error) {
-        logDocsFault(folderAddress([tab]), error)
+        logDocsFault(docsLib.folderAddress([tab]), error)
         throw new Smorekopp('SERVER ERROR', 'Dokumentasjonen kan ikke leses akkurat nå.')
     }
 })
@@ -65,7 +65,7 @@ async function readFolder(path: DocsPath, name: string, reading: Reading): Promi
 
     const tooDeep = path.length > docsMaxDepth
     if (tooDeep && folders.length) {
-        logDocsFault(folderAddress(path), `its folders are more than ${docsMaxDepth} deep`)
+        logDocsFault(docsLib.folderAddress(path), `its folders are more than ${docsMaxDepth} deep`)
         reading.cut = true
     }
 
@@ -89,7 +89,7 @@ async function readSubfolder(path: DocsPath, name: string, reading: Reading): Pr
     try {
         return [await readFolder(path, name, reading)]
     } catch (error) {
-        logDocsFault(folderAddress(path), error)
+        logDocsFault(docsLib.folderAddress(path), error)
         reading.unreadFolders.push(path)
         return []
     }
@@ -105,11 +105,11 @@ async function readHead(page: DocsPath, name: string, reading: Reading): Promise
     try {
         const markdown = await readDocsPage(page, reading.deadline)
         const title = docsTitle(markdown)
-        if (!title) logDocsFault(pageAddress(page), 'the page does not start with a "# " heading')
+        if (!title) logDocsFault(docsLib.pageAddress(page), 'the page does not start with a "# " heading')
         return { title: title || name, links: page.at(-1) === 'index' ? readLinks(markdown, page) : [] }
     } catch (error) {
-        logDocsFault(pageAddress(page), error)
-        reading.unreadPages.push(pageAddress(page))
+        logDocsFault(docsLib.pageAddress(page), error)
+        reading.unreadPages.push(docsLib.pageAddress(page))
         return { title: name, links: [] }
     }
 }
@@ -119,7 +119,7 @@ function readLinks(markdown: string, page: DocsPath): string[] {
     try {
         return docsLinks(markdown, page)
     } catch (error) {
-        logDocsFault(pageAddress(page), new Error('its links cannot be read', { cause: error }))
+        logDocsFault(docsLib.pageAddress(page), new Error('its links cannot be read', { cause: error }))
         return []
     }
 }
