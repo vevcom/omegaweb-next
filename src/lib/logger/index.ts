@@ -1,7 +1,10 @@
+import { stampOfOperation } from './operationInForce'
 import winston from 'winston'
 import 'winston-daily-rotate-file'
 
-const logger = winston.createLogger()
+const withStamp = winston.format(line => Object.assign(line, stampOfOperation()))
+
+const logger = winston.createLogger({ format: winston.format.combine(withStamp(), winston.format.json()) })
 
 if (process.env.LOG_TO_CONSOLE === 'true') {
     logger.add(new winston.transports.Console({

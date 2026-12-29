@@ -6,6 +6,7 @@ import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { Require } from '@/auth/authorizer/Require'
 import { LocalCache, LocalCacheKey } from '@/lib/localCache'
 import logger from '@/lib/logger'
+import { withLogsOf } from '@/lib/logger/operationInForce'
 import { SharedCache, SharedCacheKey } from '@/lib/sharedCache'
 import { addSeenByAnAnswer, watchTablesRead } from '@/prisma/tableWatch/watch'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
@@ -926,18 +927,18 @@ function subOperationParts<
         const enterOperation = async ({ session, caller, ...args }:
             & ServiceOperationExecuteArgs<'UNSAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
             & CallContext<OpensTransaction>
-        ) => executeOperation(args, calledForOf({ session, caller }))
+        ) => withLogsOf(implementationArgs.name, () => executeOperation(args, calledForOf({ session, caller })))
         enterOperation.internalCall = (
             args:
                 & ServiceOperationExecuteArgs<'SAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
                 & InternalCallContext<OpensTransaction>
-        ) => executeOperation(args, 'INTERNAL_CALL')
+        ) => withLogsOf(implementationArgs.name, () => executeOperation(args, 'INTERNAL_CALL'))
         enterOperation.paramsSchema = serviceOperationConfig.paramsSchema
         enterOperation.dataSchema = serviceOperationConfig.dataSchema
         enterOperation.implementationParamsSchema = implementationArgs.implementationParamsSchema
         enterOperation.retryGuard = implementationArgs.retryGuard !== undefined
 
-        letsInOfOperation.set(enterOperation, session => withServiceContext(
+        letsInOfOperation.set(enterOperation, session => withLogsOf(implementationArgs.name, () => withServiceContext(
             {},
             serviceOperationConfig.transaction,
             async ({ prisma }) => {
@@ -947,7 +948,7 @@ function subOperationParts<
                 }
                 return (await authResultFor(session, { ...args, prisma })).authorized
             },
-        ))
+        )))
         if (isRead) enterableOperations.add(enterOperation)
 
         return enterOperation
