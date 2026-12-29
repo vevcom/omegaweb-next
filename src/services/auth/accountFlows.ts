@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { authContract } from './contract'
-import { invalidateOneUserSessionData, nextRevision } from './invalidateSession'
+import { invalidateOneUserSessionData, staleSessions } from './invalidateSession'
 import { userLoginProviderSchema } from './loginSessions/schemas'
 import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { orNotFound } from '@/prisma/orNotFound'
@@ -57,7 +57,7 @@ export const userAccountKind = {
             .updateFirst({
                 emailVerified: new Date(),
                 email,
-                loginSessions: sessions => sessions.updateAll(nextRevision),
+                loginSessions: staleSessions,
             })
     ),
     notifyEmailChanged: sendEmailChangedMail,

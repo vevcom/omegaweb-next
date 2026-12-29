@@ -10,7 +10,7 @@ import type { ModelCallbackTools } from '@prisma/orm-postgres/orm-client'
  * Marks what the session tokens of a user hold as stale, so each reads it anew at the next request. This must be done
  * after changing data that is held in the JWT. Call it on the transaction that makes the change, so a session can
  * never outlive the memberships or permissions it was issued for. A change made by updating the user row alone does it
- * in that update, with {@link staleLoginSessions}, or {@link nextRevision} in Prisma 8.
+ * in that update, with {@link staleLoginSessions}, or {@link staleSessions} in Prisma 8.
  */
 export async function invalidateOneUserSessionData(prisma: Prisma.TransactionClient, userId: number): Promise<void> {
     await prisma8Of(prisma).orm.public.LoginSession.where({ userId }).updateAndCount(nextRevision)
@@ -43,8 +43,13 @@ export function nextRevision(
 
 /**
  * The `loginSessions` of an update of a user or a company user that changes what their session tokens hold: marks it
- * as stale in the update itself. For Prisma 7, as {@link nextRevision} is for Prisma 8.
+ * as stale in the update itself.
  */
+export function staleSessions<Write>(sessions: { updateAll: (values: typeof nextRevision) => Write }): Write {
+    return sessions.updateAll(nextRevision)
+}
+
+/** As {@link staleSessions}, for Prisma 7. */
 export const staleLoginSessions = { updateMany: { where: {}, data: { contentRevision: { increment: 1 } } } } as const
 
 /** The `loginSessions` of an update of a user or a company user that ends every session they have. */
