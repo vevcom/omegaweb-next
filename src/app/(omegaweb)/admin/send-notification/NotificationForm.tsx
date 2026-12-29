@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { manualNotificationChannelClientCapabilities } from '@/capabilities/notifications/channels/manual/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { SelectNumber } from '@/components/UI/Select'
@@ -11,9 +13,10 @@ export default function NotificationForm({
 }: {
     channels: ExpandedNotificationChannel[]
 }) {
+    const pickText = usePickText()
     const [channelId, setChannelId] = useState(channels[0]?.id)
 
-    if (channelId === undefined) return <p>Det finnes ingen kanaler å sende varsler i. Lag en under varslingskanaler.</p>
+    if (channelId === undefined) return <p>{pickText(texts.noChannels)}</p>
 
     return <>
         <SelectNumber
@@ -25,7 +28,7 @@ export default function NotificationForm({
                 label: channel.name,
             }))}
             className="max-w-[20rem]"
-            label="Varslingskanal"
+            label={texts.channel}
         />
         <CreateNotificationForm
             key={channelId}

@@ -1,4 +1,5 @@
 import NotificationForm from './NotificationForm'
+import { texts } from './texts'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
@@ -18,7 +19,7 @@ const { page, generateMetadata } = serverPage({
     capabilities: () => ({
         createNotification: { capability: manualNotificationChannelCapabilities.createNotification },
     }),
-    metadata: () => ({ title: 'Send varsel' }),
+    metadata: () => ({ title: texts.sendNotification }),
     render: ({ data: channels, allowed }) => (
         <PageWrapper>
             {allowed.createNotification.authorized && (
