@@ -13,6 +13,8 @@ import EventPaymentSection from '@/components/Event/EventPaymentSection'
 import EventSeatingWishes from '@/components/Event/EventSeatingWishes'
 import EventSection from '@/components/Event/EventSection'
 import CompanySlotSchedule from '@/components/Event/CompanySlotSchedule'
+import AddToCalendarButton from '@/components/Event/AddToCalendarButton'
+import ShareButton from '@/components/NativeApp/ShareButton'
 import EventInfoRow from '@/components/Event/EventInfoRow'
 import NotificationSubscriptionTree from '@/components/Notifications/NotificationSubscriptionTree'
 import EventLocationMap from '@/components/Event/EventLocationMap'
@@ -419,6 +421,13 @@ export function eventPage(config: EventPagesConfig) {
                                     </SiteLink>
                                 </span>
                             </p>}
+                            <div className="
+                                flex flex-wrap gap-2
+                                empty:hidden
+                            ">
+                                {!hasNoTime(event) && <AddToCalendarButton event={event} />}
+                                <ShareButton title={event.name} />
+                            </div>
                         </EventSection>
                         <aside className="
                             flex flex-col gap-2 min-w-0

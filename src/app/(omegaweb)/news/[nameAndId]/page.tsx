@@ -7,6 +7,7 @@ import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { newsServerCapabilities } from '@/capabilities/news/serverCapabilities'
 import SlideInOnView from '@/components/SlideInOnView/SlideInOnView'
+import ShareButton from '@/components/NativeApp/ShareButton'
 import DraftBanner from '@/components/UI/DraftBanner'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
@@ -73,6 +74,7 @@ const { page, generateMetadata } = serverPage({
                         authorizerData: articleAuthorizerData({ visibility }),
                     })}
                 />
+                <ShareButton title={news.article.name} className="self-start" />
                 <div className="bg-base-100 rounded-b-round border-t border-t-base-300">
                     <SlideInOnView>
                         <EditNews

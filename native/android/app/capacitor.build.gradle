@@ -12,6 +12,8 @@ dependencies {
     implementation project(':capacitor-barcode-scanner')
     implementation project(':capacitor-browser')
     implementation project(':capacitor-haptics')
+    implementation project(':capacitor-share')
+    implementation project(':ebarooni-capacitor-calendar')
 
 }
 
