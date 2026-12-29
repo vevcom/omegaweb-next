@@ -5,7 +5,7 @@ import { VerifyEmailTemplate } from '@/lib/email/templates/verifyEmail'
 import { sendMailOperations } from '@/services/mail/send/operations'
 import { userEmailSchema } from '@/services/users/schemas'
 import { DomainContext } from '@/lib/sites/context'
-import { authLinks } from '@/pageKits/auth/links'
+import { authRoutes } from '@/pageKits/auth/routes'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import type { Site } from '@/lib/sites/site'
 import type { UserBasic } from '@/services/users/types'
@@ -15,7 +15,7 @@ export async function sendVerifyEmail(user: UserBasic, email: string, site: Site
 
     const jwt = generateVerifyEmailJWT(user.id, parse.email, emailValidationExpiration)
 
-    const link = DomainContext.authDomainUrl(authLinks(authPagesOf(site)).verifyEmail(jwt))
+    const link = DomainContext.authDomainUrl(authRoutes(authPagesOf(site)).verifyEmail.query({ token: jwt }).href)
 
     await sendMailOperations.sendSystemMail.internalCall({
         data: {

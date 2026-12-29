@@ -6,7 +6,7 @@ import { UserInvitationTemplate } from '@/lib/email/templates/userInvitation'
 import logger from '@/lib/logger'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
-import { authLinks } from '@/pageKits/auth/links'
+import { authRoutes } from '@/pageKits/auth/routes'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import type { UserBasicWithEmail } from '@/services/users/types'
 
@@ -18,7 +18,8 @@ export async function sendUserInvitationEmail(user: UserBasicWithEmail) {
     try {
         const jwt = generateVerifyEmailJWT(user.id, user.email, userInvitationExpiration)
 
-        const link = DomainContext.authDomainUrl(authLinks(authPagesOf(Site.OMEGAWEB)).verifyEmail(jwt))
+        const { verifyEmail } = authRoutes(authPagesOf(Site.OMEGAWEB))
+        const link = DomainContext.authDomainUrl(verifyEmail.query({ token: jwt }).href)
 
         await sendMailOperations.sendSystemMail.internalCall({
             data: {

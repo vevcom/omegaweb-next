@@ -4,7 +4,8 @@ import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { Smorekopp } from '@/services/error'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
-import { authLinks } from '@/pageKits/auth/links'
+import { signInHref } from '@/pageKits/auth/flowHrefs'
+import { authRoutes } from '@/pageKits/auth/routes'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { domainContextOfRequest, redirectToServingDomain, siteRedirect } from '@/app/domainContextOfRequest'
 import { paramsOf, searchOf } from '@/lib/routes/routes'
@@ -109,8 +110,9 @@ async function redirectUnregistered(session: ServerPageSession) {
  */
 async function authPathWithCallback(page: 'login' | 'register') {
     const context = await domainContextOfRequest()
-    const links = authLinks(authPagesOf(context.site()))
-    return links[page]({ callbackUrl: context.path })
+    const config = authPagesOf(context.site())
+    const callbackUrl = context.path
+    return page === 'login' ? signInHref(config, { callbackUrl }) : authRoutes(config).register.query({ callbackUrl })
 }
 
 /**

@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
-import { eventHomeLinks } from '@/pageKits/events/links'
+import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
 import { sendMailOperations } from '@/services/mail/send/operations'
 import logger from '@/lib/logger'
 import type { EventKind } from '@/prisma-generated-pn-types'
@@ -33,7 +33,7 @@ export async function tellRegistrants(
         try {
             await eventNotificationOperations.internal.createInfoNotification.internalCall({
                 params: { channelId: event.infoNotificationChannelId },
-                data: { title, message, url: eventHomeLinks(event).event(event), audience: { userIds } },
+                data: { title, message, url: eventHomeRoutes(event).event(event).href, audience: { userIds } },
             })
         } catch (error) {
             logger.error(`Could not notify users ${userIds.join(', ')} of "${title}"`, { error })

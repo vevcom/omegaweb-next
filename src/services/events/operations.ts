@@ -34,7 +34,8 @@ import { eventNotificationOperations } from './notifications/operations'
 import { eventKinds } from './kinds'
 import { firstVariantSetup } from './firstSetup'
 import { eventHomePages } from '@/pageKits/events/homePages'
-import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
+import { eventRoutes } from '@/pageKits/events/routes'
+import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
 import { getLocationMapData } from '@/lib/maps/locationMap'
 import { ServiceError } from '@/services/error'
 import { missingOf } from '@/services/softCheck'
@@ -584,9 +585,9 @@ export const eventOperations = {
         }),
         toSearchResult: (event, config) => ({
             key: `event-${event.id}`,
-            href: eventLinks(
+            href: eventRoutes(
                 config.find(pages => pages.kindsToShow.includes(event.kind)) ?? eventHomePages[event.kind]
-            ).event(event),
+            ).event(event).href,
             label: event.name,
             sublabel: [
                 new Set(config.flatMap(pages => pages.kindsToShow)).size > 1 ? eventKinds[event.kind].name : null,
@@ -728,7 +729,7 @@ export const eventOperations = {
                     data: {
                         title: `Hvad der hender: ${event.name}`,
                         message: `${event.name}, 🕓 ${displayDate(event.eventStart, false)},📍 ${event.location}`,
-                        url: eventHomeLinks(event).event(event),
+                        url: eventHomeRoutes(event).event(event).href,
                         audience: { canRegisterForEventId: event.id },
                     },
                 })
@@ -999,7 +1000,7 @@ function changeNotice(event: Pick<Event, 'id' | 'kind' | 'name' | 'eventStart' |
         title: `Endring i ${event.name}`,
         message: `${event.name} er endret. 🕓 ${displayDate(event.eventStart)}, 📍 ${event.location}. `
             + 'Se arrangementets side for detaljene.',
-        url: eventHomeLinks(event).event(event),
+        url: eventHomeRoutes(event).event(event).href,
     }
 }
 

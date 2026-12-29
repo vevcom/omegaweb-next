@@ -7,7 +7,7 @@ import {
     simpleNewsArticleRelationsIncluder
 } from './constants'
 import { newNewsArticleNotificationChannel } from './newNewsArticleNotificationChannel'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { newsRoutes } from '@/app/(omegaweb)/news/routes'
 import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
 import { defineOperation } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
@@ -147,7 +147,7 @@ export const newsOperations = {
         },
         toSearchResult: news => ({
             key: `news-${news.id}`,
-            href: omegaLinks.news({ articleName: news.article.name, id: news.id }),
+            href: newsRoutes.article({ articleName: news.article.name, id: news.id }).href,
             label: news.article.name,
             sublabel: news.published ? undefined : 'Utkast',
             image: news.coverImage,
@@ -215,7 +215,7 @@ export const newsOperations = {
                     data: {
                         title: `Ny nyhetsartikkel: ${news.article.name}`,
                         message: `${news.description ? `${news.description}\n` : ''}Les hele saken på Omegaveven.`,
-                        url: omegaLinks.news(news),
+                        url: newsRoutes.article(news).href,
                         audience: { visibilityId: news.visibilityRegularId },
                     },
                 })

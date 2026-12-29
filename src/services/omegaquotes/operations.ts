@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { omegaquoteContract } from './contract'
 import { omegaQuoteFilterSelection } from './constants'
 import { newOmegaquoteNotificationChannel } from './newOmegaquoteNotificationChannel'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { omegaquoteRoutes } from '@/app/(omegaweb)/omegaquotes/routes'
 import { defineOperation } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 
@@ -26,7 +26,7 @@ export const omegaquoteOperations = {
                 data: {
                     title: 'Ny Omegaquote♪',
                     message: `${results.quote}\n - ${results.author}`,
-                    url: omegaLinks.omegaquotes(),
+                    url: omegaquoteRoutes.page.href,
                     audience: { permission: 'OMEGAQUOTES_USE' },
                 },
             })

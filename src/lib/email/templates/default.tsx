@@ -2,7 +2,7 @@ import '@ow-server-only'
 
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { Html } from '@react-email/components'
 import type { UserBasic } from '@/services/users/types'
 
@@ -21,7 +21,7 @@ export function DefaultEmailTemplate({
     html: string,
     channelName?: string,
 }) {
-    const settingsUrl = DomainContext.publicUrl(Site.OMEGAWEB, omegaLinks.userNotifications(user))
+    const settingsUrl = DomainContext.publicUrl(Site.OMEGAWEB, userRoutes.user(user).notifications.href)
     return (
         <Html>
             <div dangerouslySetInnerHTML={{ __html: html }} />

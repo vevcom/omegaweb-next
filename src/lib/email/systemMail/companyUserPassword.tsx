@@ -4,7 +4,7 @@ import { CompanyUserPasswordTemplate } from '@/lib/email/templates/companyUserPa
 import { sendMailOperations } from '@/services/mail/send/operations'
 import { generateResetPasswordJWT } from '@/services/accountFlows/tokens'
 import { DomainContext } from '@/lib/sites/context'
-import { careerLinks } from '@/app/(careers)/links'
+import { companyPasswordRoutes } from '@/app/(careers)/career/(company-auth)/company-password/routes'
 
 /**
  * Sends a company user the link they choose a password by, on the auth domain, where they are
@@ -19,7 +19,7 @@ export async function sendCompanyUserPasswordMail(companyUser: {
     const jwt = generateResetPasswordJWT(
         'companyresetpassword', companyUser.id, companyUser.email, companyUserPasswordExpiration
     )
-    const link = DomainContext.authDomainUrl(careerLinks.companyPassword(jwt))
+    const link = DomainContext.authDomainUrl(companyPasswordRoutes.page.query({ token: jwt }).href)
 
     await sendMailOperations.sendSystemMail.internalCall({
         data: {

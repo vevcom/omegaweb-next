@@ -1,9 +1,10 @@
+import { docsRoutes } from '@/app/(omegaweb)/docs/routes'
 import { appHref } from '@/lib/sites/href'
 import type { DocsPath } from './types'
 import type { AppHref } from '@/lib/sites/href'
 
-export function docsHref(path: DocsPath): AppHref {
-    return appHref(`/docs/${path.join('/')}`)
+export function docsHref([tab, ...path]: DocsPath): AppHref {
+    return docsRoutes.tab({ tab }).node({ path }).href
 }
 
 /**

@@ -3,7 +3,7 @@ import { eventNotificationContract, eventNotificationInternalContract } from './
 import { eventChannelDescriptions, eventChannelNames, eventInfoChannelMethods } from './constants'
 import { eventKindNotificationChannels } from './kindChannels'
 import { readEventAccess } from '@/services/events/access'
-import { eventHomeLinks } from '@/pageKits/events/links'
+import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
 import { implementNotificationChannelsForPurpose } from '@/services/notifications/channels/implementForPurpose'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { validTransactionFilter } from '@/services/ledger/transactions/constants'
@@ -83,7 +83,7 @@ export const eventNotificationOperations = {
                     title: `Husk å betale for ${event.name}`,
                     message: `Du har plass på ${event.name}, men har ikke betalt for den ennå. `
                         + 'Betal på arrangementets side.',
-                    url: eventHomeLinks(event).event(event),
+                    url: eventHomeRoutes(event).event(event).href,
                     audience: { userIds },
                 },
             })

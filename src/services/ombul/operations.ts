@@ -4,7 +4,7 @@ import { ombulStore } from './store'
 import { expandedOmbulIncluder, ombulOrderBy } from './constants'
 import { ombulCoverCollection } from './ombulCoverCollection'
 import { newOmbulNotificationChannel } from './newOmbulNotificationChannel'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { ombulRoutes } from '@/app/(omegaweb)/ombul/routes'
 import { defineOperation } from '@/services/serviceOperation'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -91,7 +91,7 @@ export const ombulOperations = {
                 data: {
                     title: 'Ny ombul',
                     message: `Ny ombul er ute! ${ombul.name}`,
-                    url: omegaLinks.ombul(ombul),
+                    url: ombulRoutes.ombul(ombul).href,
                     audience: { permission: 'OMBUL_USE' },
                 },
             })

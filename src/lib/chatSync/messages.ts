@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { chatSpaceNotificationOperations } from '@/services/chat/spaces/notifications/operations'
 import { chatDirectAndGroupNotificationChannel } from '@/services/chat/directAndGroupNotificationChannel'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -18,7 +19,7 @@ const DEFAULT_LEVEL_TO_MENTION_ROOM = 50
 /** The homeserver may tell of a message again for as long as it has not been answered, and then it is known. */
 const KEPT_AFTER_NOTIFIED_MS = 24 * 60 * 60 * 1000
 /** Where a notification leads: the user's own chat page, since a notification only links within the site. */
-const CHAT_PAGE_OF_THE_USER = '/users/me/chat'
+const CHAT_PAGE_OF_THE_USER = userRoutes.user({ username: 'me' }).chat.href
 
 const withRoomAndSpace = {
     room: {
