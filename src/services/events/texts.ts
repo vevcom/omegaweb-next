@@ -194,4 +194,16 @@ export const texts = {
         nn: 'Alle som kan melde seg på',
         en: 'Everyone who can register',
     },
+
+    underAMinute: { nb: 'Under ett minutt', nn: 'Under eitt minutt', en: 'Less than a minute' },
+    hoursAndMinutes: ({ hours, minutes }: { hours: number, minutes: number }) => ({
+        nb: `${hours} t ${minutes} min`,
+        nn: `${hours} t ${minutes} min`,
+        en: `${hours} h ${minutes} min`,
+    }),
+    daysAndHours: ({ days, hours }: { days: number, hours: number }) => ({
+        nb: `${days} d ${hours} t`,
+        nn: `${days} d ${hours} t`,
+        en: `${days} d ${hours} h`,
+    }),
 } satisfies Texts

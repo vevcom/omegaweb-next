@@ -1,5 +1,6 @@
 'use client'
 import { useAttendanceCounts } from './AttendanceCounts'
+import { texts } from './texts'
 import { usePickText } from '#pickText'
 import OmegaIdReader from '@/components/OmegaId/Reader/OmegaIdReader'
 import { eventRegistrationClientCapabilities } from '@/capabilities/events/registration/clientCapabilities'
@@ -48,16 +49,13 @@ export default function AttendanceScanner({
 
                 return {
                     success: true,
-                    text: result.data.alreadyAttended
-                        ? `${name} var allerede registrert`
-                        : `${name} er registrert`,
+                    text: pickText(result.data.alreadyAttended ? texts.alreadyScanned(name) : texts.scanned(name)),
                 }
             }}
         />
 
         <p className="m-auto max-w-[460px] text-center text-base-content/80">
-            Skann Omega-ID-en til de som kommer. Gjester uten Omega-ID, og rettelser, tar du i
-            listen over påmeldte.
+            {pickText(texts.scanHint)}
         </p>
     </div>
 }

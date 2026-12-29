@@ -509,4 +509,208 @@ export const texts = {
     },
 
     you: { nb: 'Deg', nn: 'Deg', en: 'You' },
+
+    findByName: { nb: 'Søk etter navn', nn: 'Søk etter namn', en: 'Search by name' },
+    detailedView: { nb: 'Detaljert visning', nn: 'Detaljert vising', en: 'Detailed view' },
+    move: { nb: 'Flytt', nn: 'Flytt', en: 'Move' },
+    quota: { nb: 'Kvote', nn: 'Kvote', en: 'Quota' },
+    email: { nb: 'E-post', nn: 'E-post', en: 'Email' },
+    mobile: { nb: 'Mobil', nn: 'Mobil', en: 'Mobile' },
+    allergies: { nb: 'Allergier', nn: 'Allergiar', en: 'Allergies' },
+    dot: { nb: 'Prikk', nn: 'Prikk', en: 'Dot' },
+    delete: { nb: 'Slett', nn: 'Slett', en: 'Delete' },
+    unknown: { nb: 'Ukjent', nn: 'Ukjend', en: 'Unknown' },
+    noSuchRegistrants: { nb: 'Ingen treff.', nn: 'Ingen treff.', en: 'No results.' },
+    freeSlotFor: (name: string) => ({
+        nb: `Ledig tidsluke for ${name}`,
+        nn: `Ledig tidsluke for ${name}`,
+        en: `Free time slot for ${name}`,
+    }),
+
+    registerUser: { nb: 'Meld på', nn: 'Meld på', en: 'Register' },
+    registerGuest: { nb: 'Meld på gjesten', nn: 'Meld på gjesten', en: 'Register the guest' },
+    member: { nb: 'Medlem', nn: 'Medlem', en: 'Member' },
+    guestWithoutUser: { nb: 'Gjest uten bruker', nn: 'Gjest utan brukar', en: 'Guest without a user' },
+    firstQuotaWithRoom: {
+        nb: 'Første kvote med ledig plass',
+        nn: 'Første kvote med ledig plass',
+        en: 'First quota with a free place',
+    },
+    chooseFreeSlot: { nb: 'Velg en ledig tidsluke', nn: 'Vel ei ledig tidsluke', en: 'Choose a free time slot' },
+    noFreeSlots: { nb: 'Ingen ledige, venteliste', nn: 'Ingen ledige, venteliste', en: 'None free, waiting list' },
+
+    dotsForAbsentees: {
+        nb: 'Gi prikker til de som ikke møtte opp',
+        nn: 'Gi prikkar til dei som ikkje møtte opp',
+        en: 'Give dots to those who did not turn up',
+    },
+    dotsForAbsence: {
+        nb: 'Prikker for ikke å ha møtt opp',
+        nn: 'Prikkar for ikkje å ha møtt opp',
+        en: 'Dots for not having turned up',
+    },
+    noDotFor: (username: string) => ({
+        nb: `Ikke gi prikk til ${username}`,
+        nn: `Ikkje gi prikk til ${username}`,
+        en: `Do not give a dot to ${username}`,
+    }),
+    noOneForDots: {
+        nb: 'Ingen igjen å gi prikker til.',
+        nn: 'Ingen igjen å gi prikkar til.',
+        en: 'No one left to give dots to.',
+    },
+    dotsForEach: { nb: 'Antall prikker til hver', nn: 'Talet på prikkar til kvar', en: 'Number of dots for each' },
+    reason: { nb: 'Grunn', nn: 'Grunn', en: 'Reason' },
+    getsDots: { nb: 'Får prikker', nn: 'Får prikkar', en: 'Gets dots' },
+    giveDotsTo: (count: number) => ({
+        nb: `Gi prikker til ${count}`,
+        nn: `Gi prikkar til ${count}`,
+        en: `Give dots to ${count} ${count === 1 ? 'person' : 'people'}`,
+    }),
+
+    attended: { nb: 'Møtt', nn: 'Møtt', en: 'Attended' },
+    markAttended: { nb: 'Møtt', nn: 'Møtt', en: 'Mark' },
+    markAttendedOf: (name: string) => ({
+        nb: `Møtt, ${name}`,
+        nn: `Møtt, ${name}`,
+        en: `Mark as attended, ${name}`,
+    }),
+    unmarkAttended: { nb: 'Fjern møtt', nn: 'Fjern møtt', en: 'Unmark' },
+    unmarkAttendedOf: (name: string) => ({
+        nb: `Fjern møtt, ${name}`,
+        nn: `Fjern møtt, ${name}`,
+        en: `Unmark as attended, ${name}`,
+    }),
+    hasAttended: { nb: ' – møtt', nn: ' – møtt', en: ' – attended' },
+    hasNotAttended: { nb: ' – ikke møtt', nn: ' – ikkje møtt', en: ' – did not attend' },
+    finished: { nb: 'Fullført', nn: 'Fullført', en: 'Completed' },
+    attendanceFinished: (time: string) => ({
+        nb: `Oppmøtet ble fullført ${time}. De som ikke er markert som møtt, kom ikke.`,
+        nn: `Oppmøtet vart fullført ${time}. Dei som ikkje er markerte som møtt, kom ikkje.`,
+        en: `The attendance was completed ${time}. Those not marked as attended did not come.`,
+    }),
+    reopenAttendance: { nb: 'Åpne oppmøtet igjen', nn: 'Opne oppmøtet igjen', en: 'Reopen the attendance' },
+    finishAttendance: { nb: 'Fullfør oppmøtet', nn: 'Fullfør oppmøtet', en: 'Complete the attendance' },
+    alreadyScanned: (name: string) => ({
+        nb: `${name} var allerede registrert`,
+        nn: `${name} var allereie registrert`,
+        en: `${name} was already marked as attended`,
+    }),
+    scanned: (name: string) => ({
+        nb: `${name} er registrert`,
+        nn: `${name} er registrert`,
+        en: `${name} is marked as attended`,
+    }),
+    scanHint: {
+        nb: 'Skann Omega-ID-en til de som kommer. Gjester uten Omega-ID, og rettelser, tar du i listen over '
+            + 'påmeldte.',
+        nn: 'Skann Omega-ID-en til dei som kjem. Gjester utan Omega-ID, og rettingar, tek du i lista over '
+            + 'påmelde.',
+        en: 'Scan the Omega-ID of those who come. Guests without an Omega-ID, and corrections, are handled '
+            + 'in the list of those registered.',
+    },
+    fromWaitingList: (count: number) => ({
+        nb: `+ ${count} fra venteliste`,
+        nn: `+ ${count} frå venteliste`,
+        en: `+ ${count} from the waiting list`,
+    }),
+
+    countOf: (count: number, total: number) => ({
+        nb: `${count} av ${total}`,
+        nn: `${count} av ${total}`,
+        en: `${count} of ${total}`,
+    }),
+    registrationsOverTime: { nb: 'Påmeldinger over tid', nn: 'Påmeldingar over tid', en: 'Registrations over time' },
+    registrationsAndWaitingOverTime: {
+        nb: 'Påmeldinger over tid, venteliste medregnet',
+        nn: 'Påmeldingar over tid, venteliste medrekna',
+        en: 'Registrations over time, waiting list included',
+    },
+    registeredFromTo: ({ waiting, total, from, to, places }: {
+        waiting: boolean,
+        total: number,
+        from: string,
+        to: string,
+        places: number,
+    }) => ({
+        nb: `${waiting ? 'Påmeldte og ventende' : 'Påmeldte'}: ${total} fra ${from} til ${to}, med ${placeCount(places).nb}`,
+        nn: `${waiting ? 'Påmelde og ventande' : 'Påmelde'}: ${total} frå ${from} til ${to}, med ${placeCount(places).nn}`,
+        en: `${waiting ? 'Registered and waiting' : 'Registered'}: ${total} from ${from} to ${to}, `
+            + `with ${placeCount(places).en}`,
+    }),
+    registrants: { nb: 'Påmeldte', nn: 'Påmelde', en: 'Registered' },
+    registrationsPerHour: { nb: 'Påmeldinger per time', nn: 'Påmeldingar per time', en: 'Registrations per hour' },
+    mostInOneHour: (highest: number) => ({
+        nb: `Flest påmeldinger på én time var ${highest}`,
+        nn: `Flest påmeldingar på éin time var ${highest}`,
+        en: `The most registrations in one hour was ${highest}`,
+    }),
+    registrationsPerDay: { nb: 'Påmeldinger per dag', nn: 'Påmeldingar per dag', en: 'Registrations per day' },
+    mostInOneDay: (highest: number) => ({
+        nb: `Flest påmeldinger på én dag var ${highest}`,
+        nn: `Flest påmeldingar på éin dag var ${highest}`,
+        en: `The most registrations in one day was ${highest}`,
+    }),
+    registrationsPerWeek: { nb: 'Påmeldinger per uke', nn: 'Påmeldingar per veke', en: 'Registrations per week' },
+    mostInOneWeek: (highest: number) => ({
+        nb: `Flest påmeldinger på én uke var ${highest}`,
+        nn: `Flest påmeldingar på éi veke var ${highest}`,
+        en: `The most registrations in one week was ${highest}`,
+    }),
+    filledIn: { nb: 'Fylt på', nn: 'Fylt på', en: 'Full after' },
+    notFull: { nb: 'Ikke fullt', nn: 'Ikkje fullt', en: 'Not full' },
+    sinceRegistrationOpened: {
+        nb: 'fra påmeldingen åpnet',
+        nn: 'frå påmeldinga opna',
+        en: 'from when registration opened',
+    },
+    noOneRegistered: { nb: 'Ingen er påmeldt ennå.', nn: 'Ingen er påmelde enno.', en: 'No one is registered yet.' },
+    placeCount,
+    attendance: { nb: 'Oppmøte', nn: 'Oppmøte', en: 'Attendance' },
+    showAsTable: { nb: 'Vis som tabell', nn: 'Vis som tabell', en: 'Show as a table' },
+    timeOfRegistration: { nb: 'Tidspunkt', nn: 'Tidspunkt', en: 'Time' },
+    statisticsExplained: {
+        nb: 'Regnet ut fra dem som fortsatt er påmeldt. De som har meldt seg av telles ikke, så plassene '
+            + 'kan ha gått raskere enn det ser ut.',
+        nn: 'Rekna ut frå dei som framleis er påmelde. Dei som har meldt seg av, blir ikkje talde, så '
+            + 'plassane kan ha gått raskare enn det ser ut til.',
+        en: 'Worked out from those who are still registered. Those who have deregistered are not counted, '
+            + 'so the places may have gone faster than it seems.',
+    },
+
+    notify: { nb: 'Varsle', nn: 'Varsle', en: 'Notify' },
+    paymentReminder: { nb: 'Betalingspåminnelse', nn: 'Betalingspåminning', en: 'Payment reminder' },
+    paymentReminderExplained: {
+        nb: 'Minner dem som har plass, men ikke har betalt, på å betale. Varselet går i kanalen for viktig '
+            + 'informasjon om arrangementet.',
+        nn: 'Minner dei som har plass, men ikkje har betalt, på å betale. Varselet går i kanalen for viktig '
+            + 'informasjon om arrangementet.',
+        en: 'Reminds those who have a place, but have not paid, to pay. The notification goes in the '
+            + 'channel for important information about the event.',
+    },
+    reminderQueued: {
+        nb: 'Påminnelsen er lagt i køen.',
+        nn: 'Påminninga er lagd i køen.',
+        en: 'The reminder has been added to the queue.',
+    },
+    newNotification: { nb: 'Nytt varsel', nn: 'Nytt varsel', en: 'New notification' },
+    newNotificationExplained: {
+        nb: 'Går i arrangementets egen kanal, til dem som abonnerer på varslinger om arrangementer.',
+        nn: 'Går i den eigne kanalen til arrangementet, til dei som abonnerer på varslingar om arrangement.',
+        en: "Goes in the event's own channel, to those who subscribe to notifications about events.",
+    },
+    allWhoCanRegister: {
+        nb: 'Alle som kan melde seg på',
+        nn: 'Alle som kan melde seg på',
+        en: 'Everyone who can register',
+    },
+    thoseRegistered: { nb: 'De som er meldt på', nn: 'Dei som er melde på', en: 'Those who are registered' },
 } satisfies Texts
+
+function placeCount(places: number) {
+    return {
+        nb: `${places} ${places === 1 ? 'plass' : 'plasser'}`,
+        nn: `${places} ${places === 1 ? 'plass' : 'plassar'}`,
+        en: `${places} ${places === 1 ? 'place' : 'places'}`,
+    }
+}

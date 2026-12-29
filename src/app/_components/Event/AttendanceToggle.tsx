@@ -1,4 +1,6 @@
 import { SetAttendanceSubmitter } from './RegistrationListSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { EventAccess } from '@/services/events/types'
@@ -20,7 +22,10 @@ export default function AttendanceToggle({
     access: EventAccess,
     buttonClassName?: string,
 }) {
-    const text = attended ? 'Fjern møtt' : 'Møtt'
+    const pickText = usePickText()
+    const shown = attended ? texts.unmarkAttended : texts.markAttended
+    const spoken = attended ? texts.unmarkAttendedOf : texts.markAttendedOf
+
     return <Form.Form
         submitter={Submitter.bind(SetAttendanceSubmitter, {
             params: { registrationId, registeredById },
@@ -28,8 +33,8 @@ export default function AttendanceToggle({
         })}
         defaultValues={{ attended: !attended }}
         submitText={<>
-            <span aria-hidden>{text}</span>
-            <span className="sr-only">{text}, {registrantName}</span>
+            <span aria-hidden>{pickText(shown)}</span>
+            <span className="sr-only">{pickText(spoken(registrantName))}</span>
         </>}
         submitColor={attended ? 'error' : 'success'}
         buttonClassName={buttonClassName}

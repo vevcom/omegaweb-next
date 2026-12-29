@@ -1,4 +1,7 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
+import { texts as eventTexts } from '@/components/Event/texts'
 import Button from '@/components/UI/Button'
 import NumberInput from '@/components/UI/NumberInput'
 import StatTile from '@/components/UI/StatTile'
@@ -27,18 +30,19 @@ import { faLock, faLockOpen } from '@fortawesome/free-solid-svg-icons'
 import { MotionConfig, motion } from 'framer-motion'
 import { Fragment, useLayoutEffect, useState } from 'react'
 import type { DragEvent } from 'react'
+import type { LanguageText } from '@/lib/languages'
 import type { Nearness, SeatPlace, SeatingPlan, SeatingPoints } from '@/services/events/seating/plan'
 import type { SeatingBoard } from '@/services/events/seating/types'
 import type { z } from 'zod'
 
 const DEFAULT_SEATS_PER_TABLE = 8
 
-const WISH_ORDINALS = ['Første', 'Andre', 'Tredje']
-const NEARNESS_LABELS: Record<Nearness, string> = {
-    beside: 'Ved siden av',
-    across: 'Rett overfor',
-    diagonal: 'Diagonalt overfor',
-    table: 'Ellers ved bordet',
+const WISH_LABELS = [texts.firstWishFulfilled, texts.secondWishFulfilled, texts.thirdWishFulfilled]
+const NEARNESS_LABELS: Record<Nearness, LanguageText> = {
+    beside: texts.beside,
+    across: texts.across,
+    diagonal: texts.diagonal,
+    table: texts.elsewhereAtTable,
 }
 
 const planSchema = eventSeatingDataFieldSchemas.shape.plan
@@ -63,6 +67,7 @@ export type SeatingPlanProps = { board: SeatingBoard, onState: (state: SeatingBo
 export function SeatingPlanInput({ field, board, onState }: {
     field: { value: unknown, set: (plan: SeatingPlanValue) => void },
 } & SeatingPlanProps) {
+    const pickText = usePickText()
     const { guests, wishes } = board
     const guestIds = guests.map(guest => guest.id)
     const value = hasShapeOf(planSchema, field.value) ? field.value : startingPlanOf(board)
@@ -82,7 +87,7 @@ export function SeatingPlanInput({ field, board, onState }: {
     const { selected } = view
 
     const summary = seatingSummary(plan, guests, wishes)
-    const nameOf = (id: number) => guests.find(guest => guest.id === id)?.name ?? 'Ukjent'
+    const nameOf = (id: number) => guests.find(guest => guest.id === id)?.name ?? pickText(eventTexts.unknown)
     const places = seats.reduce((sum, count) => sum + count, 0)
     const selectedGuest = guests.find(guest => guest.id === selected)
     const wishNames = selectedGuest && (wishes[selectedGuest.id] ?? []).map(nameOf).join(', ')
@@ -198,7 +203,7 @@ export function SeatingPlanInput({ field, board, onState }: {
                 </button>
                 {seated && <>
                     <span
-                        title="Antall ønsker som er oppfylt"
+                        title={pickText(texts.wishesFulfilled)}
                         className={`
                             text-s
                             ${fulfilled === 0 && wishCount > 0 ? 'text-error font-bold' : ''}
@@ -210,8 +215,8 @@ export function SeatingPlanInput({ field, board, onState }: {
                     <button
                         type="button"
                         aria-pressed={isLocked}
-                        aria-label={`${isLocked ? 'Lås opp' : 'Lås'} ${nameOf(guestId)} til plassen`}
-                        title={isLocked ? 'Beholder plassen i neste utkast' : 'Lås til plassen'}
+                        aria-label={pickText((isLocked ? texts.unlockGuest : texts.lockGuest)(nameOf(guestId)))}
+                        title={pickText(isLocked ? texts.keepsPlace : texts.lockToPlace)}
                         onClick={() => write(plan, isLocked
                             ? locked.filter(id => id !== guestId)
                             : [...locked, guestId])}
@@ -233,7 +238,7 @@ export function SeatingPlanInput({ field, board, onState }: {
         disabled={tableIndex !== null && tableIsFull(tableIndex)}
         onClick={() => moveToTable(selected, tableIndex)}
     >
-        Flytt hit
+        {texts.moveHere}
     </Button>
 
     const renderSeat = (tableIndex: number, seat: number) => {
@@ -256,7 +261,7 @@ export function SeatingPlanInput({ field, board, onState }: {
                 onClick={() => {
                     if (selected !== null) moveTo(selected, place)
                 }}
-                aria-label={`Ledig plass ${seat + 1}`}
+                aria-label={pickText(texts.freePlace(seat + 1))}
                 className="
                     w-full px-2 py-1 border border-dashed border-base-300 rounded-inner bg-transparent text-s
                     text-base-content/80
@@ -264,7 +269,7 @@ export function SeatingPlanInput({ field, board, onState }: {
                     enabled:hover:bg-base-300
                 "
             >
-                Ledig
+                {pickText(eventTexts.free)}
             </button>
         </li>
     }
@@ -273,18 +278,20 @@ export function SeatingPlanInput({ field, board, onState }: {
         <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-end gap-3">
                 <TextInput
-                    label="Bord og plasser"
+                    label={texts.tablesAndPlaces}
                     value={view.seatsText}
                     onChange={event => changeSeats(event.target.value)}
                     className="w-56!"
                 />
                 <Button type="button" onClick={draft} disabled={!seatsAreValid} className="m-0!">
-                    {plan.tables.flat().length === 0 ? 'Lag utkast' : 'Lag nytt utkast'}
+                    {plan.tables.flat().length === 0 ? texts.makeDraft : texts.makeNewDraft}
                 </Button>
-                <span className="pb-2 text-s text-base-content/80">{guests.length} gjester, {places} plasser</span>
+                <span className="pb-2 text-s text-base-content/80">
+                    {pickText(texts.guestsAndPlaces(guests.length, places))}
+                </span>
             </div>
             {!seatsAreValid && <p className="m-0 text-s text-error">
-                Skriv bordene som 5x8, eller hvert bord for seg som 10, 10, 8, 8.
+                {pickText(texts.writeTablesLike)}
             </p>}
             <PointsEditor points={points} onChange={setPoints} />
 
@@ -292,23 +299,29 @@ export function SeatingPlanInput({ field, board, onState }: {
                 grid grid-cols-3 gap-2
                 max-mobile:grid-cols-1
             ">
-                <StatTile label="fikk minst ett ønske" value={`${summary.gotAWish} av ${summary.wishing}`} />
-                <StatTile label="fikk alle ønskene" value={`${summary.gotAllWishes} av ${summary.wishing}`} />
                 <StatTile
-                    label="komiteer samlet ved ett bord"
-                    value={`${summary.committeesTogether} av ${summary.committees}`}
+                    label={texts.gotAWish}
+                    value={pickText(eventTexts.countOf(summary.gotAWish, summary.wishing))}
+                />
+                <StatTile
+                    label={texts.gotAllWishes}
+                    value={pickText(eventTexts.countOf(summary.gotAllWishes, summary.wishing))}
+                />
+                <StatTile
+                    label={texts.committeesTogether}
+                    value={pickText(eventTexts.countOf(summary.committeesTogether, summary.committees))}
                 />
             </div>}
 
             <p aria-live="polite" className="m-0 min-h-6 text-s">
-                {selectedGuest
-                    ? `${selectedGuest.name} ønsket seg ${wishNames || 'ingen'}.`
-                    : 'Velg noen for å se ønskene, og dra dem til en ledig plass eller oppå en de skal bytte med.'}
+                {pickText(selectedGuest
+                    ? texts.guestWishedFor(selectedGuest.name, wishNames ?? '')
+                    : texts.selectSomeone)}
             </p>
 
             <section {...dropZone(null)} className="p-3 rounded-inner bg-base-200">
                 <div className="flex justify-between gap-2 mb-1">
-                    <h3 className="m-0 text-m">Uten bord ({plan.unseated.length})</h3>
+                    <h3 className="m-0 text-m">{pickText(texts.withoutTable(plan.unseated.length))}</h3>
                     {moveHereButton(null)}
                 </div>
                 <ul className="
@@ -329,7 +342,7 @@ export function SeatingPlanInput({ field, board, onState }: {
                     className="min-w-0 p-3 rounded-inner bg-base-200"
                 >
                     <div className="flex justify-between gap-2 mb-1">
-                        <h3 className="m-0 text-m">Bord {index + 1}</h3>
+                        <h3 className="m-0 text-m">{pickText(texts.table(index + 1))}</h3>
                         {moveHereButton(index) || <span className="text-s text-base-content/80">
                             {table.filter(guestId => guestId !== null).length}/{seats[index]}
                         </span>}
@@ -339,7 +352,7 @@ export function SeatingPlanInput({ field, board, onState }: {
                             {sidesOf(table.length).map((side, sideIndex) => <Fragment key={sideIndex}>
                                 {sideIndex === 1 && <div aria-hidden className="h-2 rounded-inner bg-base-300" />}
                                 <ul
-                                    aria-label={`Side ${sideIndex + 1}`}
+                                    aria-label={pickText(texts.tableSide(sideIndex + 1))}
                                     className="grid grid-flow-col auto-cols-[8rem] gap-1 m-0 p-0"
                                 >
                                     {side.map(seat => renderSeat(index, seat))}
@@ -417,8 +430,14 @@ function placementsOf(plan: SeatingPlan, locked: number[]) {
 
 /** The points a draft tries to get the most of, so the organizers can weigh wishes against committees. */
 function PointsEditor({ points, onChange }: { points: SeatingPoints, onChange: (points: SeatingPoints) => void }) {
-    const field = (label: string, value: number, change: (value: number) => SeatingPoints) => <NumberInput
-        key={label}
+    const pickText = usePickText()
+    const field = (
+        key: string,
+        label: LanguageText,
+        value: number,
+        change: (value: number) => SeatingPoints,
+    ) => <NumberInput
+        key={key}
         label={label}
         value={value}
         min={0}
@@ -426,37 +445,40 @@ function PointsEditor({ points, onChange }: { points: SeatingPoints, onChange: (
         className="w-48!"
     />
     return <details className="text-s">
-        <summary className="cursor-pointer">Vekting</summary>
+        <summary className="cursor-pointer">{pickText(texts.weighting)}</summary>
         <p className="m-0 mt-1 text-base-content/80">
-            Utkastet prøver å få flest mulig poeng. Endringer brukes neste gang du lager et utkast.
+            {pickText(texts.weightingExplained)}
         </p>
-        <p className="m-0 mt-2 font-bold">Poeng for ønsker, det nærmeste først</p>
+        <p className="m-0 mt-2 font-bold">{pickText(texts.pointsForWishes)}</p>
         <div className="flex flex-wrap items-end gap-2">
             {points.wishes.map((value, rank) => field(
-                `${WISH_ORDINALS[rank]} oppfylte ønske`,
+                `wish-${rank}`,
+                WISH_LABELS[rank],
                 value,
                 changed => ({ ...points, wishes: points.wishes.map((old, index) => (index === rank ? changed : old)) }),
             ))}
-            {field('Gjensidig ønske', points.mutual, mutual => ({ ...points, mutual }))}
+            {field('mutual', texts.mutualWish, points.mutual, mutual => ({ ...points, mutual }))}
         </div>
-        <p className="m-0 mt-2 font-bold">Prosent av poengene etter hvor nær de sitter</p>
+        <p className="m-0 mt-2 font-bold">{pickText(texts.pointsByNearness)}</p>
         <div className="flex flex-wrap items-end gap-2">
             {NEARNESSES.map(nearness => field(
+                nearness,
                 NEARNESS_LABELS[nearness],
                 points.nearness[nearness],
                 changed => ({ ...points, nearness: { ...points.nearness, [nearness]: changed } }),
             ))}
         </div>
-        <p className="m-0 mt-2 font-bold">Trekk</p>
+        <p className="m-0 mt-2 font-bold">{pickText(texts.deductions)}</p>
         <div className="flex flex-wrap items-end gap-2">
             {field(
-                'Per ekstra bord en komité deles på',
+                'committeeSplit',
+                texts.committeeSplit,
                 points.committeeSplit,
                 committeeSplit => ({ ...points, committeeSplit }),
             )}
-            {field('For tomme plasser', points.emptySeat, emptySeat => ({ ...points, emptySeat }))}
+            {field('emptySeat', texts.emptyPlaces, points.emptySeat, emptySeat => ({ ...points, emptySeat }))}
             <Button type="button" onClick={() => onChange(DEFAULT_SEATING_POINTS)} className="m-0!">
-                Tilbakestill
+                {texts.reset}
             </Button>
         </div>
     </details>

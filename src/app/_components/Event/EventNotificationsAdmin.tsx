@@ -1,7 +1,10 @@
 'use client'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import { eventNotificationClientCapabilities } from '@/capabilities/events/notifications/clientCapabilities'
+import { usePickText } from '#pickText'
+import PickedText from '@/components/UI/PickedText'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import CreateNotificationForm from '@/components/Notifications/CreateNotificationForm'
@@ -16,7 +19,7 @@ const EventPaymentReminderSubmitter = Submitter.fromCapability(
         </Form.SubmitButton>
         <Result>
             {sent => sent !== undefined && <p className="mt-3 text-s text-base-content/80">
-                Påminnelsen er lagt i køen.
+                <PickedText>{texts.reminderQueued}</PickedText>
             </p>}
         </Result>
     </>,
@@ -39,22 +42,22 @@ export default function EventNotificationsAdmin({
     eventHref: AppHref,
     access: EventAccess,
 }) {
+    const pickText = usePickText()
     const audienceOptions = [
-        { label: 'Alle som kan melde seg på', audience: { canRegisterForEventId: event.id } },
-        { label: 'De som er meldt på', audience: { registeredForEventId: event.id } },
+        { label: texts.allWhoCanRegister, audience: { canRegisterForEventId: event.id } },
+        { label: texts.thoseRegistered, audience: { registeredForEventId: event.id } },
     ]
 
     return <div className="
         flex flex-col gap-4 min-w-[min(80vw,40rem)]
         [&>h2]:m-0
     ">
-        <h2>Varsle</h2>
+        <h2>{pickText(texts.notify)}</h2>
 
         {event.takesPayment && <section className={sectionClassName}>
-            <h3>Betalingspåminnelse</h3>
+            <h3>{pickText(texts.paymentReminder)}</h3>
             <p>
-                Minner dem som har plass, men ikke har betalt, på å betale. Varselet går i kanalen for viktig
-                informasjon om arrangementet.
+                {pickText(texts.paymentReminderExplained)}
             </p>
             <Form.Form
                 submitter={Submitter.bind(EventPaymentReminderSubmitter, {
@@ -66,8 +69,8 @@ export default function EventNotificationsAdmin({
         </section>}
 
         <section className={sectionClassName}>
-            <h3>Nytt varsel</h3>
-            <p>Går i arrangementets egen kanal, til dem som abonnerer på varslinger om arrangementer.</p>
+            <h3>{pickText(texts.newNotification)}</h3>
+            <p>{pickText(texts.newNotificationExplained)}</p>
             <CreateNotificationForm
                 capability={ClientCapabilities.bind(
                     ClientCapabilities.under(eventNotificationClientCapabilities, 'createNotification'),

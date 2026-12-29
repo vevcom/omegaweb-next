@@ -21,4 +21,29 @@ export const texts = {
         nn: 'Du kan berre ønske deg andre med plass på arrangementet',
         en: 'You can only ask to sit with others who have a place at the event',
     },
+    deadlineInFuture: {
+        nb: 'Fristen må være frem i tid',
+        nn: 'Fristen må vere fram i tid',
+        en: 'The deadline must be in the future',
+    },
+    deadlineRequired: {
+        nb: 'Frist for ønsker må fylles ut',
+        nn: 'Frist for ønske må fyllast ut',
+        en: 'The deadline for wishes must be filled in',
+    },
+    tablesSavedByOther: {
+        nb: 'Noen andre har lagret bordene siden du åpnet dem. Last inn siden på nytt.',
+        nn: 'Nokon andre har lagra borda sidan du opna dei. Last inn sida på nytt.',
+        en: 'Someone else has saved the tables since you opened them. Reload the page.',
+    },
+    noSuchPlace: {
+        nb: 'Noen er plassert på en plass som ikke finnes',
+        nn: 'Nokon er plassert på ein plass som ikkje finst',
+        en: 'Someone is placed in a seat that does not exist',
+    },
+    placeAndGuestOnce: {
+        nb: 'Hver plass og hver gjest kan bare brukes én gang',
+        nn: 'Kvar plass og kvar gjest kan berre brukast éin gong',
+        en: 'Each seat and each guest can only be used once',
+    },
 } satisfies Texts
