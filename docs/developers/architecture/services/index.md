@@ -76,3 +76,7 @@ export const fooCapabilities = defineCapabilities(fooContract, {
 // src/app/_capabilities/foo/serverCapabilities.ts
 export const fooServerCapabilities = ServerCapabilities.from(fooCapabilities, fooOperations)
 ```
+
+## Logs
+
+Every line that is logged while an operation runs says which, as `service` and `operation`: `events` and `create` for `events.create`. Where one operation calls another, it is the inner one. `serviceOperation.ts` holds the name while it runs the operation and the logger adds it, so a call of `logger` says neither. Work that an operation starts and does not wait for keeps the name, and so does what outlives it in a pool or a timer, such as the next try to reach Redis, which then has nothing to do with the operation. A line of Prisma's debug log for queries of several operations in one has neither.
