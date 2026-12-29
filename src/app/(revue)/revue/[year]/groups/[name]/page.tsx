@@ -3,9 +3,9 @@ import ManageMembersInEditMode from './ManageMembersInEditMode'
 import ManageRevueSubGroupMembers from '@/app/(revue)/_components/ManageRevueSubGroupMembers'
 import { revueGroupClientCapabilities } from '@/capabilities/revue/groups/clientCapabilities'
 import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
-import yearFromParam from '@/app/(revue)/revue/[year]/yearFromParam'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
-import { revueLinks } from '@/app/(revue)/links'
+import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
+import { revueUserRoutes } from '@/app/(revue)/revue/(static-theme)/users/routes'
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import { revueSubGroupServerCapabilities } from '@/capabilities/groups/revueSubGroups/serverCapabilities'
 import { groupTypesConfig } from '@/services/groups/constants'
@@ -19,14 +19,13 @@ import Skeleton from '@/components/UI/Skeleton'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight } from '@fortawesome/free-solid-svg-icons'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ year: string, name: string }>) => {
-        const groupParams = { year: yearFromParam(params.year), name: decodeURIComponent(params.name) }
-        const group = await revueGroupServerCapabilities.readInRevue({ params: groupParams })
+    route: revueYearRoutes.revue.group,
+    operation: async ({ params }) => {
+        const group = await revueGroupServerCapabilities.readInRevue({ params })
         const memberProfiles = await withFallback(
-            revueGroupServerCapabilities.readMemberProfilesInRevue({ params: groupParams }),
+            revueGroupServerCapabilities.readMemberProfilesInRevue({ params }),
             null,
             ['UNAUTHENTICATED', 'UNAUTHORIZED'],
         )
@@ -55,7 +54,7 @@ const { page, generateMetadata } = serverPage({
             <div className="flex flex-col gap-8">
                 <div className="flex flex-col gap-4">
                     <div className="flex justify-between items-center">
-                        <SiteLink href={revueLinks.revue(group.revue)} className="
+                        <SiteLink to={revueYearRoutes.revue(group.revue)} className="
                             inline-flex items-center gap-2 text-m
                             [&_svg]:size-[0.85em]!
                         ">
@@ -110,7 +109,7 @@ const { page, generateMetadata } = serverPage({
                                 <li key={index} className="flex flex-col gap-1 p-4 rounded-round bg-base-200">
                                     {member.username ? (
                                         <SiteLink
-                                            href={revueLinks.user({ username: member.username })}
+                                            to={revueUserRoutes.user({ username: member.username })}
                                             className="font-semibold wrap-anywhere"
                                         >
                                             {member.name}
