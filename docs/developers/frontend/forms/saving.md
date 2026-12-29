@@ -12,6 +12,8 @@ One save is under way at a time. A save asked for meanwhile, by the timer, a lea
 
 A save that fails leaves the form unsaved until the next change or the next leave, which try again, and nothing tries on a timer.
 
+A button in it that sends more than the fields is a `SaveWith`, see [Buttons](buttons.md#a-button-in-a-form-that-saves-itself).
+
 Defaults given after a save, with no change since, are newer than what it holds, so it starts over from them when they differ, as an order of sections does when a section was removed while its drag was saved. So what its fields write is stored as it is sent: a schema or an operation that trims or otherwise changes a value would start the form over while its user pauses in it, and make an uncontrolled input anew.
 
 The errors that belong to no field are shown where the button would be, and with `errorRoom={false}` at `Form.Form`, which only a form that saves itself takes, they keep no room and are laid over what is below the form, as a field's error is, so a refused save moves nothing, as on the committees' order.

@@ -83,6 +83,8 @@ export function createFormStore(
     // What was asked to be saved while a save was under way, read then, since its fields may be gone when it answers.
     let queued: { values: FormValues, changes: number } | undefined
     let saveTimer: ReturnType<typeof setTimeout> | undefined
+    // What a button of a form that saves itself sends beside the fields, until a save that sent it has succeeded.
+    let sentAlong: FormValues | undefined
     // What the soft check found in the values it was last run on, each placed at the mounted field it names.
     let softChecked: FormValues | undefined
     let softCheckedFrom: FormValues | undefined
@@ -280,6 +282,19 @@ export function createFormStore(
         refusals: () => refusals,
 
         saveUnsaved,
+
+        /**
+         * Saves a form that saves itself at once, also with nothing changed, with `sends` beside the fields. Asked while a
+         * save is under way it is sent with the next, and a later change does not take it away. Only a save that is
+         * refused and reverts does.
+         */
+        saveWith: (sends: object) => {
+            sentAlong = { ...sentAlong, ...sends }
+            changes += 1
+            queued = undefined
+            setSaveStatus('unsaved')
+            void saveUnsaved()
+        },
 
         /** Notified when the state of the submit or the save changes, or the errors that belong to no field. */
         subscribeToForm: (listener: Listener) => {
@@ -518,7 +533,9 @@ export function createFormStore(
     }
 
     async function save(send: Autosave['save'], submitted: FormValues, savedChanges: number) {
-        const issues = check(submitted)
+        const along = sentAlong
+        const sent = { ...submitted, ...along }
+        const issues = check(sent)
         if (issues.length > 0) {
             revertIfAsked()
             refused = true
@@ -532,13 +549,14 @@ export function createFormStore(
         setSaveStatus('saving')
         let refusal: ErrorMessage[]
         try {
-            refusal = await send(submitted)
+            refusal = await send(sent)
         } catch {
             refusal = actionErrorMessages(createActionError('UNKNOWN ERROR'))
         } finally {
             saving = false
         }
         if (refusal.length === 0) {
+            if (sentAlong === along) sentAlong = undefined
             savedItself = withoutFiles({ ...savedItself ?? starting, ...submitted })
             dropFilesSent(submitted)
         }
@@ -558,7 +576,9 @@ export function createFormStore(
 
     /** Puts back what the form started from or last saved, when it reverts on a refusal. */
     function revertIfAsked() {
-        if (revertToDefaultsOnError) startOver(savedItself ?? starting, savedItself ?? softStartedFrom)
+        if (!revertToDefaultsOnError) return
+        sentAlong = undefined
+        startOver(savedItself ?? starting, savedItself ?? softStartedFrom)
     }
 
     /**

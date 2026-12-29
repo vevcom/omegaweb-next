@@ -85,7 +85,8 @@ const { page, generateMetadata } = serverPage({
                     <h2 className="m-0">Varsler</h2>
                     <p className="m-0 mt-3 text-base-content/80">
                         Kanalen Chat gjelder alt på chatten, til du har valgt noe annet for en kanal under den.
-                        Vil du ikke ha varsler fra chatten, slår du av alt der og lagrer med underkanaler.
+                        Vil du ikke ha varsler fra chatten, slår du av alt der og trykker på ikonet
+                        «Bruk også for underkanalene».
                     </p>
                     {subscriptionTo(data.chatChannel, { hasChildren: true })}
                     {subscriptionTo(data.directAndGroupChannel, { depth: 1 })}

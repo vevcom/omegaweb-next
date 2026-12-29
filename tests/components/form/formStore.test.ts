@@ -641,6 +641,28 @@ describe('a form that reverts to its defaults on an error', () => {
         expect(saved.value('markdown')).toBe('Endret')
         expect(saved.generalErrors()).toEqual([stale])
     })
+
+    test('what a button sends is sent again with what was refused, unless the form reverted', async () => {
+        const sentAfterRefusal = async (revertToDefaultsOnError: boolean) => {
+            const server = answeredByHand()
+            const store = createFormStore(
+                nothingRefused,
+                { name: 'Start' },
+                { delayMs: 1000, save: server.save },
+                undefined,
+                { revertToDefaultsOnError },
+            )
+            store.mount('name', '')
+            store.saveWith({ toAll: true })
+            await server.answer([stale])
+            store.setValue('name', 'Endret')
+            store.leave('name')
+            return server.sent
+        }
+        const first = { name: 'Start', toAll: true }
+        expect(await sentAfterRefusal(false)).toEqual([first, { name: 'Endret', toAll: true }])
+        expect(await sentAfterRefusal(true)).toEqual([first, { name: 'Endret' }])
+    })
 })
 
 describe('a form with a soft check', () => {
