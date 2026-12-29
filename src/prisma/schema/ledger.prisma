@@ -56,10 +56,10 @@ model LedgerAccount {
 enum LedgerTransactionPurpose {
   SHOP_PURCHASE
   EVENT_PAYMENT
-  CABIN_BOOKING
   DEPOSIT
   PAYOUT
   REFUND
+  CABIN_BOOKING
 }
 
 // All ledger transactions start as pending and become

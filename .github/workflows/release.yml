@@ -29,7 +29,7 @@ jobs:
     - name: install dependencies
       run: |
         npm ci
-        npx prisma generate
+        npm run generate
     # Nothing persists between builds, so each one bakes every release.
     - name: bake the versions
       env:

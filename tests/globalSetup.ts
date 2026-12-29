@@ -17,7 +17,7 @@ export default async function globalSetup() {
 
     const env = { ...process.env, DB_URI: databaseUrl(TEMPLATE_DATABASE), IGNORE_SERVER_ONLY: 'true' }
     try {
-        execSync(`npx prisma db push --url ${env.DB_URI}`, { env, stdio: 'pipe' })
+        execSync(`npx prisma7 db push --url ${env.DB_URI}`, { env, stdio: 'pipe' })
         execSync('npx tsx tests/seedTemplate.ts', { env, stdio: 'pipe' })
     } catch (error) {
         const { stdout, stderr } = error as { stdout?: Buffer, stderr?: Buffer }

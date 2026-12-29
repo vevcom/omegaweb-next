@@ -1,15 +1,15 @@
 import 'dotenv/config'
-import { defineConfig } from 'prisma/config'
+import { schemaPrisma8Reads } from './src/prisma/prisma8/readableSchema'
+import { definePrismaConfig } from 'prisma/config'
+import { defineConfig, postgres18, postgresDriver, prisma7Schema } from '@prisma/orm-postgres/config'
 
-export default defineConfig({
-    schema: './src/prisma/schema',
-    datasource: {
-        url: process.env.DB_URI,
-        // Scratch database for prisma migrations testing
-        shadowDatabaseUrl: process.env.SHADOW_DB_URI,
-    },
-    migrations: {
-        path: './src/prisma/migrations',
-        seed: 'npx tsx src/prisma/seeder/seed.ts',
-    }
+export default definePrismaConfig({
+    skills: { check: false },
+    orm: defineConfig({
+        contract: prisma7Schema(schemaPrisma8Reads(), {
+            requiredCapabilities: [...postgres18, ...postgresDriver],
+        }),
+        output: './generated/prisma8',
+        db: { connection: process.env.DB_URI },
+    }),
 })

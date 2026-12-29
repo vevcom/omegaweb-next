@@ -14,7 +14,7 @@
 | `npm test` | Runs the tests on a database you started | [Testing](../testing/index.md) |
 | `npm run test:coverage` | Runs them so and reports the test coverage | [Testing](../testing/index.md) |
 | `npm run docker:migrate:dev -- --name <name>` | Makes a migration | [Migrations](../database/migrations.md) |
-| `npx prisma generate` | Generates the Prisma client | [The Prisma schema](../database/schema.md) |
+| `npm run generate` | Generates the Prisma client | [The Prisma schema](../database/schema.md) |
 | `npm run docker:reseed` | Wipes the database and seeds it | [Seeding](../database/seeding.md) |
 | `npm run docker:prisma-studio` | Opens Prisma Studio | [Database](../database/index.md) |
 | `docker exec -it -w /workspaces/omegaweb-next pn-dev /bin/bash` | Opens a shell in the development container | [Getting started](index.md#development-container) |

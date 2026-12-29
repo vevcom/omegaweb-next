@@ -16,7 +16,7 @@ What was read may be remembered, for the render under way by the local cache, an
 
 ### The tables of an answer
 
-**An answer is kept with the tables its read read**, and a write makes unusable the answers of the tables it wrote and no others. Nothing is declared for it: the Prisma client is watched (`src/prisma/tableWatch/`). `tablesOfQuery` names the tables of every call from its model and args, with the relations it reaches and what the database does by itself on a delete or a change of a key, which it knows from the table map `prisma generate` writes to `generated/table-map/`. A read has the tables of every read it called too, also one the cache answered.
+**An answer is kept with the tables its read read**, and a write makes unusable the answers of the tables it wrote and no others. Nothing is declared for it: the Prisma client is watched (`src/prisma/tableWatch/`). `tablesOfQuery` names the tables of every call from its model and args, with the relations it reaches and what the database does by itself on a delete or a change of a key, which it knows from the table map `npm run generate` writes to `generated/table-map/`. A read has the tables of every read it called too, also one the cache answered.
 
 Nothing is emptied at a write: the writes are counted, a table keeps the count at its last write and an answer the count from when its read began, so a write that ends while a read is under way makes its answer unusable.
 
