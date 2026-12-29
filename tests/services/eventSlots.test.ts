@@ -1,4 +1,5 @@
 import { changeEventSetup, createAdministrators } from 'tests/eventSetup'
+import { refusedWith } from 'tests/utils'
 import { withPlacesOfSlots } from '@/services/events/setupDraft'
 import { defaultSlotSchedule, slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { eventSlotOperations } from '@/services/events/slots/operations'
@@ -31,7 +32,6 @@ const schedule = slotScheduleSetupOf(savedSchedule)
 let userIds: number[]
 let administrators: VisibilityRequirement[]
 
-const refusedWith = (message: string) => ({ errors: [expect.objectContaining({ message })] })
 const typeKept = 'Varianten har påmeldte, så påmeldingstypen kan ikke endres. '
     + 'Meld dem av først, eller legg til en ny variant med den andre typen.'
 
