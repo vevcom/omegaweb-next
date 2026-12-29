@@ -24,6 +24,11 @@ export const texts = {
         nn: 'Skriv berre tal, utan mellomrom.',
         en: 'Enter digits only, without spaces.',
     },
+    tooManyGroupsInFilter: {
+        nb: 'For mange grupper i filteret',
+        nn: 'For mange grupper i filteret',
+        en: 'Too many groups in the filter',
+    },
     wrongPassword: { nb: 'Feil passord.', nn: 'Feil passord.', en: 'Wrong password.' },
     alreadyRegistered: {
         nb: 'Brukeren er allerede registrert.',

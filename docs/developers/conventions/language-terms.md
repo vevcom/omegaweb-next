@@ -92,6 +92,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | tillatelse | løyve | permission |
 | transaksjon | transaksjon | transaction |
 | utbetaling | utbetaling | payout |
+| uteksaminert | uteksaminert | graduate |
 | vare | vare | item |
 | varsel | varsel | notification |
 | varslingskanal | varslingskanal | notification channel |

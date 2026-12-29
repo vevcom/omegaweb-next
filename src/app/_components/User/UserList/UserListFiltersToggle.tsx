@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { UserListFiltersContext } from '@/contexts/UserListFilters'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faFilter } from '@fortawesome/free-solid-svg-icons'
@@ -12,6 +14,7 @@ type PropTypes = {
 
 /** The mobile-only pill that opens UserList's filters. */
 export function FiltersToggleButton({ open, onToggle, activeCount }: PropTypes) {
+    const pickText = usePickText()
     return (
         <button
             type="button"
@@ -24,7 +27,7 @@ export function FiltersToggleButton({ open, onToggle, activeCount }: PropTypes) 
             onClick={onToggle}
         >
             <FontAwesomeIcon icon={faFilter} />
-            <span>Filtre{activeCount > 0 && ` (${activeCount})`}</span>
+            <span>{pickText(texts.filters)}{activeCount > 0 && ` (${activeCount})`}</span>
         </button>
     )
 }

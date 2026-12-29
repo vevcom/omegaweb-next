@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import UserList from '@/components/User/UserList/UserList'
@@ -16,10 +17,10 @@ const { page, generateMetadata } = serverPage({
         search: QueryParams.search.decode(searchParams) ?? '',
         groups: await groupServerCapabilities.readExpandedOfAllTypes({}),
     }),
-    metadata: () => ({ title: 'Brukere' }),
+    metadata: () => ({ title: texts.users }),
     render: ({ data }) => (
         <UserListFiltersProvider>
-            <PageWrapper fillHeight search={{ value: data.search, label: 'Søk etter navn' }} headerItem={
+            <PageWrapper fillHeight search={{ value: data.search, label: texts.searchByName }} headerItem={
                 <div className="
                     flex items-center justify-end w-full gap-2
                     max-mobile:justify-between

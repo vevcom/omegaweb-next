@@ -1,5 +1,7 @@
+import { usePickText } from '#pickText'
 import UserDisplayName from '@/components/User/UserDisplayName'
 import ProfilePicture from '@/components/User/ProfilePicture'
+import { texts as wordTexts } from '@/components/UI/texts'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { UserPagingReturn } from '@/services/users/types'
@@ -16,6 +18,7 @@ type PropTypes = {
 }
 
 export default function UserRow({ user, groupSelected = false, href }: PropTypes) {
+    const pickText = usePickText()
     const displayName = <UserDisplayName width={16} user={user} />
     const classLabel = user.class && (ClassLevelConfig[user.class].year ?? ClassLevelConfig[user.class].name)
     // A phone has no room for the other columns, so their values go on a line under the name.
@@ -56,7 +59,9 @@ export default function UserRow({ user, groupSelected = false, href }: PropTypes
             {
                 groupSelected && (<>
                     <td className="max-mobile:hidden">{user.selectedGroupInfo?.title}</td>
-                    <td className="max-mobile:hidden">{user.selectedGroupInfo?.admin ? 'Ja' : 'Nei'}</td>
+                    <td className="max-mobile:hidden">
+                        {pickText(user.selectedGroupInfo?.admin ? wordTexts.yes : wordTexts.no)}
+                    </td>
                 </>)
             }
         </>

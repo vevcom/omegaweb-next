@@ -1,6 +1,8 @@
 import { Session } from '@/auth/session/Session'
 import { ParseError, Smorekopp } from '@/services/error'
+import { maxNumberOfGroupsInFilter } from '@/services/users/constants'
 import { texts } from '@/services/users/texts'
+import { texts as fieldTexts } from '@/lib/fields/texts'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userOperations } from '@/services/users/operations'
 import { decryptAndComparePassword } from '@/auth/passwordHash'
@@ -423,6 +425,28 @@ describe('the user list\'s pages', () => {
             .rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
         await expect(userOperations.readPage({ params: firstPage, session: await sessionWith('pagesuser', ['USERS_USE']) }))
             .resolves.toBeInstanceOf(Array)
+    })
+
+    test('too many groups in the filter are refused', async () => {
+        const groups = Array.from({ length: maxNumberOfGroupsInFilter + 1 }, (_, groupId) => ({
+            groupId,
+            groupOrder: 'ACTIVE' as const,
+        }))
+
+        await expect(userOperations.readPage({
+            params: { paging: { page: startOfList, details: { partOfName: '', groups } } },
+            session: await sessionWith('pagesfilterer', ['USERS_USE']),
+        })).rejects.toMatchObject({ errorCode: 'BAD PARAMETERS', errors: [{ message: texts.tooManyGroupsInFilter }] })
+    })
+
+    test('a name that is too long to search for is refused', async () => {
+        await expect(userOperations.readPage({
+            params: { paging: { page: startOfList, details: { partOfName: 'a'.repeat(101), groups: [] } } },
+            session: await sessionWith('pagessearcher', ['USERS_USE']),
+        })).rejects.toMatchObject({
+            errorCode: 'BAD PARAMETERS',
+            ...refusedAt(['paging', 'details', 'partOfName'], fieldTexts.tooLong(100)),
+        })
     })
 
     test('everyone not archived is read by a users admin alone', async () => {

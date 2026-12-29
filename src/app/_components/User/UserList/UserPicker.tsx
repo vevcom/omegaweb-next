@@ -1,5 +1,7 @@
 'use client'
 import UserList from './UserList'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
@@ -27,6 +29,7 @@ export default function UserPicker({ label, selected, known, readPage, onToggle,
     onToggle: (user: UserPagingReturn) => void,
     onRemove: (userId: number) => void,
 }) {
+    const pickText = usePickText()
     const [learned, setLearned] = useState<ReadonlyMap<number, UserName>>(new Map())
     const toggle = (user: UserPagingReturn) => {
         setLearned(previous => new Map(previous).set(user.id, user))
@@ -34,20 +37,20 @@ export default function UserPicker({ label, selected, known, readPage, onToggle,
     }
     const nameOf = (userId: number) => {
         const user = learned.get(userId) ?? known?.find(knownUser => knownUser.id === userId)
-        return user ? `${user.firstname} ${user.lastname}` : `Bruker ${userId}`
+        return user ? `${user.firstname} ${user.lastname}` : pickText(texts.unnamedUser(userId))
     }
 
     return <fieldset className="min-w-0 m-0 p-0 border-none flex flex-col gap-2">
         <legend className="mb-2 text-base-content/80">{label}</legend>
         {selected.length === 0
-            ? <p className="m-0 text-s text-base-content/80 italic">Ingen er valgt.</p>
+            ? <p className="m-0 text-s text-base-content/80 italic">{pickText(texts.noneSelected)}</p>
             : <ul className="m-0 p-0 list-none flex flex-row flex-wrap gap-2">
                 {selected.map(userId => <li key={userId}>
                     <span className="inline-flex items-center rounded-round border border-base-300 bg-base-200 text-s">
                         <span className="py-1 pl-3 pr-1">{nameOf(userId)}</span>
                         <button
                             type="button"
-                            aria-label={`Fjern ${nameOf(userId)}`}
+                            aria-label={pickText(texts.remove(nameOf(userId)))}
                             onClick={() => onRemove(userId)}
                             className="
                                 flex items-center justify-center size-6 mr-1 border-none rounded-full bg-transparent
