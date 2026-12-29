@@ -5,7 +5,7 @@ import {
     docsTimeoutMs,
     docsTreeTimeoutMs,
 } from '@/services/docs/constants'
-import { docsMarkdownHref } from '@/services/docs/docsHref'
+import { docsLib } from '@/services/docs/lib'
 import { docsHtml } from '@/services/docs/docsHtml'
 import { docsOperations } from '@/services/docs/operations'
 import { Session } from '@/auth/session/Session'
@@ -418,7 +418,8 @@ describe('the markdown of a page', () => {
         [['developers', 'omegaweb', 'architecture', 'docs'], '../testing.md', ['developers', 'omegaweb', 'testing']],
         [['users', 'omegaweb', 'index'], '../developers/index.md', ['developers', 'omegaweb', 'index']],
     ])('is where the links to it from other markdown lead: from %j by %s to %j', (from, link, to) => {
-        expect(new URL(link, `https://omega.test${docsMarkdownHref(from)}`).pathname).toBe(docsMarkdownHref(to))
+        expect(new URL(link, `https://omega.test${docsLib.docsMarkdownHref(from)}`).pathname)
+            .toBe(docsLib.docsMarkdownHref(to))
     })
 })
 
