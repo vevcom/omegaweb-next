@@ -40,7 +40,6 @@ import type { SubmitOf } from './SubmitButton'
 import type { LastSaves } from './useSaveBefore'
 import type { Colors } from '@/components/UI/SubmitButton'
 import type { Confirmation } from '@/components/UI/ConfirmedSubmit'
-import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { CallableCapability, DecidedCapability, InputPart, ParamsInput } from '@/hooks/capabilities/decidedCapability'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { RetryKeys } from '@/lib/retryKey/retryKeys'
@@ -497,10 +496,10 @@ type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy &
     confirmation?: Confirmation,
     refreshOnSuccess?: boolean,
     /**
-     * The pop-up closed after a success: the one the form stands in, or the one of the key given. A form in the overlay
-     * of the edit mode closes that also when this is left out.
+     * Closes the pop-up the form stands in after a success, and does nothing in none. A form in the overlay of the edit
+     * mode closes that also when this is left out.
      */
-    closePopUpOnSuccess?: PopUpKeyType | boolean,
+    closePopUpOnSuccess?: boolean,
     /**
      * How long after a success the pop-up of `closePopUpOnSuccess` stays open to be read, where the form still takes
      * input. Left out, the pop-up closes after two seconds, in which the form takes none.

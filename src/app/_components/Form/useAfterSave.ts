@@ -1,12 +1,11 @@
 import { SUCCESS_FEEDBACK_TIME } from './constants'
-import { OverlayPopUpContext } from './EditMode'
+import { InsideOverlayContext } from './EditMode'
 import { useMoveAfterSave } from './useMoveAfterSave'
 import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
 import useDomainContext from '@/hooks/useDomainContext'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { startTransition, useContext, useEffect, useRef, useState } from 'react'
 import type { FormStore } from './formStore'
-import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { AppHref } from '@/lib/sites/href'
 
 const POP_UP_CLOSE_TIME = 2000
@@ -17,8 +16,7 @@ const POP_UP_CLOSE_TIME = 2000
  */
 export function useAfterSave({ store, closePopUpOnSuccess, closePopUpDelayMs, refreshIfAsked, refreshWhenGone }: {
     store: FormStore,
-    /** The key of the pop-up to close, or true for the one the form stands in. */
-    closePopUpOnSuccess: PopUpKeyType | boolean | undefined,
+    closePopUpOnSuccess: boolean | undefined,
     closePopUpDelayMs: number | undefined,
     /** Left out when the form is not to refresh its page. */
     refreshIfAsked: (() => void) | undefined,
@@ -28,9 +26,9 @@ export function useAfterSave({ store, closePopUpOnSuccess, closePopUpDelayMs, re
     const { push } = useSiteRouter()
     const { path } = useDomainContext()
     const popUp = useContext(PopUpContext)
-    const overlayPopUp = useContext(OverlayPopUpContext)
+    const insideOverlay = useContext(InsideOverlayContext)
     const insidePopUp = useContext(InsidePopUpContext)
-    const closesPopUp = keyToClose(closePopUpOnSuccess ?? overlayPopUp, insidePopUp)
+    const closesPopUp = (closePopUpOnSuccess ?? insideOverlay) ? insidePopUp : null
     const [leaving, setLeaving] = useState(false)
     const moving = useMoveAfterSave(store)
     // What is still to happen after the last save, each in place of what the save before it left. It belongs to this
@@ -95,11 +93,6 @@ export function useAfterSave({ store, closePopUpOnSuccess, closePopUpDelayMs, re
             isWantedLate: () => leavesPage || !gone.current,
         })
     }
-}
-
-function keyToClose(asked: PopUpKeyType | boolean | null, insidePopUp: PopUpKeyType | null) {
-    if (asked === true) return insidePopUp
-    return asked === false ? null : asked
 }
 
 type Timer = ReturnType<typeof setTimeout> | undefined

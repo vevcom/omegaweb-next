@@ -3,12 +3,11 @@ import EditOverlay from '@/cms/EditOverlay'
 import PopUp from '@/components/PopUp/PopUp'
 import { EditModeContext } from '@/contexts/EditMode'
 import { createContext, useContext, useEffect, useId } from 'react'
-import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { Verdict } from '@/hooks/capabilities/decidedCapability'
 import type { ReactNode } from 'react'
 
-/** The key of the pop-up of the overlay a form stands in, which the form closes on success. */
-export const OverlayPopUpContext = createContext<PopUpKeyType | null>(null)
+/** Whether a form stands in the pop-up of an overlay, which it closes on success also when not asked to. */
+export const InsideOverlayContext = createContext(false)
 
 /**
  * Whether a submitter shows its form, and how. Without `editMode` it shows it while its authorizer passes.
@@ -79,10 +78,9 @@ function useEditable(registered: boolean) {
 }
 
 function Overlay({ children }: { children: ReactNode }) {
-    const popUpKey = `EditOverlay${useId()}`
     return (
         <PopUp
-            popUpKey={popUpKey}
+            popUpKey={`EditOverlay${useId()}`}
             showButtonContent={<>
                 <EditOverlay />
                 <span className="sr-only">Rediger</span>
@@ -91,7 +89,7 @@ function Overlay({ children }: { children: ReactNode }) {
                 absolute top-0 left-0 w-full h-full border-none bg-transparent rounded-[inherit] overflow-hidden
             "
         >
-            <OverlayPopUpContext.Provider value={popUpKey}>{children}</OverlayPopUpContext.Provider>
+            <InsideOverlayContext.Provider value={true}>{children}</InsideOverlayContext.Provider>
         </PopUp>
     )
 }

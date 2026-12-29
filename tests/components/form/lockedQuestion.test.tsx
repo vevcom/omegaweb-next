@@ -69,7 +69,7 @@ async function mounted(inPopUp: boolean) {
         props={{ beforeSave }}
         navigateWith="/steder"
         confirmation="Sikker?"
-        closePopUpOnSuccess={inPopUp ? 'create' : undefined}
+        closePopUpOnSuccess={inPopUp}
     />
     page = await mountedInFakeDocument(<PopUpProvider>
         {inPopUp ? <PopUp popUpKey="create" showButtonContent="Åpne">{form}</PopUp> : form}

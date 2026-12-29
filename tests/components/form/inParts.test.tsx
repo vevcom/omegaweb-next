@@ -1,7 +1,7 @@
 import { Session } from '@/auth/session/Session'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
 import { createFormStore } from '@/components/Form/formStore'
-import { PopUpContext } from '@/contexts/PopUp'
+import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
 import { createActionError } from '@/services/actionError'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -307,12 +307,14 @@ async function uploaded(remove: (key: string | number) => void, names: string[])
         keyOfCurrentNode: undefined,
         container: null,
     }}>
-        <Form.Form
-            submitter={fixtures.UploadSubmitter}
-            navigateWith="/bilder"
-            refreshOnSuccess
-            closePopUpOnSuccess="upload"
-        />
+        <InsidePopUpContext.Provider value="upload">
+            <Form.Form
+                submitter={fixtures.UploadSubmitter}
+                navigateWith="/bilder"
+                refreshOnSuccess
+                closePopUpOnSuccess
+            />
+        </InsidePopUpContext.Provider>
     </PopUpContext.Provider>)
     const [store] = mockStores
     store.mount('names', [])

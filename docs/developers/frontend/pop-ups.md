@@ -39,7 +39,7 @@ They are `PropTypes` in `PopUp.tsx`, and most say themselves what they are. Thre
 ## A form in a pop-up
 
 Place the form inside the pop-up, and the gate around it, so that one who may not submit sees no button. The form
-closes the pop-up with `closePopUpOnSuccess`, given the same key:
+closes the pop-up it stands in with `closePopUpOnSuccess`:
 
 ```tsx
 <Form.Allowed submitter={create}>
@@ -49,7 +49,7 @@ closes the pop-up with `closePopUpOnSuccess`, given the same key:
             title="Ny Omegaquote"
             submitText="Legg til"
             refreshOnSuccess
-            closePopUpOnSuccess="new_omega_quote"
+            closePopUpOnSuccess
         />
     </AddHeaderItemPopUp>
 </Form.Allowed>
@@ -71,4 +71,5 @@ The content is drawn by a React portal in the `PopUpProvider` of `src/contexts/P
 
 A pop-up opened from inside a pop-up would close the one it stands in. Where both must be open, the content of the
 outer one is wrapped in a `PopUpProvider` of its own, as `src/app/_components/Event/TagHeaderItem.tsx` does. The
-question a form asks before it submits needs none: it is a dialog of its own, in front of the pop-up.
+question a form asks before it submits needs none: it is a dialog of its own, in front of the pop-up. A
+component can ask `InsidePopUpContext` for the key of the pop-up it stands in, which is null outside one.
