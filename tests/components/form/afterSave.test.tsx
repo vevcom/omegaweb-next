@@ -92,7 +92,7 @@ describe('a form in a pop-up that closes after its save', () => {
 
 describe('a form that is still there when the pop-up it closes is gone', () => {
     test('takes input again once that pop-up has closed', async () => {
-        await openedBesidePopUp(await renaming())
+        await openedAndKept(await renaming())
         await saved('b')
         await passed(POP_UP_CLOSE_TIME - 1)
         expect(locked()).toBe(true)
@@ -102,7 +102,7 @@ describe('a form that is still there when the pop-up it closes is gone', () => {
     })
 
     test('takes none until it has moved when its save leaves the page', async () => {
-        await openedBesidePopUp(await renamingAndGoing())
+        await openedAndKept(await renamingAndGoing())
         await saved('b')
         await passed(SUCCESS_FEEDBACK_TIME - 1)
         expect(locked()).toBe(true)
@@ -128,7 +128,7 @@ test('what follows a save is as the form was given it when it was pressed', asyn
 
 async function renaming() {
     const [{ RenameWithFieldSubmitter }, { Form }] = await loading
-    return <Form.Form submitter={RenameWithFieldSubmitter} closePopUpOnSuccess="rename" refreshOnSuccess />
+    return <Form.Form submitter={RenameWithFieldSubmitter} closePopUpOnSuccess refreshOnSuccess />
 }
 
 /** Goes to the page of the name saved, which is another than the form is on. */
@@ -137,7 +137,7 @@ async function renamingAndGoing() {
     return <Form.Form
         submitter={RenameWithFieldAndGoSubmitter}
         navigateWith="/committees"
-        closePopUpOnSuccess="rename"
+        closePopUpOnSuccess
         refreshOnSuccess
     />
 }
@@ -153,9 +153,12 @@ async function openedInPopUp(form: ReactNode, { strict = false } = {}) {
     await page.press('Åpne')
 }
 
-async function openedBesidePopUp(form: ReactNode) {
-    const [, , { default: PopUpProvider }] = await loading
-    page = await mountedInFakeDocument(<PopUpProvider>{form}</PopUpProvider>)
+/** The form stays as its pop-up closes, since no `PopUp` is there to take it away. */
+async function openedAndKept(form: ReactNode) {
+    const [, , { default: PopUpProvider, InsidePopUpContext }] = await loading
+    page = await mountedInFakeDocument(<PopUpProvider>
+        <InsidePopUpContext.Provider value="rename">{form}</InsidePopUpContext.Provider>
+    </PopUpProvider>)
 }
 
 async function saved(name: string) {

@@ -43,7 +43,7 @@ test('a question answered with yes is closed well before the pop-up it was asked
                 submitter={ConfirmedSubmitter}
                 defaultValues={{ title: 'Fest' }}
                 submitButton={false}
-                closePopUpOnSuccess="publish"
+                closePopUpOnSuccess
             />
         </PopUp>
     </PopUpProvider>)
