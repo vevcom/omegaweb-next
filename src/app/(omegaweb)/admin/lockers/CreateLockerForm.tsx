@@ -21,7 +21,7 @@ export default function CreateLockerForm({ locations }: PropTypes) {
             title="Nytt skap"
             submitText="Opprett"
             refreshOnSuccess
-            closePopUpOnSuccess="create_locker"
+            closePopUpOnSuccess
         />
     )
 }

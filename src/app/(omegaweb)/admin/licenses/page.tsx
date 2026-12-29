@@ -48,7 +48,7 @@ const { page, generateMetadata } = serverPage({
                                         submitter={Submitter.bind(UpdateLicenseSubmitter, { params: { id: license.id } })}
                                         defaultValues={{ name: license.name, link: license.link }}
                                         title="Endre lisens"
-                                        closePopUpOnSuccess={`LicenseSettings ${license.id}`}
+                                        closePopUpOnSuccess
                                         submitText="Endre"
                                         refreshOnSuccess
                                     />

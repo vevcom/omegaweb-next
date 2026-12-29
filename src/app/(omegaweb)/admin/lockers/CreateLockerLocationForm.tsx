@@ -8,7 +8,7 @@ export default function CreateLockerLocationForm() {
             title="Ny skaplokasjon"
             submitText="Opprett"
             refreshOnSuccess
-            closePopUpOnSuccess="create_locker_location"
+            closePopUpOnSuccess
         />
     )
 }
