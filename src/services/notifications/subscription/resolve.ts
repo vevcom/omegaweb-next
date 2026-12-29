@@ -1,4 +1,4 @@
-import { channelsById, findChainIds } from '@/services/notifications/channels/subservice/helpers'
+import { notificationChannelLib } from '@/services/notifications/channels/subservice/lib'
 import { booleanOperationOnMethods } from '@/services/notifications/methods/helpers'
 import { allNotificationMethodsOff } from '@/services/notifications/constants'
 import type { MinimizedSubscription, ResolvedSubscription } from './types'
@@ -17,9 +17,9 @@ export function resolveSubscriptions(
     channelIds: number[],
 ): Omit<ResolvedSubscription, 'hasAccess'>[] {
     const methodsByChannelId = new Map(subscriptions.map(subscription => [subscription.channelId, subscription.methods]))
-    const byId = channelsById(channels)
+    const byId = notificationChannelLib.linksById(channels)
     return channels.filter(channel => channelIds.includes(channel.id)).map(channel => {
-        const decidingId = findChainIds(channel.id, byId).find(id => methodsByChannelId.has(id))
+        const decidingId = notificationChannelLib.findChainIds(channel.id, byId).find(id => methodsByChannelId.has(id))
         const methods = decidingId === undefined ? allNotificationMethodsOff : methodsByChannelId.get(decidingId)
         return {
             channelId: channel.id,

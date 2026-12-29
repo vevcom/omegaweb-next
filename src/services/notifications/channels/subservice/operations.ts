@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { notificationChannelContract, notificationChannelInternalContract } from './contract'
 import { availableNotificationMethodIncluder } from './constants'
-import { methodsAreEqual, validateNewParent } from './helpers'
+import { notificationChannelLib } from './lib'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { visibilityOperations } from '@/services/visibility/operations'
 import { mailLib } from '@/services/mail/lib'
@@ -71,11 +71,11 @@ export const notificationChannelOperations = {
             const allChannels = await prisma.notificationChannel.findMany({
                 include: availableNotificationMethodIncluder,
             })
-            if (!validateNewParent(params.id, data.parentId, allChannels)) {
+            if (!notificationChannelLib.validateNewParent(params.id, data.parentId, allChannels)) {
                 throw new ServiceError('BAD PARAMETERS', 'Den overordnede kanalen kan ikke gi en løkke.')
             }
 
-            if (!methodsAreEqual(data.availableMethods, channel.availableMethods)) {
+            if (!notificationChannelLib.methodsAreEqual(data.availableMethods, channel.availableMethods)) {
                 await prisma.notificationMethod.update({
                     where: {
                         id: channel.availableMethods.id,

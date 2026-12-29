@@ -4,7 +4,7 @@ import { Form } from '@/components/Form/Form'
 import NotificationMethodSelector from '@/components/NotificationMethodSelector/NotificationMethodSelector'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { notificationMethodSchema } from '@/services/notifications/channels/subservice/schemas'
-import { methodsAreEqual, methodsWithin } from '@/services/notifications/channels/subservice/helpers'
+import { notificationChannelLib } from '@/services/notifications/channels/subservice/lib'
 import { allNotificationMethodsOff } from '@/services/notifications/constants'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { UncontrolledProps } from '@/components/Form/Form'
@@ -46,7 +46,7 @@ function MethodsInput({ label, field, editable, kept }: MethodsProps) {
 
     return <NotificationMethodSelector
         title={label}
-        methods={allowed ? methodsWithin(held, allowed) : held}
+        methods={allowed ? notificationChannelLib.methodsWithin(held, allowed) : held}
         editable={allowed}
         onChange={methods => {
             setHeld(methods)
@@ -69,11 +69,11 @@ export function writeOffWhatIsNotEditable(
 ) {
     const allowed = allowedMethods(held, allowedBy)
     if (!allowed) return undefined
-    const shown = methodsWithin(held, allowed)
-    if (methodsAreEqual(shown, held)) return undefined
+    const shown = notificationChannelLib.methodsWithin(held, allowed)
+    if (notificationChannelLib.methodsAreEqual(shown, held)) return undefined
     const asStarted = start.editable !== undefined
-        && methodsAreEqual(allowed, start.editable)
-        && methodsAreEqual(held, start.held)
+        && notificationChannelLib.methodsAreEqual(allowed, start.editable)
+        && notificationChannelLib.methodsAreEqual(held, start.held)
     if (asStarted) field.startFromReader(() => shown)
     else field.set(shown)
     return shown

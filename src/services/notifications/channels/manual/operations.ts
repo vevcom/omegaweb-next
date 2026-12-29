@@ -3,7 +3,7 @@ import { manualNotificationChannelContract } from './contract'
 import { visibilityOwnedByNothing } from '@/services/visibility/constants'
 import { implementNotificationChannelsForPurpose } from '@/services/notifications/channels/implementForPurpose'
 import { availableNotificationMethodIncluder } from '@/services/notifications/channels/subservice/constants'
-import { methodsNotAvailable } from '@/services/notifications/channels/subservice/helpers'
+import { notificationChannelLib } from '@/services/notifications/channels/subservice/lib'
 import { notificationMethodsArray, notificationMethodsDisplayMap } from '@/services/notifications/constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { visibilityOperations } from '@/services/visibility/operations'
@@ -71,10 +71,10 @@ export const manualNotificationChannelOperations = {
             })
             // Under the same parent only the methods turned on are new to it.
             const offeredAnew = data.parentId === saved.parentId
-                ? methodsNotAvailable(saved.availableMethods, data.availableMethods)
+                ? notificationChannelLib.methodsNotAvailable(saved.availableMethods, data.availableMethods)
                 : methodsOn(data.availableMethods)
             await assertParentOffers(prisma, data.parentId, offeredAnew)
-            const turnedOff = methodsNotAvailable(data.availableMethods, saved.availableMethods)
+            const turnedOff = notificationChannelLib.methodsNotAvailable(data.availableMethods, saved.availableMethods)
             await assertManualChildrenKeep(prisma, params.id, turnedOff)
         },
     }),

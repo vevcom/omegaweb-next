@@ -6,7 +6,7 @@ import { visibilityIncluder } from '@/services/visibility/implement'
 import { userPartitions } from '@/services/users/constants'
 import { permissionOperations } from '@/services/permissions/operations'
 import { readChannelAccess } from '@/services/notifications/channels/access'
-import { channelsById, findChainIds } from '@/services/notifications/channels/subservice/helpers'
+import { notificationChannelLib } from '@/services/notifications/channels/subservice/lib'
 import type { ChannelAccess } from '@/services/notifications/channels/access'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { NotificationMethods } from '@/services/notifications/types'
@@ -106,7 +106,7 @@ export async function readForDispatch(
 /** The channel and the channels above it, nearest first, as recipientsWhere takes them. */
 export async function readChannelChainIds(prisma: PrismaPossibleTransaction<false>, channelId: number): Promise<number[]> {
     const channels = await prisma.notificationChannel.findMany({ select: { id: true, parentId: true } })
-    return findChainIds(channelId, channelsById(channels))
+    return notificationChannelLib.findChainIds(channelId, notificationChannelLib.linksById(channels))
 }
 
 /**
