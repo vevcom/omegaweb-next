@@ -1,5 +1,5 @@
 import { notificationChannelLib } from '@/services/notifications/channels/subservice/lib'
-import { booleanOperationOnMethods } from '@/services/notifications/methods/helpers'
+import { notificationMethodLib } from '@/services/notifications/methods/lib'
 import { allNotificationMethodsOff } from '@/services/notifications/constants'
 import type { MinimizedSubscription, ResolvedSubscription } from './types'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
@@ -9,7 +9,7 @@ import type { ExpandedNotificationChannel } from '@/services/notifications/types
  * A row is the user's own word on a channel; a channel they have none for follows the nearest
  * channel above it they have one for, as far as it offers the methods, and nothing anywhere up the
  * chain means every method off. So the channels given must include those above the ones asked for.
- * The worker resolves recipients by the same rule, see methods/recipients.ts.
+ * The worker resolves recipients by the same rule, see notificationMethodLib.subscribedWhere.
  */
 export function resolveSubscriptions(
     channels: Pick<ExpandedNotificationChannel, 'id' | 'parentId' | 'availableMethods'>[],
@@ -24,7 +24,11 @@ export function resolveSubscriptions(
         return {
             channelId: channel.id,
             explicit: decidingId === channel.id,
-            methods: booleanOperationOnMethods(methods ?? allNotificationMethodsOff, channel.availableMethods, 'AND'),
+            methods: notificationMethodLib.booleanOperation(
+                methods ?? allNotificationMethodsOff,
+                channel.availableMethods,
+                'AND',
+            ),
         }
     })
 }

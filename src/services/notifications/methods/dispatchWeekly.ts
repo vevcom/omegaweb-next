@@ -1,4 +1,4 @@
-import { linkToNotificationPage, replaceSpecialSymbols } from './helpers'
+import { notificationMethodLib } from './lib'
 import { weeklyDigest } from './constants'
 import { notificationMailSchema } from '@/services/mail/send/schemas'
 import { sendMailOperations } from '@/services/mail/send/operations'
@@ -18,11 +18,11 @@ import type { UserBasicWithEmail } from '@/services/users/types'
 export function buildWeeklyDigestText(user: UserBasicWithEmail, notifications: WeeklyDigestNotification[]) {
     return notifications.map(notification => {
         const section = [
-            `## ${replaceSpecialSymbols(notification.title, user)}`,
+            `## ${notificationMethodLib.replaceSpecialSymbols(notification.title, user)}`,
             `*${notification.channel.name}*`,
-            replaceSpecialSymbols(notification.message, user),
+            notificationMethodLib.replaceSpecialSymbols(notification.message, user),
         ].join('\n')
-        const link = linkToNotificationPage(notification.url)
+        const link = notificationMethodLib.linkToPage(notification.url)
         return link ? `${section}\n\n${link}` : section
     }).join('\n\n')
 }

@@ -1,9 +1,9 @@
-import { linkToNotificationPage, replaceSpecialSymbols } from './helpers'
-import { emailDispatch } from './constants'
+import { notificationMethodLib } from './lib'
 import { notificationMailSchema } from '@/services/mail/send/schemas'
 import { sendMailOperations } from '@/services/mail/send/operations'
 import { defaultNotificationAlias } from '@/services/mail/send/constants'
 import { wrapInHTML } from '@/lib/email/wrapInHTML'
+import { inOrderOf } from '@/lib/sortObjects'
 import logger from '@/lib/logger'
 import { ServiceError } from '@/services/error'
 import { DomainContext } from '@/lib/sites/context'
@@ -11,7 +11,6 @@ import { Site } from '@/lib/sites/site'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import type { NotificationWithChannel } from './types'
 import type { UserBasicWithEmail } from '@/services/users/types'
-import type { BulkAnswer } from '@/services/mail/send/mailHandler'
 import type Mail from 'nodemailer/lib/mailer'
 
 /**
@@ -58,8 +57,10 @@ export async function sendNotificationEmails(
 
     const answer = await sendMailOperations.sendBulkMail.internalCall({ data: mails.map(({ mail }) => mail) })
     const { taken, refused, notNow, reason } = answer
-    const since = left?.since ?? (mayHaveSome(answer) ? Date.now() : notification.createdAt.getTime())
-    const outcome = mails.length === 0 ? 'DONE' : outcomeOf(answer, { isFirstTry: left === undefined, since })
+    const since = left?.since ?? (notificationMethodLib.mayHaveSome(answer) ? Date.now() : notification.createdAt.getTime())
+    const outcome = mails.length === 0
+        ? 'DONE'
+        : notificationMethodLib.outcomeOf(answer, { isFirstTry: left === undefined, since })
 
     if (!left && (outcome === 'NONE_TAKEN' || outcome === 'SOME_LEFT')) {
         logger.warn(
@@ -92,10 +93,10 @@ async function mailOf(user: UserBasicWithEmail, notification: NotificationWithCh
     const parsed = notificationMailSchema.safeParse({
         from: senderAlias,
         to: user.email,
-        subject: replaceSpecialSymbols(notification.title, user),
+        subject: notificationMethodLib.replaceSpecialSymbols(notification.title, user),
         text: [
-            replaceSpecialSymbols(notification.message, user),
-            linkToNotificationPage(notification.url),
+            notificationMethodLib.replaceSpecialSymbols(notification.message, user),
+            notificationMethodLib.linkToPage(notification.url),
         ].filter(part => part !== null).join('\n\n'),
     })
     if (!parsed.success) {
@@ -118,30 +119,4 @@ async function mailOf(user: UserBasicWithEmail, notification: NotificationWithCh
         }
     } satisfies Mail.Options
     return { userId: user.id, mail }
-}
-
-/**
- * What the answer to the mails of a notification means for it. `NONE_TAKEN` is only of the first try, since once the
- * server may have some, those left are `SOME_LEFT` until they are taken or given up.
- */
-function outcomeOf(
-    answer: BulkAnswer,
-    { isFirstTry, since }: { isFirstTry: boolean, since: number },
-): 'DONE' | 'SOME_LEFT' | 'NONE_TAKEN' | 'GIVEN_UP' {
-    const noneTaken = isFirstTry && !mayHaveSome(answer)
-    if (!noneTaken && answer.notNow.length === 0) return 'DONE'
-
-    const wasNeverThere = isFirstTry && answer.isAway
-    if (!wasNeverThere && Date.now() - since >= emailDispatch.maxAgeHours * 60 * 60 * 1000) return 'GIVEN_UP'
-    return noneTaken ? 'NONE_TAKEN' : 'SOME_LEFT'
-}
-
-/** Whether the server has, or may have, any of the mails. */
-function mayHaveSome({ taken, lost }: BulkAnswer) {
-    return taken + lost > 0
-}
-
-/** The items whose key is among `keys`, in the order of those. */
-function inOrderOf<Key, Item>(keys: Key[], items: Item[], keyOf: (item: Item) => Key) {
-    return keys.flatMap(key => items.filter(item => keyOf(item) === key))
 }
