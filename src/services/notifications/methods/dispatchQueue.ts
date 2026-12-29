@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { notificationMethodOperations } from './operations'
-import { emailDispatch, feedDispatch, pushDispatch, pushIsConfigured, weeklyDigest } from './constants'
+import { emailDispatch, feedDispatch, pushDispatch, weeklyDigest } from './constants'
+import { pushIsConfigured } from './vapid'
 import logger from '@/lib/logger'
 import { prisma } from '@/prisma-pn-client-instance'
 import { DateTime } from 'luxon'

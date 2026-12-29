@@ -6,7 +6,7 @@ import {
     dispatchNextPushNotification,
     sendDueWeeklyDigests,
 } from '@/services/notifications/methods/dispatchQueue'
-import { pushIsConfigured } from '@/services/notifications/methods/constants'
+import { pushIsConfigured } from '@/services/notifications/methods/vapid'
 import { cacheImageStore, originalImageStore } from '@/services/images/subservice/imageFiles'
 import { ombulStore } from '@/services/ombul/store'
 import { untrackedStoreFilesWorker } from '@/services/store/untrackedFiles'
