@@ -1,7 +1,11 @@
 import '@ow-server-only'
 import { articleSectionContract, articleSectionInternalContract } from './contract'
-import { articleSectionParts, articleSectionsRelationsIncluder } from './constants'
-import { createArticleSectionPart } from './createPart'
+import { articleSectionParts } from './constants'
+import { createArticleSectionPart, putPartInArticleSection } from './createPart'
+import { withPartIds } from './withPartIds'
+import { withSectionRelations } from './withSectionRelations'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { ServiceError } from '@/services/error'
 import { cmsImageOperations } from '@/cms/images/operations'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
@@ -26,20 +30,18 @@ const destroyPart = {
 
 const create = defineSubOperation(articleSectionInternalContract.create, {
     read: false,
-    operation: ({ prisma, data }) =>
-        prisma.articleSection.create({
-            data,
-            include: articleSectionsRelationsIncluder
-        })
+    operation: async ({ prisma, data }) =>
+        await prisma8Of(prisma).orm.public.ArticleSection.with(withSectionRelations).create(data)
 })
 
 const destroy = defineSubOperation(articleSectionInternalContract.destroy, {
     read: false,
-    operation: ({ prisma, params }) =>
-        prisma.articleSection.delete({
-            where: articleSectionWhere(params),
-            include: articleSectionsRelationsIncluder
-        })
+    operation: ({ prisma, params }) => orNotFound(
+        prisma8Of(prisma).orm.public.ArticleSection
+            .with(withSectionRelations)
+            .where(articleSectionWhere(params))
+            .deleteFirst()
+    )
 })
 
 export const articleSectionOperations = {
@@ -54,16 +56,16 @@ export const articleSectionOperations = {
      */
     update: defineSubOperation(articleSectionContract.update, {
         read: false,
-        operation: ({ prisma, params, data }) =>
-            prisma.articleSection.update({
-                where: articleSectionWhere(params),
-                data: {
+        operation: ({ prisma, params, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.ArticleSection
+                .with(withSectionRelations)
+                .where(articleSectionWhere(params))
+                .updateFirst({
                     imageSize: data.imageSize,
                     imagePosition: data.position,
                     background: data.background,
-                },
-                include: articleSectionsRelationsIncluder,
-            })
+                })
+        )
     }),
 
     /**
@@ -78,12 +80,8 @@ export const articleSectionOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
-            const where = articleSectionWhere(params)
-
-            const articleSection = await prisma.articleSection.findUnique({
-                where,
-                select: { [data.part]: { select: { id: true } } },
-            })
+            const { ArticleSection } = prisma8Of(prisma).orm.public
+            const articleSection = await ArticleSection.with(withPartIds).where(articleSectionWhere(params)).first()
             if (!articleSection) {
                 throw new ServiceError('NOT FOUND', 'Fant ikke artikkelseksjonen')
             }
@@ -91,11 +89,9 @@ export const articleSectionOperations = {
                 throw new ServiceError('BAD PARAMETERS', `ArticleSection already has ${data.part}`)
             }
 
-            return prisma.articleSection.update({
-                where,
-                data: await createArticleSectionPart[data.part](prisma),
-                include: articleSectionsRelationsIncluder,
-            })
+            const part = await createArticleSectionPart[data.part](prisma)
+            await putPartInArticleSection[data.part](prisma, part.id, articleSection.id)
+            return await ArticleSection.with(withSectionRelations).whereUnique({ id: articleSection.id }).firstOrThrow()
         },
     }),
 
@@ -116,11 +112,8 @@ function removePart({ destroyOnEmpty }: { destroyOnEmpty: boolean }) {
     return defineSubOperation(articleSectionContract.removePart, {
         read: false,
         operation: async ({ prisma, params, data }) => {
-            const where = articleSectionWhere(params)
-            const articleSection = await prisma.articleSection.findUnique({
-                where,
-                select: { id: true, cmsLink: true, cmsParagraph: true, cmsImage: true },
-            })
+            const { ArticleSection } = prisma8Of(prisma).orm.public
+            const articleSection = await ArticleSection.with(withPartIds).where(articleSectionWhere(params)).first()
             if (!articleSection) {
                 throw new ServiceError('NOT FOUND', 'Fant ikke artikkelseksjonen')
             }
@@ -136,10 +129,7 @@ function removePart({ destroyOnEmpty }: { destroyOnEmpty: boolean }) {
                 return destroy.internalCall({ params: { articleSectionId: articleSection.id } })
             }
 
-            return prisma.articleSection.findUniqueOrThrow({
-                where,
-                include: articleSectionsRelationsIncluder,
-            })
+            return await ArticleSection.with(withSectionRelations).whereUnique({ id: articleSection.id }).firstOrThrow()
         }
     })
 }
