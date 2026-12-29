@@ -1,4 +1,5 @@
-import { activeMembersOf, recordSentMail, testSession } from 'tests/utils'
+import { groupOf } from 'tests/eventSetup'
+import { recordSentMail, refusedWith, testSession } from 'tests/utils'
 import { slotPlacingSetupOf, slotsToPlaceIn, variantSetupsOf, withPlacesOfSlots } from '@/services/events/setupDraft'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
@@ -39,11 +40,8 @@ const scheduleOf = (slotCount: number, changes: Partial<SlotSchedule> = {}): Slo
 })
 const at = (minutes: number) => new Date(time.eventStart.getTime() + minutes * MINUTE)
 
-const refusedWith = (message: string) => ({ errors: [expect.objectContaining({ message })] })
-
 const notifySpy = jest.spyOn(eventNotificationOperations.internal.createInfoNotification, 'internalCall')
 let userIds: number[]
-let order: number
 let sentMail: ReturnType<typeof recordSentMail>
 
 beforeAll(async () => {
@@ -57,7 +55,6 @@ beforeAll(async () => {
         },
     })))
     userIds = users.map(user => user.id)
-    order = (await prisma.omegaOrder.findFirstOrThrow({ orderBy: { order: 'desc' } })).order
 })
 
 beforeEach(() => {
@@ -67,16 +64,6 @@ beforeEach(() => {
 })
 
 afterAll(() => notifySpy.mockRestore())
-
-async function groupOf(shortName: string, members: number[]): Promise<VisibilityRequirement[]> {
-    const group = await prisma.group.create({
-        data: { groupType: 'MANUAL_GROUP', order, manualGroup: { create: { name: shortName, shortName } } },
-    })
-    await prisma.membership.createMany({
-        data: members.map(userId => ({ userId, groupId: group.id, admin: false, active: true, order })),
-    })
-    return [{ conditions: [activeMembersOf(group.id)] }]
-}
 
 /** An event with one slotted variant of as many slots as its quotas have places. */
 async function createSlottedEvent(

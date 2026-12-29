@@ -1,6 +1,6 @@
 import { checksOf } from 'tests/migrations/checks'
 import { queriesWaitForALock, settled } from 'tests/eventLock'
-import { recordSentMail, testSession } from 'tests/utils'
+import { recordSentMail, refusedWith, testSession } from 'tests/utils'
 import { createAdministrators } from 'tests/eventSetup'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventDeregistrationOperations } from '@/services/events/deregistration/operations'
@@ -33,7 +33,6 @@ const PRICE_KRONER = 50
 const PRICE = PRICE_KRONER * 100
 const STARTING_BALANCE = 100_00
 
-const refusedWith = (message: string) => ({ errors: [expect.objectContaining({ message })] })
 const answered = refusedWith('Ønsket er allerede behandlet.')
 const attended = refusedWith('Påmeldingen er markert som møtt, så den kan ikke meldes av.')
 
