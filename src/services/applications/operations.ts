@@ -118,6 +118,7 @@ export const applicationOperations = {
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }) => {
+            await lockApplicationsOfUser(prisma, params.userId)
             const period = await prisma.applicationPeriod.findUniqueOrThrow({
                 where: { id: params.periodId },
                 select: { startDate: true, endPriorityDate: true },
@@ -178,7 +179,7 @@ export const applicationOperations = {
     }),
 } as const
 
-/** Creating and deleting an application take this lock first, so the priorities they read are the ones they follow. */
+/** Taken before priorities are read to create, order or delete an application, so no two of these cross. */
 async function lockApplicationsOfUser(tx: Prisma.TransactionClient, userId: number) {
     await takeAdvisoryLockOnId(tx, 'applicationsOfUser', userId)
 }

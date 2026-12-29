@@ -179,6 +179,29 @@ describe('requests of one user at the same moment', () => {
             await deleteApplications()
         }
     })
+
+    test('two orders are both saved, and the one sent last stands', async () => {
+        const { a, b, ofOtherUser } = participationOf
+        await apply(a)
+        await apply(b)
+        await apply(ofOtherUser)
+
+        // The middle application is held, so that without the lock each order has the one the other needs next.
+        const { orders } = await prisma.$transaction(async tx => {
+            await tx.application.updateMany({
+                where: { userId: user.id, applicationPeriodCommitteeId: b },
+                data: { text: 'Holdt' },
+            })
+            const first = prioritize([a, b, ofOtherUser])
+            await queriesWaitForALock(1)
+            const last = prioritize([ofOtherUser, b, a])
+            await queriesWaitForALock(2)
+            return { orders: [first, last] }
+        })
+        await Promise.all(orders)
+
+        expect(await priorities()).toEqual([[ofOtherUser, 1], [b, 2], [a, 3]])
+    })
 })
 
 describe('applications', () => {
