@@ -1,5 +1,6 @@
 import CompanyLoginForm from './CompanyLoginForm'
 import { companyLoginCallbackUrl } from './companyLoginCallbackUrl'
+import { texts } from '@/app/(careers)/career/(company-auth)/texts'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -7,7 +8,7 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     servedOn: 'auth-domain',
     operation: ({ searchParams }: PageOperationArgs) => ({ callbackUrl: companyLoginCallbackUrl(searchParams) }),
-    metadata: () => ({ title: 'Bedriftsinnlogging' }),
+    metadata: () => ({ title: texts.companyLogin }),
     render: ({ data }) => <CompanyLoginForm callbackUrl={data.callbackUrl} />,
 })
 

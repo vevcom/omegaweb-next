@@ -1,5 +1,6 @@
 import ConfirmLinkOwUserForm from '@/pageKits/auth/components/ConfirmLinkOwUserForm'
 import LinkOwUserForm from '@/pageKits/auth/components/LinkOwUserForm'
+import { texts } from '@/pageKits/auth/texts'
 import { authLinks } from '@/pageKits/auth/links'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { authServerCapabilities } from '@/capabilities/auth/serverCapabilities'
@@ -32,14 +33,14 @@ export function linkOwUserPage(config: AuthPagesConfig) {
             if (!session.user) notFound()
             return { token: null, userId: session.user.id }
         },
-        metadata: () => ({ title: 'Koble til gammel bruker' }),
-        render: ({ data }) => {
+        metadata: () => ({ title: texts.linkOldUser }),
+        render: ({ data, pickText }) => {
             if (data.token === null) return <LinkOwUserForm site={config.site} userId={data.userId} />
 
             if (!data.linkRequest) {
                 return <>
-                    <h1>Ops</h1>
-                    <p>Lenken er ugyldig eller utløpt. Be om en ny kobling for å prøve igjen.</p>
+                    <h1>{pickText(texts.oops)}</h1>
+                    <p>{pickText(texts.linkRequestInvalid)}</p>
                 </>
             }
 

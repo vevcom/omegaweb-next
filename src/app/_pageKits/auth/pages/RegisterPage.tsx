@@ -1,4 +1,5 @@
 import RegistrationForm from '@/pageKits/auth/components/RegistrationForm'
+import { texts } from '@/pageKits/auth/texts'
 import { authLinks } from '@/pageKits/auth/links'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
@@ -23,7 +24,7 @@ export function registerPage(config: AuthPagesConfig) {
             }
             return { updatedUser, callbackUrl }
         },
-        metadata: () => ({ title: 'Fullfør registrering' }),
+        metadata: () => ({ title: texts.completeRegistration }),
         render: ({ data }) => (
             <RegistrationForm config={config} userData={data.updatedUser} callbackUrl={data.callbackUrl} />
         ),

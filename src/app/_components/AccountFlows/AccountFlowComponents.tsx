@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -6,6 +8,7 @@ import useDomainContext from '@/hooks/useDomainContext'
 import { accountFlowsContract } from '@/services/accountFlows/contract'
 import type { VerifiedAccount } from '@/services/accountFlows/contract'
 import type { AppHref } from '@/lib/sites/href'
+import type { LanguageText } from '@/lib/languages'
 import type { SiteName } from '@/lib/sites/site'
 import type { Awaitable } from '@/lib/awaitable'
 import type { ReactNode } from 'react'
@@ -13,13 +16,9 @@ import type { ReactNode } from 'react'
 export const SendResetPasswordEmailSubmitter = Submitter.fromContract(
     { entry: accountFlowsContract.sendResetPasswordEmail },
     ({ Field, Result }) => <>
-        <Field kind="string" name="email" label="E-post" />
-        <Form.SubmitButton>Send e-post</Form.SubmitButton>
-        <Result>
-            {email => <p>{email === undefined ? '' : `
-                Hvis e-posten finnes i databasen, har vi sendt en e-post til ${email} med instruksjoner for
-                å nullstille passordet. Det kan ta noen minutter før den kommer fram.`}</p>}
-        </Result>
+        <Field kind="string" name="email" label={texts.email} />
+        <Form.SubmitButton>{texts.sendEmail}</Form.SubmitButton>
+        <Result>{email => <ResetEmailSent email={email} />}</Result>
     </>,
 )
 
@@ -31,8 +30,8 @@ const resetPasswordConfig = {
 export const ResetPasswordSubmitter = Submitter.fromContract(
     resetPasswordConfig,
     members => (props: ResetPasswordProps) => <>
-        <members.Field kind="password" name="password" label="Passord" />
-        <members.Field kind="password" name="confirmPassword" label="Bekreft passord" />
+        <members.Field kind="password" name="password" label={texts.password} />
+        <members.Field kind="password" name="confirmPassword" label={texts.confirmPassword} />
         <SignInWhenChosen members={members} props={props} />
     </>,
 )
@@ -41,10 +40,7 @@ export const VerifyEmailSubmitter = Submitter.fromContract(
     { entry: accountFlowsContract.verifyEmail },
     ({ Result }) => ({ verified }: VerifyEmailProps) => <Result>
         {account => (account === undefined
-            ? <>
-                <h2 className="text-base-content">Bekreft e-postadressen din</h2>
-                <Form.SubmitButton>Bekreft</Form.SubmitButton>
-            </>
+            ? <ConfirmEmail />
             : verified(account)
         )}
     </Result>,
@@ -76,7 +72,7 @@ export function implementAccountFlowComponents<Mount extends object = object>({
     function SendResetPasswordEmailForm(mount: Mount) {
         return <Form.Form
             submitter={Submitter.bind(sendResetPasswordEmail, { params: { site: site(mount) } })}
-            title="Glemt passord"
+            title={texts.forgotPassword}
             submitButton={false}
         />
     }
@@ -112,7 +108,7 @@ type AccountFlowCapabilities = ClientCapabilities.Of<
 type AccountFlowComponentsConfig<Mount> = {
     capabilities: AccountFlowCapabilities,
     site: (mount: Mount) => SiteName,
-    resetPasswordForm: { title: string, submitText: string },
+    resetPasswordForm: { title: LanguageText, submitText: LanguageText },
     afterPasswordChosen: AfterPasswordChosen<Mount>,
     EmailVerified: (props: NoInfer<{ account: VerifiedAccount } & Mount>) => ReactNode,
 }
@@ -133,6 +129,19 @@ type ResetPasswordProps = { email: string | null, signingIn: SignInAfterPassword
 
 /** What the kind shows of the account once its email is verified. */
 type VerifyEmailProps = { verified: (account: VerifiedAccount) => ReactNode }
+
+function ResetEmailSent({ email }: { email: string | undefined }) {
+    const pickText = usePickText()
+    return <p>{email !== undefined && pickText(texts.resetEmailSentIfFound(email))}</p>
+}
+
+function ConfirmEmail() {
+    const pickText = usePickText()
+    return <>
+        <h2 className="text-base-content">{pickText(texts.confirmYourEmail)}</h2>
+        <Form.SubmitButton>{texts.confirm}</Form.SubmitButton>
+    </>
+}
 
 /**
  * For a kind that signs in once the password is saved: signs in with the link's email and the password saved,

@@ -3,6 +3,7 @@ import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userPrivateSelection } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
+import { writtenAs } from 'tests/utils'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type * as FormStoreModule from '@/components/Form/formStore'
@@ -91,7 +92,7 @@ describe('a form of an operation guarded against retries', () => {
         const store = mounted(<Form.Form submitter={fixtures.CreateSubmitter} />, { name: 'Kari' })
 
         await pressed()
-        expect(store.generalErrors()).toEqual([{ message: 'En ukjent feil har oppstått' }])
+        expect(store.generalErrors()).toEqual([{ message: writtenAs('En ukjent feil har oppstått') }])
         await pressed()
 
         expect(store.submitState()).toBe('succeeded')

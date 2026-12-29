@@ -320,7 +320,9 @@ describe('signing in on a site through the auth domain', () => {
         const replayed = await ssoCallback(request(back.href, { [STATE_COOKIE]: stateCookie }))
         expect(location(replayed).href).toBe('https://contactor.no/')
         expect(cookieOf(replayed, SESSION_COOKIE)).toBeUndefined()
-        expect((await ssoCallback(request(back.href))).status).toBe(400)
+        const elsewhere = await ssoCallback(request(back.href, { language: 'en' }))
+        expect(elsewhere.status).toBe(400)
+        expect(await elsewhere.text()).toBe('The login did not start here, or it started too long ago. Try again.')
         const otherStart = await start(request('https://contactor.no/api/sso/start?callbackUrl=%2Fcareer'))
         const other = cookieOf(otherStart, STATE_COOKIE) ?? ''
         expect((await ssoCallback(request(back.href, { [STATE_COOKIE]: other }))).status).toBe(400)

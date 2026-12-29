@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { texts } from './texts'
 import { readPemEnvBase64 } from './readPemEnvBase64'
 import { JWT_ISSUER, OmegaJWTAudienceAlgorithms } from '@/lib/jwt/constants'
 import { ServiceError } from '@/services/error'
@@ -71,9 +72,9 @@ export function verifyJWT(token: string, aud: OmegaJWTAudience): (jwt.JwtPayload
         return payload
     } catch (err) {
         if (err instanceof TokenExpiredError) {
-            throw new ServiceError('JWT EXPIRED', err.message)
+            throw new ServiceError('JWT EXPIRED', texts.expired)
         } else if (err instanceof JsonWebTokenError) {
-            throw new ServiceError('JWT INVALID', err.message)
+            throw new ServiceError('JWT INVALID', texts.invalid)
         } else {
             throw err
         }

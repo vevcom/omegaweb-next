@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { errorCodes, asErrorMessages, getHttpErrorCode } from '@/services/error'
 import type { LanguageText, PickText } from '@/lib/languages'
 import type { ErrorCode, ErrorMessage, ErrorMessages } from '@/services/error'
@@ -35,5 +36,5 @@ export function actionErrorMessages(failed: ActionError): ErrorMessage[] {
 
 /** The text of a failed action's error code. */
 export function getDefaultErrorMessage(failed: ActionError): LanguageText {
-    return errorCodes.find(({ name }) => name === failed.errorCode)?.defaultMessage ?? 'En ukjent feil har oppstått'
+    return errorCodes.find(({ name }) => name === failed.errorCode)?.defaultMessage ?? texts.unknownError
 }

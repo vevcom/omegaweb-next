@@ -1,5 +1,6 @@
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import type { Prisma, Sex } from '@/prisma-generated-pn-types'
+import type { LanguageText } from '@/lib/languages'
 import type { UserPartition } from './types'
 
 export const maxNumberOfGroupsInFilter = 7
@@ -108,19 +109,19 @@ export const sexConfig = {
     MALE: {
         title: 'Broder',
         pronoun: 'Hands',
-        label: 'Mann',
+        label: { nb: 'Mann', nn: 'Mann', en: 'Male' },
     },
     FEMALE: {
         title: 'Syster',
         pronoun: 'Hendes',
-        label: 'Kvinne',
+        label: { nb: 'Kvinne', nn: 'Kvinne', en: 'Female' },
     },
     OTHER: {
         title: 'Sysken',
         pronoun: 'Hends',
-        label: 'Annet',
+        label: { nb: 'Annet', nn: 'Anna', en: 'Other' },
     }
-} as const satisfies Record<Sex, { title: string, pronoun: string, label: string }>
+} as const satisfies Record<Sex, { title: string, pronoun: string, label: LanguageText }>
 
 export const relationshipStatusConfig = {
     SINGLE: {

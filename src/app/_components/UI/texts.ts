@@ -4,6 +4,7 @@ export const texts = {
     areYouSure: { nb: 'Er du sikker?', nn: 'Er du sikker?', en: 'Are you sure?' },
     yes: { nb: 'Ja', nn: 'Ja', en: 'Yes' },
     no: { nb: 'Nei', nn: 'Nei', en: 'No' },
+    tryAgain: { nb: 'Prøv igjen', nn: 'Prøv igjen', en: 'Try again' },
     search: { nb: 'Søk', nn: 'Søk', en: 'Search' },
     noHits: { nb: 'Ingen treff', nn: 'Ingen treff', en: 'No results' },
     notAccepted: {

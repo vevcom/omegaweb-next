@@ -1,12 +1,14 @@
+import LanguageProvider from '@/contexts/Language'
 import { Session } from '@/auth/session/Session'
 import { DomainConfig } from '@/lib/sites/domainConfig'
 import { DomainContext } from '@/lib/sites/context'
 import { appHref } from '@/lib/sites/href'
 import { testDomainConfig } from 'tests/testDomains'
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
-import { Children, isValidElement } from 'react'
+import { isValidElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { AnySession } from '@/auth/session/Session'
+import type { Language } from '@/lib/languages'
 import type { ReactNode } from 'react'
 
 const START_ROUTE = 'https://contactor.no/api/sso/start'
@@ -72,17 +74,25 @@ describe('a company user', () => {
         expect(html).toContain(`<a href="${START_ROUTE}?callbackUrl=%2Fcareer%2Fjob-ads">Fortsett</a>`)
         expect(html).toContain('Logg ut</a>')
     })
+
+    test('reads the login in the language they chose, the names of its fields too', async () => {
+        const { html } = await loginForm('en')
+
+        expect(html).toContain('<h1>Company login</h1>')
+        expect(html).toContain('Password')
+        expect(html).not.toMatch(/passord|logg inn|bedrift/i)
+    })
 })
 
 /** The company login as rendered, and what its form does when it is sent, which gives where the browser is taken. */
-async function loginForm() {
+async function loginForm(language: Language = 'nb') {
     const { default: CompanyLoginForm } = await loading
     let rendered: ReactNode = null
     function Page() {
         rendered = CompanyLoginForm({ callbackUrl: appHref('/career/job-ads') })
         return rendered
     }
-    const html = renderToStaticMarkup(<Page />)
+    const html = renderToStaticMarkup(<LanguageProvider language={language}><Page /></LanguageProvider>)
     return {
         html,
         submit: async () => {
@@ -104,10 +114,9 @@ function submitHandlerIn(node: ReactNode): SubmitHandler {
     return props.onSubmit
 }
 
-function elementsIn(node: ReactNode): object[] {
-    return Children.toArray(node).flatMap(child => (
-        isValidElement<{ children?: ReactNode }>(child) ? [child.props, ...elementsIn(child.props.children)] : []
-    ))
+function elementsIn(node: unknown): object[] {
+    if (Array.isArray(node)) return node.flatMap(elementsIn)
+    return isValidElement<{ children?: unknown }>(node) ? [node.props, ...elementsIn(node.props.children)] : []
 }
 
 function hasSubmitHandler(props: object): props is { onSubmit: SubmitHandler } {

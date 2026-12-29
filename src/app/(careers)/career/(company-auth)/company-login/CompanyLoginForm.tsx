@@ -1,4 +1,8 @@
 'use client'
+import { texts } from '@/app/(careers)/career/(company-auth)/texts'
+import { usePickText } from '#pickText'
+import { texts as authTexts } from '@/pageKits/auth/texts'
+import { texts as flowTexts } from '@/components/AccountFlows/texts'
 import { careerSignInUrl, signInAsCompanyUser } from '@/app/(careers)/career/(company-auth)/companyLogin'
 import { careersAuthLinks } from '@/app/(careers)/career/(auth)/links'
 import { careersAuthPages } from '@/app/(careers)/career/(auth)/config'
@@ -10,12 +14,13 @@ import LoginSwitch from '@/components/LoginSwitch/LoginSwitch'
 import { useSession } from '@/auth/session/useSession'
 import { useState } from 'react'
 import type { CompanyLoginError } from '@/app/(careers)/career/(company-auth)/companyLogin'
+import type { LanguageText } from '@/lib/languages'
 import type { FormEvent } from 'react'
 import type { AppHref } from '@/lib/sites/href'
 
-const errorMessages: Record<CompanyLoginError, string> = {
-    CredentialsSignin: 'Feil e-post eller passord.',
-    Default: 'Noe gikk galt. Prøv igjen.',
+const errorMessages: Record<CompanyLoginError, LanguageText> = {
+    CredentialsSignin: texts.wrongCredentials,
+    Default: authTexts.somethingWentWrong,
 }
 
 /**
@@ -24,6 +29,7 @@ const errorMessages: Record<CompanyLoginError, string> = {
  * of the career site, or on the frontpage without one.
  */
 export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref | null }) {
+    const pickText = usePickText()
     const session = useSession()
     const landOn = careerSignInUrl(callbackUrl ?? careerLinks.frontpage())
     const [error, setError] = useState<CompanyLoginError | null>(null)
@@ -57,13 +63,13 @@ export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref
         const signedInAs = user?.username ?? (companyUser && `${companyUser.firstname} ${companyUser.lastname}`)
         if (signedInAs) {
             return <>
-                <h1>Bedriftsinnlogging</h1>
+                <h1>{pickText(texts.companyLogin)}</h1>
                 <p>
-                    Du er allerede logget inn som {signedInAs}.
-                    {user && ' Logg ut for å logge inn som en bedriftsbruker.'}
+                    {pickText(authTexts.alreadyLoggedInAs(signedInAs))}
+                    {user && ` ${pickText(texts.logOutToLogInAsCompanyUser)}`}
                 </p>
-                <a href={landOn}>Fortsett</a>
-                <SiteLink href={careersAuthLinks.logout()}>Logg ut</SiteLink>
+                <a href={landOn}>{pickText(authTexts.continue)}</a>
+                <SiteLink href={careersAuthLinks.logout()}>{authTexts.logOut}</SiteLink>
             </>
         }
     }
@@ -74,11 +80,11 @@ export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref
             current="second"
             otherHref={careersAuthLinks.login({ callbackUrl: callbackUrl ?? undefined })}
         />
-        <h1>Bedriftsinnlogging</h1>
+        <h1>{pickText(texts.companyLogin)}</h1>
         {/* POST, so a submit before the page is hydrated never puts the password in the url. */}
         <form method="post" onSubmit={handleSignIn}>
-            <TextInput className="max-w-[unset] mb-4" label="E-post" name="email" type="text" />
-            <TextInput className="max-w-[unset] mb-4" label="Passord" name="password" type="password" />
+            <TextInput className="max-w-[unset] mb-4" label={flowTexts.email} name="email" type="text" />
+            <TextInput className="max-w-[unset] mb-4" label={flowTexts.password} name="password" type="password" />
             <SubmitButton
                 color="primary"
                 className="w-full!"
@@ -86,7 +92,7 @@ export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref
                 success={signedIn}
                 generalErrors={error ? [{ message: errorMessages[error] }] : undefined}
             >
-                Logg inn
+                {authTexts.logIn}
             </SubmitButton>
         </form>
 
@@ -95,12 +101,11 @@ export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref
             servedOn="auth-domain"
             className="self-start my-4 text-s"
         >
-            Glemt passord?
+            {authTexts.forgotPasswordQuestion}
         </SiteLink>
 
         <p className="text-s text-base-content/80">
-            En ny bedriftsbruker får en e-post fra Contactor eller fra en administrator i bedriften med en
-            lenke for å velge passord.
+            {pickText(texts.howNewUsersStart)}
         </p>
     </>
 }

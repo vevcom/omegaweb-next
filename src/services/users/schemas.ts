@@ -1,9 +1,11 @@
+import { texts } from './texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { Sex, RelationshipStatus, Theme } from '@/prisma-generated-pn/enums'
 import { siteNameSchema } from '@/lib/sites/site'
 import { z } from 'zod'
 
-const acceptTermsMessage = 'Du må godta vilkårene for å bruke siden.'
+const acceptTermsMessage = issueMessage(texts.mustAcceptTerms)
 
 export const userDataFieldSchemas = z.object({
     username: z.string().max(50).min(2).toLowerCase(),
@@ -20,10 +22,7 @@ export const userDataFieldSchemas = z.object({
     relationshipStatusText: z.string().max(150).optional(),
     relationshipStatus: z.nativeEnum(RelationshipStatus).optional(),
     theme: z.nativeEnum(Theme),
-    password: z.string().max(50).min(12, {
-        // eslint-disable-next-line
-        message: 'Passordet må ha minst 12 tegn, en stor og en liten bokstav, et tall, en rune, to emojier, en musikknote, en magisk sopp og en dråpe smørekopp-blod (avsky).'
-    }),
+    password: z.string().max(50).min(12, issueMessage(texts.passwordTooShort)),
     confirmPassword: z.string().max(50).min(12),
     currentPassword: z.string().max(50).optional(),
     imageConsent: z.boolean().optional(),
@@ -55,7 +54,7 @@ export const userParamsFieldSchemas = z.object({
 })
 
 const passwordsMatch = (data: { password?: string, confirmPassword?: string }) => data.password === data.confirmPassword
-const passwordsMatchMessage = 'Passordene må være like'
+const passwordsMatchMessage = issueMessage(texts.passwordsMustMatch)
 
 const id = userParamsFieldSchemas.pick({
     id: true,

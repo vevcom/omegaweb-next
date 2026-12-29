@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { texts } from '@/services/auth/texts'
 import { ServiceError } from '@/services/error'
 import { userPartitions } from '@/services/users/constants'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -30,7 +31,7 @@ export async function moveFeideAccountToUser(
     },
 ): Promise<void> {
     if (fromUserId === toUserId) {
-        throw new ServiceError('BAD PARAMETERS', 'Kan ikke flytte en Feide-konto til brukeren den allerede er på.')
+        throw new ServiceError('BAD PARAMETERS', texts.cannotMoveToSameUser)
     }
 
     const fromUser = await prisma.user.findUniqueOrThrow({
@@ -44,25 +45,19 @@ export async function moveFeideAccountToUser(
     })
 
     if (!fromUser.feideAccount) {
-        throw new ServiceError('BAD PARAMETERS', 'Brukeren har ingen Feide-konto å flytte.')
+        throw new ServiceError('BAD PARAMETERS', texts.noFeideAccount)
     }
 
     if (feideAccountId !== undefined && fromUser.feideAccount.id !== feideAccountId) {
-        throw new ServiceError('BAD PARAMETERS', 'Brukeren har ikke lenger denne Feide-kontoen.')
+        throw new ServiceError('BAD PARAMETERS', texts.feideAccountGone)
     }
 
     if (!fromUser.createdByFeideLoginOnOmegawebNext) {
-        throw new ServiceError(
-            'BAD PARAMETERS',
-            'Feide-kontoen kan bare flyttes fra en bruker som ble opprettet ved Feide-innloggingen.'
-        )
+        throw new ServiceError('BAD PARAMETERS', texts.onlyFromFeideMadeUser)
     }
 
     if (!allowFinishedRegistration && (fromUser.credentials || fromUser.acceptedTerms)) {
-        throw new ServiceError(
-            'BAD PARAMETERS',
-            'Feide-kontoen kan bare flyttes fra en bruker som ikke har fullført registreringen.'
-        )
+        throw new ServiceError('BAD PARAMETERS', texts.onlyFromUnregisteredUser)
     }
 
     const toUser = await prisma.user.findUniqueOrThrow({
@@ -74,7 +69,7 @@ export async function moveFeideAccountToUser(
     })
 
     if (toUser.feideAccount || toUser.credentials) {
-        throw new ServiceError('BAD PARAMETERS', 'Målbrukeren er allerede koblet til en innlogging.')
+        throw new ServiceError('BAD PARAMETERS', texts.targetAlreadyLinked)
     }
 
     await prisma.feideAccount.update({

@@ -1,5 +1,7 @@
 'use client'
 import { registrationKinds } from './RegistrationKinds'
+import { texts } from '@/pageKits/auth/texts'
+import { texts as flowTexts } from '@/components/AccountFlows/texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { userCapabilities } from '@/capabilities/users/capabilities'
@@ -18,19 +20,19 @@ const sexOptions = Object.values(Sex).map(sex => ({
 export const RegisterSubmitter = Submitter.fromCapability(
     { capability: userCapabilities.register, kinds: registrationKinds },
     ({ Field, Step }) => ({ config, username, callbackUrl }: RegisterProps) => <>
-        <Field kind="string" name="allergies" label="Allergier / diett" />
-        <Field kind="password" name="password" label="Passord" />
-        <Field kind="password" name="confirmPassword" label="Gjenta passord" />
-        {config.asksSex && <Field kind="select" name="sex" label="Kjønn" options={sexOptions} />}
-        <Field kind="boolean" name="imageConsent" label="Jeg samtykker til å bli tatt bilde av" />
-        {config.accountNotice && <Form.Text>
-            <p className="p-2 border-l-3 border-primary">{config.accountNotice}</p>
-        </Form.Text>}
+        <Field kind="string" name="allergies" label={texts.allergies} />
+        <Field kind="password" name="password" label={flowTexts.password} />
+        <Field kind="password" name="confirmPassword" label={texts.repeatPassword} />
+        {config.asksSex && <Field kind="select" name="sex" label={texts.sex} options={sexOptions} />}
+        <Field kind="boolean" name="imageConsent" label={texts.imageConsent} />
+        {config.accountNotice && (
+            <Form.Text className="p-2 border-l-3 border-primary text-m">{config.accountNotice}</Form.Text>
+        )}
         <Field
             kind="linkedBox"
             name="acceptedTerms"
-            label="Jeg godtar"
-            link={{ href: authLinks(config).terms(), text: 'vilkårene og personvernerklæringen' }}
+            label={texts.iAccept}
+            link={{ href: authLinks(config).terms(), text: texts.terms }}
         />
         <Step
             // Not awaited, so the check mark shows while the browser signs in and leaves.

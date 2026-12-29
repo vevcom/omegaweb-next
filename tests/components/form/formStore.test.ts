@@ -1,6 +1,7 @@
 import { createFormStore } from '@/components/Form/formStore'
 import { submitterStateOf } from '@/components/Form/submitterContext'
 import { defineSoftCheck, softIssuesOf } from '@/services/softCheck'
+import { writtenAs } from 'tests/utils'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { FormValues } from '@/components/Form/formStore'
 import type { ErrorMessage } from '@/services/error'
@@ -336,7 +337,7 @@ describe('a form that saves itself', () => {
         store.setValue('markdown', 'første')
         await store.saveUnsaved()
         expect(store.saveStatus()).toBe('failed')
-        expect(store.generalErrors().map(issue => issue.message)).toEqual(['En ukjent feil har oppstått'])
+        expect(store.generalErrors().map(issue => issue.message)).toEqual([writtenAs('En ukjent feil har oppstått')])
 
         store.leave('markdown')
         await jest.advanceTimersByTimeAsync(0)

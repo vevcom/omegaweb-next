@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { accountFlowsContract } from './contract'
+import { texts } from './texts'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { verifyJWT } from '@/lib/jwt/jwt'
@@ -10,6 +11,7 @@ import type { AccountFlowAuthorizer, VerifiedAccount } from './contract'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { ImplementedEntry } from '@/services/serviceContract'
 import type { OmegaJWTAudience } from '@/lib/jwt/types'
+import type { LanguageText } from '@/lib/languages'
 import type { Awaitable } from '@/lib/awaitable'
 import type { LoginProvider, LoginSessionOfToken } from '@/auth/nextAuth/sessionToken'
 import type { LoginSession } from '@/prisma-generated-pn-types'
@@ -70,9 +72,9 @@ export type AccountKind<Verified extends VerifiedAccount> = {
     sessionTokenOf: (accountId: number, provider: LoginProvider, loginSession: LoginSessionOfToken) => Promise<JWT>,
     messages: {
         /** A verify email link that was used, or is older than a later verification. */
-        verifyEmailLinkSpent: string,
+        verifyEmailLinkSpent: LanguageText,
         /** The email of a verify email link has been taken by another account since it was sent. */
-        emailTaken: string,
+        emailTaken: LanguageText,
     },
 }
 
@@ -97,7 +99,7 @@ export function implementAccountFlows<
         const payload = verifyJWT(token, kind.audiences.resetPassword)
 
         if (!payload.sub || !payload.iat) {
-            throw new ServiceError('JWT INVALID', 'Lenken for å nullstille passordet er ugyldig')
+            throw new ServiceError('JWT INVALID', texts.resetLinkInvalid)
         }
 
         return {
@@ -116,13 +118,13 @@ export function implementAccountFlows<
 
             // The link is spent by the password it sets: it is older than that password from then on.
             if (credentialsUpdatedAt && credentialsUpdatedAt > issuedAt) {
-                throw new ServiceError('JWT INVALID', 'Passordet er allerede endret')
+                throw new ServiceError('JWT INVALID', texts.passwordAlreadyChanged)
             }
 
             // The link is for whoever reads the mail at the address it was sent to. Once the account
             // has left that address, its reader must no longer be able to set the password.
             if (email !== null && email !== (await kind.readEmail(prisma, accountId)).email) {
-                throw new ServiceError('JWT INVALID', 'Lenken ble sendt til en e-postadresse kontoen ikke lenger har')
+                throw new ServiceError('JWT INVALID', texts.sentToFormerEmail)
             }
 
             return { accountId, email }
@@ -166,7 +168,7 @@ export function implementAccountFlows<
             const payload = verifyJWT(params.token, kind.audiences.verifyEmail)
 
             if (!payload.sub || !payload.email || !payload.iat) {
-                throw new ServiceError('JWT INVALID', 'Lenken mangler påkrevd informasjon')
+                throw new ServiceError('JWT INVALID', texts.linkLacksInformation)
             }
 
             const accountId = Number(payload.sub)

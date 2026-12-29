@@ -10,6 +10,7 @@ import {
     userProfileSelection
 } from './constants'
 import { profileImageCollection } from './profileImageCollection'
+import { texts } from './texts'
 import { vevenMailAddressOperations } from './vevenMailAddress'
 import { implementSearchOperation } from '@/services/search/implement'
 import { omegaLinks } from '@/app/(omegaweb)/links'
@@ -411,7 +412,7 @@ export const userOperations = {
             if (credentials && storedUser.acceptedTerms && !(
                 data.currentPassword && await decryptAndComparePassword(data.currentPassword, credentials.passwordHash)
             )) {
-                throw new ServiceError('BAD PARAMETERS', 'Feil passord.')
+                throw new ServiceError('BAD PARAMETERS', texts.wrongPassword)
             }
 
             const emailDomain = data.email.split('@').pop() ?? ''
@@ -473,10 +474,10 @@ export const userOperations = {
                     },
                 })
 
-                if (storedUser.acceptedTerms) throw new ServiceError('DUPLICATE', 'Brukeren er allerede registrert.')
+                if (storedUser.acceptedTerms) throw new ServiceError('DUPLICATE', texts.alreadyRegistered)
 
                 if (!storedUser.emailVerified) {
-                    throw new ServiceError('DISSALLOWED', 'Du må bekrefte e-posten din før du kan registrere deg.')
+                    throw new ServiceError('DISSALLOWED', texts.confirmEmailFirst)
                 }
 
                 const registeredUser = await tx.user.update({

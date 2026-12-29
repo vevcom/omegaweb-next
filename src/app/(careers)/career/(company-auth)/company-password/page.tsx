@@ -1,4 +1,6 @@
 import { ResetPasswordForm } from '@/app/(careers)/career/(company-auth)/companyUserAccountFlowComponents'
+import { texts } from '@/app/(careers)/career/(company-auth)/texts'
+import { texts as authTexts } from '@/pageKits/auth/texts'
 import { companyUserAuthServerCapabilities } from '@/capabilities/careers/companies/users/auth/serverCapabilities'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage, withFallback } from '@/app/ServerPage'
@@ -16,15 +18,12 @@ const { page, generateMetadata } = serverPage({
         )
         return { token, valid: verified !== null, email: verified?.email ?? null }
     },
-    metadata: () => ({ title: 'Velg passord' }),
-    render: ({ data }) => {
+    metadata: () => ({ title: texts.choosePassword }),
+    render: ({ data, pickText }) => {
         if (!data.token || !data.valid) {
             return <>
-                <h1>Ops</h1>
-                <p>
-                    Lenken er ugyldig, utløpt eller allerede brukt. Be en administrator for bedriften om å sende
-                    deg en ny.
-                </p>
+                <h1>{pickText(authTexts.oops)}</h1>
+                <p>{pickText(texts.passwordLinkInvalid)}</p>
             </>
         }
         return <ResetPasswordForm token={data.token} email={data.email} />

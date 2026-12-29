@@ -1,6 +1,7 @@
 import { Session } from '@/auth/session/Session'
 import { createFormStore } from '@/components/Form/formStore'
 import { createActionError } from '@/services/actionError'
+import { writtenAs } from 'tests/utils'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { FormValues } from '@/components/Form/formStore'
@@ -104,7 +105,7 @@ describe('a save through the steps of a form', () => {
         }), () => given({ key: 'lagret' }))
 
         expect(saved).toBeUndefined()
-        expect(store.generalErrors()).toEqual([{ message: 'En ukjent feil har oppstått' }])
+        expect(store.generalErrors()).toEqual([{ message: writtenAs('En ukjent feil har oppstått') }])
     })
 
     test('is under way until the step after the save is done, and a second submit meanwhile sends nothing', async () => {
@@ -250,7 +251,7 @@ describe('a save through the steps of a form', () => {
 
             await saveThroughSteps(store, stepsOf(), () => Promise.resolve(refused))
 
-            expect(store.generalErrors()).toEqual([{ message: 'Feil i parametrene' }])
+            expect(store.generalErrors()).toEqual([{ message: writtenAs('Feil i parametrene') }])
         }
     })
 })

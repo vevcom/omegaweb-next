@@ -1,4 +1,6 @@
 'use client'
+import { texts } from '@/pageKits/auth/texts'
+import { usePickText } from '#pickText'
 import { authCapabilities } from '@/capabilities/auth/capabilities'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -8,35 +10,32 @@ import type { AppHref } from '@/lib/sites/href'
 export const ConfirmLinkOwUserSubmitter = Submitter.fromCapability(
     { capability: authCapabilities.linkFeideAccount },
     ({ Result }) => ({ loginPath, linkRequest }: ConfirmLinkOwUserProps) => <Result>
-        {linked => (linked === undefined
-            ? <>
-                <h2 className="text-base-content">Bekreft kobling</h2>
-                <Form.Text><p>
-                    Du er i ferd med å koble Feide-innloggingen til
-                    {' '}<strong>{linkRequest.feideName} ({linkRequest.feideEmail})</strong>{' '}
-                    til den gamle brukeren din fra Omegaveven, <strong>{linkRequest.targetUsername}</strong>.
-                    Etterpå kan denne Feide-innloggingen logge inn som deg.
-                </p></Form.Text>
-                <Form.Text><p>
-                    <strong>Er ikke dette din Feide-innlogging, skal du ikke bekrefte.</strong>
-                </p></Form.Text>
-                <Form.Text><p>
-                    Den midlertidige brukeren som ble opprettet ved Feide-innloggingen blir slettet,
-                    og du må logge inn med Feide på nytt etterpå.
-                </p></Form.Text>
-                <Form.SubmitButton>Koble Feide-innloggingen til denne brukeren</Form.SubmitButton>
-            </>
-            : <>
-                <h1>Brukeren er koblet!</h1>
-                <p>
-                    Feide-innloggingen er nå koblet til den gamle brukeren din.
-                    Logg inn med Feide på nytt for å fortsette registreringen.
-                </p>
-                <SiteLink href={loginPath}>Til innlogging</SiteLink>
-            </>
-        )}
+        {linked => (linked === undefined ? <LinkRequest {...linkRequest} /> : <Linked loginPath={loginPath} />)}
     </Result>,
 )
+
+function LinkRequest({ targetUsername, feideName, feideEmail }: ConfirmLinkOwUserProps['linkRequest']) {
+    const pickText = usePickText()
+    return <>
+        <h2 className="text-base-content">{pickText(texts.confirmLinking)}</h2>
+        <Form.Text className="text-m">
+            {pickText(texts.aboutToLinkFeide)} <strong>{feideName} ({feideEmail})</strong>{' '}
+            {pickText(texts.toYourOldUser)} <strong>{targetUsername}</strong>. {pickText(texts.canThenLogInAsYou)}
+        </Form.Text>
+        <Form.Text className="text-m font-bold">{texts.doNotConfirmIfNotYours}</Form.Text>
+        <Form.Text className="text-m">{texts.temporaryUserDeleted}</Form.Text>
+        <Form.SubmitButton>{texts.linkFeideToThisUser}</Form.SubmitButton>
+    </>
+}
+
+function Linked({ loginPath }: Pick<ConfirmLinkOwUserProps, 'loginPath'>) {
+    const pickText = usePickText()
+    return <>
+        <h1>{pickText(texts.userLinked)}</h1>
+        <p>{pickText(texts.logInAgainAfterLinking)}</p>
+        <SiteLink href={loginPath}>{texts.toLogin}</SiteLink>
+    </>
+}
 
 /** Where to sign in again once linked, and what is linked to what. */
 export type ConfirmLinkOwUserProps = {

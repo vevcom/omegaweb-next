@@ -1,11 +1,14 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import type { LanguageText } from '@/lib/languages'
 import type { AppHref } from '@/lib/sites/href'
 
 type Login = 'user' | 'second'
 
 type PropTypes = {
-    names: Record<Login, string>,
+    names: Record<Login, LanguageText>,
     /** The login the visitor is on. */
     current: Login,
     /** The other login, carrying where the visitor was going. */
@@ -19,17 +22,18 @@ const tabClassName = 'py-2 border-b-2 text-center text-s'
  * stand in the same order on either side, so it reads as one switch seen from both.
  */
 export default function LoginSwitch({ names, current, otherHref }: PropTypes) {
+    const pickText = usePickText()
     const logins: Login[] = ['user', 'second']
     return (
-        <nav aria-label="Innlogging" className="grid grid-cols-2 mb-4">
+        <nav aria-label={pickText(texts.login)} className="grid grid-cols-2 mb-4">
             {logins.map(login => (login === current
                 ? <span key={login} className={`
                     ${tabClassName}
                     border-primary font-semibold text-base-content
                 `}>
-                    {names[login]}
+                    {pickText(names[login])}
                     {/* Said in words, since text has no role to carry aria-current to a screen reader. */}
-                    <span className="sr-only">, valgt</span>
+                    <span className="sr-only">{pickText(texts.selected)}</span>
                 </span>
                 : <SiteLink key={login} href={otherHref} servedOn="auth-domain" className={`
                     ${tabClassName}
