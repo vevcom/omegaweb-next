@@ -1,7 +1,7 @@
 import { Session } from '@/auth/session/Session'
 import logger from '@/lib/logger'
+import { mailHandlerSingleton } from '@/services/mail/send/mailHandler'
 import { jest } from '@jest/globals'
-import type Mail from 'nodemailer/lib/mailer'
 import type { AnySession, SessionMaybeUser } from '@/auth/session/Session'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { MembershipFiltered } from '@/services/groups/types'
@@ -70,21 +70,15 @@ export async function allSettledOrThrow<T>(promises: Promise<T>[]): Promise<T[]>
 }
 
 /**
- * Swaps the mail handler for one that only records the mail it is handed, so a test can check
- * what an operation sends without sending anything. Swapping the handler, rather than mocking the
- * module sending through it, also catches mail from modules the seeding already loaded.
+ * Swaps the mail handler for a new one whose single mails are recorded, so a test can check what an operation sends.
+ * The handler of a test run sends nothing, and answers that the mail server took it all. Swapping the handler, rather
+ * than mocking the module sending through it, also catches mail from modules the seeding already loaded.
  *
  * @returns The mock every single mail is handed to.
  */
 export function recordSentMail() {
-    const sendSingleMail = jest.fn<(mail: Mail.Options) => Promise<void>>(async () => {})
-    global.mailHandler = {
-        sendSingleMail,
-        sendBulkMail: jest.fn((mails: Mail.Options[]) => (
-            Promise.resolve({ taken: mails.length, refused: 0, notNow: [] })
-        )),
-    } as unknown as typeof global.mailHandler
-    return sendSingleMail
+    global.mailHandler = mailHandlerSingleton()
+    return jest.spyOn(global.mailHandler, 'sendSingleMail')
 }
 
 /**
