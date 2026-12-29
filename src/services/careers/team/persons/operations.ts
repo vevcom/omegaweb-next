@@ -1,8 +1,10 @@
 import '@ow-server-only'
 import { careersTeamPersonContract } from './contract'
-import { careersTeamPersonIncluder } from './constants'
 import { careerTeamImageCollection } from './careerTeamImageCollection'
 import { destroyPersons } from './destroyPersons'
+import { withImage } from './withImage'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { imageUploadTransaction } from '@/services/images/subservice/constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -10,19 +12,19 @@ import { ServiceError } from '@/services/error'
 export const careersTeamPersonOperations = {
     create: defineOperation(careersTeamPersonContract.create, {
         read: false,
-        operation: ({ prisma, params, data }) => prisma.careerTeamPerson.create({
-            data: { ...data, departmentId: params.departmentId },
-            include: careersTeamPersonIncluder,
-        }),
+        operation: async ({ prisma, params, data }) => await prisma8Of(prisma).orm.public.CareerTeamPerson
+            .with(withImage)
+            .create({ ...data, departmentId: params.departmentId }),
     }),
 
     update: defineOperation(careersTeamPersonContract.update, {
         read: false,
-        operation: ({ prisma, params, data }) => prisma.careerTeamPerson.update({
-            where: { id: params.personId },
-            data,
-            include: careersTeamPersonIncluder,
-        }),
+        operation: ({ prisma, params, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.CareerTeamPerson
+                .with(withImage)
+                .whereUnique({ id: params.personId })
+                .updateFirst(data)
+        ),
     }),
 
     updateImage: defineOperation(careersTeamPersonContract.updateImage, {
@@ -30,26 +32,21 @@ export const careersTeamPersonOperations = {
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const image = await prisma.$transaction(async tx => {
-                const person = await tx.careerTeamPerson.findUniqueOrThrow({
-                    where: { id: params.personId },
-                    select: { name: true, imageId: true },
-                })
+                const person = prisma8Of(tx).orm.public.CareerTeamPerson.whereUnique({ id: params.personId })
+                const { name, imageId } = await person.select('name', 'imageId').firstOrThrow()
                 const uploadedImage = await careerTeamImageCollection.internal.uploadImage.internalCall({
                     prisma: tx,
                     data: {
                         imageFile: data.imageFile,
                         imageName: 'Portrett',
-                        imageAlt: `Portrett av ${person.name}`.slice(0, 100),
+                        imageAlt: `Portrett av ${name}`.slice(0, 100),
                     },
                 })
-                await tx.careerTeamPerson.update({
-                    where: { id: params.personId },
-                    data: { imageId: uploadedImage.id },
-                })
-                if (person.imageId !== null) {
+                await orNotFound(person.select('id').updateFirst({ imageId: uploadedImage.id }))
+                if (imageId !== null) {
                     await careerTeamImageCollection.internal.destroyImage.internalCall({
                         prisma: tx,
-                        params: { imageId: person.imageId },
+                        params: { imageId },
                     })
                 }
                 return uploadedImage
@@ -70,24 +67,20 @@ export const careersTeamPersonOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
-            const person = await prisma.careerTeamPerson.findUniqueOrThrow({
-                where: { id: params.personId },
-                select: { id: true, order: true, departmentId: true },
-            })
-            const neighbour = await prisma.careerTeamPerson.findFirst({
-                where: {
-                    departmentId: person.departmentId,
-                    order: data.direction === 'UP' ? { lt: person.order } : { gt: person.order },
-                },
-                orderBy: { order: data.direction === 'UP' ? 'desc' : 'asc' },
-                select: { id: true, order: true },
-            })
+            const persons = prisma8Of(prisma).orm.public.CareerTeamPerson.select('id', 'order', 'departmentId')
+            const person = persons.whereUnique({ id: params.personId })
+            const { order, departmentId } = await person.firstOrThrow()
+            const neighbour = await persons
+                .where({ departmentId })
+                .where(other => (data.direction === 'UP' ? other.order.lt(order) : other.order.gt(order)))
+                .orderBy(other => (data.direction === 'UP' ? other.order.desc() : other.order.asc()))
+                .first()
             if (!neighbour) throw new ServiceError('BAD PARAMETERS', 'Personen kan ikke flyttes dit')
 
             // Swapped by way of -1, since the order is unique within the department.
-            await prisma.careerTeamPerson.update({ where: { id: person.id }, data: { order: -1 } })
-            await prisma.careerTeamPerson.update({ where: { id: neighbour.id }, data: { order: person.order } })
-            await prisma.careerTeamPerson.update({ where: { id: person.id }, data: { order: neighbour.order } })
+            await orNotFound(person.updateFirst({ order: -1 }))
+            await orNotFound(persons.whereUnique({ id: neighbour.id }).updateFirst({ order }))
+            await orNotFound(person.updateFirst({ order: neighbour.order }))
         },
     }),
 
