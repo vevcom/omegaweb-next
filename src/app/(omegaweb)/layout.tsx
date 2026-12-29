@@ -49,6 +49,7 @@ export default async function OmegaWebLayout({ children }: PropTypes) {
     })))
     const searchCategories = searchableCategories(omegawebSearchCategories, serverSession)
     const { theme } = serverSession.uiPreferences
+    const isLoggedIn = serverSession.user !== null
     const sideBarExpanded = (await cookies()).get(sideBarExpandedCookie)?.value === 'true'
 
     return (
@@ -69,7 +70,7 @@ export default async function OmegaWebLayout({ children }: PropTypes) {
                     ">
                         <div className="[grid-area:navBar] col-span-full h-[56px] z-3 rounded-round">
                             <NavBar
-                                isLoggedIn={navUser !== null}
+                                isLoggedIn={isLoggedIn}
                                 profileImage={navUser?.image ?? null}
                                 navItems={navItems}
                             />
@@ -94,7 +95,7 @@ export default async function OmegaWebLayout({ children }: PropTypes) {
                             max-mobile:block max-mobile:h-[64px] max-mobile:w-full
                         ">
                             <MobileNavBar
-                                isLoggedIn={navUser !== null}
+                                isLoggedIn={isLoggedIn}
                                 navItems={navItems}
                             />
                         </div>

@@ -6,6 +6,7 @@ import useOnNavigation from '@/hooks/useOnNavigation'
 import { useOmegaGlobalSearch } from '@/app/(omegaweb)/GlobalSearch'
 import { useNavMenu } from '@/contexts/NavMenu'
 import useActiveNavHref from '@/hooks/useActiveNavHref'
+import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import React from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -15,6 +16,7 @@ import type { NavLink } from '@/lib/navDef/navDef'
 type PropTypes = {
     openBtnVariant: 'mobile' | 'desktop',
     items: NavLink[]
+    isLoggedIn: boolean
 }
 
 
@@ -36,7 +38,7 @@ const burgerLineClassName = `
     absolute left-0 w-full h-[2px] rounded-[2px] bg-base-content transition-[rotate,opacity,top] duration-300 ease-[ease]
 `
 
-export default function Menu({ items, openBtnVariant }: PropTypes) {
+export default function Menu({ items, openBtnVariant, isLoggedIn }: PropTypes) {
     const { isOpen, setIsOpen } = useNavMenu()
     const globalSearch = useOmegaGlobalSearch()
     const activeHref = useActiveNavHref(items.map(item => item.href))
@@ -80,6 +82,11 @@ export default function Menu({ items, openBtnVariant }: PropTypes) {
                                         Søk
                                     </button>
                                 </div>
+                                {!isLoggedIn && (
+                                    <div className={entryClassName}>
+                                        <LanguageSwitcher className={entryLinkClassName} showLabel />
+                                    </div>
+                                )}
                                 {items.map((item) => (
                                     <div key={item.name} className={entryClassName}>
                                         <SiteLink

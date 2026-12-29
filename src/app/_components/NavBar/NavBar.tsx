@@ -6,6 +6,7 @@ import HomeLogoLink from './HomeLogoLink'
 import EditModeNavIcon from './EditModeNavIcon'
 import { OmegaSearchButton } from '@/app/(omegaweb)/GlobalSearch'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
+import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import StandardImageServer from '@/components/Image/StandardImageServer'
 import ProfilePicture from '@/components/User/ProfilePicture'
 import type { ExpandedImage } from '@/services/images/subservice/types'
@@ -63,6 +64,14 @@ export default function NavBar({ isLoggedIn, profileImage, navItems }: PropTypes
                     flex w-auto items-center gap-1
                     max-mobile:hidden
                 ">
+                    {!isLoggedIn && (
+                        <LanguageSwitcher className="
+                            flex items-center justify-center size-12 rounded-inner text-base-content transition-colors
+                            duration-300
+                            hover:text-primary
+                            [&_svg]:size-5!
+                        " />
+                    )}
                     <OmegaSearchButton />
                     <ReportButton/>
                     <div className="
@@ -79,7 +88,7 @@ export default function NavBar({ isLoggedIn, profileImage, navItems }: PropTypes
                                 <StandardImageServer
                                     standardImage="MAGISK_HATT"
                                     width={34}
-                                    alt="Logg inn"
+                                    alt={isLoggedIn ? 'Profil' : 'Logg inn'}
                                     tint="var(--color-primary-content)"
                                 />
                             )

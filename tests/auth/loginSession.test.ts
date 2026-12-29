@@ -186,7 +186,7 @@ describe('what a session holds is read anew at the next request', () => {
         expect(await holdIt()).toEqual([false, false])
     })
 
-    const { update, updateProfile, updateTheme, connectStudentCard, disconnectStudentCard } = userOperations
+    const { update, updateProfile, updateTheme, updateLanguage, connectStudentCard, disconnectStudentCard } = userOperations
     type Written = Pick<User, 'id' | 'username'>
     test.each([
         ['the name', { firstname: 'Kristin' }, ({ id }: Written) =>
@@ -195,6 +195,8 @@ describe('what a session holds is read anew at the next request', () => {
             updateProfile.internalCall({ params: { username }, data: { allergies: 'Nøtter' } })],
         ['the theme', { theme: 'LUXURY' }, ({ username }: Written) =>
             updateTheme.internalCall({ params: { username }, data: { theme: 'LUXURY' } })],
+        ['the language', { language: 'en' }, ({ username }: Written) =>
+            updateLanguage.internalCall({ params: { username }, data: { language: 'en' } })],
         ['a student card', { studentCard: 'NTNU123456' }, ({ id }: Written) =>
             connectStudentCard.internalCall({ params: { id }, data: { studentCard: 'NTNU123456' } })],
         ['no student card', { studentCard: null }, ({ id }: Written) =>

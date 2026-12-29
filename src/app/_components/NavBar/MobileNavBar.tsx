@@ -35,6 +35,7 @@ export default function MobileNavBar({ isLoggedIn, navItems }: PropTypes) {
             <Menu
                 items={navItems}
                 openBtnVariant={'mobile'}
+                isLoggedIn={isLoggedIn}
             />
         </nav>
     )

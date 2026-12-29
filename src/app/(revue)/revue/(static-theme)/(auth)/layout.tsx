@@ -1,3 +1,4 @@
+import VisitorLanguageSwitcher from '@/pageKits/auth/components/VisitorLanguageSwitcher'
 import type { ReactNode } from 'react'
 
 export default function RevueAuthLayout({ children }: { children: ReactNode }) {
@@ -9,6 +10,7 @@ export default function RevueAuthLayout({ children }: { children: ReactNode }) {
                 [&_h1]:text-xl
             ">
                 {children}
+                <VisitorLanguageSwitcher />
             </div>
         </div>
     )

@@ -24,6 +24,7 @@ import {
     faCircleDot,
     faComments,
     faEnvelope,
+    faGlobe,
     faHatWizard,
     faIdCard,
     faKey,
@@ -193,6 +194,15 @@ export function userNavDef({ username, userId }: UserNavSubject) {
             icon: faSwatchbook,
             needsCapabilities: () => [
                 { capability: userCapabilities.updateTheme, authorizerData: { userField: { username } } },
+            ],
+        },
+        {
+            key: 'language',
+            name: 'Språk',
+            href: appHref(`/users/${username}/language`),
+            icon: faGlobe,
+            needsCapabilities: () => [
+                { capability: userCapabilities.updateLanguage, authorizerData: { userField: { username } } },
             ],
         },
         {

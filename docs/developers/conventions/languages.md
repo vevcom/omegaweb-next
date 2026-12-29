@@ -12,7 +12,8 @@ const save: LanguageText = { nb: 'Lagre', en: 'Save' }
 caller writes a fallback of its own. [A component](#in-a-component) is given its `pickText`.
 
 `src/lib/languages.ts` says which languages there are, in one list with the default first. The type of a text follows
-from it, and so does everything else that depends on the languages, so nothing else lists them.
+from it, and so does everything else that depends on the languages, so nothing else lists them. A new language also
+needs its own name in `languageNames` in the same file, which the compiler asks for.
 
 ## Writing a text
 
@@ -71,22 +72,23 @@ client components read, so a page is in one language throughout.
 The language and the theme are the `uiPreferences` of the session. The language is never part of an address, so a link
 shows each reader the page in their own.
 
-- **A user's** is stored with them, in `User.language`, and reaches the session as the rest of the user does. The
-  column is a text and not an enum, since an enum would be a second list of the languages and need a migration for each
-  new one. Where it is empty, their language is found as anyone else's is.
-- **Anyone else's**, a visitor's or a company user's, is the one the cookie `language` holds, or else bokmål. What
-  the cookie holds is used only when it is one of the languages.
+- **A user's** is stored with them, in `User.language`, and reaches the session as the rest of the user does. It is
+  chosen in their settings, and a change marks their login sessions stale, so every device has it at the next page it
+  opens. A tab that was open keeps the language of its menus and of `<html lang>` until it is loaded again. The column
+  is a text and not an enum, since an enum would be a second list of the languages and need a migration for each new
+  one. It is empty until the user chooses, and until then their language is found as anyone else's is.
+- **Anyone else's**, a visitor's or a company user's, is the one chosen with `LanguageSwitcher`, which a cookie keeps,
+  or else bokmål. What the cookie holds is used only when it is one of the languages. The switcher is in the
+  navigation of Omega's site, and on the pages of the other sites where one signs in or registers.
 
-Nothing sets either yet, so everyone reads the site in bokmål.
+**Signing in and out leaves the cookie as it is.** While a user who has chosen a language is signed in, theirs is used,
+whatever the cookie holds, and once they sign out the cookie's is again. So a shared computer keeps nothing of what a
+user has stored. A visitor who chooses English and signs in keeps English until they choose in their settings.
 
-**Signing in and out leaves the cookie as it is.** While a user who has a language of their own is signed in, theirs is
-used, whatever the cookie holds, and once they sign out the cookie's is again. So a shared computer keeps nothing of
-what a user has stored.
-
-A cookie is of one domain, so the language kept on one site is not known on the domain of another, nor on the auth
+A cookie is of one domain, so a language chosen on one site is not known on the domain of another, nor on the auth
 domain when that is set apart.
 
-**`Accept-Language` is not read.** A search engine and anyone else without the cookie gets the same page at an
+**`Accept-Language` is not read.** A search engine and anyone else who has chosen nothing gets the same page at an
 address, in bokmål, whatever their browser asks for. Since the language is not in the address, search engines index the
 pages in bokmål alone.
 

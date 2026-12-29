@@ -20,6 +20,13 @@ profilen din er øverst til høyre.
 2. Skriv det du leter etter. **Alt** søker overalt. De andre valgene begrenser søket, og **Navigasjon** finner sider i
    menyen. Et arrangement finner du også på navnet til bedriften det holdes sammen med.
 
+## Språk
+
+Er du ikke logget inn, eller logget inn som bedrift, velger du språk med jordkloden. Den er ved siden av søket på
+datamaskin, og i menyen på telefon. Er du logget inn med din egen bruker, velger du det
+[på profilen](../profilen/endre-profilen.md#bytt-språk). På karrieresiden og revysiden velger du det der du logger inn.
+Det meste finnes foreløpig bare på bokmål.
+
 ## Hvor er det?
 
 - **Hvad der hender**: arrangementer.

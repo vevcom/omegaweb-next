@@ -14,7 +14,11 @@ export default function LanguageProvider({ language, children }: { language: Lan
     return <LanguageContext.Provider value={language}>{children}</LanguageContext.Provider>
 }
 
+export function useLanguage(): Language {
+    return useContext(LanguageContext)
+}
+
 /** What `#pickText` is everywhere but in a server component, where `pickTextOfRender.ts` is. */
 export function usePickText(): PickText {
-    return textPicker(useContext(LanguageContext))
+    return textPicker(useLanguage())
 }

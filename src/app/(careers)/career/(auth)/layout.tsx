@@ -1,3 +1,4 @@
+import VisitorLanguageSwitcher from '@/pageKits/auth/components/VisitorLanguageSwitcher'
 import type { ReactNode } from 'react'
 
 export default function CareersAuthLayout({ children }: { children: ReactNode }) {
@@ -10,6 +11,7 @@ export default function CareersAuthLayout({ children }: { children: ReactNode })
                 [&_h1]:text-xl [&_h1]:text-careers-navy
             ">
                 {children}
+                <VisitorLanguageSwitcher />
             </div>
         </div>
     )

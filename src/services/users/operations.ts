@@ -346,6 +346,17 @@ export const userOperations = {
         }
     }),
 
+    updateLanguage: defineOperation(userContract.updateLanguage, {
+        read: false,
+        authorizerData: ({ params }) => ({ userField: { username: params.username } }),
+        operation: async ({ prisma, params, data }) => {
+            await prisma.user.update({
+                where: { username: params.username },
+                data: { ...data, loginSessions: staleLoginSessions },
+            })
+        }
+    }),
+
     updateBioParagraphContent: cmsParagraphOperations.updateContent.implement(userContract.updateBioParagraphContent, {
         authorizerData: ({ implementationParams }) => ({ userId: implementationParams.userId }),
         ownershipCheck: async ({ prisma, implementationParams, params }) =>
