@@ -1,4 +1,6 @@
 import { getMazeMapUrls, parseMazeMapUrl } from './mazeMap'
+import { texts } from './texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { z } from 'zod'
 
 export const locationMapSchema = z.discriminatedUnion('provider', [
@@ -7,7 +9,7 @@ export const locationMapSchema = z.discriminatedUnion('provider', [
         url: z.string().trim().max(2000).transform((value, ctx) => {
             const location = parseMazeMapUrl(value)
             if (!location) {
-                ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Bruk en full MazeMap-delingslenke til et sted (POI)' })
+                ctx.addIssue({ code: z.ZodIssueCode.custom, message: issueMessage(texts.notAPlace) })
                 return z.NEVER
             }
             return getMazeMapUrls(location).href

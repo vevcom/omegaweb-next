@@ -1,4 +1,5 @@
 import { slotScheduleSetupOf, slotsOrProblem, wholeMinute } from './schedule'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
 
@@ -20,7 +21,7 @@ export const eventSlotDataFieldSchemas = z.object({
         longBreakMinutes: minutes.nullable(),
     }).superRefine((schedule, context) => {
         const { problem } = slotsOrProblem(slotScheduleSetupOf(schedule))
-        if (problem) context.addIssue({ code: z.ZodIssueCode.custom, message: problem.message })
+        if (problem) context.addIssue({ code: z.ZodIssueCode.custom, message: issueMessage(problem.message) })
     }).nullable(),
     // Where those who hold a slot go when the schedule gives other slots: each to a new slot, named
     // by its start, or to the waiting list, or everyone registered is removed. See `saveSchedule`.

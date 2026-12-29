@@ -1,7 +1,9 @@
 import { eventSetupChecks, hasNoTime, requiredLinkedEventProblems } from '@/services/events/setupChecks'
+import { texts as eventTexts } from '@/services/events/texts'
+import { texts as slotTexts } from '@/services/events/slots/texts'
 import { defaultSlotSchedule, slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { missingOf, softIssuesOf } from '@/services/softCheck'
-import { activeMembersOf } from 'tests/utils'
+import { activeMembersOf, writtenAs } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import type { EventSetupChecked } from '@/services/events/setupChecks'
 
@@ -40,69 +42,69 @@ describe('the soft check of publishing an event', () => {
 
     test.each([
         ['an event with no time', { eventEnd: ready.eventStart }, [
-            'eventEnd', 'missing', 'Sett når arrangementet starter og slutter.',
+            'eventEnd', 'missing', eventTexts.timeMissing,
         ]],
         ['an event that ends before it starts', { eventStart: at(30) }, [
-            'eventEnd', 'missing', 'Sett når arrangementet starter og slutter.',
+            'eventEnd', 'missing', eventTexts.timeMissing,
         ]],
         ['an emptied start of the event', { eventStart: noInstant }, [
-            'eventEnd', 'missing', 'Sett når arrangementet starter og slutter.',
+            'eventEnd', 'missing', eventTexts.timeMissing,
         ]],
         ['an emptied end of the event', { eventEnd: noInstant }, [
-            'eventEnd', 'missing', 'Sett når arrangementet starter og slutter.',
+            'eventEnd', 'missing', eventTexts.timeMissing,
         ]],
-        ['no place', { location: ' ' }, ['location', 'missing', 'Sett hvor arrangementet er.']],
+        ['no place', { location: ' ' }, ['location', 'missing', eventTexts.locationMissing]],
         ['seen only by those who can register, with no quotas', { canBeViewedBy: 'CAN_REGISTER' as const, variants: [] }, [
-            'canBeViewedBy', 'missing', 'Bare de som kan melde seg på ser arrangementet, men det har ingen kvoter.',
+            'canBeViewedBy', 'missing', eventTexts.seenByNoOne,
         ]],
         ['no one to administrate it', { adminRequirements: [{ conditions: [] }] }, [
-            'adminRequirements', 'missing', 'Velg hvem som kan administrere arrangementet.',
+            'adminRequirements', 'missing', eventTexts.administratorsMissing,
         ]],
         ['administrators that could not be read', { adminRequirements: undefined }, [
-            'adminRequirements', 'missing', 'Velg hvem som kan administrere arrangementet.',
+            'adminRequirements', 'missing', eventTexts.administratorsMissing,
         ]],
         ['payment without an account', { ledgerAccountSelection: null }, [
-            'ledgerAccountSelection', 'missing', 'Arrangementet tar betaling, men er ikke knyttet til en konto.',
+            'ledgerAccountSelection', 'missing', eventTexts.accountMissing,
         ]],
         ['no start of registration', { variants: [{ ...variant, registrationStart: null }] }, [
-            'variants.0.registrationStart', 'missing', 'Påmeldingsperioden må settes.',
+            'variants.0.registrationStart', 'missing', eventTexts.registrationPeriodMissing,
         ]],
         ['no end of registration', { variants: [{ ...variant, registrationEnd: null }] }, [
-            'variants.0.registrationEnd', 'missing', 'Påmeldingsperioden må settes.',
+            'variants.0.registrationEnd', 'missing', eventTexts.registrationPeriodMissing,
         ]],
         ['an emptied start of registration', { variants: [{ ...variant, registrationStart: noInstant }] }, [
-            'variants.0.registrationStart', 'missing', 'Påmeldingsperioden må settes.',
+            'variants.0.registrationStart', 'missing', eventTexts.registrationPeriodMissing,
         ]],
         ['an emptied end of registration', { variants: [{ ...variant, registrationEnd: noInstant }] }, [
-            'variants.0.registrationEnd', 'missing', 'Påmeldingsperioden må settes.',
+            'variants.0.registrationEnd', 'missing', eventTexts.registrationPeriodMissing,
         ]],
         ['registration that ends before it starts', { variants: [{ ...variant, registrationStart: at(11) }] }, [
-            'variants.0.registrationEnd', 'missing', 'Påmeldingen slutter før den starter.',
+            'variants.0.registrationEnd', 'missing', eventTexts.registrationEndsBeforeStart,
         ]],
         ['registration that ends after the event has started', { variants: [{ ...variant, registrationEnd: at(25) }] }, [
-            'variants.0.registrationEnd', 'warning', 'Påmeldingen slutter etter at arrangementet har startet.',
+            'variants.0.registrationEnd', 'warning', eventTexts.registrationEndsAfterEventStart,
         ]],
         ['no places', { variants: [{ ...variant, quotas: [{ places: 0 }, { places: undefined }] }] }, [
-            'variants.0.quotas.0.places', 'warning', 'Ingen plasser er satt.',
+            'variants.0.quotas.0.places', 'warning', eventTexts.placesMissing,
         ]],
-        ['no price', { variants: [{ ...paying, price: 0 }] }, ['variants.0.price', 'missing', 'Prisen mangler.']],
+        ['no price', { variants: [{ ...paying, price: 0 }] }, ['variants.0.price', 'missing', eventTexts.priceMissing]],
         ['no start of payment', { variants: [{ ...paying, paymentStart: undefined }] }, [
-            'variants.0.paymentStart', 'missing', 'Betalingsperioden må settes.',
+            'variants.0.paymentStart', 'missing', eventTexts.paymentPeriodMissing,
         ]],
         ['no end of payment', { variants: [{ ...paying, paymentEnd: null }] }, [
-            'variants.0.paymentEnd', 'missing', 'Betalingsperioden må settes.',
+            'variants.0.paymentEnd', 'missing', eventTexts.paymentPeriodMissing,
         ]],
         ['an emptied start of payment', { variants: [{ ...paying, paymentStart: noInstant }] }, [
-            'variants.0.paymentStart', 'missing', 'Betalingsperioden må settes.',
+            'variants.0.paymentStart', 'missing', eventTexts.paymentPeriodMissing,
         ]],
         ['an emptied end of payment', { variants: [{ ...paying, paymentEnd: noInstant }] }, [
-            'variants.0.paymentEnd', 'missing', 'Betalingsperioden må settes.',
+            'variants.0.paymentEnd', 'missing', eventTexts.paymentPeriodMissing,
         ]],
         ['payment that ends before it starts', { variants: [{ ...paying, paymentStart: at(21) }] }, [
-            'variants.0.paymentEnd', 'missing', 'Betalingen slutter før den starter.',
+            'variants.0.paymentEnd', 'missing', eventTexts.paymentEndsBeforeStart,
         ]],
         ['a payment deadline before registration closes', { variants: [{ ...paying, paymentEnd: at(5) }] }, [
-            'variants.0.paymentEnd', 'warning', 'Betalingsfristen er før påmeldingen stenger.',
+            'variants.0.paymentEnd', 'warning', eventTexts.paymentEndsBeforeRegistration,
         ]],
     ])('finds %s, at the field where it is put right', (_, change, finding) => {
         expect(findings({ ...ready, ...change })).toEqual([finding])
@@ -124,12 +126,16 @@ describe('the soft check of publishing an event', () => {
         expect(missingOf(eventSetupChecks, warned)).toEqual([])
 
         expect(missingOf(eventSetupChecks, { ...ready, location: null, variants: [{ ...paying, price: 0 }] }))
-            .toEqual(['Sett hvor arrangementet er.', 'Prisen mangler.'])
+            .toEqual([eventTexts.locationMissing, eventTexts.priceMissing])
     })
 
     test('names the variant when there are several', () => {
         expect(findings({ ...ready, variants: [{ ...paying, price: 0, name: 'VIP' }, variant] }))
-            .toEqual([['variants.0.price', 'missing', 'VIP: Prisen mangler.']])
+            .toEqual([['variants.0.price', 'missing', {
+                nb: 'VIP: Prisen mangler.',
+                nn: 'VIP: Prisen manglar.',
+                en: 'VIP: The price is missing.',
+            }]])
     })
 
     test('an event that starts and ends at the same instant has no time', () => {
@@ -158,16 +164,16 @@ describe('the soft check of a slotted variant', () => {
     })
 
     test('asks for a schedule that gives slots, at the field that stands in the way', () => {
-        const noStart = ['variants.0.slotsStart', 'missing', 'Sett når den første tidsluken starter.']
+        const noStart = ['variants.0.slotsStart', 'missing', slotTexts.startMissing]
         expect(findings(eventWith({ ...slotScheduleSetupOf(null) }))).toEqual([noStart])
         expect(findings(eventWith({ slotsStart: noInstant }))).toEqual([noStart])
         expect(findings(eventWith({ slotMinutes: 2 })))
-            .toEqual([['variants.0.slotMinutes', 'missing', 'En tidsluke må vare fra 3 til 120 minutter.']])
+            .toEqual([['variants.0.slotMinutes', 'missing', slotTexts.slotLength({ min: 3, max: 120 })]])
     })
 
     test('asks for as many places as there are slots, whatever the quotas', () => {
         const finding = (places: number) => [
-            'variants.0.quotas.0.places', 'missing', `Kvotene har ${places} plasser til sammen, men det er 8 tidsluker.`,
+            'variants.0.quotas.0.places', 'missing', slotTexts.placesNotSlots({ places, slots: 8 }),
         ]
         expect(findings(eventWith({ quotas: [{ places: 7 }] }))).toEqual([finding(7)])
         expect(findings(eventWith({ quotas: [{ places: 4 }, { places: 3 }] }))).toEqual([finding(7)])
@@ -178,12 +184,12 @@ describe('the soft check of a slotted variant', () => {
     test('says that there is one slot where the schedule gives one', () => {
         const oneSlot = { slotMinutes: 10, breakMinutes: 0, totalMinutes: 10, quotas: [{ places: 2 }] }
         expect(findings(eventWith(oneSlot))).toEqual([[
-            'variants.0.quotas.0.places', 'missing', 'Kvotene har 2 plasser til sammen, men det er 1 tidsluke.',
+            'variants.0.quotas.0.places', 'missing', slotTexts.placesNotSlots({ places: 2, slots: 1 }),
         ]])
     })
 
     test('asks for slots within the time of the event, the end of the last one included', () => {
-        const outside = ['variants.0.slotsStart', 'missing', 'Tidslukene ligger utenfor tiden arrangementet varer.']
+        const outside = ['variants.0.slotsStart', 'missing', slotTexts.slotsOutsideEvent]
         // Five slots of 25 minutes, the last from 1:40 to 2:05 into an event of two hours.
         const late = eventWith({ quotas: [{ places: 5 }], slotMinutes: 25, breakMinutes: 0, totalMinutes: 125 })
         expect(findings(late)).toEqual([outside])
@@ -196,12 +202,12 @@ describe('the soft check of a slotted variant', () => {
 
     test('leaves the slots alone while the event has no time, which is asked for instead', () => {
         expect(findings({ ...eventWith({}), eventEnd: ready.eventStart }))
-            .toEqual([['eventEnd', 'missing', 'Sett når arrangementet starter og slutter.']])
+            .toEqual([['eventEnd', 'missing', eventTexts.timeMissing]])
     })
 
     test('names the variant when there are several', () => {
         expect(findings({ ...ready, variants: [variant, { ...slotted, name: 'Intervju', slotsStart: null }] }))
-            .toEqual([['variants.1.slotsStart', 'missing', 'Intervju: Sett når den første tidsluken starter.']])
+            .toEqual([['variants.1.slotsStart', 'missing', writtenAs('Intervju: Sett når den første tidsluken starter.')]])
     })
 })
 
@@ -211,15 +217,15 @@ describe('the linked event a seat is required on', () => {
     test('stands in the way until it is published and takes registration', () => {
         expect(requiredLinkedEventProblems(linkedEvent)).toEqual([])
         expect(requiredLinkedEventProblems({ ...linkedEvent, published: false })).toEqual([
-            'Påmeldingen krever plass på bedriftspresentasjonen, som ikke er publisert.',
+            eventTexts.presentationNotPublished,
         ])
         expect(requiredLinkedEventProblems({ ...linkedEvent, takesRegistration: false })).toEqual([
-            'Påmeldingen krever plass på bedriftspresentasjonen, som ikke tar påmelding.',
+            eventTexts.presentationWithoutRegistration,
         ])
     })
 
     test('is said only not to be ready to one it is hidden from', () => {
-        const notReady = ['Påmeldingen krever plass på en presentasjon som ikke er klar for påmelding.']
+        const notReady = [eventTexts.presentationNotReady]
         const hidden = { ...linkedEvent, hidden: true }
         expect(requiredLinkedEventProblems(hidden)).toEqual([])
         expect(requiredLinkedEventProblems({ ...hidden, published: false })).toEqual(notReady)

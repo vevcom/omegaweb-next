@@ -10,12 +10,15 @@ import {
     withPlacesOfSlots,
 } from '@/services/events/setupDraft'
 import { eventSetupChecks } from '@/services/events/setupChecks'
+import { texts as eventTexts } from '@/services/events/texts'
+import { texts as quotaTexts } from '@/services/events/quotas/texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { defaultSlotSchedule, slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { softIssuesOf } from '@/services/softCheck'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventOperations } from '@/services/events/operations'
 import { parseData } from '@/services/parseData'
-import { activeMembersOf } from 'tests/utils'
+import { activeMembersOf, writtenAs } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import type { SlotBoard, SlotPlacingSetup } from '@/services/events/slots/types'
 import type { EventVariantExpanded } from '@/services/events/variants/types'
@@ -82,7 +85,7 @@ describe('the values of the setup form', () => {
             issue.path.join('.'), issue.message,
         ])
         expect(issuesOf(parseData(clientSchema, values)))
-            .toEqual([['variants.0.quotas.0.places', 'Antall plasser må fylles ut']])
+            .toEqual([['variants.0.quotas.0.places', issueMessage(quotaTexts.placesMissing)]])
         expect(issuesOf(parsedByOperation(values))).toEqual(issuesOf(parseData(clientSchema, values)))
     })
 
@@ -245,12 +248,12 @@ describe('the setup the soft check of publishing reads', () => {
         const found = softIssuesOf(eventSetupChecks, eventSetupCheckedOf(event, adminVisibility))
 
         expect(found.map(issue => issue.message)).toEqual([
-            'Sett når arrangementet starter og slutter.',
-            'Velg hvem som kan administrere arrangementet.',
-            'Arrangementet tar betaling, men er ikke knyttet til en konto.',
-            'Variant 7: Betalingsperioden må settes.',
-            'Variant 8: Ingen plasser er satt.',
-            'Variant 8: Betalingsperioden må settes.',
+            eventTexts.timeMissing,
+            eventTexts.administratorsMissing,
+            eventTexts.accountMissing,
+            writtenAs('Variant 7: Betalingsperioden må settes.'),
+            writtenAs('Variant 8: Ingen plasser er satt.'),
+            writtenAs('Variant 8: Betalingsperioden må settes.'),
         ])
         expect(softIssuesOf(eventSetupChecks, startsFrom)).toEqual(found)
     })
@@ -268,7 +271,7 @@ describe('the setup the soft check of publishing reads', () => {
         const variants = [{ ...variant, quotas: [{ ...variant.quotas[0], places: undefined }] }]
 
         expect(softIssuesOf(eventSetupChecks, { variants }).map(issue => [issue.path.join('.'), issue.message]))
-            .toContainEqual(['variants.0.quotas.0.places', 'Ingen plasser er satt.'])
+            .toContainEqual(['variants.0.quotas.0.places', eventTexts.placesMissing])
     })
 })
 

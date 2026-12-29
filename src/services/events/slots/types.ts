@@ -1,3 +1,4 @@
+import type { LanguageText } from '@/lib/languages'
 import type { slotScheduleSelection } from './constants'
 import type { eventSlotDataFieldSchemas, slotPlacingSetupSchema } from './schemas'
 import type { ClassLevel, Prisma } from '@/prisma-generated-pn-types'
@@ -21,7 +22,7 @@ export type SlotScheduleSetup = {
     longBreakMinutes?: number | null,
 }
 
-export type SlotScheduleProblem = { field: keyof SlotScheduleSetup, message: string }
+export type SlotScheduleProblem = { field: keyof SlotScheduleSetup, message: LanguageText }
 
 export type Slot = { start: Date, end: Date }
 

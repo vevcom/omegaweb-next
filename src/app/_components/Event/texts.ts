@@ -1,3 +1,4 @@
+import { slotsInWords } from '@/services/events/slots/display'
 import type { Texts } from '@/lib/languages'
 
 export const texts = {
@@ -134,6 +135,66 @@ export const texts = {
     chooseSlot: { nb: 'Velg en tidsluke', nn: 'Vel ei tidsluke', en: 'Choose a time slot' },
     yourSlot: { nb: 'Din tidsluke:', nn: 'Tidsluka di:', en: 'Your time slot:' },
     switchTo: (slot: string) => ({ nb: `Bytt til ${slot}`, nn: `Byt til ${slot}`, en: `Switch to ${slot}` }),
+
+    followsEventStart: {
+        nb: 'Følger arrangementets start',
+        nn: 'Følgjer starten på arrangementet',
+        en: 'Follows the start of the event',
+    },
+    firstSlotStarts: { nb: 'Første tidsluke starter', nn: 'Første tidsluke startar', en: 'First time slot starts' },
+    totalMinutes: { nb: 'Varer i alt, minutter', nn: 'Varer i alt, minutt', en: 'Total length, minutes' },
+    slotMinutes: { nb: 'Hver tidsluke, minutter', nn: 'Kvar tidsluke, minutt', en: 'Each time slot, minutes' },
+    breakMinutes: { nb: 'Pause mellom, minutter', nn: 'Pause mellom, minutt', en: 'Break between, minutes' },
+    longBreaks: { nb: 'Lengre pauser innimellom', nn: 'Lengre pausar innimellom', en: 'Longer breaks now and then' },
+    longBreakEveryMinutes: {
+        nb: 'Lengre pause hvert n-te minutt fra start',
+        nn: 'Lengre pause kvart n-te minutt frå start',
+        en: 'Longer break every n minutes from the start',
+    },
+    longBreakMinutes: { nb: 'Lengre pause, minutter', nn: 'Lengre pause, minutt', en: 'Longer break, minutes' },
+    whichBreakIsLonger: {
+        nb: 'Den første pausen som begynner ved eller etter hvert slikt minutt, regnet fra første tidsluke, '
+            + 'blir lengre.',
+        nn: 'Den første pausen som byrjar ved eller etter kvart slikt minutt, rekna frå første tidsluke, '
+            + 'blir lengre.',
+        en: 'The first break that begins at or after each such minute, counted from the first time slot, is '
+            + 'a longer one.',
+    },
+
+    slotHolders: { nb: 'De som har en tidsluke', nn: 'Dei som har ei tidsluke', en: 'Those with a time slot' },
+    slotsReplaced: ({ slots, day, holders }: { slots: number, day: string | null, holders: number }) => ({
+        nb: `Timeplanen gir ${slotsInWords(slots).nb}${day ? ` ${day}` : ''}, og ikke de som er lagret. `
+            + `${holders === 1 ? 'Én har' : `${holders} har`} en tidsluke. `
+            + 'De som får en annen tid, får beskjed når du lagrer.',
+        nn: `Timeplanen gir ${slotsInWords(slots).nn}${day ? ` ${day}` : ''}, og ikkje dei som er lagra. `
+            + `${holders === 1 ? 'Éin har' : `${holders} har`} ei tidsluke. `
+            + 'Dei som får ei anna tid, får beskjed når du lagrar.',
+        en: `The schedule gives ${slotsInWords(slots).en}${day ? ` ${day}` : ''}, and not the ones that are saved. `
+            + `${holders === 1 ? '1 person has' : `${holders} people have`} a time slot. `
+            + 'Those who get another time are told when you save.',
+    }),
+    placeEach: { nb: 'Plasser hver', nn: 'Plasser kvar', en: 'Place each one' },
+    placeEachHint: {
+        nb: 'I en ny tidsluke, eller på ventelisten når de ikke rekker',
+        nn: 'I ei ny tidsluke, eller på ventelista når dei ikkje rekk',
+        en: 'In a new time slot, or on the waiting list when there are not enough time slots',
+    },
+    deregisterAll: { nb: 'Meld av alle', nn: 'Meld av alle', en: 'Deregister everyone' },
+    deregisterAllHint: {
+        nb: 'Alle påmeldte til varianten, også de på ventelisten. Det de har betalt, gis tilbake. Er noen '
+            + 'markert som betalt, må dere betale tilbake selv',
+        nn: 'Alle påmelde til varianten, òg dei på ventelista. Det dei har betalt, blir gitt tilbake. Er '
+            + 'nokon markert som betalt, må de betale tilbake sjølve',
+        en: 'Everyone registered in the variant, also those on the waiting list. What they have paid is '
+            + 'refunded. If anyone is marked as paid, you must refund them yourselves',
+    },
+    hadSlot: (slot: string) => ({ nb: `Hadde ${slot}`, nn: `Hadde ${slot}`, en: `Had ${slot}` }),
+    newSlotFor: (name: string) => ({
+        nb: `Ny tidsluke for ${name}`,
+        nn: `Ny tidsluke for ${name}`,
+        en: `New time slot for ${name}`,
+    }),
+    waitingList: { nb: 'Venteliste', nn: 'Venteliste', en: 'Waiting list' },
 
     payment: { nb: 'Betaling', nn: 'Betaling', en: 'Payment' },
     price: { nb: 'Pris', nn: 'Pris', en: 'Price' },

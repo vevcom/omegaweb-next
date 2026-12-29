@@ -3,6 +3,7 @@ import { queriesWaitForALock, settled, whileLocked } from 'tests/eventLock'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { eventOperations } from '@/services/events/operations'
+import { texts as eventTexts } from '@/services/events/texts'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { texts as registrationTexts } from '@/services/events/registration/texts'
@@ -511,12 +512,12 @@ describe('publishing a speed interview that requires a seat', () => {
         })
 
         await expect(asAdministrator()).rejects.toMatchObject(
-            refusedWith('Påmeldingen krever plass på bedriftspresentasjonen, som ikke er publisert.')
+            refusedWith(eventTexts.presentationNotPublished)
         )
         await prisma.event.update({ where: { id: presentation }, data: { published: true } })
         await prisma.eventQuota.updateMany({ where: { variant: { eventId: presentation } }, data: { places: 0 } })
         await expect(asAdministrator()).rejects.toMatchObject(
-            refusedWith('Påmeldingen krever plass på bedriftspresentasjonen, som ikke tar påmelding.')
+            refusedWith(eventTexts.presentationWithoutRegistration)
         )
         await prisma.eventQuota.updateMany({ where: { variant: { eventId: presentation } }, data: { places: 2 } })
         await asAdministrator()
@@ -546,7 +547,7 @@ describe('publishing a speed interview that requires a seat', () => {
 
         await saving
         expect(await publishing).toMatchObject(
-            refusedWith('Påmeldingen krever plass på bedriftspresentasjonen, som ikke er publisert.')
+            refusedWith(eventTexts.presentationNotPublished)
         )
         expect((await prisma.event.findUniqueOrThrow({ where: { id: interview } })).published).toBe(false)
     })
@@ -574,7 +575,7 @@ describe('publishing a speed interview that requires a seat', () => {
             }, { timeout: 20_000 })
 
             expect(await publishing).toMatchObject(
-                refusedWith('Påmeldingen krever plass på bedriftspresentasjonen, som ikke er publisert.')
+                refusedWith(eventTexts.presentationNotPublished)
             )
             expect(await isPublished(interview)).toBe(false)
         })
@@ -612,7 +613,7 @@ describe('publishing a speed interview that requires a seat', () => {
 
             await saving
             expect(await publishing).toMatchObject(
-                refusedWith('Påmeldingen krever plass på bedriftspresentasjonen, som ikke tar påmelding.')
+                refusedWith(eventTexts.presentationWithoutRegistration)
             )
             expect(await isPublished(interview)).toBe(false)
         })
@@ -644,7 +645,7 @@ describe('publishing a speed interview that requires a seat', () => {
 
         const refusal = await publish().catch((error: unknown) => error)
         expect(refusal).toMatchObject(
-            refusedWith('Påmeldingen krever plass på en presentasjon som ikke er klar for påmelding.')
+            refusedWith(eventTexts.presentationNotReady)
         )
         // The page reads the problems as publishing judges them, and gives them only to those who may publish.
         const problemsFor = (session: AnySession) => eventOperations.readPublishProblems({
@@ -652,7 +653,7 @@ describe('publishing a speed interview that requires a seat', () => {
             session,
         })
         expect(await problemsFor(interviewAdministrator))
-            .toEqual(['Påmeldingen krever plass på en presentasjon som ikke er klar for påmelding.'])
+            .toEqual([eventTexts.presentationNotReady])
         expect(JSON.stringify(refusal)).not.toContain('Skjult publisering')
 
         // Published, and still unseen: seen only by those who may register, through a quota that lets in no one.
@@ -661,7 +662,7 @@ describe('publishing a speed interview that requires a seat', () => {
         await prisma.visibilityRequirement.create({ data: { visibilityId: quota.visibilityId } })
         await prisma.eventQuota.updateMany({ where: { variant: { eventId: presentation } }, data: { places: 0 } })
         await expect(publish()).rejects.toMatchObject(
-            refusedWith('Påmeldingen krever plass på en presentasjon som ikke er klar for påmelding.')
+            refusedWith(eventTexts.presentationNotReady)
         )
         await prisma.eventQuota.updateMany({ where: { variant: { eventId: presentation } }, data: { places: 2 } })
         expect(await problemsFor(interviewAdministrator)).toEqual([])
@@ -697,7 +698,7 @@ describe('the requirement', () => {
     test('is refused on an event of a kind that links to nothing', async () => {
         const presentation = await createEvent('COMPANY_PRESENTATION', 'Presentasjon som vil kreve')
         await expect(setRequirement(presentation, { requiresLinkedEventSeat: true })).rejects.toMatchObject(
-            refusedWith('Bare et speedintervju kan kreve plass på en bedriftspresentasjon.')
+            refusedWith(eventTexts.onlyInterviewsRequireSeat)
         )
         expect((await prisma.event.findUniqueOrThrow({ where: { id: presentation } })).requiresLinkedEventSeat).toBe(false)
     })
@@ -837,7 +838,7 @@ describe('the locks of a speed interview and its presentation', () => {
         await prisma.$transaction(async tx => {
             await lockEvent(tx, interview)
             await expect(setRequirement(presentation, { linkedEventId: interview })).rejects.toMatchObject(
-                refusedWith('Bare et speedintervju kobles til en bedriftspresentasjon.')
+                refusedWith(eventTexts.onlyInterviewsLinked)
             )
         })
     })
@@ -860,7 +861,7 @@ describe('the locks of a speed interview and its presentation', () => {
             expect([
                 expect.objectContaining({ published: true }),
                 expect.objectContaining(
-                    refusedWith('Påmeldingen krever plass på bedriftspresentasjonen, som ikke er publisert.')
+                    refusedWith(eventTexts.presentationNotPublished)
                 ),
             ]).toContainEqual(publishing.status === 'fulfilled' && publishing.value)
         }
@@ -939,7 +940,7 @@ describe('a presentation being deleted', () => {
         const destroyed = await destroying
         expect(destroyed.ok).toBe(false)
         expect(destroyed.ok ? null : destroyed.error).toMatchObject(
-            refusedWith('Et speedintervju ble koblet til bedriftspresentasjonen i det samme. Prøv igjen.')
+            refusedWith(eventTexts.justLinked)
         )
         expect(await linkedOfInterview(interview)).toBe(presentation)
     })

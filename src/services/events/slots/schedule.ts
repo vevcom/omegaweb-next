@@ -1,5 +1,6 @@
 import { defaultLongBreak, defaultSlotScheduleLengths, slotScheduleLimits } from './constants'
-import { slotsInWords } from './display'
+import { texts } from './texts'
+import type { LanguageText } from '@/lib/languages'
 import type { Slot, SlotSchedule, SlotScheduleProblem, SlotScheduleSetup } from './types'
 
 const MINUTE_MS = 60 * 1000
@@ -74,19 +75,16 @@ export function slotsOrProblem(
     const { slotsStart, slotMinutes, breakMinutes, totalMinutes, longBreakEveryMinutes, longBreakMinutes } = setup
     const limits = slotScheduleLimits
     if (!slotsStart || Number.isNaN(slotsStart.getTime())) {
-        return refused('slotsStart', 'Sett når den første tidsluken starter.')
+        return refused('slotsStart', texts.startMissing)
     }
     if (!within(slotMinutes, limits.slotMinutes)) {
-        return refused('slotMinutes',
-            `En tidsluke må vare fra ${limits.slotMinutes.min} til ${limits.slotMinutes.max} minutter.`)
+        return refused('slotMinutes', texts.slotLength(limits.slotMinutes))
     }
     if (!within(breakMinutes, limits.breakMinutes)) {
-        return refused('breakMinutes',
-            `Pausen mellom tidslukene må være fra ${limits.breakMinutes.min} til ${limits.breakMinutes.max} minutter.`)
+        return refused('breakMinutes', texts.breakLength(limits.breakMinutes))
     }
     if (!within(totalMinutes, limits.totalMinutes)) {
-        return refused('totalMinutes',
-            `Timeplanen må vare fra ${limits.totalMinutes.min} til ${limits.totalMinutes.max} minutter.`)
+        return refused('totalMinutes', texts.scheduleLength(limits.totalMinutes))
     }
     const schedule: SlotSchedule = {
         start: wholeMinute(slotsStart),
@@ -98,13 +96,10 @@ export function slotsOrProblem(
     }
     if (setup.longBreaks) {
         if (!within(longBreakEveryMinutes, limits.longBreakEveryMinutes)) {
-            return refused('longBreakEveryMinutes',
-                `Det må gå fra ${limits.longBreakEveryMinutes.min} til ${limits.longBreakEveryMinutes.max} minutter `
-                + 'mellom de lengre pausene.')
+            return refused('longBreakEveryMinutes', texts.longBreakInterval(limits.longBreakEveryMinutes))
         }
         if (!within(longBreakMinutes, { min: breakMinutes + 1, max: limits.longBreakMinutes.max })) {
-            return refused('longBreakMinutes',
-                `En lengre pause må være lengre enn den vanlige, og maks ${limits.longBreakMinutes.max} minutter.`)
+            return refused('longBreakMinutes', texts.longBreakLength(limits.longBreakMinutes.max))
         }
         schedule.longBreakEveryMinutes = longBreakEveryMinutes
         schedule.longBreakMinutes = longBreakMinutes
@@ -113,10 +108,10 @@ export function slotsOrProblem(
     const slots = slotsOfSchedule(schedule)
     const { min, max } = limits.slots
     if (slots.length < min) {
-        return refused('totalMinutes', 'Timeplanen gir ingen tidsluker. Gjør den lengre, eller tidslukene kortere.')
+        return refused('totalMinutes', texts.noSlotsGiven)
     }
     if (slots.length > max) {
-        return refused('totalMinutes', `Timeplanen gir ${slotsInWords(slots.length)}, men det kan være maks ${max}.`)
+        return refused('totalMinutes', texts.tooManySlots({ slots: slots.length, max }))
     }
     return { slots, schedule, problem: null }
 }
@@ -125,6 +120,6 @@ function within(value: number | null | undefined, { min, max }: { min: number, m
     return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
 }
 
-function refused(field: SlotScheduleProblem['field'], message: string) {
+function refused(field: SlotScheduleProblem['field'], message: LanguageText) {
     return { slots: null, schedule: null, problem: { field, message } }
 }

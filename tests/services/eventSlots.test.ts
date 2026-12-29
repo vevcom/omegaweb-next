@@ -1,12 +1,16 @@
 import { changeEventSetup, createAdministrators } from 'tests/eventSetup'
+import { refusedAt } from 'tests/utils'
 import { withPlacesOfSlots } from '@/services/events/setupDraft'
+import { texts as slotTexts } from '@/services/events/slots/texts'
 import { defaultSlotSchedule, slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { eventSlotOperations } from '@/services/events/slots/operations'
+import { texts as variantTexts } from '@/services/events/variants/texts'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { userOperations } from '@/services/users/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
+import type { LanguageText } from '@/lib/languages'
 import type { VariantSetup } from '@/services/events/setupDraft'
 import type { Data } from '@/services/serviceOperation'
 import type { EventRegistrationType } from '@/prisma-generated-pn-types'
@@ -31,9 +35,7 @@ const schedule = slotScheduleSetupOf(savedSchedule)
 let userIds: number[]
 let administrators: VisibilityRequirement[]
 
-const refusedWith = (message: string) => ({ errors: [expect.objectContaining({ message })] })
-const typeKept = 'Varianten har påmeldte, så påmeldingstypen kan ikke endres. '
-    + 'Meld dem av først, eller legg til en ny variant med den andre typen.'
+const refusedWith = (message: LanguageText) => ({ errors: [expect.objectContaining({ message })] })
 
 beforeAll(async () => {
     const users = await Promise.all(['first', 'second'].map(name => userOperations.create.internalCall({
@@ -136,7 +138,7 @@ describe('the registration type of a variant', () => {
         await expect(changeEventSetup(eventId, variants => {
             variants[0].name = 'Nytt navn'
             variants[0].registrationType = undefined
-        })).rejects.toMatchObject(refusedWith('En variant med tidsluker må ha en timeplan.'))
+        })).rejects.toMatchObject(refusedWith(slotTexts.withoutSchedule))
         expect(await typeOf(variant.id)).toBe('SLOTTED')
         expect(await slotsOf(variant.id)).toHaveLength(8)
     })
@@ -147,7 +149,7 @@ describe('the registration type of a variant', () => {
 
         await expect(changeAsTheForm(eventId, variants => {
             Object.assign(variants[0], { registrationType: 'SLOTTED', ...schedule })
-        })).rejects.toMatchObject(refusedWith(typeKept))
+        })).rejects.toMatchObject(refusedWith(variantTexts.typeKept))
         expect(await typeOf(variant.id)).toBe('LIST')
         expect(await slotsOf(variant.id)).toEqual([])
     })
@@ -160,7 +162,7 @@ describe('the registration type of a variant', () => {
 
         await expect(changeEventSetup(eventId, variants => {
             Object.assign(variants[0], { registrationType: 'SLOTTED', ...schedule })
-        })).rejects.toMatchObject(refusedWith(typeKept))
+        })).rejects.toMatchObject(refusedWith(variantTexts.typeKept))
         expect(await typeOf(variant.id)).toBe('LIST')
     })
 
@@ -170,7 +172,7 @@ describe('the registration type of a variant', () => {
 
         await expect(changeAsTheForm(eventId, variants => {
             variants[0].registrationType = 'LIST'
-        })).rejects.toMatchObject(refusedWith(typeKept))
+        })).rejects.toMatchObject(refusedWith(variantTexts.typeKept))
         expect(await typeOf(variant.id)).toBe('SLOTTED')
         expect(await slotsOf(variant.id)).toHaveLength(8)
     })
@@ -265,9 +267,7 @@ describe('a slotted variant', () => {
         await expect(changeAsTheForm(eventId, variants => {
             variants[0].name = 'Skal ikke lagres'
             variants[0].slotMinutes = 15
-        })).rejects.toMatchObject(refusedWith(
-            'Noen har tidsluker som ikke finnes i den nye timeplanen. Plasser dem i de nye tidslukene, eller meld av alle.'
-        ))
+        })).rejects.toMatchObject(refusedWith(slotTexts.holdersNotPlaced))
         expect(await slotsOf(variant.id)).toEqual(slots)
         expect(await scheduleOf(variant.id)).toMatchObject(savedSchedule)
         expect((await prisma.eventVariant.findUniqueOrThrow({ where: { id: variant.id } })).name).toBe('Påmelding')
@@ -332,7 +332,7 @@ describe('a slotted variant', () => {
             variants[0].slotsStart = new Date(time.eventStart.getTime() - 24 * HOUR)
         })
 
-        await expect(publish()).rejects.toMatchObject(refusedWith('Tidslukene ligger utenfor tiden arrangementet varer.'))
+        await expect(publish()).rejects.toMatchObject(refusedWith(slotTexts.slotsOutsideEvent))
         await changeAsTheForm(eventId, variants => {
             variants[0].slotsStart = time.eventStart
         })
@@ -341,7 +341,7 @@ describe('a slotted variant', () => {
 
     test('is refused places that are not its slots, however they are shared out', async () => {
         const { eventId, variant } = await createEventWithVariant('Feil antall plasser', 'SLOTTED')
-        const refused = refusedWith('Kvotene har 7 plasser til sammen, men det er 8 tidsluker. De må være like mange.')
+        const refused = refusedWith(slotTexts.placesMustBeSlots({ places: 7, slots: 8 }))
 
         await expect(changeEventSetup(eventId, variants => {
             variants[0].quotas[0].places = 7
@@ -364,23 +364,25 @@ describe('a slotted variant', () => {
             Object.assign(variants[0], { slotMinutes: 10, breakMinutes: 0, totalMinutes: 10 })
             variants[0].quotas[0].places = 2
         })).rejects.toMatchObject(
-            refusedWith('Kvotene har 2 plasser til sammen, men det er 1 tidsluke. De må være like mange.')
+            refusedWith(slotTexts.placesMustBeSlots({ places: 2, slots: 1 }))
         )
     })
 
     test('is refused without a schedule within its limits, at the field where it is put right', async () => {
         const { eventId } = await createEventWithVariant('Uten timeplan', 'LIST')
         const variant = { name: 'Påmelding', ...period, quotas: [{ name: 'Alle', places: 8, ...open }] }
-        const refusedAt = (field: string, message: string) => ({
-            errorCode: 'BAD DATA',
-            parseError: { error: { issues: [expect.objectContaining({ path: ['variants', 0, field], message })] } },
-        })
 
         await expect(save(eventId, { variants: [{ ...variant, registrationType: 'SLOTTED' }] }))
-            .rejects.toMatchObject(refusedAt('slotsStart', 'Sett når den første tidsluken starter.'))
+            .rejects.toMatchObject({
+                errorCode: 'BAD DATA',
+                ...refusedAt(['variants', 0, 'slotsStart'], slotTexts.startMissing),
+            })
         await expect(save(eventId, {
             variants: [{ ...variant, registrationType: 'SLOTTED', ...schedule, slotMinutes: 121 }],
-        })).rejects.toMatchObject(refusedAt('slotMinutes', 'En tidsluke må vare fra 3 til 120 minutter.'))
+        })).rejects.toMatchObject({
+            errorCode: 'BAD DATA',
+            ...refusedAt(['variants', 0, 'slotMinutes'], slotTexts.slotLength({ min: 3, max: 120 })),
+        })
     })
 
     test('has a schedule, and only a slotted variant has one', async () => {
@@ -395,9 +397,9 @@ describe('a slotted variant', () => {
         )
 
         await expect(saveSchedule(slotted.variant.id, null))
-            .rejects.toMatchObject(refusedWith('En variant med tidsluker må ha en timeplan.'))
+            .rejects.toMatchObject(refusedWith(slotTexts.withoutSchedule))
         await expect(saveSchedule(list.variant.id, savedSchedule))
-            .rejects.toMatchObject(refusedWith('Bare en variant med tidsluker har en timeplan.'))
+            .rejects.toMatchObject(refusedWith(slotTexts.listWithSchedule))
     })
 
     test('takes its schedule and slots with it when it is removed', async () => {

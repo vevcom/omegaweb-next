@@ -1,11 +1,13 @@
+import { texts } from './texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import { z } from 'zod'
 
 export const eventQuotaDataFieldSchemas = z.object({
-    name: z.string().trim().min(1, 'Kvoten må ha et navn').max(50, 'Navnet kan ha maks 50 tegn'),
-    places: z.number({ invalid_type_error: 'Antall plasser må være et tall' })
-        .int('Antall plasser må være et helt tall')
-        .min(0, 'Antall plasser kan ikke være negativt'),
+    name: z.string().trim().min(1, issueMessage(texts.nameMissing)).max(50, issueMessage(texts.nameTooLong)),
+    places: z.number({ invalid_type_error: issueMessage(texts.placesNotNumber) })
+        .int(issueMessage(texts.placesNotWhole))
+        .min(0, issueMessage(texts.placesNegative)),
     // No requirements means everyone may register through the quota.
     visibilityRequirements: visibilityRequirementsSchema.default([]),
     quotaIds: z.array(z.number().int()),
@@ -21,7 +23,7 @@ const quotaSetup = eventQuotaDataFieldSchemas.pick({ name: true, visibilityRequi
     id: z.number().int().optional(),
     places: eventQuotaDataFieldSchemas.shape.places
         .nullish()
-        .refine((places): places is number => typeof places === 'number', 'Antall plasser må fylles ut'),
+        .refine((places): places is number => typeof places === 'number', issueMessage(texts.placesMissing)),
 })
 
 /** The fields and the quotas of a variant as a save of the whole variant gives them, which `saveSetup` takes. */
