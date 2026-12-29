@@ -1,5 +1,6 @@
 'use client'
 import { useAttendanceCounts } from './AttendanceCounts'
+import { usePickText } from '#pickText'
 import OmegaIdReader from '@/components/OmegaId/Reader/OmegaIdReader'
 import { eventRegistrationClientCapabilities } from '@/capabilities/events/registration/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -20,6 +21,7 @@ export default function AttendanceScanner({
     omegaIdPublicKey: string,
     registeredById: number,
 }) {
+    const pickText = usePickText()
     const { setCounts } = useAttendanceCounts()
     // The slots of the page are read on the server, so they show a scan once it is read again.
     const { refresh } = useSiteRouter()
@@ -36,7 +38,7 @@ export default function AttendanceScanner({
                 const result = await registerAttendance.run({ params: { eventId, userId, registeredById } })
 
                 if (!result.success) {
-                    return { success: false, text: actionErrorText(result) }
+                    return { success: false, text: actionErrorText(result, pickText) }
                 }
 
                 setCounts(result.data.counts)

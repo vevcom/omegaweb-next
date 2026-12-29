@@ -1,3 +1,4 @@
+import { usePickText } from '#pickText'
 import { actionErrorText } from '@/services/actionError'
 import type { ActionError } from '@/services/actionTypes'
 
@@ -6,5 +7,6 @@ import type { ActionError } from '@/services/actionTypes'
  * what stands around it says how a screen reader is told.
  */
 export default function ActionErrorMessage({ failed }: { failed: ActionError }) {
-    return <span className="whitespace-pre-line text-error">{actionErrorText(failed)}</span>
+    const pickText = usePickText()
+    return <span className="whitespace-pre-line text-error">{actionErrorText(failed, pickText)}</span>
 }

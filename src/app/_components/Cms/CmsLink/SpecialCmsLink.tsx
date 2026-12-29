@@ -1,5 +1,6 @@
 import CmsLink from './CmsLink'
 import { readSpecialCmsPart } from '@/cms/readSpecialCmsPart'
+import PickedText from '@/components/UI/PickedText'
 import type { PropTypes as CmsLinkProps } from './CmsLink'
 import type { SpecialCmsLink as SpecialCmsLinkT } from '@/prisma-generated-pn-types'
 import type { ReadSpecialCmsLink } from '@/cms/links/types'
@@ -22,7 +23,7 @@ export default async function SpecialCmsLink({
     ...props
 }: PropTypes) {
     const res = await readSpecialCmsPart(() => readSpecialCmsLink({ params: { special } }))
-    if (!res.success) return <i>Error: {res.message}</i>
+    if (!res.success) return <i>Error: <PickedText>{res.message}</PickedText></i>
 
     return (
         <CmsLink cmsLink={res.part} {...props} />

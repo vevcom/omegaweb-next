@@ -1,5 +1,6 @@
 import CmsParagraph from './CmsParagraph'
 import { readSpecialCmsPart } from '@/cms/readSpecialCmsPart'
+import PickedText from '@/components/UI/PickedText'
 import type { PropTypes as PropTypesCmsParapraph } from './CmsParagraph'
 import type { SpecialCmsParagraph as SpecialCmsParagraphT } from '@/prisma-generated-pn-types'
 import type { ReadSpecialCmsParagraph } from '@/cms/paragraphs/types'
@@ -22,7 +23,7 @@ export default async function SpecialCmsParagraph({
     ...props
 }: PropTypes) {
     const res = await readSpecialCmsPart(() => readSpecialCmsParagraph({ params: { special } }))
-    if (!res.success) return <i>Feil: {res.message}</i>
+    if (!res.success) return <i>Feil: <PickedText>{res.message}</PickedText></i>
 
     return (
         <CmsParagraph cmsParagraph={res.part} {...props} />

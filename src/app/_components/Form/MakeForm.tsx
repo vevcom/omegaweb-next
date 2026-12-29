@@ -17,8 +17,9 @@ import SubmitButton from '@/components/UI/SubmitButton'
 import { PopUpContext } from '@/contexts/PopUp'
 import { useSubmission, useVerdict } from '@/hooks/capabilities/decidedCapability'
 import useDomainContext from '@/hooks/useDomainContext'
+import { isWrittenInLanguages } from '@/lib/languages'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import { actionErrorMessages, actionErrorText, createActionError } from '@/services/actionError'
+import { actionErrorMessages, createActionError, getDefaultErrorMessage } from '@/services/actionError'
 import { retryKeys } from '@/lib/retryKey/retryKeys'
 import { softIssuesOf } from '@/services/softCheck'
 import {
@@ -276,11 +277,11 @@ export function makeForm<
                         {content}
                         {errorRoom === false && (
                             <ErrorLaidOverHere role="alert" className="text-s text-error">
-                                {generalErrors.at(0)?.message}
+                                {pickText(generalErrors.at(0)?.message)}
                             </ErrorLaidOverHere>
                         )}
                         {errorRoom !== false && generalErrors.length > 0 && (
-                            <p role="alert" className="mt-4 text-s text-error">{generalErrors[0].message}</p>
+                            <p role="alert" className="mt-4 text-s text-error">{pickText(generalErrors[0].message)}</p>
                         )}
                     </div>
                 </SubmitterContext.Provider></OwnStoreContext.Provider>
@@ -460,8 +461,8 @@ type ResultShownOf<Result> = (props: { children: (result: Result | undefined) =>
 type StepOf<Data, Result> = (props: StepProps<Data, Result>) => ReactNode
 
 type StepProps<Data, Result> = {
-    beforeSave?: (values: Data) => Awaitable<string | void>,
-    afterSave?: (result: Result, values: Data) => Awaitable<string | void>,
+    beforeSave?: (values: Data) => Awaitable<LanguageText | void>,
+    afterSave?: (result: Result, values: Data) => Awaitable<LanguageText | void>,
 }
 
 /** The steps a form has mounted, in the order they were, each with the functions it was last given. */
@@ -596,16 +597,16 @@ function holdUntilReleased(store: FormStore) {
 async function runSteps<Data, Result>(
     ofThisSubmit: MountedStep<Data, Result>[],
     mounted: Steps<Data, Result>,
-    run: (step: StepProps<Data, Result>) => Awaitable<string | void>,
-): Promise<string | undefined> {
+    run: (step: StepProps<Data, Result>) => Awaitable<LanguageText | void>,
+): Promise<LanguageText | undefined> {
     for (const step of ofThisSubmit) {
         // A step taken away while an earlier one ran is no longer run.
         if (!mounted.has(step)) continue
         try {
             const refusal = await run(step.current)
-            if (typeof refusal === 'string') return refusal
+            if (typeof refusal === 'string' || isWrittenInLanguages(refusal)) return refusal
         } catch {
-            return actionErrorText(createActionError('UNKNOWN ERROR'))
+            return getDefaultErrorMessage(createActionError('UNKNOWN ERROR'))
         }
     }
     return undefined

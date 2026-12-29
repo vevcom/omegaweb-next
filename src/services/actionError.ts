@@ -1,5 +1,6 @@
-import { errorCodes, getHttpErrorCode } from '@/services/error'
-import type { ErrorCode, ErrorMessage } from '@/services/error'
+import { errorCodes, asErrorMessages, getHttpErrorCode } from '@/services/error'
+import type { LanguageText, PickText } from '@/lib/languages'
+import type { ErrorCode, ErrorMessage, ErrorMessages } from '@/services/error'
 import type { ActionError } from './actionTypes'
 
 /**
@@ -7,18 +8,18 @@ import type { ActionError } from './actionTypes'
  * operation threw; this is for client code that produces an `ActionReturn` of its own, such as a
  * submit handler that also talks to Stripe, or a check that fails before any action is called.
  */
-export function createActionError(errorCode: ErrorCode, error?: string | ErrorMessage[]): ActionError {
+export function createActionError(errorCode: ErrorCode, error?: ErrorMessages): ActionError {
     return {
         success: false,
         errorCode,
         httpCode: getHttpErrorCode(errorCode),
-        error: typeof error === 'string' ? [{ message: error }] : error,
+        error: asErrorMessages(error),
     }
 }
 
-/** A failed action as one text, a message on each line. */
-export function actionErrorText(failed: ActionError): string {
-    return actionErrorMessages(failed).map(({ message }) => message).join('\n')
+/** A failed action as one text in the reader's language, a message on each line. */
+export function actionErrorText(failed: ActionError, pickText: PickText): string {
+    return actionErrorMessages(failed).map(({ message }) => pickText(message)).join('\n')
 }
 
 /**
@@ -33,6 +34,6 @@ export function actionErrorMessages(failed: ActionError): ErrorMessage[] {
 }
 
 /** The text of a failed action's error code. */
-export function getDefaultErrorMessage(failed: ActionError): string {
+export function getDefaultErrorMessage(failed: ActionError): LanguageText {
     return errorCodes.find(({ name }) => name === failed.errorCode)?.defaultMessage ?? 'En ukjent feil har oppstått'
 }

@@ -1,3 +1,5 @@
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import StandardImageServer from '@/components/Image/StandardImageServer'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { actionErrorMessages, createActionError } from '@/services/actionError'
@@ -10,11 +12,12 @@ import type { Smorekopp } from '@/services/error'
  * has to be smuggled through an encoded native Error.
  */
 export default function ServiceErrorView({ error }: { error: Smorekopp }) {
+    const pickText = usePickText()
     const [{ message }] = actionErrorMessages(createActionError(error.errorCode, error.errors))
 
     return (
         <div className="bg-base-100 px-4 flex-1 flex flex-col justify-center items-center min-h-[50vh]">
-            <PageTitleSetter title="Feil" />
+            <PageTitleSetter title={pickText(texts.error)} />
             <div className="
                 flex justify-center items-center
                 max-mobile:min-h-[50vh] max-mobile:flex-col max-mobile:text-center
@@ -31,7 +34,7 @@ export default function ServiceErrorView({ error }: { error: Smorekopp }) {
                     />
                 </div>
                 <div className="wrap-anywhere">
-                    <h3>{message}</h3>
+                    <h3>{pickText(message)}</h3>
                     <p className="text-base-content opacity-60 text-s">{error.httpCode} - {error.errorCode}</p>
                 </div>
             </div>

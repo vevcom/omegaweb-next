@@ -11,7 +11,7 @@ import { mailAddressExternalOperations } from '@/services/mail/mailAddressExtern
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { userPrivateSelection } from '@/services/users/constants'
 import { COMMITTEE_PERMISSIONS } from '@/seeder/src/permissions'
-import { activeMembersOf } from 'tests/utils'
+import { activeMembersOf, writtenAs } from 'tests/utils'
 import { afterEach, describe, expect, jest, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { SessionMaybeUser } from '@/auth/session/Session'
@@ -355,7 +355,10 @@ describe('wiring the mail server as an owner', () => {
             memberSession(owner, [{ ...owners.membership, admin: true }]),
             memberSession(kept, []),
         ]) {
-            await rejectsSaying(setUsers(session), 'MAILSERVER_ADMIN')
+            await expect(setUsers(session)).rejects.toMatchObject({
+                errorCode: 'UNAUTHORIZED',
+                errors: [{ message: writtenAs(expect.stringContaining('MAILSERVER_ADMIN')) }],
+            })
         }
         expect(await rows()).toStrictEqual(before)
 

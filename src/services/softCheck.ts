@@ -1,9 +1,11 @@
+import { issueMessage, textOfIssue } from '@/lib/fields/issueMessage'
 import { z } from 'zod'
+import type { LanguageText } from '@/lib/languages'
 
 /** `missing` stands in the way of the operation the check is on. A `warning` is allowed, but rarely what was meant. */
 export type SoftLevel = 'missing' | 'warning'
 
-export type SoftIssue = { path: (string | number)[], message: string, level: SoftLevel }
+export type SoftIssue = { path: (string | number)[], message: LanguageText, level: SoftLevel }
 
 /**
  * A soft check: a schema over `Input` whose issues are findings and never refuse a value. `reads`
@@ -16,7 +18,7 @@ export function defineSoftCheck<Input extends object>(
     check: (input: Input, flag: Flag<Input>) => void,
 ): SoftCheck<Input> {
     const schema = z.custom<Input>().superRefine((input, context) => check(input, (level, path, message) => (
-        context.addIssue({ code: z.ZodIssueCode.custom, path, message, params: { level } })
+        context.addIssue({ code: z.ZodIssueCode.custom, path, message: issueMessage(message), params: { level } })
     )))
     return Object.assign(schema, { reads: Object.keys(reads) })
 }
@@ -40,7 +42,7 @@ export function softIssuesOf(softCheck: AnySoftCheck, input: unknown): SoftIssue
     if (parsed.success) return []
     return parsed.error.issues.map(issue => {
         const level: unknown = issue.code === z.ZodIssueCode.custom ? issue.params?.level : undefined
-        return { path: issue.path, message: issue.message, level: isSoftLevel(level) ? level : 'missing' }
+        return { path: issue.path, message: textOfIssue(issue.message), level: isSoftLevel(level) ? level : 'missing' }
     })
 }
 
@@ -50,7 +52,7 @@ export function missingOf(softCheck: AnySoftCheck, input: unknown) {
 }
 
 /** A finding's path begins with a key of the input, which for a form's check is the name of one of its fields. */
-type Flag<Input> = (level: SoftLevel, path: [keyof Input & string, ...(string | number)[]], message: string) => void
+type Flag<Input> = (level: SoftLevel, path: [keyof Input & string, ...(string | number)[]], message: LanguageText) => void
 
 function isSoftLevel(level: unknown): level is SoftLevel {
     return level === 'missing' || level === 'warning'

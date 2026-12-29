@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { createActionError } from '@/services/actionError'
 import { ParseError, Smorekopp } from '@/services/error'
 import { callerOf } from '@/services/retryGuard'
+import { errorMessagesOf } from '@/lib/fields/issueMessage'
 import { ServerSession } from '@/auth/session/ServerSession'
 import type { Action, ActionFromServiceOperation, ActionReturn } from '@/services/actionTypes'
 import type { MarkOf } from '@/services/serviceContract'
@@ -84,7 +85,7 @@ async function safeServerCall<Return>(call: () => Promise<Return>): Promise<Acti
         return { success: true, data: await call() }
     } catch (error) {
         if (error instanceof ParseError) {
-            return createActionError(error.errorCode, error.parseError.error.issues)
+            return createActionError(error.errorCode, errorMessagesOf(error.parseError.error))
         }
         if (error instanceof Smorekopp) {
             return createActionError(error.errorCode, error.errors)

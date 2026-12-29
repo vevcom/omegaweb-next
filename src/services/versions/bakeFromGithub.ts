@@ -2,6 +2,8 @@ import '@ow-server-only'
 import { versionsDirectory } from './constants'
 import { versionsOperations } from './operations'
 import { ParseError, Smorekopp } from '@/services/error'
+import { errorMessagesOf } from '@/lib/fields/issueMessage'
+import { pickDefaultText } from '@/lib/languages'
 import logger from '@/lib/logger'
 import type { GithubRelease } from './types'
 
@@ -47,10 +49,13 @@ async function fetchReleases(repository: string): Promise<GithubRelease[]> {
 // An error the operation did not expect arrives as UNKNOWN ERROR, its cause already logged by the service layer.
 function describeFailure(error: unknown): string {
     if (error instanceof ParseError) {
-        const issues = error.parseError.error.issues.map(issue => `${issue.path.join('.')}: ${issue.message}`)
+        const issues = errorMessagesOf(error.parseError.error)
+            .map(({ path, message }) => `${path?.join('.')}: ${pickDefaultText(message)}`)
         return `${error.errorCode}: ${issues.join(', ')}`
     }
-    if (error instanceof Smorekopp) return `${error.errorCode}: ${error.errors.map(({ message }) => message).join(', ')}`
+    if (error instanceof Smorekopp) {
+        return `${error.errorCode}: ${error.errors.map(({ message }) => pickDefaultText(message)).join(', ')}`
+    }
     return error instanceof Error ? (error.stack ?? error.message) : String(error)
 }
 

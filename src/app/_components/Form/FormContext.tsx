@@ -1,15 +1,12 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { errorRoomClassName } from '@/components/Form/constants'
 import { dotClassNames } from '@/components/UI/Tabs'
 import { isValidElement, useId } from 'react'
 import type { AriaRole, ReactNode } from 'react'
 import type { ErrorMessage } from '@/services/error'
 import type { SoftIssue } from '@/services/softCheck'
-
-const softLevelWords: Record<SoftIssue['level'], string> = {
-    missing: 'Mangler:',
-    warning: 'Advarsel:',
-}
 
 /** The name the errors of an input are reported under: its `name`, or its `id` without one. */
 export function inputName(child: ReactNode): string | undefined {
@@ -35,15 +32,16 @@ export function FormInputSlot({ input, errors, softIssue, reserveLine = true, er
     errorRoom?: boolean,
     pending: boolean,
 }) {
+    const pickText = usePickText()
     const shownSoftly = errors.length === 0 ? softIssue : undefined
     const shown = shownSoftly ? <span className="flex items-center gap-2">
         <span aria-hidden className={`
             size-2.5 shrink-0 rounded-full
             ${dotClassNames[shownSoftly.level]}
         `} />
-        <span className="sr-only">{softLevelWords[shownSoftly.level]}</span>
-        {shownSoftly.message}
-    </span> : errors[0]?.message
+        <span className="sr-only">{pickText(texts[shownSoftly.level])}</span>
+        {pickText(shownSoftly.message)}
+    </span> : pickText(errors[0]?.message)
     const shownClassName = `
         ${shownSoftly ? 'text-base-content/80' : 'text-error'}
         ${pending ? 'invisible' : ''}

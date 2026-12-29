@@ -1,6 +1,8 @@
 import '@ow-server-only'
 import { getHttpErrorCode, ParseError, ServiceError, Smorekopp } from '@/services/error'
 import { ServerSession } from '@/auth/session/ServerSession'
+import { errorMessagesOf } from '@/lib/fields/issueMessage'
+import { pickDefaultText } from '@/lib/languages'
 import logger from '@/lib/logger'
 import type { ServiceOperation } from '@/services/serviceOperation'
 import type { ErrorCode, ErrorMessage } from '@/services/error'
@@ -8,10 +10,10 @@ import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { Awaitable } from '@/lib/awaitable'
 import type { z } from 'zod'
 
-/** A failure as a route answers it: the code and the messages, which a route shapes as its protocol has it. */
+/** A failure as a route answers it: the code and the messages, in bokmål, which a route shapes as its protocol has it. */
 export type ApiError = {
     errorCode: ErrorCode,
-    errors: ErrorMessage[],
+    errors: (Omit<ErrorMessage, 'message'> & { message: string })[],
 }
 
 type Input<ParamsSchema extends z.ZodTypeAny | undefined> = Awaitable<z.input<NonNullable<ParamsSchema>>>
@@ -113,14 +115,15 @@ async function readBody(request: Request, body: 'json' | 'form'): Promise<unknow
 function apiErrorOf(error: unknown): ApiError {
     // Each field's issue goes out under the error's own code: BAD DATA for the body, BAD PARAMETERS for the path or query.
     if (error instanceof ParseError) {
-        return {
-            errorCode: error.errorCode,
-            errors: error.parseError.error.issues.map(issue => ({ path: issue.path, message: issue.message })),
-        }
+        return { errorCode: error.errorCode, errors: inDefaultLanguage(errorMessagesOf(error.parseError.error)) }
     }
-    if (error instanceof Smorekopp) return { errorCode: error.errorCode, errors: error.errors }
+    if (error instanceof Smorekopp) return { errorCode: error.errorCode, errors: inDefaultLanguage(error.errors) }
     logger.error('API request failed with an unexpected error:', error)
     return { errorCode: 'UNKNOWN ERROR', errors: [{ message: 'Noe uventet skjedde' }] }
+}
+
+function inDefaultLanguage(errors: ErrorMessage[]): ApiError['errors'] {
+    return errors.map(error => ({ ...error, message: pickDefaultText(error.message) }))
 }
 
 function respondErrorJson({ errorCode, errors }: ApiError): Response {

@@ -1,6 +1,7 @@
 import { Session } from '@/auth/session/Session'
 import { EditModeContext } from '@/contexts/EditMode'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { pickDefaultText } from '@/lib/languages'
 import { actionErrorText, createActionError } from '@/services/actionError'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
@@ -192,7 +193,8 @@ describe('a paging of a plain entry, bound where it is mounted', () => {
 
         await page.render(<PagedRows allowed={false} />)
         await act(() => new Promise(resolve => setTimeout(resolve, 50)))
-        expect([page.text(), probes.pagesRead]).toEqual([actionErrorText(createActionError('UNAUTHENTICATED')), 0])
+        const refusal = actionErrorText(createActionError('UNAUTHENTICATED'), pickDefaultText)
+        expect([page.text(), probes.pagesRead]).toEqual([refusal, 0])
 
         await page.render(<PagedRows allowed />)
         await act(() => new Promise(resolve => setTimeout(resolve, 50)))

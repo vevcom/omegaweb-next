@@ -1,12 +1,13 @@
 import '@ow-server-only'
 import { serviceErrorOf } from '@/app/ServerPage'
+import type { LanguageText } from '@/lib/languages'
 
-type SpecialCmsPartRead<Part> = { success: true, part: Part } | { success: false, message: string }
+type SpecialCmsPartRead<Part> = { success: true, part: Part } | { success: false, message: LanguageText }
 
 /**
  * Reads a special cms part for the server component that shows it, with the owning service's server
- * capability of the read. A service error comes back as its message, so the component can show it in place of
- * the part without taking the page down.
+ * capability of the read. A service error comes back as its message, so the component can show it in
+ * place of the part without taking the page down.
  */
 export async function readSpecialCmsPart<Part>(read: () => Promise<Part>): Promise<SpecialCmsPartRead<Part>> {
     try {

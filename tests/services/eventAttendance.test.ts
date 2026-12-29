@@ -4,6 +4,7 @@ import { userOperations } from '@/services/users/operations'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
+import { writtenAs } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 
 const HOUR = 60 * 60 * 1000
@@ -232,7 +233,7 @@ describe('taking attendance for an event', () => {
                 session,
             })
 
-        const refusal = { errors: [{ message: notEventAdmin }] }
+        const refusal = { errors: [{ message: writtenAs(notEventAdmin) }] }
         await expect(scanAs(memberSession, member.id)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED', ...refusal })
         await expect(markAs(memberSession, member.id)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED', ...refusal })
         await expect(scanAs(Session.empty(), member.id)).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
@@ -343,7 +344,7 @@ describe('giving dots for an event', () => {
 
         await expect(giveDot(event.id, user.id, memberSession, memberId)).rejects.toMatchObject({
             errorCode: 'UNAUTHORIZED',
-            errors: [{ message: notEventAdmin }],
+            errors: [{ message: writtenAs(notEventAdmin) }],
         })
         await expect(giveDot(event.id, user.id, Session.empty(), memberId))
             .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
@@ -417,7 +418,7 @@ describe('giving dots for an event', () => {
         await register(event.id, absent.id)
 
         await expect(giveDots(event.id, [absent.id], { session: memberSession, accuserId: memberId }))
-            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED', errors: [{ message: notEventAdmin }] })
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED', errors: [{ message: writtenAs(notEventAdmin) }] })
         await expect(giveDots(event.id, [absent.id], { session: Session.empty(), accuserId: memberId }))
             .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
         expect(await dotsOf(absent.id)).toEqual([])

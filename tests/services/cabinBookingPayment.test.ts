@@ -6,6 +6,7 @@ import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { userOperations } from '@/services/users/operations'
+import { writtenAs } from 'tests/utils'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 
@@ -71,7 +72,10 @@ function refusal(message: string) {
 
 /** The refusal of a caller who names another as the one paying, which the authorizer of the caller gives. */
 function callerRefusal(errorCode: 'UNAUTHENTICATED' | 'UNAUTHORIZED') {
-    return { errorCode, errors: [{ message: expect.stringContaining('Du har ikke tilgang til denne ressursen') }] }
+    return {
+        errorCode,
+        errors: [{ message: writtenAs(expect.stringContaining('Du har ikke tilgang til denne ressursen')) }],
+    }
 }
 
 function createUser(username: string) {

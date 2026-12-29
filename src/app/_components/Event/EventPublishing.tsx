@@ -2,8 +2,10 @@
 import AdminSection from './AdminSection'
 import { SetEventPublishedSubmitter } from './EventSetupSubmitters'
 import { DestroyEventSubmitter } from './EventSubmitters'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import type { LanguageText } from '@/lib/languages'
 import type { EventAccess, EventDetailed } from '@/services/events/types'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 
@@ -13,11 +15,13 @@ type PropTypes = {
     access: EventAccess,
     config: EventPagesConfig,
     /** What publishing the event as it is saved would be refused with. */
-    problems: string[],
+    problems: LanguageText[],
 }
 
 /** Publishing the event once it has what it needs, and deleting it. */
 export default function EventPublishing({ event, access, config, problems }: PropTypes) {
+    const pickText = usePickText()
+
     return <div className="flex flex-col gap-4 min-w-0">
         <h2 className="m-0">Publisering</h2>
 
@@ -33,7 +37,7 @@ export default function EventPublishing({ event, access, config, problems }: Pro
                 {!event.published && problems.length > 0 && <>
                     <p className="font-medium">Dette mangler før det kan publiseres:</p>
                     <ul className="m-0 pl-5">
-                        {problems.map(problem => <li key={problem}>{problem}</li>)}
+                        {problems.map((problem, index) => <li key={index}>{pickText(problem)}</li>)}
                     </ul>
                 </>}
                 <Form.Form

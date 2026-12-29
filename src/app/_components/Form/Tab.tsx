@@ -3,6 +3,7 @@ import { texts } from './texts'
 import { SubmitterContext } from './submitterContext'
 import { TabContext } from './tabContext'
 import { TabPanel, useTabs } from '@/components/UI/Tabs'
+import { joinTexts } from '@/lib/languages'
 import { useCallback, useContext, useEffect, useRef, useSyncExternalStore } from 'react'
 import type { PlacedSoftIssue } from './formStore'
 import type { FieldState } from './tabContext'
@@ -66,6 +67,6 @@ function dotOf(checked: Map<string, PlacedSoftIssue[]>): TabDot | undefined {
     if (found.length === 0) return { level: 'ok', label: texts.inOrder }
     return {
         level: found.some(issue => issue.level === 'missing') ? 'missing' : 'warning',
-        label: found.map(issue => issue.message).join(' '),
+        label: joinTexts(found.map(issue => issue.message), ' '),
     }
 }

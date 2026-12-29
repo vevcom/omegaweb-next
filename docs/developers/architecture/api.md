@@ -49,7 +49,7 @@ A success is `200` with what the operation returned as JSON, and `null` when it 
 are whole numbers of øre.
 
 A failure has the status of its error code, from `errorCodes` in `src/services/error.ts`, and a body of the code
-and its messages. A message about one field carries its `path`:
+and its messages, in bokmål where the message is ours. A message about one field carries its `path`:
 
 ```json
 { "errorCode": "BAD DATA", "errors": [{ "path": ["products"], "message": "Du må velge minst ett produkt." }] }

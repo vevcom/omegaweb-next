@@ -1,4 +1,13 @@
+import { texts } from '@/auth/authorizer/texts'
 import type { SafeParseError } from 'zod'
+import type { LanguageText } from '@/lib/languages'
+
+/** Said of the code and of a row the database lacks. */
+export const notFoundText = {
+    nb: 'Fant ikke ressursen',
+    nn: 'Fann ikkje ressursen',
+    en: 'The resource was not found',
+} satisfies LanguageText
 
 export const errorCodes = [
     {
@@ -9,7 +18,7 @@ export const errorCodes = [
     {
         name: 'NOT FOUND',
         httpCode: 404,
-        defaultMessage: 'Fant ikke ressursen',
+        defaultMessage: notFoundText,
     },
     {
         name: 'BAD PARAMETERS',
@@ -59,12 +68,12 @@ export const errorCodes = [
     {
         name: 'UNAUTHORIZED',
         httpCode: 403,
-        defaultMessage: 'Du har ikke tilgang til denne ressursen',
+        defaultMessage: texts.noAccess,
     },
     {
         name: 'UNAUTHENTICATED',
         httpCode: 401,
-        defaultMessage: 'Du er ikke innlogget',
+        defaultMessage: { nb: 'Du er ikke innlogget', nn: 'Du er ikkje innlogga', en: 'You are not signed in' },
     },
     {
         name: 'UNPERMITTED CASCADE',
@@ -89,15 +98,18 @@ export const errorCodes = [
 ] as const satisfies {
     name: string
     httpCode: number
-    defaultMessage: string
+    defaultMessage: LanguageText
 }[]
 
 export type ErrorCode = typeof errorCodes[number]['name']
 
 export type ErrorMessage = {
     path?: (number | string)[],
-    message: string,
+    message: LanguageText,
 }
+
+/** What an error is given to say, where one text stands for a message that names no field. */
+export type ErrorMessages = LanguageText | ErrorMessage[]
 
 /**
  * `errorCode` is typed as `Extract<ErrorCode, ValidCodes>` rather than plain `ValidCodes`: for any
@@ -108,15 +120,11 @@ export class Smorekopp<ValidCodes extends ErrorCode = ErrorCode> extends Error {
     errorCode: Extract<ErrorCode, ValidCodes>
     errors: ErrorMessage[]
 
-    constructor(errorCode: Extract<ErrorCode, ValidCodes>, errors?: string | ErrorMessage[]) {
-        const parsedErrors = typeof errors === 'string'
-            ? [{ message: errors }]
-            : errors
-
+    constructor(errorCode: Extract<ErrorCode, ValidCodes>, errors?: ErrorMessages) {
         super(errorCode)
 
         this.errorCode = errorCode
-        this.errors = parsedErrors ?? []
+        this.errors = asErrorMessages(errors) ?? []
         this.name = 'ServiceError'
     }
 
@@ -129,7 +137,7 @@ export class Smorekopp<ValidCodes extends ErrorCode = ErrorCode> extends Error {
 export type ServiceErrorCode = Exclude<ErrorCode, 'UNAUTHENTICATED' | 'UNAUTHORIZED'>
 export class ServiceError extends Smorekopp<ServiceErrorCode> {
     public serviceCausedError: string | undefined
-    constructor(errorCode: ServiceErrorCode, errors: string | ErrorMessage[], serviceCausedError?: string) {
+    constructor(errorCode: ServiceErrorCode, errors: ErrorMessages, serviceCausedError?: string) {
         super(errorCode, errors)
         this.serviceCausedError = serviceCausedError
     }
@@ -146,6 +154,10 @@ export class ParseError<Input> extends Smorekopp<'BAD PARAMETERS' | 'BAD DATA'> 
         else super('BAD PARAMETERS', 'Feil i parametrene')
         this.parseError = parseError
     }
+}
+
+export function asErrorMessages(errors: ErrorMessages | undefined): ErrorMessage[] | undefined {
+    return errors === undefined || Array.isArray(errors) ? errors : [{ message: errors }]
 }
 
 export function getHttpErrorCode(errorType: ErrorCode): number {

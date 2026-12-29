@@ -1,5 +1,6 @@
 'use client'
 import { SubmitterContext } from './submitterContext'
+import { usePickText } from '#pickText'
 import { ErrorLaidOverHere } from '@/components/Form/FormContext'
 import { useContext, useSyncExternalStore } from 'react'
 import type { SubmitterState } from './submitterContext'
@@ -39,7 +40,8 @@ export function SubmitError({ errorRoom, className }: { errorRoom?: false, class
     const submitter = useSubmitter('Form.SubmitError')
     const submitState = useSyncExternalStore(submitter.subscribe, submitter.submitState, submitter.submitState)
     const generalErrors = useSyncExternalStore(submitter.subscribe, submitter.generalErrors, submitter.generalErrors)
-    const message = submitState === 'pending' ? undefined : generalErrors.at(0)?.message
+    const pickText = usePickText()
+    const message = submitState === 'pending' ? undefined : pickText(generalErrors.at(0)?.message)
     if (errorRoom === false) {
         return <ErrorLaidOverHere role="alert" className={`
             text-error

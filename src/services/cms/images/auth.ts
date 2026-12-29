@@ -3,6 +3,7 @@ import { specialImagePanelAuth } from '@/services/images/specialPanels/auth'
 import { Require } from '@/auth/authorizer/Require'
 import type { Authorizer, UserRequiredOutOpt } from '@/auth/authorizer/Authorizer'
 import type { SessionMaybeUser, UserGuaranteeOption } from '@/auth/session/Session'
+import type { LanguageText } from '@/lib/languages'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
 import type { RequireBuilder } from '@/auth/authorizer/Require'
@@ -38,7 +39,9 @@ function linksAdministratedImage(
 
 /** An authorizer as one check, so its message is its own whichever of its branches fails. */
 export function asOneCheck(authorizer: Authorizer) {
-    return ({ session }: { session: SessionMaybeUser }): { success: true } | { success: false, errorMessage?: string } => {
+    return (
+        { session }: { session: SessionMaybeUser }
+    ): { success: true } | { success: false, errorMessage?: LanguageText } => {
         const result = authorizer.auth(session)
         return result.authorized ? { success: true } : { success: false, errorMessage: result.getErrorMessage }
     }

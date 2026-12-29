@@ -1,3 +1,4 @@
+import { errorMessagesOf } from '@/lib/fields/issueMessage'
 import { parseData } from '@/services/parseData'
 import { z } from 'zod'
 import type { FormValues } from './formStore'
@@ -12,7 +13,7 @@ import type { ErrorMessage } from '@/services/error'
  */
 export function checkValues(dataSchema: z.ZodTypeAny, values: FormValues): ErrorMessage[] {
     const parsed = parseData(dataSchema, values)
-    if (!parsed.success) return parsed.error.issues
+    if (!parsed.success) return errorMessagesOf(parsed.error)
     if (process.env.NODE_ENV === 'production') return []
 
     const known: unknown = parsed.data

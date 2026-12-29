@@ -1,5 +1,6 @@
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
+import { writtenAs } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 
@@ -54,22 +55,22 @@ describe('The message of a refusal', () => {
     test('a sentence several groups give is said once', () => {
         const authorizer = Require.allOf(Require.user(), eitherLedgerPermission)
 
-        expect(authorizer.auth(sessionWith()).getErrorMessage).toBe('Du må være innlogget for å få tilgang')
+        expect(authorizer.auth(sessionWith()).getErrorMessage).toEqual(writtenAs('Du må være innlogget for å få tilgang'))
     })
 
     test('different sentences are all said, in the order of their groups, each at its first place', () => {
         const authorizer = eitherLedgerPermission.or().permission('LEDGER_USE').or().allOf(cabinAdmin)
 
-        expect(authorizer.auth(sessionWith()).getErrorMessage).toBe([
+        expect(authorizer.auth(sessionWith()).getErrorMessage).toEqual(writtenAs([
             permissionMessage('LEDGER_USE'),
             permissionMessage('LEDGER_ADMIN'),
             permissionMessage('CABIN_ADMIN'),
-        ].join(' eller '))
+        ].join(' eller ')))
     })
 
     test('a group that fails with no message adds nothing', () => {
         const authorizer = Require.custom(() => ({ success: false })).or().allOf(cabinAdmin)
 
-        expect(authorizer.auth(sessionWith()).getErrorMessage).toBe(permissionMessage('CABIN_ADMIN'))
+        expect(authorizer.auth(sessionWith()).getErrorMessage).toEqual(writtenAs(permissionMessage('CABIN_ADMIN')))
     })
 })

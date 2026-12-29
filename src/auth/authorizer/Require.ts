@@ -1,8 +1,11 @@
 import { AuthResult } from './AuthResult'
+import { texts } from './texts'
 import { checkDoubleLevelVisibility, checkVisibility } from '@/auth/visibility/checkVisibility'
 import { doubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFilter'
+import { isSameText, joinTexts } from '@/lib/languages'
 import type { SessionMaybeUser, SessionType, UserGuaranteeOption } from '@/auth/session/Session'
 import type { DoubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFilter'
+import type { LanguageText } from '@/lib/languages'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { DoubleLevel, DoubleLevelVisibilityMatrix, VisibilityMatrix } from '@/services/visibility/types'
 
@@ -16,7 +19,7 @@ type NoData = Record<never, never>
  * those of its checks, so `never` leaves it as it was. */
 type RequireCheckResult<PrismaWhereFilter extends object | undefined = never> =
     | { success: true, prismaWhereFilter?: PrismaWhereFilter }
-    | { success: false, errorMessage?: string }
+    | { success: false, errorMessage?: LanguageText }
 
 /** One authorizer rule of a chain: given the session and the data the chain was supplied, pass or fail. */
 type RequireCheck<Data extends object = NoData, PrismaWhereFilter extends object | undefined = never> =
@@ -56,18 +59,6 @@ type UserOfAll<Builders extends readonly AnyRequireBuilder[]> =
         ? First['userGuarantee'] & UserOfAll<Rest>
         : UserGuaranteeOption
 
-/** The error messages used when a check is not given its own. */
-const defaultMessages = {
-    user: 'Du må være innlogget for å få tilgang',
-    generic: 'Du har ikke tilgang til denne ressursen',
-    noRulesConfigured: 'Ingen regler er konfigurert for denne autorisasjonen',
-    permission: (permission: Permission) => `Du trenger tillatelse '${permission}' for å få tilgang`,
-    groupAdmin: (groupId: number) => `Du må være gruppeleder for gruppe ${groupId} for å få tilgang`,
-    companyUser: 'Du må være innlogget som bedrift for å få tilgang',
-    companyMember: 'Du må være bruker i bedriften for å få tilgang',
-    companyAdmin: 'Du må være administrator for bedriften for å få tilgang',
-}
-
 /** ANDs every check in `group`, short-circuiting on the first failure. On success the result
  * carries the `prismaWhereFilter` of whichever check in the group attached one, wherever in the
  * group it sits - a check added after `.doubleLevelFilter()` must not drop its filter. Should
@@ -76,7 +67,7 @@ function evaluateGroup<PrismaWhereFilter extends object | undefined>(
     group: RequireGroup<NoData, PrismaWhereFilter>,
     args: { session: SessionMaybeUser }
 ): RequireCheckResult<PrismaWhereFilter> {
-    if (group.length === 0) return { success: false, errorMessage: defaultMessages.noRulesConfigured }
+    if (group.length === 0) return { success: false, errorMessage: texts.noneConfigured }
     let prismaWhereFilter: PrismaWhereFilter | undefined
     for (const check of group) {
         const result = check(args)
@@ -168,93 +159,93 @@ export class RequireBuilder<
     }
 
     /** Requires a logged-in user. */
-    user(opts?: { errorMessage?: string }): RequireBuilder<Data, PrismaWhereFilter, EarlierUser, 'HAS_USER'> {
+    user(opts?: { errorMessage?: LanguageText }): RequireBuilder<Data, PrismaWhereFilter, EarlierUser, 'HAS_USER'> {
         return this.and<NoData, never, 'HAS_USER'>(({ session }) => (
             session.user
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.user }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.user }
         ))
     }
 
     /** Requires the session to hold `permission`. */
-    permission(permission: Permission, opts?: { errorMessage?: string }):
+    permission(permission: Permission, opts?: { errorMessage?: LanguageText }):
         RequireBuilder<Data, PrismaWhereFilter, EarlierUser, LastUser> {
         return this.and(({ session }) => (
             session.permissions.includes(permission)
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.permission(permission) }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.permission(permission) }
         ))
     }
 
     /** Requires the logged-in user to be the one with the given id. Needs `{ userId: number }`
      * supplied via `.data()`. */
-    userId(opts?: { errorMessage?: string }):
+    userId(opts?: { errorMessage?: LanguageText }):
         RequireBuilder<Data & { userId: number }, PrismaWhereFilter, EarlierUser, 'HAS_USER'> {
         return this.and<{ userId: number }, never, 'HAS_USER'>(({ session, userId }) => {
             if (!session.user) {
-                return { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.user }
+                return { success: false, errorMessage: opts?.errorMessage ?? texts.user }
             }
             return session.user.id === userId
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.noAccess }
         })
     }
 
     /** Requires a logged-in user, and the id an operation is told it is called by to be theirs, so a
      * body that needs to know who calls is told the truth. Needs `{ callerId: number | undefined }`
      * supplied via `.data()`. */
-    callerId(opts?: { errorMessage?: string }):
+    callerId(opts?: { errorMessage?: LanguageText }):
         RequireBuilder<Data & { callerId: number | undefined }, PrismaWhereFilter, EarlierUser, 'HAS_USER'> {
         return this.and<{ callerId: number | undefined }, never, 'HAS_USER'>(({ session, callerId }) => {
             if (!session.user) {
-                return { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.user }
+                return { success: false, errorMessage: opts?.errorMessage ?? texts.user }
             }
             return session.user.id === callerId
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.noAccess }
         })
     }
 
     /** As `callerId`, where the operation is open to a session with no user, such as a visitor or an
      * API key, which must then give no id. It is a check to AND with the authorizer that grants, since alone
      * it passes every such session. Needs `{ callerId: number | undefined }` supplied via `.data()`. */
-    callerIdOrNone(opts?: { errorMessage?: string }):
+    callerIdOrNone(opts?: { errorMessage?: LanguageText }):
         RequireBuilder<Data & { callerId: number | undefined }, PrismaWhereFilter, EarlierUser, LastUser> {
         return this.and<{ callerId: number | undefined }>(({ session, callerId }) => (
             callerId === session.user?.id
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.noAccess }
         ))
     }
 
     /** As `callerIdOrNone`, for the company user an operation is told it is called by: none where the
      * session is not a company user's. Needs `{ callerCompanyUserId: number | undefined }` supplied
      * via `.data()`. */
-    callerCompanyUserIdOrNone(opts?: { errorMessage?: string }): RequireBuilder<
+    callerCompanyUserIdOrNone(opts?: { errorMessage?: LanguageText }): RequireBuilder<
         Data & { callerCompanyUserId: number | undefined }, PrismaWhereFilter, EarlierUser, LastUser
     > {
         return this.and<{ callerCompanyUserId: number | undefined }>(({ session, callerCompanyUserId }) => (
             callerCompanyUserId === session.companyUser?.id
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.noAccess }
         ))
     }
 
     /** Requires the login session an operation is told it is called from to be the session's own. Only a
      * session read from the cookie knows its own, see `Session.sid`. Needs `{ sid: string }` supplied via
      * `.data()`. */
-    loginSession(opts?: { errorMessage?: string }):
+    loginSession(opts?: { errorMessage?: LanguageText }):
         RequireBuilder<Data & { sid: string }, PrismaWhereFilter, EarlierUser, LastUser> {
         return this.and<{ sid: string }>(({ session, sid }) => (
             session.sid === sid
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.noAccess }
         ))
     }
 
     /** Requires the logged-in user to match one of the given fields. Needs
      * `{ userField: { username?, id?, email? } }` supplied via `.data()`. */
-    userField(opts?: { errorMessage?: string }): RequireBuilder<
+    userField(opts?: { errorMessage?: LanguageText }): RequireBuilder<
         Data & { userField: { username?: string, id?: number, email?: string } }, PrismaWhereFilter, EarlierUser, 'HAS_USER'
     > {
         type UserField = { userField: { username?: string, id?: number, email?: string } }
@@ -267,65 +258,65 @@ export class RequireBuilder<
             )
             return matches
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.noAccess }
         })
     }
 
     /** Requires an active admin membership of the group. Needs `{ groupId: number }` supplied via
      * `.data()`. */
-    groupAdmin(opts?: { errorMessage?: string }):
+    groupAdmin(opts?: { errorMessage?: LanguageText }):
         RequireBuilder<Data & { groupId: number }, PrismaWhereFilter, EarlierUser, LastUser> {
         return this.and<{ groupId: number }>(({ session, groupId }) => (
             session.memberships.some(membership => membership.groupId === groupId && membership.active && membership.admin)
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.groupAdmin(groupId) }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.groupAdmin(groupId) }
         ))
     }
 
     /** Requires the session to be a company user's, of any company. */
-    companyUser(opts?: { errorMessage?: string }):
+    companyUser(opts?: { errorMessage?: LanguageText }):
         RequireBuilder<Data, PrismaWhereFilter, EarlierUser, 'HAS_COMPANY_USER'> {
         return this.and<NoData, never, 'HAS_COMPANY_USER'>(({ session }) => (
             session.companyUser
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.companyUser }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.companyUser }
         ))
     }
 
     /** Requires the session to be that of the company user with the given id. Needs
      * `{ companyUserId: number }` supplied via `.data()`. */
-    companyUserId(opts?: { errorMessage?: string }):
+    companyUserId(opts?: { errorMessage?: LanguageText }):
         RequireBuilder<Data & { companyUserId: number }, PrismaWhereFilter, EarlierUser, 'HAS_COMPANY_USER'> {
         return this.and<{ companyUserId: number }, never, 'HAS_COMPANY_USER'>(({ session, companyUserId }) => {
             if (!session.companyUser) {
-                return { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.companyUser }
+                return { success: false, errorMessage: opts?.errorMessage ?? texts.companyUser }
             }
             return session.companyUser.id === companyUserId
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.noAccess }
         })
     }
 
     /** Requires the session to be that of a user of the company. Only an active company user has a
      * session at all. Needs `{ companyId: number | null }` supplied via `.data()`, where null is no
      * company, which no one is a user of. */
-    companyMember(opts?: { errorMessage?: string }):
+    companyMember(opts?: { errorMessage?: LanguageText }):
         RequireBuilder<Data & { companyId: number | null }, PrismaWhereFilter, EarlierUser, 'HAS_COMPANY_USER'> {
         return this.and<{ companyId: number | null }, never, 'HAS_COMPANY_USER'>(({ session, companyId }) => (
             session.companyUser?.company.id === companyId
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.companyMember }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.companyMember }
         ))
     }
 
     /** Requires the session to be that of an admin of the company. Needs `{ companyId: number }`
      * supplied via `.data()`. */
-    companyAdmin(opts?: { errorMessage?: string }):
+    companyAdmin(opts?: { errorMessage?: LanguageText }):
         RequireBuilder<Data & { companyId: number }, PrismaWhereFilter, EarlierUser, 'HAS_COMPANY_USER'> {
         return this.and<{ companyId: number }, never, 'HAS_COMPANY_USER'>(({ session, companyId }) => (
             session.companyUser?.company.id === companyId && session.companyUser.admin
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.companyAdmin }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.companyAdmin }
         ))
     }
 
@@ -333,19 +324,19 @@ export class RequireBuilder<
      * `.data()`, e.g. `Require.ownership<{ ledgerAccount }>(({ ledgerAccount }) => ...)`. */
     ownership<Ownership extends object>(
         check: (args: { session: SessionMaybeUser } & Ownership) => boolean,
-        opts?: { errorMessage?: string }
+        opts?: { errorMessage?: LanguageText }
     ): RequireBuilder<Data & Ownership, PrismaWhereFilter, EarlierUser, LastUser> {
         return this.and<Ownership>((args) => (
             check(args)
                 ? { success: true }
-                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+                : { success: false, errorMessage: opts?.errorMessage ?? texts.noAccess }
         ))
     }
 
     /** Whether the session satisfies a visibility matrix. Needs `{ [key]: VisibilityMatrix }` via
      * `.data()`, with `key` defaulting to `visibility`; name it when a chain holds more than one, e.g.
      * `Require.visibility({ key: 'adminVisibility' })`. */
-    visibility<Key extends string = 'visibility'>(opts?: { key?: Key, errorMessage?: string }):
+    visibility<Key extends string = 'visibility'>(opts?: { key?: Key, errorMessage?: LanguageText }):
         RequireBuilder<Data & Record<Key, VisibilityMatrix>, PrismaWhereFilter, EarlierUser, LastUser> {
         const key = (opts?.key ?? 'visibility') as Key
         return this.and<Record<Key, VisibilityMatrix>>((args) => (
@@ -358,7 +349,7 @@ export class RequireBuilder<
     /** Whether the session satisfies any one of a list of visibility matrices, e.g. any quota of an
      * event. Needs `{ [key]: VisibilityMatrix[] }` via `.data()`, with `key` defaulting to
      * `visibilities`. An empty list passes no one. */
-    anyVisibility<Key extends string = 'visibilities'>(opts?: { key?: Key, errorMessage?: string }):
+    anyVisibility<Key extends string = 'visibilities'>(opts?: { key?: Key, errorMessage?: LanguageText }):
         RequireBuilder<Data & Record<Key, VisibilityMatrix[]>, PrismaWhereFilter, EarlierUser, LastUser> {
         const key = (opts?.key ?? 'visibilities') as Key
         return this.and<Record<Key, VisibilityMatrix[]>>((args) => (
@@ -375,7 +366,7 @@ export class RequireBuilder<
      * correct half" in `.data()` instead.
      *
      * A resource with a single level uses `.visibility()` instead. */
-    levelOfDoubleVisibility(opts: { level: DoubleLevel, errorMessage?: string }):
+    levelOfDoubleVisibility(opts: { level: DoubleLevel, errorMessage?: LanguageText }):
         RequireBuilder<Data & { visibility: DoubleLevelVisibilityMatrix }, PrismaWhereFilter, EarlierUser, LastUser> {
         return this.and<{ visibility: DoubleLevelVisibilityMatrix }>(({ session, visibility }) => (
             checkDoubleLevelVisibility(session.memberships, visibility, opts.level)
@@ -415,14 +406,14 @@ export class RequireBuilder<
      * like `.ownership()` if it needs data supplied later via `.data()`. */
     custom<CustomData extends object = NoData>(
         check: (args: { session: SessionMaybeUser } & CustomData) => boolean | RequireCheckResult,
-        opts?: { errorMessage?: string }
+        opts?: { errorMessage?: LanguageText }
     ): RequireBuilder<Data & CustomData, PrismaWhereFilter, EarlierUser, LastUser> {
         return this.and<CustomData>((args) => {
             const result = check(args)
             if (typeof result === 'boolean') {
                 return result
                     ? { success: true }
-                    : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
+                    : { success: false, errorMessage: opts?.errorMessage ?? texts.noAccess }
             }
             return result
         })
@@ -502,15 +493,16 @@ export class RequireBuilder<
     auth(this: RequireBuilder<NoData, PrismaWhereFilter, EarlierUser, LastUser>, session: SessionMaybeUser):
         AuthResult<EarlierUser | LastUser, true, PrismaWhereFilter> | AuthResult<UserGuaranteeOption, false> {
         if (this.groups.some(group => group.length === 0)) {
-            return new AuthResult(session, false, undefined, defaultMessages.noRulesConfigured)
+            return new AuthResult(session, false, undefined, texts.noneConfigured)
         }
         const groupResults = this.groups.map(group => evaluateGroup(group, { session }))
         const passed = groupResults.flatMap(result => (result.success ? [result] : []))
         if (passed.length === 0) {
             const errorMessages = groupResults
                 .flatMap(result => (!result.success && result.errorMessage ? [result.errorMessage] : []))
-            const errorMessage = Array.from(new Set(errorMessages)).join(' eller ')
-            return new AuthResult(session, false, undefined, errorMessage || undefined)
+                .filter((message, index, all) => all.findIndex(other => isSameText(other, message)) === index)
+            const errorMessage = errorMessages.length > 0 ? joinTexts(errorMessages, texts.or) : undefined
+            return new AuthResult(session, false, undefined, errorMessage)
         }
         const unfiltered = passed.some(result => result.prismaWhereFilter === undefined)
         const provenSession = session as SessionType<EarlierUser | LastUser>

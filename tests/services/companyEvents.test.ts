@@ -1,5 +1,5 @@
 import { createAdministrators } from 'tests/eventSetup'
-import { testSession } from 'tests/utils'
+import { testSession, writtenAs } from 'tests/utils'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { Session } from '@/auth/session/Session'
 import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
@@ -195,8 +195,8 @@ describe('a company user', () => {
         })
         const refusal = {
             errors: [{
-                message: 'Du trenger tillatelse \'EVENT_ADMIN\' for å få tilgang '
-                    + 'eller Du har ikke tilgang til denne ressursen',
+                message: writtenAs('Du trenger tillatelse \'EVENT_ADMIN\' for å få tilgang '
+                    + 'eller Du har ikke tilgang til denne ressursen'),
             }],
         }
 

@@ -1,9 +1,11 @@
 'use client'
+import { usePickText } from '#pickText'
 import Button from '@/components/UI/Button'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { SrcImage } from '@/components/Image/Image'
 import { actionErrorText, createActionError } from '@/services/actionError'
 import { Smorekopp } from '@/services/error'
+import type { PickText } from '@/lib/languages'
 
 /**
  * The boundary for errors thrown during rendering. Service errors of a page's operation never reach it -
@@ -12,6 +14,7 @@ import { Smorekopp } from '@/services/error'
  * error a server component throws outside a page's operation comes here as a plain Error too.
 */
 export default function ErrorBoundary({ error, reset }: {error: unknown, reset: () => void}) {
+    const pickText = usePickText()
     return (
         <div className="
             bg-base-100 px-4 flex-1 flex flex-col justify-center items-center min-h-[50vh]
@@ -31,14 +34,14 @@ export default function ErrorBoundary({ error, reset }: {error: unknown, reset: 
                         tint="var(--color-base-content)"
                     />
                 </div>
-                <h3>{messageOf(error)}</h3>
+                <h3>{messageOf(error, pickText)}</h3>
             </div>
             <Button onClick={reset}>Prøv igjen</Button>
         </div>
     )
 }
 
-function messageOf(error: unknown) {
-    if (error instanceof Smorekopp) return actionErrorText(createActionError(error.errorCode, error.errors))
+function messageOf(error: unknown, pickText: PickText) {
+    if (error instanceof Smorekopp) return actionErrorText(createActionError(error.errorCode, error.errors), pickText)
     return error instanceof Error ? error.message : 'Ukjent feil'
 }
