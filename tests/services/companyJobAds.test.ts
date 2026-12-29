@@ -2,6 +2,7 @@ import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
+import { careerJobAdPages } from '@/app/(careers)/career/job-ads/config'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { testSession } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
@@ -75,6 +76,14 @@ describe('reading the job ads of a company', () => {
         await expect(jobAdOperations.readOfCompany({ params: { companyId }, session: visitor }))
             .rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
     })
+})
+
+test('the search has the active newest first and then the inactive newest first', async () => {
+    const { rows } = await jobAdOperations.search(careerJobAdPages)({
+        params: { query: 'annonsetest as' },
+        session: jobAdReader,
+    })
+    expect(rows.map(row => row.id)).toEqual([newestActiveId, olderActiveId, archivedId, expiredId])
 })
 
 async function companyUserSessionOf(ofCompanyId: number, email: string) {
