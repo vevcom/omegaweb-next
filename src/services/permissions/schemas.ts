@@ -1,4 +1,4 @@
-import { permissionsAllowedAsDefault } from './constants'
+import { permissionLib } from './lib'
 import { Permission } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
@@ -14,6 +14,6 @@ export const permissionParamsFieldSchemas = z.object({
 })
 
 export const allAllowedAsDefault = ({ permissions }: { permissions: Permission[] }) =>
-    permissions.every(permission => permissionsAllowedAsDefault().includes(permission))
+    permissions.every(permission => permissionLib.allowedAsDefault().includes(permission))
 
 export const allAllowedAsDefaultMessage = 'Noen av tilgangene kan ikke være standardtilganger.'
