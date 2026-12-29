@@ -2,6 +2,7 @@ import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { flairOperations } from '@/services/flairs/operations'
 import { userPrivateSelection } from '@/services/users/constants'
+import { writtenAs } from 'tests/utils'
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -70,7 +71,7 @@ describe('the flairs\' rank', () => {
         for (const order of refused) {
             await expect(reorder(order)).rejects.toMatchObject({
                 errorCode: 'BAD PARAMETERS',
-                errors: [{ message: 'Listen er endret siden den ble lastet inn. Last inn siden på nytt og prøv igjen.' }],
+                errors: [{ message: writtenAs(expect.stringContaining('Listen er endret')) }],
             })
         }
         expect(await idsByRank()).toEqual(ids)

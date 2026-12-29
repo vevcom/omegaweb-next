@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { Submitter } from '@/components/Submitter/Submitter'
 import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
@@ -7,19 +8,19 @@ import { appHref } from '@/lib/sites/href'
 export const CreateFlairSubmitter = Submitter.fromCapability({
     capability: flairCapabilities.create,
 }, ({ Field }) => <>
-    <Field kind="string" name="name" label="Navn" />
-    <Field kind="colour" name="color" label="Farge" />
-    <Field kind="file" name="imageFile" label="Bilde" />
-    <Field kind="string" name="imageAlt" label="Alternativ tekst for bilde" />
-    <Field kind="string" name="imageCredit" label="Kreditert" />
-    <Field kind="license" name="imageLicenseId" label="Lisens" />
+    <Field kind="string" name="name" label={texts.name} />
+    <Field kind="colour" name="color" label={texts.colour} />
+    <Field kind="file" name="imageFile" label={texts.image} />
+    <Field kind="string" name="imageAlt" label={texts.imageAlt} />
+    <Field kind="string" name="imageCredit" label={texts.credit} />
+    <Field kind="license" name="imageLicenseId" label={texts.license} />
 </>)
 
 export const UpdateFlairSubmitter = Submitter.fromCapability({
     capability: flairCapabilities.update,
 }, ({ Field }) => <>
-    <Field kind="string" name="name" label="Navn" />
-    <Field kind="colour" name="color" label="Farge" />
+    <Field kind="string" name="name" label={texts.name} />
+    <Field kind="colour" name="color" label={texts.colour} />
 </>)
 
 export const UpdateFlairImageSubmitter = Submitter.fromCapability({

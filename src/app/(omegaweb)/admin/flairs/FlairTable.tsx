@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
@@ -49,7 +51,7 @@ const ReorderFlairsSubmitter = Submitter.fromCapability(
         return <Field
             kind="order"
             name="flairIds"
-            label="Rangering"
+            label={texts.ranking}
             errorRoom={false}
             className="flex flex-col"
             itemClassName="
@@ -70,6 +72,8 @@ const ReorderFlairsSubmitter = Submitter.fromCapability(
  * Each row holds forms of its own.
  */
 export default function FlairTable({ rows }: PropTypes) {
+    const pickText = usePickText()
+
     return (
         <div
             className="
@@ -81,11 +85,11 @@ export default function FlairTable({ rows }: PropTypes) {
         >
             <div className="flex items-center gap-2 bg-base-200 text-base-content font-medium py-3 px-4" role="row">
                 <span className={columnClass.colHandle} role="columnheader"></span>
-                <span className={columnClass.colImage} role="columnheader">Bilde</span>
-                <span className={columnClass.colName} role="columnheader">Navn</span>
-                <span className={columnClass.colColor} role="columnheader">Farge</span>
-                <span className={columnClass.colRank} role="columnheader">Rangering</span>
-                <span className={columnClass.colLink} role="columnheader">Lenke</span>
+                <span className={columnClass.colImage} role="columnheader">{pickText(texts.image)}</span>
+                <span className={columnClass.colName} role="columnheader">{pickText(texts.name)}</span>
+                <span className={columnClass.colColor} role="columnheader">{pickText(texts.colour)}</span>
+                <span className={columnClass.colRank} role="columnheader">{pickText(texts.ranking)}</span>
+                <span className={columnClass.colLink} role="columnheader">{pickText(texts.link)}</span>
             </div>
             <Form.Form
                 submitter={ReorderFlairsSubmitter}
@@ -100,6 +104,8 @@ export default function FlairTable({ rows }: PropTypes) {
 }
 
 function FlairTableRow({ row, rank, handle }: { row: FlairRow, rank: number, handle: ReactNode }) {
+    const pickText = usePickText()
+
     return (
         <div className="flex items-center gap-2" role="row">
             <span className={columnClass.colHandle} role="cell">{handle}</span>
@@ -110,7 +116,7 @@ function FlairTableRow({ row, rank, handle }: { row: FlairRow, rank: number, han
             <span className={columnClass.colLink} role="cell">
                 <SiteLink href={row.editHref}>
                     <FontAwesomeIcon icon={faArrowUpRightFromSquare} />
-                    <span className="max-mobile:sr-only">Rediger</span>
+                    <span className="max-mobile:sr-only">{pickText(texts.edit)}</span>
                 </SiteLink>
             </span>
         </div>

@@ -1,4 +1,5 @@
 import { DestroyFlairSubmitter, UpdateFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/AdminFlairSubmitters'
+import { texts } from '@/app/(omegaweb)/admin/flairs/texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { flairServerCapabilities } from '@/capabilities/flairs/serverCapabilities'
@@ -10,14 +11,14 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ id: string }>) =>
         flairServerCapabilities.read({ params: { flairId: Number(params.id) } }),
-    metadata: (flair) => ({ title: `Rediger flair: ${flair.name}` }),
+    metadata: (flair) => ({ title: texts.editFlair(flair.name) }),
     render: ({ data: flair }) => (
         <PageWrapper>
             <Flair flair={flair} width={200} />
             <Form.Form
                 submitter={Submitter.bind(UpdateFlairSubmitter, { params: { flairId: flair.id } })}
-                title="Oppdater flair"
-                submitText="Oppdater flair"
+                title={texts.updateFlair}
+                submitText={texts.updateFlair}
                 refreshOnSuccess
                 defaultValues={{
                     name: flair.name,
@@ -26,8 +27,8 @@ const { page, generateMetadata } = serverPage({
             />
             <Form.Form
                 submitter={Submitter.bind(DestroyFlairSubmitter, { params: { flairId: flair.id } })}
-                title="Slett flair"
-                submitText="Slett flair"
+                title={texts.deleteFlair}
+                submitText={texts.deleteFlair}
                 submitColor="error"
                 confirmation={{
                     confirm: true,

@@ -1,5 +1,6 @@
 import FlairTable from './FlairTable'
 import { CreateFlairSubmitter, UpdateFlairImageSubmitter } from './AdminFlairSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { buttonClassName } from '@/components/UI/buttonClassName'
@@ -20,8 +21,8 @@ const { page, generateMetadata } = serverPage({
         const flairs = await flairServerCapabilities.readAll({})
         return { flairs }
     },
-    metadata: () => ({ title: 'Administrer flairs' }),
-    render: ({ data: { flairs } }) => {
+    metadata: () => ({ title: texts.manageFlairs }),
+    render: ({ data: { flairs }, pickText }) => {
         const rows: FlairRow[] = [...flairs].sort((one, two) => one.rank - two.rank).map(flair => ({
             id: flair.id,
             image: <>
@@ -29,7 +30,7 @@ const { page, generateMetadata } = serverPage({
                 <Form.Allowed submitter={UpdateFlairImageSubmitter}>
                     <PopUp
                         popUpKey={`EditFlairImage${flair.id}`}
-                        showButtonContent="Endre bilde"
+                        showButtonContent={texts.changeImage}
                         showButtonClass={buttonClassName({
                             color: 'neutral',
                             size: 's',
@@ -38,8 +39,8 @@ const { page, generateMetadata } = serverPage({
                     >
                         <Form.Form
                             submitter={Submitter.bind(UpdateFlairImageSubmitter, { params: { flairId: flair.id } })}
-                            title={`Endre bilde for ${flair.name}`}
-                            submitText="Last opp"
+                            title={texts.changeImageOf(flair.name)}
+                            submitText={texts.upload}
                             refreshOnSuccess
                             closePopUpOnSuccess={`EditFlairImage${flair.id}`}
                             defaultValues={{ imageLicenseId: null }}
@@ -58,8 +59,8 @@ const { page, generateMetadata } = serverPage({
                     <AddHeaderItemPopUp popUpKey="CreateFlair">
                         <Form.Form
                             submitter={CreateFlairSubmitter}
-                            title="Opprett ny flair"
-                            submitText="Opprett flair"
+                            title={texts.createNewFlair}
+                            submitText={texts.createFlair}
                             closePopUpOnSuccess="CreateFlair"
                             refreshOnSuccess
                             defaultValues={{ imageLicenseId: null }}
@@ -68,8 +69,8 @@ const { page, generateMetadata } = serverPage({
                 </Form.Allowed>
             }>
                 <p>
-                    Flairen med lavest <strong>rangering</strong> er den som vises først på brukerens profil, og
-                    den som bestemmer fargen på brukerprofilen. Dra i håndtaket for å endre rekkefølgen.
+                    {pickText(texts.flairWithLowest)} <strong>{pickText(texts.rankingInSentence)}</strong>{' '}
+                    {pickText(texts.isShownFirst)}
                 </p>
                 <FlairTable rows={rows} />
             </PageWrapper>
