@@ -34,7 +34,10 @@ const { page, generateMetadata } = serverPage({
                         showButtonClass={buttonClassName({
                             color: 'neutral',
                             size: 's',
-                            className: 'block mt-[0.5em]! whitespace-nowrap max-mobile:whitespace-normal',
+                            className: `
+                                block mt-[0.5em]! whitespace-nowrap
+                                max-mobile:w-16 max-mobile:px-2 max-mobile:whitespace-normal
+                            `,
                         })}
                     >
                         <Form.Form
