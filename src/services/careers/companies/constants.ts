@@ -1,10 +1,4 @@
-import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { CompanySponsorTier } from '@/prisma-generated-pn-types'
-import type { Prisma } from '@/prisma-generated-pn-types'
-
-export const logoIncluder = {
-    logoImage: { include: expandedImageIncluder },
-} as const satisfies Prisma.CompanyInclude
 
 export const companySponsorTierDetails = {
     MAIN: {
@@ -28,16 +22,3 @@ export const companySponsorTierOptions = Object.values(CompanySponsorTier).map(
         key: tier,
     })
 )
-
-export const companySponsorOrdering = [
-    { sponsorTier: 'asc' },
-    { id: 'asc' },
-] as const satisfies Prisma.CompanyOrderByWithRelationInput[]
-
-export const sponsorSelection = {
-    id: true,
-    name: true,
-    website: true,
-    sponsorTier: true,
-    logoImage: { include: expandedImageIncluder },
-} as const satisfies Prisma.CompanySelect

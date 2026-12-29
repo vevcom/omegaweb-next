@@ -6,6 +6,7 @@ import { isHighlightShowable } from '@/services/careers/frontpage/highlights/con
 import { eventOperations } from '@/services/events/operations'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { testSession, activeMembersOf } from 'tests/utils'
+import { expectNotFound } from 'tests/expectNotFound'
 import { afterEach, beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
 import type { EventKind } from '@/prisma-generated-pn-types'
@@ -284,6 +285,18 @@ describe('career frontpage highlights', () => {
         expect(eventIds).not.toContain(draft.id)
         expect(eventIds).not.toContain(ordinary.id)
         expect(jobAds.map(ad => ad.id)).toContain(jobAd.id)
+    })
+
+    test('one that does not exist is not found', async () => {
+        const event = await createEvent()
+        await expectNotFound(
+            () => careerFrontpageHighlightOperations.update({
+                params: { id: 1_000_000 },
+                data: { eventId: event.id, jobAdId: null, start: hoursFromNow(-1), end: hoursFromNow(1) },
+                session: admin,
+            }),
+            () => careerFrontpageHighlightOperations.destroy({ params: { id: 1_000_000 }, session: admin }),
+        )
     })
 
     test('goes with the event or job ad it highlights', async () => {

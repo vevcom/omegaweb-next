@@ -1,8 +1,11 @@
 import '@ow-server-only'
 import { companyUserAuthContract } from './contract'
-import { companyUserSelection } from '@/services/careers/companies/users/constants'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { companyUserFields } from '@/services/careers/companies/users/constants'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
-import { endedLoginSessions, staleLoginSessions } from '@/services/auth/invalidateSession'
+import { endedSessions, staleSessions } from '@/services/auth/invalidateSession'
 import { ServiceError } from '@/services/error'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
@@ -22,49 +25,59 @@ export const companyUserAccountKind = {
         verifyEmail: 'companyverifyemail',
     },
     readCredentialsUpdatedAt: async (prisma, companyUserId) => {
-        const companyUser = await prisma.companyUser.findUnique({
-            where: { id: companyUserId },
-            select: { active: true, credentials: { select: { credentialsUpdatedAt: true } } },
-        })
+        const companyUser = await prisma8Of(prisma).orm.public.CompanyUser
+            .whereUnique({ id: companyUserId })
+            .select('active')
+            .include('credentials', credentials => credentials.select('credentialsUpdatedAt'))
+            .first()
         if (!companyUser?.active) throw new ServiceError('NOT FOUND', 'Bedriftsbrukeren finnes ikke eller er deaktivert')
         return companyUser.credentials?.credentialsUpdatedAt ?? null
     },
-    lockAccount: (prisma, companyUserId) => (
-        prisma.$queryRaw`SELECT id FROM "CompanyUser" WHERE id = ${companyUserId} FOR UPDATE`
-    ),
+    lockAccount: (prisma, companyUserId) => prisma8Of(prisma).orm.public.CompanyUser
+        .whereUnique({ id: companyUserId })
+        .select('id')
+        .forUpdate()
+        .first(),
     writePassword: async (prisma, companyUserId, data) => {
         const passwordHash = await hashAndEncryptPassword(data.password)
-        await prisma.companyUser.update({
-            where: { id: companyUserId },
-            data: {
-                loginSessions: endedLoginSessions(),
-                // A company user gets their first password this way too.
-                credentials: { upsert: { create: { passwordHash }, update: { passwordHash } } },
-            },
+        const { CompanyUser, CompanyUserCredentials } = prisma8Of(prisma).orm.public
+        await orNotFound(CompanyUser.whereUnique({ id: companyUserId }).select('id').updateFirst({
+            loginSessions: endedSessions,
+        }))
+        // A company user gets their first password this way too.
+        await CompanyUserCredentials.select('companyUserId').upsert({
+            create: { companyUserId, passwordHash },
+            update: { passwordHash },
+            conflictOn: ['companyUserId'],
         })
     },
     markEmailVerified: async (prisma, companyUserId, email) => {
-        await prisma.companyUser.updateMany({
-            where: { id: companyUserId, email, emailVerified: null },
-            data: { emailVerified: new Date() },
-        })
+        await prisma8Of(prisma).orm.public.CompanyUser
+            .where({ id: companyUserId, email, emailVerified: null })
+            .updateAndCount({ emailVerified: new Date() })
     },
-    readEmail: (prisma, companyUserId) => prisma.companyUser.findUniqueOrThrow({
-        where: { id: companyUserId },
-        select: { email: true, emailVerified: true },
-    }),
-    writeVerifiedEmail: (prisma, companyUserId, email) => prisma.companyUser.update({
-        where: { id: companyUserId },
-        data: { email, emailVerified: new Date(), loginSessions: staleLoginSessions },
-        select: companyUserSelection,
-    }),
+    readEmail: (prisma, companyUserId) => prisma8Of(prisma).orm.public.CompanyUser
+        .whereUnique({ id: companyUserId })
+        .select('email', 'emailVerified')
+        .firstOrThrow(),
+    writeVerifiedEmail: (prisma, companyUserId, email) => orNotFound(
+        prisma8Of(prisma).orm.public.CompanyUser
+            .whereUnique({ id: companyUserId })
+            .select(...companyUserFields)
+            .updateFirst({
+                email,
+                emailVerified: new Date(),
+                loginSessions: staleSessions,
+            })
+    ),
     notifyEmailChanged: sendCompanyUserEmailChangedMail,
     sendResetPasswordMail: async (email) => {
-        const companyUser = await globalPrisma.companyUser.findFirst({
-            where: { email, active: true },
-            select: { id: true, email: true, firstname: true, company: { select: { name: true } } },
-        })
-        if (companyUser) await sendCompanyUserPasswordMail(companyUser)
+        const companyUser = await prisma8Of(globalPrisma).orm.public.CompanyUser
+            .where({ email, active: true })
+            .select('id', 'email', 'firstname')
+            .include('company', company => company.select('name'))
+            .first()
+        if (companyUser) await sendCompanyUserPasswordMail(linked('CompanyUser', companyUser))
     },
     accountIdOf: owner => owner.companyUserId,
     sessionTokenOf: (companyUserId, provider, loginSession) => companySessionTokenOf(companyUserId, loginSession),

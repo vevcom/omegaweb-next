@@ -1,10 +1,12 @@
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
-import { decryptAndComparePassword } from '@/auth/passwordHash'
+import { decryptAndComparePassword, hashAndEncryptPassword } from '@/auth/passwordHash'
 import { generateResetPasswordJWT, generateVerifyEmailJWT } from '@/services/accountFlows/tokens'
 import { authOperations } from '@/services/auth/operations'
 import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
+import { companyUserAccountKind } from '@/services/careers/companies/users/auth/accountFlows'
+import { companyUserIdOfCredentials } from '@/services/careers/companies/users/auth/credentials'
 import { companyUserAuthOperations } from '@/services/careers/companies/users/auth/operations'
 import { recordSentMail, waitUntil } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
@@ -108,6 +110,14 @@ describe('the password link of a company user', () => {
         await waitUntil(() => sentMail.mock.calls.length > 0)
         expect(sentMail.mock.calls.map(([mail]) => mail.to)).toEqual(['konto-glemt@example.com'])
     })
+
+    test('asked for by the email of a deactivated company user, it is not sent', async () => {
+        const { id, email } = await createCompanyUser('konto-glemt-deaktivert@example.com')
+        const sentMail = recordSentMail()
+        await prisma.companyUser.update({ where: { id }, data: { active: false } })
+        await companyUserAccountKind.sendResetPasswordMail(email)
+        expect(sentMail).not.toHaveBeenCalled()
+    })
 })
 
 describe('choosing a password as a company user', () => {
@@ -138,6 +148,29 @@ describe('choosing a password as a company user', () => {
         await new Promise(resolve => setTimeout(resolve, 1100))
         await expect(choosePassword(token, 'et-annet-langt-passord-456'))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
+    })
+
+    test('a new password takes the place of the old one, and spends its link', async () => {
+        const { id, email } = await createCompanyUser('konto-nytt@example.com')
+        const oldPassword = 'et-gammelt-passord-789'
+        const anHourAgo = new Date(Date.now() - 60 * 60 * 1000)
+        await prisma.companyUserCredentials.create({
+            data: {
+                companyUserId: id,
+                passwordHash: await hashAndEncryptPassword(oldPassword),
+                credentialsUpdatedAt: anHourAgo,
+            },
+        })
+        expect(await companyUserIdOfCredentials(email, oldPassword)).toBe(id)
+        const token = passwordToken(id, email)
+
+        await choosePassword(token)
+
+        expect(await companyUserIdOfCredentials(email, oldPassword)).toBeNull()
+        expect(await companyUserIdOfCredentials(email, PASSWORD)).toBe(id)
+        await expect(choosePassword(token, 'et-annet-langt-passord-456'))
+            .rejects.toThrow(new Smorekopp('JWT INVALID'))
+        expect(await companyUserIdOfCredentials(email, PASSWORD)).toBe(id)
     })
 
     test('a link used twice at once sets one password', async () => {
@@ -254,6 +287,13 @@ describe('changing the email of a company user', () => {
             data: { email: 'epost-utgir-ny@example.com' },
             session: self,
         })).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+    })
+
+    test('a company user who has yet to verify their email may ask for a link to it again', async () => {
+        const { id, email } = await createCompanyUser('epost-samme@example.com')
+        const sentMail = recordSentMail()
+        await companyUserAuthOperations.registerNewEmail({ params: { id }, data: { email }, session: companyAdmin })
+        expect(sentMail.mock.calls.map(([mail]) => mail.to)).toEqual([email])
     })
 
     test('an email another company user has is refused before any mail is sent', async () => {

@@ -1,6 +1,9 @@
 import '@ow-server-only'
 import { companyUserAuthContract } from './contract'
 import { companyUserAccountFlows } from './accountFlows'
+import { linked } from '@/prisma/linked'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { ownershipOf } from '@/services/careers/companies/users/ownershipOf'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { sendCompanyUserPasswordMail } from '@/lib/email/systemMail/companyUserPassword'
@@ -16,18 +19,13 @@ export const companyUserAuthOperations = {
      */
     sendPasswordLink: defineOperation(companyUserAuthContract.sendPasswordLink, {
         read: false,
-        authorizerData: async ({ prisma, params }) => {
-            const { companyId } = await prisma.companyUser.findUniqueOrThrow({
-                where: { id: params.id },
-                select: { companyId: true },
-            })
-            return { companyId, companyUserId: params.id }
-        },
+        authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
         operation: async ({ prisma, params }) => {
-            const companyUser = await prisma.companyUser.findUniqueOrThrow({
-                where: { id: params.id },
-                select: { id: true, email: true, firstname: true, active: true, company: { select: { name: true } } },
-            })
+            const companyUser = linked('CompanyUser', await prisma8Of(prisma).orm.public.CompanyUser
+                .whereUnique({ id: params.id })
+                .select('id', 'email', 'firstname', 'active')
+                .include('company', company => company.select('name'))
+                .firstOrThrow())
             if (!companyUser.active) {
                 throw new ServiceError('BAD PARAMETERS', 'En deaktivert bruker kan ikke logge inn. Aktiver brukeren først.')
             }
@@ -42,28 +40,17 @@ export const companyUserAuthOperations = {
      */
     registerNewEmail: defineOperation(companyUserAuthContract.registerNewEmail, {
         read: false,
-        authorizerData: async ({ prisma, params }) => {
-            const { companyId } = await prisma.companyUser.findUniqueOrThrow({
-                where: { id: params.id },
-                select: { companyId: true },
-            })
-            return {
-                companyId,
-                companyUserId: params.id,
-                callerCompanyUserId: params.changedByCompanyUserId,
-            }
-        },
+        authorizerData: async ({ prisma, params }) => ({
+            ...await ownershipOf(prisma, params.id),
+            callerCompanyUserId: params.changedByCompanyUserId,
+        }),
         operation: async ({ prisma, params, data }) => {
-            const companyUser = await prisma.companyUser.findUniqueOrThrow({
-                where: { id: params.id },
-                select: {
-                    id: true,
-                    firstname: true,
-                    email: true,
-                    emailVerified: true,
-                    credentials: { select: { passwordHash: true } },
-                },
-            })
+            const { CompanyUser } = prisma8Of(prisma).orm.public
+            const companyUser = await CompanyUser
+                .whereUnique({ id: params.id })
+                .select('id', 'firstname', 'email', 'emailVerified')
+                .include('credentials', credentials => credentials.select('passwordHash'))
+                .firstOrThrow()
 
             if (data.email === companyUser.email && companyUser.emailVerified) {
                 return { verified: true, email: data.email }
@@ -79,10 +66,11 @@ export const companyUserAuthOperations = {
                 throw new ServiceError('BAD PARAMETERS', 'Feil passord.')
             }
 
-            const taken = await prisma.companyUser.findFirst({
-                where: { email: data.email, NOT: { id: companyUser.id } },
-                select: { id: true },
-            })
+            const taken = await CompanyUser
+                .select('id')
+                .where({ email: data.email })
+                .where(({ id }) => id.neq(companyUser.id))
+                .first()
             if (taken) throw new ServiceError('DUPLICATE', 'E-postadressen tilhører allerede en bedriftsbruker.')
 
             await sendCompanyUserVerifyEmail(companyUser, data.email)

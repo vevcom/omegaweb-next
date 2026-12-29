@@ -1,65 +1,54 @@
 import '@ow-server-only'
 import { companyContract } from './contract'
-import {
-    companySponsorOrdering,
-    logoIncluder,
-    sponsorSelection,
-} from './constants'
 import { companyLogoCollection } from './companyLogoCollection'
+import { withLogo } from './withLogo'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { imageUploadTransaction } from '@/services/images/subservice/constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { invalidateCompanySessionData } from '@/services/auth/invalidateSession'
 import { takeAdvisoryLock } from '@/lib/advisoryLocks'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { implementSearchOperation } from '@/services/search/implement'
 import { careerLinks } from '@/app/(careers)/links'
 import { CompanySponsorTier } from '@/prisma-generated-pn-types'
 import type { CompanyExpanded, SponsorCompany } from './types'
+import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 export const companyOperations = {
     create: defineOperation(companyContract.create, {
         read: false,
-        operation: ({ prisma, data }) => prisma.company.create({ data }),
+        operation: async ({ prisma, data }) => await prisma8Of(prisma).orm.public.Company.create(data),
     }),
     readSponsors: defineOperation(companyContract.readSponsors, {
         read: true,
-        operation: async ({ prisma }): Promise<SponsorCompany[]> => await prisma.company.findMany({
-            where: {
-                sponsorTier: { not: CompanySponsorTier.NONE },
-            },
-            orderBy: companySponsorOrdering,
-            select: sponsorSelection,
-        })
+        operation: async ({ prisma }): Promise<SponsorCompany[]> => await companiesInOrder(prisma)
+            .where(({ sponsorTier }) => sponsorTier.neq(CompanySponsorTier.NONE))
+            .select('id', 'name', 'website', 'sponsorTier')
+            .all()
     }),
     read: defineOperation(companyContract.read, {
         read: true,
         authorizerData: ({ params }) => ({ companyId: params.id }),
-        operation: ({ prisma, params: { id } }): Promise<CompanyExpanded> => prisma.company.findUniqueOrThrow({
-            where: { id },
-            include: logoIncluder,
-        }),
+        operation: ({ prisma, params: { id } }): Promise<CompanyExpanded> => prisma8Of(prisma).orm.public.Company
+            .with(withLogo)
+            .whereUnique({ id })
+            .firstOrThrow(),
     }),
     readPage: defineOperation(companyContract.readPage, {
         read: true,
-        operation: async ({ prisma, params }) => await prisma.company.findMany({
-            ...cursorPagingSelection(params.paging.page),
-            where: {
-                name: {
-                    contains: params.paging.details.name,
-                    mode: 'insensitive'
-                }
-            },
-            orderBy: companySponsorOrdering,
-            include: logoIncluder,
-        })
+        operation: async ({ prisma, params: { paging: { page: { cursor, pageSize }, details: { name } } } }) => (
+            await companiesInOrder(prisma)
+                .with(companies => name !== undefined && companies.where(company => company.name.ilike(`%${name}%`)))
+                .with(companies => cursor && companies.cursor(cursor))
+                .limit(pageSize)
+                .all()
+        )
     }),
     search: implementSearchOperation(companyContract.search, {
-        find: ({ prisma, query, take }) => prisma.company.findMany({
-            take,
-            where: { name: { contains: query, mode: 'insensitive' } },
-            orderBy: companySponsorOrdering,
-            include: logoIncluder,
-        }),
+        find: async ({ prisma, query, take }) => await companiesInOrder(prisma)
+            .where(({ name }) => name.ilike(`%${query}%`))
+            .with(found => take !== undefined && found.limit(take))
+            .all(),
         toSearchResult: company => ({
             key: `company-${company.id}`,
             href: careerLinks.company(company),
@@ -71,20 +60,14 @@ export const companyOperations = {
         read: false,
         authorizerData: ({ params }) => ({ companyId: params.id }),
         operation: async ({ prisma, params: { id }, data }) => {
-            await prisma.company.update({
-                where: { id },
-                data,
-            })
+            await orNotFound(prisma8Of(prisma).orm.public.Company.whereUnique({ id }).select('id').updateFirst(data))
         },
     }),
     updateName: defineOperation(companyContract.updateName, {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params: { id }, data }) => {
-            await prisma.company.update({
-                where: { id },
-                data,
-            })
+            await orNotFound(prisma8Of(prisma).orm.public.Company.whereUnique({ id }).select('id').updateFirst(data))
             // The sessions of the company's users carry its name.
             await invalidateCompanySessionData(prisma, id)
         },
@@ -95,19 +78,14 @@ export const companyOperations = {
         operation: async ({ prisma, params: { id }, data: { sponsorTier } }) => {
             await takeAdvisoryLock(prisma, 'companySponsorTier')
 
+            const { Company } = prisma8Of(prisma).orm.public
             if (sponsorTier === CompanySponsorTier.MAIN) {
-                await prisma.company.updateMany({
-                    where: {
-                        sponsorTier: CompanySponsorTier.MAIN,
-                        id: { not: id },
-                    },
-                    data: { sponsorTier: CompanySponsorTier.SPONSOR },
-                })
+                await Company
+                    .where({ sponsorTier: CompanySponsorTier.MAIN })
+                    .where(company => company.id.neq(id))
+                    .updateAndCount({ sponsorTier: CompanySponsorTier.SPONSOR })
             }
-            await prisma.company.update({
-                where: { id },
-                data: { sponsorTier },
-            })
+            await orNotFound(Company.whereUnique({ id }).select('id').updateFirst({ sponsorTier }))
         },
     }),
     updateLogo: defineOperation(companyContract.updateLogo, {
@@ -118,10 +96,8 @@ export const companyOperations = {
             // The upload writes the file before the database, so it needs more than the default
             // transaction timeout.
             prisma.$transaction(async tx => {
-                const company = await tx.company.findUniqueOrThrow({
-                    where: { id },
-                    select: { name: true, logoImageId: true },
-                })
+                const { Company } = prisma8Of(tx).orm.public
+                const company = await Company.whereUnique({ id }).select('name', 'logoImageId').firstOrThrow()
                 const uploadedImage = await companyLogoCollection.internal.uploadImage.internalCall({
                     prisma: tx,
                     data: {
@@ -130,10 +106,9 @@ export const companyOperations = {
                         imageAlt: `Logoen til ${company.name}`.slice(0, 100),
                     },
                 })
-                await tx.company.update({
-                    where: { id },
-                    data: { logoImageId: uploadedImage.id },
-                })
+                await orNotFound(
+                    Company.whereUnique({ id }).select('id').updateFirst({ logoImageId: uploadedImage.id })
+                )
                 // The previous logo is an upload owned by this company alone, so nothing else shows it.
                 if (company.logoImageId !== null) {
                     await companyLogoCollection.internal.destroyImage.internalCall({
@@ -149,10 +124,9 @@ export const companyOperations = {
         transaction: 'OPENS',
         operation: async ({ prisma, params: { id } }) => {
             await prisma.$transaction(async tx => {
-                const company = await tx.company.delete({
-                    where: { id },
-                    select: { logoImageId: true },
-                })
+                const company = await orNotFound(
+                    prisma8Of(tx).orm.public.Company.whereUnique({ id }).select('logoImageId').deleteFirst()
+                )
                 if (company.logoImageId !== null) {
                     await companyLogoCollection.internal.destroyImage.internalCall({
                         prisma: tx,
@@ -164,3 +138,10 @@ export const companyOperations = {
     }),
     imageCollection: companyLogoCollection,
 } as const
+
+/** The companies with their logos, the main sponsor first, then the sponsors, then the rest. */
+function companiesInOrder(prisma: PrismaPossibleTransaction<false>) {
+    return prisma8Of(prisma).orm.public.Company
+        .with(withLogo)
+        .orderBy([({ sponsorTier }) => sponsorTier.asc(), ({ id }) => id.asc()])
+}

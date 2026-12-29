@@ -1,13 +1,16 @@
 import '@ow-server-only'
 import { companyUserContract } from './contract'
-import { companyUserOrdering, companyUserSelection, companyUserWithCompanySelection } from './constants'
+import { companyUserFields } from './constants'
+import { ownershipOf } from './ownershipOf'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineOperation } from '@/services/serviceOperation'
 import { prismaErrorCodeOf } from '@/prisma/errorCode'
-import { endedLoginSessions, staleLoginSessions } from '@/services/auth/invalidateSession'
+import { endedSessions, staleSessions } from '@/services/auth/invalidateSession'
 import { ServiceError } from '@/services/error'
 import { sendCompanyUserPasswordMail } from '@/lib/email/systemMail/companyUserPassword'
 import logger from '@/lib/logger'
-import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { CompanyUserFiltered, CompanyUserWithCompany } from './types'
 
 /** A company user's email is what they sign in with, so two cannot share one. */
@@ -22,33 +25,36 @@ async function refusingTakenEmail<Result>(write: () => Promise<Result>): Promise
     }
 }
 
-/** What the authorizers of a company user's operations need of them: the user and the company they belong to. */
-async function ownershipOf(prisma: PrismaPossibleTransaction<false>, companyUserId: number) {
-    const { companyId } = await prisma.companyUser.findUniqueOrThrow({
-        where: { id: companyUserId },
-        select: { companyId: true },
-    })
-    return { companyId, companyUserId }
-}
-
 export const companyUserOperations = {
     readOfCompany: defineOperation(companyUserContract.readOfCompany, {
         read: true,
         authorizerData: ({ params }) => ({ companyId: params.companyId }),
-        operation: ({ prisma, params }): Promise<CompanyUserFiltered[]> => prisma.companyUser.findMany({
-            where: { companyId: params.companyId },
-            orderBy: companyUserOrdering,
-            select: companyUserSelection,
-        }),
+        operation: async ({ prisma, params }): Promise<CompanyUserFiltered[]> => {
+            const companyUsers = await prisma8Of(prisma).orm.public.CompanyUser
+                .select(...companyUserFields)
+                .where({ companyId: params.companyId })
+                .orderBy([
+                    ({ firstname }) => firstname.asc(),
+                    ({ lastname }) => lastname.asc(),
+                    ({ id }) => id.asc(),
+                ])
+                .all()
+            return companyUsers.toSorted((one, other) => Number(other.admin) - Number(one.admin))
+        },
     }),
 
     read: defineOperation(companyUserContract.read, {
         read: true,
         authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
-        operation: ({ prisma, params }): Promise<CompanyUserWithCompany> => prisma.companyUser.findUniqueOrThrow({
-            where: { id: params.id },
-            select: companyUserWithCompanySelection,
-        }),
+        operation: async ({ prisma, params }): Promise<CompanyUserWithCompany> => {
+            const companyUser = await prisma8Of(prisma).orm.public.CompanyUser
+                .whereUnique({ id: params.id })
+                .select(...companyUserFields)
+                .include('company', company => company.select('id', 'name'))
+                .include('credentials', credentials => credentials.select('credentialsUpdatedAt'))
+                .firstOrThrow()
+            return linked('CompanyUser', companyUser)
+        },
     }),
 
     /**
@@ -59,12 +65,12 @@ export const companyUserOperations = {
         read: false,
         authorizerData: ({ params }) => ({ companyId: params.companyId }),
         operation: async ({ prisma, params, data }): Promise<CompanyUserFiltered> => {
-            const { company, ...companyUser } = await refusingTakenEmail(
-                () => prisma.companyUser.create({
-                    data: { ...data, companyId: params.companyId },
-                    select: { ...companyUserSelection, company: { select: { name: true } } },
-                })
-            )
+            const { company, ...companyUser } = linked('CompanyUser', await refusingTakenEmail(
+                () => prisma8Of(prisma).orm.public.CompanyUser
+                    .select(...companyUserFields)
+                    .include('company', companyOfUser => companyOfUser.select('name'))
+                    .create({ ...data, companyId: params.companyId })
+            ))
 
             // Not awaited: the company user exists either way, and the link can be sent again from their page.
             void sendCompanyUserPasswordMail({ ...companyUser, company }).catch((error: unknown) => {
@@ -78,30 +84,37 @@ export const companyUserOperations = {
     update: defineOperation(companyUserContract.update, {
         read: false,
         authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
-        operation: ({ prisma, params, data }): Promise<CompanyUserFiltered> => prisma.companyUser.update({
-            where: { id: params.id },
-            data: { ...data, loginSessions: staleLoginSessions },
-            select: companyUserSelection,
-        }),
+        operation: ({ prisma, params, data }): Promise<CompanyUserFiltered> => orNotFound(
+            prisma8Of(prisma).orm.public.CompanyUser
+                .whereUnique({ id: params.id })
+                .select(...companyUserFields)
+                .updateFirst({ ...data, loginSessions: staleSessions })
+        ),
     }),
 
     /** Whether the company user is an admin of the company, and whether they may act for it at all. */
     updateRole: defineOperation(companyUserContract.updateRole, {
         read: false,
         authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
-        operation: ({ prisma, params, data }): Promise<CompanyUserFiltered> => prisma.companyUser.update({
-            where: { id: params.id },
-            // The role is carried by the session, so a change ends the sessions that carry the old one.
-            data: { ...data, loginSessions: endedLoginSessions() },
-            select: companyUserSelection,
-        }),
+        operation: ({ prisma, params, data }): Promise<CompanyUserFiltered> => orNotFound(
+            prisma8Of(prisma).orm.public.CompanyUser
+                .whereUnique({ id: params.id })
+                .select(...companyUserFields)
+                .updateFirst({
+                    ...data,
+                    // The role is carried by the session, so a change ends the sessions that carry the old one.
+                    loginSessions: endedSessions,
+                })
+        ),
     }),
 
     destroy: defineOperation(companyUserContract.destroy, {
         read: false,
         authorizerData: ({ prisma, params }) => ownershipOf(prisma, params.id),
         operation: async ({ prisma, params }) => {
-            await prisma.companyUser.delete({ where: { id: params.id } })
+            await orNotFound(
+                prisma8Of(prisma).orm.public.CompanyUser.whereUnique({ id: params.id }).select('id').deleteFirst()
+            )
         },
     }),
 } as const

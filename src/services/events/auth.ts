@@ -4,7 +4,7 @@ import { canReadCompanies } from '@/services/careers/companies/auth'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
-import type { EventAccess } from './types'
+import type { EventAccess, EventViewer } from './types'
 
 /**
  * Whether no one administrates an event but those with EVENT_ADMIN: it has no requirements, or one
@@ -128,7 +128,14 @@ function eventsAdministeredBy(session: SessionMaybeUser): Prisma.EventWhereInput
     ]
 }
 
-/** The same authorizer rule as `canSeeEvent`, as a where clause on events. */
+/** Who is asking, for the filter of an authorizer. The operation makes the condition with `seenBy`. */
+export const eventViewer = (session: SessionMaybeUser): EventViewer => ({
+    memberships: session.memberships,
+    userId: session.user?.id ?? null,
+    companyId: session.companyUser?.company.id ?? null,
+})
+
+/** The same authorizer as `canSeeEvent`, as a where clause on events. `seenBy` is the same for Prisma 8. */
 export function eventsSeenBy(session: SessionMaybeUser): Prisma.EventWhereInput {
     const passes = visibilityFilter(session.memberships)
     return {

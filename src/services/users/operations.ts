@@ -27,7 +27,7 @@ import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershi
 import { sendUserInvitationEmail } from '@/lib/email/systemMail/userInvitation'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import { invalidateOneUserSessionData, staleSessions } from '@/services/auth/invalidateSession'
+import { endedSessions, invalidateOneUserSessionData, staleSessions } from '@/services/auth/invalidateSession'
 import { decryptAndComparePassword, hashAndEncryptPassword } from '@/auth/passwordHash'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
@@ -316,9 +316,7 @@ export const userOperations = {
                 prisma8Of(prisma).orm.public.User
                     .whereUnique({ id: params.id })
                     .select('id', 'username', 'email')
-                    .updateFirst({
-                        loginSessions: sessions => sessions.where({ endedAt: null }).updateAll({ endedAt: new Date() }),
-                    })
+                    .updateFirst({ loginSessions: endedSessions })
             )
             await writePasswordHash(prisma, user, passwordHash)
 
