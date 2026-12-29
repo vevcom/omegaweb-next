@@ -238,7 +238,10 @@ function SlotsStart({
     />
 }
 
-/** The places of the one quota of a slotted variant, which follow its slots. */
+/**
+ * The places of the one quota of a slotted variant, which follow its slots. The form holds them too, since they are
+ * what a list, a second quota and a schedule that gives no slots go on from.
+ */
 function SlotPlaces({ places, slotCount, onFollow }: {
     places: unknown,
     /** Null while the schedule of the variant gives no slots. */
