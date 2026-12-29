@@ -34,12 +34,11 @@ export default function ImageAdmin({ image, doubleLevelVisibility, onUpdated, on
     const authorizerData = { visibility: doubleLevelVisibility }
     const update = Submitter.bind(UpdateImageMetaSubmitter, { authorizerData })
     const destroy = Submitter.bind(DestroyImageSubmitter, { authorizerData })
-    const popUpKey = `image_${image.id}`
 
     return (
         <Form.Allowed anyOf={[update, destroy]}>
             <SettingsHeaderItemPopUp
-                popUpKey={popUpKey}
+                popUpKey={`image_${image.id}`}
                 ariaLabel={`Rediger ${image.name}`}
                 scale={36}
                 showButtonClass="absolute z-1 top-1 right-1"
@@ -55,7 +54,7 @@ export default function ImageAdmin({ image, doubleLevelVisibility, onUpdated, on
                         props={{ onUpdated }}
                         title="Rediger bilde"
                         submitText="Oppdater"
-                        closePopUpOnSuccess={popUpKey}
+                        closePopUpOnSuccess
                     />
                     <Form.Form
                         submitter={Submitter.bind(destroy, { params: { imageId: image.id } })}

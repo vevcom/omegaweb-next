@@ -49,7 +49,7 @@ export default function PayForReservation({ reservation, userId, availableBalanc
                     }}
                     submitText="Betal og book"
                     refreshOnSuccess
-                    closePopUpOnSuccess="cabinBookingPaymentModal"
+                    closePopUpOnSuccess
                     defaultValues={{ provider: covered ? undefined : methods.paymentMethods[0], manualFees: 0 }}
                 />
             </div>

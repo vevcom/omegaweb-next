@@ -14,7 +14,7 @@ export default function CreateInterestGroupForm() {
             <Form.Form
                 submitter={CreateInterestGroupSubmitter}
                 refreshOnSuccess
-                closePopUpOnSuccess="Create interest group"
+                closePopUpOnSuccess
                 submitText="Lag interessegruppe"
             />
         </div>

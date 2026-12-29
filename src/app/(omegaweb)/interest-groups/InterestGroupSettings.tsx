@@ -21,14 +21,13 @@ export default function InterestGroupSettings({
     groupId,
     pensioned,
 }: PropTypes) {
-    const popUpKey = `Update interest group ${interestGroupName}`
     const update = Submitter.bind(UpdateInterestGroupSubmitter, { authorizerData: { groupId, pensioned } })
 
     return (
         <Form.Editable submitter={update}>
             <SettingsHeaderItemPopUp
                 scale={40}
-                popUpKey={popUpKey}
+                popUpKey={`Update interest group ${interestGroupName}`}
                 ariaLabel={`Innstillinger for ${interestGroupName}`}
             >
                 <h2>Oppdater interessegruppe</h2>
@@ -36,7 +35,7 @@ export default function InterestGroupSettings({
                     submitter={Submitter.bind(update, { params: { id: interestGroupId } })}
                     defaultValues={{ name: interestGroupName }}
                     refreshOnSuccess
-                    closePopUpOnSuccess={popUpKey}
+                    closePopUpOnSuccess
                     submitText="Endre"
                 />
                 <Form.Form
@@ -45,7 +44,7 @@ export default function InterestGroupSettings({
                         authorizerData: { pensioned },
                     })}
                     refreshOnSuccess
-                    closePopUpOnSuccess={popUpKey}
+                    closePopUpOnSuccess
                     submitText="Slett"
                     submitColor="error"
                     confirmation={`Er du sikker på at du vil slette ${interestGroupName}?`}

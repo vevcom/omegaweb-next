@@ -16,7 +16,7 @@ export default function ProductForm({
             submitter={CreateProductSubmitter}
             submitText="Lag nytt produkt"
             refreshOnSuccess
-            closePopUpOnSuccess="createProduct"
+            closePopUpOnSuccess
         />
     }
 
