@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { linkedEventSeatRefusal } from './constants'
 import { lockEvent, seatedInEvent } from './queue'
+import { userIdsOf } from './userIdsOf'
 import { Smorekopp } from '@/services/error'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -108,7 +109,7 @@ async function seatHoldersAmong(
         where: { userId: { in: userIds }, ...seatedInEvent(linkedEventId) },
         select: { userId: true },
     })
-    return new Set(seats.flatMap(seat => (seat.userId === null ? [] : [seat.userId])))
+    return new Set(userIdsOf(seats))
 }
 
 /**

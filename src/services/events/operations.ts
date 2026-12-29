@@ -10,6 +10,7 @@ import { fixVariantPlaces, notifyPromoted } from './registration/fixState'
 import { lockRequiredLinkedEvent } from './registration/linkedEventSeat'
 import { isToldOf, notifySlotChanges } from './registration/notifySlotChanges'
 import { registeredForEvent } from './registration/registeredFor'
+import { userIdsOf } from './registration/userIdsOf'
 import {
     linkedEventOf,
     withCompanyFields,
@@ -564,7 +565,7 @@ export const eventOperations = {
                     })
                     : { variantIds: [], slotChanges: [] }
                 const changesToTell = slotChanges.filter(isToldOf)
-                const usersToldOfSlot = changesToTell.flatMap(change => (change.userId === null ? [] : [change.userId]))
+                const usersToldOfSlot = userIdsOf(changesToTell)
                 // The event's own fields go last, since they are checked against its quotas as the save leaves them.
                 const saved = await updateFields.internalCall({ prisma: tx, params, data: fields })
                 if (notifyAboutChange) await notifyOfChange(tx, saved, usersToldOfSlot)
@@ -824,7 +825,7 @@ async function registeredUserIdsBut(prisma: Prisma.TransactionClient, eventId: n
         .where(({ userId }) => userId.notIn(exceptUserIds))
         .distinct('userId')
         .all()
-    return others.flatMap(registration => (registration.userId === null ? [] : [registration.userId]))
+    return userIdsOf(others)
 }
 
 /**

@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { eventSeatingContract, eventSeatingInternalContract } from './contract'
 import { placesOf } from './plan'
 import { registrantName } from '@/services/events/registration/registrantName'
+import { userIdsOf } from '@/services/events/registration/userIdsOf'
 import { readEventAccess } from '@/services/events/access'
 import { lockEvent, seatedInEvent } from '@/services/events/registration/queue'
 import { eventHomeLinks } from '@/pageKits/events/links'
@@ -360,8 +361,4 @@ function planOf(
         else plan.tables[index][seat] = id
     })
     return plan
-}
-
-function userIdsOf(registrations: { userId: number | null }[]) {
-    return registrations.flatMap(({ userId }) => (userId === null ? [] : [userId]))
 }

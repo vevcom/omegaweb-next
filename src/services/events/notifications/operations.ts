@@ -3,6 +3,7 @@ import { eventNotificationContract, eventNotificationInternalContract } from './
 import { eventChannelDescriptions, eventChannelNames, eventInfoChannelMethods } from './constants'
 import { eventKindNotificationChannels } from './kindChannels'
 import { readEventAccess } from '@/services/events/access'
+import { userIdsOf } from '@/services/events/registration/userIdsOf'
 import { eventHomeLinks } from '@/pageKits/events/links'
 import { implementNotificationChannelsForPurpose } from '@/services/notifications/channels/implementForPurpose'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
@@ -72,7 +73,7 @@ export const eventNotificationOperations = {
                 .where(({ quota }) => quota.some(({ variant }) => variant.some({ eventId: event.id, takesPayment: true })))
                 .where(({ ledgerTransactions }) => ledgerTransactions.none(validTransaction))
                 .all()
-            const userIds = unpaid.flatMap(registration => (registration.userId === null ? [] : [registration.userId]))
+            const userIds = userIdsOf(unpaid)
             // No users would mean no restriction, so nothing is sent for nobody.
             if (userIds.length === 0) return { notification: null }
 
