@@ -31,15 +31,28 @@ import { registrantName } from '@/services/events/registration/registrantName'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowDown, faArrowUp } from '@fortawesome/free-solid-svg-icons'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { EventAccess, EventFiltered } from '@/services/events/types'
-import type { EventRegistrationNotAttended } from '@/services/events/registration/types'
+import type { EventRegistrationDetailed, EventRegistrationNotAttended } from '@/services/events/registration/types'
 import type { SlotBoard } from '@/services/events/slots/types'
+import type { ReactNode } from 'react'
 
 const SEARCH_DEBOUNCE_MS = 300
 
 // In view however the rest of the row is scrolled.
 const deleteColumnClassName = 'sticky right-0 z-1 bg-inherit'
+
+/** A column of the detailed table, which its head, its cells and the span of the row at the end all read. */
+type Column = {
+    head: string,
+    cell: (row: EventRegistrationDetailed) => ReactNode,
+    /** Whether the event has the column. */
+    shown?: boolean,
+    /** Shows the head and each cell only to those who may use the column. */
+    gate?: (cell: ReactNode) => ReactNode,
+    headClassName?: string,
+    cellClassName?: string,
+}
 
 function DetailedTable({
     event,
@@ -65,9 +78,6 @@ function DetailedTable({
     const severalQuotas = event.variants.some(variant => variant.quotas.length > 1)
     // The waiting list waits for any slot, so only those with a place have one.
     const showsSlots = !onWaitingList && event.variants.some(variant => variant.registrationType === 'SLOTTED')
-    // "Møtt" and "Prikk" are counted also where their authorizer refuses, since a span past the last column draws no more.
-    const columns = 9 + (severalVariants ? 1 : 0) + (severalQuotas ? 1 : 0) + (showsSlots ? 1 : 0)
-        + (event.takesPayment ? 1 : 0)
     const quotasOfVariant = (variantId: number | undefined) =>
         event.variants.find(variant => variant.id === variantId)?.quotas ?? []
     // Who has a dot for it already is known once the event is over. Until then giving a second one is refused.
@@ -77,6 +87,124 @@ function DetailedTable({
     const destroy = Submitter.bind(DestroyRegistrationAsAdminSubmitter, { authorizerData: access })
     const setAttendance = Submitter.bind(SetAttendanceSubmitter, { authorizerData: { ...access, userId } })
     const giveDot = Submitter.bind(GiveEventDotSubmitter, { authorizerData: { ...access, userId } })
+    const columns: Column[] = [
+        {
+            head: 'Flytt',
+            cell: row => <div className="flex gap-1">
+                {/* The waiting list is a queue; a place is only given by a freed one or by hand. */}
+                {onWaitingList && (['UP', 'DOWN'] as const).map(direction => <DeclaredForm.Form
+                    key={direction}
+                    submitter={Submitter.bind(move, {
+                        params: { registrationId: row.id, direction },
+                    })}
+                    submitText={<>
+                        <FontAwesomeIcon icon={direction === 'UP' ? faArrowUp : faArrowDown} />
+                        <span className="sr-only">
+                            Flytt {registrantName(row)} {direction === 'UP' ? 'opp' : 'ned'} på
+                            ventelisten
+                        </span>
+                    </>}
+                    buttonClassName="relative w-auto!"
+                    refreshOnSuccess
+                />)}
+                {(onWaitingList || severalQuotas) && <MoveToQuotaForm
+                    registrationId={row.id}
+                    currentQuotaId={row.quota?.id ?? null}
+                    quotas={quotasOfVariant(row.quota?.variant.id ?? row.waitingListVariant?.id)}
+                    registrantName={registrantName(row)}
+                    access={access}
+                />}
+            </div>,
+        },
+        {
+            head: 'Variant',
+            shown: severalVariants,
+            cell: row => row.quota?.variant.name ?? row.waitingListVariant?.name,
+        },
+        { head: 'Kvote', shown: severalQuotas, cell: row => row.quota?.name },
+        {
+            head: 'Tidsluke',
+            shown: showsSlots,
+            cellClassName: 'tabular-nums',
+            cell: row => <>
+                {row.slot && displaySlot(row.slot)}
+                {row.slot && row.quota && <MoveToSlotForm
+                    registrationId={row.id}
+                    slots={slotBoards[row.quota.variant.id]?.slots ?? []}
+                    registrantName={registrantName(row)}
+                    access={access}
+                />}
+            </>,
+        },
+        {
+            head: 'Navn',
+            cell: row => (row.user ? <SiteLink to={userRoutes.user(row.user)}>
+                <UserDisplayName user={row.user} width={20} />
+            </SiteLink> : row.contact?.name),
+        },
+        {
+            head: 'E-post',
+            cellClassName: 'min-w-40 wrap-anywhere',
+            cell: row => (row.user ? row.user.email : row.contact?.email),
+        },
+        { head: 'Mobil', cell: row => (row.user ? row.user.mobile : row.contact?.mobile) },
+        { head: 'Allergier', cell: row => (row.user ? row.user.allergies : 'Ukjent') },
+        { head: 'Notat', cell: row => row.note },
+        {
+            head: 'Betalt',
+            shown: event.takesPayment,
+            cell: row => (row.ledgerTransactions.length > 0 ? 'Ja' : <ManuallyPaidToggle
+                registrationId={row.id}
+                manuallyPaid={row.manuallyPaid}
+                registrantName={registrantName(row)}
+                access={access}
+            />),
+        },
+        {
+            head: 'Møtt',
+            gate: cell => <DeclaredForm.Allowed submitter={setAttendance}>{cell}</DeclaredForm.Allowed>,
+            cell: row => <AttendanceToggle
+                registrationId={row.id}
+                registeredById={userId}
+                attended={row.attendedAt !== null}
+                registrantName={registrantName(row)}
+                access={access}
+                buttonClassName="w-auto! whitespace-nowrap"
+            />,
+        },
+        {
+            head: 'Prikk',
+            gate: cell => <DeclaredForm.Allowed submitter={giveDot}>{cell}</DeclaredForm.Allowed>,
+            cell: row => row.user && <GiveDotPopUp
+                eventId={event.id}
+                eventKind={event.kind}
+                access={access}
+                accuserId={userId}
+                userId={row.user.id}
+                registrantName={registrantName(row)}
+                absent={isAbsent(row.user.id, row.attendedAt)}
+                popUpKey={`giveDot-${row.id}`}
+            />,
+        },
+        {
+            head: 'Slett',
+            headClassName: deleteColumnClassName,
+            cellClassName: deleteColumnClassName,
+            cell: row => <DeclaredForm.Form
+                submitter={Submitter.bind(destroy, { params: { registrationId: row.id } })}
+                submitText={<>
+                    Slett<span className="sr-only"> påmeldingen til {registrantName(row)}</span>
+                </>}
+                refreshOnSuccess
+                submitColor="error"
+                buttonClassName="relative w-auto!"
+                confirmation={
+                    `Er du sikker på at du vil slette påmeldingen til ${registrantName(row)}?`
+                }
+            />,
+        },
+    ]
+    const shownColumns = columns.filter(({ shown = true }) => shown)
 
     return <Paging.Provider
         paging={PagingContext.bind(EventRegistrationDetailedPaging, { authorizerData: access })}
@@ -99,124 +227,30 @@ function DetailedTable({
             ">
                 <thead>
                     <tr>
-                        <th>Flytt</th>
-                        {severalVariants && <th>Variant</th>}
-                        {severalQuotas && <th>Kvote</th>}
-                        {showsSlots && <th>Tidsluke</th>}
-                        <th>Navn</th>
-                        <th>E-post</th>
-                        <th>Mobil</th>
-                        <th>Allergier</th>
-                        <th>Notat</th>
-                        {event.takesPayment && <th>Betalt</th>}
-                        <DeclaredForm.Allowed submitter={setAttendance}><th>Møtt</th></DeclaredForm.Allowed>
-                        <DeclaredForm.Allowed submitter={giveDot}><th>Prikk</th></DeclaredForm.Allowed>
-                        <th className={deleteColumnClassName}>Slett</th>
+                        {shownColumns.map(({ head, headClassName, gate = ungated }) => <Fragment key={head}>
+                            {gate(<th className={headClassName}>{head}</th>)}
+                        </Fragment>)}
                     </tr>
                 </thead>
                 <tbody>
                     <Paging.EndlessScroll
                         paging={EventRegistrationDetailedPaging}
-                        loadingInfoWrapper={loadingInfo => <tr><td colSpan={columns}>{loadingInfo}</td></tr>}
-                        renderer={row => {
-                            const name = row.user ? <SiteLink to={userRoutes.user(row.user)}>
-                                <UserDisplayName user={row.user} width={20} />
-                            </SiteLink> : row.contact?.name
-                            return <tr key={row.id}>
-                                <td>
-                                    <div className="flex gap-1">
-                                        {/* The waiting list is a queue; a place is only given by a freed one or by hand. */}
-                                        {onWaitingList && (['UP', 'DOWN'] as const).map(direction => <DeclaredForm.Form
-                                            key={direction}
-                                            submitter={Submitter.bind(move, {
-                                                params: { registrationId: row.id, direction },
-                                            })}
-                                            submitText={<>
-                                                <FontAwesomeIcon icon={direction === 'UP' ? faArrowUp : faArrowDown} />
-                                                <span className="sr-only">
-                                                    Flytt {registrantName(row)} {direction === 'UP' ? 'opp' : 'ned'} på
-                                                    ventelisten
-                                                </span>
-                                            </>}
-                                            buttonClassName="relative w-auto!"
-                                            refreshOnSuccess
-                                        />)}
-                                        {(onWaitingList || severalQuotas) && <MoveToQuotaForm
-                                            registrationId={row.id}
-                                            currentQuotaId={row.quota?.id ?? null}
-                                            quotas={quotasOfVariant(row.quota?.variant.id ?? row.waitingListVariant?.id)}
-                                            registrantName={registrantName(row)}
-                                            access={access}
-                                        />}
-                                    </div>
-                                </td>
-                                {severalVariants && <td>{row.quota?.variant.name ?? row.waitingListVariant?.name}</td>}
-                                {severalQuotas && <td>{row.quota?.name}</td>}
-                                {showsSlots && <td className="tabular-nums">
-                                    {row.slot && displaySlot(row.slot)}
-                                    {row.slot && row.quota && <MoveToSlotForm
-                                        registrationId={row.id}
-                                        slots={slotBoards[row.quota.variant.id]?.slots ?? []}
-                                        registrantName={registrantName(row)}
-                                        access={access}
-                                    />}
-                                </td>}
-                                <td>{name}</td>
-                                <td className="min-w-40 wrap-anywhere">{row.user ? row.user.email : row.contact?.email}</td>
-                                <td>{row.user ? row.user.mobile : row.contact?.mobile}</td>
-                                <td>{row.user ? row.user.allergies : 'Ukjent'}</td>
-                                <td>{row.note}</td>
-                                {event.takesPayment && <td>
-                                    {row.ledgerTransactions.length > 0 ? 'Ja' : <ManuallyPaidToggle
-                                        registrationId={row.id}
-                                        manuallyPaid={row.manuallyPaid}
-                                        registrantName={registrantName(row)}
-                                        access={access}
-                                    />}
-                                </td>}
-                                <DeclaredForm.Allowed submitter={setAttendance}><td>
-                                    <AttendanceToggle
-                                        registrationId={row.id}
-                                        registeredById={userId}
-                                        attended={row.attendedAt !== null}
-                                        registrantName={registrantName(row)}
-                                        access={access}
-                                        buttonClassName="w-auto! whitespace-nowrap"
-                                    />
-                                </td></DeclaredForm.Allowed>
-                                <DeclaredForm.Allowed submitter={giveDot}><td>
-                                    {row.user && <GiveDotPopUp
-                                        eventId={event.id}
-                                        eventKind={event.kind}
-                                        access={access}
-                                        accuserId={userId}
-                                        userId={row.user.id}
-                                        registrantName={registrantName(row)}
-                                        absent={isAbsent(row.user.id, row.attendedAt)}
-                                        popUpKey={`giveDot-${row.id}`}
-                                    />}
-                                </td></DeclaredForm.Allowed>
-                                <td className={deleteColumnClassName}>
-                                    <DeclaredForm.Form
-                                        submitter={Submitter.bind(destroy, { params: { registrationId: row.id } })}
-                                        submitText={<>
-                                            Slett<span className="sr-only"> påmeldingen til {registrantName(row)}</span>
-                                        </>}
-                                        refreshOnSuccess
-                                        submitColor="error"
-                                        buttonClassName="relative w-auto!"
-                                        confirmation={
-                                            `Er du sikker på at du vil slette påmeldingen til ${registrantName(row)}?`
-                                        }
-                                    />
-                                </td>
-                            </tr>
-                        }}
+                        // A gated column is counted also where it is refused, since a span past the last one draws no more.
+                        loadingInfoWrapper={loadingInfo => <tr><td colSpan={shownColumns.length}>{loadingInfo}</td></tr>}
+                        renderer={row => <tr key={row.id}>
+                            {shownColumns.map(({ head, cellClassName, gate = ungated, cell }) => <Fragment key={head}>
+                                {gate(<td className={cellClassName}>{cell(row)}</td>)}
+                            </Fragment>)}
+                        </tr>}
                     />
                 </tbody>
             </table>
         </div>
     </Paging.Provider>
+}
+
+function ungated(cell: ReactNode) {
+    return cell
 }
 
 function RegistrationCards({ eventId, access, type, variantId, search }: {
