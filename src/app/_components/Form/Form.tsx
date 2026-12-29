@@ -37,3 +37,5 @@ export const Form = {
     defineKind,
     useRow,
 }
+
+export type { ControlledProps, UncontrolledProps } from './Kinds/kind'
