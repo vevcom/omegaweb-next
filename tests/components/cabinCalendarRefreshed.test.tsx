@@ -1,4 +1,4 @@
-import { mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { isHandler, mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
 import CabinCalendar from '@/app/(omegaweb)/cabin/book/CabinCalendar'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
@@ -126,8 +126,4 @@ function dayOf(date: number) {
     const day = calendar.all('DIV').find(node => isHandler(propsOf(node).onMouseDown) && textOf(node) === String(date))
     if (!day) throw new Error(`No ${date} in the calendar.`)
     return day
-}
-
-function isHandler(value: unknown): value is () => void {
-    return typeof value === 'function'
 }

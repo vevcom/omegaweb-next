@@ -2,9 +2,8 @@ import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { activeMembersOf, testSession } from 'tests/utils'
-import { below, mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { below, mountedInFakeDocument, propsOf, textOf, until } from 'tests/fakeDocument'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
-import { act } from 'react'
 import type { ReactNode } from 'react'
 import type { AnySession } from '@/auth/session/Session'
 import type * as DynamicImageActions from '@/capabilities/images/dynamic/actions'
@@ -242,14 +241,6 @@ async function openedBy(session: AnySession) {
     const tiles = () => all('IMG').map(image => (
         all('DIV').filter(div => below(div).includes(image) && allIn(div, 'BUTTON').length > 0).at(-1)
     )).map(tile => (tile ? buttonsIn(tile) : []))
-    const until = async (reached: () => boolean) => {
-        for (let tries = 0; tries < 200 && !reached(); tries++) {
-            await act(() => new Promise(resolve => {
-                setTimeout(resolve, 20)
-            }))
-        }
-        expect(reached()).toBe(true)
-    }
     await until(() => tiles().length === 3)
 
     return {
