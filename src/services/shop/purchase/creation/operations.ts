@@ -1,8 +1,9 @@
 import '@ow-server-only'
 import { purchaseCreationContract } from './contract'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { ServiceError } from '@/services/error'
 import { defineSubOperation } from '@/services/serviceOperation'
-import { userBasicSelection } from '@/services/users/constants'
+import { userBasicFields } from '@/services/users/constants'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import type { PurchaseMethod } from '@/prisma-generated-pn-types'
@@ -13,17 +14,10 @@ export function purchaseCreation(method: PurchaseMethod) {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
-            const user = await prisma.user.findUniqueOrThrow({
-                where: {
-                    id: params.userId,
-                },
-                select: userBasicSelection,
-            })
+            const { User, Shop, ShopProduct, Purchase } = prisma8Of(prisma).orm.public
+            const user = await User.whereUnique({ id: params.userId }).select(...userBasicFields).firstOrThrow()
 
-            const shop = await prisma.shop.findUniqueOrThrow({
-                where: { id: data.shopId },
-                select: { ledgerAccountId: true },
-            })
+            const shop = await Shop.whereUnique({ id: data.shopId }).select('ledgerAccountId').firstOrThrow()
             const shopAccountId = shop.ledgerAccountId
             if (!shopAccountId) {
                 throw new ServiceError('SERVER ERROR', 'Denne butikken har ingen tilknyttet konto.')
@@ -31,13 +25,11 @@ export function purchaseCreation(method: PurchaseMethod) {
 
             // The unit prices the shop sells the products at. A product it does not sell, or has
             // taken off sale, is missing from the list, which the count check catches.
-            const shopProducts = await prisma.shopProduct.findMany({
-                where: {
-                    shopId: data.shopId,
-                    active: true,
-                    productId: { in: data.products.map(product => product.id) },
-                },
-            })
+            const shopProducts = await ShopProduct
+                .where({ shopId: data.shopId, active: true })
+                .where(({ productId }) => productId.in(data.products.map(product => product.id)))
+                .select('productId', 'price')
+                .all()
             if (shopProducts.length !== data.products.length) {
                 throw new ServiceError('BAD PARAMETERS', 'Noen av produktene selges ikke i denne butikken.')
             }
@@ -59,20 +51,10 @@ export function purchaseCreation(method: PurchaseMethod) {
                 params: { userId: user.id },
             })
 
-            const purchase = await prisma.purchase.create({
-                data: {
-                    shop: {
-                        connect: {
-                            id: data.shopId,
-                        },
-                    },
-                    method,
-                    PurchaseProduct: {
-                        createMany: {
-                            data: productList,
-                        },
-                    },
-                },
+            const purchase = await Purchase.select('id').create({
+                shopId: data.shopId,
+                method,
+                PurchaseProduct: purchaseProducts => purchaseProducts.create(productList),
             })
 
             if (totalPrice !== 0) {

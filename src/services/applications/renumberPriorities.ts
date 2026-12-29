@@ -1,19 +1,23 @@
 import '@ow-server-only'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 /**
  * Closes the gaps deleting applications leaves in the priorities of the given users, so each
  * user's applications in the period run 1..n again.
  */
 export async function renumberApplicationPriorities(
-    tx: Prisma.TransactionClient,
+    prisma: PrismaPossibleTransaction<false>,
     { applicationPeriodId, userIds }: { applicationPeriodId: number, userIds: number[] },
 ) {
-    const applications = await tx.application.findMany({
-        where: { applicationPeriodId, userId: { in: userIds } },
-        orderBy: [{ userId: 'asc' }, { priority: 'asc' }],
-        select: { id: true, userId: true, priority: true },
-    })
+    const { Application } = prisma8Of(prisma).orm.public
+    const applications = await Application
+        .where({ applicationPeriodId })
+        .where(({ userId }) => userId.in(userIds))
+        .select('id', 'userId', 'priority')
+        .orderBy([({ userId }) => userId.asc(), ({ priority }) => priority.asc()])
+        .all()
 
     const nextPriority = new Map<number, number>()
     const moves = applications.flatMap(application => {
@@ -24,8 +28,7 @@ export async function renumberApplicationPriorities(
 
     // One at a time: (userId, applicationPeriodId, priority) is unique, and every move goes down
     // into the slot the move before it just left free.
-    await moves.reduce(async (previous, move) => {
-        await previous
-        await tx.application.update({ where: { id: move.id }, data: { priority: move.priority } })
-    }, Promise.resolve())
+    for (const { id, priority } of moves) {
+        await orNotFound(Application.whereUnique({ id }).updateFirst({ priority }))
+    }
 }

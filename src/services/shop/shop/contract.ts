@@ -4,6 +4,7 @@ import { productDataFieldSchemas } from '@/services/shop/product/schemas'
 import { ledgerAccountAccess } from '@/services/ledger/accounts/ownership'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import { Require } from '@/auth/authorizer/Require'
+import { visibleTo } from '@/auth/visibility/visibleTo'
 import { defineContract } from '@/services/serviceContract'
 
 /** What a shop is called and how it is described. */
@@ -35,7 +36,7 @@ export const shopContract = defineContract('shops', {
         authorizer: Require.permission('SHOP_ADMIN'),
     },
     readMany: {
-        authorizer: Require.doubleLevelFilter({ level: 'REGULAR', bypassPermission: 'SHOP_ADMIN' }),
+        authorizer: Require.permission('SHOP_ADMIN').or().filter(visibleTo),
     },
     read: {
         params: shopId,

@@ -86,6 +86,8 @@ app's own client and those of the transactions it opens, and throws for any othe
   foreign key instead. `create([])` in a relation throws: return an empty array from the callback.
 - **`whereUnique` takes only the primary key,** also where another field is unique, and throws only when run. Use
   `where({ name })` with `first`.
+- **`updateFirst` found by anything but the primary key is several statements,** so it cannot go in a `Promise.all` in a transaction.
+  `updateAndCount` is one.
 - **The types of a service** are made of `Models`, `Shape` and `Only` from `src/prisma/types.ts`. A function of a row takes
   `RowOf<typeof withExpansion>`, what that fragment, or function of the client, reads,
   and one of the fields in a condition `FieldsOf<'Membership'>`.

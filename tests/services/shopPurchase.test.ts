@@ -122,6 +122,10 @@ describe('buying with a student card', () => {
         expect(await balanceOf(buyer.accountId)).toBe(STARTING_BALANCE - total)
         expect(await balanceOf(shopAccountId)).toBe(shopBalanceBefore + total)
         expect(await countPurchases()).toBe(purchasesBefore + 1)
+        expect(await prisma.purchase.findFirstOrThrow({
+            orderBy: { id: 'desc' },
+            select: { method: true, PurchaseProduct: { select: { productId: true, quantity: true, price: true } } },
+        })).toEqual({ method: 'STUDENT_CARD', PurchaseProduct: expect.arrayContaining(result.productList) })
     })
 
     test('a purchase the buyer cannot afford is refused and leaves nothing behind', async () => {

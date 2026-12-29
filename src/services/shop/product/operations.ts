@@ -1,13 +1,15 @@
 import '@ow-server-only'
 import { productContract } from './contract'
-import { productImageIncluder } from './constants'
+import { withImage } from './withImage'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { ServiceError } from '@/services/error'
-import { defineOperation } from '@/services/serviceOperation'
+import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { shopOperations } from '@/services/shop/shop/operations'
 import { cmsImageOperations } from '@/cms/images/operations'
 import { linkedImageAuthorizerData } from '@/cms/images/implement'
 import type { ExtendedProduct } from './types'
-import type { Prisma } from '@/prisma-generated-pn-types'
 
 export const productOperations = {
     /** Creates a product in the catalogue. A shop creates products on sale through its own operation. */
@@ -19,38 +21,31 @@ export const productOperations = {
                 data: {},
                 prisma,
             })
-            return prisma.product.create({
-                data: {
-                    ...data,
-                    image: { connect: { id: image.id } },
-                },
-            })
+            return await prisma8Of(prisma).orm.public.Product.create({ ...data, imageId: image.id })
         },
     }),
 
     readMany: defineOperation(productContract.readMany, {
         read: true,
-        operation: async ({ prisma }) => prisma.product.findMany({
-            orderBy: { name: 'asc' },
-            include: productImageIncluder,
-        }),
+        operation: async ({ prisma }) => {
+            const products = await prisma8Of(prisma).orm.public.Product
+                .with(withImage)
+                .orderBy(({ name }) => name.asc())
+                .all()
+            return products.map(product => linked('Product', product))
+        },
     }),
 
     read: defineOperation(productContract.read, {
         read: true,
-        operation: async ({ prisma, params }) => prisma.product.findUniqueOrThrow({
-            where: {
-                id: params.productId,
-            },
-            include: {
-                ...productImageIncluder,
-                ShopProduct: {
-                    include: {
-                        shop: true,
-                    },
-                },
-            },
-        }),
+        operation: async ({ prisma, params }) => {
+            const product = await prisma8Of(prisma).orm.public.Product
+                .with(withImage)
+                .whereUnique({ id: params.productId })
+                .include('ShopProduct', shopProducts => shopProducts.include('shop'))
+                .firstOrThrow()
+            return linked('Product', product)
+        },
     }),
 
     /**
@@ -60,27 +55,20 @@ export const productOperations = {
     readByBarCode: defineOperation(productContract.readByBarCode, {
         read: true,
         operation: async ({ prisma, params }): Promise<ExtendedProduct> => {
-            const product = await prisma.product.findUnique({
-                where: {
-                    barcode: params.barcode,
-                },
-                include: {
-                    ...productImageIncluder,
-                    ShopProduct: {
-                        where: {
-                            shopId: params.shopId,
-                            active: true,
-                        },
-                    },
-                },
-            })
+            const product = await prisma8Of(prisma).orm.public.Product
+                .with(withImage)
+                .where({ barcode: params.barcode })
+                .include('ShopProduct', shopProducts => shopProducts
+                    .select('price', 'active')
+                    .where({ shopId: params.shopId, active: true }))
+                .first()
             const notFound = () => new ServiceError(
                 'NOT FOUND',
                 `Fant ingen vare med strekkode ${params.barcode} i butikk ${params.shopId}.`
             )
             if (!product) throw notFound()
 
-            const { ShopProduct: shopProducts, ...productFields } = product
+            const { ShopProduct: shopProducts, ...productFields } = linked('Product', product)
             const [shopProduct] = shopProducts
             if (!shopProduct) throw notFound()
 
@@ -96,12 +84,9 @@ export const productOperations = {
     update: defineOperation(productContract.update, {
         read: false,
         authorizerData: ({ params, prisma }) => productAuthorizerData(prisma, params.productId),
-        operation: async ({ prisma, params, data }) => prisma.product.update({
-            where: {
-                id: params.productId,
-            },
-            data,
-        }),
+        operation: ({ prisma, params, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.Product.whereUnique({ id: params.productId }).updateFirst(data)
+        ),
     }),
 
     /** Changes the product's photo, for those who may change the product. */
@@ -111,10 +96,11 @@ export const productOperations = {
             ...await linkedImageAuthorizerData(args),
         }),
         ownershipCheck: async ({ implementationParams, params, prisma }) =>
-            (await prisma.product.findUniqueOrThrow({
-                where: { id: implementationParams.productId },
-                select: { imageId: true },
-            })).imageId === params.cmsImageId,
+            (await prisma8Of(prisma).orm.public.Product
+                .whereUnique({ id: implementationParams.productId })
+                .select('imageId')
+                .firstOrThrow()
+            ).imageId === params.cmsImageId,
     }),
 } as const
 
@@ -122,12 +108,12 @@ export const productOperations = {
  * The facts of the update authorizer: the visibility of the one shop selling the product, none when it is
  * sold in no shop or in several, and whether it is sold in several.
  */
-async function productAuthorizerData(prisma: Prisma.TransactionClient, productId: number) {
-    const sellers = await prisma.shopProduct.findMany({
-        where: { productId },
-        select: { shopId: true },
-        take: 2,
-    })
+async function productAuthorizerData(prisma: PrismaPossibleTransaction<false>, productId: number) {
+    const sellers = await prisma8Of(prisma).orm.public.ShopProduct
+        .where({ productId })
+        .select('shopId')
+        .limit(2)
+        .all()
     if (sellers.length !== 1) return { visibility: null, soldElsewhere: sellers.length > 1 }
 
     return {

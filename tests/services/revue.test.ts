@@ -5,6 +5,7 @@ import { revueOperations } from '@/services/revue/operations'
 import { defaultRevuePalette } from '@/app/(revue)/_lib/revueTheme'
 import { userPrivateSelection } from '@/services/users/constants'
 import { testSession } from 'tests/utils'
+import { expectNotFound } from 'tests/expectNotFound'
 import { afterEach, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -95,6 +96,17 @@ describe('revues', () => {
         await revueOperations.destroy({ params: { revueId: revue.id }, session: revueAdmin })
 
         expect(await prisma.article.findUnique({ where: { id: revue.articleId } })).toBeNull()
+    })
+
+    test('that do not exist are neither read, changed nor deleted', async () => {
+        const params = { revueId: -1 }
+
+        await expectNotFound(
+            () => revueOperations.read.internalCall({ params: { year: 1900 } }),
+            () => revueOperations.update.internalCall({ params, data: { year: 2030 } }),
+            () => revueOperations.update.internalCall({ params, data: { name: 'Nytt navn' } }),
+            () => revueOperations.destroy.internalCall({ params }),
+        )
     })
 })
 

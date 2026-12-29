@@ -12,6 +12,7 @@ import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { userPrivateSelection } from '@/services/users/constants'
 import { defaultRevuePalette } from '@/app/(revue)/_lib/revueTheme'
 import { activeMembersOf } from 'tests/utils'
+import { expectNotFound } from 'tests/expectNotFound'
 import { afterEach, beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
 
@@ -737,6 +738,20 @@ describe('destroying a revue group', () => {
 
         expect(await prisma.revueGroup.findUnique({ where: { id } })).not.toBeNull()
         expect(await prisma.revueGroupInRevue.findMany({ select: { revueId: true } })).toEqual([{ revueId: first.id }])
+    })
+})
+
+describe('a revue group that does not exist', () => {
+    test('is neither read, changed, deleted nor taken out of a revue', async () => {
+        const params = { revueGroupId: -1 }
+
+        await expectNotFound(
+            () => revueGroupOperations.read.internalCall({ params: { name: 'Finnes ikke' } }),
+            () => revueGroupOperations.readInRevue.internalCall({ params: { year: 2026, name: 'Finnes ikke' } }),
+            () => revueGroupOperations.update({ params, data: { name: 'Nytt navn' }, session: revueAdmin }),
+            () => revueGroupOperations.destroy({ params, session: revueAdmin }),
+            () => revueGroupOperations.removeFromRevue.internalCall({ params: { ...params, revueId: -1 } }),
+        )
     })
 })
 

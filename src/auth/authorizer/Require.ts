@@ -1,8 +1,6 @@
 import { AuthResult } from './AuthResult'
 import { checkDoubleLevelVisibility, checkVisibility } from '@/auth/visibility/checkVisibility'
-import { doubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFilter'
 import type { SessionMaybeUser, SessionType, UserGuaranteeOption } from '@/auth/session/Session'
-import type { DoubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFilter'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { DoubleLevel, DoubleLevelVisibilityMatrix, VisibilityMatrix } from '@/services/visibility/types'
 
@@ -12,8 +10,8 @@ import type { DoubleLevel, DoubleLevelVisibilityMatrix, VisibilityMatrix } from 
 type NoData = Record<never, never>
 
 /** What a check returns. `PrismaWhereFilter` is `never` for a check that attaches no filter, which
- * is all of them but `.doubleLevelFilter()` and `.filter()`. A chain's filter type is the union of
- * those of its checks, so `never` leaves it as it was. */
+ * is all of them but `.filter()`. A chain's filter type is the union of those of its checks, so
+ * `never` leaves it as it was. */
 type RequireCheckResult<PrismaWhereFilter extends object | undefined = never> =
     | { success: true, prismaWhereFilter?: PrismaWhereFilter }
     | { success: false, errorMessage?: string }
@@ -70,7 +68,7 @@ const defaultMessages = {
 
 /** ANDs every check in `group`, short-circuiting on the first failure. On success the result
  * carries the `prismaWhereFilter` of whichever check in the group attached one, wherever in the
- * group it sits - a check added after `.doubleLevelFilter()` must not drop its filter. Should
+ * group it sits - a check added after `.filter()` must not drop its filter. Should
  * several checks attach one, the last wins. */
 function evaluateGroup<PrismaWhereFilter extends object | undefined>(
     group: RequireGroup<NoData, PrismaWhereFilter>,
@@ -384,25 +382,10 @@ export class RequireBuilder<
         ))
     }
 
-    /** Always authorized, but attaches a Prisma `where` filter (the second positional argument
-     * `defineOperation`'s `operation` receives) scoping a list query to the rows whose `level` the
-     * session passes, the list form of `.levelOfDoubleVisibility()` - for listing operations where
-     * filtering out invisible rows is correct, not denying the request. No filter attached when the
-     * session holds `bypassPermission`. A resource with a single level, or with several, builds its
-     * filter with `.filter()` from `visibilityFilter(session.memberships)`. */
-    doubleLevelFilter(opts: { level: DoubleLevel, bypassPermission?: Permission | null }):
-        RequireBuilder<Data, PrismaWhereFilter | DoubleLevelVisibilityFilter, EarlierUser, LastUser> {
-        return this.and<NoData, DoubleLevelVisibilityFilter>(({ session }) => (
-            (opts.bypassPermission && session.permissions.includes(opts.bypassPermission))
-                ? { success: true }
-                : { success: true, prismaWhereFilter: doubleLevelVisibilityFilter(session.memberships, opts.level) }
-        ))
-    }
-
-    /** Always authorized, but attaches the filter `buildFilter` makes from the session, as
-     * `.doubleLevelFilter()` does for visibility: a Prisma `where`, or what the operation makes its
-     * own filter from, as the owner of ledger accounts. For a listing operation scoped by an
-     * authorizer of its own, or one that combines the levels with the resource's own columns.
+    /** Always authorized, but attaches the filter `buildFilter` makes from the session, the second
+     * positional argument `defineOperation`'s `operation` receives: a Prisma `where`, or what the
+     * operation makes its own filter from, as `visibleTo` for visibility or the owner of ledger accounts.
+     * For a list, where leaving out rows is correct, not denying the request.
      * Give it a `FilterData` type argument like `.ownership()` if the filter needs data supplied
      * later via `.data()`. */
     filter<Filter extends object, FilterData extends object = NoData>(
@@ -493,7 +476,7 @@ export class RequireBuilder<
      * first place.
      *
      * A group that passes without a filter grants unfiltered access, e.g. the admin half of
-     * `Require.permission('X_ADMIN').or().doubleLevelFilter({ level: 'REGULAR' })`. Only when every group that passes
+     * `Require.permission('X_ADMIN').or().filter(visibleTo)`. Only when every group that passes
      * attaches a filter is one handed on, and then the first: where they differ that shows less
      * than their union would, never more.
      *
