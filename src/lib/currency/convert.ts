@@ -8,8 +8,13 @@ export function convertAmount(amount: string | number): number {
     return Math.round(Number(amount) * 100)
 }
 
+/** The number a field for an amount shows, which `convertAmount` turns back. */
+export function amountInKroner(amount: number): number {
+    return amount / 100
+}
+
 export function displayAmount(amount: number, short = true, withSign = false): string {
-    const convertedAmount = amount / 100
+    const convertedAmount = amountInKroner(amount)
     const amountString = convertedAmount.toFixed(2)
 
     // For negative numbers '-' is already prefixed.
