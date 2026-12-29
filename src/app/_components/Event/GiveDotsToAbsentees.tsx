@@ -10,8 +10,6 @@ import type { EventAccess } from '@/services/events/types'
 import type { EventRegistrationNotAttended } from '@/services/events/registration/types'
 import type { EventKind } from '@/prisma-generated-pn-types'
 
-const popUpKey = 'giveDotsToAbsentees'
-
 type PropTypes = {
     eventId: number,
     eventKind: EventKind,
@@ -32,7 +30,7 @@ export default function GiveDotsToAbsentees({ eventId, eventKind, access, accuse
     return (
         <Form.Allowed submitter={giveDots}>
             <PopUp
-                popUpKey={popUpKey}
+                popUpKey="giveDotsToAbsentees"
                 showButtonContent="Gi prikker til de som ikke møtte opp"
                 showButtonClass={buttonClassName()}
             >
@@ -47,7 +45,7 @@ export default function GiveDotsToAbsentees({ eventId, eventKind, access, accuse
                         }}
                         title="Prikker for ikke å ha møtt opp"
                         submitButton={false}
-                        closePopUpOnSuccess={popUpKey}
+                        closePopUpOnSuccess
                         refreshOnSuccess
                     />
                 </div>

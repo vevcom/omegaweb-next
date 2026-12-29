@@ -18,10 +18,9 @@ type PropTypes = {
 }
 
 export default function EditHighlight({ highlight, targets, name }: PropTypes) {
-    const popUpKey = `EditCareerFrontpageHighlight${highlight.id}`
     return (
         <PopUp
-            popUpKey={popUpKey}
+            popUpKey={`EditCareerFrontpageHighlight${highlight.id}`}
             showButtonClass={buttonClassName({
                 variant: 'icon',
                 color: 'neutral',
@@ -43,14 +42,14 @@ export default function EditHighlight({ highlight, targets, name }: PropTypes) {
                     title="Rediger fremheving"
                     submitText="Lagre"
                     refreshOnSuccess
-                    closePopUpOnSuccess={popUpKey}
+                    closePopUpOnSuccess
                 />
                 <Form.Form
                     submitter={Submitter.bind(DestroyHighlightSubmitter, { params: { id: highlight.id } })}
                     submitText="Fjern fremheving"
                     submitColor="error"
                     refreshOnSuccess
-                    closePopUpOnSuccess={popUpKey}
+                    closePopUpOnSuccess
                     confirmation={`Vil du fjerne fremhevingen av ${name}?`}
                 />
             </div>

@@ -26,7 +26,7 @@ export default function PayoutModal({ ledgerAccountId, ownership }: Props) {
                 })}
                 submitText="Registrer utbetaling"
                 refreshOnSuccess
-                closePopUpOnSuccess="payoutModal"
+                closePopUpOnSuccess
                 defaultValues={{ funds: 0, fees: 0 }}
             />
         </div>

@@ -21,7 +21,6 @@ type PropTypes = {
 }
 
 export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }: PropTypes) {
-    const popUpKey = `EditCareersTeamPerson${person.id}`
     const params = { personId: person.id }
 
     return <Form.Editable submitter={UpdateTeamPersonSubmitter}>
@@ -41,7 +40,7 @@ export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }
                 icon={faArrowRight}
             />
             <PopUp
-                popUpKey={popUpKey}
+                popUpKey={`EditCareersTeamPerson${person.id}`}
                 showButtonClass={controlClassName}
                 showButtonContent={<FontAwesomeIcon icon={faPencil} />}
                 ariaLabel={`Rediger ${person.name}`}
@@ -52,7 +51,7 @@ export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }
                         title="Rediger person"
                         submitText="Lagre"
                         refreshOnSuccess
-                        closePopUpOnSuccess={popUpKey}
+                        closePopUpOnSuccess
                         defaultValues={{ name: person.name, title: person.title, email: person.email ?? '' }}
                     />
                     <Form.Form
@@ -60,14 +59,14 @@ export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }
                         title="Bilde"
                         submitText="Last opp bilde"
                         refreshOnSuccess
-                        closePopUpOnSuccess={popUpKey}
+                        closePopUpOnSuccess
                     />
                     <Form.Form
                         submitter={Submitter.bind(DestroyTeamPersonSubmitter, { params })}
                         submitText="Fjern person"
                         submitColor="error"
                         refreshOnSuccess
-                        closePopUpOnSuccess={popUpKey}
+                        closePopUpOnSuccess
                         confirmation={`Vil du fjerne ${person.name}?`}
                     />
                 </div>

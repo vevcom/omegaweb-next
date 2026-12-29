@@ -61,7 +61,7 @@ export default function EventTagsAdmin({
                                             }}
                                             refreshOnSuccess
                                             submitText="Oppdater"
-                                            closePopUpOnSuccess={`EventTagPopUp${tag.id}`}
+                                            closePopUpOnSuccess
                                         />
                                     </span>
                                     <Form.Allowed submitter={DestroyEventTagSubmitter}>
@@ -70,7 +70,7 @@ export default function EventTagsAdmin({
                                                 submitter={Submitter.bind(DestroyEventTagSubmitter, {
                                                     params: { id: tag.id },
                                                 })}
-                                                closePopUpOnSuccess={`EventTagPopUp${tag.id}`}
+                                                closePopUpOnSuccess
                                                 refreshOnSuccess
                                                 submitColor="error"
                                                 confirmation="Er du sikker på at du vil slette denne taggen?"

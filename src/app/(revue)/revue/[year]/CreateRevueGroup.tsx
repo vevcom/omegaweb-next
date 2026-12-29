@@ -11,11 +11,9 @@ type PropTypes = {
 }
 
 export default function CreateRevueGroup({ revue }: PropTypes) {
-    const popUpKey = `CreateRevueGroup${revue.id}`
-
     return <Form.Editable submitter={CreateRevueSubGroupSubmitter}>
         <PopUp
-            popUpKey={popUpKey}
+            popUpKey={`CreateRevueGroup${revue.id}`}
             showButtonClass="
                 flex items-center justify-center gap-2 w-full h-full p-4 border border-dashed border-base-300
                 bg-transparent text-base-content/80 cursor-pointer transition-colors
@@ -31,7 +29,7 @@ export default function CreateRevueGroup({ revue }: PropTypes) {
                 title="Ny undergruppe"
                 submitText="Legg til"
                 refreshOnSuccess
-                closePopUpOnSuccess={popUpKey}
+                closePopUpOnSuccess
                 navigateWith={{ year: revue.year }}
             />
         </PopUp>

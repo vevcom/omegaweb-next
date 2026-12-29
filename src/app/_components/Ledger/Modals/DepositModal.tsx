@@ -43,7 +43,7 @@ export default function DepositModal({
                 props={{ methods, customerSessionClientSecret }}
                 submitText="Sett inn"
                 refreshOnSuccess
-                closePopUpOnSuccess="depositModal"
+                closePopUpOnSuccess
                 defaultValues={{ funds: STRIPE_MINIMUM_PAYMENT_AMOUNT, provider: methods.paymentMethods[0], manualFees: 0 }}
             />
         </div>

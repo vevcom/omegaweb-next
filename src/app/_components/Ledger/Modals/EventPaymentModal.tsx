@@ -92,7 +92,7 @@ export default function EventPaymentModal({
                     }}
                     submitText="Betal"
                     refreshOnSuccess
-                    closePopUpOnSuccess="eventPaymentModal"
+                    closePopUpOnSuccess
                     defaultValues={{ provider: coveredByBalance ? undefined : methods.paymentMethods[0], manualFees: 0 }}
                 />
             </div>
