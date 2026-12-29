@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import MembershipStatusUserSearch from './MembershipStatusUserSearch'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import WithGroups from '@/components/Group/WithGroups'
@@ -17,14 +18,14 @@ const { page, generateMetadata } = serverPage({
     capabilities: () => ({
         searchUsers: { capability: userCapabilities.readPage },
     }),
-    metadata: () => ({ title: 'Opptak' }),
-    render: ({ allowed }) => (
+    metadata: () => ({ title: texts.admission }),
+    render: ({ allowed, pickText }) => (
         <PageWrapper>
             <div className="flex flex-col gap-4">
                 <section className="[&_h2]:m-0">
-                    <h2 className="text-base-content">Registrer opptaksprøve</h2>
+                    <h2 className="text-base-content">{pickText(texts.registerTrial)}</h2>
                     <p className="mx-0 my-2 text-base-content/80">
-                        Velg prøven som skal registreres, og les av Omega-ID eller søk opp soellen.
+                        {pickText(texts.howToRegister)}
                     </p>
                     <div className="flex flex-row flex-wrap gap-2">
                         {allAdmissions.map(admission => (
@@ -48,9 +49,9 @@ const { page, generateMetadata } = serverPage({
                 </section>
 
                 <section className="[&_h2]:m-0">
-                    <h2 className="text-base-content">Medlemsstatus</h2>
+                    <h2 className="text-base-content">{pickText(texts.membershipStatus)}</h2>
                     <p className="mx-0 my-2 text-base-content/80">
-                        Søk opp en bruker for å se hvilke prøver de har tatt, og for å endre medlemskapet deres.
+                        {pickText(texts.howToSeeTrials)}
                     </p>
                     {allowed.searchUsers.authorized ? (
                         <WithGroups fallback={<Skeleton className="h-80 w-full" />}>
@@ -58,7 +59,7 @@ const { page, generateMetadata } = serverPage({
                         </WithGroups>
                     ) : (
                         <p className="mx-0 my-2 text-base-content/80">
-                            Du mangler tilgangen «Les bruker», og kan derfor ikke søke opp brukere her.
+                            {pickText(texts.mayNotSearchUsers)}
                         </p>
                     )}
                 </section>
