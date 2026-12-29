@@ -1,4 +1,5 @@
 import styles from './EventPage.module.scss'
+import { readEventAdministration } from './readEventAdministration'
 import { readEventPageAccess } from './readEventPageAccess'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { eventPageKit } from '@/pageKits/events/kit'
@@ -36,7 +37,6 @@ import { eventRegistrationServerCapabilities } from '@/capabilities/events/regis
 import {
     notificationSubscriptionServerCapabilities,
 } from '@/capabilities/notifications/subscription/serverCapabilities'
-import { eventDeregistrationServerCapabilities } from '@/capabilities/events/deregistration/serverCapabilities'
 import { eventSeatingServerCapabilities } from '@/capabilities/events/seating/serverCapabilities'
 import { eventSlotServerCapabilities } from '@/capabilities/events/slots/serverCapabilities'
 import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
@@ -44,7 +44,6 @@ import { stripeCustomerServerCapabilities } from '@/capabilities/stripeCustomers
 import { withNothingPicked } from '@/services/events/auth'
 import { hasNoTime, hasStarted } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
-import { eventDeregistrationCapabilities } from '@/capabilities/events/deregistration/capabilities'
 import { eventNotificationCapabilities } from '@/capabilities/events/notifications/capabilities'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { eventSlotCapabilities } from '@/capabilities/events/slots/capabilities'
@@ -83,23 +82,8 @@ export const eventPage = eventPageKit.page({
 
         const { access, adminVisibilityKnown } = await readEventPageAccess(event)
 
-        const administers = runCapability(session, {
-            capability: eventCapabilities.saveSetup,
-            authorizerData: withNothingPicked(access),
-        }).authorized
-        const ledgerAccounts = administers
-            ? await withFallback(ledgerAccountServerCapabilities.readAccessible({
-                params: { includeGroupAccounts: true, includeUserAccounts: false },
-            }), [])
-            : []
         const linked = await eventServerCapabilities.readLinked({ params: { id: event.id } })
-        const linkable = administers && eventKinds[event.kind].linksTo
-            ? await withFallback(eventServerCapabilities.readLinkable({ params: { id: event.id } }), [])
-            : []
-
-        const publishProblems = administers
-            ? await eventServerCapabilities.readPublishProblems({ params: { id: event.id } })
-            : []
+        const administration = await readEventAdministration(event, access, session)
 
         const dotPunishment = event.variants.length > 0 && session.user
             ? await eventRegistrationServerCapabilities.readDotPunishmentOfUser({
@@ -169,42 +153,6 @@ export const eventPage = eventPageKit.page({
             : []
 
         const eventHasStarted = hasStarted(event)
-        // For giving dots after the event; readable by those administrating it.
-        const eventHasEnded = eventHasStarted && event.eventEnd < new Date()
-        const notAttended = administers && event.takesRegistration && eventHasEnded
-            ? await withFallback(
-                eventRegistrationServerCapabilities.readNotAttended({ params: { eventId: event.id } }),
-                null,
-            )
-            : null
-        // For those administrating it too, so no one else is made to ask for it and be refused.
-        const statistics = administers && event.takesRegistration
-            ? await withFallback(eventServerCapabilities.readStatistics({ params: { id: event.id } }), null)
-            : null
-        const seatingBoard = administers && event.takesRegistration
-            ? await withFallback(eventSeatingServerCapabilities.readBoard({ params: { id: event.id } }), null)
-            : null
-        const openDeregistrations = event.takesRegistration && runCapability(session, {
-            capability: eventDeregistrationCapabilities.readOpenOfEvent,
-            authorizerData: access,
-        }).authorized
-            ? await withFallback(
-                eventDeregistrationServerCapabilities.readOpenOfEvent({ params: { eventId: event.id } }),
-                null,
-            )
-            : null
-        // For placing those who hold a slot in new ones, moving one to a free one, and registering others in one.
-        const slotBoards = Object.fromEntries(administers
-            ? await Promise.all(event.variants
-                .filter(variant => variant.registrationType === 'SLOTTED')
-                .map(async variant => [
-                    variant.id,
-                    await withFallback(
-                        eventSlotServerCapabilities.readBoard({ params: { variantId: variant.id } }),
-                        { slots: [], withoutSlot: [] },
-                    ),
-                ] as const))
-            : [])
         const companySchedules = runCapability(session, {
             capability: eventSlotCapabilities.readCompanySchedule,
             authorizerData: { companyId: event.companyId, kind: event.kind },
@@ -232,22 +180,15 @@ export const eventPage = eventPageKit.page({
             committees,
             access,
             adminVisibilityKnown,
-            ledgerAccounts,
             linked,
-            linkable,
-            publishProblems,
+            administration,
             dotPunishment,
             variantViews,
             eventPaymentBalance,
             eventPaymentCustomerSessionSecret,
             eventHasStarted,
-            notAttended,
             channelsOfEvent,
             subscriptions,
-            statistics,
-            seatingBoard,
-            openDeregistrations,
-            slotBoards,
             companySchedules,
             ownSeating,
         }
@@ -263,7 +204,7 @@ export const eventPage = eventPageKit.page({
             capability: eventCapabilities.connectToLedgerAccount,
             authorizerData: {
                 ...data.access,
-                accounts: data.ledgerAccounts.map(account => account.ownership),
+                accounts: data.administration.ledgerAccounts.map(account => account.ownership),
             },
         },
         createNotification: {
@@ -294,9 +235,9 @@ export const eventPage = eventPageKit.page({
     }),
     render: ({ data, allowed, session, mount, config, routes }) => {
         const pages = { mount, config }
-        const { event, tags, committees, access, ledgerAccounts, dotPunishment } = data
+        const { event, tags, committees, access, administration, dotPunishment } = data
         const severalVariants = event.variants.length > 1
-        const administration = {
+        const allowedToAdminister = {
             saveSetup: allowed.saveSetup,
             setPublished: allowed.setPublished,
             destroy: allowed.destroy,
@@ -369,7 +310,7 @@ export const eventPage = eventPageKit.page({
                         ${styles.overlay}
                         absolute top-2 right-2 z-1 flex flex-wrap justify-end gap-2
                     `}>
-                        {Object.values(administration).some(({ authorized }) => authorized) && (
+                        {Object.values(allowedToAdminister).some(({ authorized }) => authorized) && (
                             <AdminHeaderItemPopUp popUpKey="EventAdmin">
                                 <div className="min-w-[min(90vw,62rem)]">
                                     <WithGroups
@@ -386,21 +327,22 @@ export const eventPage = eventPageKit.page({
                                             pages={pages}
                                             eventTags={tags}
                                             committees={committees}
-                                            ledgerAccounts={
-                                                allowed.connectToLedgerAccount.authorized ? ledgerAccounts : []
+                                            ledgerAccounts={allowed.connectToLedgerAccount.authorized
+                                                ? administration.ledgerAccounts
+                                                : []
                                             }
-                                            statistics={data.statistics}
-                                            seatingBoard={data.seatingBoard}
-                                            deregistrations={data.openDeregistrations && session.user ? {
-                                                requests: data.openDeregistrations,
+                                            statistics={administration.statistics}
+                                            seatingBoard={administration.seatingBoard}
+                                            deregistrations={administration.openDeregistrations && session.user ? {
+                                                requests: administration.openDeregistrations,
                                                 decidedById: session.user.id,
                                             } : null}
-                                            slotBoards={data.slotBoards}
+                                            slotBoards={administration.slotBoards}
                                             linkedEvent={data.linked.linkedEvent}
                                             requiresLinkedEventSeat={data.linked.requiresLinkedEventSeat}
-                                            publishProblems={data.publishProblems}
-                                            linkable={data.linkable}
-                                            allowed={allowedToJsObject(administration)}
+                                            publishProblems={administration.publishProblems}
+                                            linkable={administration.linkable}
+                                            allowed={allowedToJsObject(allowedToAdminister)}
                                         />
                                     </WithGroups>
                                 </div>
@@ -568,9 +510,9 @@ export const eventPage = eventPageKit.page({
                             canReadDetailed={allowed.readRegistrationsDetailed.authorized}
                             userId={session.user.id}
                             eventHasStarted={data.eventHasStarted}
-                            notAttended={data.notAttended}
-                            openDeregistrations={data.openDeregistrations?.length ?? 0}
-                            slotBoards={data.slotBoards}
+                            notAttended={administration.notAttended}
+                            openDeregistrations={administration.openDeregistrations?.length ?? 0}
+                            slotBoards={administration.slotBoards}
                         />
                     </div>
                 )}
