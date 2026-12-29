@@ -1,5 +1,6 @@
 import CreateHighlight from './CreateHighlight'
 import EditHighlight from './EditHighlight'
+import { texts } from './texts'
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
 import {
     careerFrontpageHighlightServerCapabilities,
@@ -14,9 +15,9 @@ import type { ExpandedCareerFrontpageHighlight } from '@/services/careers/frontp
 
 /** The front page only shows the highlight if the target still qualifies, so a disqualified one is hidden. */
 function statusOf(highlight: ExpandedCareerFrontpageHighlight, now: Date) {
-    if (highlight.end < now) return 'Utløpt'
-    if (!isHighlightShowable(highlight, now)) return 'Skjult'
-    return highlight.start > now ? 'Planlagt' : 'Aktiv'
+    if (highlight.end < now) return texts.expired
+    if (!isHighlightShowable(highlight, now)) return texts.hidden
+    return highlight.start > now ? texts.planned : texts.active
 }
 
 const { page, generateMetadata } = serverPage({
@@ -28,8 +29,8 @@ const { page, generateMetadata } = serverPage({
         ])
         return { highlights, targets }
     },
-    metadata: () => ({ title: 'Fremhevinger' }),
-    render: ({ data: { highlights, targets } }) => {
+    metadata: () => ({ title: texts.highlights }),
+    render: ({ data: { highlights, targets }, pickText }) => {
         const now = new Date()
         return (
             <PageWrapper headerItem={<CreateHighlight targets={targets} />}>
@@ -44,20 +45,20 @@ const { page, generateMetadata } = serverPage({
                                     <div className="flex-1 min-w-[14rem]">
                                         <p className="m-0 font-semibold">{name}</p>
                                         <p className="m-0 text-s text-base-content/80">
-                                            {highlight.event ? eventKinds[highlight.event.kind].name : 'Jobbannonse'}
+                                            {pickText(highlight.event ? eventKinds[highlight.event.kind].name : texts.jobAd)}
                                         </p>
                                     </div>
                                     <p className="m-0 text-s text-base-content/80">
                                         {displayDate(highlight.start)} – {displayDate(highlight.end)}
                                     </p>
-                                    <p className="m-0 text-s font-semibold">{statusOf(highlight, now)}</p>
+                                    <p className="m-0 text-s font-semibold">{pickText(statusOf(highlight, now))}</p>
                                     <EditHighlight highlight={highlight} targets={targets} name={name} />
                                 </li>
                             )
                         })}
                     </ul>
                 ) : (
-                    <p className="text-base-content/80">Ingenting er fremhevet ennå.</p>
+                    <p className="text-base-content/80">{pickText(texts.nothingHighlighted)}</p>
                 )}
             </PageWrapper>
         )

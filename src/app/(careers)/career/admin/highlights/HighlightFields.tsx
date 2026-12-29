@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { displayDate } from '@/lib/dates/displayDate'
 import { eventKinds } from '@/services/events/kinds'
 import type { HighlightBody } from './HighlightSubmitters'
@@ -21,9 +22,9 @@ export default function HighlightFields({ members: { Field }, props: { targets, 
             <Field
                 kind="select"
                 name="eventId"
-                label="Arrangement"
+                label={texts.event}
                 options={[
-                    { value: null, label: 'Ingen' },
+                    { value: null, label: texts.none },
                     ...events.map(event => ({
                         value: event.id,
                         label: `${eventKinds[event.kind].name}: ${event.name} (${displayDate(event.eventStart, false)})`,
@@ -33,17 +34,17 @@ export default function HighlightFields({ members: { Field }, props: { targets, 
             <Field
                 kind="select"
                 name="jobAdId"
-                label="Jobbannonse"
+                label={texts.jobAd}
                 options={[
-                    { value: null, label: 'Ingen' },
+                    { value: null, label: texts.none },
                     ...jobAds.map(jobAd => ({
                         value: jobAd.id,
                         label: `${jobAd.articleName} (${jobAd.company.name})`,
                     })),
                 ]}
             />
-            <Field kind="date" name="start" label="Start" includeTime />
-            <Field kind="date" name="end" label="Slutt" includeTime />
+            <Field kind="date" name="start" label={texts.start} includeTime />
+            <Field kind="date" name="end" label={texts.end} includeTime />
         </>
     )
 }

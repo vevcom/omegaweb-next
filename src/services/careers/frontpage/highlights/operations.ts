@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { careerFrontpageHighlightContract } from './contract'
+import { texts } from './texts'
 import {
     adminHighlightOrdering,
     careerFrontpageHighlightSelection,
@@ -94,10 +95,10 @@ async function assertCanBeHighlighted(
     { eventId, jobAdId, start, end }: { eventId: number | null, jobAdId: number | null, start: Date, end: Date },
 ) {
     if ((eventId === null) === (jobAdId === null)) {
-        throw new ServiceError('BAD PARAMETERS', 'Velg enten et arrangement eller en jobbannonse')
+        throw new ServiceError('BAD PARAMETERS', texts.eventOrJobAd)
     }
     if (start >= end) {
-        throw new ServiceError('BAD PARAMETERS', 'Fremhevingen må starte før den slutter')
+        throw new ServiceError('BAD PARAMETERS', texts.mustStartBeforeEnd)
     }
     if (eventId !== null) {
         const event = await prisma.event.findFirst({
@@ -109,13 +110,13 @@ async function assertCanBeHighlighted(
             throw new ServiceError('BAD PARAMETERS', `Bare publiserte ${kinds.join(' og ')} kan fremheves`)
         }
         if (end > event.eventEnd) {
-            throw new ServiceError('BAD PARAMETERS', 'Fremhevingen kan ikke slutte etter arrangementet')
+            throw new ServiceError('BAD PARAMETERS', texts.endsAfterEvent)
         }
     }
     if (jobAdId !== null) {
         const jobAd = await prisma.jobAd.findFirst({ where: { id: jobAdId, ...highlightableJobAd }, select: { id: true } })
         if (!jobAd) {
-            throw new ServiceError('BAD PARAMETERS', 'Bare aktive jobbannonser kan fremheves')
+            throw new ServiceError('BAD PARAMETERS', texts.activeJobAdsOnly)
         }
     }
 }

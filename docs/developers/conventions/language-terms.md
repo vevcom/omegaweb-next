@@ -34,6 +34,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | butikk | butikk | shop |
 | chatområde | chatområde | chat space |
 | e-posttjener | e-posttenar | mail server |
+| fremheving | framheving | highlight |
 | frysperiode for prikker | frysperiode for prikkar | dot freeze period |
 | gebyr | gebyr | fee |
 | gruppe | gruppe | group |

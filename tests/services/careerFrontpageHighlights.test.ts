@@ -3,11 +3,14 @@ import { ServiceError, Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { careerFrontpageHighlightOperations } from '@/services/careers/frontpage/highlights/operations'
 import { isHighlightShowable } from '@/services/careers/frontpage/highlights/constants'
+import { texts } from '@/services/careers/frontpage/highlights/texts'
 import { eventOperations } from '@/services/events/operations'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { testSession, activeMembersOf } from 'tests/utils'
 import { afterEach, beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
+import type { LanguageText } from '@/lib/languages'
 import type { EventKind } from '@/prisma-generated-pn-types'
 
 const HOUR = 60 * 60 * 1000
@@ -20,6 +23,8 @@ const admin = testSession({
     user: null,
 })
 const jobAdReader = testSession({ memberships: [], permissions: ['JOBAD_USE'], user: null })
+
+const refusedWith = (message: LanguageText) => ({ errorCode: 'BAD PARAMETERS', errors: [{ message }] })
 
 let companyId: number
 let adminGroupId: number
@@ -96,7 +101,7 @@ describe('career frontpage highlights', () => {
     test('must not end after the event does', async () => {
         const event = await createEvent({ endsIn: 12 })
         await expect(createHighlight({ eventId: event.id }, { end: hoursFromNow(13) }))
-            .rejects.toThrow(new ServiceError('BAD PARAMETERS', 'Fremhevingen kan ikke slutte etter arrangementet'))
+            .rejects.toMatchObject(refusedWith(texts.endsAfterEvent))
         await expect(createHighlight({ eventId: event.id }, { end: hoursFromNow(11) })).resolves.toBeDefined()
     })
 
@@ -107,7 +112,7 @@ describe('career frontpage highlights', () => {
             params: { id: highlight.id },
             data: { eventId: event.id, jobAdId: null, start: hoursFromNow(-1), end: hoursFromNow(13) },
             session: admin,
-        })).rejects.toThrow(new ServiceError('BAD PARAMETERS', 'Fremhevingen kan ikke slutte etter arrangementet'))
+        })).rejects.toMatchObject(refusedWith(texts.endsAfterEvent))
     })
 
     test('must start before it ends', async () => {
@@ -115,7 +120,7 @@ describe('career frontpage highlights', () => {
         const start = hoursFromNow(1)
         await expect(createHighlight({ eventId: event.id }, { start, end: start })).rejects.toMatchObject({
             errorCode: 'BAD DATA',
-            parseError: { error: { issues: [{ path: ['end'], message: 'Fremhevingen må starte før den slutter' }] } },
+            parseError: { error: { issues: [{ path: ['end'], message: issueMessage(texts.mustStartBeforeEnd) }] } },
         })
     })
 
@@ -123,15 +128,14 @@ describe('career frontpage highlights', () => {
         const event = await createEvent()
         const jobAd = await createJobAd()
         const period = { start: hoursFromNow(-1), end: hoursFromNow(1) }
-        const message = 'Velg enten et arrangement eller en jobbannonse'
         await expect(careerFrontpageHighlightOperations.create({
             data: { eventId: null, jobAdId: null, ...period },
             session: admin,
-        })).rejects.toThrow(new ServiceError('BAD PARAMETERS', message))
+        })).rejects.toMatchObject(refusedWith(texts.eventOrJobAd))
         await expect(careerFrontpageHighlightOperations.create({
             data: { eventId: event.id, jobAdId: jobAd.id, ...period },
             session: admin,
-        })).rejects.toThrow(new ServiceError('BAD PARAMETERS', message))
+        })).rejects.toMatchObject(refusedWith(texts.eventOrJobAd))
     })
 
     test('only published events of the career site\'s kinds can be highlighted', async () => {
