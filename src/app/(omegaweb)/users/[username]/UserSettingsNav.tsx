@@ -1,7 +1,6 @@
-import Button from '@/components/UI/Button'
+import ButtonLink from '@/components/UI/ButtonLink'
 import { userNavDef } from '@/app/(omegaweb)/users/[username]/userNavDef'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
-import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faChevronDown, faCog } from '@fortawesome/free-solid-svg-icons'
 import type { UserNavSubject } from '@/app/(omegaweb)/users/[username]/userNavDef'
@@ -33,12 +32,15 @@ export default async function UserSettingsNav(user: UserNavSubject) {
             </summary>
             <div className="flex flex-col items-center gap-2">
                 {items.map(item => (
-                    <SiteLink key={item.key} href={item.href}>
-                        <Button color="neutral" className="flex! items-center! gap-[0.5em]!">
-                            <FontAwesomeIcon icon={item.icon} />
-                            <p className="w-[8em]">{item.name}</p>
-                        </Button>
-                    </SiteLink>
+                    <ButtonLink
+                        key={item.key}
+                        href={item.href}
+                        color="neutral"
+                        className="flex! items-center! gap-[0.5em]!"
+                    >
+                        <FontAwesomeIcon icon={item.icon} />
+                        <p className="w-[8em]">{item.name}</p>
+                    </ButtonLink>
                 ))}
             </div>
         </details>
