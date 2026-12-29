@@ -3,6 +3,7 @@ import { reportServerCapabilities } from '@/capabilities/report/serverCapabiliti
 import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import { reportRoutes } from '@/app/(omegaweb)/report/routes'
 import { serverPage } from '@/app/ServerPage'
 import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 
@@ -14,6 +15,7 @@ const reportPageClassName = `
 `
 
 const { page, generateMetadata } = serverPage({
+    route: reportRoutes.page,
     operation: async () => reportServerCapabilities.read({}),
     metadata: () => ({ title: 'Varsling' }),
     render: ({ data: article }) => (

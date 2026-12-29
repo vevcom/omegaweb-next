@@ -5,11 +5,13 @@ import { OmegaquotePaging } from '@/contexts/paging/OmegaquotesPaging'
 import { Paging } from '@/components/Paging/Paging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { omegaquoteServerCapabilities } from '@/capabilities/omegaquotes/serverCapabilities'
+import { omegaquoteRoutes } from '@/app/(omegaweb)/omegaquotes/routes'
 import { serverPage } from '@/app/ServerPage'
 
 const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
+    route: omegaquoteRoutes.page,
     operation: async () => omegaquoteServerCapabilities.readPage({
         params: {
             paging: {
