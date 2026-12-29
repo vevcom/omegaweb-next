@@ -1,5 +1,8 @@
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { AppHref } from '@/lib/sites/href'
+import type { LanguageText } from '@/lib/languages'
 
 export type GroupTypeTableRow = {
     /** Stable react key - the group id is the natural choice. */
@@ -25,8 +28,8 @@ type PropTypes = {
      * The current omega order, so that a group left behind in an earlier one stands out.
      */
     currentOrder: number,
-    nameHeading?: string,
-    emptyText?: string,
+    nameHeading?: LanguageText,
+    emptyText?: LanguageText,
 }
 
 /**
@@ -37,9 +40,10 @@ type PropTypes = {
 export default function GroupTypeTable({
     rows,
     currentOrder,
-    nameHeading = 'Navn',
-    emptyText = 'Ingen grupper',
+    nameHeading = texts.name,
+    emptyText = texts.noGroups,
 }: PropTypes) {
+    const pickText = usePickText()
     // Pensioned groups are finished with rather than pending, so they sit under the rest.
     const rowsPensionedLast = [...rows].sort(
         (one, two) => Number(one.pensioned ?? false) - Number(two.pensioned ?? false)
@@ -53,15 +57,15 @@ export default function GroupTypeTable({
         ">
             <thead>
                 <tr>
-                    <th>{nameHeading}</th>
-                    <th>Orden</th>
-                    <th>Aktive medlemmer</th>
+                    <th>{pickText(nameHeading)}</th>
+                    <th>{pickText(texts.order)}</th>
+                    <th>{pickText(texts.activeMembers)}</th>
                 </tr>
             </thead>
             <tbody>
                 {rows.length === 0 && (
                     <tr>
-                        <td className="text-base-content/80 italic" colSpan={3}>{emptyText}</td>
+                        <td className="text-base-content/80 italic" colSpan={3}>{pickText(emptyText)}</td>
                     </tr>
                 )}
                 {rowsPensionedLast.map(row => {
@@ -78,10 +82,14 @@ export default function GroupTypeTable({
                                 <span className={orderClass}>{row.order}</span>
                                 {behind && (
                                     <span className="block mt-0.5 text-error text-s">
-                                        står i en tidligere orden og må migreres til orden {currentOrder}
+                                        {pickText(texts.mustBeMigratedTo(currentOrder))}
                                     </span>
                                 )}
-                                {row.pensioned && <span className="block mt-0.5 text-error text-s">pensjonert</span>}
+                                {row.pensioned && (
+                                    <span className="block mt-0.5 text-error text-s">
+                                        {pickText(texts.pensionedInTable)}
+                                    </span>
+                                )}
                             </td>
                             <td>{row.members}</td>
                         </tr>

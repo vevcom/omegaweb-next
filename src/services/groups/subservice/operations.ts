@@ -15,6 +15,7 @@ import {
     groupsWithRelationsIncluder,
     membershipFilterSelection,
 } from '@/services/groups/constants'
+import { texts } from '@/services/groups/texts'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { userPartitions } from '@/services/users/constants'
 import { MigratedStraightAwayOnIncrement } from '@/services/omegaOrder/constants'
@@ -308,10 +309,7 @@ export const groupTypeOperations = {
             const { order: currentOmegaOrder } = await omegaOrderOperations.readCurrent.internalCall({})
 
             if (!data.pensioned && !await isGroupPensioned(prisma, params.groupId)) {
-                throw new ServiceError(
-                    'BAD PARAMETERS',
-                    'Gruppen er ikke pensjonert og kan ikke gjenopprettes.'
-                )
+                throw new ServiceError('BAD PARAMETERS', texts.isNotPensioned)
             }
 
             await prisma.group.update({
@@ -359,10 +357,7 @@ export const groupTypeOperations = {
             const { order: groupOrder } = await readGroupOrderAndType(prisma, params.groupId)
 
             if (groupOrder >= currentOmegaOrder) {
-                throw new ServiceError(
-                    'BAD PARAMETERS',
-                    'Gruppen er allerede migrert til nåværende orden'
-                )
+                throw new ServiceError('BAD PARAMETERS', texts.alreadyMigrated)
             }
 
             const membershipsOfOldOrder = await prisma.membership.findMany({
@@ -388,15 +383,12 @@ export const groupTypeOperations = {
             if (notActiveMembers.length) {
                 throw new ServiceError(
                     'BAD PARAMETERS',
-                    `Kan ikke beholde brukere som ikke er aktive medlemmer av gruppen: ${notActiveMembers.join(', ')}`
+                    texts.keptMustBeActiveMembers(notActiveMembers.join(', ')),
                 )
             }
 
             if (activeUserIds.length && !data.keep.some(kept => kept.admin)) {
-                throw new ServiceError(
-                    'BAD PARAMETERS',
-                    `Minst ett medlem må være admin i orden ${currentOmegaOrder}`
-                )
+                throw new ServiceError('BAD PARAMETERS', texts.adminRequired(currentOmegaOrder))
             }
 
             const keptMemberships = membershipsOfOldOrder.filter(
@@ -483,10 +475,7 @@ function resolveMembershipOrder(group: GroupOrderAndType, order?: number): numbe
     if (order === undefined) return group.order
 
     if (order > group.order) {
-        throw new ServiceError(
-            'BAD PARAMETERS',
-            `Gruppen står i orden ${group.order} og kan ikke ha medlemskap i orden ${order}`
-        )
+        throw new ServiceError('BAD PARAMETERS', texts.orderNotReached(group.order, order))
     }
 
     return order

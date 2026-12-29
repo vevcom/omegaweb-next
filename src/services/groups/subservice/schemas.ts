@@ -1,10 +1,12 @@
+import { texts } from '@/services/groups/texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { z } from 'zod'
 
 export const groupDataFieldSchemas = z.object({
     userIds: z.array(z.number()),
     userId: z.number(),
     admin: z.boolean(),
-    title: z.string().min(1, 'Tittelen kan ikke være tom'),
+    title: z.string().min(1, issueMessage(texts.titleRequired)),
     pensioned: z.boolean(),
     /**
      * The users that are to be kept on into the new order, and whether each one administers the

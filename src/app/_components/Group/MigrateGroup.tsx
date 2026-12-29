@@ -1,6 +1,8 @@
 'use client'
 import GroupFrame from './GroupFrame'
 import { MigrateGroupSubmitter } from './GroupMigrationSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import Checkbox from '@/components/UI/Checkbox'
@@ -64,13 +66,14 @@ function Migration({
     currentOmegaOrder,
     candidates,
 }: MigrationProps & { submitter: Submitter.WithCapability<typeof MigrateGroupSubmitter> }) {
+    const pickText = usePickText()
     // Keyed by user: present means kept, and the value is whether they administer the new order.
     const [keep, setKeep] = useState<Map<number, boolean>>(new Map())
 
     if (groupOrder >= currentOmegaOrder) {
         return (
             <div className="flex flex-col gap-2">
-                <p className="text-success">Gruppen er i orden {groupOrder} og trenger ingen migrering.</p>
+                <p className="text-success">{pickText(texts.needsNoMigration(groupOrder))}</p>
             </div>
         )
     }
@@ -101,14 +104,11 @@ function Migration({
     return (
         <div className="flex flex-col gap-2">
             <p className="text-base-content/80 max-w-[70ch]">
-                Gruppen står i orden {groupOrder}, mens Omega er i orden {currentOmegaOrder}. Velg
-                hvem som skal være med videre, og hvem av dem som skal være admin i den nye ordenen.
-                De som ikke velges beholder medlemskapet sitt i orden {groupOrder}, men det blir satt
-                inaktivt.
+                {pickText(texts.howToMigrate(groupOrder, currentOmegaOrder))}
             </p>
 
             {candidates.length === 0 ? (
-                <p className="text-base-content/80 italic">Gruppen har ingen aktive medlemmer i orden {groupOrder}.</p>
+                <p className="text-base-content/80 italic">{pickText(texts.noActiveMembers(groupOrder))}</p>
             ) : (
                 <div className="flex flex-col gap-1 max-h-[24em] overflow-y-auto p-2 rounded-round layer">
                     {candidates.map(candidate => (
@@ -124,7 +124,7 @@ function Migration({
                             <span>
                                 <Checkbox
                                     name={`admin-${candidate.userId}`}
-                                    label="Administrator"
+                                    label={texts.administrator}
                                     checked={keep.get(candidate.userId) ?? false}
                                     disabled={!keep.has(candidate.userId)}
                                     onChange={() => toggleAdmin(candidate.userId)}
@@ -136,13 +136,13 @@ function Migration({
             )}
 
             <span className="text-base-content/80 text-s">
-                {kept.length} av {candidates.length} blir med videre til orden {currentOmegaOrder}
-                {kept.length > 0 && `, ${admins.length} som admin`}
+                {pickText(texts.carriedOver(kept.length, candidates.length, currentOmegaOrder))}
+                {kept.length > 0 && `, ${pickText(texts.asAdmin(admins.length))}`}
             </span>
 
             {missingAdmin && (
                 <p className="text-error text-s">
-                    Minst ett medlem må være admin i orden {currentOmegaOrder}.
+                    {pickText(texts.adminRequired(currentOmegaOrder))}
                 </p>
             )}
 

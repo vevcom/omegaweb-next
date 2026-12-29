@@ -56,12 +56,14 @@ An English text may explain such a name the first time it is used, as in "a soel
 | lisens | lisens | licence |
 | medlem | medlem | member |
 | medlemsgruppe | medlemsgruppe | membership group |
+| migrering | migrering | migration |
 | nyhet | nyheit | news article |
 | Omegarevyen | Omegarevyen | Omegarevyen, the name of the revue and its site |
 | opptak | opptak | admission |
 | opptaksprøve | opptaksprøve | admission trial |
 | oppmøte | oppmøte | attendance |
 | orden | orden | order |
+| pensjonert gruppe | pensjonert gruppe | retired group |
 | produkt | produkt | product |
 | produktkatalog | produktkatalog | product catalogue |
 | påmelding | påmelding | registration |

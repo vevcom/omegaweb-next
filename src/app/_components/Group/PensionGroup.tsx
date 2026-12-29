@@ -1,6 +1,8 @@
 'use client'
 import GroupFrame from './GroupFrame'
 import { PensionGroupSubmitter } from './GroupMigrationSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { GroupFrameProps } from './GroupFrame'
@@ -37,6 +39,7 @@ export default function PensionGroup({
     pensioned,
     currentOmegaOrder,
 }: PropTypes) {
+    const pickText = usePickText()
     const submitter = Submitter.setCapability(PensionGroupSubmitter, capability)
 
     return (
@@ -44,19 +47,14 @@ export default function PensionGroup({
             <GroupFrame {...frame}>
                 <div className="flex flex-col gap-2">
                     <p className="text-base-content/80 max-w-[70ch]">
-                        {pensioned
-                            ? `${groupName} er pensjonert. Gruppen har ingen aktive medlemmer, kan ikke endres, `
-                                + 'og holder ikke igjen inkrementering av Omega.'
-                            : 'En gruppe som har gått ut av tiden kan pensjoneres i stedet for å migreres videre. '
-                                + 'Alle aktive medlemskap blir satt inaktive, gruppen kan ikke lenger endres, og den '
-                                + 'teller ikke lenger med i kravene for å inkrementere Omega.'}
+                        {pickText(pensioned ? texts.isPensioned(groupName) : texts.whatPensioningDoes)}
                     </p>
 
                     <Form.Form
                         submitter={Submitter.bind(submitter, { params: { groupId } })}
                         defaultValues={{ pensioned: !pensioned }}
                         refreshOnSuccess
-                        submitText={pensioned ? 'Gjenopprett gruppen' : 'Pensjoner gruppen'}
+                        submitText={pensioned ? texts.restoreGroup : texts.pensionGroup}
                         submitColor={pensioned ? 'primary' : 'error'}
                         confirmation={{
                             confirm: true,

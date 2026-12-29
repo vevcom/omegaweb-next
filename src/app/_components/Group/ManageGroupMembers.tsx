@@ -7,6 +7,8 @@ import {
     SetGroupMemberAdminSubmitter,
     SetGroupMemberTitleSubmitter,
 } from './GroupMemberManagementSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -28,7 +30,7 @@ const ReorderGroupMembersSubmitter = Submitter.fromContract(
     ({ Field }) => ({ shown, itemClassName, renderItem }: ReorderGroupMembersProps) => <Field
         kind="order"
         name="userIds"
-        label="Rekkefølge"
+        label={texts.orderOfMembers}
         errorRoom={false}
         shown={shown}
         className="flex flex-col gap-1"
@@ -203,6 +205,7 @@ function GroupMembers({
         )
     const reorderMembers = reorder && Submitter.setCapability(ReorderGroupMembersSubmitter, reorder)
 
+    const pickText = usePickText()
     const [pickedOrder, setSelectedOrder] = useState(groupOrder)
     // An order whose last membership was deleted is no longer one of the group's.
     const selectedOrder = orders.some(order => order.order === pickedOrder) ? pickedOrder : groupOrder
@@ -250,10 +253,10 @@ function GroupMembers({
             <span className="flex gap-1">
                 {member.admin && <span className="
                     px-2 rounded-round border text-s whitespace-nowrap border-primary text-primary
-                ">Administrator</span>}
+                ">{pickText(texts.administrator)}</span>}
                 {!member.active && <span className="
                     px-2 rounded-round border text-s whitespace-nowrap border-base-content/80 text-base-content/80
-                ">Inaktiv</span>}
+                ">{pickText(texts.inactive)}</span>}
             </span>
             {/* The action cells are rendered even when this member cannot use them,
                 so that a row without them keeps the grid's columns. */}
@@ -266,7 +269,7 @@ function GroupMembers({
                     <Form.Form
                         submitter={Submitter.bind(setMemberAdmin, { params })}
                         defaultValues={{ userId: member.userId, admin: !member.admin }}
-                        submitText={member.admin ? 'Fjern admin' : 'Gjør til admin'}
+                        submitText={member.admin ? texts.removeAdmin : texts.makeAdmin}
                         submitColor="neutral"
                         refreshOnSuccess
                     />
@@ -283,7 +286,7 @@ function GroupMembers({
                         <Form.Form
                             submitter={Submitter.bind(removeMembers, { params })}
                             defaultValues={{ userIds: [member.userId] }}
-                            submitText="Fjern"
+                            submitText={texts.remove}
                             submitColor="error"
                             refreshOnSuccess
                             confirmation={{
@@ -296,7 +299,7 @@ function GroupMembers({
                     <Form.Form
                         submitter={Submitter.bind(destroyMembership, { params })}
                         defaultValues={{ userId: member.userId }}
-                        submitText="Slett"
+                        submitText={texts.delete}
                         submitColor="neutral"
                         refreshOnSuccess
                         confirmation={{ confirm: true, text: destroyConfirmation(member, selectedOrder) }}
@@ -316,13 +319,13 @@ function GroupMembers({
             <div className="flex flex-col gap-1 items-start">
                 <SelectNumber
                     name={`order-of-group-${groupId}`}
-                    label="Orden"
+                    label={texts.order}
                     value={selectedOrder}
                     onChange={setSelectedOrder}
                     options={orders.map(order => ({
                         value: order.order,
                         label: order.order === groupOrder
-                            ? `${order.order} (gruppens orden)`
+                            ? texts.ownOrder(order.order)
                             : `${order.order}`,
                         key: `${order.order}`,
                     }))}
@@ -330,15 +333,14 @@ function GroupMembers({
                 {offersInactiveSwitch && (
                     <Checkbox
                         name={`shows-inactive-${groupId}`}
-                        label={`Vis også de inaktive i orden ${selectedOrder}`}
+                        label={texts.showInactive(selectedOrder)}
                         checked={showsInactive}
                         onChange={() => setShowsInactive(!showsInactive)}
                     />
                 )}
                 {selectedOrder !== groupOrder && !keepsEarlierOrdersActive && (
                     <p className="text-base-content/80 text-s">
-                        Orden {selectedOrder} er historikk - gruppen selv står i orden {groupOrder}.
-                        Medlemmer som legges til her blir lagt til som inaktive medlemskap.
+                        {pickText(texts.orderIsHistory(selectedOrder, groupOrder))}
                     </p>
                 )}
             </div>
@@ -349,7 +351,7 @@ function GroupMembers({
                         key={selectedOrder}
                         popUpKey={addPopUpKey}
                         showButtonClass={buttonClassName({ color: 'neutral', size: 's' })}
-                        showButtonContent={<>Legg til medlemmer i orden {selectedOrder}</>}
+                        showButtonContent={texts.addMembersToOrder(selectedOrder)}
                     >
                         <div className="flex flex-col gap-2 min-w-[min(80vw,700px)]">
                             <AddMembers
@@ -364,7 +366,7 @@ function GroupMembers({
                     <PopUp
                         popUpKey={addAtTypedOrderPopUpKey}
                         showButtonClass={buttonClassName({ color: 'neutral', size: 's' })}
-                        showButtonContent={<>Legg til medlemmer i en annen orden</>}
+                        showButtonContent={texts.addMembersToAnotherOrder}
                     >
                         <AddMembersAtTypedOrder
                             submitter={addMembers}
@@ -381,7 +383,9 @@ function GroupMembers({
 
             {members.length === 0 ? (
                 <p className="text-base-content/80 italic">
-                    Gruppen har ingen {membersOfOrder.length ? 'aktive medlemmer' : 'medlemskap'} i orden {selectedOrder}.
+                    {pickText(membersOfOrder.length
+                        ? texts.noActiveMembers(selectedOrder)
+                        : texts.noMemberships(selectedOrder))}
                 </p>
             ) : (
                 <div className={memberListClassName}>
@@ -392,11 +396,14 @@ function GroupMembers({
                         {reorderMembers && <Form.Allowed submitter={reorderMembers}>
                             <span data-handle />
                         </Form.Allowed>}
-                        <span>Navn</span>
-                        {setMemberTitle ? <Form.Allowed submitter={setMemberTitle} fallback={<span>Tittel</span>}>
-                            <span data-title-form>Tittel</span>
-                        </Form.Allowed> : <span>Tittel</span>}
-                        <span>Status</span>
+                        <span>{pickText(texts.name)}</span>
+                        {setMemberTitle ? <Form.Allowed
+                            submitter={setMemberTitle}
+                            fallback={<span>{pickText(texts.title)}</span>}
+                        >
+                            <span data-title-form>{pickText(texts.title)}</span>
+                        </Form.Allowed> : <span>{pickText(texts.title)}</span>}
+                        <span>{pickText(texts.status)}</span>
                         {setMemberAdmin && <Form.Allowed submitter={setMemberAdmin}>
                             <span data-admin />
                         </Form.Allowed>}
@@ -478,18 +485,19 @@ function AddMembersAtTypedOrder({
     keepsEarlierOrdersActive: boolean,
     onAdded: (order: number) => void,
 }) {
+    const pickText = usePickText()
     const [typed, setTyped] = useState('')
     const order = orderOf(typed, groupOrder)
 
     return (
         <div className="flex flex-col gap-2 min-w-[min(80vw,700px)]">
-            <NumberInput label="Orden" min={1} max={groupOrder} onChange={event => setTyped(event.target.value)} />
+            <NumberInput label={texts.order} min={1} max={groupOrder} onChange={event => setTyped(event.target.value)} />
             <p className="text-base-content/80 text-s">
-                Velg en orden til og med gruppens egen, {groupOrder}.
-                {!keepsEarlierOrdersActive && ' I en tidligere orden blir medlemmene lagt til som inaktive medlemskap.'}
+                {pickText(texts.chooseOrderUpTo(groupOrder))}
+                {!keepsEarlierOrdersActive && ` ${pickText(texts.inactiveInEarlierOrder)}`}
             </p>
             {typed.trim() !== '' && order === null && (
-                <p className="text-error text-s" role="alert">Ordenen må være et helt tall fra 1 til {groupOrder}.</p>
+                <p className="text-error text-s" role="alert">{pickText(texts.orderOutOfRange(groupOrder))}</p>
             )}
             {order !== null && (
                 <AddMembers
@@ -512,11 +520,9 @@ function orderOf(typed: string, groupOrder: number) {
 }
 
 function destroyConfirmation(member: ManageGroupMembersMember, order: number) {
-    const kept = member.active
-        ? `Har ${member.name} gått ut av gruppen, bruk «Fjern» i stedet: da står medlemskapet igjen i gruppens historikk.`
-        : 'Det er inaktivt og står i gruppens historikk.'
-    return `Slette medlemskapet til ${member.name} i orden ${order} for godt? ${kept} `
-        + '«Slett» er for et medlemskap som aldri skulle vært der, og kan ikke angres.'
+    return member.active
+        ? texts.deleteActiveQuestion(member.name, order)
+        : texts.deleteInactiveQuestion(member.name, order)
 }
 
 function titleText(member: ManageGroupMembersMember) {
