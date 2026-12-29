@@ -7,7 +7,7 @@ import { orNotFound } from '@/prisma/orNotFound'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineOperation } from '@/services/serviceOperation'
 import { prismaErrorCodeOf } from '@/prisma/errorCode'
-import { nextRevision } from '@/services/auth/invalidateSession'
+import { endedSessions, staleSessions } from '@/services/auth/invalidateSession'
 import { ServiceError } from '@/services/error'
 import { sendCompanyUserPasswordMail } from '@/lib/email/systemMail/companyUserPassword'
 import logger from '@/lib/logger'
@@ -89,7 +89,7 @@ export const companyUserOperations = {
             prisma8Of(prisma).orm.public.CompanyUser
                 .whereUnique({ id: params.id })
                 .select(...companyUserFields)
-                .updateFirst({ ...data, loginSessions: sessions => sessions.updateAll(nextRevision) })
+                .updateFirst({ ...data, loginSessions: staleSessions })
         ),
     }),
 
@@ -104,7 +104,7 @@ export const companyUserOperations = {
                 .updateFirst({
                     ...data,
                     // The role is carried by the session, so a change ends the sessions that carry the old one.
-                    loginSessions: sessions => sessions.where({ endedAt: null }).updateAll({ endedAt: new Date() }),
+                    loginSessions: endedSessions,
                 })
         ),
     }),

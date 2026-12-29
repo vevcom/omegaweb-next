@@ -5,7 +5,7 @@ import { orNotFound } from '@/prisma/orNotFound'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { companyUserFields } from '@/services/careers/companies/users/constants'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
-import { nextRevision } from '@/services/auth/invalidateSession'
+import { endedSessions, staleSessions } from '@/services/auth/invalidateSession'
 import { ServiceError } from '@/services/error'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
@@ -42,7 +42,7 @@ export const companyUserAccountKind = {
         const passwordHash = await hashAndEncryptPassword(data.password)
         const { CompanyUser, CompanyUserCredentials } = prisma8Of(prisma).orm.public
         await orNotFound(CompanyUser.whereUnique({ id: companyUserId }).select('id').updateFirst({
-            loginSessions: sessions => sessions.where({ endedAt: null }).updateAll({ endedAt: new Date() }),
+            loginSessions: endedSessions,
         }))
         // A company user gets their first password this way too.
         await CompanyUserCredentials.select('companyUserId').upsert({
@@ -67,7 +67,7 @@ export const companyUserAccountKind = {
             .updateFirst({
                 email,
                 emailVerified: new Date(),
-                loginSessions: sessions => sessions.updateAll(nextRevision),
+                loginSessions: staleSessions,
             })
     ),
     notifyEmailChanged: sendCompanyUserEmailChangedMail,

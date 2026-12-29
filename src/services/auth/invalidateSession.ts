@@ -34,7 +34,7 @@ export async function invalidateCompanySessionData(prisma: Prisma.TransactionCli
 }
 
 /** What marks login sessions as stale, for an update of them: each is given the revision after the one it is at. */
-export function nextRevision(
+function nextRevision(
     { contentRevision }: FieldsOf<'LoginSession'>,
     { fns }: ModelCallbackTools<Contract, 'LoginSession', 'public'>,
 ) {
@@ -47,6 +47,13 @@ export function nextRevision(
  */
 export function staleSessions<Write>(sessions: { updateAll: (values: typeof nextRevision) => Write }): Write {
     return sessions.updateAll(nextRevision)
+}
+
+/** The `loginSessions` of an update of a user or a company user that ends every session they have. */
+export function endedSessions<Write>(sessions: {
+    where: (notEnded: { endedAt: null }) => { updateAll: (values: { endedAt: Date }) => Write },
+}): Write {
+    return sessions.where({ endedAt: null }).updateAll({ endedAt: new Date() })
 }
 
 /** As {@link staleSessions}, for Prisma 7. */
