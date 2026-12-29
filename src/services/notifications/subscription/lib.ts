@@ -4,6 +4,10 @@ import { allNotificationMethodsOff } from '@/services/notifications/constants'
 import type { MinimizedSubscription, ResolvedSubscription } from './types'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 
+export const notificationSubscriptionLib = {
+    resolve,
+} as const
+
 /**
  * A user's subscription to the channels asked for, from the rows they have.
  * A row is the user's own word on a channel; a channel they have none for follows the nearest
@@ -11,7 +15,7 @@ import type { ExpandedNotificationChannel } from '@/services/notifications/types
  * chain means every method off. So the channels given must include those above the ones asked for.
  * The worker resolves recipients by the same rule, see notificationMethodLib.subscribedWhere.
  */
-export function resolveSubscriptions(
+function resolve(
     channels: Pick<ExpandedNotificationChannel, 'id' | 'parentId' | 'availableMethods'>[],
     subscriptions: MinimizedSubscription[],
     channelIds: number[],

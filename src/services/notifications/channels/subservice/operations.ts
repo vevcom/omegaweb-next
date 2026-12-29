@@ -16,7 +16,7 @@ import type { ExpandedNotificationChannel, NotificationResult } from '@/services
 export const notificationChannelOperations = {
     /**
      * Creates a channel under its parent. Those subscribed to the parent reach it through that
-     * subscription, which resolves through the channels above, see subscription/resolve.ts, so
+     * subscription, which resolves through the channels above, see subscription/lib.ts, so
      * nothing is copied and a channel costs the same however many subscribers the parent has.
      */
     create: defineSubOperation(notificationChannelInternalContract.create, {
