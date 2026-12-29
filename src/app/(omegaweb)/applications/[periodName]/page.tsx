@@ -31,28 +31,23 @@ import { applicationPeriodCapabilities } from '@/capabilities/applications/perio
 import { applicationPeriodServerCapabilities } from '@/capabilities/applications/periods/serverCapabilities'
 import { videoLinkIsSet } from '@/services/applications/committeeParticipation/constants'
 import { runCapability } from '@/auth/authorizer/capabilities'
+import { applicationRoutes } from '@/app/(omegaweb)/applications/routes'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
-import { appHref } from '@/lib/sites/href'
-import type { PageOperationArgs } from '@/app/ServerPage'
+import { omegaAuthRoutes } from '@/app/(omegaweb)/(auth)/routes'
 
 const periodDateItemClassName = `
     bg-base-200 rounded-inner p-3 flex items-center gap-[0.5em] text-base-content
     [&>b]:text-primary [&>b]:font-medium [&>b]:whitespace-nowrap
 `
 
-export type PropTypes = {
-    params: Promise<{
-        periodName: string
-    }>
-}
-
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ periodName: string }>) => {
+    route: applicationRoutes.period,
+    operation: async ({ params, session }) => {
         const userId = session.user?.id
         const period = await applicationPeriodServerCapabilities.read({
-            params: { name: decodeURIComponent(params.periodName) },
+            params: { name: params.periodName },
         })
         const readsApplicationCounts = runCapability(session, {
             capability: applicationPeriodCapabilities.readApplicationCounts,
@@ -180,7 +175,7 @@ const { page, generateMetadata } = serverPage({
                                     )
                                 }
                             </PopUp>
-                        ) : <ButtonLink href={appHref('/login')} className="m-0!">
+                        ) : <ButtonLink to={omegaAuthRoutes.loginForm} className="m-0!">
                             Logg inn for å søke
                         </ButtonLink>
                     }
@@ -304,7 +299,7 @@ const { page, generateMetadata } = serverPage({
                                         [&_a]:text-inherit [&_a]:no-underline
                                     ">
                                         <SiteLink
-                                            href={appHref(`/applications/${encodeURIComponent(period.name)}/countdown`)}
+                                            to={applicationRoutes.period(period).countdown}
                                         >
                                             <CountDown referenceDate={period.endDate} />
                                         </SiteLink>

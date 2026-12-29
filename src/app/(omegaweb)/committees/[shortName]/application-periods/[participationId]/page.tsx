@@ -5,7 +5,7 @@ import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { serverPage } from '@/app/ServerPage'
 import ProfilePicture from '@/components/User/ProfilePicture'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 
 const { page, generateMetadata } = serverPage({
     route: committeeRoutes.committee.applicationPeriods.participation,
@@ -33,7 +33,7 @@ const { page, generateMetadata } = serverPage({
                                 width={50}
                                 profileImage={application.user.image}
                             />
-                            <SiteLink className="text-black" href={omegaLinks.user(application.user)}>
+                            <SiteLink className="text-black" to={userRoutes.user(application.user)}>
                                 <h3>{application.user.firstname} {application.user.lastname}</h3>
                             </SiteLink>
                         </div>
