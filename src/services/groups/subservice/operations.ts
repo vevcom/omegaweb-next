@@ -291,19 +291,17 @@ export const groupTypeOperations = {
             }
 
             const { Group, Membership } = prisma8Of(prisma).orm.public
-            const group = Group.whereUnique({ id: params.groupId }).select('id')
-            await orNotFound(group.updateFirst({ pensioned: data.pensioned }))
+            await orNotFound(Group.whereUnique({ id: params.groupId }).select('id').updateFirst({
+                pensioned: data.pensioned,
+                order: data.pensioned ? undefined : currentOmegaOrder,
+            }))
+            if (!data.pensioned) return
 
-            if (data.pensioned) {
-                const endedMemberships = await Membership
-                    .where({ groupId: params.groupId, active: true })
-                    .select('userId')
-                    .updateAll({ active: false })
-                await invalidateManyUserSessionData(prisma, endedMemberships.map(membership => membership.userId))
-                return
-            }
-
-            await orNotFound(group.updateFirst({ order: currentOmegaOrder }))
+            const endedMemberships = await Membership
+                .where({ groupId: params.groupId, active: true })
+                .select('userId')
+                .updateAll({ active: false })
+            await invalidateManyUserSessionData(prisma, endedMemberships.map(membership => membership.userId))
         }
     }),
 

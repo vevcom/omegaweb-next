@@ -86,7 +86,7 @@ describe('pensioning groups', () => {
         })
 
         expect(await prisma.group.findUniqueOrThrow({ where: { id: groupId } }))
-            .toMatchObject({ pensioned: true })
+            .toMatchObject({ pensioned: true, order: currentOrder - 1 })
         expect(await prisma.membership.count({ where: { groupId, active: true } })).toEqual(0)
 
         await manualGroupOperations.pension({
