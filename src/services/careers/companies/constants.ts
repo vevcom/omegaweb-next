@@ -30,11 +30,6 @@ export const companySponsorTierOptions = Object.values(CompanySponsorTier).map(
     })
 )
 
-export const companySponsorOrdering = [
-    { sponsorTier: 'asc' },
-    { id: 'asc' },
-] as const satisfies Prisma.CompanyOrderByWithRelationInput[]
-
 export const companyPageOrder: SortKeys<
     Pick<Company, 'sponsorTier' | 'id'>,
     Prisma.CompanyWhereInput,
