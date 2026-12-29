@@ -6,10 +6,14 @@ import useOnNavigation from '@/hooks/useOnNavigation'
 import { useOmegaGlobalSearch } from '@/app/(omegaweb)/GlobalSearch'
 import { useNavMenu } from '@/contexts/NavMenu'
 import useActiveNavHref from '@/hooks/useActiveNavHref'
+import useAllowed from '@/hooks/capabilities/useAllowed'
+import { reportClientCapabilities } from '@/capabilities/report/clientCapabilities'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { appHref } from '@/lib/sites/href'
 import React from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { faMagnifyingGlass, faShieldHeart } from '@fortawesome/free-solid-svg-icons'
 import type { NavLink } from '@/lib/navDef/navDef'
 
 type PropTypes = {
@@ -36,10 +40,13 @@ const burgerLineClassName = `
     absolute left-0 w-full h-[2px] rounded-[2px] bg-base-content transition-[rotate,opacity,top] duration-300 ease-[ease]
 `
 
+const reportHref = appHref('/report')
+
 export default function Menu({ items, openBtnVariant }: PropTypes) {
     const { isOpen, setIsOpen } = useNavMenu()
     const globalSearch = useOmegaGlobalSearch()
-    const activeHref = useActiveNavHref(items.map(item => item.href))
+    const allowed = useAllowed({ readReport: ClientCapabilities.under(reportClientCapabilities, 'read') })
+    const activeHref = useActiveNavHref([reportHref, ...items.map(item => item.href)])
     function closeMenu(ref: React.RefObject<HTMLDivElement | null>) {
         ref?.current?.classList.add(styles.closeMenu)
         setTimeout(() => setIsOpen(false), 400)
@@ -80,6 +87,18 @@ export default function Menu({ items, openBtnVariant }: PropTypes) {
                                         Søk
                                     </button>
                                 </div>
+                                {allowed.readReport.authorized && (
+                                    <div className={entryClassName}>
+                                        <SiteLink
+                                            href={reportHref}
+                                            className={entryLinkClassName}
+                                            aria-current={reportHref === activeHref ? 'page' : undefined}
+                                        >
+                                            <FontAwesomeIcon icon={faShieldHeart}/>
+                                            Varsling
+                                        </SiteLink>
+                                    </div>
+                                )}
                                 {items.map((item) => (
                                     <div key={item.name} className={entryClassName}>
                                         <SiteLink
