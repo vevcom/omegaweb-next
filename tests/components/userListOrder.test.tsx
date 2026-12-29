@@ -1,13 +1,17 @@
-import { isHandler, mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { below, isHandler, mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
 import { testSession } from 'tests/utils'
 import { DomainContext } from '@/lib/sites/context'
 import { Permission } from '@/prisma-generated-pn-types'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
+import { expandedImageIncluder } from '@/services/images/subservice/constants'
+import { prisma } from '@/prisma-pn-client-instance'
 import { userParamsFieldSchemas } from '@/services/users/schemas'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
 import type { ExpandedGroup } from '@/services/groups/types'
+import type { UserPagingReturn } from '@/services/users/types'
+import type { ComponentProps } from 'react'
 
 // The end of a list is always in view.
 Object.assign(globalThis, {
@@ -69,6 +73,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
     await page.unmount()
+    read.mockResolvedValue({ success: true, data: [] })
 })
 
 test('«Alle aktive» after an order asks for the active members of the group again', async () => {
@@ -149,6 +154,67 @@ test('the filters stand in their order, and are asked for together, each with it
         expect(lastAsked()).toEqual(asked)
     }
 })
+
+describe('the columns of the list', () => {
+    const plain = ['Navn', 'Brukernavn', 'Studie', 'Klasse']
+    const cells = ['Kari Nordmann@list-columns · 1 · Testprogram', 'list-columns', 'Testprogram', '1']
+
+    test('have a head, a cell in each row and the width of the loading row for each', async () => {
+        await showOne({})
+        expect(page.all('TH').map(head => textOf(head).trim())).toEqual(plain)
+        expect(rowOfCells()).toEqual(cells)
+        expect(widthOfLoadingRow()).toBe(plain.length)
+    })
+
+    test('begin with the check button and what the caller shows, when it gives them', async () => {
+        await showOne({ onToggleClick: () => undefined, displayForUser: user => `nr. ${user.username}` })
+        expect(page.all('TH').map(head => textOf(head).trim())).toEqual(['', '', ...plain])
+        expect(rowOfCells()).toEqual(['', 'nr. list-columns', ...cells])
+        expect(widthOfLoadingRow()).toBe(plain.length + 2)
+    })
+
+    test('are sorted by from the heads of the name and the username alone', async () => {
+        await showOne({})
+        const buttons = page.all('TH').map(head => below(head).find(node => node.nodeName === 'BUTTON'))
+        expect(buttons.map(Boolean)).toEqual([true, true, false, false])
+
+        await page.press('Brukernavn ')
+        await page.press('Brukernavn ')
+        expect(read.mock.lastCall?.[0].details.sort).toEqual({ field: 'username', direction: 'desc' })
+        expect(page.all('TH').map(head => propsOf(head)['aria-sort']))
+            .toEqual([undefined, 'descending', undefined, undefined])
+    })
+})
+
+/** The list anew, with one user in it. */
+async function showOne(props: Partial<ComponentProps<Awaited<typeof loading>['default']>>) {
+    const { default: UserList } = await loading
+    read.mockResolvedValue({ success: true, data: [await listedUser()] })
+    await page.render(<UserList key="one" readPage={{ sessionLoading: false, read }} {...props} />)
+}
+
+async function listedUser(): Promise<UserPagingReturn> {
+    const image = await prisma.image.findFirstOrThrow({ include: expandedImageIncluder })
+    return {
+        id: 1,
+        username: 'list-columns',
+        firstname: 'Kari',
+        lastname: 'Nordmann',
+        flairs: [],
+        image,
+        class: 'ONE',
+        studyProgramme: 'Testprogram',
+    }
+}
+
+function rowOfCells() {
+    const [row] = page.all('TBODY').flatMap(body => body.children ?? [])
+    return (row?.children ?? []).map(textOf)
+}
+
+function widthOfLoadingRow() {
+    return page.all('TD').map(cell => propsOf(cell).colSpan).find(width => width !== undefined)
+}
 
 function firstOf(type: keyof typeof shown) {
     const [group] = shown[type]
