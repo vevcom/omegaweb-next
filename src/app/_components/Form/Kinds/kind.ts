@@ -81,11 +81,17 @@ function uncontrolled<Spec extends KindSpec>(
     }
 }
 
-type ControlledComponent<Spec extends KindSpec> =
-    FunctionComponent<{ label: string, field: ControlledBinding<Spec['writes']> } & Spec['props']>
+/** What the component of a controlled kind is given. */
+export type ControlledProps<Spec extends KindSpec> =
+    { label: string, field: ControlledBinding<Spec['writes']> } & Spec['props']
 
-type UncontrolledComponent<Spec extends KindSpec> =
-    FunctionComponent<{ label: string, field: UncontrolledBinding<Spec['writes']> } & Spec['props']>
+/** What the component of an uncontrolled kind is given. */
+export type UncontrolledProps<Spec extends KindSpec> =
+    { label: string, field: UncontrolledBinding<Spec['writes']> } & Spec['props']
+
+type ControlledComponent<Spec extends KindSpec> = FunctionComponent<ControlledProps<Spec>>
+
+type UncontrolledComponent<Spec extends KindSpec> = FunctionComponent<UncontrolledProps<Spec>>
 
 type CarriedLabel = { label: string }
 

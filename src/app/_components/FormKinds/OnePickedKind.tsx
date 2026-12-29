@@ -4,13 +4,13 @@ import { SelectString } from '@/components/UI/Select'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { useLayoutEffect } from 'react'
 import { z } from 'zod'
-import type { ComponentProps } from 'react'
+import type { ControlledProps } from '@/components/Form/Form'
 
 const pickedSchema = z.number().array()
 
 type OnePickedSpec = { writes: number[], props: { options: { value: number, label: string }[] } }
 
-type OnePickedProps = ComponentProps<Parameters<typeof Form.defineKind.controlled<OnePickedSpec>>[1]>
+type OnePickedProps = ControlledProps<OnePickedSpec>
 
 /** A select of one of its options, written as a list of it, for a key that takes a list of ids. */
 export const onePickedKind = Form.defineKind.controlled<OnePickedSpec>([], OnePickedInput)
