@@ -42,7 +42,7 @@ const { page, generateMetadata } = serverPage({
                             title={`Endre bilde for ${flair.name}`}
                             submitText="Last opp"
                             refreshOnSuccess
-                            closePopUpOnSuccess={`EditFlairImage${flair.id}`}
+                            closePopUpOnSuccess
                             defaultValues={changedImageDefaults(flair.image)}
                         />
                     </PopUp>
@@ -61,7 +61,7 @@ const { page, generateMetadata } = serverPage({
                             submitter={CreateFlairSubmitter}
                             title="Opprett ny flair"
                             submitText="Opprett flair"
-                            closePopUpOnSuccess="CreateFlair"
+                            closePopUpOnSuccess
                             refreshOnSuccess
                             defaultValues={{ imageLicenseId: null }}
                         />

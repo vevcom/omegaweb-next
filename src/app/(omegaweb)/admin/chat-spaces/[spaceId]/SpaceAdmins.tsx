@@ -4,7 +4,6 @@ import AddUsersPopUp from '@/components/Chat/SpaceAdmin/AddUsersPopUp'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { userLib } from '@/services/users/lib'
-import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type Admin = { id: number, firstname: string, lastname: string }
 
@@ -17,7 +16,7 @@ export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admi
                 i rommene. De er selv med i chatområdet.
             </p>
             <Form.Allowed submitter={AddManualChatSpaceAdminsSubmitter}>
-                <AddUsersPopUp popUpKey={pickAdminsPopUpKey(spaceId)} buttonText="Velg hvem som styrer">
+                <AddUsersPopUp popUpKey={`Velg hvem som styrer in chat space ${spaceId}`} buttonText="Velg hvem som styrer">
                     <AddAdmins spaceId={spaceId} />
                 </AddUsersPopUp>
             </Form.Allowed>
@@ -52,10 +51,6 @@ function AddAdmins({ spaceId }: { spaceId: number }) {
         defaultValues={{ userIds: [] }}
         submitButton={false}
         refreshOnSuccess
-        closePopUpOnSuccess={pickAdminsPopUpKey(spaceId)}
+        closePopUpOnSuccess
     />
-}
-
-function pickAdminsPopUpKey(spaceId: number): PopUpKeyType {
-    return `Velg hvem som styrer in chat space ${spaceId}`
 }

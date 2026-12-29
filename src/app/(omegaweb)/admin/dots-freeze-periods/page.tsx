@@ -31,8 +31,6 @@ const statusClass: Record<FreezePeriodStatus['style'], string> = {
     `,
 }
 
-const createPopUpKey = 'createDotFreezePeriod'
-
 const { page, generateMetadata } = serverPage({
     route: adminRoutes.dotsFreezePeriods,
     operation: async ({ session }) => {
@@ -50,12 +48,12 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper headerItem={allowed.createFreezePeriod.authorized &&
-                <AddHeaderItemPopUp popUpKey={createPopUpKey}>
+                <AddHeaderItemPopUp popUpKey="createDotFreezePeriod">
                     <Form.Form
                         submitter={CreateFreezePeriodSubmitter}
                         title="Ny frysperiode"
                         submitText="Lag frysperiode"
-                        closePopUpOnSuccess={createPopUpKey}
+                        closePopUpOnSuccess
                         refreshOnSuccess
                     />
                 </AddHeaderItemPopUp>
@@ -83,7 +81,6 @@ const { page, generateMetadata } = serverPage({
                                 <tbody>
                                     {freezePeriods.map(freezePeriod => {
                                         const status = statusOf(freezePeriod, now)
-                                        const popUpKey = `dotFreezePeriodSettings ${freezePeriod.id}`
 
                                         return (
                                             <tr key={freezePeriod.id}>
@@ -95,7 +92,7 @@ const { page, generateMetadata } = serverPage({
                                                 </td>
                                                 <td>
                                                     <SettingsHeaderItemPopUp
-                                                        popUpKey={popUpKey}
+                                                        popUpKey={`dotFreezePeriodSettings ${freezePeriod.id}`}
                                                         ariaLabel={`Innstillinger for frysperioden «${freezePeriod.reason}»`}
                                                     >
                                                         {allowed.updateFreezePeriod.authorized &&
@@ -110,7 +107,7 @@ const { page, generateMetadata } = serverPage({
                                                             }}
                                                             title="Endre frysperiode"
                                                             submitText="Endre"
-                                                            closePopUpOnSuccess={popUpKey}
+                                                            closePopUpOnSuccess
                                                             refreshOnSuccess
                                                         />
                                                         }

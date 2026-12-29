@@ -17,12 +17,11 @@ type PropTypes = {
  * Whoever may delete a location may rename it, so the update's authorizer gates the pop-up.
  */
 export default function LockerLocationSettings({ location }: PropTypes) {
-    const popUpKey = `locker_location_${location.id}`
     const name = `${location.building} ${location.floor}. etasje`
 
     return (
         <Form.Allowed submitter={UpdateLockerLocationSubmitter}>
-            <SettingsHeaderItemPopUp popUpKey={popUpKey} ariaLabel={`Innstillinger for ${name}`}>
+            <SettingsHeaderItemPopUp popUpKey={`locker_location_${location.id}`} ariaLabel={`Innstillinger for ${name}`}>
                 <div className="flex flex-col gap-4 min-w-[min(360px,80vw)]">
                     <Form.Form
                         submitter={Submitter.bind(UpdateLockerLocationSubmitter, { params: { id: location.id } })}
@@ -30,7 +29,7 @@ export default function LockerLocationSettings({ location }: PropTypes) {
                         title={`Endre ${name}`}
                         submitText="Lagre"
                         refreshOnSuccess
-                        closePopUpOnSuccess={popUpKey}
+                        closePopUpOnSuccess
                     />
                     <Form.Allowed submitter={DestroyLockerLocationSubmitter}>
                         {location._count.lockers > 0 ? (
@@ -43,7 +42,7 @@ export default function LockerLocationSettings({ location }: PropTypes) {
                                 submitText="Slett lokasjonen"
                                 submitColor="error"
                                 refreshOnSuccess
-                                closePopUpOnSuccess={popUpKey}
+                                closePopUpOnSuccess
                                 confirmation={`Er du sikker på at du vil slette ${name}?`}
                             />
                         )}

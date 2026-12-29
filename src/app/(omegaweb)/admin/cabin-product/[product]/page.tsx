@@ -57,7 +57,7 @@ const { page, generateMetadata } = serverPage({
                             defaultValues={{ name: data.product.name }}
                             submitText="Endre navn"
                             refreshOnSuccess
-                            closePopUpOnSuccess="UpdateCabinProduct"
+                            closePopUpOnSuccess
                         />
                     </SettingsHeaderItemPopUp>
                 </Form.Allowed>

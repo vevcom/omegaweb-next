@@ -29,7 +29,7 @@ const { page, generateMetadata } = serverPage({
                             submitter={CreatePromoSubmitter}
                             title="Opprett ny promo"
                             submitText="Opprett promo"
-                            closePopUpOnSuccess="CreatePromo"
+                            closePopUpOnSuccess
                             refreshOnSuccess
                             defaultValues={{ imageLicenseId: null }}
                         />
