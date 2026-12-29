@@ -46,6 +46,9 @@ export const mailTimeouts = {
  */
 const MS_BETWEEN_CONNECTIONS = 600
 
+/** One for the process: its pools keep the pace together. */
+const openConnection = openConnectionWithin(mailTimeouts, MS_BETWEEN_CONNECTIONS)
+
 // There is no login: our mail server signs people in through the app, so the app has no password to
 // send with. The server takes the app's mail on a listener that asks for no login, see
 // docs/developers/sending.md in mail-infrastructure.
@@ -61,7 +64,7 @@ export const transportOptions = (maxConnections: number): SMTPPool.Options => ({
     host: process.env.EMAIL_SERVER,
     port,
     secure,
-    getSocket: openConnectionWithin(mailTimeouts, MS_BETWEEN_CONNECTIONS),
+    getSocket: openConnection,
     connectionTimeout: mailTimeouts.connect,
     greetingTimeout: mailTimeouts.greeting,
     // nodemailer's one limit for the rest, so the longest. The shorter one is kept by `openConnectionWithin`.
