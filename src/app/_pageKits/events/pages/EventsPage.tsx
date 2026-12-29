@@ -1,3 +1,4 @@
+import { texts } from '@/pageKits/events/texts'
 import { eventLinks } from '@/pageKits/events/links'
 import { eventListFilterOf, eventListParams } from '@/pageKits/events/filter'
 import EventListHeader from '@/pageKits/events/components/EventListHeader'
@@ -40,20 +41,20 @@ export function eventsPage(config: EventPagesConfig) {
 
             return { filter, currentEvents, eventTags, committees, defaultHostCommitteeId }
         },
-        metadata: () => ({ title: config.titles.current }),
-        render: ({ data, session }) => {
+        metadata: () => ({ title: config.titleTexts.current }),
+        render: ({ data, session, pickText }) => {
             const { filter, currentEvents, eventTags, committees, defaultHostCommitteeId } = data
             const noEvents = filter.search ? (
                 <div className="flex flex-col items-center gap-3 mt-12 text-base-content/80">
                     <FontAwesomeIcon icon={faMagnifyingGlass} className="text-4xl" />
-                    <i>Ingen kommende arrangementer matcher søket</i>
+                    <i>{pickText(texts.noHits)}</i>
                 </div>
             ) : (
-                <i>Det er for tiden ingen kommende arrangementer</i>
+                <i>{pickText(texts.noUpcoming)}</i>
             )
 
             return (
-                <PageWrapper search={{ value: filter.search, label: 'Søk etter arrangement' }} headerItem={
+                <PageWrapper search={{ value: filter.search, label: texts.search }} headerItem={
                     <EventListHeader config={config} filter={filter} eventTags={eventTags}>
                         <Form.Allowed
                             submitter={Submitter.bind(CreateEventSubmitter, {

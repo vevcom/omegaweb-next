@@ -45,7 +45,9 @@ const { page, generateMetadata } = serverPage({
                                     <div className="flex-1 min-w-[14rem]">
                                         <p className="m-0 font-semibold">{name}</p>
                                         <p className="m-0 text-s text-base-content/80">
-                                            {pickText(highlight.event ? eventKinds[highlight.event.kind].name : texts.jobAd)}
+                                            {pickText(highlight.event
+                                                ? eventKinds[highlight.event.kind].nameText
+                                                : texts.jobAd)}
                                         </p>
                                     </div>
                                     <p className="m-0 text-s text-base-content/80">

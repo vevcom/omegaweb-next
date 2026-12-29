@@ -1,3 +1,4 @@
+import { texts } from '@/pageKits/events/texts'
 import { eventLinks } from '@/pageKits/events/links'
 import { eventListFilterOf, eventListParams } from '@/pageKits/events/filter'
 import EventListHeader from '@/pageKits/events/components/EventListHeader'
@@ -22,12 +23,12 @@ export function eventsArchivePage(config: EventPagesConfig) {
 
             return { filter: eventListFilterOf(config, searchParams), eventTags }
         },
-        metadata: () => ({ title: config.titles.archive }),
+        metadata: () => ({ title: config.titleTexts.archive }),
         render: ({ data }) => {
             const { filter, eventTags } = data
 
             return (
-                <PageWrapper search={{ value: filter.search, label: 'Søk i arkivet' }} headerItem={
+                <PageWrapper search={{ value: filter.search, label: texts.searchArchive }} headerItem={
                     <EventListHeader config={config} filter={filter} eventTags={eventTags} archive>
                         <SiteLink
                             href={links.list(filter)}

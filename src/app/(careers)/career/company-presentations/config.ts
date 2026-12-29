@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { careersAuthPages } from '@/app/(careers)/career/(auth)/config'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 
@@ -5,7 +6,8 @@ import type { EventPagesConfig } from '@/pageKits/events/config'
 export const companyPresentationPages: EventPagesConfig = {
     site: 'CAREERS',
     mountPath: '/company-presentations',
-    titles: { current: 'Bedriftspresentasjoner', archive: 'Tidligere bedriftspresentasjoner' },
+    titles: { current: texts.current.nb, archive: texts.archive.nb },
+    titleTexts: texts,
     kindsToShow: ['COMPANY_PRESENTATION'],
     defaultKind: 'COMPANY_PRESENTATION',
     tagFilter: false,

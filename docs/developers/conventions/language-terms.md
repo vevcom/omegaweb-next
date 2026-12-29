@@ -66,6 +66,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | oppmøte | oppmøte | attendance |
 | orden | orden | order |
 | pensjonert gruppe | pensjonert gruppe | retired group |
+| plass | plass | place, and seat at a table |
 | postkasse | postkasse | mailbox |
 | produkt | produkt | product |
 | produktkatalog | produktkatalog | product catalogue |
@@ -80,6 +81,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | sivilstatus | sivilstatus | relationship status |
 | skap | skap | locker |
 | skaplokasjon | skaplokasjon | locker location |
+| speedintervju | speedintervju | speed interview |
 | standardtilgang | standardtilgang | default permission |
 | strekkode | strekkode | barcode |
 | studentkort | studentkort | student card |
@@ -88,12 +90,17 @@ An English text may explain such a name the first time it is used, as in "a soel
 | synlighet | synlegheit | visibility |
 | søknad til en komité | søknad til ein komité | committee application |
 | søknadsperiode | søknadsperiode | application period |
+| tagg | tagg | tag |
+| tidsluke | tidsluke | time slot |
 | tilgang | tilgang | permission |
 | tillatelse | løyve | permission |
+| timeplan | timeplan | schedule |
 | transaksjon | transaksjon | transaction |
 | utbetaling | utbetaling | payout |
 | uteksaminert | uteksaminert | graduate |
+| utkast | utkast | draft |
 | vare | vare | item |
+| variant | variant | variant |
 | varsel | varsel | notification |
 | varslingskanal | varslingskanal | notification channel |
 | varslingsside | varslingsside | reporting page |

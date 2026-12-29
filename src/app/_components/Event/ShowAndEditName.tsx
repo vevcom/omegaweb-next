@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
@@ -13,12 +14,12 @@ const EventNameSubmitter = Submitter.fromCapability(
         navigateOnSuccess: (saved, config: EventPagesConfig, event) => eventLinks(config).event(event),
     },
     ({ Field, Values }) => <>
-        <Field kind="inPlaceText" name="name" label="Navn" as="h1" errorRoom={false} />
+        <Field kind="inPlaceText" name="name" label={texts.name} as="h1" errorRoom={false} />
         <Values of={['name']}>{([name]) => (
             <Values of={['name']} saved>{([saved]) => name !== saved && (
                 // The room above the button is where the name's error is laid.
                 <div className="pt-8">
-                    <Form.SubmitButton>Lagre</Form.SubmitButton>
+                    <Form.SubmitButton>{texts.save}</Form.SubmitButton>
                 </div>
             )}</Values>
         )}</Values>

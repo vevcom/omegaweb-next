@@ -2,12 +2,15 @@ import styles from './EventPage.module.scss'
 import { readEventPageAccess } from './readEventPageAccess'
 import { eventLinks } from '@/pageKits/events/links'
 import { showsSeveralKinds } from '@/pageKits/events/config'
+import { texts } from '@/pageKits/events/texts'
+import { usePickText } from '#pickText'
 import { eventKinds } from '@/services/events/kinds'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import ShowAndEditName from '@/components/Event/ShowAndEditName'
 import RegistrationUI from '@/components/Event/RegistrationUI'
 import RegistrationsList from '@/components/Event/RegistrationsList'
 import EventAdmin from '@/components/Event/EventAdmin'
+import { texts as eventTexts } from '@/components/Event/texts'
 import EventQuotaList from '@/components/Event/EventQuotaList'
 import EventPaymentSection from '@/components/Event/EventPaymentSection'
 import EventSeatingWishes from '@/components/Event/EventSeatingWishes'
@@ -23,6 +26,7 @@ import CmsImage from '@/components/Cms/CmsImage/CmsImage'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
 import DraftBanner from '@/components/UI/DraftBanner'
+import PickedText from '@/components/UI/PickedText'
 import { AdminHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
 import { eventClientCapabilities } from '@/capabilities/events/clientCapabilities'
@@ -278,9 +282,8 @@ export function eventPage(config: EventPagesConfig) {
                 <div className="w-full flex flex-wrap items-stretch gap-2">
                     {!event.published && <div className="flex-[0_0_100%]">
                         <DraftBanner>
-                            Arrangementet er ikke publisert. Bare de som administrerer det
-                            {event.companyId !== null && ' og bedriftens brukere'} ser det.
-                            {allowed.setPublished.authorized && ' Publiser det under Administrer.'}
+                            <PickedText>{texts.notPublished({ company: event.companyId !== null })}</PickedText>
+                            {allowed.setPublished.authorized && <> <PickedText>{texts.publishHere}</PickedText></>}
                         </DraftBanner>
                     </div>}
                     <span className={`
@@ -312,7 +315,7 @@ export function eventPage(config: EventPagesConfig) {
                                     href={links.list({ kinds: [event.kind] })}
                                     className="flex-[0_0_100%] text-sm uppercase tracking-wide text-white no-underline"
                                 >
-                                    {eventKinds[event.kind].name}
+                                    {eventKinds[event.kind].nameText}
                                 </SiteLink>
                             )}
                             <ShowAndEditName event={event} config={config} access={access} />
@@ -387,7 +390,7 @@ export function eventPage(config: EventPagesConfig) {
                             {event.takesRegistration && allowed.takeAttendance.authorized && (
                                 <HeaderItemLink
                                     href={links.attendance(event)}
-                                    label="Registrer oppmøte"
+                                    label={texts.registerAttendance}
                                     icon={faQrcode}
                                     iconOnlyScale={40}
                                 />
@@ -398,10 +401,10 @@ export function eventPage(config: EventPagesConfig) {
                         grid gap-2 w-full grid-cols-[minmax(0,1fr)]
                         mobile:grid-cols-[minmax(0,1fr)_22rem] mobile:grid-rows-[auto_1fr]
                     ">
-                        <EventSection title="Tid og sted">
+                        <EventSection title={texts.timeAndPlace}>
                             <p className={iconRowClassName}>
                                 <FontAwesomeIcon icon={faCalendar} />
-                                {hasNoTime(event) ? <span>Tiden er ikke satt</span> : <span>
+                                {hasNoTime(event) ? <span><PickedText>{texts.noTime}</PickedText></span> : <span>
                                     <DateDisplay date={event.eventStart} includeSeconds={false} />
                                     {' – '}
                                     <DateDisplay date={event.eventEnd} includeSeconds={false} />
@@ -414,7 +417,8 @@ export function eventPage(config: EventPagesConfig) {
                             {event.hostedByCommittee && <p className={iconRowClassName}>
                                 <FontAwesomeIcon icon={faPeopleGroup} />
                                 <span>
-                                    Arrangeres av <SiteLink href={omegaLinks.committee(event.hostedByCommittee)}>
+                                    <PickedText>{eventTexts.hostedBy}</PickedText>{' '}
+                                    <SiteLink href={omegaLinks.committee(event.hostedByCommittee)}>
                                         {event.hostedByCommittee.name}
                                     </SiteLink>
                                 </span>
@@ -424,46 +428,50 @@ export function eventPage(config: EventPagesConfig) {
                             flex flex-col gap-2 min-w-0
                             mobile:col-start-2 mobile:row-start-1 mobile:row-span-2
                         ">
-                            {event.company && <EventSection title="Bedrift">
+                            {event.company && <EventSection title={texts.company}>
                                 <CompanyLogoAndName company={event.company} allowed={{ readCompany: allowed.readCompany }} />
                             </EventSection>}
                             {[data.linked.linkedEvent, data.linked.linkedFrom].map(linked => linked && (
-                                <EventSection key={linked.id} title={eventKinds[linked.kind].name}>
+                                <EventSection key={linked.id} title={eventKinds[linked.kind].nameText}>
                                     <SiteLink href={links.event(linked)}>{linked.name}</SiteLink>
                                     {data.linked.requiresLinkedEventSeat && <p className="m-0 text-base-content/80">
-                                        Du må ha plass på presentasjonen for å melde deg på, ikke bare stå på
-                                        ventelisten. Det sjekkes når du melder deg på, og når du får plass fra
-                                        ventelisten.
+                                        <PickedText>{texts.presentationSeatRequired}</PickedText>
                                     </p>}
                                 </EventSection>
                             ))}
                             {event.variants.length > 0 ? data.variantViews.map(view => (
                                 <EventSection
                                     key={view.variant.id}
-                                    title={severalVariants ? view.variant.name : 'Påmelding'}
+                                    title={severalVariants ? view.variant.name : texts.registration}
                                 >
                                     {view.variant.description && (
                                         <p className="m-0 font-medium">{view.variant.description}</p>
                                     )}
                                     {!view.variant.takesRegistration && (
-                                        <p className="m-0 text-base-content/80">Varianten har ingen plasser ennå.</p>
+                                        <p className="m-0 text-base-content/80">
+                                            <PickedText>{texts.noPlacesYet}</PickedText>
+                                        </p>
                                     )}
                                     <EventQuotaList quotas={view.variant.quotas} eligibleQuotaIds={view.eligibleQuotaIds} />
                                     {event.waitingList && (
-                                        <EventInfoRow label="På venteliste">{view.variant.numOnWaitingList}</EventInfoRow>
+                                        <EventInfoRow label={eventTexts.onWaitingList}>
+                                            {view.variant.numOnWaitingList}
+                                        </EventInfoRow>
                                     )}
-                                    <EventInfoRow label="Påmeldingsstart">
+                                    <EventInfoRow label={texts.registrationStart}>
                                         <DateDisplay date={view.variant.registrationStart} includeSeconds={false} />
                                     </EventInfoRow>
-                                    <EventInfoRow label="Påmeldingsslutt">
+                                    <EventInfoRow label={texts.registrationEnd}>
                                         <DateDisplay date={view.variant.registrationEnd} includeSeconds={false} />
                                     </EventInfoRow>
                                     {event.bindingRegistration && <p className={iconRowClassName}>
                                         <FontAwesomeIcon icon={faLock} />
                                         <span>
-                                            {view.registration?.state === 'WAITING_LIST'
-                                                ? 'Påmeldingen er bindende fra du får plass'
-                                                : 'Påmeldingen er bindende'}
+                                            <PickedText>
+                                                {view.registration?.state === 'WAITING_LIST'
+                                                    ? texts.bindingOncePlaced
+                                                    : texts.binding}
+                                            </PickedText>
                                         </span>
                                     </p>}
                                     {view.variant.takesRegistration && <RegistrationUI
@@ -490,11 +498,11 @@ export function eventPage(config: EventPagesConfig) {
                                     )}
                                 </EventSection>
                             )) : (
-                                <EventSection title="Påmelding">
-                                    <p className="text-base-content/80">Dette arrangementet tar ikke påmelding.</p>
+                                <EventSection title={texts.registration}>
+                                    <p className="text-base-content/80"><PickedText>{texts.noRegistration}</PickedText></p>
                                 </EventSection>
                             )}
-                            {data.ownSeating && session.user && <EventSection title="Bordplassering">
+                            {data.ownSeating && session.user && <EventSection title={texts.seating}>
                                 <EventSeatingWishes
                                     eventId={event.id}
                                     userId={session.user.id}
@@ -504,7 +512,7 @@ export function eventPage(config: EventPagesConfig) {
                             </EventSection>}
 
                             {session.user && (
-                                <EventSection title="Varslinger">
+                                <EventSection title={texts.notifications}>
                                     <NotificationSubscriptionTree
                                         userId={session.user.id}
                                         channels={data.channelsOfEvent}
@@ -524,10 +532,7 @@ export function eventPage(config: EventPagesConfig) {
                                     },
                                 )}
                             />
-                            {event.locationMap && <section aria-label="Kart til arrangementet">
-                                <h2>Her finner du oss</h2>
-                                <EventLocationMap locationMap={event.locationMap} />
-                            </section>}
+                            {event.locationMap && <MapSection locationMap={event.locationMap} />}
                         </main>
                     </div>
 
@@ -554,4 +559,13 @@ export function eventPage(config: EventPagesConfig) {
             )
         },
     })
+}
+
+function MapSection({ locationMap }: { locationMap: unknown }) {
+    const pickText = usePickText()
+
+    return <section aria-label={pickText(texts.mapToEvent)}>
+        <h2>{pickText(texts.findUsHere)}</h2>
+        <EventLocationMap locationMap={locationMap} />
+    </section>
 }

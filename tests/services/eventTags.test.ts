@@ -1,5 +1,7 @@
 import { Session } from '@/auth/session/Session'
 import { eventTagOperations } from '@/services/events/tags/operations'
+import { texts } from '@/services/events/tags/texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { eventOperations } from '@/services/events/operations'
 import { testSession } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
@@ -25,7 +27,7 @@ describe('the event tags', () => {
     test('are refused a name of spaces, made or updated', async () => {
         const refusedAtName = {
             errorCode: 'BAD DATA',
-            parseError: { error: { issues: [{ path: ['name'], message: 'Navn må ha minst 3 tegn' }] } },
+            parseError: { error: { issues: [{ path: ['name'], message: issueMessage(texts.nameTooShort) }] } },
         }
         await expect(eventTagOperations.create({
             data: { name: '   ', description: '', color: blue },

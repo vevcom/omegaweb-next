@@ -1,3 +1,4 @@
+import type { LanguageText } from '@/lib/languages'
 import type { PagesMount } from '@/lib/sites/defineLinks'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
 import type { EventKind } from '@/prisma-generated-pn-types'
@@ -8,8 +9,10 @@ import type { EventKind } from '@/prisma-generated-pn-types'
  * Omega's site lists the events of every kind, and the career site has one mount for each of its kinds.
  */
 export type EventPagesConfig = PagesMount & {
-    /** The titles of the list of coming events and of the archive. */
+    /** The titles of the list of coming events and of the archive, in bokmål alone, for what picks no language yet. */
     titles: { current: string, archive: string },
+    /** The same titles in the languages of the site. */
+    titleTexts: { current: LanguageText, archive: LanguageText },
     /** The kinds of event the pages list and find. An event of another kind is not found under them. */
     kindsToShow: EventKind[],
     /** The kind picked to begin with when an event is created from these pages. */

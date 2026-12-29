@@ -1,3 +1,5 @@
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { careerJobAdLinks } from '@/app/(careers)/career/job-ads/links'
 import { careerEventKinds } from '@/app/(careers)/eventKinds'
 import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
@@ -9,6 +11,7 @@ import StandardImageServer from '@/components/Image/StandardImageServer'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { displayDate } from '@/lib/dates/displayDate'
 import type { ExpandedCareerFrontpageHighlight } from '@/services/careers/frontpage/highlights/types'
+import type { LanguageText } from '@/lib/languages'
 import type { AppHref } from '@/lib/sites/href'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
@@ -19,7 +22,7 @@ type PropTypes = {
 type Item = {
     key: string,
     href: AppHref,
-    kind: string,
+    kind: LanguageText,
     title: string,
     detail: string,
     image: ExpandedImage | null,
@@ -31,7 +34,7 @@ function itemsOf({ id, event, jobAd }: ExpandedCareerFrontpageHighlight): Item[]
         return [{
             key: `event-${id}`,
             href: eventHomeLinks(event).event(event),
-            kind: eventKinds[event.kind].name,
+            kind: eventKinds[event.kind].nameText,
             title: event.name,
             detail: displayDate(event.eventStart, false),
             image: event.coverImage.image,
@@ -42,7 +45,7 @@ function itemsOf({ id, event, jobAd }: ExpandedCareerFrontpageHighlight): Item[]
         return [{
             key: `jobAd-${id}`,
             href: careerJobAdLinks.jobAd(jobAd),
-            kind: 'Jobbannonse',
+            kind: texts.jobAd,
             title: jobAd.articleName,
             detail: jobAd.company.name,
             image: jobAd.company.logoImage,
@@ -54,10 +57,11 @@ function itemsOf({ id, event, jobAd }: ExpandedCareerFrontpageHighlight): Item[]
 
 /** The band under the hero with what the administrators have chosen to highlight right now. */
 export default function CareerFrontpageHighlights({ highlights }: PropTypes) {
+    const pickText = usePickText()
     if (!highlights.length) return null
     return (
         <section
-            aria-label="Aktuelt"
+            aria-label={pickText(texts.highlighted)}
             className={`
                 ${bandClassName}
                 border-y border-careers-line bg-base-200
@@ -69,7 +73,7 @@ export default function CareerFrontpageHighlights({ highlights }: PropTypes) {
             `}>
                 <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
                     <span className="text-careers-accent-dark text-s font-semibold tracking-[0.15em] uppercase">
-                        Aktuelt
+                        {pickText(texts.highlighted)}
                     </span>
                     <div className="flex flex-wrap gap-x-8 gap-y-2">
                         {careerEventKinds.map(kind => (
@@ -78,7 +82,7 @@ export default function CareerFrontpageHighlights({ highlights }: PropTypes) {
                                 href={eventLinks(eventHomePages[kind]).list()}
                                 className="text-careers-navy text-m font-semibold"
                             >
-                                Alle {eventHomePages[kind].titles.current.toLowerCase()} →
+                                {pickText(texts.all)} {pickText(eventHomePages[kind].titleTexts.current).toLowerCase()} →
                             </SiteLink>
                         ))}
                     </div>
@@ -104,7 +108,7 @@ export default function CareerFrontpageHighlights({ highlights }: PropTypes) {
                                         />}
                                 </div>
                                 <span className="block mt-3 text-careers-accent-dark text-xs font-semibold uppercase">
-                                    {item.kind}
+                                    {pickText(item.kind)}
                                 </span>
                                 <span className="
                                     block text-careers-navy text-m font-semibold leading-[1.3] line-clamp-2
