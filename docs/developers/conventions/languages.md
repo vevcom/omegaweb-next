@@ -52,6 +52,7 @@ const pickText = usePickText()
   tests too. The first asks the session of the render, and the second the `LanguageProvider`. ESLint refuses an import
   of `usePickText` from either file.
 - The `render` of `serverPage` and `serverLayout` is no component, so it is given `pickText`.
+- `pickText` is a new function at each render, so an effect does not depend on it.
 - **An async component cannot call it**, since React gives an async component no hooks. ESLint refuses it there
   (`react-hooks/rules-of-hooks`), and React would fail the whole render. It is handed `pickText`, or the picked text, by
   the `render` that places it.

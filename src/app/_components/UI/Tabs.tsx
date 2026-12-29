@@ -1,6 +1,7 @@
 'use client'
 import { texts } from './texts'
 import { usePickText } from '#pickText'
+import { isSameText } from '@/lib/languages'
 import { createContext, useCallback, useContext, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { LanguageNode, LanguageText } from '@/lib/languages'
@@ -81,7 +82,7 @@ export default function Tabs({ tabs, label, children }: {
 
     const reportDot = useCallback((tab: string, dot: TabDot | undefined) => {
         setReportedDots(current => {
-            if (current[tab]?.level === dot?.level && current[tab]?.label === dot?.label) return current
+            if (isSameDot(current[tab], dot)) return current
             const others = Object.fromEntries(Object.entries(current).filter(([key]) => key !== tab))
             return dot ? { ...others, [tab]: dot } : others
         })
@@ -146,4 +147,9 @@ export function TabPanel({ tab, children }: { tab: string | string[], children: 
     return <div role="tabpanel" hidden={!keys.includes(active)} aria-labelledby={`tab-${keys[0]}`} className="h-full">
         {children}
     </div>
+}
+
+function isSameDot(one: TabDot | undefined, other: TabDot | undefined) {
+    if (!one || !other) return one === other
+    return one.level === other.level && isSameText(one.label, other.label)
 }
