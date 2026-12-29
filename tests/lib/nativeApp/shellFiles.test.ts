@@ -34,6 +34,13 @@ describe('the files of a site\'s app', () => {
         expect(shellFiles({ ...site, declaration })['native/ios/App/Site.xcconfig']).not.toContain('ENTITLEMENTS')
     })
 
+    test('the page shown without a connection is where Capacitor is told it is, and leads back to the site', () => {
+        const files = shellFiles({ app, declaration, origin: 'https://omega.example.no' })
+        expect(JSON.parse(files['capacitor.config.json']))
+            .toMatchObject({ webDir: 'native/web', server: { errorPath: 'index.html' } })
+        expect(files['native/web/index.html']).toContain('<a href="https://omega.example.no"')
+    })
+
     test('a light site has dark text in the phone\'s bars, and http is let through for a development host alone', () => {
         const files = shellFiles({
             app,

@@ -26,6 +26,15 @@ too, see [Against the dev server](../getting-started/native-app.md#against-the-d
 `capacitor.config.json` that `cap sync` copies. `cap sync` alone does not write Xcode's, so go from one site to another
 with `app:configure`.
 
+## Without a connection
+
+The app holds one page itself, which `app:configure` writes to `native/web/`. It says that the site is not reached, and leads to
+the site's front page.
+
+Capacitor would show it more often: on Android in place of the site's own error pages, and on iOS when another page load or a
+download takes the place of one. `MainActivity.java` and `SiteNavigationDelegate` in `CapacitorView.swift` keep it to connections
+that fail. A web view too old for Capacitor gets the page too, whatever the connection.
+
 ## What a page does with the phone
 
 A page reaches the phone through Capacitor's plugins, only in the browser's code: in `src/app/_components/NativeApp/` when it is
