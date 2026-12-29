@@ -3,17 +3,57 @@
 The services move from Prisma 7 to [Prisma 8](https://www.prisma.io/docs/orm/reference/orm-client) a few at a time. Until all have,
 both clients are in the app, on the same database and in the same transactions.
 
-## Querying with Prisma 8
+## How a service is written
 
 An operation is handed the client of Prisma 7, as before, and asks for the one of 8 that stands where it does:
 
 ```ts
-operation: async ({ prisma, params }) => await prisma8Of(prisma).orm.public.Flair.whereUnique({ id: params.id }).first()
+import { prisma as root } from '@/prisma-pn-client-instance'
+
+/** Includes the image a flair is shown by. */
+const withImage = prisma8Of(root).orm.public.Flair
+    .fragment(flairs => flairs.include('image', image => image.select('id', 'alt')))
+
+export const flairOperations = {
+    readAll: defineOperation(flairContract.readAll, {
+        read: true,
+        operation: async ({ prisma }) => {
+            const { Flair } = prisma8Of(prisma).orm.public
+            const flairs = await Flair.with(withImage).orderBy(({ rank }) => rank.asc()).all()
+            return flairs.map(flair => linked('Flair', flair))
+        },
+    }),
+    update: defineOperation(flairContract.update, {
+        read: false,
+        operation: ({ prisma, params, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.Flair.whereUnique({ id: params.flairId }).updateFirst(data)
+        ),
+    }),
+} as const
 ```
 
 `prisma8Of` is in `src/prisma/prisma8/bridge.ts`. Given the client of a transaction, it gives one in the same transaction, so a
 service that has moved and one that has not can be called in one transaction and are committed or undone together. It knows the
 app's own client and those of the transactions it opens, and throws for any other.
+
+- **What is read of a model is written once.** Used by another service, or included from another model, it is a fragment named
+  `with…`, in a server-only file in the folder of the service that owns the model, made on the app's own client. `.with(fragment)`
+  comes right after the model, before `select` and the filter. Used by one service from the model itself, it is a function of the
+  client below the operations, which takes `PrismaPossibleTransaction<false>`.
+- **An equality goes in `where({ … })`, any other condition in a `.where(({ endDate }) => endDate.gte(now))` of its own.** `and` is
+  for inside an `or` or the filter of a relation. `in([])` matches nothing, so an empty list needs no check.
+- **A page of a list** is read as [Paging](../frontend/paging.md) says.
+- **The number of rows of a relation** is `.include('lockers', lockers => lockers.count())`, and of the model itself
+  `.aggregate(aggregate => ({ trials: aggregate.count() }))`. `combine` reads one relation in several ways at once.
+- **A write whose rows are not used** is `updateAndCount`, `deleteAndCount` or `createAndCount`, which takes
+  `{ onConflict: 'skip' }` for rows that may be there already.
+- **A row that is read and then written** is one constant, `const flair = Flair.whereUnique({ id })`, for both
+  `flair.select('imageId').firstOrThrow()` and `orNotFound(flair.updateFirst(…))`.
+- **The tests** that a missing row is refused use `expectNotFound`.
+- **The rest** is in the guide of the package itself,
+  `node_modules/@prisma/orm-postgres/skills/prisma-8/references/queries-postgres.md`.
+
+## What differs from Prisma 7
 
 - **Send the calls in a transaction one at a time.** Prisma 8 refuses another call while a write of several statements is under
   way there, so no `Promise.all` around such writes. A call of Prisma 7 must not run beside one either: it is not refused, but
