@@ -8,6 +8,11 @@ import type { z } from 'zod'
 
 const visibilityId = visibilityParamsFieldSchemas.pick({ visibilityId: true })
 const requirements = visibilityDataFieldSchemas.pick({ requirements: true })
+const levelRequirements = visibilityDataFieldSchemas.pick({
+    visibilityRegularRequirements: true,
+    visibilityAdminRequirements: true,
+})
+const levelIds = visibilityParamsFieldSchemas.pick({ visibilityRegularId: true, visibilityAdminId: true })
 const adminRequirements = visibilityAdminLevelDataFieldSchemas.pick({ requirements: true })
 
 /**
@@ -42,6 +47,8 @@ export const visibilityInternalContract = defineSubContract('visibilityInternal'
     create: {},
     createWithRequirements: { data: requirements },
     destroy: { params: visibilityId },
+    createLevels: { data: levelRequirements },
+    destroyLevels: { params: levelIds },
 })
 
 /**

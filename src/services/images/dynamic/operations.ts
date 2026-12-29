@@ -89,26 +89,16 @@ export const dynamicImageOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
-            const visibilityRegular = await visibility.internal.create.internalCall({ prisma, data: { requirements: [] } })
-            const visibilityAdmin = await visibility.internal.create.internalCall({
+            const levels = await visibility.internal.createLevels.internalCall({
                 prisma,
-                data: { requirements: data.visibilityAdminRequirements },
+                data: { ...data, visibilityRegularRequirements: [] },
             })
 
             return await prisma.imageCollection.create({
                 data: {
                     name: data.collectionName,
                     description: data.collectionDescription,
-                    visibilityRegular: {
-                        connect: {
-                            id: visibilityRegular.id
-                        }
-                    },
-                    visibilityAdmin: {
-                        connect: {
-                            id: visibilityAdmin.id
-                        }
-                    }
+                    ...levels,
                 }
             })
         }
@@ -117,8 +107,9 @@ export const dynamicImageOperations = {
     imageCollection: implementImageCollectionOperations(dynamicImageContract.imageCollection, {
         allowedExtensions,
         ownsCollection: ownershipCheck,
-        authorizerData: async ({ collectionId, prisma }) => ({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params: { collectionId }, prisma }),
+        authorizerData: ({ collectionId, prisma }) => visibility.internal.authorizerData({
+            params: { collectionId },
+            prisma,
         }),
     }),
 } as const

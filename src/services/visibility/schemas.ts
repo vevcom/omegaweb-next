@@ -28,6 +28,8 @@ const adminRequirementsSchema = z.array(
 
 export const visibilityDataFieldSchemas = z.object({
     requirements: visibilityRequirementsSchema,
+    visibilityRegularRequirements: visibilityRequirementsSchema,
+    visibilityAdminRequirements: visibilityRequirementsSchema,
 })
 
 export const visibilityAdminLevelDataFieldSchemas = z.object({
@@ -35,5 +37,7 @@ export const visibilityAdminLevelDataFieldSchemas = z.object({
 })
 
 export const visibilityParamsFieldSchemas = z.object({
-    visibilityId: z.number()
+    visibilityId: z.number(),
+    visibilityRegularId: z.number(),
+    visibilityAdminId: z.number(),
 })
