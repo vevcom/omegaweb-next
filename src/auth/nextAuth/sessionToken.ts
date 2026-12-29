@@ -1,12 +1,14 @@
 import '@ow-server-only'
 import { permissionsMaxAge, revocationCheckMaxAge } from './constants'
 import { SharedCache } from '@/lib/sharedCache'
+import { linked } from '@/prisma/linked'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma } from '@/prisma-pn-client-instance'
 import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
 import { userOperations } from '@/services/users/operations'
 import { permissionOperations } from '@/services/permissions/operations'
 import { groupOperations } from '@/services/groups/operations'
-import { companyUserOfSessionSelection } from '@/services/careers/companies/users/constants'
+import { companyUserOfSessionFields } from '@/services/careers/companies/users/constants'
 import type { JWT } from 'next-auth/jwt'
 
 /** The login a session came from, which it carries so the checks on it can follow. */
@@ -105,10 +107,11 @@ export async function companySessionTokenOf(companyUserId: number, loginSession?
         ...ofLoginSession,
         permissionsReadAt: Date.now(),
         user: null,
-        companyUser: await prisma.companyUser.findUniqueOrThrow({
-            where: { id: companyUserId },
-            select: companyUserOfSessionSelection,
-        }),
+        companyUser: linked('CompanyUser', await prisma8Of(prisma).orm.public.CompanyUser
+            .whereUnique({ id: companyUserId })
+            .select(...companyUserOfSessionFields)
+            .include('company', company => company.select('id', 'name'))
+            .firstOrThrow()),
         permissions: await readForToken(() => permissionOperations.readDefaultPermissions.internalCall({})),
         memberships: [],
     }

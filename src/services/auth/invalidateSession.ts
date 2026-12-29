@@ -51,8 +51,3 @@ export function staleSessions<Write>(sessions: { updateAll: (values: typeof next
 
 /** As {@link staleSessions}, for Prisma 7. */
 export const staleLoginSessions = { updateMany: { where: {}, data: { contentRevision: { increment: 1 } } } } as const
-
-/** The `loginSessions` of an update of a user or a company user that ends every session they have. */
-export function endedLoginSessions() {
-    return { updateMany: { where: { endedAt: null }, data: { endedAt: new Date() } } }
-}

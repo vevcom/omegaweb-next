@@ -27,7 +27,7 @@ The server knows an earlier login by the cookie of the domain it answers on alon
 
 ### Ending sessions and renewing tokens
 
-**Ending an account's sessions** ends its rows, in the update of the user or company user that asks for it, as a new password and a changed company role do: with `loginSessions: endedLoginSessions()` in Prisma 7 (`src/services/auth/invalidateSession.ts`), and with an `updateAll` of the sessions not ended in Prisma 8.
+**Ending an account's sessions** ends its rows, in the update of the user or company user that asks for it, as a new password and a changed company role do, with an `updateAll` of the sessions not ended.
 
 **What a token holds**, the user or company user, the memberships and the permissions, is read again when its row has been marked stale since, or when it is older than `permissionsMaxAge`. A write that changes any of it marks the rows in its own transaction: `loginSessions: staleSessions` in an update of the user or company user itself (`staleLoginSessions` with Prisma 7), and `invalidateOneUserSessionData`, `invalidateManyUserSessionData`, `invalidateAllUserSessionData` or `invalidateCompanySessionData` for anything else. A write that forgets it is seen within `permissionsMaxAge`.
 

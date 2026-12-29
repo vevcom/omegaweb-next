@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma } from '@/prisma-pn-client-instance'
 import { comparePasswordOrNone } from '@/auth/passwordHash'
 
@@ -9,10 +10,11 @@ import { comparePasswordOrNone } from '@/auth/passwordHash'
  * A password is compared in every case, so neither can how long the answer takes.
  */
 export async function companyUserIdOfCredentials(email: string, password: string): Promise<number | null> {
-    const companyUser = await prisma.companyUser.findFirst({
-        where: { email: email.trim().toLowerCase(), active: true },
-        select: { id: true, credentials: { select: { passwordHash: true } } },
-    })
+    const companyUser = await prisma8Of(prisma).orm.public.CompanyUser
+        .where({ email: email.trim().toLowerCase(), active: true })
+        .select('id')
+        .include('credentials', credentials => credentials.select('passwordHash'))
+        .first()
     const matches = await comparePasswordOrNone(password, companyUser?.credentials?.passwordHash)
     return matches && companyUser ? companyUser.id : null
 }

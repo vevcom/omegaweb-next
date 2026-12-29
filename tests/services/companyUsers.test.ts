@@ -3,6 +3,8 @@ import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { companyUserOperations } from '@/services/careers/companies/users/operations'
+import { companyUserAuthOperations } from '@/services/careers/companies/users/auth/operations'
+import { expectNotFound } from 'tests/expectNotFound'
 import { recordSentMail, waitUntil } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 
@@ -84,6 +86,21 @@ describe('company users', () => {
         expect(companyUsers.map(companyUser => companyUser.email)).not.toContain('annen@example.com')
     })
 
+    test('the admins and the others are each listed by name', async () => {
+        const { id } = await prisma.company.create({ data: { name: 'Brukertest Rekke AS', description: '' } })
+        await prisma.companyUser.createMany({
+            data: [
+                { firstname: 'Kari', lastname: 'Vik', admin: false },
+                { firstname: 'Ola', lastname: 'Berg', admin: true },
+                { firstname: 'Kari', lastname: 'Berg', admin: false },
+                { firstname: 'Anne', lastname: 'Vik', admin: true },
+            ].map((companyUser, index) => ({ ...companyUser, email: `rekke-${index}@example.com`, companyId: id })),
+        })
+        const companyUsers = await companyUserOperations.readOfCompany({ params: { companyId: id }, session: companyAdmin })
+        expect(companyUsers.map(({ firstname, lastname }) => `${firstname} ${lastname}`))
+            .toEqual(['Anne Vik', 'Ola Berg', 'Kari Berg', 'Kari Vik'])
+    })
+
     test('changing the role ends the sessions that carry the old one', async () => {
         const companyUser = await register('rolle@example.com')
         const { sid } = await companySessionTokenOf(companyUser.id)
@@ -96,6 +113,48 @@ describe('company users', () => {
 
         const { endedAt } = await prisma.loginSession.findUniqueOrThrow({ where: { id: sid } })
         expect(endedAt).not.toBeNull()
+    })
+
+    test('a change reaches the sessions of the company user alone', async () => {
+        const [changed, colleague] = [await register('endres@example.com'), await register('kollega@example.com')]
+        const { sid } = await companySessionTokenOf(changed.id)
+        const { sid: sidOfColleague } = await companySessionTokenOf(colleague.id)
+        const sessionOf = (id: string | undefined) => prisma.loginSession.findUniqueOrThrow({
+            where: { id },
+            select: { contentRevision: true, endedAt: true },
+        })
+
+        await companyUserOperations.update({
+            params: { id: changed.id },
+            data: { firstname: 'Kari', lastname: 'Hansen' },
+            session: companyAdmin,
+        })
+        expect(await sessionOf(sid)).toEqual({ contentRevision: 1, endedAt: null })
+
+        const changeRole = () => companyUserOperations.updateRole({
+            params: { id: changed.id },
+            data: { admin: true, active: true },
+            session: companyAdmin,
+        })
+        await changeRole()
+        const ended = await sessionOf(sid)
+        expect(ended).toEqual({ contentRevision: 1, endedAt: expect.any(Date) })
+        await changeRole()
+        expect(await sessionOf(sid)).toEqual(ended)
+
+        expect(await sessionOf(sidOfColleague)).toEqual({ contentRevision: 0, endedAt: null })
+    })
+
+    test('one that does not exist is not found', async () => {
+        const gone = { params: { id: 1_000_000 }, session: companyAdmin }
+        await expectNotFound(
+            () => companyUserOperations.read(gone),
+            () => companyUserOperations.update({ ...gone, data: { firstname: 'Kari', lastname: 'Hansen' } }),
+            () => companyUserOperations.updateRole({ ...gone, data: { admin: true, active: true } }),
+            () => companyUserOperations.destroy(gone),
+            () => companyUserAuthOperations.sendPasswordLink(gone),
+            () => companyUserAuthOperations.registerNewEmail({ ...gone, data: { email: 'ny@example.com' } }),
+        )
     })
 
     test('deleting a company removes its users', async () => {
