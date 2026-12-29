@@ -1,6 +1,6 @@
 import { docsRoutes } from '@/app/(omegaweb)/docs/routes'
 import { appHref } from '@/lib/sites/href'
-import type { DocsPath } from './types'
+import type { DocsNode, DocsPath } from './types'
 import type { AppHref } from '@/lib/sites/href'
 
 export const docsLib = {
@@ -8,6 +8,7 @@ export const docsLib = {
     markdownHref,
     pageOfFile,
     nodePathOf,
+    nodeAt,
 } as const
 
 function href([tab, ...path]: DocsPath): AppHref {
@@ -33,4 +34,12 @@ function pageOfFile(file: string[]): string[] {
 /** The path of what shows the page in the tree, where an `index` is its folder. */
 function nodePathOf([tab, ...names]: DocsPath): DocsPath {
     return [tab, ...(names.at(-1) === 'index' ? names.slice(0, -1) : names)]
+}
+
+function nodeAt(tree: DocsNode, path: DocsPath): DocsNode | undefined {
+    const [, ...names] = path
+    return names.reduce<DocsNode | undefined>(
+        (node, name) => node?.children.find(child => child.path.at(-1) === name),
+        tree,
+    )
 }
