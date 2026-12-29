@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { UpdateContactInfoSubmitter } from './ContactInfoSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -15,7 +16,7 @@ export default function ContactInfoForm({ username, mobile, allergies }: PropTyp
                 params: { username },
                 authorizerData: { userField: { username } },
             })}
-            submitText="Lagre"
+            submitText={texts.save}
             refreshOnSuccess
             defaultValues={{ mobile: mobile ?? '', allergies: allergies ?? '' }}
         />
