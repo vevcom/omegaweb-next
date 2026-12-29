@@ -53,13 +53,22 @@ function startPage({ declaration }: Shell): string {
     return `<!DOCTYPE html><title>${declaration.shortName}</title>\n`
 }
 
-function xcconfig({ app, declaration }: Shell): string {
+function xcconfig({ app, declaration, origin }: Shell): string {
     return [
         `PRODUCT_BUNDLE_IDENTIFIER = ${app.id}`,
         `APP_DISPLAY_NAME = ${declaration.shortName}`,
         ...(app.appleTeamId ? [`DEVELOPMENT_TEAM = ${app.appleTeamId}`] : []),
+        ...(app.appleTeamId && origin.startsWith('https:') ? linkSettings(origin) : []),
         '',
     ].join('\n')
+}
+
+/** The app asks to open the domain's links only when the domain can vouch for it, see appleAppSiteAssociation. */
+function linkSettings(origin: string): string[] {
+    return [
+        `APP_HOST = ${new URL(origin).hostname}`,
+        'CODE_SIGN_ENTITLEMENTS = App/App.entitlements',
+    ]
 }
 
 function colorSet({ declaration }: Shell) {

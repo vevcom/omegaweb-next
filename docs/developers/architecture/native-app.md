@@ -52,7 +52,7 @@ What a sign in is otherwise is under [Authentication](authentication.md#one-doma
 4. The phone hands the app that address. The page takes the code to the site's callback in the web view, whose state
    cookie holds the PKCE verifier the code is exchanged with. So a code of our sign in that another app caught is of no use to it.
 
-The phone keeps an address until a page listens for one, so the page takes only the answer to the sign in it started
+The answer to an earlier sign in can still come, so the page takes only the one to the sign in it started
 (`ssoCallbackOfAppUrl`). The callback sends the app back to the page where it refuses a browser with a line of text.
 
 **Being the app gives no access.** Anything can send that user agent, so `isFromAppOf` only picks between ways open to all, and so
@@ -74,10 +74,17 @@ form, which says that the app asks**.
 A notice shown anywhere else is not enough: an address can lead to the endpoint by another of our pages. A visitor who goes on
 for the wrong app has still given it a session, since the phone decides which of two apps gets an address both claim.
 
+Where Omega's main domain is also the auth domain, the web view of its app can reach the endpoint. When that web view asks for a
+code to an app, it is sent to the login form whatever the cookie says, since only a link another app had it open would ask. A
+domain set apart to sign in is another host, which Capacitor opens in the phone's browser.
+
 ### Logging out in the app
 
 A logout in the app leaves out the auth domain's end session endpoint. The session there is in the browser the tab belongs to, out
 of the web view's reach, and the login it is normally of has ended already.
+
+"Logg ut" on the login form in the tab goes to that endpoint and back to the form, since the site's logout page would open in
+the app.
 
 ## A site vouches for its app
 
@@ -90,3 +97,27 @@ A phone opens a site's links in an app only when the site says that the app is i
 - An alias of a domain redirects, and neither platform follows that, so its links open in the browser.
 
 Production's ids and certificates are set in vivat. What the deployment gives is in `deploy/README.md`.
+
+## Links to the site
+
+A link to a page of the site's main domain, followed anywhere on the phone, opens in the app at that page. Capacitor hands it to
+`OpenedLinks`, which goes there. Another app can hand ours any address, so `pageOfOpenedLink` lets only a page of the site through.
+
+**These stay in the browser:** what is under `/api/`, where a sign in under way comes back, the files under `/store/`, and `/terms`,
+which someone registering in the browser reads on the way. A link on another domain of the site does too, as the app loads the main
+one.
+
+Each platform is told so in its own place, and `tests/lib/nativeApp/openedLinks.test.ts` holds the two to the same paths:
+
+- **iOS** reads the paths from the association file. The host is in `App.entitlements`, which the app is only given for a site on
+  https whose `app` names the Apple team.
+- **Android** reads them from the `.Links` alias in `AndroidManifest.xml`. It is on from Android 12, since an older one cannot leave
+  paths out.
+
+A link in the app to any other host leaves for the phone's browser, which Capacitor does itself.
+
+**A redirect counts as a link.** A phone's browser opens one that comes from another domain in the app too, and the end of a sign in
+in the browser is one, and so is the way back from Feide where Omega's main domain is also the auth domain. So for a site with an
+`app` a sign in goes on to a page with `redirectInBrowser`, which sends a browser there by a small page that takes the address first.
+Safari and Chrome do not hand an app the address they are already on, which is read from their
+source code and documented by neither.

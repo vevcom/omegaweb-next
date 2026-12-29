@@ -41,6 +41,8 @@ COPY jest.config.ts ./
 COPY .env.default ./
 # A test keeps the example valid, since a developer's sites.json starts as a copy of it.
 COPY sites.example.json ./
+# A test holds the links that open the Android app against those that open the one on iOS.
+COPY native/android/app/src/main/AndroidManifest.xml native/android/app/src/main/
 # src and tests are expected to be binded in test
 
 CMD ["npm", "run", "test"]

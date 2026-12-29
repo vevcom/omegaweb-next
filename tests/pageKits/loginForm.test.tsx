@@ -71,6 +71,7 @@ function formFor(appSignIn: { appName: string, consent: string } | null) {
         callbackUrl={appHref('/users/me')}
         destination={null}
         appSignIn={appSignIn}
+        logout={appHref('/logout')}
         initialError={null}
     />)
 }
