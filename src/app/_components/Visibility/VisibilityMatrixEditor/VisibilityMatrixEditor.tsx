@@ -1,4 +1,5 @@
 'use client'
+import { usePickText } from '#pickText'
 import Button from '@/components/UI/Button'
 import Checkbox from '@/components/UI/Checkbox'
 import Dropdown from '@/components/UI/Dropdown'
@@ -12,6 +13,7 @@ import {
     groupNameOf,
     visibilityWarnings,
 } from '@/components/Visibility/describeVisibility'
+import { texts } from '@/components/Visibility/texts'
 import { pickedGroupIds, withPickedGroups, withoutRepeats } from '@/components/Visibility/pickedGroups'
 import { findGroup, orderOptions } from '@/lib/groups/groupOptions'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -21,25 +23,26 @@ import type { DefaultMembershipRequirements } from '@/components/Visibility/pick
 import type { ExpandedGroup } from '@/services/groups/types'
 import type { VisibilityCondition, VisibilityRequirement } from '@/services/visibility/types'
 import type { GroupType } from '@/prisma-generated-pn-types'
+import type { LanguageText } from '@/lib/languages'
 
 type PropTypes = {
     /** Ends the sentence saying who gets in, such as "kan lese nyheten". */
-    verb: string,
+    verb: LanguageText,
     /** What no requirements means here. Left out where that must not be offered, as for those administrating. */
-    everyone?: string,
+    everyone?: LanguageText,
     defaultMembershipRequirements: DefaultMembershipRequirements,
     defaultValue?: VisibilityRequirement[],
     onChange: (requirements: VisibilityRequirement[]) => void,
 }
 
-const groupTypeNames: Record<GroupType, string> = {
-    OMEGA_MEMBERSHIP_GROUP: 'Medlemskap',
-    CLASS: 'Klasse',
-    COMMITTEE: 'Komité',
-    INTEREST_GROUP: 'Interessegruppe',
-    STUDY_PROGRAMME: 'Studieretning',
-    MANUAL_GROUP: 'Andre grupper',
-    REVUE_SUB_GROUP: 'Revyundergruppe',
+const groupTypeNames: Record<GroupType, LanguageText> = {
+    OMEGA_MEMBERSHIP_GROUP: texts.membership,
+    CLASS: texts.class,
+    COMMITTEE: texts.committee,
+    INTEREST_GROUP: texts.interestGroup,
+    STUDY_PROGRAMME: texts.studyProgramme,
+    MANUAL_GROUP: texts.otherGroups,
+    REVUE_SUB_GROUP: texts.revueSubGroup,
 }
 const ANY_ORDER = -1
 
@@ -56,8 +59,9 @@ function ConditionChip({ condition, groups, onChange, onRemove }: {
     onChange: (condition: VisibilityCondition) => void,
     onRemove: () => void,
 }) {
+    const pickText = usePickText()
     const [choosing, setChoosing] = useState(false)
-    const name = groupNameOf(condition, groups)
+    const name = groupNameOf(condition, groups, pickText)
 
     return <li className="flex flex-col gap-1 min-w-0">
         <span className={`
@@ -66,17 +70,17 @@ function ConditionChip({ condition, groups, onChange, onRemove }: {
         `}>
             <button
                 type="button"
-                title="Velg orden, og om bare de aktive eller administratorene gjelder"
+                title={pickText(texts.chooseMemberships)}
                 aria-expanded={choosing}
                 onClick={() => setChoosing(!choosing)}
                 className="py-1 pl-3 pr-1 border-none bg-transparent text-base-content text-left cursor-pointer"
             >
                 {name}
-                <span className="text-base-content/80">{' · '}{describeMemberships(condition)}</span>
+                <span className="text-base-content/80">{' · '}{describeMemberships(condition, pickText)}</span>
             </button>
             <button
                 type="button"
-                aria-label={`Fjern ${name}`}
+                aria-label={pickText(texts.removeNamed(name))}
                 onClick={onRemove}
                 className="
                     flex items-center justify-center size-6 mr-1 border-none rounded-full bg-transparent
@@ -89,24 +93,24 @@ function ConditionChip({ condition, groups, onChange, onRemove }: {
         </span>
         {choosing && <div className="flex flex-wrap items-center gap-x-3">
             <SelectNumber
-                label="Orden"
+                label={texts.order}
                 value={condition.order ?? ANY_ORDER}
                 options={[
-                    { value: ANY_ORDER, label: 'Alle ordener', key: 'any' },
+                    { value: ANY_ORDER, label: texts.allOrders, key: 'any' },
                     ...orderOptions(findGroup(groups, condition.groupId)).reverse().map(option => ({
                         ...option,
-                        label: `${option.label}. orden`,
+                        label: texts.ofOrder(option.label),
                     })),
                 ]}
                 onChange={value => onChange({ ...condition, order: value === ANY_ORDER ? null : value })}
             />
             <Checkbox
-                label="Bare aktive"
+                label={texts.onlyActive}
                 checked={condition.onlyActive}
                 onChange={event => onChange({ ...condition, onlyActive: event.target.checked })}
             />
             <Checkbox
-                label="Bare administratorer"
+                label={texts.onlyAdministrators}
                 checked={condition.onlyAdmins}
                 onChange={event => onChange({ ...condition, onlyAdmins: event.target.checked })}
             />
@@ -122,6 +126,7 @@ function ConditionChip({ condition, groups, onChange, onRemove }: {
  */
 export default function VisibilityMatrixEditor(props: PropTypes) {
     const { verb, everyone, defaultMembershipRequirements } = props
+    const pickText = usePickText()
     const [requirements, setRequirements] = useState<VisibilityRequirement[]>(props.defaultValue ?? [])
     const onChange = (changed: VisibilityRequirement[]) => {
         setRequirements(changed)
@@ -139,8 +144,8 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
     // No requirements at all lets everyone in, so saying no one gets in would be wrong there.
     const nobody = requirements.some(list => list.conditions.length === 0)
     const sentence = unfinished
-        ? 'Velg minst én gruppe.'
-        : `${describeVisibility({ requirements }, groups, { everyone })} ${verb}.`
+        ? pickText(texts.chooseAGroup)
+        : `${describeVisibility({ requirements }, groups, pickText, { everyone })} ${pickText(verb)}.`
 
     return <div className="flex flex-col gap-2 w-full min-w-0">
         <p
@@ -150,7 +155,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
                 ${unfinished ? 'bg-warning/15' : 'bg-primary/15'}
             `}
         >
-            {nobody ? 'Ingen slipper inn ennå. Velg minst én gruppe.' : sentence}
+            {nobody ? pickText(texts.nobodyYet) : sentence}
         </p>
 
         {everyone !== undefined && <ModeSwitch
@@ -162,17 +167,17 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
             }}
             options={[
                 { value: 'everyone', label: everyone },
-                { value: 'specific', label: 'Bestemte grupper' },
+                { value: 'specific', label: texts.certainGroups },
             ]}
         />}
 
         {specific && <>
             {lists.map((list, listIndex) => <div key={listIndex} className="flex flex-col gap-2 min-w-0">
-                {listIndex > 0 && <span className="text-s text-base-content/80">og</span>}
+                {listIndex > 0 && <span className="text-s text-base-content/80">{pickText(texts.and)}</span>}
                 <div className="flex flex-col gap-2 p-3 rounded-inner border border-base-300">
                     <div className="flex justify-between gap-2">
                         <span className="text-s font-medium">
-                            {list.conditions.length > 1 ? 'Må være i én av disse' : 'Må være i'}
+                            {pickText(list.conditions.length > 1 ? texts.mustBeInOneOf : texts.mustBeIn)}
                         </span>
                         {lists.length > 1 && <Button
                             type="button"
@@ -180,7 +185,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
                             color="neutral"
                             onClick={() => onChange(lists.filter((_, index) => index !== listIndex))}
                         >
-                            Fjern
+                            {texts.remove}
                         </Button>}
                     </div>
                     {list.conditions.length > 0 && <ul className="flex flex-wrap gap-2 m-0 p-0 list-none">
@@ -200,7 +205,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
                     <Dropdown
                         searchable
                         multiple
-                        label="Legg til gruppe"
+                        label={texts.addGroup}
                         options={groupOptions(groups)}
                         value={pickedGroupIds(list.conditions, groups, defaultMembershipRequirements)}
                         onChange={groupIds => setConditions(
@@ -211,7 +216,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
                     />
                 </div>
             </div>)}
-            {visibilityWarnings({ requirements: lists }, groups).map(warning => <p key={warning} className="
+            {visibilityWarnings({ requirements: lists }, groups, pickText).map(warning => <p key={warning} className="
                 m-0 py-2 px-3 rounded-inner bg-warning/15 text-s
             ">
                 {warning}
@@ -222,7 +227,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
                 onClick={() => onChange([...lists, { conditions: [] }])}
                 className="self-start m-0! py-1! px-3! text-s!"
             >
-                <FontAwesomeIcon icon={faPlus} /> Og må også være i
+                <FontAwesomeIcon icon={faPlus} /> {pickText(texts.mustAlsoBeIn)}
             </Button>
         </>}
     </div>

@@ -320,7 +320,7 @@ export const takenByForms = <>
             Submitter.setCapability(UpdateRegularLevelSubmitter, ClientCapabilities.under(bound, 'updateRegularLevel')),
             { params: { visibilityId: 1 } },
         )}
-        props={{ wording: { ...wording.regular, heading: ownerVisibility.regular.heading } }}
+        props={{ wording: { ...wording.regular, heading: ownerVisibility.regular.question } }}
     />
 </>
 

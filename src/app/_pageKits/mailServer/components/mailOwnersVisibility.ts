@@ -1,16 +1,17 @@
 'use client'
+import { texts } from './texts'
 import { implementVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import { adminDefaultMembershipRequirements } from '@/components/Visibility/defaultMembershipRequirements'
 import { mailAliasClientCapabilities } from '@/capabilities/mail/alias/clientCapabilities'
 import { mailingListClientCapabilities } from '@/capabilities/mail/list/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
-const verb = 'ser og kobler dette'
+const verb = texts.seeAndConnect
 
 /** A new alias or mailing list may be left without owners, which leaves it to the mail server admins. */
 export const newMailOwners = implementVisibilityUI({
     verb,
-    everyone: 'Bare e-posttjeneradministratorene',
+    everyone: texts.onlyMailServerAdministrators,
     defaultMembershipRequirements: adminDefaultMembershipRequirements,
 })
 

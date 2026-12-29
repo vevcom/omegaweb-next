@@ -8,6 +8,8 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { visibilityOperations } from '@/services/visibility/operations'
 import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
+import { texts } from '@/services/visibility/texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { isPrismaClient } from '@/services/serviceOperation'
 import { testSession } from 'tests/utils'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
@@ -565,7 +567,7 @@ describe('double level visibility implementation', () => {
             errorCode: 'BAD DATA',
             parseError: { error: { issues: [{
                 path: ['requirements', 1, 'conditions'],
-                message: 'Du må velge hvem som kan administrere',
+                message: issueMessage(texts.administratorsRequired),
             }] } },
         })
 

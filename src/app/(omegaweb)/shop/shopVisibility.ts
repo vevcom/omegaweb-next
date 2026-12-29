@@ -1,9 +1,11 @@
 'use client'
+import { texts } from './texts'
 import { implementDoubleLevelVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import {
     adminDefaultMembershipRequirements,
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
+import { texts as visibilityTexts } from '@/components/Visibility/texts'
 import { shopClientCapabilities } from '@/capabilities/shop/shop/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
@@ -19,12 +21,12 @@ export const shopVisibility = implementDoubleLevelVisibilityUI({
         })
     ),
     regular: {
-        verb: 'kan handle i butikken',
-        everyone: 'Alle',
+        verb: texts.canShop,
+        everyone: visibilityTexts.everyone,
         defaultMembershipRequirements: regularDefaultMembershipRequirements,
     },
     admin: {
-        verb: 'kan administrere butikken',
+        verb: texts.canAdministrate,
         defaultMembershipRequirements: adminDefaultMembershipRequirements,
     },
 })

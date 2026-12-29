@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { SelectString } from '@/components/UI/Select'
@@ -21,8 +22,8 @@ const NO_REQUIREMENTS: VisibilityRequirement[] = []
 const audienceOfRequirements = z.object({ requirements: visibilityRequirementsSchema })
 
 const audienceRequirements = implementVisibilityUI({
-    verb: 'får varselet',
-    everyone: 'Alle abonnenter',
+    verb: texts.getTheNotification,
+    everyone: texts.allSubscribers,
     // Sent at once, so to those in the group now.
     defaultMembershipRequirements: adminDefaultMembershipRequirements,
 })

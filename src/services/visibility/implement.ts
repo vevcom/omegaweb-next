@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { texts } from './texts'
 import { visibilityOperations } from './operations'
 import { doubleLevelVisibilityContract, visibilityContract, visibilityOwnerInternalContract } from './contract'
 import { ServiceError } from '@/services/error'
@@ -134,7 +135,7 @@ export function implementVisibilityOperations<
             })).id === params.visibilityId,
             beforeRun: ({ data }) => {
                 if (emptyMeans === 'REFUSED' && data.requirements.length === 0) {
-                    throw new ServiceError('BAD DATA', 'Du må velge hvem som kan administrere')
+                    throw new ServiceError('BAD DATA', texts.administratorsRequired)
                 }
             },
         }),

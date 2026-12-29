@@ -1,5 +1,6 @@
 'use client'
 import { eventQuotaVisibility } from './eventVisibility'
+import { usePickText } from '#pickText'
 import { describeVisibility } from '@/components/Visibility/describeVisibility'
 import { Session } from '@/auth/session/Session'
 import useAllowed, { allowedFor } from '@/hooks/capabilities/useAllowed'
@@ -23,10 +24,13 @@ const passesNoOne = (visibility: VisibilityMatrix) => (
 
 /** Who sees the event, as its setup stands. */
 export function EventSeenBy({ access }: { access: EventAccess }) {
+    const pickText = usePickText()
     const groups = useFlatGroups()
     const showing = visibilitiesShowingEvent(access)
     const described = Array.from(new Set(
-        showing.filter(visibility => !passesNoOne(visibility)).map(visibility => describeVisibility(visibility, groups))
+        showing
+            .filter(visibility => !passesNoOne(visibility))
+            .map(visibility => describeVisibility(visibility, groups, pickText))
     ))
 
     return <div className="flex flex-col gap-1">

@@ -1,7 +1,8 @@
 import { describeMemberships, describeVisibility, visibilityWarnings } from '@/components/Visibility/describeVisibility'
+import { pickDefaultText, textPicker } from '@/lib/languages'
 import { describe, expect, test } from '@jest/globals'
 import type { ExpandedGroup } from '@/services/groups/types'
-import type { VisibilityCondition } from '@/services/visibility/types'
+import type { VisibilityCondition, VisibilityMatrix } from '@/services/visibility/types'
 
 const groups = [
     { id: 1, name: '1. klasse', groupType: 'CLASS', order: 108 },
@@ -18,42 +19,51 @@ function condition(groupId: number, order: number | null, onlyActive = false, on
 const active = (groupId: number) => condition(groupId, null, true)
 
 describe('describeVisibility', () => {
+    const inBokmål = (visibility: VisibilityMatrix, known = groups) => describeVisibility(visibility, known, pickDefaultText)
+
     test('calls everyone what it is told to, for an authorizer that asks more than the visibility', () => {
-        expect(describeVisibility({ requirements: [] }, groups, { everyone: 'Alle som er logget inn' }))
+        expect(describeVisibility({ requirements: [] }, groups, pickDefaultText, { everyone: 'Alle som er logget inn' }))
             .toBe('Alle som er logget inn')
     })
 
     test('no requirements let everyone in', () => {
-        expect(describeVisibility({ requirements: [] }, groups)).toBe('Alle')
+        expect(inBokmål({ requirements: [] })).toBe('Alle')
     })
 
     test('names the groups of one requirement as alternatives', () => {
-        expect(describeVisibility({ requirements: [{ conditions: [active(1), active(2)] }] }, groups))
+        expect(inBokmål({ requirements: [{ conditions: [active(1), active(2)] }] }))
             .toBe('1. klasse (aktive) eller 2. klasse (aktive)')
     })
 
     test('joins several requirements, since all of them must pass', () => {
-        expect(describeVisibility({
+        expect(inBokmål({
             requirements: [{ conditions: [active(3)] }, { conditions: [active(1)] }],
-        }, groups)).toBe('Medlemmer (aktive) som også er i 1. klasse (aktive)')
+        })).toBe('Medlemmer (aktive) som også er i 1. klasse (aktive)')
     })
 
     test('says of each group which of its memberships are meant', () => {
-        expect(describeVisibility({ requirements: [{ conditions: [condition(5, 107, true), active(2)] }] }, groups))
+        expect(inBokmål({ requirements: [{ conditions: [condition(5, 107, true), active(2)] }] }))
             .toBe('Styret (107. orden, aktive) eller 2. klasse (aktive)')
     })
 
     test('a list without groups lets no one in', () => {
-        expect(describeVisibility({ requirements: [{ conditions: [active(3)] }, { conditions: [] }] }, groups)).toBe('Ingen')
+        expect(inBokmål({ requirements: [{ conditions: [active(3)] }, { conditions: [] }] })).toBe('Ingen')
     })
 
     test('falls back to the id of a group it does not know', () => {
-        expect(describeVisibility({ requirements: [{ conditions: [active(9)] }] }, [])).toBe('gruppe #9 (aktive)')
+        expect(inBokmål({ requirements: [{ conditions: [active(9)] }] }, [])).toBe('gruppe #9 (aktive)')
     })
 
     test('uses commas until the last group', () => {
-        expect(describeVisibility({ requirements: [{ conditions: [active(1), active(2), active(3)] }] }, groups))
+        expect(inBokmål({ requirements: [{ conditions: [active(1), active(2), active(3)] }] }))
             .toBe('1. klasse (aktive), 2. klasse (aktive) eller Medlemmer (aktive)')
+    })
+
+    test('says it in the language of the one who reads, but for the names of the groups', () => {
+        expect(describeVisibility({
+            requirements: [{ conditions: [active(3), active(4)] }, { conditions: [condition(5, 107, true, true)] }],
+        }, groups, textPicker('en')))
+            .toBe('Medlemmer (active) or Sysken (active) who are also in Styret (order 107, active administrators)')
     })
 })
 
@@ -68,7 +78,7 @@ describe('describeMemberships', () => {
         [108, false, true, '108. orden, administratorer'],
         [108, true, true, '108. orden, aktive administratorer'],
     ] as const)('order %s, only active %s, only admins %s: "%s"', (order, onlyActive, onlyAdmins, words) => {
-        expect(describeMemberships(condition(5, order, onlyActive, onlyAdmins))).toBe(words)
+        expect(describeMemberships(condition(5, order, onlyActive, onlyAdmins), pickDefaultText)).toBe(words)
     })
 })
 
@@ -76,6 +86,7 @@ describe('visibilityWarnings', () => {
     const warningsOf = (...lists: VisibilityCondition[][]) => visibilityWarnings(
         { requirements: lists.map(conditions => ({ conditions })) },
         groups,
+        pickDefaultText,
     )
     const classes = 'Ingen går i to klasser samtidig. Skal begge klassene med, legg dem i samme liste.'
     const memberships = 'Ingen har to medlemskap i Omega samtidig. Skal begge med, legg dem i samme liste.'
