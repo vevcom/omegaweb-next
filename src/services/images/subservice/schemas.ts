@@ -6,7 +6,7 @@ import {
     maxImageFileSizeBytes,
     maxImageFileSizeMb
 } from './constants'
-import { extensionForMimeType } from '@/services/store/fileExtensions'
+import { storeLib } from '@/services/store/lib'
 import { StandardImage } from '@/prisma-generated-pn-types'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { z } from 'zod'
@@ -103,7 +103,7 @@ export function imageFileSchemaOf(extensions: readonly ImageExtension[]) {
 }
 
 function isOfType(file: File, extensions: readonly ImageExtension[]) {
-    return extensionForMimeType(file.type, extensions) !== null
+    return storeLib.extensionForMimeType(file.type, extensions) !== null
 }
 
 function fileTypesMessage(extensions: readonly ImageExtension[]) {

@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { storeS3Config } from './constants'
+import { storeS3Config } from './backends/constants'
 import { fileSystemBackend } from './backends/fileSystem'
 import { createS3Backend } from './backends/s3'
 import logger from '@/lib/logger'

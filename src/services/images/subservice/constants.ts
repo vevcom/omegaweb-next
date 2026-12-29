@@ -1,5 +1,5 @@
 import type { SortKeys } from '@/lib/paging/sortedPageSelection'
-import type { StorableExtension } from '@/services/store/fileExtensions'
+import type { StorableExtension } from '@/services/store/types'
 import type { StoreFileOwner } from '@/services/store/constants'
 import type { Prisma, ProcessedImageFiles } from '@/prisma-generated-pn-types'
 

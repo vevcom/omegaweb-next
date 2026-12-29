@@ -22,7 +22,7 @@ const MIME_TYPES: Record<string, string> = {
 }
 
 /**
- * Serves the store files at the paths `storeFilePath` gives: a directory and the name of a file.
+ * Serves the store files at the paths `storeLib.filePath` gives: a directory and the name of a file.
  * The store looks the name up among its files, so nothing but what it keeps there can be reached.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ path: string[] }> }) {

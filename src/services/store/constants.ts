@@ -1,19 +1,4 @@
-import '@ow-server-only'
-import type { Prisma } from '@/prisma-generated-pn-types'
-
-/**
- * The S3 bucket of the store. Without one every file is on the volume, the `store` directory on
- * disk, which is what development and the tests run on.
- */
-export const storeS3Config = process.env.STORE_S3_BUCKET ? {
-    bucket: process.env.STORE_S3_BUCKET,
-    endpoint: process.env.STORE_S3_ENDPOINT,
-    region: process.env.STORE_S3_REGION || 'us-east-1',
-    accessKeyId: process.env.STORE_S3_ACCESS_KEY_ID ?? '',
-    secretAccessKey: process.env.STORE_S3_SECRET_ACCESS_KEY ?? '',
-} : null
-
-export type StoreS3Config = NonNullable<typeof storeS3Config>
+import type { Prisma, StoreFilePurpose } from '@/prisma-generated-pn-types'
 
 /** A relation through which a row refers to a store file. */
 export type StoreFileOwner = keyof Prisma.StoreFileInclude
@@ -57,3 +42,24 @@ export const untrackedFiles = {
      */
     confirmAfterMs: 24 * 60 * 60 * 1000,
 } as const
+
+/**
+ * The directory of each purpose, in the store and in the url of its files. The two image purposes
+ * share one, since an image's files were all kept there before they had purposes.
+ */
+export const storeDirectories = {
+    OMBUL: 'ombul',
+    ORIGINAL_IMAGE: 'images',
+    CACHE_IMAGE: 'images',
+} as const satisfies Record<StoreFilePurpose, string>
+
+/** The kinds of file that may be in the store, by the extension they are kept with. */
+export const mimeTypesByExtension = {
+    png: ['image/png'],
+    jpeg: ['image/jpeg', 'image/jpg'],
+    heic: ['image/heic'],
+    avif: ['image/avif'],
+    webp: ['image/webp'],
+    svg: ['image/svg+xml', 'image/svg'],
+    pdf: ['application/pdf'],
+} as const satisfies Record<string, readonly [string, ...string[]]>
