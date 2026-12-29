@@ -1,25 +1,25 @@
 import { DEFAULT_SEATING_POINTS, MAX_SEATS_PER_TABLE, MAX_TABLES } from './constants'
-import type { NEARNESSES } from './constants'
+import type { Nearness, SeatPlace, SeatingGuest, SeatingPlan, SeatingPoints, SeatingWishes } from './types'
 
-export type SeatingGuest = { id: number, name: string, committees: string[] }
-/** The guests each guest wants to sit with, most wanted first. */
-export type SeatingWishes = Record<number, number[]>
-/** Each table is its seats in order, null where a seat is empty. */
-export type SeatingPlan = { tables: (number | null)[][], unseated: number[] }
-export type SeatPlace = { table: number, seat: number }
-export type Nearness = typeof NEARNESSES[number]
-
-export type SeatingPoints = {
-    /** For each wish a guest gets, the nearest first. */
-    wishes: number[],
-    mutual: number,
-    /** The share of a wish's points, in percent, by how near the two sit. */
-    nearness: Record<Nearness, number>,
-    /** Taken off for each table beyond the first that a committee sits at. */
-    committeeSplit: number,
-    /** Taken off per table for its empty seats, squared, so empty seats spread out. */
-    emptySeat: number,
-}
+export const eventSeatingLib = {
+    sidesOf,
+    nearnessOf,
+    placesOf,
+    createPlan,
+    fulfilledWishes,
+    summary,
+    swapGuests,
+    moveGuest,
+    firstEmptySeat,
+    parseSeats,
+    displaySeats,
+    resizePlan,
+    resizeKeepingLocks,
+    locksAfterDraft,
+    reconcilePlan,
+    planOf,
+    userIdsOf,
+} as const
 
 const UNSEATED_PENALTY = 100
 const ITERATIONS = 300_000
@@ -28,31 +28,17 @@ const START_TEMPERATURE = 4
 const AIMED_SHARE = 0.5
 const END_TEMPERATURE = 0.05
 
-/** Park-Miller, so the same seed gives the same plan. The seed must be positive. */
-function seededRandom(seed: number) {
-    let state = seed
-    return () => {
-        state = (state * 16807) % 2147483647
-        return state / 2147483647
-    }
-}
-
 /**
  * Tables are long, with the first half of the seats along one side and the rest along the other, so
  * seat k of each side face each other. An odd seat out goes to the first side.
  */
-export function sidesOf(seats: number): number[][] {
+function sidesOf(seats: number): number[][] {
     const length = Math.ceil(seats / 2)
     const all = Array.from({ length: seats }, (_, seat) => seat)
     return [all.slice(0, length), all.slice(length)]
 }
 
-function positionOf(seat: number, seats: number) {
-    const length = Math.ceil(seats / 2)
-    return { side: seat < length ? 0 : 1, column: seat < length ? seat : seat - length }
-}
-
-export function nearnessOf(first: number, second: number, seats: number): Nearness {
+function nearnessOf(first: number, second: number, seats: number): Nearness {
     const length = Math.ceil(seats / 2)
     const sameSide = first < length === second < length
     const apart = Math.abs((first < length ? first : first - length) - (second < length ? second : second - length))
@@ -61,7 +47,7 @@ export function nearnessOf(first: number, second: number, seats: number): Nearne
     return apart === 1 ? 'diagonal' : 'table'
 }
 
-export function placesOf(plan: SeatingPlan) {
+function placesOf(plan: SeatingPlan) {
     const places = new Map<number, SeatPlace>()
     plan.tables.forEach((table, index) => table.forEach((guestId, seat) => {
         if (guestId !== null) places.set(guestId, { table: index, seat })
@@ -69,67 +55,12 @@ export function placesOf(plan: SeatingPlan) {
     return places
 }
 
-/** The wishes a guest gets at their table, with how near each sits. */
-function wishesAtTable(
-    guestId: number,
-    place: SeatPlace,
-    seats: number,
-    places: Map<number, SeatPlace>,
-    wishes: SeatingWishes,
-) {
-    return (wishes[guestId] ?? []).flatMap(wished => {
-        const wishedPlace = places.get(wished)
-        if (wishedPlace?.table !== place.table) return []
-        return [{ wished, nearness: nearnessOf(place.seat, wishedPlace.seat, seats) }]
-    })
-}
-
-/**
- * The points of the wishes a guest gets. A swap only changes those of the two swapped and of who wished
- * for them, so only theirs are scored again. This runs for every swap tried, so it allocates nothing.
- */
-function guestScore(
-    guestId: number,
-    places: Map<number, SeatPlace>,
-    seats: number[],
-    wishes: SeatingWishes,
-    points: SeatingPoints,
-) {
-    const place = places.get(guestId)
-    const wished = wishes[guestId] as number[] | undefined
-    // Those without a seat sit at a table past the last one, where no wish counts.
-    if (!place || !wished || place.table >= seats.length) return 0
-    // The shares of the wishes met, kept nearest first, and how much of them comes back as mutual.
-    let first = 0
-    let second = 0
-    let third = 0
-    let mutual = 0
-    for (const wishedId of wished) {
-        const wishedPlace = places.get(wishedId)
-        if (wishedPlace?.table !== place.table) continue
-        const share = points.nearness[nearnessOf(place.seat, wishedPlace.seat, seats[place.table])] / 100
-        if (wishes[wishedId]?.includes(guestId)) mutual += share
-        if (share > first) {
-            third = second
-            second = first
-            first = share
-        } else if (share > second) {
-            third = second
-            second = share
-        } else if (share > third) {
-            third = share
-        }
-    }
-    return (points.wishes[0] ?? 0) * first + (points.wishes[1] ?? 0) * second + (points.wishes[2] ?? 0) * third
-        + points.mutual / 2 * mutual
-}
-
 /**
  * Finding the best plan is too slow, so this anneals: it swaps two random seats and keeps the swap
  * if the score rises, or sometimes if it falls, which gets ever rarer. That way it does not get
  * stuck on a plan no single swap improves. Locked guests stay in their seat.
  */
-export function createSeatingPlan({ guests, wishes, seats, locked = {}, seed = 1, points = DEFAULT_SEATING_POINTS }: {
+function createPlan({ guests, wishes, seats, locked = {}, seed = 1, points = DEFAULT_SEATING_POINTS }: {
     guests: SeatingGuest[],
     wishes: SeatingWishes,
     seats: number[],
@@ -257,7 +188,7 @@ export function createSeatingPlan({ guests, wishes, seats, locked = {}, seed = 1
 }
 
 /** The wishes of a guest who sit beside, across or diagonally from them. */
-export function fulfilledWishes(guestId: number, plan: SeatingPlan, wishes: SeatingWishes) {
+function fulfilledWishes(guestId: number, plan: SeatingPlan, wishes: SeatingWishes) {
     const places = placesOf(plan)
     const place = places.get(guestId)
     if (!place) return []
@@ -265,7 +196,7 @@ export function fulfilledWishes(guestId: number, plan: SeatingPlan, wishes: Seat
         .flatMap(({ wished, nearness }) => (nearness === 'table' ? [] : [wished]))
 }
 
-export function seatingSummary(plan: SeatingPlan, guests: SeatingGuest[], wishes: SeatingWishes) {
+function summary(plan: SeatingPlan, guests: SeatingGuest[], wishes: SeatingWishes) {
     const wishing = guests.filter(guest => wishes[guest.id]?.length)
     const counts = wishing.map(guest => fulfilledWishes(guest.id, plan, wishes).length)
 
@@ -287,7 +218,7 @@ export function seatingSummary(plan: SeatingPlan, guests: SeatingGuest[], wishes
 }
 
 /** Two guests trading places, wherever they are sitting. */
-export function swapGuests(plan: SeatingPlan, first: number, second: number): SeatingPlan {
+function swapGuests(plan: SeatingPlan, first: number, second: number): SeatingPlan {
     const trade = <Id extends number | null>(id: Id): Id | number => {
         if (id === first) return second
         return id === second ? first : id
@@ -299,7 +230,7 @@ export function swapGuests(plan: SeatingPlan, first: number, second: number): Se
 }
 
 /** Moves a guest to a seat, trading with whoever sits there, or away from all tables with null. */
-export function moveGuest(plan: SeatingPlan, guestId: number, place: SeatPlace | null): SeatingPlan {
+function moveGuest(plan: SeatingPlan, guestId: number, place: SeatPlace | null): SeatingPlan {
     const there = place === null ? null : plan.tables[place.table][place.seat]
     if (there !== null) return swapGuests(plan, guestId, there)
     const tables = plan.tables.map(table => table.map(id => (id === guestId ? null : id)))
@@ -309,13 +240,13 @@ export function moveGuest(plan: SeatingPlan, guestId: number, place: SeatPlace |
     return { tables, unseated }
 }
 
-export function firstEmptySeat(plan: SeatingPlan, table: number): SeatPlace | null {
+function firstEmptySeat(plan: SeatingPlan, table: number): SeatPlace | null {
     const seat = plan.tables[table].indexOf(null)
     return seat === -1 ? null : { table, seat }
 }
 
 /** Reads "5x8", or each table as "10, 10, 8", into the seats of each table. Null when it makes no sense. */
-export function parseSeats(text: string): number[] | null {
+function parseSeats(text: string): number[] | null {
     const seats: number[] = []
     for (const token of text.split(/[,;\s]+/).filter(Boolean)) {
         const match = /^(?:(\d+)[x*×])?(\d+)$/i.exec(token)
@@ -327,12 +258,12 @@ export function parseSeats(text: string): number[] | null {
     return seats.length > 0 ? seats : null
 }
 
-export function displaySeats(seats: number[]) {
+function displaySeats(seats: number[]) {
     return seats.every(count => count === seats[0]) ? `${seats.length}x${seats[0]}` : seats.join(', ')
 }
 
 /** Keeps who still has a seat on the same side and spot, so changing the tables does not undo the work. */
-export function resizePlan(plan: SeatingPlan, seats: number[]): SeatingPlan {
+function resizePlan(plan: SeatingPlan, seats: number[]): SeatingPlan {
     const tables = seats.map((count, index) => {
         const table = Array<number | null>(count).fill(null)
         const sides = sidesOf(count)
@@ -353,7 +284,7 @@ export function resizePlan(plan: SeatingPlan, seats: number[]): SeatingPlan {
  * `resizePlan`, keeping apart the locks of those it leaves without a seat, with those kept before,
  * since a lock waits for the guest to be seated again.
  */
-export function resizeKeepingLocks(plan: SeatingPlan, seats: number[], locked: number[], lockedWithoutSeat: number[]) {
+function resizeKeepingLocks(plan: SeatingPlan, seats: number[], locked: number[], lockedWithoutSeat: number[]) {
     const resized = resizePlan(plan, seats)
     return {
         plan: resized,
@@ -362,7 +293,7 @@ export function resizeKeepingLocks(plan: SeatingPlan, seats: number[], locked: n
 }
 
 /** The locks after a draft: those kept apart are back on whoever of them it seats, and still apart for the others. */
-export function locksAfterDraft(drafted: SeatingPlan, locked: number[], lockedWithoutSeat: number[]) {
+function locksAfterDraft(drafted: SeatingPlan, locked: number[], lockedWithoutSeat: number[]) {
     return {
         locked: [...locked, ...lockedWithoutSeat],
         lockedWithoutSeat: lockedWithoutSeat.filter(id => drafted.unseated.includes(id)),
@@ -370,10 +301,97 @@ export function locksAfterDraft(drafted: SeatingPlan, locked: number[], lockedWi
 }
 
 /** Fits a plan to who is registered now, which may have changed while it was being worked on. */
-export function reconcilePlan(plan: SeatingPlan, guestIds: number[]): SeatingPlan {
+function reconcilePlan(plan: SeatingPlan, guestIds: number[]): SeatingPlan {
     const present = new Set(guestIds)
     const tables = plan.tables.map(table => table.map(id => (id !== null && present.has(id) ? id : null)))
     const unseated = plan.unseated.filter(id => present.has(id))
     const placed = new Set([...tables.flat(), ...unseated])
     return { tables, unseated: [...unseated, ...guestIds.filter(id => !placed.has(id))] }
+}
+
+/** Who sits where. A registration without a seat at one of the tables is left without a table. */
+function planOf(
+    tables: { id: number, seats: number }[],
+    registrations: { id: number, tableId: number | null, seat: number | null }[],
+): SeatingPlan {
+    const plan: SeatingPlan = { tables: tables.map(table => Array<number | null>(table.seats).fill(null)), unseated: [] }
+    registrations.forEach(({ id, tableId, seat }) => {
+        const index = tables.findIndex(table => table.id === tableId)
+        if (index === -1 || seat === null || seat >= tables[index].seats) plan.unseated.push(id)
+        else plan.tables[index][seat] = id
+    })
+    return plan
+}
+
+function userIdsOf(registrations: { userId: number | null }[]) {
+    return registrations.flatMap(({ userId }) => (userId === null ? [] : [userId]))
+}
+
+/** Park-Miller, so the same seed gives the same plan. The seed must be positive. */
+function seededRandom(seed: number) {
+    let state = seed
+    return () => {
+        state = (state * 16807) % 2147483647
+        return state / 2147483647
+    }
+}
+
+function positionOf(seat: number, seats: number) {
+    const length = Math.ceil(seats / 2)
+    return { side: seat < length ? 0 : 1, column: seat < length ? seat : seat - length }
+}
+
+/** The wishes a guest gets at their table, with how near each sits. */
+function wishesAtTable(
+    guestId: number,
+    place: SeatPlace,
+    seats: number,
+    places: Map<number, SeatPlace>,
+    wishes: SeatingWishes,
+) {
+    return (wishes[guestId] ?? []).flatMap(wished => {
+        const wishedPlace = places.get(wished)
+        if (wishedPlace?.table !== place.table) return []
+        return [{ wished, nearness: nearnessOf(place.seat, wishedPlace.seat, seats) }]
+    })
+}
+
+/**
+ * The points of the wishes a guest gets. A swap only changes those of the two swapped and of who wished
+ * for them, so only theirs are scored again. This runs for every swap tried, so it allocates nothing.
+ */
+function guestScore(
+    guestId: number,
+    places: Map<number, SeatPlace>,
+    seats: number[],
+    wishes: SeatingWishes,
+    points: SeatingPoints,
+) {
+    const place = places.get(guestId)
+    const wished = wishes[guestId] as number[] | undefined
+    // Those without a seat sit at a table past the last one, where no wish counts.
+    if (!place || !wished || place.table >= seats.length) return 0
+    // The shares of the wishes met, kept nearest first, and how much of them comes back as mutual.
+    let first = 0
+    let second = 0
+    let third = 0
+    let mutual = 0
+    for (const wishedId of wished) {
+        const wishedPlace = places.get(wishedId)
+        if (wishedPlace?.table !== place.table) continue
+        const share = points.nearness[nearnessOf(place.seat, wishedPlace.seat, seats[place.table])] / 100
+        if (wishes[wishedId]?.includes(guestId)) mutual += share
+        if (share > first) {
+            third = second
+            second = first
+            first = share
+        } else if (share > second) {
+            third = second
+            second = share
+        } else if (share > third) {
+            third = share
+        }
+    }
+    return (points.wishes[0] ?? 0) * first + (points.wishes[1] ?? 0) * second + (points.wishes[2] ?? 0) * third
+        + points.mutual / 2 * mutual
 }
