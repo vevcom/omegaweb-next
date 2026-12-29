@@ -5,7 +5,7 @@ import { docsLib } from './lib'
 import { logDocsFault, pageAddress, readDocsPage } from './docsServer'
 import { docsHtml } from './docsHtml'
 import { docsList } from './docsList'
-import { docsNodeAt, readDocsTree } from './docsTree'
+import { readDocsTree } from './docsTree'
 import { docsPathSchema } from './schemas'
 import { Smorekopp } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
@@ -76,7 +76,7 @@ function docsPathOf(names: string[]): DocsPath {
 /** What the tree has at a path. A SERVER ERROR below a folder that could not be read, since it may be there. */
 async function readNode(path: DocsPath) {
     const { tree, unreadFolders, unreadPages } = await readDocsTree(path[0])
-    const node = docsNodeAt(tree, path)
+    const node = docsLib.nodeAt(tree, path)
     if (node) return { node, unreadPages }
     const mayExist = unreadFolders.some(folder => folder.every((name, depth) => name === path[depth]))
     throw mayExist ? pageError() : new Smorekopp('NOT FOUND')
