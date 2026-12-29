@@ -7,6 +7,15 @@ export type Language = typeof languages[number]
 
 export const defaultLanguage = languages[0]
 
+/** Each language by its own name for itself, which one who does not read the others looks for. */
+const languageNames: Record<Language, string> = {
+    nb: 'Bokmål',
+    nn: 'Nynorsk',
+    en: 'English',
+}
+
+export const languageOptions = languages.map(language => ({ value: language, label: languageNames[language] }))
+
 /** The cookie that holds the language chosen in a browser, by its code alone. */
 export const languageCookie = 'language'
 

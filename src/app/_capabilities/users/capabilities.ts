@@ -12,6 +12,7 @@ import {
     unarchiveUserAction,
     updateUserAction,
     updateUserBioParagraphContentAction,
+    updateUserLanguageAction,
     updateUserProfileAction,
     updateUserProfileImageAction,
     updateUserThemeAction,
@@ -29,6 +30,7 @@ export const userCapabilities = defineCapabilities(userContract, {
     update: updateUserAction,
     updateProfile: updateUserProfileAction,
     updateTheme: updateUserThemeAction,
+    updateLanguage: updateUserLanguageAction,
     vevenMailAddress: {
         update: updateVevenMailAddressAction,
         updateForwarding: updateVevenMailAddressForwardingAction,

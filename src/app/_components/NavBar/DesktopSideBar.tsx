@@ -7,6 +7,7 @@ import SideBarNavItem from './SideBarNavItem'
 import AdminNav from './AdminNav'
 import ScrollIndicator from '@/components/ScrollIndicator/ScrollIndicator'
 import useActiveNavHref from '@/hooks/useActiveNavHref'
+import { keepInCookie } from '@/lib/keepInCookie'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons'
 import { useRef, useState } from 'react'
@@ -18,15 +19,13 @@ export type PropTypes = {
     initiallyExpanded: boolean
 }
 
-const oneYearInSeconds = 60 * 60 * 24 * 365
-
 export default function DesktopSideBar({ navItems, initiallyExpanded }: PropTypes) {
     const [expanded, setExpanded] = useState(initiallyExpanded)
     const navIconsRef = useRef<HTMLElement>(null)
 
     const toggleExpanded = () => {
         setExpanded(!expanded)
-        document.cookie = `${sideBarExpandedCookie}=${!expanded}; path=/; max-age=${oneYearInSeconds}; samesite=lax`
+        keepInCookie(sideBarExpandedCookie, String(!expanded))
     }
 
     // The admin item gets its own spot at the bottom rather than a place among the others.

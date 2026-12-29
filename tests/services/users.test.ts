@@ -4,6 +4,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { userOperations } from '@/services/users/operations'
 import { decryptAndComparePassword } from '@/auth/passwordHash'
 import { describe, expect, test } from '@jest/globals'
+import type { Language } from '@/lib/languages'
 import type { AnySession } from '@/auth/session/Session'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { Page } from '@/lib/paging/types'
@@ -249,6 +250,25 @@ describe('updateTheme', () => {
         })).rejects.toThrow(ParseError)
 
         expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).theme).toBe('STANDARD')
+    })
+})
+
+describe('updateLanguage', () => {
+    test('stores one of the languages on the user, whom nobody else sets it for', async () => {
+        const user = await createInvitedUser('languageone')
+        const other = await createInvitedUser('languagetwo')
+        const updateLanguage = (username: string, language: Language) =>
+            userOperations.updateLanguage({ params: { username }, data: { language }, session: sessionOf(user) })
+        const languageOf = async ({ id }: { id: number }) =>
+            (await prisma.user.findUniqueOrThrow({ where: { id } })).language
+
+        await updateLanguage(user.username, 'en')
+        await expect(updateLanguage(other.username, 'en')).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        // @ts-expect-error -- Danish is none of the languages
+        await expect(updateLanguage(user.username, 'da')).rejects.toThrow(ParseError)
+
+        expect(await languageOf(user)).toBe('en')
+        expect(await languageOf(other)).toBeNull()
     })
 })
 

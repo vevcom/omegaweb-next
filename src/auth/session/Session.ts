@@ -101,7 +101,7 @@ export class Session<UserGuarantee extends UserGuaranteeOption> {
 
     /**
      * How the one who has the session wants the site shown.
-     * Only the session of a render knows the cookie, so a client component asks `usePickText`. A token from before users
+     * Only the session of a render knows the cookie, so a client component asks `useLanguage`. A token from before users
      * had a language holds none.
      */
     public get uiPreferences() {

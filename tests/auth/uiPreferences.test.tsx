@@ -3,8 +3,11 @@ import { mockBrowser } from 'tests/app/requestHeaders'
 import { serverLayout, serverPage } from '@/app/ServerPage'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { ServerSession } from '@/auth/session/ServerSession'
+import LanguageSwitcher from '@/components/LanguageSwitcher/LanguageSwitcher'
 import { usePickText } from '#pickText'
 import LanguageProvider from '@/contexts/Language'
+import { keepInCookie } from '@/lib/keepInCookie'
+import { languageCookie } from '@/lib/languages'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userPrivateSelection } from '@/services/users/constants'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
@@ -113,6 +116,25 @@ describe('a page and a layout', () => {
         expect(await metadataOf({ title: { absolute: text } })).toEqual({ title: { absolute: 'Save' } })
         expect(await metadataOf({ title: { absolute: 'Omega' } })).toEqual({ title: { absolute: 'Omega' } })
         expect(Object.keys(await metadataOf({ description: 'Om siden' }))).toEqual(['description'])
+    })
+})
+
+describe('the choice of a visitor', () => {
+    test('is offered in the language it is in, and kept where the server reads it', async () => {
+        const switcher = renderToStaticMarkup(
+            <LanguageProvider language="en"><LanguageSwitcher className="" /></LanguageProvider>
+        )
+        expect(switcher).toContain('aria-label="Language"')
+        expect(switcher).toMatch(/<option value="en"[^>]* selected=""/)
+
+        const written = { cookie: '' }
+        Object.assign(globalThis, { document: written })
+        keepInCookie(languageCookie, 'nn')
+        Reflect.deleteProperty(globalThis, 'document')
+        expect(written.cookie).toMatch(/^language=nn; path=\/; max-age=31536000;/)
+        const [, value] = written.cookie.split(';')[0].split('=')
+        mockBrowser.language = value
+        expect(await preferencesInRequest()).toMatchObject({ language: 'nn' })
     })
 })
 

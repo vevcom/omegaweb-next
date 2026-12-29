@@ -1,6 +1,6 @@
 # Endre profilen
 
-Her bytter du profilbilde, bio, mobilnummer, allergier og tema.
+Her bytter du profilbilde, bio, mobilnummer, allergier, tema og språk.
 
 1. Åpne profilen din.
 2. Trykk **Innstillinger**, og så **Generelt**.
@@ -29,6 +29,13 @@ mobilnummer og allergier.
 
 1. Trykk **Innstillinger**, og så **Tema**.
 2. Velg et tema i lista, og trykk **Velg tema**.
+
+## Bytt språk
+
+1. Trykk **Innstillinger**, og så **Språk**.
+2. Velg språket, og trykk **Lagre**.
+
+Det meste på nettsidene finnes foreløpig bare på bokmål, og vises på bokmål uansett hva du velger.
 
 ## Hvis det ikke virker
 

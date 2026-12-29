@@ -95,6 +95,12 @@ export const userContract = defineContract('users', {
         // The theme is only ever the session user's own, so not even a user admin sets it for someone else.
         authorizer: Require.userField(),
     },
+    updateLanguage: {
+        params: username,
+        data: userDataFieldSchemas.pick({ language: true }),
+        // The user's own alone, as the theme is.
+        authorizer: Require.userField(),
+    },
     vevenMailAddress: mailAddressContract.implement({
         implementationParams: userParamsFieldSchemas.pick({ userId: true }),
         authorizers: {

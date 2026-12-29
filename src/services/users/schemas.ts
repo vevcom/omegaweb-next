@@ -2,6 +2,7 @@ import { texts } from './texts'
 import { issueMessage } from '@/lib/fields/issueMessage'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { Sex, RelationshipStatus, Theme } from '@/prisma-generated-pn/enums'
+import { languages } from '@/lib/languages'
 import { siteNameSchema } from '@/lib/sites/site'
 import { z } from 'zod'
 
@@ -22,6 +23,7 @@ export const userDataFieldSchemas = z.object({
     relationshipStatusText: z.string().max(150).optional(),
     relationshipStatus: z.nativeEnum(RelationshipStatus).optional(),
     theme: z.nativeEnum(Theme),
+    language: z.enum(languages),
     password: z.string().max(50).min(12, issueMessage(texts.passwordTooShort)),
     confirmPassword: z.string().max(50).min(12),
     currentPassword: z.string().max(50).optional(),

@@ -10,6 +10,7 @@ export const readArchivedUserPageAction = makeAction(userOperations.readArchived
 export const updateUserAction = makeAction(userOperations.update)
 export const updateUserProfileAction = makeAction(userOperations.updateProfile)
 export const updateUserThemeAction = makeAction(userOperations.updateTheme)
+export const updateUserLanguageAction = makeAction(userOperations.updateLanguage)
 export const updateVevenMailAddressAction = makeAction(vevenMailAddressOperations.update)
 export const updateVevenMailAddressForwardingAction = makeAction(vevenMailAddressOperations.updateForwarding)
 export const updateUserBioParagraphContentAction = makeAction(userOperations.updateBioParagraphContent)
