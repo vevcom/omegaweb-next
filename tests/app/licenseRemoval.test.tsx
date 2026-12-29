@@ -1,5 +1,6 @@
 import './siteRouter'
 import './requestHeaders'
+import 'tests/askedInPlace'
 import { testSession } from 'tests/utils'
 import { PageTitleProvider } from '@/contexts/PageTitle'
 import { DomainContext } from '@/lib/sites/context'
@@ -11,8 +12,8 @@ import type { AnySession } from '@/auth/session/Session'
 
 const mockSession: AnySession = testSession({ permissions: ['LICENSE_ADMIN'] })
 
-// The session and the domain are the test's, a pop-up is its content, and what asks before a submit is its question
-// and its button. The page is imported after the mocks, since an import at the top is run before them.
+// The session and the domain are the test's, and a pop-up is its content. The page is imported after the mocks, since
+// an import at the top is run before them.
 jest.mock('../../src/auth/session/RenderCacheServerSession', () => ({
     RenderCacheServerSession: { fromNextAuth: () => Promise.resolve(mockSession) },
 }))
@@ -26,13 +27,6 @@ jest.mock('../../src/hooks/useDomainContext', () => ({
 jest.mock('../../src/app/_components/PopUp/PopUp', () => ({
     __esModule: true,
     default: ({ children }: { children: ReactNode }) => children,
-}))
-jest.mock('../../src/app/_components/UI/ConfirmedSubmit', () => ({
-    __esModule: true,
-    default: ({ text, askingButton }: { text?: string, askingButton: (props: object) => ReactNode }) => <>
-        {askingButton({ type: 'button' })}
-        <q>{text}</q>
-    </>,
 }))
 const loadingPage = import('@/app/(omegaweb)/admin/licenses/page')
 

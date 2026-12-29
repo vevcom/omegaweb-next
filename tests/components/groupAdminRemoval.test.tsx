@@ -1,18 +1,17 @@
+import 'tests/askedInPlace'
 import { testSession } from 'tests/utils'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { groupMembersAuthorizerData } from '@/components/Group/groupMembersAuthorizerData'
 import { expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { ReactNode } from 'react'
 import type { AnySession } from '@/auth/session/Session'
 
 const mockSession: AnySession = testSession({
     memberships: [{ groupId: 1, order: 105, active: true, admin: true }],
 })
 
-// What a page's providers give is given by mocks, what asks before a submit is its question and its button, and the
-// pop-ups that add members, which this does not hold, render nothing. What renders the members is imported after the
-// mocks, since an import at the top is run before them.
+// What a page's providers give is given by mocks, and the pop-ups that add members, which this does not hold, render
+// nothing. What renders the members is imported after the mocks, since an import at the top is run before them.
 jest.mock('../../src/auth/session/useSession', () => ({
     useSession: () => ({ loading: false, session: mockSession }),
 }))
@@ -22,13 +21,6 @@ jest.mock('../../src/hooks/useSiteRouter', () => ({
 }))
 jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 jest.mock('../../src/app/_components/PopUp/PopUp', () => ({ __esModule: true, default: () => null }))
-jest.mock('../../src/app/_components/UI/ConfirmedSubmit', () => ({
-    __esModule: true,
-    default: ({ text, askingButton }: { text?: string, askingButton: (props: object) => ReactNode }) => <>
-        {askingButton({ type: 'button' })}
-        <q>{text}</q>
-    </>,
-}))
 const loading = Promise.all([
     import('@/components/Group/ManageGroupMembers'),
     import('@/capabilities/groups/committees/clientCapabilities'),

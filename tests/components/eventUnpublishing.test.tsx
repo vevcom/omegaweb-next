@@ -1,13 +1,13 @@
+import 'tests/askedInPlace'
 import { testSession } from 'tests/utils'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { ReactNode } from 'react'
 
 const mockSession = testSession({ permissions: ['EVENT_ADMIN'] })
 
-// What a page's providers give is given by mocks, and what asks before a submit is its question and its button. The
-// form is imported after the mocks, since an import at the top is run before them.
+// What a page's providers give is given by mocks. The form is imported after the mocks, since an import at the top is
+// run before them.
 jest.mock('../../src/auth/session/useSession', () => ({
     useSession: () => ({ loading: false, session: mockSession }),
 }))
@@ -16,13 +16,6 @@ jest.mock('../../src/hooks/useSiteRouter', () => ({
     default: () => ({ refresh: () => undefined, push: () => undefined }),
 }))
 jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
-jest.mock('../../src/app/_components/UI/ConfirmedSubmit', () => ({
-    __esModule: true,
-    default: ({ text, askingButton }: { text?: string, askingButton: (props: object) => ReactNode }) => <>
-        {askingButton({ type: 'button' })}
-        <q>{text}</q>
-    </>,
-}))
 const loading = import('@/components/Event/EventPublishing')
 
 test('unpublishing an event asks first, and publishing it does not', async () => {

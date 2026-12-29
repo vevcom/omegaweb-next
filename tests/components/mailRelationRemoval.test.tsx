@@ -1,3 +1,4 @@
+import 'tests/askedInPlace'
 import { testSession } from 'tests/utils'
 import { omegaMailServerPages } from '@/app/(omegaweb)/admin/mail/config'
 import { expect, jest, test } from '@jest/globals'
@@ -21,8 +22,8 @@ const focused = { direct: false, via: [] }
 const connected = { direct: true, via: [] }
 const mockSession: AnySession = testSession({ permissions: ['MAILSERVER_ADMIN'] })
 
-// What a page's providers give is given by mocks, and what asks before a submit is its question and its button. The
-// graphic is imported after the mocks, since an import at the top is run before them.
+// What a page's providers give is given by mocks. The graphic is imported after the mocks, since an import at the top
+// is run before them.
 jest.mock('../../src/auth/session/useSession', () => ({
     useSession: () => ({ loading: false, session: mockSession }),
 }))
@@ -34,13 +35,6 @@ jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default
 jest.mock('../../src/app/_components/SiteLink/SiteLink', () => ({
     __esModule: true,
     default: ({ children }: { children: ReactNode }) => <a>{children}</a>,
-}))
-jest.mock('../../src/app/_components/UI/ConfirmedSubmit', () => ({
-    __esModule: true,
-    default: ({ text, askingButton }: { text?: string, askingButton: (props: object) => ReactNode }) => <>
-        {askingButton({ type: 'button' })}
-        <q>{text}</q>
-    </>,
 }))
 const loading = import('@/pageKits/mailServer/components/MailFlow')
 
