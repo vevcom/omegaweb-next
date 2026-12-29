@@ -1,7 +1,7 @@
 import { careerEventKinds } from '@/app/(careers)/eventKinds'
 import { jobAdActivitySelection } from '@/services/careers/jobAds/constants'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
-import { currentEvents } from '@/services/events/archive'
+import { eventLib } from '@/services/events/lib'
 import type { EventKind, Prisma } from '@/prisma-generated-pn-types'
 
 /**
@@ -16,7 +16,7 @@ export const highlightableEvent = {
 /** The events a highlight shows on the front page for. `isHighlightShowable` is the same rule on a read highlight. */
 export const currentlyHighlightableEvent = (now: Date) => ({
     ...highlightableEvent,
-    ...currentEvents(now),
+    ...eventLib.current(now),
 }) as const satisfies Prisma.EventWhereInput
 
 /**

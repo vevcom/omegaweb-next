@@ -4,7 +4,7 @@ import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventKinds } from '@/services/events/kinds'
 import CompanyLogoAndName from '@/components/Company/CompanyLogoAndName'
 import { displayTimeUntil } from '@/lib/dates/displayTimeUntil'
-import { upcomingRegistrationStart } from '@/services/events/upcomingRegistrationStart'
+import { eventLib } from '@/services/events/lib'
 import React from 'react'
 import type { EventExpanded } from '@/services/events/types'
 import type { EventPages } from '@/pageKits/events/config'
@@ -17,7 +17,7 @@ type PropTypes = {
 
 export default function EventCard({ event, pages }: PropTypes) {
     const now = new Date()
-    const registrationOpens = upcomingRegistrationStart(event.variants, now)
+    const registrationOpens = eventLib.upcomingRegistrationStart(event.variants, now)
 
     return <EventRow
         event={event}

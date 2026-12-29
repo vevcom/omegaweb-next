@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { hasNoAdministrators } from './auth'
 import { eventContract, eventInternalContract } from './contract'
-import { archivedEvents, currentEvents } from './archive'
+import { eventLib } from './lib'
 import { accessOfEvent, assertSeenThroughQuotas, linksEvent, readLinkedEvent, setsCompany } from './access'
 import { requiredLinkedEventProblems } from './setupChecks'
 import { eventSetupCheckedOf } from './setupDraft'
@@ -474,7 +474,7 @@ export const eventOperations = {
             return await prisma.event.findMany({
                 where: {
                     kind: linksTo,
-                    ...currentEvents(),
+                    ...eventLib.current(),
                     AND: [
                         { OR: [{ linkedFrom: { is: null } }, { linkedFrom: { id: params.id } }] },
                         prismaWhereFilter ?? {},
@@ -492,12 +492,12 @@ export const eventOperations = {
             const events = await prisma.event.findMany({
                 select: eventListSelection,
                 where: {
-                    ...currentEvents(),
+                    ...eventLib.current(),
                     name: {
                         contains: params.name,
                         mode: 'insensitive'
                     },
-                    eventTagEvents: eventTagSelector(params.tags),
+                    eventTagEvents: eventLib.tagSelector(params.tags),
                     kind: { in: params.kinds },
                     companyId: params.companyId,
                     ...prismaWhereFilter
@@ -515,12 +515,12 @@ export const eventOperations = {
             const { page, details } = params.paging
             const events = await prisma.event.findMany({
                 ...sortedPageSelection(page, eventArchivePageOrder, {
-                    ...archivedEvents(),
+                    ...eventLib.archived(),
                     name: {
                         contains: details.name,
                         mode: 'insensitive'
                     },
-                    eventTagEvents: eventTagSelector(details.tags),
+                    eventTagEvents: eventLib.tagSelector(details.tags),
                     kind: { in: details.kinds },
                     companyId: details.companyId,
                     ...prismaWhereFilter
@@ -556,7 +556,7 @@ export const eventOperations = {
                 }
             },
             where: {
-                ...(options.includeArchive ? {} : currentEvents()),
+                ...(options.includeArchive ? {} : eventLib.current()),
                 kind: { in: config.flatMap(pages => pages.config.kindsToShow) },
                 // The visibility filter is an OR of its own, so the two are joined rather than spread together.
                 AND: [
@@ -888,18 +888,6 @@ function withTagsAndVariantSummary<Quota extends RawQuota, VariantRest extends o
         ...withVariantSummary(event),
         tags: eventTagEvents.map(eventTagEvent => eventTagEvent.tag),
     }
-}
-
-function eventTagSelector(tags: string[] | null) {
-    return tags ? {
-        some: {
-            tag: {
-                name: {
-                    in: tags
-                }
-            }
-        }
-    } : undefined
 }
 
 /** The host committee's active members administrate the event, which stays right as the committee changes. */
