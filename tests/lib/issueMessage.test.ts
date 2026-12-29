@@ -34,7 +34,7 @@ describe('the message of an issue', () => {
         }
     )
 
-    test('is ours for a required and a too long field the schema says nothing of', () => {
+    test('is ours for a required, a too short and a too long field and an invalid email the schema says nothing of', () => {
         const schema = z.object({
             name: z.string().min(1).max(3),
             places: z.number(),
@@ -49,6 +49,10 @@ describe('the message of an issue', () => {
             { path: ['note'], message: required },
             { path: ['code'], message: required },
             { path: ['email'], message: required },
+        ])
+        expect(messagesOf(schema, { name: 'Tre', places: 1, note: 'a', code: 'a', email: 'kari' })).toEqual([
+            { path: ['code'], message: expect.objectContaining({ en: 'The minimum length is 2 characters' }) },
+            { path: ['email'], message: expect.objectContaining({ en: 'Invalid email address' }) },
         ])
         expect(messagesOf(schema, {}).map(({ message }) => message)).toEqual(Array(5).fill(required))
     })

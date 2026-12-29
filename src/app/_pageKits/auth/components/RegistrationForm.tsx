@@ -1,5 +1,6 @@
 'use client'
 import { RegisterSubmitter } from './RegistrationSubmitters'
+import { texts } from '@/pageKits/auth/texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import useDomainContext from '@/hooks/useDomainContext'
@@ -24,8 +25,8 @@ export default function RegistrationForm({ config, userData, callbackUrl: callba
             params: { id: userData.id },
             authorizerData: { userId: userData.id },
         })}
-        title="Ekstra brukerinformasjon"
-        submitText="Fullfør registrering"
+        title={texts.extraUserInformation}
+        submitText={texts.completeRegistration}
         defaultValues={{ allergies: userData.allergies ?? '', sex: userData.sex }}
         props={{ config, username: userData.username, callbackUrl }}
     />

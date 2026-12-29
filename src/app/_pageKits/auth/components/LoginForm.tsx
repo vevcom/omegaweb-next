@@ -1,4 +1,7 @@
 'use client'
+import { texts } from '@/pageKits/auth/texts'
+import { usePickText } from '#pickText'
+import { texts as flowTexts } from '@/components/AccountFlows/texts'
 import TextInput from '@/UI/TextInput'
 import Button from '@/UI/Button'
 import SubmitButton from '@/UI/SubmitButton'
@@ -11,6 +14,7 @@ import LoginSwitch from '@/components/LoginSwitch/LoginSwitch'
 import { signIn } from 'next-auth/react'
 import { useState } from 'react'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
+import type { LanguageText } from '@/lib/languages'
 import type { FormEvent } from 'react'
 import type { AppHref } from '@/lib/sites/href'
 
@@ -29,14 +33,14 @@ const dividerClassName = `
     after:m-2 after:flex-1 after:h-0 after:border-b after:border-base-content/80
 `
 
-const errorMessages: Record<string, string> = {
-    CredentialsSignin: 'Feil brukernavn eller passord :(',
-    FeideEmailInUse: 'Feide-kontoen kan ikke kobles automatisk til brukeren med samme e-postadresse. ' +
-        'Logg inn med brukernavn og passord, eller ta kontakt med en administrator.',
-    UserArchived: 'Brukeren er arkivert. Ta kontakt med en administrator dersom dette er feil.',
+const errorMessages: Record<string, LanguageText> = {
+    CredentialsSignin: texts.wrongCredentials,
+    FeideEmailInUse: texts.feideEmailInUse,
+    UserArchived: texts.userArchived,
 }
 
 export default function LoginForm({ config, callbackUrl: callbackAppPath, destination, initialError }: PropTypes) {
+    const pickText = usePickText()
     const session = useSession()
     // NextAuth sends the browser there once signed in here: the start route, which takes the session
     // to the domain the page is on. It must be a url of the domain the visitor is on.
@@ -85,9 +89,9 @@ export default function LoginForm({ config, callbackUrl: callbackAppPath, destin
     const signedInAs = user?.username ?? (companyUser && `${companyUser.firstname} ${companyUser.lastname}`)
     if (signedInAs && !pending && !signedIn) {
         return <>
-            <p>Du er allerede logget inn som {signedInAs}.</p>
-            <SiteLink href={ssoStartHref(callbackAppPath)}>Fortsett</SiteLink>
-            <SiteLink href={authLinks(config).logout()}>Logg ut</SiteLink>
+            <p>{pickText(texts.alreadyLoggedInAs(signedInAs))}</p>
+            <SiteLink href={ssoStartHref(callbackAppPath)}>{texts.continue}</SiteLink>
+            <SiteLink href={authLinks(config).logout()}>{texts.logOut}</SiteLink>
         </>
     }
 
@@ -99,28 +103,28 @@ export default function LoginForm({ config, callbackUrl: callbackAppPath, destin
         />}
         {/* POST, so a submit before the page is hydrated never puts the password in the url. */}
         <form method="post" onSubmit={handleSignIn}>
-            <TextInput className="max-w-[unset] mb-4" label="Brukernavn" name="username" type="text"/>
-            <TextInput className="max-w-[unset] mb-4" label="Passord" name="password" type="password"/>
+            <TextInput className="max-w-[unset] mb-4" label={texts.username} name="username" type="text"/>
+            <TextInput className="max-w-[unset] mb-4" label={flowTexts.password} name="password" type="password"/>
             <SubmitButton
                 color="primary"
                 className="w-full!"
                 pending={pending}
                 success={signedIn}
-                generalErrors={error ? [{ message: errorMessages[error] ?? 'Noe gikk galt. Prøv igjen.' }] : undefined}
+                generalErrors={error ? [{ message: errorMessages[error] ?? texts.somethingWentWrong }] : undefined}
             >
-                Logg inn
+                {texts.logIn}
             </SubmitButton>
         </form>
 
         <div className={dividerClassName}>
-            <span>eller</span>
+            <span>{pickText(texts.or)}</span>
         </div>
 
         <Button color="neutral" style={{ width: '100%', margin: '0' }} onClick={() => signIn('feide', {
             redirect: true,
             callbackUrl,
         })}>
-            Logg inn med Feide
+            {texts.logInWithFeide}
         </Button>
 
         <SiteLink
@@ -132,14 +136,10 @@ export default function LoginForm({ config, callbackUrl: callbackAppPath, destin
                 [&:hover>p]:underline
             "
         >
-            <p>
-                Glemt passord?
-            </p>
+            <p>{pickText(texts.forgotPasswordQuestion)}</p>
         </SiteLink>
 
-        <p className="text-base-content">
-            Er det første gang du logger inn? Da er det bare å logge inn med Feide for å lage en bruker.
-        </p>
-        {config.accountNotice && <p className="text-base-content/80 text-s">{config.accountNotice}</p>}
+        <p className="text-base-content">{pickText(texts.firstTime)}</p>
+        {config.accountNotice && <p className="text-base-content/80 text-s">{pickText(config.accountNotice)}</p>}
     </>
 }

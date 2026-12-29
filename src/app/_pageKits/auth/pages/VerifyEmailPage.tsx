@@ -1,4 +1,5 @@
 import { VerifyEmail } from '@/pageKits/auth/components/userAccountFlowComponents'
+import { texts } from '@/pageKits/auth/texts'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
 import { notFound } from 'next/navigation'
@@ -16,7 +17,7 @@ export function verifyEmailPage(config: AuthPagesConfig) {
             if (!token) notFound()
             return token
         },
-        metadata: () => ({ title: 'Bekreft e-post' }),
+        metadata: () => ({ title: texts.confirmEmail }),
         render: ({ data: token }) => <VerifyEmail config={config} token={token} />,
     })
 }

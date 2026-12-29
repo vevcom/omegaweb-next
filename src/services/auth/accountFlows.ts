@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { authContract } from './contract'
 import { invalidateOneUserSessionData, staleLoginSessions } from './invalidateSession'
+import { texts } from './texts'
 import { userLoginProviderSchema } from './loginSessions/schemas'
 import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
@@ -68,9 +69,8 @@ export const userAccountKind = {
         sessionTokenOf(userId, userLoginProviderSchema.parse(provider), loginSession)
     ),
     messages: {
-        verifyEmailLinkSpent: 'Lenken er allerede brukt eller utdatert. Be om en ny e-post fra registreringssiden.',
-        emailTaken: 'E-postadressen tilhører allerede en annen bruker. Hadde du bruker på gamle ' +
-            'Omegaveven med denne adressen, velg «Koble til eksisterende bruker» på registreringssiden.',
+        verifyEmailLinkSpent: texts.verifyEmailLinkSpent,
+        emailTaken: texts.emailTaken,
     },
 } satisfies AccountKind<UserBasicWithEmail>
 

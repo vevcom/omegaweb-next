@@ -3,7 +3,9 @@ import { authContract } from './contract'
 import { linkFeideAccountClaimsSchema } from './schemas'
 import { moveFeideAccountToUser } from './feideAccounts/move'
 import { userAccountFlows } from './accountFlows'
+import { texts } from './texts'
 import { Site } from '@/lib/sites/site'
+import { texts as flowTexts } from '@/services/accountFlows/texts'
 import { userBasicSelection, userPartitions } from '@/services/users/constants'
 import { sendLinkFeideAccountMail } from '@/lib/email/systemMail/linkFeideAccount'
 import { defineOperation } from '@/services/serviceOperation'
@@ -17,7 +19,7 @@ function readLinkFeideAccountClaims(token: string) {
     const claims = linkFeideAccountClaimsSchema.safeParse(verifyJWT(token, 'linkfeideaccount'))
 
     if (!claims.success) {
-        throw new ServiceError('JWT INVALID', 'Lenken mangler påkrevd informasjon')
+        throw new ServiceError('JWT INVALID', flowTexts.linkLacksInformation)
     }
 
     return claims.data
@@ -52,10 +54,7 @@ export const authOperations = {
                 feideUser.credentials ||
                 feideUser.acceptedTerms
             ) {
-                throw new ServiceError(
-                    'DISSALLOWED',
-                    'Bare en ny Feide-innlogging som ikke har fullført registreringen kan kobles til en gammel bruker.'
-                )
+                throw new ServiceError('DISSALLOWED', texts.onlyNewFeideLoginLinks)
             }
 
             const usernameOrEmail = data.usernameOrEmail.trim().toLowerCase()

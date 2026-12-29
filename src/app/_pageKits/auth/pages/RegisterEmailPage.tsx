@@ -1,4 +1,5 @@
 import EmailRegistrationForm from '@/pageKits/auth/components/EmailRegistrationForm'
+import { texts } from '@/pageKits/auth/texts'
 import { authLinks } from '@/pageKits/auth/links'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
@@ -29,7 +30,7 @@ export function registerEmailPage(config: AuthPagesConfig) {
             })
             return { updatedUser, feideLoginMatch, callbackUrl }
         },
-        metadata: () => ({ title: 'Registrering' }),
+        metadata: () => ({ title: texts.registration }),
         render: ({ data }) => (
             <EmailRegistrationForm
                 config={config}

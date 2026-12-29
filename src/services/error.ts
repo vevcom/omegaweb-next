@@ -1,99 +1,93 @@
-import { texts } from '@/auth/authorizer/texts'
+import { texts } from './texts'
+import { texts as authorizerTexts } from '@/auth/authorizer/texts'
 import type { SafeParseError } from 'zod'
 import type { LanguageText } from '@/lib/languages'
-
-/** Said of the code and of a row the database lacks. */
-export const notFoundText = {
-    nb: 'Fant ikke ressursen',
-    nn: 'Fann ikkje ressursen',
-    en: 'The resource was not found',
-} satisfies LanguageText
 
 export const errorCodes = [
     {
         name: 'DUPLICATE',
         httpCode: 409,
-        defaultMessage: 'En ressurs med samme navn eksisterer allerede',
+        defaultMessage: texts.duplicate,
     },
     {
         name: 'NOT FOUND',
         httpCode: 404,
-        defaultMessage: notFoundText,
+        defaultMessage: texts.notFound,
     },
     {
         name: 'BAD PARAMETERS',
         httpCode: 400,
-        defaultMessage: 'Feil i parametrene',
+        defaultMessage: texts.badParameters,
     },
     {
         name: 'BAD DATA',
         httpCode: 400,
-        defaultMessage: 'Feil i dataene',
+        defaultMessage: texts.badData,
     },
     {
         name: 'UNKNOWN ERROR',
         httpCode: 500,
-        defaultMessage: 'En ukjent feil har oppstått',
+        defaultMessage: texts.unknownError,
     },
     {
         name: 'JWT EXPIRED',
         httpCode: 401,
-        defaultMessage: 'Din innlogging har utløpt',
+        defaultMessage: texts.loginExpired,
     },
     {
         name: 'JWT INVALID',
         httpCode: 401,
-        defaultMessage: 'Din innlogging er ugyldig',
+        defaultMessage: texts.loginInvalid,
     },
     {
         name: 'SERVER ERROR',
         httpCode: 500,
-        defaultMessage: 'En serverfeil har oppstått',
+        defaultMessage: texts.serverError,
     },
     {
         name: 'INVALID CONFIGURATION',
         httpCode: 500,
-        defaultMessage: 'Konfigurasjonen er ugyldig',
+        defaultMessage: texts.invalidConfiguration,
     },
     {
         name: 'NOT IMPLEMENTED',
         httpCode: 501,
-        defaultMessage: 'Funksjonen er ikke implementert',
+        defaultMessage: texts.notImplemented,
     },
     {
         name: 'INVALID API KEY',
         httpCode: 401,
-        defaultMessage: 'API-nøkkelen er ugyldig',
+        defaultMessage: texts.invalidApiKey,
     },
     {
         name: 'UNAUTHORIZED',
         httpCode: 403,
-        defaultMessage: texts.noAccess,
+        defaultMessage: authorizerTexts.noAccess,
     },
     {
         name: 'UNAUTHENTICATED',
         httpCode: 401,
-        defaultMessage: { nb: 'Du er ikke innlogget', nn: 'Du er ikkje innlogga', en: 'You are not signed in' },
+        defaultMessage: texts.notSignedIn,
     },
     {
         name: 'UNPERMITTED CASCADE',
         httpCode: 400,
-        defaultMessage: 'Du kan ikke slette denne ressursen fordi den er tilknyttet andre ressurser',
+        defaultMessage: texts.unpermittedCascade,
     },
     {
         name: 'DISSALLOWED',
         httpCode: 403,
-        defaultMessage: 'Du har ikke lov til å gjøre dette',
+        defaultMessage: texts.disallowed,
     },
     {
         name: 'INSUFFICIENT FUNDS',
         httpCode: 422,
-        defaultMessage: 'Kontoen har ikke nok midler',
+        defaultMessage: texts.insufficientFunds,
     },
     {
         name: 'ACCOUNT FROZEN',
         httpCode: 422,
-        defaultMessage: 'Kontoen er frosset',
+        defaultMessage: texts.accountFrozen,
     },
 ] as const satisfies {
     name: string
@@ -150,8 +144,8 @@ export class ServiceError extends Smorekopp<ServiceErrorCode> {
 export class ParseError<Input> extends Smorekopp<'BAD PARAMETERS' | 'BAD DATA'> {
     public parseError: SafeParseError<Input>
     constructor(parseError: SafeParseError<Input>, source: 'params' | 'data') {
-        if (source === 'data') super('BAD DATA', 'Feil i dataene')
-        else super('BAD PARAMETERS', 'Feil i parametrene')
+        if (source === 'data') super('BAD DATA', texts.badData)
+        else super('BAD PARAMETERS', texts.badParameters)
         this.parseError = parseError
     }
 }

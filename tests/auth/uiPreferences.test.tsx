@@ -106,10 +106,11 @@ describe('a page and a layout', () => {
 
     test('is named in the language of the reader, and by its layout where it has no title', async () => {
         const props = { params: Promise.resolve({}), searchParams: Promise.resolve({}) }
-        const metadataOf = (metadata: Metadata | { title: LanguageText }) =>
+        const metadataOf = (metadata: Metadata | { title: LanguageText | { absolute: LanguageText } }) =>
             serverPage({ operation: () => null, metadata: () => metadata, render: () => null }).generateMetadata(props)
 
         expect(await metadataOf({ title: text })).toEqual({ title: 'Save' })
+        expect(await metadataOf({ title: { absolute: text } })).toEqual({ title: { absolute: 'Save' } })
         expect(await metadataOf({ title: { absolute: 'Omega' } })).toEqual({ title: { absolute: 'Omega' } })
         expect(Object.keys(await metadataOf({ description: 'Om siden' }))).toEqual(['description'])
     })

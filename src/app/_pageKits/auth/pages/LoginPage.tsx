@@ -1,4 +1,5 @@
 import LoginForm from '@/pageKits/auth/components/LoginForm'
+import { texts } from '@/pageKits/auth/texts'
 import { authLinks, secondLoginCallbackUrl } from '@/pageKits/auth/links'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
@@ -19,7 +20,7 @@ export function loginPage(config: AuthPagesConfig) {
             callbackUrl: QueryParams.callbackUrl.decode(searchParams) ?? links.afterLogin(),
             destination: secondLoginCallbackUrl(searchParams),
         }),
-        metadata: () => ({ title: 'Logg inn' }),
+        metadata: () => ({ title: texts.logIn }),
         render: ({ data }) => <LoginForm
             config={config}
             callbackUrl={data.callbackUrl}

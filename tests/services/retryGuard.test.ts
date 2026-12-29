@@ -9,6 +9,7 @@ import { defineOperation } from '@/services/serviceOperation'
 import { userPrivateSelection } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
 import { Prisma } from '@/prisma-generated-pn-types'
+import { writtenAs } from 'tests/utils'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { z } from 'zod'
 import type { AnySession } from '@/auth/session/Session'
@@ -218,7 +219,7 @@ describe('the wait of a second try', () => {
 
         expect(outcome).toMatchObject({
             errorCode: 'SERVER ERROR',
-            errors: [{ message: 'Operasjonen tok for lang tid. Prøv igjen.' }],
+            errors: [{ message: writtenAs('Operasjonen tok for lang tid. Prøv igjen.') }],
         })
         expect(waitedMs).toBeGreaterThanOrEqual(7500)
         expect(await create('outwaited', keyOf('outwaited'))).toEqual(kept)

@@ -41,7 +41,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | linjeforening | linjeforeining | student association |
 | medlem | medlem | member |
 | nyhet | nyheit | news article |
-| Omegarevyen | Omegarevyen | the Omega revue |
+| Omegarevyen | Omegarevyen | Omegarevyen, the name of the revue and its site |
 | opptak | opptak | admission |
 | oppmøte | oppmøte | attendance |
 | orden | orden | order |

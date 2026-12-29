@@ -1,4 +1,6 @@
 'use client'
+import { texts } from '@/pageKits/auth/texts'
+import { usePickText } from '#pickText'
 import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import { removeBrowserPushSubscription } from '@/components/PushNotifications/browserPushSubscription'
 import Button from '@/components/UI/Button'
@@ -17,6 +19,7 @@ import type { AppHref } from '@/lib/sites/href'
  * session here could not be ended stays, is told so, and can try again.
  */
 export default function LogOut({ callbackUrl: callbackAppPath }: { callbackUrl: AppHref }) {
+    const pickText = usePickText()
     const loggingOut = useRef(false)
     const [failed, setFailed] = useState(false)
     const callbackUrl = useDomainContext().resolveHref(callbackAppPath)
@@ -46,9 +49,9 @@ export default function LogOut({ callbackUrl: callbackAppPath }: { callbackUrl: 
         logOut()
     }
 
-    if (!failed) return <>Logger ut...</>
+    if (!failed) return pickText(texts.loggingOut)
     return <div role="alert">
         <p><ActionErrorMessage failed={createActionError('UNKNOWN ERROR')} /></p>
-        <Button onClick={tryAgain}>Prøv å logge ut igjen</Button>
+        <Button onClick={tryAgain}>{texts.tryLoggingOutAgain}</Button>
     </div>
 }

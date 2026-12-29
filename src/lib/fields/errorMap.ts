@@ -4,7 +4,8 @@ import { z } from 'zod'
 import type { LanguageText } from '@/lib/languages'
 
 /**
- * What a user reads of a required or a too long field where the schema gives no text of its own.
+ * What a user reads of a required, a too short or a too long field and of an invalid email where the schema gives
+ * no text of its own.
  *
  * It is given to the parse, whose map zod asks last, also of what a `required_error` or an `errorMap` of the
  * schema has answered. So it answers only where the text is still zod's own.
@@ -20,6 +21,8 @@ function textOf(issue: z.ZodIssueOptionalMessage, data: unknown): LanguageText |
     if (issue.code === 'invalid_type' && ['undefined', 'null'].includes(issue.received)) return texts.required
     if (issue.code === 'too_small' && issue.type === 'string' && (issue.minimum === 1 || data === '')) return texts.required
     if (issue.code === 'invalid_string' && data === '') return texts.required
+    if (issue.code === 'invalid_string' && issue.validation === 'email') return texts.invalidEmail
+    if (issue.code === 'too_small' && issue.type === 'string') return texts.tooShort(issue.minimum)
     if (issue.code === 'too_big' && issue.type === 'string') return texts.tooLong(issue.maximum)
     return undefined
 }

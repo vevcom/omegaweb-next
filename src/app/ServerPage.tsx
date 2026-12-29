@@ -42,7 +42,9 @@ type PageProps<Params extends object> = {
 }
 
 /** Next's metadata, with a title that may be in several languages. */
-type PageMetadata = Omit<Metadata, 'title'> & { title?: Metadata['title'] | LanguageText }
+type PageMetadata = Omit<Metadata, 'title'> & { title?: PageTitle }
+
+type PageTitle = Metadata['title'] | LanguageText | { absolute: LanguageText }
 
 /** The capabilities a page or layout declares, built from its data and the session of the request. */
 export type CapabilitiesOf<Data, Authorizers> = (data: Data, session: ServerPageSession) => Authorizers
@@ -411,5 +413,13 @@ export async function withPageSession<Result>(
 function withPickedTitle({ title, ...metadata }: PageMetadata, pickText: PickText): Metadata {
     // Left out and not undefined, which Next would read as no title and not as the layout's.
     if (title === undefined) return metadata
-    return { ...metadata, title: isWrittenInLanguages(title) ? pickText(title) : title }
+    return { ...metadata, title: pickedTitle(title, pickText) }
+}
+
+function pickedTitle(title: PageTitle, pickText: PickText): Metadata['title'] {
+    if (isWrittenInLanguages(title)) return pickText(title)
+    if (title && typeof title === 'object' && 'absolute' in title) {
+        return { ...title, absolute: pickText(title.absolute) }
+    }
+    return title
 }

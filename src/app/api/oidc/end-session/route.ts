@@ -2,6 +2,8 @@ import { NO_STORE, asNextRequest, providerRoute } from '@/app/api/oidc/provider'
 import { apiHandler } from '@/api/apiHandler'
 import { oidcOperations } from '@/services/auth/oidc/operations'
 import { fromWire } from '@/services/auth/oidc/wire'
+import { texts } from '@/auth/sso/texts'
+import { pickTextOfRequest } from '@/auth/session/readLanguageCookie'
 import { endSession, logoutSession, sidOfCookie } from '@/auth/sso/session'
 import { getHttpErrorCode } from '@/services/error'
 import { NextResponse } from 'next/server'
@@ -25,8 +27,8 @@ export const GET = providerRoute(apiHandler({
         endSession(response, request)
         return response
     },
-    respondError: ({ errorCode }) => new NextResponse(
-        'Du ble ikke logget ut. Last inn siden på nytt for å prøve igjen.',
+    respondError: ({ errorCode }, request) => new NextResponse(
+        pickTextOfRequest(asNextRequest(request))(texts.notLoggedOut),
         { status: getHttpErrorCode(errorCode), headers: { ...NO_STORE, 'content-type': 'text/plain; charset=utf-8' } },
     ),
 }))

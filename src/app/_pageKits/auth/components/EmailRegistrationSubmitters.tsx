@@ -1,7 +1,10 @@
 'use client'
+import { texts } from '@/pageKits/auth/texts'
+import { texts as flowTexts } from '@/components/AccountFlows/texts'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import PickedText from '@/components/UI/PickedText'
 import { authLinks } from '@/pageKits/auth/links'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
@@ -12,25 +15,22 @@ const emailRegistrationConfig = { capability: userCapabilities.registerNewEmail 
 export const EmailRegistrationSubmitter = Submitter.fromCapability(
     emailRegistrationConfig,
     members => (props: EmailRegistrationProps) => <>
-        {props.createdByFeideLoginOnOmegawebNext && <Form.Text><p>
-            Velg dette hvis du aldri hadde bruker på gamle Omegaveven.
-        </p></Form.Text>}
-        <Form.Text><p>
-            Skriv inn e-posten du vil bruke. Du kan bruke NTNU-e-posten din,
-            men vær oppmerksom på at du mister tilgangen til den når du er ferdig med å studere.
-        </p></Form.Text>
-        <Form.Text>{props.trustedFeideEmail ? <p>
-            Feide-e-posten din ({props.trustedFeideEmail}) er allerede bekreftet. Beholder du den,
-            trenger du ikke å bekrefte noe. Velger du en annen e-post, sender vi en bekreftelseslenke dit.
-        </p> : <p>
-            Vi sender en bekreftelseslenke til e-posten du velger.
-        </p>}</Form.Text>
-        <members.Field kind="string" name="email" label="E-post" />
-        <Form.SubmitButton>Lagre e-post</Form.SubmitButton>
-        <members.Result>{result => result && !result.verified && <p>
-            For å bekrefte at dette er din e-post har vi sendt en e-post til {result.email}.
-            Følg instruksjonene i e-posten for å fullføre registreringen.
-        </p>}</members.Result>
+        {props.createdByFeideLoginOnOmegawebNext && (
+            <Form.Text className="text-m">{texts.chooseIfNeverHadUser}</Form.Text>
+        )}
+        <Form.Text className="text-m">{texts.whichEmail}</Form.Text>
+        <Form.Text className="text-m">
+            {props.trustedFeideEmail
+                ? texts.feideEmailAlreadyConfirmed(props.trustedFeideEmail)
+                : texts.confirmationWillBeSent}
+        </Form.Text>
+        <members.Field kind="string" name="email" label={flowTexts.email} />
+        <Form.SubmitButton>{texts.saveEmail}</Form.SubmitButton>
+        <members.Result>
+            {result => result && !result.verified && (
+                <p><PickedText>{texts.confirmationSentTo(result.email)}</PickedText></p>
+            )}
+        </members.Result>
         <RegisterWhenVerified members={members} props={props} />
     </>,
 )

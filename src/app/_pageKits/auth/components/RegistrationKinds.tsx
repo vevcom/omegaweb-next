@@ -2,6 +2,7 @@
 import { Form } from '@/components/Form/Form'
 import Checkbox from '@/components/UI/Checkbox'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import type { LanguageText } from '@/lib/languages'
 import type { AppHref } from '@/lib/sites/href'
 
 /** The kinds of the registration form beside every kind a form has: a box whose label ends in a link. */
@@ -9,7 +10,7 @@ export const registrationKinds = {
     ...Form.kinds,
     linkedBox: Form.defineKind.controlled<{
         writes: boolean,
-        props: { link: { href: AppHref, text: string } },
+        props: { link: { href: AppHref, text: LanguageText } },
     }>(false, ({ label, field, link }) => (
         <Checkbox
             checked={field.value === true}

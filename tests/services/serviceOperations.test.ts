@@ -4,6 +4,7 @@ import { defineOperation, defineSubOperation, isPrismaClient } from '@/services/
 import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { Smorekopp, ServiceError } from '@/services/error'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
+import { writtenAs } from 'tests/utils'
 import { describe, expect, jest, test } from '@jest/globals'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { z } from 'zod'
@@ -171,7 +172,7 @@ describe('service operation', () => {
 
             await expect(writeInTransaction({ data: { fail: false }, session: visitor })).rejects.toMatchObject({
                 errorCode: 'SERVER ERROR',
-                errors: [{ message: 'Operasjonen tok for lang tid. Prøv igjen.' }],
+                errors: [{ message: writtenAs('Operasjonen tok for lang tid. Prøv igjen.') }],
             })
 
             transaction.mockRestore()

@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { companyUserAuthContract } from './contract'
+import { texts } from './texts'
 import { companyUserSelection } from '@/services/careers/companies/users/constants'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
 import { endedLoginSessions, staleLoginSessions } from '@/services/auth/invalidateSession'
@@ -26,7 +27,7 @@ export const companyUserAccountKind = {
             where: { id: companyUserId },
             select: { active: true, credentials: { select: { credentialsUpdatedAt: true } } },
         })
-        if (!companyUser?.active) throw new ServiceError('NOT FOUND', 'Bedriftsbrukeren finnes ikke eller er deaktivert')
+        if (!companyUser?.active) throw new ServiceError('NOT FOUND', texts.companyUserGone)
         return companyUser.credentials?.credentialsUpdatedAt ?? null
     },
     lockAccount: (prisma, companyUserId) => (
@@ -69,8 +70,8 @@ export const companyUserAccountKind = {
     accountIdOf: owner => owner.companyUserId,
     sessionTokenOf: (companyUserId, provider, loginSession) => companySessionTokenOf(companyUserId, loginSession),
     messages: {
-        verifyEmailLinkSpent: 'Lenken er allerede brukt eller utdatert. Be om en ny fra siden til brukeren.',
-        emailTaken: 'E-postadressen tilhører allerede en annen bedriftsbruker.',
+        verifyEmailLinkSpent: texts.verifyEmailLinkSpent,
+        emailTaken: texts.emailTaken,
     },
 } satisfies AccountKind<CompanyUserFiltered>
 

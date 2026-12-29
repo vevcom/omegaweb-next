@@ -1,4 +1,5 @@
 import type { PagesMount } from '@/lib/sites/defineLinks'
+import type { LanguageText } from '@/lib/languages'
 import type { AppHref } from '@/lib/sites/href'
 
 /**
@@ -12,7 +13,7 @@ export type AuthPagesConfig = PagesMount<''> & {
     afterLoginPath: string,
     afterLogoutPath: string,
     /** Explains during sign up where else the account is used. null on the account's own site. */
-    accountNotice: string | null,
+    accountNotice: LanguageText | null,
     /** Whether sign up asks the user's sex, which Omega's own site does and a site for companies has no use for. */
     asksSex: boolean,
     /** A login of the site for an account that is no user's, offered at the top of the login form. null for none. */
@@ -26,5 +27,5 @@ export type AuthPagesConfig = PagesMount<''> & {
 export type SecondLogin = {
     href: AppHref,
     /** What the switch between the two logins calls each of them, on both sides. */
-    names: { user: string, second: string },
+    names: { user: LanguageText, second: LanguageText },
 }

@@ -1,7 +1,8 @@
 import '@ow-server-only'
-import { notFoundText, ParseError, ServiceError, Smorekopp } from './error'
+import { ParseError, ServiceError, Smorekopp } from './error'
 import { parseData } from './parseData'
 import { actOf, runOnce } from './retryGuard'
+import { texts } from './texts'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { Require } from '@/auth/authorizer/Require'
 import { LocalCache, LocalCacheKey } from '@/lib/localCache'
@@ -1168,20 +1169,20 @@ type AuthorizerFilter<EntryAuthorizer extends AnyEntryAuthorizer> =
  */
 const prismaErrorCodes: Record<string, [ServiceErrorCode, LanguageText]> = {
     // What was sent in
-    P2000: ['BAD DATA', 'En av verdiene er for lang.'],
-    P2002: ['DUPLICATE', 'Dette finnes allerede.'],
-    P2003: ['BAD PARAMETERS', 'Det du viser til finnes ikke, eller noe annet avhenger av det.'],
-    P2011: ['BAD DATA', 'Et påkrevd felt mangler.'],
-    P2020: ['BAD DATA', 'En av verdiene er utenfor gyldig område.'],
+    P2000: ['BAD DATA', texts.valueTooLong],
+    P2002: ['DUPLICATE', texts.alreadyExists],
+    P2003: ['BAD PARAMETERS', texts.brokenReference],
+    P2011: ['BAD DATA', texts.requiredFieldMissing],
+    P2020: ['BAD DATA', texts.valueOutOfRange],
     // What was looked up
-    P2001: ['NOT FOUND', notFoundText],
-    P2015: ['NOT FOUND', 'Fant ikke det som skulle kobles til.'],
-    P2018: ['NOT FOUND', 'Fant ikke det som skulle kobles til.'],
-    P2025: ['NOT FOUND', notFoundText],
+    P2001: ['NOT FOUND', texts.notFound],
+    P2015: ['NOT FOUND', texts.nothingToConnect],
+    P2018: ['NOT FOUND', texts.nothingToConnect],
+    P2025: ['NOT FOUND', texts.notFound],
     // Passing trouble on the database side, where trying again is the right response
-    P2024: ['SERVER ERROR', 'Databasen svarte ikke i tide. Prøv igjen.'],
-    P2028: ['SERVER ERROR', 'Operasjonen tok for lang tid. Prøv igjen.'],
-    P2034: ['SERVER ERROR', 'Noen andre endret det samme samtidig. Prøv igjen.'],
+    P2024: ['SERVER ERROR', texts.databaseSlow],
+    P2028: ['SERVER ERROR', texts.operationSlow],
+    P2034: ['SERVER ERROR', texts.changedBySomeoneElse],
 }
 
 /**
@@ -1198,13 +1199,13 @@ async function prismaErrorWrapper<Result>(call: () => Awaitable<Result>): Promis
 
         if (!(error instanceof PrismaClientKnownRequestError)) {
             logger.error('Unknown error:', error)
-            throw new ServiceError('UNKNOWN ERROR', 'En ukjent feil oppstod.')
+            throw new ServiceError('UNKNOWN ERROR', texts.unknownError)
         }
 
         const mapped = prismaErrorCodes[error.code]
         if (!mapped) {
             logger.error('Unknown prisma error:', error)
-            throw new ServiceError('UNKNOWN ERROR', 'En ukjent databasefeil oppstod.')
+            throw new ServiceError('UNKNOWN ERROR', texts.unknownDatabaseError)
         }
 
         // A missing row while seeding is expected - upsert() reads before it creates - and the tests

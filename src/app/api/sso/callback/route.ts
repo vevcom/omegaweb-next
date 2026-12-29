@@ -1,5 +1,7 @@
 import { domainContextOf, redirectUrlFor } from '@/app/domainContextOfRequest'
 import { Session } from '@/auth/session/Session'
+import { texts } from '@/auth/sso/texts'
+import { pickTextOfRequest } from '@/auth/session/readLanguageCookie'
 import { startSession } from '@/auth/sso/session'
 import { clearSsoStateCookie, readSsoStateCookie, ssoCookieOf } from '@/auth/sso/stateCookie'
 import { sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
@@ -26,14 +28,14 @@ export async function GET(request: NextRequest) {
     const stored = readSsoStateCookie(request.cookies.get(ssoCookieOf(secure).name)?.value)
     const domain = DomainContext.domainOfHost(context.domain)
     if (!stored || !domain) {
-        return new NextResponse('Innloggingen startet ikke her, eller for lenge siden. Prøv igjen.', {
+        return new NextResponse(pickTextOfRequest(request)(texts.notStartedHere), {
             status: 400,
             headers: { 'content-type': 'text/plain; charset=utf-8' },
         })
     }
     const query = request.nextUrl.searchParams
     if (query.get('state') !== stored.state) {
-        return new NextResponse('Innloggingen hører ikke til denne nettleseren.', {
+        return new NextResponse(pickTextOfRequest(request)(texts.notOfThisBrowser), {
             status: 400,
             headers: { 'content-type': 'text/plain; charset=utf-8' },
         })

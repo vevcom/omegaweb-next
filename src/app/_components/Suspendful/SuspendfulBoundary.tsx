@@ -1,5 +1,7 @@
 'use client'
+import { texts } from './texts'
 import SuspendfulError from './SuspendfulError'
+import { texts as wordTexts } from '@/components/UI/texts'
 import Button from '@/components/UI/Button'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { createActionError } from '@/services/actionError'
@@ -41,7 +43,7 @@ function TryAgain({ tryAgain }: { tryAgain: () => void }) {
             onClick={() => { if (!pending) startTransition(tryAgain) }}
             className="aria-disabled:bg-base-300 aria-disabled:text-base-content/80"
         >
-            {pending ? 'Prøver igjen...' : 'Prøv igjen'}
+            {pending ? texts.tryingAgain : wordTexts.tryAgain}
         </Button>
     )
 }

@@ -8,6 +8,7 @@ import {
 import LanguageProvider from '@/contexts/Language'
 import { pickDefaultText } from '@/lib/languages'
 import { errorCodes } from '@/services/error'
+import { writtenAs } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -28,7 +29,7 @@ describe('what a failed action says', () => {
     test.each([undefined, []])('is the text of its error code when it gave no message (%j)', error => {
         const failed = createActionError('INSUFFICIENT FUNDS', error)
 
-        expect(actionErrorMessages(failed)).toEqual([{ message: 'Kontoen har ikke nok midler' }])
+        expect(actionErrorMessages(failed)).toEqual([{ message: writtenAs('Kontoen har ikke nok midler') }])
         expect(actionErrorText(failed, pickDefaultText)).toBe('Kontoen har ikke nok midler')
     })
 

@@ -1,3 +1,5 @@
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import StandardImageServer from '@/components/Image/StandardImageServer'
 import frontpageStyles from '@/app/(omegaweb)/(frontpage)/page.module.scss'
 import React from 'react'
@@ -9,6 +11,7 @@ type PropTypes = {
 const heroImage = frontpageStyles.frontImg
 
 export default function AuthLayout({ children }: PropTypes) {
+    const pickText = usePickText()
     return (
         <div className="
             flex items-stretch justify-center min-h-[calc(100dvh-56px-3*var(--gap))]
@@ -31,7 +34,7 @@ export default function AuthLayout({ children }: PropTypes) {
                     ">
                         <StandardImageServer
                             standardImage="MAGISK_HATT"
-                            alt="en kappemann sin hatt"
+                            alt={pickText(texts.magicHat)}
                             width={120}
                         />
                     </div>
