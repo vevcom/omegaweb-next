@@ -9,8 +9,6 @@ import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/server
 import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 
-const createPopUpKey = 'CreateRevue'
-
 const { page, generateMetadata } = serverPage({
     route: revueAdminRoutes.revues,
     operation: async ({ session }) => {
@@ -26,8 +24,8 @@ const { page, generateMetadata } = serverPage({
             <div className="flex items-center justify-between gap-4">
                 <h1 className="m-0">Revyer</h1>
                 <Form.Allowed submitter={CreateRevueSubmitter}>
-                    <AddHeaderItemPopUp popUpKey={createPopUpKey}>
-                        <CreateRevueForm closePopUpOnSuccess={createPopUpKey} on="admin" groups={groupsForNewRevue} />
+                    <AddHeaderItemPopUp popUpKey="CreateRevue">
+                        <CreateRevueForm on="admin" groups={groupsForNewRevue} />
                     </AddHeaderItemPopUp>
                 </Form.Allowed>
             </div>

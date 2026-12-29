@@ -7,7 +7,6 @@ import type { RevueCreatedOn } from './RevueSubmitters'
 import type { RevueGroupsForNewRevue } from '@/services/revue/groups/types'
 
 type PropTypes = {
-    closePopUpOnSuccess?: string,
     /** The frontpage goes to the revue once it is made, and the admin page stays and reads its revues again. */
     on: RevueCreatedOn,
     /** The revue groups to choose from, for those who may read them. Without any the form is the revue alone. */
@@ -17,7 +16,7 @@ type PropTypes = {
 const tabs = [{ key: 'revue', label: 'Revyen' }, { key: 'groups', label: 'Grupper' }]
 
 /** A new revue, and the revue groups it starts with, none to begin with, each at an order chosen for it. */
-export default function CreateRevueForm({ closePopUpOnSuccess, on, groups }: PropTypes) {
+export default function CreateRevueForm({ on, groups }: PropTypes) {
     const previousRevue = groups?.previousRevue ?? null
 
     const form = (className: string) => <Form.Form
@@ -25,7 +24,7 @@ export default function CreateRevueForm({ closePopUpOnSuccess, on, groups }: Pro
         title="Ny revy"
         className={className}
         submitText="Legg til"
-        closePopUpOnSuccess={closePopUpOnSuccess}
+        closePopUpOnSuccess
         refreshOnSuccess={on === 'admin'}
         navigateWith={on}
         defaultValues={{

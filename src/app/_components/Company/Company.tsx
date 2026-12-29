@@ -139,7 +139,7 @@ function Details({ company, showSettings }: { company: CompanyExpanded, showSett
                         popUpKey={`Edit ${company.id}`}
                         ariaLabel={`Innstillinger for ${company.name}`}
                     >
-                        <CompanySettings company={company} closePopUpOnSuccess={`Edit ${company.id}`} />
+                        <CompanySettings company={company} closePopUpOnSuccess />
                     </SettingsHeaderItemPopUp>
                 ) : <></>
             }

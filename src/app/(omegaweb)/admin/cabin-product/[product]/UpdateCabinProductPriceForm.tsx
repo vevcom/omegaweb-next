@@ -4,10 +4,9 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import { amountInKroner } from '@/lib/currency/convert'
 import type { BookingType, CabinProductPrice } from '@/prisma-generated-pn-types'
 
-export function UpdateCabinProductPriceForm({ price, productType, popUpKey }: {
+export function UpdateCabinProductPriceForm({ price, productType }: {
     price: CabinProductPrice,
     productType: BookingType,
-    popUpKey: string,
 }) {
     return <Form.Form
         submitter={Submitter.bind(UpdateCabinProductPriceSubmitter, { params: { cabinProductPriceId: price.id } })}
@@ -20,6 +19,6 @@ export function UpdateCabinProductPriceForm({ price, productType, popUpKey }: {
         }}
         submitText="Endre pris"
         refreshOnSuccess
-        closePopUpOnSuccess={popUpKey}
+        closePopUpOnSuccess
     />
 }

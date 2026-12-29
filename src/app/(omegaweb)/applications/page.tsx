@@ -24,10 +24,7 @@ const { page, generateMetadata } = serverPage({
         <PageWrapper headerItem={
             <Form.Allowed submitter={CreateApplicationPeriodSubmitter}>
                 <AddHeaderItemPopUp popUpKey="addApplicationPeriod">
-                    <CreateUpdateApplicationPeriodForm
-                        committees={data.committees}
-                        closePopUpOnSuccess="addApplicationPeriod"
-                    />
+                    <CreateUpdateApplicationPeriodForm committees={data.committees} />
                 </AddHeaderItemPopUp>
             </Form.Allowed>
         }>

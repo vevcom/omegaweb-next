@@ -1,15 +1,13 @@
 import { UpdateLedgerAccountSubmitter } from './LedgerAccountSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { ExpandedLedgerAccount } from '@/services/ledger/accounts/types'
 
 type Props = {
     ledgerAccount: ExpandedLedgerAccount,
-    popUpKey: PopUpKeyType,
 }
 
-export default function EditLedgerAccountDetailsForm({ ledgerAccount, popUpKey }: Props) {
+export default function EditLedgerAccountDetailsForm({ ledgerAccount }: Props) {
     return (
         <Form.Form
             submitter={Submitter.bind(UpdateLedgerAccountSubmitter, {
@@ -22,7 +20,7 @@ export default function EditLedgerAccountDetailsForm({ ledgerAccount, popUpKey }
             }}
             title="Rediger konto"
             submitText="Lagre"
-            closePopUpOnSuccess={popUpKey}
+            closePopUpOnSuccess
             refreshOnSuccess
         />
     )
