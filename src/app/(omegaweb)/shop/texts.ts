@@ -36,12 +36,12 @@ export const texts = {
         nn: 'Bilete blir lagt til på produktkortet når produktet er laga.',
         en: 'An image is added on the product card once the product is created.',
     },
-    createProduct: { nb: 'Lag nytt produkt', nn: 'Lag nytt produkt', en: 'Create a new product' },
+    createProduct: { nb: 'Lag nytt produkt', nn: 'Lag nytt produkt', en: 'Create product' },
     existingProduct: { nb: 'Eksisterende produkt', nn: 'Eksisterande produkt', en: 'Existing product' },
     optionalPrice: {
         nb: 'Pris (tom for produktets foreslåtte pris)',
-        nn: 'Pris (tom for den føreslåtte prisen til produktet)',
-        en: 'Price (empty for the product\'s suggested price)',
+        nn: 'Pris (tom for føreslått pris)',
+        en: 'Price (empty for suggested price)',
     },
     addProduct: { nb: 'Legg til produkt', nn: 'Legg til produkt', en: 'Add product' },
     inTheShop: (productName: string) => ({
