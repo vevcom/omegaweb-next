@@ -2,7 +2,7 @@ import { asNextRequest, oauthErrorResponse, oauthErrorOf, providerRoute } from '
 import { apiHandler } from '@/api/apiHandler'
 import { oidcOperations } from '@/services/auth/oidc/operations'
 import { oidcClientOf } from '@/services/auth/oidc/clients'
-import { fromWire } from '@/services/auth/oidc/wire'
+import { oidcLib } from '@/services/auth/oidc/lib'
 import { readSessionToken, sessionFromCookie } from '@/auth/sso/session'
 import { authPageKit } from '@/pageKits/auth/kit'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
@@ -30,7 +30,7 @@ export const GET = providerRoute(apiHandler({
         return {
             provider: token.provider,
             sid: token.sid,
-            ...fromWire(name => query.get(name), [
+            ...oidcLib.fromWire(name => query.get(name), [
                 'clientId', 'redirectUri', 'responseType', 'scope', 'state', 'nonce', 'codeChallenge', 'codeChallengeMethod',
             ]),
         }
@@ -55,7 +55,7 @@ function withParams(uri: string, params: Record<string, string | null>): URL {
  */
 function respondAuthorizeError(error: ApiError, request: NextRequest): Response {
     const query = request.nextUrl.searchParams
-    const { clientId, redirectUri, state } = fromWire(name => query.get(name), ['clientId', 'redirectUri', 'state'])
+    const { clientId, redirectUri, state } = oidcLib.fromWire(name => query.get(name), ['clientId', 'redirectUri', 'state'])
     const client = oidcClientOf(clientId ?? '')
     if (!redirectUri || !client?.acceptsRedirectUri(redirectUri)) {
         return oauthErrorResponse({
