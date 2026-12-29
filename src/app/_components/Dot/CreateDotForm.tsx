@@ -1,5 +1,6 @@
 'use client'
 import { CreateDotSubmitter } from './DotSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -30,8 +31,8 @@ export default function CreateDotForm({ userId, editMode }: PropTypes) {
                     authorizerData: { userId: accuserId },
                 })}
                 defaultValues={{ value: 1, userId }}
-                title="Gi ny prikk"
-                submitText="Gi prikk"
+                title={texts.giveNewDot}
+                submitText={texts.giveDot}
                 closePopUpOnSuccess={createPopUpKey}
                 refreshOnSuccess
             />

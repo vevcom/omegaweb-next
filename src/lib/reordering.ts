@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { ServiceError } from '@/services/error'
 import type { Awaitable } from '@/lib/awaitable'
 
@@ -16,10 +17,7 @@ export async function applyReordering(
         && new Set(orderedIds).size === orderedIds.length
         && orderedIds.every(id => existing.has(id))
     if (!isReordering) {
-        throw new ServiceError(
-            'BAD PARAMETERS',
-            'Listen er endret siden den ble lastet inn. Last inn siden på nytt og prøv igjen.'
-        )
+        throw new ServiceError('BAD PARAMETERS', texts.listHasChanged)
     }
 
     await Promise.all(orderedIds.map((id, position) => setPosition(id, position)))

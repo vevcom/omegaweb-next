@@ -1,4 +1,5 @@
 import SelectUserForDots from './SelectUserForDots'
+import { texts } from './texts'
 import ButtonLink from '@/components/UI/ButtonLink'
 import UserDots from '@/components/Dot/UserDots'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -31,14 +32,14 @@ const { page, generateMetadata } = serverPage({
         return { userId, onlyActive, user, dots } as const
     },
     metadata: (data) => ({
-        title: data.userId === null ? 'Prikker' : `Prikker for ${data.user.firstname} ${data.user.lastname}`,
+        title: data.userId === null ? texts.dots : texts.dotsOf(`${data.user.firstname} ${data.user.lastname}`),
     }),
-    render: ({ data }) => {
+    render: ({ data, pickText }) => {
         if (data.userId === null) {
             return (
                 <PageWrapper>
                     <div className="p-4 flex flex-col gap-4">
-                        <i>Velg brukeren du vil se prikkene til</i>
+                        <i>{pickText(texts.chooseUser)}</i>
                         <GroupsProvider groups={data.groups}>
                             <SelectUserForDots />
                         </GroupsProvider>
@@ -52,7 +53,7 @@ const { page, generateMetadata } = serverPage({
                 <div className="p-4 flex flex-col gap-4">
                     <div className="flex flex-row flex-wrap items-center gap-2">
                         <ButtonLink className="font-light m-0!" href={appHref('/admin/dots')}>
-                            Velg en annen bruker
+                            {texts.chooseAnotherUser}
                         </ButtonLink>
                         <ButtonLink className="font-light m-0!"
                             href={appHref(
@@ -60,7 +61,7 @@ const { page, generateMetadata } = serverPage({
                                 `&${QueryParams.onlyActive.encodeUrl(!data.onlyActive)}`
                             )}
                         >
-                            {data.onlyActive ? 'Vis alle prikker' : 'Vis kun aktive prikker'}
+                            {data.onlyActive ? texts.showAll : texts.showOnlyActive}
                         </ButtonLink>
                     </div>
                     <UserDots userId={data.user.id} dots={data.dots} />

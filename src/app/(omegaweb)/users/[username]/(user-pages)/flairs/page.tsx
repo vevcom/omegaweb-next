@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import Card from '@/components/UI/Card'
 import { AssignFlairSubmitter, UnAssignFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/AdminFlairSubmitters'
 import { Form } from '@/components/Form/Form'
@@ -24,18 +25,15 @@ const { page, generateMetadata } = serverPage({
 
         return { profile, flairs }
     },
-    render: ({ data }) => (
+    render: ({ data, pickText }) => (
         <Card>
             <div className="ohma-table overflow-x-auto">
-                <p>
-                    Den øverste tildelte flairen vises først på brukerens profil og
-                    bestemmer fargen på brukerprofilen.
-                </p>
+                <p>{pickText(texts.topFlairIsShownFirst)}</p>
                 <table>
                     <thead>
                         <tr>
-                            <th>Flair</th>
-                            <th>Handling</th>
+                            <th>{pickText(texts.flair)}</th>
+                            <th>{pickText(texts.action)}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -48,7 +46,7 @@ const { page, generateMetadata } = serverPage({
                                             submitter={Submitter.bind(UnAssignFlairSubmitter, {
                                                 params: { userId: data.profile.user.id, flairId: flair.id },
                                             })}
-                                            submitText="Fjern"
+                                            submitText={texts.remove}
                                             submitColor="error"
                                             refreshOnSuccess
                                         />
@@ -57,7 +55,7 @@ const { page, generateMetadata } = serverPage({
                                             submitter={Submitter.bind(AssignFlairSubmitter, {
                                                 params: { userId: data.profile.user.id, flairId: flair.id },
                                             })}
-                                            submitText="Tildel"
+                                            submitText={texts.assign}
                                             submitColor="success"
                                             refreshOnSuccess
                                         />

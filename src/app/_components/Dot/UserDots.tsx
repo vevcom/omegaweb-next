@@ -2,6 +2,8 @@ import CreateDotForm from './CreateDotForm'
 import DotExpieries from './DotExpieries'
 import DotSettings from './DotSettings'
 import { UpdateDotSubmitter } from './DotSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import DateDisplay from '@/components/Date/Date'
 import type { DotExpanded } from '@/services/dots/types'
@@ -32,6 +34,7 @@ export default function UserDots({
     dots,
     editMode = false,
 }: PropTypes) {
+    const pickText = usePickText()
     const valueLeft = dots.reduce((total, dot) => total + dot.valueLeft, 0)
 
     return (
@@ -44,15 +47,15 @@ export default function UserDots({
             </div>
             {
                 dots.length === 0 ?
-                    <i>Ingen prikker å vise</i> :
+                    <i>{pickText(texts.noDots)}</i> :
                     <table className="ohma-table">
                         <thead>
                             <tr>
-                                <th>Grunn</th>
-                                <th>Gitt av</th>
-                                <th>Gitt</th>
-                                <th>Igjen</th>
-                                <th>Utløpstider</th>
+                                <th>{pickText(texts.reason)}</th>
+                                <th>{pickText(texts.givenBy)}</th>
+                                <th>{pickText(texts.given)}</th>
+                                <th>{pickText(texts.left)}</th>
+                                <th>{pickText(texts.expiryTimes)}</th>
                                 <DotSettingsGate editMode={editMode}><th></th></DotSettingsGate>
                             </tr>
                         </thead>
