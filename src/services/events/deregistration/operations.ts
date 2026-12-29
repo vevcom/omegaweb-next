@@ -12,6 +12,7 @@ import { dotOperations } from '@/services/dots/operations'
 import { displayDots } from '@/services/dots/display'
 import { Smorekopp } from '@/services/error'
 import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
+import type { AnsweredRegistration } from './answerMail'
 import type { AnswerMessage, OpenDeregistration } from './types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
@@ -31,11 +32,11 @@ export const eventDeregistrationOperations = {
         }),
         transaction: 'OPENS',
         operation: async ({ prisma, params: { registrationId, toldDots }, data }) => {
-            const { eventId } = await seatOf(prisma, registrationId)
+            const { eventId } = await registrationWithPlace(prisma, registrationId)
 
             await underEventLock(prisma, eventId, async tx => {
-                const seat = await seatOf(tx, registrationId)
-                const { userId, event, attendedAt, deregistrationRequest } = seat
+                const registration = await registrationWithPlace(tx, registrationId)
+                const { userId, event, attendedAt, deregistrationRequest } = registration
                 if (!event.bindingRegistration) {
                     throw new Smorekopp('BAD PARAMETERS', 'Du kan bare be om å bli meldt av når påmeldingen er bindende.')
                 }
@@ -48,7 +49,7 @@ export const eventDeregistrationOperations = {
                     throw new Smorekopp('DUPLICATE', 'Du har allerede bedt om å bli meldt av.')
                 }
 
-                const suggestedDots = suggestedDotsOf(seat, requestedAt)
+                const suggestedDots = suggestedDotsOf(registration, requestedAt)
                 if (suggestedDots !== toldDots) {
                     throw new Smorekopp(
                         'BAD PARAMETERS',
@@ -82,11 +83,9 @@ export const eventDeregistrationOperations = {
             return requests.flatMap(({ user, event, registration, ...request }) => (registration?.quota ? [{
                 ...request,
                 name: registrantName({ user, contact: null }),
-                ...placeOf(event, registration.quota.variant),
+                ...answeredRegistrationOf({ event, variant: registration.quota.variant, registration }),
                 slot: registration.slot,
                 takesPayment: registration.quota.variant.takesPayment,
-                paid: registration.ledgerTransactions.length > 0,
-                manuallyPaid: registration.manuallyPaid,
             }] : []))
         },
     }),
@@ -158,8 +157,8 @@ export const eventDeregistrationOperations = {
 type Decision = { requestId: number, decidedById: number }
 
 /** The registration of a user with a place, and its event. Refused for one who waits, who can leave by themselves. */
-async function seatOf(prisma: PrismaPossibleTransaction<false>, registrationId: number) {
-    const { userId, quota, ...seat } = await prisma.eventRegistration.findUniqueOrThrow({
+async function registrationWithPlace(prisma: PrismaPossibleTransaction<false>, registrationId: number) {
+    const { userId, quota, ...registration } = await prisma.eventRegistration.findUniqueOrThrow({
         where: { id: registrationId },
         select: {
             userId: true,
@@ -182,7 +181,7 @@ async function seatOf(prisma: PrismaPossibleTransaction<false>, registrationId: 
         throw new Smorekopp('BAD PARAMETERS', 'Du har ingen plass å bli meldt av fra.')
     }
     const { event, registrationEnd } = quota.variant
-    return { ...seat, userId, eventId: event.id, event, registrationEnd }
+    return { ...registration, userId, eventId: event.id, event, registrationEnd }
 }
 
 function refuseAttended(attendedAt: Date | null) {
@@ -218,8 +217,17 @@ async function denyRequest(prisma: PrismaPossibleTransaction<true>, params: Deci
     await tellAnswer(request, { state: 'DENIED' }, message)
 }
 
-function placeOf(event: { name: string, _count: { variants: number } }, variant: { name: string }) {
-    return { eventName: event.name, variantName: event._count.variants > 1 ? variant.name : null }
+function answeredRegistrationOf({ event, variant, registration }: {
+    event: { name: string, _count: { variants: number } },
+    variant: { name: string },
+    registration: { manuallyPaid: boolean, ledgerTransactions: { id: number }[] },
+}): AnsweredRegistration {
+    return {
+        eventName: event.name,
+        variantName: event._count.variants > 1 ? variant.name : null,
+        paid: registration.ledgerTransactions.length > 0,
+        manuallyPaid: registration.manuallyPaid,
+    }
 }
 
 /**
@@ -261,8 +269,6 @@ async function lockOpenRequest(tx: Prisma.TransactionClient, requestId: number) 
         attendedAt: registration.attendedAt,
         userId: user.id,
         email: user.email,
-        ...placeOf(event, variant),
-        paid: registration.ledgerTransactions.length > 0,
-        manuallyPaid: registration.manuallyPaid,
+        ...answeredRegistrationOf({ event, variant, registration }),
     }
 }
