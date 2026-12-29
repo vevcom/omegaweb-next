@@ -1,5 +1,5 @@
 import { recordSentMail, refusedWith, testSession } from 'tests/utils'
-import { changeEventSetup, groupOf } from 'tests/eventSetup'
+import { changeEventSetup, createEventWithSlots, groupOf } from 'tests/eventSetup'
 import { queriesWaitForALock, settled, whileLocked } from 'tests/eventLock'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
@@ -22,7 +22,6 @@ const time = {
 const period = {
     registrationStart: new Date(Date.now() - HOUR),
     registrationEnd: new Date(Date.now() + 24 * HOUR),
-    takesPayment: false,
 }
 const open: VisibilityRequirement[] = []
 
@@ -51,45 +50,13 @@ beforeEach(() => {
 
 afterAll(() => notifySpy.mockRestore())
 
-/**
- * An event with one slotted variant of as many slots as its quotas have places, ten minutes each
- * and five apart.
- */
-async function createSlottedEvent(
+const createSlottedEvent = (
     name: string,
     quotas: { places: number, visibilityRequirements: VisibilityRequirement[] }[] = [
         { places: 2, visibilityRequirements: open },
     ],
     { waitingList = true, bindingRegistration = false } = {},
-) {
-    const slotCount = quotas.reduce((sum, quota) => sum + quota.places, 0)
-    const event = await eventOperations.create.internalCall({
-        params: {},
-        data: { kind: 'ORDINARY', name, location: 'Lophtet', ...time, visibilityAdminRequirements: [{ conditions: [] }] },
-    })
-    await eventOperations.saveSetup.internalCall({
-        params: { id: event.id },
-        data: {
-            waitingList,
-            bindingRegistration,
-            variants: [{
-                name: 'Påmelding',
-                registrationType: 'SLOTTED',
-                ...period,
-                slotsStart: time.eventStart,
-                slotMinutes: 10,
-                breakMinutes: 5,
-                totalMinutes: 15 * slotCount - 5,
-                quotas: quotas.map((quota, index) => ({ name: `Kvote ${index}`, ...quota })),
-            }],
-        },
-    })
-    const variant = await prisma.eventVariant.findFirstOrThrow({
-        where: { eventId: event.id },
-        include: { quotas: { orderBy: { order: 'asc' } }, slots: { orderBy: { start: 'asc' } } },
-    })
-    return { eventId: event.id, variant, quotas: variant.quotas, slots: variant.slots }
-}
+) => createEventWithSlots({ name, time, period, quotas, waitingList, bindingRegistration })
 
 const register = (eventId: number, userId: number, slotId?: number) => eventRegistrationOperations.create.internalCall({
     params: { eventId, userId, slotId },

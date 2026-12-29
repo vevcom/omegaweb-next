@@ -1,3 +1,4 @@
+import { createEventWithSlots } from 'tests/eventSetup'
 import { refusedWith, testSession } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
@@ -5,7 +6,6 @@ import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { slotPlacingSetupOf, slotsToPlaceIn, variantSetupsOf, withPlacesOfSlots } from '@/services/events/setupDraft'
 import { eventSlotOperations } from '@/services/events/slots/operations'
-import { defaultSlotSchedule, slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { userPrivateSelection } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
@@ -39,43 +39,25 @@ beforeAll(async () => {
 
 /** An event with a slotted variant of three slots, the first held by a user and the third by a guest. */
 async function createSlottedEvent(name: string) {
-    const event = await eventOperations.create.internalCall({
-        params: {},
-        data: {
-            kind: 'ORDINARY',
-            name,
-            location: 'Lophtet',
-            ...time,
-            visibilityAdminRequirements: [{ conditions: [] }],
+    const { eventId, variant, slots } = await createEventWithSlots({
+        name,
+        time,
+        period: {
+            registrationStart: new Date(Date.now() - 2 * HOUR),
+            registrationEnd: time.eventStart,
         },
-    })
-    await eventOperations.saveSetup.internalCall({
-        params: { id: event.id },
-        data: {
-            variants: [{
-                name: 'Påmelding',
-                registrationType: 'SLOTTED',
-                registrationStart: new Date(Date.now() - 2 * HOUR),
-                registrationEnd: time.eventStart,
-                takesPayment: false,
-                ...slotScheduleSetupOf({ ...defaultSlotSchedule(time.eventStart), totalMinutes: 40 }),
-                quotas: [{ name: 'Alle', places: 3, visibilityRequirements: [] }],
-            }],
-        },
-    })
-    const variant = await prisma.eventVariant.findFirstOrThrow({
-        where: { eventId: event.id },
-        include: { slots: { orderBy: { start: 'asc' } } },
+        quotas: [{ places: 3, visibilityRequirements: [] }],
+        waitingList: false,
     })
     const user = await eventRegistrationOperations.createAsAdmin.internalCall({
-        params: { eventId: event.id },
-        data: { userId: userIds[0], slotId: variant.slots[0].id },
+        params: { eventId },
+        data: { userId: userIds[0], slotId: slots[0].id },
     })
     const guest = await eventRegistrationOperations.createGuest.internalCall({
-        params: { eventId: event.id },
-        data: { name: 'Gjest', note: '', slotId: variant.slots[2].id },
+        params: { eventId },
+        data: { name: 'Gjest', note: '', slotId: slots[2].id },
     })
-    return { eventId: event.id, variantId: variant.id, slots: variant.slots, user, guest }
+    return { eventId, variantId: variant.id, slots, user, guest }
 }
 
 const readSlotAttendance = (variantId: number) => eventRegistrationOperations.readSlotAttendance({
