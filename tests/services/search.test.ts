@@ -9,8 +9,8 @@ import { eventVariantOperations } from '@/services/events/variants/operations'
 import { newsOperations } from '@/services/news/operations'
 import { companyOperations } from '@/services/careers/companies/operations'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
-import { omegaJobAdLinks } from '@/app/(omegaweb)/job-ads/links'
-import { careerJobAdLinks } from '@/app/(careers)/career/job-ads/links'
+import { omegaJobAdRoutes } from '@/app/(omegaweb)/job-ads/routes'
+import { careerJobAdRoutes } from '@/app/(careers)/career/job-ads/routes'
 import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { companyPresentationLinks } from '@/app/(careers)/career/company-presentations/links'
@@ -433,8 +433,8 @@ describe('global search', () => {
         ])
         const hrefOf = (sections: typeof omega) => sections[0]?.results.find(result => result.label === JOB_AD_NAME)?.href
         const jobAd = { articleName: JOB_AD_NAME, id: jobAdId }
-        expect(hrefOf(omega)).toBe(omegaJobAdLinks.jobAd(jobAd))
-        expect(hrefOf(careers)).toBe(careerJobAdLinks.jobAd(jobAd))
+        expect(hrefOf(omega)).toBe(omegaJobAdRoutes.jobAd(jobAd).href)
+        expect(hrefOf(careers)).toBe(careerJobAdRoutes.jobAd(jobAd).href)
         expect(hrefOf(careers)).not.toBe(hrefOf(omega))
     })
 

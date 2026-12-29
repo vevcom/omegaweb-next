@@ -29,8 +29,8 @@ import { withPageSession } from '@/app/ServerPage'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import Footer from '@/components/Footer/Footer'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
+import { omegaJobAdRoutes } from '@/app/(omegaweb)/job-ads/routes'
 import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
-import { omegaJobAdLinks } from '@/app/(omegaweb)/job-ads/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { externalHref } from '@/lib/sites/href'
 import { appHref } from '@/lib/sites/href'
@@ -144,7 +144,7 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
                         </LoggedInSection>
                         <LoggedInSection
                             title="Jobbannonser"
-                            link={omegaJobAdLinks.list()}
+                            link={omegaJobAdRoutes.list.href}
                             layout="rows"
                             span="half"
                             emptyMessage="Det er for tiden ingen jobbannonser"

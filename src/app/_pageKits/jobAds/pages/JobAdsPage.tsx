@@ -1,4 +1,4 @@
-import { jobAdLinks } from '@/pageKits/jobAds/links'
+import { jobAdRoutes } from '@/pageKits/jobAds/routes'
 import CreateJobAdForm from '@/components/JobAds/CreateJobAdForm'
 import { CreateJobAdSubmitter } from '@/components/JobAds/JobAdSubmitters'
 import { Form } from '@/components/Form/Form'
@@ -15,8 +15,8 @@ import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
 /** The job ads list, rendered under the config's path on both Omega's site and the career site. */
 export function jobAdsPage(config: JobAdPagesConfig) {
-    const links = jobAdLinks(config)
     return serverPage({
+        route: jobAdRoutes(config).list,
         operation: () => jobAdServerCapabilities.readActive({}),
         metadata: () => ({ title: 'Jobbannonser' }),
         render: ({ data: jobAds }) => (
@@ -40,7 +40,7 @@ export function jobAdsPage(config: JobAdPagesConfig) {
                                 </Paging.Provider>
                             </AddHeaderItemPopUp>
                         </Form.Allowed>
-                        <ArchiveLink href={links.archive()} />
+                        <ArchiveLink href={jobAdRoutes(config).archive.href} />
                     </div>
                 }>
                 <div className="row-list">

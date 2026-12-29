@@ -1,4 +1,4 @@
-import { careerJobAdLinks } from '@/app/(careers)/career/job-ads/links'
+import { careerJobAdRoutes } from '@/app/(careers)/career/job-ads/routes'
 import { careerEventKinds } from '@/app/(careers)/eventKinds'
 import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
 import { eventHomePages } from '@/pageKits/events/homePages'
@@ -41,7 +41,7 @@ function itemsOf({ id, event, jobAd }: ExpandedCareerFrontpageHighlight): Item[]
     if (jobAd) {
         return [{
             key: `jobAd-${id}`,
-            href: careerJobAdLinks.jobAd(jobAd),
+            href: careerJobAdRoutes.jobAd(jobAd).href,
             kind: 'Jobbannonse',
             title: jobAd.articleName,
             detail: jobAd.company.name,

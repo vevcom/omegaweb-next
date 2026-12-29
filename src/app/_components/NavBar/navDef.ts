@@ -3,8 +3,8 @@
 //does not include / or /login (or profile route) as they are always shown and ar special
 import { adminNavDef } from '@/app/(omegaweb)/admin/adminNavDef'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
+import { omegaJobAdRoutes } from '@/app/(omegaweb)/job-ads/routes'
 import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
-import { omegaJobAdLinks } from '@/app/(omegaweb)/job-ads/links'
 import { revueLinks } from '@/app/(revue)/links'
 import { careerLinks } from '@/app/(careers)/links'
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
@@ -54,7 +54,7 @@ export const navDef = defineNavDef([
     {
         key: 'jobAds',
         name: 'Jobbannonser',
-        href: omegaJobAdLinks.list(),
+        href: omegaJobAdRoutes.list.href,
         icon: faBriefcase,
         needsCapabilities: () => [{ capability: jobAdCapabilities.readActive }],
     },

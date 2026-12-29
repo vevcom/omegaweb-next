@@ -3,7 +3,7 @@ import { jobAdKinds } from './JobAdKinds'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { jobAdOptions } from '@/services/careers/jobAds/constants'
-import { jobAdLinks } from '@/pageKits/jobAds/links'
+import { jobAdRoutes } from '@/pageKits/jobAds/routes'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
 export const CreateJobAdSubmitter = Submitter.fromCapability({
@@ -22,7 +22,7 @@ export const CreateJobAdSubmitter = Submitter.fromCapability({
 export const UpdateJobAdSubmitter = Submitter.fromCapability({
     capability: jobAdCapabilities.update,
     kinds: jobAdKinds,
-    navigateOnSuccess: (saved, config: JobAdPagesConfig, jobAd) => jobAdLinks(config).jobAd(jobAd),
+    navigateOnSuccess: (saved, config: JobAdPagesConfig, jobAd) => jobAdRoutes(config).jobAd(jobAd).href,
 }, ({ Field }) => <>
     <Field kind="text" name="description" label="Beskrivelse" />
     <Field kind="string" name="location" label="Sted" />
@@ -35,5 +35,5 @@ export const UpdateJobAdSubmitter = Submitter.fromCapability({
 
 export const DestroyJobAdSubmitter = Submitter.fromCapability({
     capability: jobAdCapabilities.destroy,
-    navigateOnSuccess: (saved, config: JobAdPagesConfig) => jobAdLinks(config).list(),
+    navigateOnSuccess: (saved, config: JobAdPagesConfig) => jobAdRoutes(config).list.href,
 })

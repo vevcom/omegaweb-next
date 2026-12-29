@@ -1,5 +1,5 @@
+import { careerJobAdRoutes } from '@/app/(careers)/career/job-ads/routes'
 import { careerLinks } from '@/app/(careers)/links'
-import { careerJobAdLinks } from '@/app/(careers)/career/job-ads/links'
 import { companyPresentationLinks } from '@/app/(careers)/career/company-presentations/links'
 import { speedInterviewLinks } from '@/app/(careers)/career/speed-interviews/links'
 import { careerAdminLinks } from '@/app/(careers)/career/admin/links'
@@ -25,7 +25,7 @@ export const careerNavDef = defineNavDef([
     {
         key: 'jobAds',
         name: 'Jobbannonser',
-        href: careerJobAdLinks.list(),
+        href: careerJobAdRoutes.list.href,
         icon: faBriefcase,
         needsCapabilities: () => [{ capability: jobAdCapabilities.readActive }],
     },

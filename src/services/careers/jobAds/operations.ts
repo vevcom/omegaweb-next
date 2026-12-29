@@ -2,9 +2,9 @@ import '@ow-server-only'
 import { jobAdContract } from './contract'
 import { activeJobAdOrdering, articleAndCompanyIncluder, simpleArticleAndCompanyIncluder } from './constants'
 import { newJobAdNotificationChannel } from './newJobAdNotificationChannel'
-import { omegaJobAdLinks } from '@/app/(omegaweb)/job-ads/links'
+import { omegaJobAdRoutes } from '@/app/(omegaweb)/job-ads/routes'
+import { jobAdRoutes } from '@/pageKits/jobAds/routes'
 import { logoIncluder } from '@/services/careers/companies/constants'
-import { jobAdLinks } from '@/pageKits/jobAds/links'
 import { defineOperation } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { implementArticleOperations } from '@/cms/articles/implement'
@@ -80,7 +80,7 @@ export const jobAdOperations = {
                 data: {
                     title: `Ny jobbannonse: ${articleName}`,
                     message: `${jobAd.company.name} har lagt ut en ny jobbannonse: ${articleName}`,
-                    url: omegaJobAdLinks.jobAd({ articleName, id: jobAd.id }),
+                    url: omegaJobAdRoutes.jobAd({ articleName, id: jobAd.id }).href,
                     audience: { permission: 'JOBAD_USE' },
                 },
             })
@@ -146,7 +146,7 @@ export const jobAdOperations = {
         }),
         toSearchResult: (jobAd, config) => ({
             key: `job-ad-${jobAd.id}`,
-            href: jobAdLinks(config).jobAd({ articleName: jobAd.article.name, id: jobAd.id }),
+            href: jobAdRoutes(config).jobAd({ articleName: jobAd.article.name, id: jobAd.id }).href,
             label: jobAd.article.name,
             sublabel: jobAd.active ? jobAd.company.name : `${jobAd.company.name} (utløpt)`,
             image: null,
