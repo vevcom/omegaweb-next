@@ -15,14 +15,15 @@ import type { BulkAnswer } from '@/services/mail/send/mailHandler'
 import type Mail from 'nodemailer/lib/mailer'
 
 /**
- * The users whose mail the mail server has not taken though it has, or may have, taken some of the notification, by
- * the id of that, and since when. The first are those it was not asked to take, so that a few it goes silent for do not
- * stand before the others. The database holds no such thing, so a worker that is started again sends the notification to
- * everyone.
+ * What the last try of a notification left for the next, by the id of that. When the mail server has, or may have,
+ * `SOME` of its mails, `userIds` are all who are left, and `since` is when it first had some. When it has `NONE`, everyone
+ * is tried again and `userIds` are those to begin with. In both, those it was not asked to take come first, so that a few
+ * it is lost at do not stand before the others. The database holds no such thing, so a worker that is started again
+ * sends the notification to everyone.
  */
-const leftOf = new Map<number, Left>()
+const nextTryOf = new Map<number, NextTry>()
 
-type Left = { userIds: number[], since: number }
+type NextTry = { serverHas: 'SOME', userIds: number[], since: number } | { serverHas: 'NONE', userIds: number[] }
 
 /**
  * Sends a notification as one immediate email per recipient. The recipients are expected to be
@@ -35,7 +36,7 @@ type Left = { userIds: number[], since: number }
  *
  * It throws, for the worker to try the notification again, when the mail server has taken none, also when
  * it refused them for good, since it may then be the server that is wrong and not the addresses. Once it
- * has taken some, or was lost with some on their way, only those left are tried again, see `leftOf`, which
+ * has taken some, or was lost with some on their way, only those left are tried again, see `nextTryOf`, which
  * the log is told as they are left and as they are given up and not at each try. `emailDispatch` says when
  * they are given up. A notification the server was not there for is not given up.
  *
@@ -47,8 +48,10 @@ export async function sendNotificationEmails(
     users: UserBasicWithEmail[]
 ) {
     const senderAlias = senderAddress ?? defaultNotificationAlias()
-    const left = leftOf.get(notification.id)
-    const recipients = left ? inOrderOf(left.userIds, users, user => user.id) : users
+    const nextTry = nextTryOf.get(notification.id)
+    const left = nextTry?.serverHas === 'SOME' ? nextTry : undefined
+    const first = inOrderOf(nextTry?.userIds ?? [], users, user => user.id)
+    const recipients = left ? first : [...first, ...users.filter(user => !first.includes(user))]
     const mails = (await Promise.all(
         recipients.map(user => mailOf(user, notification, senderAlias))
     )).filter(mail => mail !== null)
@@ -65,10 +68,13 @@ export async function sendNotificationEmails(
             { error: reason }
         )
     }
-    if (outcome === 'NONE_TAKEN') throw new ServiceError('UNKNOWN ERROR', 'E-posttjeneren tok ingen av e-postene.')
-    if (outcome === 'SOME_LEFT') {
+    if (outcome === 'NONE_TAKEN' || outcome === 'SOME_LEFT') {
         const userIds = inOrderOf(notNow.map(({ to }) => to), mails, ({ mail }) => mail.to).map(({ userId }) => userId)
-        leftOf.set(notification.id, { userIds, since })
+        nextTryOf.set(
+            notification.id,
+            outcome === 'SOME_LEFT' ? { serverHas: 'SOME', userIds, since } : { serverHas: 'NONE', userIds }
+        )
+        if (outcome === 'NONE_TAKEN') throw new ServiceError('UNKNOWN ERROR', 'E-posttjeneren tok ingen av e-postene.')
         return { taken, isOver: false }
     }
     if (outcome === 'GIVEN_UP') {
@@ -77,7 +83,7 @@ export async function sendNotificationEmails(
             { error: reason }
         )
     }
-    leftOf.delete(notification.id)
+    nextTryOf.delete(notification.id)
     return { taken, isOver: true }
 }
 
