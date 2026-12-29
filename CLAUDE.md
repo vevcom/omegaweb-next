@@ -76,7 +76,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 - A file that must run only on the server imports `'@ow-server-only'` at its top. [Server-only code](docs/developers/conventions/server-only-code.md)
 - A callback whose result is only awaited is typed `Awaitable<T>`. [Awaitable callbacks](docs/developers/conventions/awaitable-callbacks.md)
 - Never `new Date(year, month, ...)`, a local getter such as `getDate` in `src/services` or `src/lib`, or `toLocaleString` without a `timeZone`. [Dates and timezones](docs/developers/conventions/dates-and-timezones.md)
-- A text in several languages is one `LanguageText`, with bokmål always there. A service returns it whole, and only a `textPicker` picks a language. [Languages](docs/developers/conventions/languages.md)
+- A text in several languages is one `LanguageText`, with bokmål always there. A service returns it whole, and a component picks with the `pickText` of `serverPage`, `serverLayout` or `usePickText`, never by the session. [Languages](docs/developers/conventions/languages.md)
 - Take the simplest mechanism that holds: a constraint, one atomic statement, a row lock, an advisory lock, then `SERIALIZABLE`. Keep transactions short. [Concurrency](docs/developers/conventions/concurrency.md)
 
 ## Before you touch

@@ -31,6 +31,8 @@ model User {
   lastname                          String             @default("[Fjernet]")
   relationshipStatus                RelationshipStatus @default(NOT_SPECIFIED)
   theme                             Theme              @default(STANDARD)
+  // One of `languages` in src/lib/languages.ts, and empty until the user chooses one.
+  language                          String?
   relationshipStatusText            String             @default("")
   archived                          Boolean            @default(false)
   acceptedTerms                     DateTime?
