@@ -6,13 +6,14 @@ import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { Form } from '@/components/Form/Form'
 import { revueServerCapabilities } from '@/capabilities/revue/serverCapabilities'
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
+import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const createPopUpKey = 'CreateRevue'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: revueAdminRoutes.revues,
+    operation: async ({ session }) => {
         await revueAdminNavDef.authorize('revues', session)
         return {
             revues: await revueServerCapabilities.readMany({}),

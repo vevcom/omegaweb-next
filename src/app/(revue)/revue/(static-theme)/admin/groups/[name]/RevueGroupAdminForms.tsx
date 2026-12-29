@@ -1,4 +1,4 @@
-import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
+import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
 import RevueGroupMetaForms from '@/app/(revue)/_components/RevueGroupMetaForms'
 import type { RevueGroupType } from '@/prisma-generated-pn-types'
 
@@ -14,7 +14,7 @@ export default function RevueGroupAdminForms({ group, pensioned }: PropTypes) {
             group={group}
             pensioned={pensioned}
             shownIn="admin"
-            hrefAfterDestroy={revueAdminLinks.groups()}
+            hrefAfterDestroy={revueAdminRoutes.groups.href}
         />
     )
 }

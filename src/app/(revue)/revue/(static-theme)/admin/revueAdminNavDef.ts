@@ -1,4 +1,5 @@
-import { revueAdminLinks } from './links'
+import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
+import { revueMailServerRoutes } from '@/app/(revue)/revue/(static-theme)/admin/mail/routes'
 import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { revueCapabilities } from '@/capabilities/revue/capabilities'
@@ -10,7 +11,7 @@ export const revueAdminNavDef = defineNavDef([
     {
         key: 'revues',
         name: 'Revyer',
-        href: revueAdminLinks.revues(),
+        href: revueAdminRoutes.revues.href,
         icon: faMasksTheater,
         needsCapabilities: () => [
             { capability: revueCapabilities.create },
@@ -21,14 +22,14 @@ export const revueAdminNavDef = defineNavDef([
     {
         key: 'groups',
         name: 'Grupper',
-        href: revueAdminLinks.groups(),
+        href: revueAdminRoutes.groups.href,
         icon: faPeopleGroup,
         needsCapabilities: () => [{ capability: revueGroupCapabilities.readMany }],
     },
     {
         key: 'mail',
         name: 'E-posttjener',
-        href: revueAdminLinks.mail(),
+        href: revueMailServerRoutes.frontpage.href,
         icon: faEnvelopesBulk,
         needsCapabilities: mailServerNavCapabilities,
     },
