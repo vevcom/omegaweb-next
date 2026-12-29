@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { notificationMethodIncluder } from './constants'
 import { notificationSubscriptionContract, notificationSubscriptionInternalContract } from './contract'
-import { resolveSubscriptions } from './resolve'
+import { notificationSubscriptionLib } from './lib'
 import { notificationChannelLib } from '@/services/notifications/channels/subservice/lib'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
 import { readAccessibleChannelIds } from '@/services/notifications/channels/access'
@@ -31,7 +31,7 @@ export const notificationSubscriptionOperations = {
         },
     }),
 
-    /** The user's subscription to the channels asked for, see resolveSubscriptions. */
+    /** The user's subscription to the channels asked for, see notificationSubscriptionLib.resolve. */
     read: defineOperation(notificationSubscriptionContract.read, {
         read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
@@ -147,7 +147,7 @@ async function readSubscriptions(
     const accessibleIds = await readAccessibleChannelIds(
         prisma, userId, channels.filter(channel => channelIds.includes(channel.id))
     )
-    return resolveSubscriptions(channels, subscriptions, channelIds)
+    return notificationSubscriptionLib.resolve(channels, subscriptions, channelIds)
         .map(subscription => ({ ...subscription, hasAccess: accessibleIds.has(subscription.channelId) }))
 }
 

@@ -88,7 +88,7 @@ function mayHaveSome({ taken, lost }: BulkAnswer) {
 /**
  * Subscribed to the channel with the method on, as the user's rows resolve: their row for the
  * channel decides when they have one, else their row for the channel above, and so on up to
- * ROOT. The same rule as resolveSubscriptions, as a filter.
+ * ROOT. The same rule as notificationSubscriptionLib.resolve, as a filter.
  */
 function subscribedWhere([channelId, ...ancestorIds]: number[], method: NotificationMethods): Prisma.UserWhereInput {
     if (channelId === undefined) return { id: { in: [] } }
