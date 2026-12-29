@@ -19,9 +19,10 @@ export const languageOptions = languages.map(language => ({ value: language, lab
 /** The cookie that holds the language chosen in a browser, by its code alone. */
 export const languageCookie = 'language'
 
-type WrittenText = Record<typeof defaultLanguage, string> & Partial<Record<Language, string>>
+/** A text in the default language, and in those of the others it is written in. */
+export type WrittenText = Record<typeof defaultLanguage, string> & Partial<Record<Language, string>>
 
-/** A text in the default language, and in those of the others it is written in. A plain string is in the default alone. */
+/** A text, where a plain string is in the default language alone. */
 export type LanguageText = string | WrittenText
 
 /** What a button and the like show: a text, or anything else React shows. */
