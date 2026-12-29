@@ -23,7 +23,8 @@ Add it to `src/services/status/declarations.ts`, which a test holds to be every 
 and the workers belong to no service, so `src/services/status/status.ts` declares them.
 
 An entry has one of the few types of the protocol. `checksOf` makes one that says whether something works, with a part for each thing
-the service depends on. An entry with something else to tell, as the version, is written out with its `type` and `read`.
+the service depends on. An entry with something else to tell, as the version, is written out with its `type` and `read`. How much a
+service is used and which errors it had is told [for every service](#load-and-errors), so none declares that.
 
 - **What is not used is `unused`.** `isUsed` goes by the same constant as the code that uses the thing, so development without a chat
   does not say that the chat is down.
@@ -73,6 +74,23 @@ it gave them there until their sign-in there ends. The page has a key of its own
 being read wait for the same one. So however often it is asked, each pod reads it once in that time. It
 is not kept in [the shared cache](services/caches.md#the-shared-cache), which keeps no answer from another system, and which
 is itself one of the things asked about.
+
+## Load and errors
+
+Every operation is counted on its service as it ends, by `src/services/operationUse.ts`, which `serviceOperation.ts` runs it through. The
+service is the first part of the operation's name, that is the name of its contract or sub-contract. Two entries tell what was counted:
+
+- **`load`**: the calls of each service in the last minutes, those that failed, and the time per call. An operation that calls another is
+  counted on its own service with all the time it took. Only a fault of ours counts as failed, that is an error answered with 500 or more,
+  and not a refusal. A read that is answered from the cache is a call too, of close to 0 ms, and a failure that is kept is one for each who
+  asks.
+- **`errors`**: the last errors of each service, each told once, where it happened. It says the service, the operation and the kind of the
+  error, such as `create: TypeError` of `events`. It never says the message, which may hold what a user wrote. The log has the message of an
+  error that another was thrown in place of, and not of one that was thrown as a 500 on purpose.
+
+The counts are in the memory of the process, so to ask costs a sum over a few minutes, and reads neither the database nor a log. Each pod
+has counts of its own, and the one that is asked answers for itself. The status service keeps the errors it has been told of, so those of
+every pod gather there. The workers are a process of their own, which nobody can ask, so what they run is in neither.
 
 ## The workers
 

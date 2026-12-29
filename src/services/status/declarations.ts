@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { cacheStatus, databaseStatus, workersStatus } from './status'
+import { cacheStatus, databaseStatus, errorsStatus, loadStatus, workersStatus } from './status'
 import { chatStatus } from '@/services/chat/status'
 import { mailStatus } from '@/services/mail/status'
 import { storeStatus } from '@/services/store/status'
@@ -14,4 +14,6 @@ export const declaredStatuses = [
     mailStatus,
     chatStatus,
     versionStatus,
+    loadStatus,
+    errorsStatus,
 ]

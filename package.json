@@ -44,7 +44,7 @@
     "@tiptap/pm": "^3.35.0",
     "@tiptap/react": "^3.35.0",
     "@tiptap/starter-kit": "^3.35.0",
-    "@vevcom/status": "file:vendor/vevcom-status-0.4.0.tgz",
+    "@vevcom/status": "file:vendor/vevcom-status-0.11.0.tgz",
     "bcrypt": "^6.0.0",
     "canvas-confetti": "^1.9.4",
     "eslint-plugin-react-hooks": "^7.0.1",

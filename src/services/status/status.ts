@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { workerHeartbeat } from './constants'
+import { LOAD_MINUTES, readLastErrors, readLoad } from '@/services/operationUse'
 import { redisUrl } from '@/lib/redisSharedCache'
 import { SharedCache } from '@/lib/sharedCache'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -45,6 +46,20 @@ export const workersStatus = defineStatus({ name: 'workers', title: 'Bakgrunnsar
         },
     },
 }))
+
+/**
+ * This and the errors are of the pod that answers alone. The title of the errors does not say so, since the status page
+ * keeps those it is given and so gathers them from every pod.
+ */
+export const loadStatus = defineStatus({ name: 'load', title: `Bruk de siste ${LOAD_MINUTES} minuttene, i én av podene` }, {
+    type: 'numbers',
+    read: () => Promise.resolve(readLoad()),
+})
+
+export const errorsStatus = defineStatus({ name: 'errors', title: 'Siste feil i tjenestene' }, {
+    type: 'lines',
+    read: () => Promise.resolve(readLastErrors()),
+})
 
 /** What the database answers. Why it did not is told by the kind alone, since the message may name its host and user. */
 async function asked<Answer>(answer: Promise<Answer>): Promise<Answer> {
