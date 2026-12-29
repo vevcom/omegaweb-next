@@ -1,4 +1,5 @@
 import type { committeesParticipatingIncluder } from './constants'
+import type { applicationPeriodOperations } from './operations'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
@@ -12,3 +13,7 @@ type Participation = RawExpandedApplicationPeriod['committeesParticipating'][num
 export type ExpandedApplicationPeriod = Omit<RawExpandedApplicationPeriod, 'committeesParticipating'> & {
     committeesParticipating: (Participation & { committee: { logoImage: ExpandedImage } })[]
 }
+
+/** A committee that takes part in a period, with the number of applications to it. */
+export type ParticipatingCommittee =
+    Awaited<ReturnType<typeof applicationPeriodOperations.readApplicationCounts>>[number]
