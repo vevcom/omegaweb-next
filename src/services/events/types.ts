@@ -1,11 +1,17 @@
 import type { eventFieldsToExpose } from './constants'
 import type { eventOperations } from './operations'
-import type { withCompanyFields, withLinkedFields, withQuotaFields, withVariantFields } from './withShownFields'
+import type {
+    withCompanyFields,
+    withLinkableFields,
+    withLinkedFields,
+    withQuotaFields,
+    withVariantFields,
+} from './withShownFields'
 import type { ExpandedCmsImage } from '@/cms/images/types'
 import type { MembershipFiltered } from '@/services/groups/types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 import type { RowOf } from '@/prisma/types'
-import type { Company, Event, EventCanView, EventTag } from '@/prisma-generated-pn-types'
+import type { Event, EventCanView, EventTag } from '@/prisma-generated-pn-types'
 
 /** What the authorizers of events need to know about one event; see `readEventAccess`. */
 export type EventAccess = {
@@ -39,9 +45,7 @@ export type LinkedEvent = Omit<RowOf<typeof withLinkedFields>, 'variants'> & {
 }
 
 /** An event as it is offered to link another to. */
-export type LinkableEvent = Pick<Event, 'id' | 'name' | 'eventStart' | 'published'> & {
-    company: Pick<Company, 'name'> | null,
-}
+export type LinkableEvent = RowOf<typeof withLinkableFields>
 
 export type EventQuotaSummary = Omit<RowOf<typeof withQuotaFields>, 'registrations'> & {
     numOfRegistrations: number,

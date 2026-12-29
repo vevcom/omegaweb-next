@@ -53,6 +53,11 @@ export const withListFields = Event.fragment(events => events
 /** The event's own fields as its read and its writes give them. */
 export const withFieldsButLink = Event.fragment(events => events.select(...eventFieldsButLink))
 
+/** What is shown of an event that another may be linked to. */
+export const withLinkableFields = Event.fragment(events => events
+    .select('id', 'name', 'eventStart', 'published')
+    .include('company', company => company.select('name')))
+
 /** What an event shows of the event linked to it, to those who may see that one. */
 export const withLinkedFields = Event.fragment(events => events
     .select('id', 'kind', 'name', 'published')

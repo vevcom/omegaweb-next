@@ -14,6 +14,7 @@ import {
     linkedEventOf,
     withCompanyFields,
     withFieldsButLink,
+    withLinkableFields,
     withLinkedFields,
     withListFields,
     withQuotaFields,
@@ -426,8 +427,7 @@ export const eventOperations = {
             const { linksTo } = eventKinds[(await Event.whereUnique({ id: params.id }).select('kind').firstOrThrow()).kind]
             if (!linksTo) return []
             return await Event
-                .select('id', 'name', 'eventStart', 'published')
-                .include('company', company => company.select('name'))
+                .with(withLinkableFields)
                 .where({ kind: linksTo })
                 .where(({ eventEnd }) => eventEnd.gte(new Date()))
                 .where(({ linkedFrom }) => or(linkedFrom.none(), linkedFrom.some({ id: params.id })))
