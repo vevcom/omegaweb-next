@@ -3,9 +3,9 @@ import { accountFlowsContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { verifyJWT } from '@/lib/jwt/jwt'
+import { prismaErrorCodeOf } from '@/prisma/errorCode'
 import { Site } from '@/lib/sites/site'
 import logger from '@/lib/logger'
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import type { AccountFlowAuthorizer, VerifiedAccount } from './contract'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { ImplementedEntry } from '@/services/serviceContract'
@@ -187,7 +187,7 @@ export function implementAccountFlows<
                 verified = await kind.writeVerifiedEmail(prisma, accountId, email)
             } catch (error) {
                 // The clicker controls the mailbox, so saying the address is taken leaks nothing.
-                if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
+                if (prismaErrorCodeOf(error) === 'P2002') {
                     throw new ServiceError('DUPLICATE', kind.messages.emailTaken)
                 }
                 throw error

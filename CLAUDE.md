@@ -105,7 +105,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 | A list that is read a page at a time | [Paging](docs/developers/frontend/paging.md) |
 | A form | [Forms](docs/developers/frontend/forms/index.md), [Fields](docs/developers/frontend/forms/fields.md), [Kinds](docs/developers/frontend/forms/kinds.md), [Buttons](docs/developers/frontend/forms/buttons.md), [Saving](docs/developers/frontend/forms/saving.md) |
 | A form in edit mode, a gate, or a sub-service's form | [Edit mode and gates](docs/developers/frontend/forms/edit-mode-and-gates.md), [The forms of a sub-service](docs/developers/frontend/forms/sub-services.md) |
-| The schema, a migration or the seed | [Database](docs/developers/database/index.md), [Migrations](docs/developers/database/migrations.md), [The Prisma schema](docs/developers/database/schema.md), [Seeding](docs/developers/database/seeding.md) |
+| The schema, a migration or the seed | [Database](docs/developers/database/index.md), [Migrations](docs/developers/database/migrations.md), [The Prisma schema](docs/developers/database/schema.md), [Prisma 8 beside Prisma 7](docs/developers/database/prisma-8.md), [Seeding](docs/developers/database/seeding.md) |
 | A transaction, a lock, or an act that may be sent twice | [Concurrency](docs/developers/conventions/concurrency.md) |
 | How something looks, a theme or a class | [Styling](docs/developers/frontend/styling.md) |
 | A pop-up | [Pop-ups](docs/developers/frontend/pop-ups.md) |

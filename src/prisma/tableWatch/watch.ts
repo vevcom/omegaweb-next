@@ -29,8 +29,8 @@ const { watchInForce, transactionInForce, writeListeners } = processWide[stateKe
  * The watcher of the Prisma client, for `$extends`: every call of the client passes it, and those
  * of the transactions it opens. The tables a call reads are added to the watch in force, see
  * {@link watchTablesRead}, and the tables it writes are told to whoever listens, see
- * {@link onTablesWritten}. It is put on last: a transaction is opened on the client the watcher was
- * put on, so an extension put on after it is not on the client of a transaction.
+ * {@link onTablesWritten}. It is put on last but for `besidePrisma8`: a transaction is opened on the
+ * client the watcher was put on, so an extension put on after it is not on the client of a transaction.
  *
  * A call is watched where it is awaited, since that is where Prisma sends it from.
  */
@@ -40,12 +40,11 @@ export const tableWatch = Prisma.defineExtension(client => {
         query: {
             $allOperations({ model, operation, args, query }) {
                 const tables = tablesOfQuery(model, operation, args)
-                watchInForce.getStore()?.add(tables.read)
+                seeTablesRead(tables.read)
                 if (tables.written !== 'unknown' && !tables.written.size) return query(args)
 
-                // One that has ended is still in force for what its callback set off and left running.
-                const transaction = transactionInForce.getStore()
-                if (!transaction || transaction.hasEnded) return query(args).finally(() => tellOfWrite(tables.written))
+                const transaction = transactionUnderWay()
+                if (!transaction) return query(args).finally(() => tellOfWrite(tables.written))
                 transaction.written.add(tables.written)
                 return query(args)
             },
@@ -134,7 +133,24 @@ export function onTablesWritten(listener: WriteListener): () => void {
     return () => writeListeners.delete(listener)
 }
 
+export function seeTablesRead(tables: Tables) {
+    watchInForce.getStore()?.add(tables)
+}
+
+export async function seeTablesWritten(tables: Tables) {
+    if (tables !== 'unknown' && !tables.size) return
+    const transaction = transactionUnderWay()
+    if (transaction) transaction.written.add(tables)
+    else await tellOfWrite(tables)
+}
+
 type WriteListener = (tables: Tables) => unknown
+
+/** The transaction in force, but not one that has ended, which still is for what its callback set off and left running. */
+function transactionUnderWay() {
+    const transaction = transactionInForce.getStore()
+    return transaction?.hasEnded ? undefined : transaction
+}
 
 function tellOfWrite(tables: Tables) {
     return Promise.all(Array.from(writeListeners, listener => listener(tables)))

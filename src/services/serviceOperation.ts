@@ -7,8 +7,8 @@ import { Require } from '@/auth/authorizer/Require'
 import { LocalCache, LocalCacheKey } from '@/lib/localCache'
 import logger from '@/lib/logger'
 import { SharedCache, SharedCacheKey } from '@/lib/sharedCache'
+import { loggableError, prismaErrorCodeOf } from '@/prisma/errorCode'
 import { addSeenByAnAnswer, watchTablesRead } from '@/prisma/tableWatch/watch'
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { AsyncLocalStorage } from 'async_hooks'
 import type { ServiceErrorCode } from './error'
 import type {
@@ -1195,22 +1195,23 @@ async function prismaErrorWrapper<Result>(call: () => Awaitable<Result>): Promis
     } catch (error) {
         if (error instanceof Smorekopp) throw error
 
-        if (!(error instanceof PrismaClientKnownRequestError)) {
-            logger.error('Unknown error:', error)
+        const code = prismaErrorCodeOf(error)
+        if (code === undefined) {
+            logger.error('Unknown error:', loggableError(error))
             throw new ServiceError('UNKNOWN ERROR', 'En ukjent feil oppstod.')
         }
 
-        const mapped = prismaErrorCodes[error.code]
+        const mapped = prismaErrorCodes[code]
         if (!mapped) {
-            logger.error('Unknown prisma error:', error)
+            logger.error('Unknown prisma error:', loggableError(error))
             throw new ServiceError('UNKNOWN ERROR', 'En ukjent databasefeil oppstod.')
         }
 
         // A missing row while seeding is expected - upsert() reads before it creates - and the tests
         // provoke these errors on purpose, so neither is logged.
-        const expectedSeedNotFound = process.env.SEED === 'true' && error.code === 'P2025'
+        const expectedSeedNotFound = process.env.SEED === 'true' && code === 'P2025'
         if (process.env.NODE_ENV !== 'test' && !expectedSeedNotFound) {
-            logger.error(error)
+            logger.error(loggableError(error))
         }
         throw new ServiceError(mapped[0], mapped[1])
     }

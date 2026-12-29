@@ -3,6 +3,7 @@ import { Prisma } from '@/prisma-generated-pn-client'
 import { tablesOfQuery } from '@/prisma/tableWatch/tablesOfQuery'
 import { afterAll, expect, jest } from '@jest/globals'
 import type { TablesOfQuery } from '@/prisma/tableWatch/tablesOfQuery'
+import type * as WatchOfPrisma8 from '@/prisma/prisma8/tableWatch'
 import type * as Watch from '@/prisma/tableWatch/watch'
 import type * as AdapterPg from '@prisma/adapter-pg'
 
@@ -17,8 +18,9 @@ import type * as AdapterPg from '@prisma/adapter-pg'
  * `tests/prisma/tableWatch.test.ts` follows by the database's own foreign keys. A call beside the
  * missed one that names the table hides the miss, as does one whose tables are unknown.
  *
- * A statement cannot be held against the one call it belongs to, since Prisma sends the lookups of
- * calls made at the same time as one statement.
+ * A statement of Prisma 7 cannot be held against the one call it belongs to, since Prisma sends the
+ * lookups of calls made at the same time as one statement. One of Prisma 8 is held against what
+ * `tablesOfStatement` says of its own tree.
  */
 type SqlQueryable = Pick<Awaited<ReturnType<AdapterPg.PrismaPg['connect']>>, 'queryRaw' | 'executeRaw'>
 
@@ -73,6 +75,17 @@ jest.doMock('../src/prisma/tableWatch/watch', () => {
     return { ...watch, tableWatch }
 })
 
+jest.doMock('../src/prisma/prisma8/tableWatch', () => {
+    const watch = jest.requireActual<typeof WatchOfPrisma8>('../src/prisma/prisma8/tableWatch')
+    const tableWatchOfPrisma8: typeof watch.tableWatchOfPrisma8 = {
+        ...watch.tableWatchOfPrisma8,
+        beforeEncode({ sql, ast }) {
+            check(sql, [watch.tablesOfStatement(ast)])
+        },
+    }
+    return { ...watch, tableWatchOfPrisma8 }
+})
+
 afterAll(() => {
     expect(Array.from(misses, ([missed, sql]) => `${missed} in: ${sql}`)).toEqual([])
 })
@@ -102,8 +115,7 @@ function checkStatementsOf(queryable: SqlQueryable) {
     }
 }
 
-function check(sql: string) {
-    const calls = Array.from(callsUnderWay)
+function check(sql: string, calls = Array.from(callsUnderWay)) {
     const inSql = tablesOfSql(sql)
     const isRead = (table: string) => calls.some(call => call.read === 'unknown' || call.read.has(table))
     const isWritten = (table: string) => calls.some(call => call.written === 'unknown' || call.written.has(table))
