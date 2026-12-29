@@ -3,13 +3,13 @@ import styles from './ImageDisplay.module.scss'
 import { SelectString } from '@/components/UI/Select'
 import Image from '@/components/Image/Image'
 import useKeyPress from '@/hooks/useKeyPress'
-import useClickOutsideRef from '@/hooks/useClickOutsideRef'
+import Dialog from '@/components/PopUp/Dialog'
 import { imageSourceForResolution } from '@/lib/images/imageSource'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
 import { faChevronRight, faChevronLeft, faX } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { useCallback, useState } from 'react'
+import { useId, useState } from 'react'
 import type { ImageResolution } from '@/lib/images/resolutionForWidth'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
@@ -62,10 +62,7 @@ export default function ImageDisplay({ image, loading, onClose, onNavigateLeft, 
 
     useKeyPress('ArrowRight', onNavigateRight)
     useKeyPress('ArrowLeft', onNavigateLeft)
-    useKeyPress('Escape', onClose)
-
-    const handleClickOutside = useCallback(() => onClose(), [onClose])
-    const panelRef = useClickOutsideRef(handleClickOutside)
+    const nameId = useId()
 
     const handleSizeChange = (size: string) => {
         if (
@@ -77,138 +74,140 @@ export default function ImageDisplay({ image, loading, onClose, onNavigateLeft, 
     }
 
     return (
-        <div className="
-            z-5 fixed top-0 left-0 w-screen h-dvh grid place-items-center bg-[rgba(0,0,0,0.55)] backdrop-blur-[2px]
-        ">
-            <div
-                className="relative w-[95vw] h-[95dvh] flex flex-col gap-4 p-4 rounded-round bg-base-100"
-                ref={panelRef}
-            >
-                <div className="shrink-0 flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                        <h2 className="font-secondary text-xl font-bold overflow-hidden text-ellipsis whitespace-nowrap">
-                            {image.name}
-                        </h2>
-                        <dl className="
-                            mt-2 flex flex-wrap gap-x-4 gap-y-0 text-s text-base-content/80
-                            [&>div]:flex [&>div]:gap-[0.4em] [&>div]:min-w-0
-                            [&_dt]:text-base-content/80
-                            [&_dd]:overflow-hidden [&_dd]:text-ellipsis [&_dd]:whitespace-nowrap
-                        ">
-                            <div>
-                                <dt>Alt-tekst:</dt>
-                                <dd>{image.alt}</dd>
-                            </div>
-                            <div>
-                                <dt>Type:</dt>
-                                <dd>{getCurrentType(image, imageSize)}</dd>
-                            </div>
-                            <div>
-                                <dt>Kreditert:</dt>
-                                <dd>{image.credit || 'ingen'}</dd>
-                            </div>
-                            <div>
-                                <dt>Lisens:</dt>
-                                <dd>{
-                                    image.licenseLink ?
-                                        <SiteLink
-                                            href={hrefOf(image.licenseLink)}
-                                            target="_blank"
-                                            referrerPolicy="no-referrer"
-                                        >
-                                            {image.licenseName}
-                                        </SiteLink>
-                                        : 'ingen'
-                                }</dd>
-                            </div>
-                        </dl>
-                    </div>
-                    <button onClick={onClose} className="shrink-0 close-btn" aria-label="Lukk">
-                        <FontAwesomeIcon icon={faX}/>
-                    </button>
-                </div>
-
-                <div className="
-                    flex-auto min-h-0 relative
-                    [&_div]:absolute [&_div]:inset-0 [&_div]:w-full [&_div]:h-full
-                    [&_img]:absolute [&_img]:inset-0 [&_img]:w-full [&_img]:h-full [&_img]:object-contain
-                    [&_img]:rounded-round
-                ">
-                    {
-                        loading ? (
-                            <div className={styles.loading}></div>
-                        ) : (
-                            <Image
-                                hideCredit
-                                hideCopyRight
-                                width={200}
-                                resolution={imageSize}
-                                image={image}
-                            />
-                        )
-                    }
-                </div>
-
-                <div className="
-                    shrink-0 flex items-center gap-2
-                    max-mobile:flex-wrap
-                ">
-                    <span className="
-                        flex-none w-44
-                        max-mobile:hidden
-                    " />
-                    <div className="flex-auto flex justify-center gap-2">
-                        <button onClick={onNavigateLeft} className={navButtonClassName} aria-label="Forrige bilde">
-                            <FontAwesomeIcon icon={faChevronLeft}/>
-                        </button>
-                        <button onClick={onNavigateRight} className={navButtonClassName} aria-label="Neste bilde">
-                            <FontAwesomeIcon icon={faChevronRight}/>
-                        </button>
-                    </div>
-                    <div className="
-                        flex-none w-44
-                        [&>*]:mt-0!
-                        max-mobile:w-full max-mobile:-order-1
+        <Dialog
+            close={onClose}
+            ariaLabelledBy={nameId}
+            className="relative w-[95vw] h-[95dvh] flex flex-col gap-4 p-4 rounded-round bg-base-100"
+            backdropClassName="w-screen h-dvh grid place-items-center bg-[rgba(0,0,0,0.55)] backdrop-blur-[2px]"
+        >
+            {/* The button comes first, so the focus starts there as the view opens. */}
+            <div className="shrink-0 flex flex-row-reverse items-start justify-between gap-4">
+                <button onClick={onClose} className="shrink-0 close-btn" aria-label="Lukk">
+                    <FontAwesomeIcon icon={faX}/>
+                </button>
+                <div className="min-w-0">
+                    <h2
+                        id={nameId}
+                        className="font-secondary text-xl font-bold overflow-hidden text-ellipsis whitespace-nowrap"
+                    >
+                        {image.name}
+                    </h2>
+                    <dl className="
+                        mt-2 flex flex-wrap gap-x-4 gap-y-0 text-s text-base-content/80
+                        [&>div]:flex [&>div]:gap-[0.4em] [&>div]:min-w-0
+                        [&_dt]:text-base-content/80
+                        [&_dd]:overflow-hidden [&_dd]:text-ellipsis [&_dd]:whitespace-nowrap
                     ">
-                        <SelectString
-                            defaultValue={imageSize}
-                            value={imageSize}
-                            onChange={handleSizeChange}
-                            name="imageSize"
-                            label="Oppløsning"
-                            options={[
-                                {
-                                    label: 'Ørliten',
-                                    value: 'MICRO'
-                                },
-                                {
-                                    label: 'Veldig liten',
-                                    value: 'TINY'
-                                },
-                                {
-                                    label: 'Liten',
-                                    value: 'SMALL'
-                                },
-                                {
-                                    label: 'Middels',
-                                    value: 'MEDIUM'
-                                },
-                                {
-                                    label: 'Stor',
-                                    value: 'LARGE'
-                                },
-                                {
-                                    label: 'Veldig stor',
-                                    value: 'HUGE'
-                                },
-                                {
-                                    label: 'Original',
-                                    value: 'ORIGINAL'
-                                }
-                            ]}/>
-                    </div>
+                        <div>
+                            <dt>Alt-tekst:</dt>
+                            <dd>{image.alt}</dd>
+                        </div>
+                        <div>
+                            <dt>Type:</dt>
+                            <dd>{getCurrentType(image, imageSize)}</dd>
+                        </div>
+                        <div>
+                            <dt>Kreditert:</dt>
+                            <dd>{image.credit || 'ingen'}</dd>
+                        </div>
+                        <div>
+                            <dt>Lisens:</dt>
+                            <dd>{
+                                image.licenseLink ?
+                                    <SiteLink
+                                        href={hrefOf(image.licenseLink)}
+                                        target="_blank"
+                                        referrerPolicy="no-referrer"
+                                    >
+                                        {image.licenseName}
+                                    </SiteLink>
+                                    : 'ingen'
+                            }</dd>
+                        </div>
+                    </dl>
                 </div>
             </div>
-        </div>
+
+            <div className="
+                flex-auto min-h-0 relative
+                [&_div]:absolute [&_div]:inset-0 [&_div]:w-full [&_div]:h-full
+                [&_img]:absolute [&_img]:inset-0 [&_img]:w-full [&_img]:h-full [&_img]:object-contain
+                [&_img]:rounded-round
+            ">
+                {
+                    loading ? (
+                        <div className={styles.loading}></div>
+                    ) : (
+                        <Image
+                            hideCredit
+                            hideCopyRight
+                            width={200}
+                            resolution={imageSize}
+                            image={image}
+                        />
+                    )
+                }
+            </div>
+
+            <div className="
+                shrink-0 flex items-center gap-2
+                max-mobile:flex-wrap
+            ">
+                <span className="
+                    flex-none w-44
+                    max-mobile:hidden
+                " />
+                <div className="flex-auto flex justify-center gap-2">
+                    <button onClick={onNavigateLeft} className={navButtonClassName} aria-label="Forrige bilde">
+                        <FontAwesomeIcon icon={faChevronLeft}/>
+                    </button>
+                    <button onClick={onNavigateRight} className={navButtonClassName} aria-label="Neste bilde">
+                        <FontAwesomeIcon icon={faChevronRight}/>
+                    </button>
+                </div>
+                <div className="
+                    flex-none w-44
+                    [&>*]:mt-0!
+                    max-mobile:w-full max-mobile:-order-1
+                ">
+                    <SelectString
+                        defaultValue={imageSize}
+                        value={imageSize}
+                        onChange={handleSizeChange}
+                        name="imageSize"
+                        label="Oppløsning"
+                        options={[
+                            {
+                                label: 'Ørliten',
+                                value: 'MICRO'
+                            },
+                            {
+                                label: 'Veldig liten',
+                                value: 'TINY'
+                            },
+                            {
+                                label: 'Liten',
+                                value: 'SMALL'
+                            },
+                            {
+                                label: 'Middels',
+                                value: 'MEDIUM'
+                            },
+                            {
+                                label: 'Stor',
+                                value: 'LARGE'
+                            },
+                            {
+                                label: 'Veldig stor',
+                                value: 'HUGE'
+                            },
+                            {
+                                label: 'Original',
+                                value: 'ORIGINAL'
+                            }
+                        ]}/>
+                </div>
+            </div>
+        </Dialog>
     )
 }
