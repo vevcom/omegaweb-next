@@ -4,13 +4,16 @@ import { eventQuotaVisibility } from './eventVisibility'
 import EventQuotaBar from './EventQuotaBar'
 import EventSlotScheduleFields from './EventSlotScheduleFields'
 import { hasRegistrants, shapeOf } from './EventSetupKinds'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { firstVariantSetup, slotsStartOf } from '@/services/events/firstSetup'
 import { newQuotaSetup, newVariantSetup, slotsOfSetup, slotsToPlaceIn } from '@/services/events/setupDraft'
 import { placesOf } from '@/services/events/quotas/placesOf'
-import { slotsInWords } from '@/services/events/slots/display'
+import { texts as popUpTexts } from '@/components/PopUp/texts'
 import { Form } from '@/components/Form/Form'
 import Button from '@/components/UI/Button'
 import { useLayoutEffect, useState } from 'react'
+import type { LanguageText } from '@/lib/languages'
 import type { RegistrationCounts } from './EventSetupKinds'
 import type { EventSetupBody } from './EventSetupSubmitters'
 import type { QuotaSetup, SavedSlots, VariantSetup } from '@/services/events/setupDraft'
@@ -22,6 +25,7 @@ const flowStepClassName = 'm-0 py-1 pl-3 text-s text-base-content/80'
  * so the cards at the top only change what the form will send.
  */
 export default function EventRegistrationFields({ members, props: { event, slotBoards, askBeforeSave } }: EventSetupBody) {
+    const pickText = usePickText()
     const { Field, List, Values } = members
     const counts = registrationCountsOf(event.variants)
     const savedSlots = Object.fromEntries(event.variants.flatMap(({ id, slotSchedule }) => (
@@ -41,19 +45,19 @@ export default function EventRegistrationFields({ members, props: { event, slotB
             <Field
                 kind="registrationShape"
                 name="variants"
-                label="Påmelding"
+                label={texts.registration}
                 eventStart={eventStart}
                 counts={counts}
                 firstVariant={firstVariantSetup(event.kind, formTime)}
             />
 
-            {shape === 'NONE' && <p className="m-0 text-base-content/80">Arrangementet vises uten påmelding.</p>}
+            {shape === 'NONE' && <p className="m-0 text-base-content/80">{pickText(texts.shownWithoutRegistration)}</p>}
 
             <List
                 name="variants"
                 namedBy="name"
                 className="flex flex-col gap-4"
-                addText={variants.length > 1 ? 'Legg til variant' : undefined}
+                addText={variants.length > 1 ? texts.addVariant : undefined}
                 newRow={newVariantSetup(`Variant ${variants.length + 1}`, eventStart, variants.at(0))}
             >
                 <VariantRegistration
@@ -102,6 +106,7 @@ function VariantRegistration({
     /** Whether a single variant offers to add quotas, which it does once it has been split into quotas. */
     quotasAdded: boolean,
 }) {
+    const pickText = usePickText()
     const { Field, List, Show, Values } = members
     const { index, count, remove } = Form.useRow()
 
@@ -114,8 +119,8 @@ function VariantRegistration({
         const several = count > 1
         const registered = hasRegistrants(id, counts)
         const waiting = id === undefined ? 0 : counts.variants[id]?.waiting ?? 0
-        let addLabel = quotasAdded ? 'Legg til kvote' : undefined
-        if (several) addLabel = quotas.length > 1 ? 'Legg til kvote' : 'Del varianten i kvoter'
+        let addLabel: LanguageText | undefined = quotasAdded ? texts.addQuota : undefined
+        if (several) addLabel = quotas.length > 1 ? texts.addQuota : texts.splitIntoQuotas
 
         return <AdminSection>
             {several && <div className="flex items-center gap-2">
@@ -123,7 +128,7 @@ function VariantRegistration({
                     <Field
                         kind="string"
                         name="variants.name"
-                        label="Navn på varianten"
+                        label={texts.variantName}
                         className="max-w-none! mt-0!"
                     />
                 </div>
@@ -131,17 +136,17 @@ function VariantRegistration({
                     type="button"
                     variant="text"
                     color="error"
-                    title={registered ? 'Varianten har påmeldte' : undefined}
+                    title={registered ? texts.variantHasRegistrants : undefined}
                     disabled={registered}
                     onClick={remove}
                 >
-                    Fjern varianten
+                    {texts.removeVariant}
                 </Button>
             </div>}
             <Field
                 kind="registrationType"
                 name="variants.registrationType"
-                label="Påmeldingstype"
+                label={texts.registrationType}
                 registered={registered}
             />
             <div className="
@@ -151,14 +156,14 @@ function VariantRegistration({
                 <Field
                     kind="date"
                     name="variants.registrationStart"
-                    label="Påmelding åpner"
+                    label={texts.registrationOpens}
                     includeTime
                     required
                 />
                 <Field
                     kind="date"
                     name="variants.registrationEnd"
-                    label="Påmelding stenger"
+                    label={texts.registrationCloses}
                     includeTime
                     required
                 />
@@ -172,7 +177,7 @@ function VariantRegistration({
                 {saved && <Field
                     kind="slotPlacing"
                     name="variants.slotPlacing"
-                    label="De som har en tidsluke"
+                    label={texts.slotHolders}
                     errorRoom={false}
                     slots={slotsToPlaceIn(variant, saved)}
                     board={saved.board}
@@ -181,7 +186,7 @@ function VariantRegistration({
             <Field
                 kind="string"
                 name="variants.description"
-                label="Kort info over påmeldingen, for eksempel når de skal møte"
+                label={texts.registrationInfo}
                 maxLength={120}
                 className="max-w-none! mt-0!"
             />
@@ -195,10 +200,10 @@ function VariantRegistration({
                     after={<>
                         {quotas.length > 1 && slots && <SharedOutSlots quotas={quotas} slotCount={slots.length} />}
                         <Show field="waitingList" is={true}>
-                            <p className={flowStepClassName}>↓ Når alt er fullt</p>
+                            <p className={flowStepClassName}>{pickText(texts.onceFull)}</p>
                             <div className="flex items-center justify-between gap-2 p-3 rounded-inner bg-base-100">
-                                <h4 className="m-0">Venteliste</h4>
-                                <span className="tabular-nums">{waiting} venter</span>
+                                <h4 className="m-0">{pickText(texts.waitingList)}</h4>
+                                <span className="tabular-nums">{pickText(texts.waiting(waiting))}</span>
                             </div>
                         </Show>
                     </>}
@@ -217,14 +222,15 @@ function VariantRegistration({
 
 /** How many of the slots of a variant its several quotas have shared out between them. */
 function SharedOutSlots({ quotas, slotCount }: { quotas: QuotaSetup[], slotCount: number }) {
+    const pickText = usePickText()
     const places = placesOf(quotas)
     return <p className={`
         m-0 pt-2 text-s
         ${places === slotCount ? 'text-base-content/80' : 'text-warning'}
     `}>
-        {places > slotCount
-            ? `Kvotene har ${places} plasser, men det er bare ${slotsInWords(slotCount)}.`
-            : `${places} av ${slotsInWords(slotCount)} er delt ut på kvotene.`}
+        {pickText(places > slotCount
+            ? texts.fewerSlotsThanPlaces({ places, slots: slotCount })
+            : texts.slotsSharedOut({ places, slots: slotCount }))}
     </p>
 }
 
@@ -237,6 +243,7 @@ function QuotaRow({ members: { Field, Values }, counts, slotted, slotCount }: {
     slotCount: number | null,
 }) {
     const { index, count, remove, handle } = Form.useRow()
+    const pickText = usePickText()
     const [editingWho, setEditingWho] = useState(false)
 
     return <Values of={['variants.quotas.id', 'variants.quotas.places', 'variants.quotas.visibilityRequirements']}>
@@ -246,7 +253,7 @@ function QuotaRow({ members: { Field, Values }, counts, slotted, slotCount }: {
             const over = typeof places === 'number' ? registrations - places : 0
 
             return <>
-                {index > 0 && <p className={flowStepClassName}>↓ Fylles deretter</p>}
+                {index > 0 && <p className={flowStepClassName}>{pickText(texts.filledNext)}</p>}
                 <section className="flex flex-col gap-2 p-3 rounded-inner bg-base-100">
                     <div className="flex flex-wrap items-center gap-2">
                         {several && handle}
@@ -259,18 +266,23 @@ function QuotaRow({ members: { Field, Values }, counts, slotted, slotCount }: {
                                 <Field
                                     kind="string"
                                     name="variants.quotas.name"
-                                    label="Navn på kvoten"
+                                    label={texts.quotaName}
                                     className="max-w-none! mt-0!"
                                 />
                             </div>
-                            : <span className="flex-1">Antall plasser</span>}
+                            : <span className="flex-1">{pickText(texts.numberOfPlaces)}</span>}
                         {slotted && !several
-                            ? <Field kind="slotPlaces" name="variants.quotas.places" label="Plasser" slotCount={slotCount} />
+                            ? <Field
+                                kind="slotPlaces"
+                                name="variants.quotas.places"
+                                label={texts.places}
+                                slotCount={slotCount}
+                            />
                             : <div className="w-28">
                                 <Field
                                     kind="number"
                                     name="variants.quotas.places"
-                                    label="Plasser"
+                                    label={texts.places}
                                     min={0}
                                     className="w-28! mt-0!"
                                 />
@@ -279,7 +291,7 @@ function QuotaRow({ members: { Field, Values }, counts, slotted, slotCount }: {
                     <EventQuotaBar taken={registrations} places={places ?? 0} />
                     <div className="flex flex-wrap items-center justify-between gap-2 text-s">
                         <span className="text-base-content/80">
-                            {registrations} påmeldt.{' '}
+                            {pickText(texts.countRegistered(registrations))}.{' '}
                             <eventQuotaVisibility.Description visibility={{ requirements }} />
                         </span>
                         <div className="flex items-center gap-3">
@@ -289,23 +301,23 @@ function QuotaRow({ members: { Field, Values }, counts, slotted, slotCount }: {
                                 aria-expanded={editingWho}
                                 onClick={() => setEditingWho(!editingWho)}
                             >
-                                {editingWho ? 'Lukk' : 'Endre hvem'}
+                                {editingWho ? popUpTexts.close : texts.changeWho}
                             </Button>
                             {several && <Button
                                 type="button"
                                 variant="text"
                                 color="error"
-                                aria-label="Fjern kvoten"
-                                title={registrations > 0 ? 'Kvoten har påmeldte' : undefined}
+                                aria-label={texts.removeQuota}
+                                title={registrations > 0 ? texts.quotaHasRegistrants : undefined}
                                 disabled={registrations > 0}
                                 onClick={remove}
                             >
-                                Fjern
+                                {popUpTexts.remove}
                             </Button>}
                         </div>
                     </div>
                     {over > 0 && <p className="m-0 text-s text-warning">
-                        Når du lagrer, flyttes {over} til neste kvote de kan melde seg på, eller til ventelisten.
+                        {pickText(texts.movedOnSave(over))}
                     </p>}
                     {editingWho && <Field kind="quotaVisibility" name="variants.quotas.visibilityRequirements" />}
                 </section>

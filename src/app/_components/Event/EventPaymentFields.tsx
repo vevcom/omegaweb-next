@@ -1,5 +1,7 @@
 'use client'
 import AdminSection from './AdminSection'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import type { EventSetupBody } from './EventSetupSubmitters'
 import type { LedgerAccount } from '@/prisma-generated-pn-types'
@@ -10,6 +12,7 @@ const accountName = (account: Account) => account.name ?? `Konto ${account.id}`
 
 /** What each variant costs, and the account the event is paid into. */
 export default function EventPaymentFields({ members, props: { event, ledgerAccounts } }: EventSetupBody) {
+    const pickText = usePickText()
     const { Field, List, Values } = members
     const { ledgerAccount } = event
     // The linked account is offered also when the session may not link it, so the select keeps it.
@@ -20,7 +23,7 @@ export default function EventPaymentFields({ members, props: { event, ledgerAcco
     return <Values of={['variants']}>{([variants = []]) => {
         if (variants.length === 0) {
             return <p className="m-0 text-base-content/80">
-                Arrangementet har ikke påmelding, så det er ingenting å betale for.
+                {pickText(texts.nothingToPay)}
             </p>
         }
 
@@ -33,7 +36,7 @@ export default function EventPaymentFields({ members, props: { event, ledgerAcco
                 ? <Field
                     kind="select"
                     name="ledgerAccountSelection"
-                    label="Konto pengene går til"
+                    label={texts.accountPaidInto}
                     options={[
                         { value: null, label: 'Velg konto' },
                         ...accounts.map(account => ({ value: account.id, label: accountName(account) })),
@@ -49,7 +52,7 @@ export default function EventPaymentFields({ members, props: { event, ledgerAcco
                     {!ledgerAccount && <Field
                         kind="hidden"
                         name="ledgerAccountSelection"
-                        label="Konto pengene går til"
+                        label={texts.accountPaidInto}
                     />}
                 </div>)}
         </div>
@@ -64,7 +67,7 @@ function VariantPayment({ members: { Field, Show, Values } }: { members: EventSe
             kind="boolean"
             slider
             name="variants.takesPayment"
-            label={count > 1 ? `${name} koster penger` : 'Påmeldingen koster penger'}
+            label={count > 1 ? texts.variantCostsMoney(name ?? '') : texts.registrationCostsMoney}
         />}</Values>
         <Show field="variants.takesPayment" is={true}>
             <div className="
@@ -75,20 +78,20 @@ function VariantPayment({ members: { Field, Show, Values } }: { members: EventSe
                     <Field
                         kind="number"
                         name="variants.price"
-                        label="Pris i kroner"
+                        label={texts.priceInKroner}
                         min={0}
                         step={0.01}
                         required
                     />
                 </div>
-                <Field kind="date" name="variants.paymentStart" label="Betaling åpner" includeTime required />
-                <Field kind="date" name="variants.paymentEnd" label="Betalingsfrist" includeTime required />
+                <Field kind="date" name="variants.paymentStart" label={texts.paymentOpens} includeTime required />
+                <Field kind="date" name="variants.paymentEnd" label={texts.paymentDeadline} includeTime required />
                 <div className="col-span-full">
                     <Field
                         kind="boolean"
                         slider
                         name="variants.requeueUnpaidRegistrations"
-                        label="Flytt ubetalte bakerst på ventelisten"
+                        label={texts.requeueUnpaid}
                     />
                 </div>
             </div>

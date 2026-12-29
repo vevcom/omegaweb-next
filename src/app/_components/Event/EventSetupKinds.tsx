@@ -3,6 +3,8 @@ import EventLocationInput from './EventLocationInput'
 import EventSlotPlacing from './EventSlotPlacing'
 import LinkedEventPicker from './LinkedEventPicker'
 import { eventAdminVisibility, eventQuotaVisibility } from './eventVisibility'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { newFirstVariantSetup, newQuotaSetup, newVariantSetup } from '@/services/events/setupDraft'
 import { placesOf } from '@/services/events/quotas/placesOf'
 import { eventVariantSetupFormSchema } from '@/services/events/variants/schemas'
@@ -16,6 +18,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { LocationMapInput } from './EventLocationInput'
 import type { LinkedEventPickerProps } from './LinkedEventPicker'
 import type { CompanyPickerProps } from '@/components/Company/CompanyPicker'
+import type { LanguageText } from '@/lib/languages'
 import type { FirstVariantSetup } from '@/services/events/firstSetup'
 import type { VariantSetup } from '@/services/events/setupDraft'
 import type { Slot, SlotBoard, SlotPlacingSetup } from '@/services/events/slots/types'
@@ -30,16 +33,16 @@ export type RegistrationCounts = {
 
 type Shape = 'NONE' | 'SHARED' | 'QUOTAS' | 'VARIANTS'
 
-const shapes: { value: Shape, title: string, hint: string }[] = [
-    { value: 'NONE', title: 'Ingen påmelding', hint: 'Folk bare møter opp' },
-    { value: 'SHARED', title: 'Felles plasser', hint: 'Alle i samme kø' },
-    { value: 'QUOTAS', title: 'Kvoter', hint: 'Plasser holdes av til ulike grupper' },
-    { value: 'VARIANTS', title: 'Varianter', hint: 'Folk velger, for eksempel med eller uten VIP' },
+const shapes: { value: Shape, title: LanguageText, hint: LanguageText }[] = [
+    { value: 'NONE', title: texts.noRegistration, hint: texts.noRegistrationHint },
+    { value: 'SHARED', title: texts.sharedPlaces, hint: texts.sharedPlacesHint },
+    { value: 'QUOTAS', title: texts.quotas, hint: texts.quotasHint },
+    { value: 'VARIANTS', title: texts.variants, hint: texts.variantsHint },
 ]
 
-const registrationTypes: { value: EventRegistrationType, title: string, hint: string }[] = [
-    { value: 'LIST', title: 'Liste', hint: 'Plassene fylles i den rekkefølgen folk melder seg på' },
-    { value: 'SLOTTED', title: 'Tidsluker', hint: 'Hver får sin egen tid, for eksempel til et intervju' },
+const registrationTypes: { value: EventRegistrationType, title: LanguageText, hint: LanguageText }[] = [
+    { value: 'LIST', title: texts.list, hint: texts.listHint },
+    { value: 'SLOTTED', title: texts.slots, hint: texts.slotsHint },
 ]
 
 /** The kinds of the event setup form beside every kind a form has. */
@@ -101,7 +104,7 @@ export const eventSetupKinds = {
             return <OptionCards
                 options={registrationTypes.map(type => ({
                     ...type,
-                    blocked: type.value !== chosen && registered ? 'Varianten har påmeldte' : null,
+                    blocked: type.value !== chosen && registered ? texts.variantHasRegistrants : null,
                 }))}
                 value={chosen}
                 onChange={field.set}
@@ -154,11 +157,13 @@ export function shapeOf(variants: VariantSetup[]): Shape {
 /** Why the event cannot go to the shape from here, since it would take someone's place. */
 function blockedReason(shape: Shape, variants: VariantSetup[], counts: RegistrationCounts) {
     if (shape === shapeOf(variants) || shape === 'VARIANTS') return null
-    if (shape === 'NONE') return variants.some(variant => hasRegistrants(variant.id, counts)) ? 'Noen er påmeldt' : null
-    if (variants.slice(1).some(variant => hasRegistrants(variant.id, counts))) return 'Noen er påmeldt en annen variant'
+    if (shape === 'NONE') {
+        return variants.some(variant => hasRegistrants(variant.id, counts)) ? texts.someoneRegistered : null
+    }
+    if (variants.slice(1).some(variant => hasRegistrants(variant.id, counts))) return texts.someoneInOtherVariant
     const otherQuotas = variants[0]?.quotas.slice(1) ?? []
     if (shape === 'SHARED' && otherQuotas.some(quota => quota.id !== undefined && (counts.quotas[quota.id] ?? 0) > 0)) {
-        return 'Noen er påmeldt en annen kvote'
+        return texts.someoneInOtherQuota
     }
     return null
 }
@@ -245,9 +250,12 @@ function SlotPlaces({ places, slotCount, onFollow }: {
     slotCount: number | null,
     onFollow: (places: number) => void,
 }) {
+    const pickText = usePickText()
     useLayoutEffect(() => {
         if (slotCount !== null && places !== slotCount) onFollow(slotCount)
     }, [places, slotCount, onFollow])
 
-    return <span className="tabular-nums">{slotCount === null ? 'Én per tidsluke' : `${slotCount}, én per tidsluke`}</span>
+    return <span className="tabular-nums">
+        {pickText(slotCount === null ? texts.onePerSlot : texts.placesOnePerSlot(slotCount))}
+    </span>
 }
