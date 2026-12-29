@@ -5,13 +5,14 @@ import { articleCategoryServerCapabilities } from '@/capabilities/articleCategor
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { runCapability } from '@/auth/authorizer/capabilities'
+import { articleRoutes } from '@/app/(omegaweb)/articles/routes'
 import { serverLayout } from '@/app/ServerPage'
-import type { LayoutOperationArgs } from '@/app/ServerPage'
 
 export default serverLayout({
-    operation: async ({ params, session }: LayoutOperationArgs<{ category: string }>) => {
+    route: articleRoutes.category,
+    operation: async ({ params, session }) => {
         const category = await articleCategoryServerCapabilities.read({
-            params: { name: decodeURIComponent(params.category) },
+            params: { name: params.category },
         })
         // The side bar's settings change both levels of the visibility, under the authorizer of the update.
         const mayChangeVisibility = runCapability(session, {

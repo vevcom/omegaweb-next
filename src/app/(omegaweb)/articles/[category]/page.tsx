@@ -1,10 +1,9 @@
+import { articleRoutes } from '@/app/(omegaweb)/articles/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page } = serverPage({
-    operation: ({ params }: PageOperationArgs<{ category: string }>) => ({
-        category: decodeURIComponent(params.category),
-    }),
+    route: articleRoutes.category,
+    operation: ({ params }) => params,
     render: ({ data }) => (
         <div className="
             w-full h-full flex items-center justify-center

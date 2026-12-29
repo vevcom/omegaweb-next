@@ -7,7 +7,7 @@ import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import { RemoveArticleFromCategorySubmitter } from '@/app/(omegaweb)/articles/ArticleCategorySubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { articleCategoryHref, articleInCategoryHref } from '@/app/(omegaweb)/articles/articleCategoryHref'
+import { articleRoutes } from '@/app/(omegaweb)/articles/routes'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import React, { useRef, useState } from 'react'
@@ -114,7 +114,7 @@ function MainListContent({ category }: { category: ExpandedArticleCategoryWithVi
             {
                 category.articles.map(article => (
                     <li key={article.id}>
-                        <SiteLink href={articleInCategoryHref(category, article)}>
+                        <SiteLink to={articleRoutes.category(category).article(article)}>
                             {article.name.toUpperCase()}
                         </SiteLink>
                         <Form.Form
@@ -128,7 +128,7 @@ function MainListContent({ category }: { category: ExpandedArticleCategoryWithVi
                             props={{
                                 articleName: article.name,
                                 afterSave: () => {
-                                    push(articleCategoryHref(category))
+                                    push(articleRoutes.category(category))
                                     refresh()
                                 },
                             }}
