@@ -2,6 +2,8 @@
 const importers = {
     App: () => import('@capacitor/app'),
     Browser: () => import('@capacitor/browser'),
+    CapacitorBarcodeScanner: () => import('@capacitor/barcode-scanner'),
+    Haptics: () => import('@capacitor/haptics'),
     SystemBars: () => import('@capacitor/core'),
 }
 

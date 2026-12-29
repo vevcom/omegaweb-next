@@ -4,8 +4,8 @@ Du kan reservere et ledig skap til deg selv eller til en gruppe du er med i.
 
 1. Velg **Skap** i menyen.
 2. Finn et skap der det står «Ledig», og trykk på det. Står du ved skapet, kan du i stedet skrive nummeret og trykke
-   **Gå til skap**, eller trykke **Skann** og skanne QR-koden på skapet. Trykk **Request Camera Permissions** for å slå på
-   kameraet.
+   **Gå til skap**, eller trykke **Skann** og skanne QR-koden på skapet. I en nettleser må du først trykke **Request Camera
+   Permissions** for å slå på kameraet. I appen åpner skanneren seg selv.
 3. Velg hvem skapet er til under **Reserver for**: **Meg selv** eller en av gruppene dine.
 4. Velg en dato under **Reserver fram til**, eller kryss av for **Reserver på ubestemt tid**.
 5. Trykk **Reserver**.
