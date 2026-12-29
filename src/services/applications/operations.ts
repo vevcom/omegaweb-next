@@ -151,6 +151,7 @@ export const applicationOperations = {
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
+            await lockApplicationsOfUser(prisma, params.userId)
             const application = await prisma.application.findUniqueOrThrow({
                 where: applicationWhere(params),
                 select: {
@@ -177,7 +178,7 @@ export const applicationOperations = {
     }),
 } as const
 
-/** An operation that takes the next priority of a user takes this lock first, so no two take the same one. */
+/** Creating and deleting an application take this lock first, so the priorities they read are the ones they follow. */
 async function lockApplicationsOfUser(tx: Prisma.TransactionClient, userId: number) {
     await takeAdvisoryLockOnId(tx, 'applicationsOfUser', userId)
 }
