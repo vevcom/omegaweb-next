@@ -1,4 +1,5 @@
-import type { Prisma } from '@/prisma-generated-pn-types'
+import { createSelection } from '@/services/createSelection'
+import type { EventSlotSchedule, Prisma } from '@/prisma-generated-pn-types'
 
 export const slotScheduleLimits = {
     slotMinutes: { min: 3, max: 120 },
@@ -22,14 +23,16 @@ export const defaultLongBreak = {
     longBreakMinutes: 10,
 } as const
 
-export const slotScheduleSelection = {
-    start: true,
-    slotMinutes: true,
-    breakMinutes: true,
-    totalMinutes: true,
-    longBreakEveryMinutes: true,
-    longBreakMinutes: true,
-} as const satisfies Prisma.EventSlotScheduleSelect
+export const slotScheduleFields = [
+    'start',
+    'slotMinutes',
+    'breakMinutes',
+    'totalMinutes',
+    'longBreakEveryMinutes',
+    'longBreakMinutes',
+] as const satisfies (keyof EventSlotSchedule)[]
+
+export const slotScheduleSelection = createSelection([...slotScheduleFields])
 
 /**
  * What the company of an event is shown of who holds a slot, and nothing more. A user is reached at

@@ -1,9 +1,9 @@
-import type { slotScheduleSelection } from './constants'
+import type { slotScheduleFields } from './constants'
 import type { eventSlotDataFieldSchemas, slotPlacingSetupSchema } from './schemas'
-import type { ClassLevel, Prisma } from '@/prisma-generated-pn-types'
+import type { ClassLevel, EventSlotSchedule } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
 
-export type SlotSchedule = Prisma.EventSlotScheduleGetPayload<{ select: typeof slotScheduleSelection }>
+export type SlotSchedule = Pick<EventSlotSchedule, typeof slotScheduleFields[number]>
 
 /**
  * A schedule as fields of a variant in the setup form, any of which may be emptied. A list variant
