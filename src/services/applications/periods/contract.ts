@@ -31,6 +31,10 @@ export const applicationPeriodContract = defineContract('applicationPeriods', {
         params: periodName,
         authorizer: Require.permission('APPLICATION_USE'),
     },
+    readApplicationCounts: {
+        params: periodName,
+        authorizer: Require.permission('APPLICATION_ADMIN'),
+    },
     create: {
         data: period.refine(periodDatesInOrder, periodDatesMessage),
         authorizer: Require.permission('APPLICATION_ADMIN'),

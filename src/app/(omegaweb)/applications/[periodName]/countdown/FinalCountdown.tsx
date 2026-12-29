@@ -3,29 +3,38 @@ import useInterval from '@/hooks/useInterval'
 import { applicationPeriodClientCapabilities } from '@/capabilities/applications/periods/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 type PropTypes = {
     periodName: string
+    end: Date
 }
 
-export default function FinalCountdown({ periodName }: PropTypes) {
+// An application sent in the last second is stored a moment after the deadline, and the clock here may be ahead
+// of the server's, so the last count is begun this long after it.
+const lastCountDelayMs = 60_000
+
+export default function FinalCountdown({ periodName, end }: PropTypes) {
     const [timeLeft, setTimeLeft] = useState<number | null>(11)
     const ref = useRef<HTMLDivElement>(null)
 
     const [applicants, setApplicants] = useState(0)
-    const { authorized, run: readNumberOfApplications } = useAction(
+    const { run: readNumberOfApplications } = useAction(
         ClientCapabilities.under(applicationPeriodClientCapabilities, 'readNumberOfApplications')
     )
 
-    // Once the session has loaded, since the count is read as the user who may read it.
-    useEffect(() => {
-        if (!authorized) return
-        void readNumberOfApplications({ params: { name: periodName } }).then(res => {
-            if (!res.success) return
-            setApplicants(res.data)
-        })
-    }, [authorized, periodName, readNumberOfApplications])
+    const lastCountIsIn = useRef(false)
+    // The same function between renders, since the interval starts over for another, and the countdown renders every
+    // second.
+    const countApplicants = useCallback(async () => {
+        if (lastCountIsIn.current) return
+        const isLastCount = Date.now() >= end.getTime() + lastCountDelayMs
+        const res = await readNumberOfApplications({ params: { name: periodName } })
+        if (!res.success) return
+        setApplicants(res.data)
+        if (isLastCount) lastCountIsIn.current = true
+    }, [readNumberOfApplications, periodName, end])
+    useInterval(countApplicants, 2000)
 
     useInterval(() => {
         if (timeLeft === null) return
@@ -37,9 +46,9 @@ export default function FinalCountdown({ periodName }: PropTypes) {
     return (
         <div ref={ref} className="
             fixed top-0 left-0 w-screen h-screen flex justify-center items-center scale-0
-            [&_h1]:text-[10rem] [&_h1]:text-error
+            [&_h1]:text-[min(10rem,25vw)] [&_h1]:text-error
         ">
-            { timeLeft === null ? <h1 className="text-[8rem]! text-base-content! text-center">
+            { timeLeft === null ? <h1 className="text-[min(8rem,7vw,12vh)]! text-base-content! text-center">
                 {applicants} <br /> søknader
             </h1> : <h1>{timeLeft}</h1> }
 

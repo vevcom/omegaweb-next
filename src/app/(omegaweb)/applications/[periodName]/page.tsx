@@ -27,8 +27,10 @@ import {
 } from '@/app/(omegaweb)/applications/ApplicationSubmitters'
 import { applicationServerCapabilities } from '@/capabilities/applications/serverCapabilities'
 import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
+import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
 import { applicationPeriodServerCapabilities } from '@/capabilities/applications/periods/serverCapabilities'
 import { videoLinkIsSet } from '@/services/applications/committeeParticipation/constants'
+import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
@@ -51,17 +53,23 @@ const { page, generateMetadata } = serverPage({
         const period = await applicationPeriodServerCapabilities.read({
             params: { name: decodeURIComponent(params.periodName) },
         })
-        const [applications, committees] = await Promise.all([
+        const readsApplicationCounts = runCapability(session, {
+            capability: applicationPeriodCapabilities.readApplicationCounts,
+        }).authorized
+        const [applications, committees, participating] = await Promise.all([
             userId
                 ? applicationServerCapabilities.readForUser({ params: { userId, periodId: period.id } })
                 : [],
             committeeServerCapabilities.readAll({}),
+            readsApplicationCounts
+                ? applicationPeriodServerCapabilities.readApplicationCounts({ params: { name: period.name } })
+                : [],
         ])
-        return { period, applications, committees }
+        return { period, applications, committees, participating }
     },
     metadata: () => ({ title: 'Søknadsperiode' }),
     render: ({ data, session }) => {
-        const { period, applications, committees } = data
+        const { period, applications, committees, participating } = data
         const userId = session.user?.id
 
         const periodWithApplications = {
@@ -209,6 +217,7 @@ const { page, generateMetadata } = serverPage({
                             committees={committees}
                             closePopUpOnSuccess={`period-${period.name}-settings`}
                             period={period}
+                            participating={participating}
                         />
                         <Form.Allowed submitter={RemoveAllApplicationTextsSubmitter}>
                             <p>

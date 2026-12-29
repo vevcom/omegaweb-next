@@ -22,6 +22,7 @@ test('each date of an application period is required when the period is changed'
     const markup = renderToStaticMarkup(<PeriodForm
         committees={[]}
         closePopUpOnSuccess="period"
+        participating={[]}
         period={{
             id: 1,
             name: 'Høst',

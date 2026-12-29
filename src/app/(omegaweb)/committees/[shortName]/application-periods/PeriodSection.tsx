@@ -1,7 +1,6 @@
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { displayDate } from '@/lib/dates/displayDate'
 import { appHref } from '@/lib/sites/href'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faLink } from '@fortawesome/free-solid-svg-icons'
 import type { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
 
 export type CommitteeParticipationPeriodType =
@@ -9,7 +8,9 @@ export type CommitteeParticipationPeriodType =
 
 
 export function PeriodSection({ period, shortName }: { period: CommitteeParticipationPeriodType, shortName: string }) {
-    const currentPeriodClassName = period.isOpen ? 'font-bold bg-[hsla(120,100%,70%,0.288)]' : ''
+    const currentPeriodClassName = period.isOpen
+        ? 'font-bold bg-[hsla(120,100%,70%,0.288)] [&_a]:text-inherit [&_a]:underline'
+        : ''
     const entriesClassName = `
         border-2 border-[hsla(0,0%,70%,0.507)] p-[1em]
         ${currentPeriodClassName}
@@ -17,23 +18,13 @@ export function PeriodSection({ period, shortName }: { period: CommitteeParticip
     return (
         <tr>
             <td className={entriesClassName} >
-                {period.startDate.toLocaleDateString('en-GB', { timeZone: 'Europe/Oslo' })},
-                kl. {period.startDate.toLocaleTimeString('en-GB', { timeZone: 'Europe/Oslo' })}
-            </td>
-            <td className={entriesClassName} >
-                {period.endDate.toLocaleDateString('en-GB', { timeZone: 'Europe/Oslo' })},
-                kl. {period.endDate.toLocaleTimeString('en-GB', { timeZone: 'Europe/Oslo' })}
-            </td>
-            <td className={entriesClassName} >
-                {period.endPriorityDate.toLocaleDateString('en-GB', { timeZone: 'Europe/Oslo' })},
-                kl. {period.endPriorityDate.toLocaleTimeString('en-GB', { timeZone: 'Europe/Oslo' })}
-            </td>
-            <td className={entriesClassName} >
                 <SiteLink href={appHref(`/committees/${shortName}/application-periods/${period.participationId}`)} >
-                    <FontAwesomeIcon icon={faLink}>
-                    </FontAwesomeIcon>
+                    {period.name}
                 </SiteLink>
             </td>
+            <td className={entriesClassName} >{displayDate(period.startDate)}</td>
+            <td className={entriesClassName} >{displayDate(period.endDate)}</td>
+            <td className={entriesClassName} >{displayDate(period.endPriorityDate)}</td>
             <td className={entriesClassName} >{period.applicationCount}</td>
         </tr>
     )

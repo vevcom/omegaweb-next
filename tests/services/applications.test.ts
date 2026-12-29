@@ -2,6 +2,7 @@ import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { applicationOperations } from '@/services/applications/operations'
+import { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
 import { userPrivateSelection } from '@/services/users/constants'
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
@@ -178,6 +179,35 @@ describe('applications', () => {
         expect(await priorities()).toEqual([[a, 1], [b, 2]])
     })
 
+    test('a committee\'s periods and the applications to it are read with the name of the period', async () => {
+        const session = sessionOf(['APPLICATION_ADMIN'])
+        const periods = await committeeParticipationOperations.readAll({
+            params: { committeeId: committeeIds[0] },
+            session,
+        })
+        expect(new Map(periods.map(period => [period.participationId, period.name]))).toEqual(new Map([
+            [participationOf.a, periodName],
+            [participationOf.ofOtherPeriod, otherPeriodName],
+        ]))
+
+        await expect(committeeParticipationOperations.read({
+            params: { participationId: participationOf.a },
+            session,
+        })).resolves.toMatchObject({
+            committeeName: 'applications-test-a',
+            periodName,
+            applications: [{ text: 'Jeg vil være med', user: { username: user.username } }],
+        })
+        await expect(committeeParticipationOperations.read({
+            params: { participationId: participationOf.ofOtherPeriod },
+            session,
+        })).resolves.toEqual({
+            committeeName: 'applications-test-a',
+            periodName: otherPeriodName,
+            applications: [],
+        })
+    })
+
     test('deleting an application closes the gap behind it', async () => {
         await prioritize([participationOf.b, participationOf.a])
         await applicationOperations.destroy({
@@ -185,6 +215,21 @@ describe('applications', () => {
             session: sessionOf(['APPLICATION_USE']),
         })
         expect(await priorities()).toEqual([[participationOf.a, 1]])
+    })
+
+    test('the applications to each committee of a period are counted for APPLICATION_ADMIN alone', async () => {
+        const read = (permissions: Permission[]) => applicationPeriodOperations.readApplicationCounts({
+            params: { name: periodName },
+            session: sessionOf(permissions),
+        })
+        const counts = await read(['APPLICATION_ADMIN'])
+        expect(new Map(counts.map(({ name, applicationCount }) => [name, applicationCount]))).toEqual(new Map([
+            ['applications-test-a', 1],
+            ['applications-test-b', 0],
+            ['applications-test-c', 1],
+        ]))
+        expect(new Set(counts.map(({ committeeId }) => committeeId))).toEqual(new Set(committeeIds))
+        await expect(read(['APPLICATION_USE'])).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
     })
 
     test('applying needs APPLICATION_USE, even to apply for oneself', async () => {
@@ -211,6 +256,40 @@ describe('applications', () => {
         expect(await prisma.committeeParticipationInApplicationPeriod.count({
             where: { applicationPeriodId: periodId },
         })).toBe(1)
+    })
+
+    test('a pensioned committee is not put into a period, and stays in one it takes part in', async () => {
+        const session = sessionOf(['APPLICATION_ADMIN'])
+        const [, stays, pensionedOutside] = committeeIds
+        await prisma.group.updateMany({
+            where: { committee: { id: { in: [stays, pensionedOutside] } } },
+            data: { pensioned: true },
+        })
+        const update = (participatingCommitteeIds: number[]) => applicationPeriodOperations.update({
+            params: { name: periodName },
+            data: { participatingCommitteeIds },
+            session,
+        })
+        const refusal = {
+            errorCode: 'BAD PARAMETERS',
+            errors: [{ message: 'En pensjonert komité kan ikke legges til i en søknadsperiode.' }],
+        }
+
+        await expect(update([stays, pensionedOutside])).rejects.toMatchObject(refusal)
+        await expect(applicationPeriodOperations.create({
+            data: {
+                name: 'applications-test-pensioned',
+                startDate: new Date(Date.now()),
+                endDate: new Date(Date.now() + day),
+                endPriorityDate: new Date(Date.now() + day),
+                participatingCommitteeIds: [pensionedOutside],
+            },
+            session,
+        })).rejects.toMatchObject(refusal)
+        expect(await prisma.applicationPeriod.count({ where: { name: 'applications-test-pensioned' } })).toBe(0)
+
+        await expect(update([stays])).resolves.toEqual({ name: periodName })
+        expect(await priorities()).toEqual([[participationOf.b, 1]])
     })
 
     test('the dates of a period stay in order through a partial update', async () => {

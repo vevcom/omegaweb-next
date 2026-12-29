@@ -22,6 +22,8 @@ export const committeeParticipationOperations = {
                     id: params.participationId
                 },
                 select: {
+                    committee: { select: { name: true } },
+                    applicationPeriod: { select: { name: true } },
                     applications: {
                         select: {
                             priority: true,
@@ -39,13 +41,17 @@ export const committeeParticipationOperations = {
                     }
                 }
             })
-            return participation.applications.map(application => ({
-                ...application,
-                user: {
-                    ...application.user,
-                    image: application.user.image ?? defaultProfileImage,
-                }
-            }))
+            return {
+                committeeName: participation.committee.name,
+                periodName: participation.applicationPeriod.name,
+                applications: participation.applications.map(application => ({
+                    ...application,
+                    user: {
+                        ...application.user,
+                        image: application.user.image ?? defaultProfileImage,
+                    }
+                })),
+            }
         }
     }),
     readAll: defineOperation(committeeParticipationContract.readAll, {
@@ -74,6 +80,7 @@ export const committeeParticipationOperations = {
                     id: true,
                     applicationPeriod: {
                         select: {
+                            name: true,
                             startDate: true,
                             endPriorityDate: true,
                             endDate: true,
@@ -84,6 +91,7 @@ export const committeeParticipationOperations = {
                 {
                     participationId: participation.id,
                     applicationCount: participation._count.applications,
+                    name: participation.applicationPeriod.name,
                     startDate: participation.applicationPeriod.startDate,
                     endDate: participation.applicationPeriod.endDate,
                     endPriorityDate: participation.applicationPeriod.endPriorityDate,
