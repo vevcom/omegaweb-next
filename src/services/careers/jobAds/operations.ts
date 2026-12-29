@@ -121,8 +121,7 @@ export const jobAdOperations = {
     search: implementSearchOperation(jobAdContract.search, {
         find: async ({ prisma, query, take }: SearchFindArgs<undefined, JobAdPagesConfig>) => {
             const jobAds = await prisma8Of(prisma).orm.public.JobAd
-                .select('id', 'active')
-                .include('article', articleOfJobAd => articleOfJobAd.select('name'))
+                .select('id', 'active', 'articleName')
                 .include('company', company => company.select('name'))
                 .where(({ articleName, company }) => or(
                     articleName.ilike(`%${query}%`),
@@ -135,8 +134,8 @@ export const jobAdOperations = {
         },
         toSearchResult: (jobAd, config) => ({
             key: `job-ad-${jobAd.id}`,
-            href: jobAdLinks(config).jobAd({ articleName: jobAd.article.name, id: jobAd.id }),
-            label: jobAd.article.name,
+            href: jobAdLinks(config).jobAd({ articleName: jobAd.articleName, id: jobAd.id }),
+            label: jobAd.articleName,
             sublabel: jobAd.active ? jobAd.company.name : `${jobAd.company.name} (utløpt)`,
             image: null,
         }),
