@@ -7,6 +7,7 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import { companyUserServerCapabilities } from '@/capabilities/careers/companies/users/serverCapabilities'
 import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { serverPage } from '@/app/ServerPage'
+import { companyUserLib } from '@/services/careers/companies/users/lib'
 
 const sectionClassName = `
     p-8 bg-base-200 border border-careers-line
@@ -39,7 +40,7 @@ const { page, generateMetadata } = serverPage({
                                     to={companyRoutes.company(company).users.user(companyUser)}
                                     className="text-m font-semibold text-careers-navy"
                                 >
-                                    {companyUser.firstname} {companyUser.lastname}
+                                    {companyUserLib.fullName(companyUser)}
                                 </SiteLink>
                                 <span className="text-s text-base-content/80">{companyUser.email}</span>
                                 {companyUser.admin && (

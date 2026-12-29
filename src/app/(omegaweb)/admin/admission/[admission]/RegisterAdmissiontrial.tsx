@@ -11,6 +11,7 @@ import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
 import useAllowed from '@/hooks/capabilities/useAllowed'
 import { actionErrorText } from '@/services/actionError'
+import { userLib } from '@/services/users/lib'
 import type { Admission } from '@/prisma-generated-pn-types'
 
 
@@ -42,8 +43,7 @@ export default function RegisterAdmissiontrial({
 
                     if (!results.success) return { success: false, text: actionErrorText(results) }
 
-                    const { firstname, lastname } = results.data.user
-                    return { success: true, text: `${firstname} ${lastname} er registrert` }
+                    return { success: true, text: `${userLib.fullName(results.data.user)} er registrert` }
                 }}
             />
         )}

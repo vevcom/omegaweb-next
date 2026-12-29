@@ -7,6 +7,7 @@ import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { userPartitions } from '@/services/users/constants'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
+import { userLib } from '@/services/users/lib'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
@@ -324,7 +325,7 @@ async function readMembersInRevue(prisma: PrismaPossibleTransaction<false>, grou
         orderBy: [{ position: 'asc' }, { userId: 'asc' }],
     })
     return memberships.map(({ title, user }) => ({
-        name: `${user.firstname} ${user.lastname}`,
+        name: userLib.fullName(user),
         title,
         username: user.username,
     }))

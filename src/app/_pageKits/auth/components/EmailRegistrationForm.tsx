@@ -3,6 +3,7 @@ import LinkOwUserForm from './LinkOwUserForm'
 import { EmailRegistrationSubmitter } from './EmailRegistrationSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import { userLib } from '@/services/users/lib'
 import type { AuthPages } from '@/pageKits/auth/config'
 import type { UserFiltered } from '@/services/users/types'
 import type { AppHref } from '@/lib/sites/href'
@@ -62,7 +63,7 @@ export default function EmailRegistrationForm({ pages, user, feideLoginMatch, ca
             <h1>Vi fant brukeren din!</h1>
             <p className="p-2 border-l-3 border-primary">
                 Feide-innloggingen din ({feideLoginMatch.feideEmail}) er koblet til den eksisterende
-                brukeren din fra gamle Omegaveven, <strong>{user.firstname} {user.lastname}
+                brukeren din fra gamle Omegaveven, <strong>{userLib.fullName(user)}
                 ({user.username})</strong>{user.email === feideLoginMatch.feideEmail && ', fordi e-posten stemte'}.
                 Alt som hørte til den gamle brukeren din følger med.
             </p>

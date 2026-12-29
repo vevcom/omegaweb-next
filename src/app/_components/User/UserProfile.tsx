@@ -10,6 +10,7 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import { sexConfig } from '@/services/users/constants'
 import { RelationshipStatus } from '@/prisma-generated-pn-types'
+import { userLib } from '@/services/users/lib'
 import type { userOperations } from '@/services/users/operations'
 import type { ReactNode } from 'react'
 
@@ -108,7 +109,7 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
 
                 <SocialIcons
                     socialIcons={profile.user.socialIcons}
-                    owner={`${profile.user.firstname} ${profile.user.lastname}`}
+                    owner={userLib.fullName(profile.user)}
                     capability={socialIcons}
                     className={`
                         ${socialIconsOnPageClassName}

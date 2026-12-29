@@ -7,6 +7,7 @@ import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/server
 import { groupTypesConfig } from '@/services/groups/constants'
 import { revueUserRoutes } from '@/app/(revue)/revue/(static-theme)/users/routes'
 import { serverPage } from '@/app/ServerPage'
+import { userLib } from '@/services/users/lib'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowRight, faGear } from '@fortawesome/free-solid-svg-icons'
 
@@ -17,7 +18,7 @@ const { page, generateMetadata } = serverPage({
         const revueGroups = await revueGroupServerCapabilities.readManyOfUser({ params: { userId: profile.user.id } })
         return { profile, revueGroups, isOwnProfile: profile.user.id === session.user?.id }
     },
-    metadata: ({ profile }) => ({ title: `${profile.user.firstname} ${profile.user.lastname}` }),
+    metadata: ({ profile }) => ({ title: userLib.fullName(profile.user) }),
     render: ({ data: { profile, revueGroups, isOwnProfile } }) => (
         <div className="flex flex-col gap-12">
             <UserProfile

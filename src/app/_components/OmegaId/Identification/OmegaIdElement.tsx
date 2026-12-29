@@ -6,6 +6,7 @@ import useAction from '@/hooks/capabilities/useAction'
 import { readJWTPayload } from '@/jwt/jwtReadUnsecure'
 import { omegaIdLib } from '@/services/omegaid/lib'
 import { useSession } from '@/auth/session/useSession'
+import { userLib } from '@/services/users/lib'
 import { useQRCode } from 'next-qrcode'
 import { useEffect, useState } from 'react'
 import type { ActionError } from '@/services/actionTypes'
@@ -65,7 +66,7 @@ export default function OmegaIdElement({ userId, token }: {
             text={omegaIdLib.compress(tokenState)}
         />
         <div role="alert" className="text-center">{failed && <ActionErrorMessage failed={failed} />}</div>
-        <h2>{user.firstname} {user.lastname}</h2>
+        <h2>{userLib.fullName(user)}</h2>
         <h4>{user.username}</h4>
         <h4>{user.id}</h4>
     </div>

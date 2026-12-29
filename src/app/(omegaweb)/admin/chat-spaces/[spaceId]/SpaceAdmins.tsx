@@ -3,6 +3,7 @@ import { AddManualChatSpaceAdminsSubmitter, RemoveManualChatSpaceAdminsSubmitter
 import AddUsersPopUp from '@/components/Chat/SpaceAdmin/AddUsersPopUp'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import { userLib } from '@/services/users/lib'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type Admin = { id: number, firstname: string, lastname: string }
@@ -29,7 +30,7 @@ export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admi
                         [&_form>*:last-child]:mt-0
                     "
                 >
-                    <span className="grow truncate">{admin.firstname} {admin.lastname}</span>
+                    <span className="grow truncate">{userLib.fullName(admin)}</span>
                     <Form.Form
                         submitter={Submitter.bind(RemoveManualChatSpaceAdminsSubmitter, { params: { spaceId } })}
                         defaultValues={{ userIds: [admin.id] }}
@@ -37,7 +38,7 @@ export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admi
                         submitText="Fjern"
                         submitColor="error"
                         refreshOnSuccess
-                        confirmation={`Fjerne ${admin.firstname} ${admin.lastname} fra dem som styrer chatområdet?`}
+                        confirmation={`Fjerne ${userLib.fullName(admin)} fra dem som styrer chatområdet?`}
                     />
                 </div>
             ))}

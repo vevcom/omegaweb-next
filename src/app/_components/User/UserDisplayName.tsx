@@ -1,4 +1,5 @@
 import Flair from '@/components/Flair/Flair'
+import { userLib } from '@/services/users/lib'
 import type { UserFiltered } from '@/services/users/types'
 
 
@@ -14,7 +15,7 @@ export default function UserDisplayName({
         flex flex-row items-center
         [&>span]:mr-[0.3rem]
     ">
-        <span>{user.firstname} {user.lastname}</span>
+        <span>{userLib.fullName(user)}</span>
 
         {user.flairs.map((flair, index) => (
             <Flair key={index} flair={flair} width={width} />
