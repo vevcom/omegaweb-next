@@ -2,11 +2,11 @@ import '@ow-server-only'
 import { companyUserContract } from './contract'
 import { companyUserOrdering, companyUserSelection, companyUserWithCompanySelection } from './constants'
 import { defineOperation } from '@/services/serviceOperation'
+import { prismaErrorCodeOf } from '@/prisma/errorCode'
 import { endedLoginSessions, staleLoginSessions } from '@/services/auth/invalidateSession'
 import { ServiceError } from '@/services/error'
 import { sendCompanyUserPasswordMail } from '@/lib/email/systemMail/companyUserPassword'
 import logger from '@/lib/logger'
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { CompanyUserFiltered, CompanyUserWithCompany } from './types'
 
@@ -15,7 +15,7 @@ async function refusingTakenEmail<Result>(write: () => Promise<Result>): Promise
     try {
         return await write()
     } catch (error) {
-        if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (prismaErrorCodeOf(error) === 'P2002') {
             throw new ServiceError('DUPLICATE', 'E-postadressen tilhører allerede en bedriftsbruker.')
         }
         throw error

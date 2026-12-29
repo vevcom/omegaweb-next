@@ -1,9 +1,9 @@
 import '@ow-server-only'
 import { refundContract } from './contract'
+import { prismaErrorCodeOf } from '@/prisma/errorCode'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 import type { RefundType, Prisma } from '@/prisma-generated-pn-types'
 
@@ -147,7 +147,7 @@ async function createCorrection(
             },
         })
     } catch (error) {
-        if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
+        if (prismaErrorCodeOf(error) === 'P2002') {
             throw new ServiceError('DUPLICATE', 'Denne transaksjonen er allerede korrigert.')
         }
         throw error

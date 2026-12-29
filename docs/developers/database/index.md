@@ -3,6 +3,7 @@
 The database is PostgreSQL, reached through Prisma.
 
 - [The Prisma schema](schema.md): how the schema files are split, and generating the client.
+- [Prisma 8 beside Prisma 7](prisma-8.md): the two clients the app has while it moves from one to the other.
 - [Migrations](migrations.md): how a schema change reaches the dev database and production.
 - [Seeding](seeding.md): the seed data, and wiping the database.
 
