@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import RegisterAdmissiontrial from './RegisterAdmissiontrial'
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -26,7 +27,7 @@ const { page, generateMetadata } = serverPage({
         ])
         return { admission: params.admission, publicKey, groups }
     },
-    metadata: (data) => ({ title: `Registrer opptak for ${admissionDisplayNames[data.admission]}` }),
+    metadata: (data) => ({ title: texts.registerFor(admissionDisplayNames[data.admission]) }),
     render: ({ data, session }) => (
         <PageWrapper>
             <GroupsProvider groups={data.groups}>

@@ -1,5 +1,6 @@
 'use client'
 
+import { texts } from './texts'
 import { usePickText } from '#pickText'
 import OmegaIdReader from '@/components/OmegaId/Reader/OmegaIdReader'
 import UserList from '@/components/User/UserList/UserList'
@@ -32,7 +33,7 @@ export default function RegisterAdmissiontrial({
         { authorizerData: { callerId: registrarId } },
     ))
     return <div>
-        <h4>Registrer med QR-kode</h4>
+        <h4>{pickText(texts.registerByCode)}</h4>
         {createTrial.authorized && registrarId !== undefined && (
             <OmegaIdReader
                 publicKey={omegaIdPublicKey}
@@ -45,15 +46,15 @@ export default function RegisterAdmissiontrial({
                     if (!results.success) return { success: false, text: actionErrorText(results, pickText) }
 
                     const { firstname, lastname } = results.data.user
-                    return { success: true, text: `${firstname} ${lastname} er registrert` }
+                    return { success: true, text: pickText(texts.registered(`${firstname} ${lastname}`)) }
                 }}
             />
         )}
 
-        <h4>Søk opp soellen</h4>
+        <h4>{pickText(texts.findSoelle)}</h4>
         {allowed.searchUsers.authorized ? <>
             <p className="text-base-content/80">
-                Kun en soelle kan ta opptaksprøver. Filtrer på medlemskap for å finne dem.
+                {pickText(texts.onlySoelle)}
             </p>
             {/* A button per row rather than a box to type an id into: who is being registered is then
                 something that was looked up and read back, not something that was remembered. */}
@@ -67,7 +68,7 @@ export default function RegisterAdmissiontrial({
                         })}
                         className="m-0 p-0 text-[0.8rem]"
                         defaultValues={{ userId: user.id }}
-                        submitText="Registrer"
+                        submitText={texts.register}
                         submitColor="neutral"
                         refreshOnSuccess
                     />
@@ -75,8 +76,7 @@ export default function RegisterAdmissiontrial({
             />
         </> : (
             <p className="text-base-content/80">
-                Du mangler tilgangen «Les bruker», og kan derfor ikke søke opp soellen.
-                Registrer med Omega-ID i stedet.
+                {pickText(texts.mayNotSearchUsers)}
             </p>
         )}
     </div>

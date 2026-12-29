@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { texts } from './texts'
 import { admissionContract } from './contract'
 import { userBasicSelection } from '@/services/users/constants'
 import { defineOperation } from '@/services/serviceOperation'
@@ -50,10 +51,7 @@ export const admissionOperations = {
         operation: async ({ prisma, params, data }): Promise<ExpandedAdmissionTrail> => {
             // The last trial makes the user a sysken, so registering one's own would be self-promotion.
             if (data.userId === params.registeredById) {
-                throw new ServiceError(
-                    'BAD PARAMETERS',
-                    'Du kan ikke registrere en opptaksprøve for deg selv.'
-                )
+                throw new ServiceError('BAD PARAMETERS', texts.notForYourself)
             }
 
             // Read before the transaction is opened: a user whose omega memberships are in a broken
@@ -65,10 +63,7 @@ export const admissionOperations = {
             })
 
             if (omegaMembership.level !== 'SOELLE') {
-                throw new ServiceError(
-                    'BAD PARAMETERS',
-                    'Opptaksprøver kan kun registreres for en soelle.'
-                )
+                throw new ServiceError('BAD PARAMETERS', texts.onlyForSoelle)
             }
 
             // The trial and the promotion it earns are written together. Were the promotion to fail
