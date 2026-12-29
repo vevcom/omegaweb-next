@@ -9,6 +9,7 @@ import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
+import Table from '@/components/Table/Table'
 
 const { page, generateMetadata } = serverPage({
     route: adminRoutes.licenses,
@@ -20,7 +21,7 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: licenses }) => (
         <PageWrapper>
             <p>Lisenser brukes for bilder</p>
-            <table className="ohma-table">
+            <Table>
                 <thead>
                     <tr>
                         <th>ID</th>
@@ -68,7 +69,7 @@ const { page, generateMetadata } = serverPage({
                         </tr>
                     ))}
                 </tbody>
-            </table>
+            </Table>
 
             <Form.Form submitter={CreateLicenseSubmitter} title="Lag ny lisens" submitText="Lag" refreshOnSuccess />
         </PageWrapper>

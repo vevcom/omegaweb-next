@@ -26,23 +26,25 @@ const { page, generateMetadata } = serverPage({
         if (data.committeePeriodes.length === 0) { return 'Fant ingen søknadsperioder' }
 
         return (
-            <table className="border-2 border-[hsla(0,0%,70%,0.507)] border-collapse text-center round">
-                <thead>
-                    <tr>
-                        <th className={tableEntryClassName}>Navn</th>
-                        <th className={tableEntryClassName}>Startdato</th>
-                        <th className={tableEntryClassName}>Sluttdato</th>
-                        <th className={tableEntryClassName}>Frist for omprioritering</th>
-                        <th className={tableEntryClassName}>Søknadstall</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {data.committeePeriodes.map((period, index) => (
-                        <PeriodSection shortName={data.shortName} key={index} period={period}></PeriodSection>
-                    ))
-                    }
-                </tbody>
-            </table >
+            <div className="relative overflow-x-auto">
+                <table className="border-2 border-[hsla(0,0%,70%,0.507)] border-collapse text-center round">
+                    <thead>
+                        <tr>
+                            <th className={tableEntryClassName}>Navn</th>
+                            <th className={tableEntryClassName}>Startdato</th>
+                            <th className={tableEntryClassName}>Sluttdato</th>
+                            <th className={tableEntryClassName}>Frist for omprioritering</th>
+                            <th className={tableEntryClassName}>Søknadstall</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {data.committeePeriodes.map((period, index) => (
+                            <PeriodSection shortName={data.shortName} key={index} period={period}></PeriodSection>
+                        ))
+                        }
+                    </tbody>
+                </table>
+            </div>
         )
     },
 })

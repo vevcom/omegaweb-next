@@ -6,6 +6,7 @@ import { displayAmount } from '@/lib/currency/convert'
 import Date from '@/components/Date/Date'
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
+import Table from '@/components/Table/Table'
 
 const { page, generateMetadata } = serverPage({
     route: adminRoutes.ledgerReview,
@@ -22,7 +23,7 @@ const { page, generateMetadata } = serverPage({
                 den automatiske gjennomgangen av hovedboken). Disse må håndteres manuelt.
             </p>
             {reviews.length === 0 ? <p>Ingen saker trenger oppfølging akkurat nå.</p> : (
-                <table className="ohma-table">
+                <Table>
                     <thead>
                         <tr>
                             <th>Dato</th>
@@ -55,7 +56,7 @@ const { page, generateMetadata } = serverPage({
                             )
                         })}
                     </tbody>
-                </table>
+                </Table>
             )}
         </PageWrapper>
     ),

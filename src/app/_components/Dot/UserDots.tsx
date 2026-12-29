@@ -4,6 +4,7 @@ import DotSettings from './DotSettings'
 import { UpdateDotSubmitter } from './DotSubmitters'
 import { Form } from '@/components/Form/Form'
 import DateDisplay from '@/components/Date/Date'
+import Table from '@/components/Table/Table'
 import type { DotExpanded } from '@/services/dots/types'
 import type { ReactNode } from 'react'
 
@@ -45,7 +46,7 @@ export default function UserDots({
             {
                 dots.length === 0 ?
                     <i>Ingen prikker å vise</i> :
-                    <table className="ohma-table">
+                    <Table>
                         <thead>
                             <tr>
                                 <th>Grunn</th>
@@ -76,7 +77,7 @@ export default function UserDots({
                                 ))
                             }
                         </tbody>
-                    </table>
+                    </Table>
             }
         </div>
     )
