@@ -1,11 +1,12 @@
 import RevueMobileMenu from './RevueMobileMenu'
 import RevueWordmark from './RevueWordmark'
-import { revueLinks } from '@/app/(revue)/links'
-import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
+import { revueRoutes } from '@/app/(revue)/routes'
+import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
+import { omegaRoutes } from '@/app/(omegaweb)/routes'
+import { revueUserRoutes } from '@/app/(revue)/revue/(static-theme)/users/routes'
+import { revueAuthRoutes } from '@/app/(revue)/revue/(static-theme)/(auth)/routes'
 import { revueAuthPages } from '@/app/(revue)/revue/(static-theme)/(auth)/config'
-import { revueAuthLinks } from '@/app/(revue)/revue/(static-theme)/(auth)/links'
 import { innerClassName } from '@/app/(revue)/_lib/revueClassNames'
-import { omegaLinks } from '@/app/(omegaweb)/links'
 import EditModeSwitch from '@/components/EditModeSwitch/EditModeSwitch'
 import LoginLink from '@/pageKits/auth/components/LoginLink'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -53,7 +54,7 @@ export default function RevueNavBar({ username, hasAdminPages }: PropTypes) {
                 max-mobile:gap-2
             `}>
                 <SiteLink
-                    href={revueLinks.frontpage()}
+                    to={revueRoutes.frontpage}
                     className={`
                         mr-auto no-underline
                         hover:no-underline
@@ -94,15 +95,15 @@ function RevueLinks({ username, hasAdminPages, className, loginClassName = class
 }) {
     return (
         <>
-            {hasAdminPages && <SiteLink href={revueAdminLinks.frontpage()} className={className}>
+            {hasAdminPages && <SiteLink to={revueAdminRoutes.frontpage} className={className}>
                 Administrasjon
             </SiteLink>}
-            <SiteLink href={omegaLinks.frontpage()} toMainDomainServingSite className={className}>
+            <SiteLink to={omegaRoutes.frontpage} toMainDomainServingSite className={className}>
                 Til Omegaveven
             </SiteLink>
             {username ? <>
-                <SiteLink href={revueLinks.user({ username })} className={className}>Min profil</SiteLink>
-                <SiteLink href={revueAuthLinks.logout()} className={className}>Logg ut</SiteLink>
+                <SiteLink to={revueUserRoutes.user({ username })} className={className}>Min profil</SiteLink>
+                <SiteLink to={revueAuthRoutes.logout} className={className}>Logg ut</SiteLink>
             </> : <LoginLink config={revueAuthPages} className={loginClassName} />}
         </>
     )
