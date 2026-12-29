@@ -1,12 +1,30 @@
+import { imageSizes, maxImageBatchSizeBytes, maxImageCountInOneBatch } from './constants'
 import { storeFilePath } from '@/services/store/paths'
-import type { ImageResolution, ImageSize } from './resolutionForWidth'
-import type { ExpandedImage } from '@/services/images/subservice/types'
+import type { ExpandedImage, ImageResolution, ImageSize } from './types'
+
+export const imageLib = {
+    imageSourceForResolution,
+    jpegOfImage,
+    srcSetForImage,
+    resolutionForWidth,
+    imageBatches,
+} as const
 
 /** Smallest to largest. Fallback walks this list when a tier is missing. */
 const sizesSmallestFirst: ImageSize[] = ['MICRO', 'TINY', 'SMALL', 'MEDIUM', 'LARGE', 'HUGE']
 
 const originalPath = (image: ExpandedImage) => storeFilePath('ORIGINAL_IMAGE', image.fsLocationOriginal)
 const variantPath = (fsLocation: string) => storeFilePath('CACHE_IMAGE', fsLocation)
+
+/** Ascending by width. Matches the tiers the processing pipeline produces. */
+const widthsBySize: [ImageSize, number][] = [
+    ['MICRO', imageSizes.micro],
+    ['TINY', imageSizes.tiny],
+    ['SMALL', imageSizes.small],
+    ['MEDIUM', imageSizes.medium],
+    ['LARGE', imageSizes.large],
+    ['HUGE', imageSizes.huge],
+]
 
 /**
  * Resolves what to actually put in an img src for a given resolution. The resized variants are
@@ -20,7 +38,7 @@ const variantPath = (fsLocation: string) => storeFilePath('CACHE_IMAGE', fsLocat
  * nearest smaller tier that does exist is served instead, falling back upward past micro since
  * tiny is the one guaranteed to exist once processedFiles does.
  */
-export function imageSourceForResolution(image: ExpandedImage, resolution: ImageResolution): string {
+function imageSourceForResolution(image: ExpandedImage, resolution: ImageResolution): string {
     if (image.type === 'SVG') return originalPath(image)
     if (resolution === 'ORIGINAL') return originalPath(image)
     if (!image.processedFiles) return image.placeholderDataUrl ?? originalPath(image)
@@ -52,7 +70,7 @@ export function imageSourceForResolution(image: ExpandedImage, resolution: Image
  * The jpeg of an image, for what takes no avif, such as link previews. Null for svgs, and for a raster image
  * until the image worker has made it.
  */
-export function jpegOfImage(image: ExpandedImage) {
+function jpegOfImage(image: ExpandedImage) {
     if (image.type === 'SVG' || !image.processedFiles?.fsLocationJpeg) return null
 
     const { fsLocationJpeg, widthJpeg, heightJpeg } = image.processedFiles
@@ -63,7 +81,7 @@ export function jpegOfImage(image: ExpandedImage) {
  * Builds a srcset from each variant's real width so the browser can pick density itself.
  * Undefined for svgs, unprocessed images, and images with no recorded width.
  */
-export function srcSetForImage(image: ExpandedImage): string | undefined {
+function srcSetForImage(image: ExpandedImage): string | undefined {
     if (image.type === 'SVG' || !image.processedFiles) return undefined
 
     const { processedFiles } = image
@@ -82,4 +100,30 @@ export function srcSetForImage(image: ExpandedImage): string | undefined {
         .join(', ')
 
     return srcSet.length > 0 ? srcSet : undefined
+}
+
+/**
+ * Picks the smallest stored resolution that is at least as wide as the requested display width.
+ * This keeps the browser from upscaling the image, which would look blurry.
+ * Falls back to the largest tier once the display width exceeds every stored size.
+ * Ignores device pixel ratio. Retina screens may get an undersized match.
+ */
+function resolutionForWidth(width: number): ImageSize {
+    const size = widthsBySize.find(([, sizeWidth]) => sizeWidth >= width)
+    return size ? size[0] : 'HUGE'
+}
+
+/**
+ * The files in batches, in their order, each sent in one upload request: at most `maxImageCountInOneBatch` files and
+ * `maxImageBatchSizeBytes` in all, and a file too large to share a batch alone.
+ */
+function imageBatches(files: File[]): File[][] {
+    return files.reduce<File[][]>((batches, file) => {
+        const last = batches.at(-1)
+        const size = last?.reduce((total, batched) => total + batched.size, 0) ?? 0
+        if (!last || last.length >= maxImageCountInOneBatch || size + file.size > maxImageBatchSizeBytes) {
+            return [...batches, [file]]
+        }
+        return [...batches.slice(0, -1), [...last, file]]
+    }, [])
 }

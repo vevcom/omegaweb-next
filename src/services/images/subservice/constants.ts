@@ -1,6 +1,6 @@
+import type { ImageSize } from './types'
 import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { StorableExtension } from '@/services/store/fileExtensions'
-import type { ImageSize } from '@/lib/images/resolutionForWidth'
 import type { StoreFileOwner } from '@/services/store/constants'
 import type { Prisma, ProcessedImageFiles } from '@/prisma-generated-pn-types'
 

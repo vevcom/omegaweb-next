@@ -15,6 +15,10 @@ export type ExpandedImage = Image & {
     processedFiles: ProcessedImageFiles | null,
 }
 
+export type ImageSize = 'MICRO' | 'TINY' | 'SMALL' | 'MEDIUM' | 'LARGE' | 'HUGE'
+
+export type ImageResolution = ImageSize | 'ORIGINAL'
+
 /**
  * An image collection enriched with a resolved cover image and its image count - the shape needed
  * to render a CollectionCard.
