@@ -1,7 +1,7 @@
 'use client'
 import AdminSection from './AdminSection'
 import { Form } from '@/components/Form/Form'
-import { ledgerAccountName } from '@/services/ledger/accounts/ledgerAccountName'
+import { ledgerAccountLib } from '@/services/ledger/accounts/lib'
 import type { EventSetupBody } from './EventSetupSubmitters'
 
 /** What each variant costs, and the account the event is paid into. */
@@ -32,13 +32,13 @@ export default function EventPaymentFields({ members, props: { event, ledgerAcco
                     label="Konto pengene går til"
                     options={[
                         { value: null, label: 'Velg konto' },
-                        ...accounts.map(account => ({ value: account.id, label: ledgerAccountName(account) })),
+                        ...accounts.map(account => ({ value: account.id, label: ledgerAccountLib.nameOf(account) })),
                     ]}
                 />
                 : <div>
                     <p className="m-0 text-base-content/80">
                         {ledgerAccount
-                            ? `Betalingene går til kontoen ${ledgerAccountName(ledgerAccount)}.`
+                            ? `Betalingene går til kontoen ${ledgerAccountLib.nameOf(ledgerAccount)}.`
                             : 'Du har ingen gruppekontoer å knytte arrangementet til.'}
                     </p>
                     {/* Where the check of the account is shown, since there is none to pick. */}
