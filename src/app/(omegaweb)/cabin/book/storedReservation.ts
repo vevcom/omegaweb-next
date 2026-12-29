@@ -1,4 +1,12 @@
+import { z } from 'zod'
 import type { CabinBookingReservation } from './BookAndPay'
+
+const storedReservationSchema = z.object({
+    bookingId: z.number(),
+    secret: z.string(),
+    totalPrice: z.number(),
+    expiresAt: z.string().transform(time => new Date(time)),
+})
 
 /**
  * Where a reservation is kept across page refreshes (e.g. mid-Stripe-confirmation), including for
@@ -11,13 +19,17 @@ export function reservationStorageKey(userId: number | null) {
     return `cabinBookingReservation:${userId ?? 'guest'}`
 }
 
+/** What is stored and is no reservation is removed, as one that no longer waits is. */
 export function readStoredReservation(storageKey: string): CabinBookingReservation | null {
     try {
         const raw = window.sessionStorage.getItem(storageKey)
         if (!raw) return null
 
-        const stored = JSON.parse(raw) as CabinBookingReservation & { expiresAt: string }
-        return { ...stored, expiresAt: new Date(stored.expiresAt) }
+        const stored = storedReservationSchema.safeParse(JSON.parse(raw))
+        if (stored.success) return stored.data
+
+        window.sessionStorage.removeItem(storageKey)
+        return null
     } catch {
         return null
     }
