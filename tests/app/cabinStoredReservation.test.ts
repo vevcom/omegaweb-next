@@ -62,6 +62,16 @@ describe('the reservation stored in the browser', () => {
         expect(stored.size).toBe(1)
     })
 
+    test.each([
+        ['has no secret', '{"bookingId":12,"totalPrice":20000,"expiresAt":"2026-03-10T00:10:00.000Z"}'],
+        ['is of another kind', '"a reservation"'],
+    ])('is none when what is stored %s, which is removed', (_, value) => {
+        stored.set(key, value)
+
+        expect(readStoredReservation(key)).toBeNull()
+        expect(stored.size).toBe(0)
+    })
+
     test('is cleared for its own booking alone', () => {
         stored.set(key, storedBefore)
 
