@@ -85,7 +85,7 @@ export const ombulOperations = {
                         },
                     }
                 })
-            })
+            }, { timeout: 20000 })
 
             await newOmbulNotificationChannel.internal.createNotification.internalCall({
                 data: {
@@ -156,7 +156,7 @@ export const ombulOperations = {
                 })
 
                 return uploadedImage
-            })
+            }, { timeout: 20000 })
             return newImage
         }
     }),
