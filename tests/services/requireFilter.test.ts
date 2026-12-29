@@ -1,12 +1,13 @@
 import { Require } from '@/auth/authorizer/Require'
 import { doubleLevelVisibilityFilter, visibilityFilter } from '@/auth/visibility/visibilityFilter'
+import { visibleTo } from '@/auth/visibility/visibleTo'
 import { testSession } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import type { MembershipFiltered } from '@/services/groups/types'
 import type { Permission } from '@/prisma-generated-pn-types'
 
 const memberships: MembershipFiltered[] = [{ groupId: 1, order: 1, active: true, admin: false }]
-const expectedFilter = doubleLevelVisibilityFilter(memberships, 'REGULAR')
+const expectedFilter = { visibleTo: memberships }
 
 const sessionWith = (permissions: Permission[]) => testSession({ user: null, permissions, memberships })
 const visitor = sessionWith([])
@@ -31,33 +32,24 @@ describe('doubleLevelVisibilityFilter', () => {
 
 /**
  * An operation reads a missing filter as "show everything", so a chain that loses the filter of
- * `.doubleLevelFilter()` lists rows the session may not see. Each case below is a shape of chain
- * where the filter has to survive - or, for the one holding the bypass, must not be attached.
+ * `.filter()` lists rows the session may not see. Each case below is a shape of chain
+ * where the filter has to survive - or, for the group that grants without one, must not be attached.
  */
-describe('Require.doubleLevelFilter', () => {
-    test('on its own attaches the filter of its level', () => {
-        const result = Require.doubleLevelFilter({ level: 'REGULAR' }).auth(visitor)
+describe('Require.filter', () => {
+    test('on its own attaches the filter made from the session', () => {
+        const result = Require.filter(visibleTo).auth(visitor)
         expect(result.authorized).toBe(true)
         expect(result.prismaWhereFilter).toEqual(expectedFilter)
-
-        expect(Require.doubleLevelFilter({ level: 'ADMIN' }).auth(visitor).prismaWhereFilter)
-            .toEqual(doubleLevelVisibilityFilter(memberships, 'ADMIN'))
-    })
-
-    test('attaches no filter for the bypass permission', () => {
-        const authorizer = Require.doubleLevelFilter({ level: 'REGULAR', bypassPermission: 'EVENT_ADMIN' })
-        expect(authorizer.auth(admin).prismaWhereFilter).toBeUndefined()
-        expect(authorizer.auth(visitor).prismaWhereFilter).toEqual(expectedFilter)
     })
 
     test('keeps the filter when a check follows it in the same group', () => {
-        const result = Require.doubleLevelFilter({ level: 'REGULAR' }).permission('EVENT_ADMIN').auth(admin)
+        const result = Require.filter(visibleTo).permission('EVENT_ADMIN').auth(admin)
         expect(result.authorized).toBe(true)
         expect(result.prismaWhereFilter).toEqual(expectedFilter)
     })
 
     test('keeps the filter when it is the group that passes after or()', () => {
-        const authorizer = Require.permission('EVENT_ADMIN').or().doubleLevelFilter({ level: 'REGULAR' })
+        const authorizer = Require.permission('EVENT_ADMIN').or().filter(visibleTo)
 
         const visitorResult = authorizer.auth(visitor)
         expect(visitorResult.authorized).toBe(true)
@@ -68,20 +60,18 @@ describe('Require.doubleLevelFilter', () => {
     })
 
     test('the order of the groups does not matter', () => {
-        const authorizer = Require.doubleLevelFilter({ level: 'REGULAR' }).or().permission('EVENT_ADMIN')
+        const authorizer = Require.filter(visibleTo).or().permission('EVENT_ADMIN')
         expect(authorizer.auth(visitor).prismaWhereFilter).toEqual(expectedFilter)
         expect(authorizer.auth(admin).prismaWhereFilter).toBeUndefined()
     })
 
     test('a failing group does not contribute its filter', () => {
-        const authorizer = Require.doubleLevelFilter({ level: 'REGULAR' }).permission('EVENT_ADMIN').or().user()
+        const authorizer = Require.filter(visibleTo).permission('EVENT_ADMIN').or().user()
         const result = authorizer.auth(visitor)
         expect(result.authorized).toBe(false)
         expect(result.prismaWhereFilter).toBeUndefined()
     })
-})
 
-describe('Require.filter with data', () => {
     test('builds the filter from the session and the data supplied', () => {
         const authorizer = Require.filter<{ onlyMine: boolean }, { onlyMine: boolean }>(
             ({ onlyMine }) => ({ onlyMine })
