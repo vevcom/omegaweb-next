@@ -41,7 +41,7 @@ Each kind has the pages it belongs on, in `src/app/_pageKits/events/homePages.ts
 
 ## The career site's kinds
 
-**The career site's kinds** are those whose home pages are on the career site, `careerEventKinds` in `src/app/(careers)/eventKinds.ts`. The career search, the student's page, the company's page and the front page's highlights read them from there, and no kind is named in them. The highlights take an event of these kinds and no other, by `highlightableEvent`, which the front page and the administrators' page both read.
+**The career site's kinds** are those whose home pages are on the career site, `careerEventKinds` in `src/app/(careers)/eventKinds.ts`. The career search, the student's page, the company's page and the front page's highlights read them from there, and no kind is named in them. The highlights take an event of these kinds and no other, by `isHighlightable` in their `operations.ts`, which the front page and the administrators' page both read.
 
 ## A new kind
 
@@ -59,6 +59,6 @@ The field is the setup form's own kind `company` (`EventSetupKinds.tsx`), which 
 
 Its page and cards show the company when the event has one, and the search finds an event by its company's name. The company's page on the career site lists its events by kind: the kinds at home on the career site first, the coming ones, and the earlier ones newest first, a page at a time on a button. They are read by the lists of events, `readManyCurrent` and `readManyArchivedPage`, with `companyId` among their params, `eventParamsFieldSchemas.companyId`, the earlier ones through `EventArchivePaging`, mounted once for each kind, so a reader is shown what those lists would show them.
 
-The company's own users see its events, drafts too, which a card marks, and open one on the site it is at home on, where their login signs them in as well. `.companyMember()` is one of the branches of `canSeeEvent`, on the `companyId` of `EventAccess`, and of `eventsSeenBy`. Seeing is all it gives them, since every authorizer that gives more of an event asks for its administrators or for a user.
+The company's own users see its events, drafts too, which a card marks, and open one on the site it is at home on, where their login signs them in as well. `.companyMember()` is one of the branches of `canSeeEvent`, on the `companyId` of `EventAccess`, and of `eventsSeenBy`, which `seenBy` in `src/services/events/seenBy.ts` is for [Prisma 8](../../database/prisma-8.md), so the three change together. Seeing is all it gives them, since every authorizer that gives more of an event asks for its administrators or for a user.
 
 **What an event shows of its company** is its name and logo, `eventCompanySelection`, and nothing else of it: those are public through an event that is, while the rest of a company takes `COMPANY_USE` or membership of it. `CompanyLogoAndName` shows them, and on the event's page the name links to the company's page only for those the companies' `read` lets in, the page's `allowed.readCompany`.

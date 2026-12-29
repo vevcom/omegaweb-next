@@ -8,6 +8,7 @@ import type {
 } from './constants'
 import type { eventOperations } from './operations'
 import type { ExpandedCmsImage } from '@/cms/images/types'
+import type { MembershipFiltered } from '@/services/groups/types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 import type { EventCanView, EventTag, Prisma } from '@/prisma-generated-pn-types'
 
@@ -18,6 +19,13 @@ export type EventAccess = {
     adminVisibility: VisibilityMatrix,
     creatorId: number | null,
     quotaVisibilities: VisibilityMatrix[],
+    companyId: number | null,
+}
+
+/** Who asks for events, as far as which ones they may see depends on it. */
+export type EventViewer = {
+    memberships: MembershipFiltered[],
+    userId: number | null,
     companyId: number | null,
 }
 

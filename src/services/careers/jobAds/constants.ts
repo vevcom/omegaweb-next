@@ -1,5 +1,4 @@
 import { JobType } from '@/prisma-generated-pn-types'
-import type { Prisma } from '@/prisma-generated-pn-types'
 import type { FieldsOf } from '@/prisma/types'
 
 export const jobAdType = {
@@ -14,11 +13,6 @@ export const jobAdOptions = Object.values(JobType).map((opt): { value: JobType, 
     value: opt,
     label: jobAdType[opt].label
 }))
-
-export const activeJobAdOrdering = [
-    { company: { sponsorTier: 'asc' } },
-    { article: { createdAt: 'desc' } },
-] as const satisfies Prisma.JobAdOrderByWithRelationInput[]
 
 export const bestSponsorThenNewest = [
     ({ company }: FieldsOf<'JobAd'>) => company.sponsorTier.asc(),

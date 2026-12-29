@@ -1,8 +1,7 @@
 import { careerFrontpageHighlightDataFieldSchemas, careerFrontpageHighlightParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
-import { eventsSeenBy } from '@/services/events/auth'
+import { eventViewer } from '@/services/events/auth'
 import { defineContract } from '@/services/serviceContract'
-import type { Prisma } from '@/prisma-generated-pn-types'
 
 const highlight = careerFrontpageHighlightDataFieldSchemas.pick({
     eventId: true,
@@ -22,11 +21,9 @@ export const careerFrontpageHighlightContract = defineContract('careerFrontpageH
     },
     // Everyone reads the highlights, but only of what the event and job ad pages would let them open.
     readCurrent: {
-        authorizer: Require.filter(({ session }): Prisma.CareerFrontpageHighlightWhereInput => ({
-            OR: [
-                { event: eventsSeenBy(session) },
-                ...(session.permissions.includes('JOBAD_USE') ? [{ jobAdId: { not: null } }] : []),
-            ],
+        authorizer: Require.filter(({ session }) => ({
+            seesEventsAs: eventViewer(session),
+            seesJobAds: session.permissions.includes('JOBAD_USE'),
         })),
     },
     readMany: {
