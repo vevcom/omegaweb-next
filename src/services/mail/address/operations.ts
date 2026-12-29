@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { texts } from './texts'
 import { mailAddressContract, mailAddressInternalContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -26,10 +27,7 @@ async function assertAddressIsFree(prisma: Prisma.TransactionClient, address: st
         select: { id: true, alias: { select: { id: true } } },
     })
     if (!taken || taken.id === exceptId) return
-    throw new ServiceError(
-        'DUPLICATE',
-        `${address} er allerede i bruk av ${taken.alias ? 'et alias' : 'en bruker'}.`,
-    )
+    throw new ServiceError('DUPLICATE', taken.alias ? texts.takenByAlias(address) : texts.takenByUser(address))
 }
 
 export const mailAddressOperations = {

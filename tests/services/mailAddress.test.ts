@@ -1,10 +1,12 @@
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
+import { texts } from '@/services/mail/address/texts'
 import { aliasMailAddressOperations, aliasOperations } from '@/services/mail/alias/operations'
 import { userOperations } from '@/services/users/operations'
 import { defaultVevenMailAddressLocalPart, vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
 import { giveMissingVevenMailAddresses } from '@/services/users/missingVevenMailAddresses'
 import { userPrivateSelection } from '@/services/users/constants'
+import { refusedAt } from 'tests/utils'
 import { afterEach, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { SessionMaybeUser } from '@/auth/session/Session'
@@ -121,7 +123,7 @@ describe('an address is one owner\'s', () => {
         const { user, mailAddress } = await createUser('mine')
         await expect(createAlias('test-mine')).rejects.toMatchObject({
             errorCode: 'DUPLICATE',
-            errors: [expect.objectContaining({ message: expect.stringContaining('i bruk av en bruker') })],
+            errors: [{ message: texts.takenByUser(mailAddress.address) }],
         })
 
         await createAlias('test-alias')
@@ -131,7 +133,7 @@ describe('an address is one owner\'s', () => {
             data: { localPart: 'test-alias', domain: DOMAIN },
         })).rejects.toMatchObject({
             errorCode: 'DUPLICATE',
-            errors: [expect.objectContaining({ message: expect.stringContaining('i bruk av et alias') })],
+            errors: [{ message: texts.takenByAlias(`test-alias@${DOMAIN}`) }],
         })
         expect(await addressOf(user.id)).toBe(mailAddress.address)
     })
@@ -174,7 +176,10 @@ describe('an address is one owner\'s', () => {
             data: { localPart, domain },
         })
         await expect(moveTo('test-strict', 'gmail.com')).rejects.toMatchObject({ errorCode: 'BAD DATA' })
-        await expect(moveTo('test strict', DOMAIN)).rejects.toMatchObject({ errorCode: 'BAD DATA' })
+        await expect(moveTo('test strict', DOMAIN)).rejects.toMatchObject({
+            errorCode: 'BAD DATA',
+            ...refusedAt(['localPart'], texts.localPartCharacters),
+        })
         await expect(moveTo('Test-Strict.Moved', DOMAIN)).resolves.toMatchObject({ address: `test-strict.moved@${DOMAIN}` })
         expect(await addressOf(user.id)).toBe(`test-strict.moved@${DOMAIN}`)
     })

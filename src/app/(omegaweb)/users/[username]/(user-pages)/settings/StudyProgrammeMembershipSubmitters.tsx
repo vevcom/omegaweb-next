@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { SelectNumber } from '@/components/UI/Select'
@@ -8,10 +9,10 @@ import type { StudyProgrammeOption } from './ManageUserStudyProgrammes'
 export const StudyProgrammeAddMembersSubmitter = Submitter.fromCapability(
     { capability: studyProgrammeCapabilities.members.addMembers },
     ({ Field }) => ({ available, groupId, pick }: AddStudyProgrammeMembershipProps) => <>
-        <Field kind="hidden" name="userIds" label="Bruker" />
+        <Field kind="hidden" name="userIds" label={texts.user} />
         <SelectNumber
             name="studyProgramme"
-            label="Legg til studieprogram"
+            label={texts.addStudyProgramme}
             value={groupId}
             onChange={pick}
             options={available.map(programme => ({
@@ -25,7 +26,7 @@ export const StudyProgrammeAddMembersSubmitter = Submitter.fromCapability(
 
 export const StudyProgrammeRemoveMembersSubmitter = Submitter.fromCapability(
     { capability: studyProgrammeCapabilities.members.removeMembers },
-    ({ Field }) => <Field kind="hidden" name="userIds" label="Bruker" />,
+    ({ Field }) => <Field kind="hidden" name="userIds" label={texts.user} />,
 )
 
 type AddStudyProgrammeMembershipProps = {

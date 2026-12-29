@@ -125,15 +125,15 @@ export const sexConfig = {
 
 export const relationshipStatusConfig = {
     SINGLE: {
-        label: 'Singel'
+        label: { nb: 'Singel', nn: 'Singel', en: 'Single' },
     },
     TAKEN: {
-        label: 'I et forhold'
+        label: { nb: 'I et forhold', nn: 'I eit forhold', en: 'In a relationship' },
     },
     ITS_COMPLICATED: {
-        label: 'Det er komplisert'
+        label: { nb: 'Det er komplisert', nn: 'Det er komplisert', en: "It's complicated" },
     },
     NOT_SPECIFIED: {
-        label: 'Ikke spesifisert'
+        label: { nb: 'Ikke spesifisert', nn: 'Ikkje spesifisert', en: 'Not specified' },
     }
 }

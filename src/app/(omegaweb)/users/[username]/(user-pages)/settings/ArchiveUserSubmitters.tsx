@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import PickedText from '@/components/UI/PickedText'
 import { omegaAuthLinks } from '@/app/(omegaweb)/(auth)/links'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -12,8 +14,5 @@ export const ArchiveUserSubmitter = Submitter.fromCapability({
         ownAccount ? omegaAuthLinks.logout() : appHref('/admin/users/archived')
     ),
 }, () => <Form.Text>
-    <p>
-        En arkivert bruker kan ikke logge inn, får ingen e-post eller varsler, og vises ikke i
-        brukerlister. Dataene beholdes, og en administrator kan åpne kontoen igjen.
-    </p>
+    <p><PickedText>{texts.whatArchivingMeans}</PickedText></p>
 </Form.Text>)

@@ -19,6 +19,11 @@ export const texts = {
         nn: 'Passorda må vere like',
         en: 'The passwords must be the same',
     },
+    mobileDigitsOnly: {
+        nb: 'Skriv kun tall, uten mellomrom.',
+        nn: 'Skriv berre tal, utan mellomrom.',
+        en: 'Enter digits only, without spaces.',
+    },
     wrongPassword: { nb: 'Feil passord.', nn: 'Feil passord.', en: 'Wrong password.' },
     alreadyRegistered: {
         nb: 'Brukeren er allerede registrert.',

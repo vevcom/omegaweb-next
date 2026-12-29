@@ -16,7 +16,7 @@ export const userDataFieldSchemas = z.object({
         .min(2)
         .email(),
     emailVerified: z.string().datetime({}).optional().nullable(),
-    mobile: z.string().regex(/^\+?\d{4,20}$/, { message: 'Skriv kun tall, uten mellomrom.' }),
+    mobile: z.string().regex(/^\+?\d{4,20}$/, issueMessage(texts.mobileDigitsOnly)),
     firstname: z.string().max(50).min(2),
     lastname: z.string().max(50).min(2),
     allergies: z.string().max(150).optional().nullable(),

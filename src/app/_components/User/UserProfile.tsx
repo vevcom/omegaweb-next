@@ -1,3 +1,5 @@
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import { UpdateParagraphSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import ProfilePicture from '@/components/User/ProfilePicture'
@@ -32,6 +34,7 @@ export const profileLabelClassName = 'w-[10em] inline-block font-medium text-pri
 
 /** A person as their profile shows them: picture, name with flairs, membership title, studies, bio and class. */
 export default function UserProfile({ profile, highlights, groups, actions, details }: PropTypes) {
+    const pickText = usePickText()
     const { activeStudyProgrammes } = profile.groups
     const omegaMembership = profile.omegaMembership
 
@@ -55,7 +58,7 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
                 return 'Fortabt uudi den gemene hob'
             default:
         }
-        return 'Kunne ikke finne tittel'
+        return pickText(texts.noMembershipTitle)
     }
 
     const bioParagraph = ClientCapabilities.bind(
@@ -67,7 +70,7 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
     )
     const bio = (
         <div className="mb-[2em] p-[1em] border-l-[3px] border-primary text-base-content/80 bg-base-200">
-            <h2>Bio:</h2>
+            <h2>{pickText(texts.bio)}</h2>
             <CmsParagraph cmsParagraph={profile.user.bioParagraph} capability={bioParagraph} />
         </div>
     )
@@ -112,7 +115,7 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
 
                 {activeStudyProgrammes.length > 0 && (
                     <section className={profileGroupSectionClassName}>
-                        <h2>Studier:</h2>
+                        <h2>{pickText(texts.studies)}</h2>
                         {activeStudyProgrammes.map(({ studyProgramme }) =>
                             <p key={studyProgramme.id} className="text-base-content">
                                 {studyProgramme.name} {`(${studyProgramme.code})`}
@@ -145,8 +148,8 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
                 {details}
 
                 <p>
-                    <span className={profileLabelClassName}>Klasse:</span>
-                    {profile.class ? ClassLevelConfig[profile.class.level].name : 'Ingen klasse'}
+                    <span className={profileLabelClassName}>{pickText(texts.class)}</span>
+                    {profile.class ? ClassLevelConfig[profile.class.level].name : pickText(texts.noClass)}
                 </p>
             </div>
         </div>

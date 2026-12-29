@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { classCapabilities } from '@/capabilities/groups/classes/capabilities'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -11,7 +12,7 @@ export const ChangeClassSubmitter = Submitter.fromCapability(
         <Field
             kind="select"
             name="level"
-            label="Klasse"
+            label={texts.class}
             options={CLASS_LEVEL_ORDERING.map(level => ({ value: level, label: ClassLevelConfig[level].name }))}
         />
         <Values of={['level']}>{([level]) => (

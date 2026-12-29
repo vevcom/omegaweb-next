@@ -1,4 +1,5 @@
 import { UpdateOmegaMembershipLevelSubmitter, UpdateOmegaMembershipOrderSubmitter } from './OmegaMembershipSubmitters'
+import { texts } from './texts'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { CreateAdmissionTrialSubmitter } from '@/components/Admission/AdmissionSubmitters'
@@ -29,7 +30,7 @@ const { page, generateMetadata } = serverPage({
     capabilities: (data) => ({
         readTrials: { capability: admissionCapabilities.readTrial, authorizerData: { userId: data.profile.user.id } },
     }),
-    render: ({ data, allowed, session }) => {
+    render: ({ data, allowed, session, pickText }) => {
         const { profile } = data
         const { id: userId } = profile.user
 
@@ -41,7 +42,7 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <Card>
-                <h2>Medlemsstatus</h2>
+                <h2>{pickText(texts.membershipStatus)}</h2>
 
                 {/* Highest standing first, so the ladder is read from the top down. */}
                 <ol className="flex flex-col gap-2 list-none mt-(--card-padding) mx-0 mb-0 p-0">
@@ -61,7 +62,7 @@ const { page, generateMetadata } = serverPage({
                                 </span>
                                 {level === currentLevel
                                     ? <span className="text-[0.8rem] font-normal uppercase tracking-[0.05em] text-primary">
-                                        Du er her
+                                        {pickText(texts.youAreHere)}
                                     </span>
                                     : (
                                         <Form.Form
@@ -69,7 +70,7 @@ const { page, generateMetadata } = serverPage({
                                                 params: { userId, omegaMembershipLevel: level, onlyUpgrade: false },
                                             })}
                                             className="m-0! p-0! text-[0.8rem]!"
-                                            submitText="Flytt hit"
+                                            submitText={texts.moveHere}
                                             submitColor="neutral"
                                             refreshOnSuccess
                                             confirmation={{
@@ -107,7 +108,7 @@ const { page, generateMetadata } = serverPage({
                                                     })}
                                                     className="m-0! p-0! text-[0.8rem]!"
                                                     defaultValues={{ userId }}
-                                                    submitText="Registrer"
+                                                    submitText={texts.register}
                                                     submitColor="neutral"
                                                     refreshOnSuccess
                                                 />
@@ -124,14 +125,12 @@ const { page, generateMetadata } = serverPage({
                     mt-(--card-padding) pt-(--card-padding) border-t border-base-300
                     [&_h3]:mt-0 [&_h3]:mx-0 [&_h3]:mb-2
                 ">
-                    <h3>Orden</h3>
-                    <p>
-                        Medlemskapet er uudaf den {profile.omegaMembership.order}´dis orden.
-                    </p>
+                    <h3>{pickText(texts.order)}</h3>
+                    <p>{pickText(texts.membershipIsOfOrder(profile.omegaMembership.order))}</p>
                     <Form.Form
                         submitter={Submitter.bind(UpdateOmegaMembershipOrderSubmitter, { params: { userId } })}
                         defaultValues={{ order: profile.omegaMembership.order }}
-                        submitText="Endre orden"
+                        submitText={texts.changeOrder}
                         refreshOnSuccess
                     />
                 </section>

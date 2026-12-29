@@ -10,37 +10,37 @@ import type { GroupTypeInfo } from './types'
 export const groupTypesConfig = {
     OMEGA_MEMBERSHIP_GROUP: {
         name: 'Medlemsgruppe',
-        namePlural: 'Medlemsgrupper',
+        namePlural: { nb: 'Medlemsgrupper', nn: 'Medlemsgrupper', en: 'Membership groups' },
         description: 'Grupper som beskriver hvilken tilknytning en bruker har til Sct. Omega Broderskab'
     },
     CLASS: {
         name: 'Klasse',
-        namePlural: 'Klasser',
+        namePlural: { nb: 'Klasser', nn: 'Klassar', en: 'Years' },
         description: 'Klasse på universitetet'
     },
     STUDY_PROGRAMME: {
         name: 'Studieprogram',
-        namePlural: 'Studieprogrammer',
+        namePlural: { nb: 'Studieprogrammer', nn: 'Studieprogram', en: 'Study programmes' },
         description: 'Studieprogram på NTNU'
     },
     COMMITTEE: {
         name: 'Komité',
-        namePlural: 'Komitéer',
+        namePlural: { nb: 'Komitéer', nn: 'Komitear', en: 'Committees' },
         description: 'Komitéer i Sct. Omega Broderskab'
     },
     INTEREST_GROUP: {
         name: 'Interessegruppe',
-        namePlural: 'Interessegrupper',
+        namePlural: { nb: 'Interessegrupper', nn: 'Interessegrupper', en: 'Interest groups' },
         description: 'Interessegrupper i Sct. Omega Broderskab'
     },
     MANUAL_GROUP: {
         name: 'Andre grupper',
-        namePlural: 'Andre grupper',
+        namePlural: { nb: 'Andre grupper', nn: 'Andre grupper', en: 'Other groups' },
         description: 'Øvrige grupper'
     },
     REVUE_SUB_GROUP: {
         name: 'Revyundergruppe',
-        namePlural: 'Revyundergrupper',
+        namePlural: { nb: 'Revyundergrupper', nn: 'Revyundergrupper', en: 'Revue subgroups' },
         description: 'Undergrupper i Omegarevyen'
     },
 } as const satisfies Record<GroupType, GroupTypeInfo>

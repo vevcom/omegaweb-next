@@ -1,10 +1,13 @@
+import { texts } from './texts'
 import Button from '@/components/UI/Button'
+import PickedText from '@/components/UI/PickedText'
 import UserProfile, { profileGroupSectionClassName, profileLabelClassName } from '@/components/User/UserProfile'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { flairServerCapabilities } from '@/capabilities/flairs/serverCapabilities'
 import { chatUserServerCapabilities } from '@/capabilities/chat/users/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { RelationshipStatus } from '@/prisma-generated-pn-types'
+import { relationshipStatusConfig } from '@/services/users/constants'
 import UserNavBar from '@/app/(omegaweb)/users/[username]/UserNavBar'
 import UserSettingsNav from '@/app/(omegaweb)/users/[username]/UserSettingsNav'
 import DirectMessageButton from '@/app/(omegaweb)/users/[username]/DirectMessageButton'
@@ -46,7 +49,7 @@ const { page, generateMetadata } = serverPage({
             flairs: [...flairs].sort((flairOne, flairTwo) => flairOne.rank - flairTwo.rank),
         }
     },
-    metadata: () => ({ title: 'Profil' }),
+    metadata: () => ({ title: texts.profile }),
     render: ({ data }) => {
         const { profile, flairs, isOwnProfile, directMessage } = data
 
@@ -86,7 +89,10 @@ const { page, generateMetadata } = serverPage({
                                                         rounded-[0.3em] p-[0.5em] bg-primary text-primary-content
                                                         inline-block
                                                     ">
-                                                        {membership.title} i {membership.committee.name}
+                                                        <PickedText>{texts.titleInGroup({
+                                                            title: membership.title,
+                                                            group: membership.committee.name,
+                                                        })}</PickedText>
                                                     </p>
                                                 </SiteLink>
                                             </div>
@@ -96,7 +102,7 @@ const { page, generateMetadata } = serverPage({
                                 groups={<>
                                     {committeeMembershipsByOrder.length > 0 && (
                                         <section className={profileGroupSectionClassName}>
-                                            <h2>Komitémedlemskap:</h2>
+                                            <h2><PickedText>{texts.committeeMemberships}</PickedText></h2>
                                             {committeeMembershipsByOrder.map(membership =>
                                                 <SiteLink
                                                     key={`${membership.committee.shortName}-${membership.order}`}
@@ -117,7 +123,7 @@ const { page, generateMetadata } = serverPage({
 
                                     {activeInterestGroups.length > 0 && (
                                         <section className={profileGroupSectionClassName}>
-                                            <h2>Aktive interessegruppemedlemskap:</h2>
+                                            <h2><PickedText>{texts.activeInterestGroupMemberships}</PickedText></h2>
                                             {activeInterestGroups.map(membership =>
                                                 <SiteLink
                                                     key={`${membership.interestGroup.id}-${membership.order}`}
@@ -147,7 +153,7 @@ const { page, generateMetadata } = serverPage({
                                         <SiteLink href={appHref('/logout')}>
                                             <Button color="neutral" className="flex! items-center! gap-[0.5em]!">
                                                 <FontAwesomeIcon icon={faSignOut} />
-                                                <p className="w-[8em]">Logg ut</p>
+                                                <p className="w-[8em]"><PickedText>{texts.logOut}</PickedText></p>
                                             </Button>
                                         </SiteLink>
                                     )}
@@ -156,24 +162,24 @@ const { page, generateMetadata } = serverPage({
                                 details={<>
                                     {(profile.user.relationshipStatus !== RelationshipStatus.NOT_SPECIFIED) &&
                                     <p>
-                                        <span className={profileLabelClassName}>Sivilstatus: </span>
-                                        {profile.user.relationshipStatusText ? profile.user.relationshipStatusText :
-                                            profile.user.relationshipStatus === RelationshipStatus.SINGLE && 'Singel' ||
-                                            profile.user.relationshipStatus === RelationshipStatus.ITS_COMPLICATED
-                                                && 'Det er komplisert' ||
-                                            profile.user.relationshipStatus === RelationshipStatus.TAKEN && 'I et forhold'
-                                        }
-
+                                        <span className={profileLabelClassName}>
+                                            <PickedText>{texts.relationshipStatus}</PickedText>
+                                        </span>
+                                        {profile.user.relationshipStatusText || <PickedText>
+                                            {relationshipStatusConfig[profile.user.relationshipStatus].label}
+                                        </PickedText>}
                                     </p>
                                     }
 
 
                                     <p>
-                                        <span className={profileLabelClassName}>E-post:</span>
+                                        <span className={profileLabelClassName}><PickedText>{texts.email}</PickedText></span>
                                         {profile.user.email}
                                     </p>
                                     <p>
-                                        <span className={profileLabelClassName}>Brukernavn:</span>
+                                        <span className={profileLabelClassName}>
+                                            <PickedText>{texts.username}</PickedText>
+                                        </span>
                                         {profile.user.username}
                                     </p>
                                 </>}

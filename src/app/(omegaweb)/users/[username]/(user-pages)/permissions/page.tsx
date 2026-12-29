@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import Card from '@/components/UI/Card'
 import Permission from '@/components/Permission/Permission'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
@@ -10,9 +11,9 @@ const { page, generateMetadata } = serverPage({
         const { profile } = await getProfileForUserPage(params, 'permissions', session)
         return permissionServerCapabilities.readPermissionsOfUser({ params: { userId: profile.user.id } })
     },
-    render: ({ data: permissions }) => (
+    render: ({ data: permissions, pickText }) => (
         <Card>
-            <h2>Tilganger:</h2>
+            <h2>{pickText(texts.permissions)}</h2>
             <ul>
                 {permissions.map(permission =>
                     <Permission key={permission} permission={permission} className="mb-[1em]" />

@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { MailForwardingSubmitter } from './MailAddressSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -20,8 +21,8 @@ export default function MailForwardingForm({ capability, mailAddressId, forwards
     return <Form.Form
         submitter={Submitter.bind(submitter, { params: { mailAddressId } })}
         defaultValues={{ forwardsToPrivateEmail }}
-        title="Videresending"
-        submitText="Lagre"
+        title={texts.forwarding}
+        submitText={texts.save}
         refreshOnSuccess
         props={{ meaning: children }}
     />

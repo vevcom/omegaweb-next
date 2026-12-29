@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
@@ -42,36 +43,32 @@ const { page, generateMetadata } = serverPage({
             webmail: mailboxesAreAvailable ? mailServerWebmail?.origin ?? null : null,
         }
     },
-    render: ({ data: { userId, email, aliases, vevenMailAddress, domains, webmail } }) => (
+    render: ({ data: { userId, email, aliases, vevenMailAddress, domains, webmail }, pickText }) => (
         <div className="flex flex-col gap-4">
             {vevenMailAddress && <Card className="flex flex-col gap-3">
-                <h2 className="m-0">E-postadresse</h2>
+                <h2 className="m-0">{pickText(texts.emailAddress)}</h2>
                 <div className="flex flex-row flex-wrap items-baseline gap-x-3 gap-y-1">
                     <span className="font-medium">{vevenMailAddress.address}</span>
                     {webmail && <SiteLink href={externalHref(webmail)} target="_blank" className="ml-auto">
-                        Åpne postkassen
+                        {texts.openMailbox}
                     </SiteLink>}
                 </div>
                 <p className="m-0">
                     {webmail
                         ? <>
-                            E-post til adressen ligger i postkassen din i webmailen, med samme innlogging som
-                            her, og du svarer fra adressen der.
-                            {vevenMailAddress.forwardsToPrivateEmail
-                                ? ` En kopi videresendes til ${email}.`
-                                : ' Den videresendes ikke.'}
+                            {pickText(texts.mailIsInMailbox)}{' '}
+                            {pickText(vevenMailAddress.forwardsToPrivateEmail
+                                ? texts.copyIsForwardedTo(email)
+                                : texts.isNotForwarded)}
                         </>
-                        : `E-post til adressen videresendes til ${email}.`}
+                        : pickText(texts.mailIsForwardedTo(email))}
                 </p>
                 {webmail && <MailForwardingForm
                     capability={ClientCapabilities.under(boundVevenMailAddress(userId), 'updateForwarding')}
                     mailAddressId={vevenMailAddress.id}
                     forwardsToPrivateEmail={vevenMailAddress.forwardsToPrivateEmail}
                 >
-                    <p className="m-0 text-base-content/80">
-                        Med videresending får du også en kopi til {email}. Uten leser du e-posten bare i
-                        postkassen.
-                    </p>
+                    <p className="m-0 text-base-content/80">{pickText(texts.whatForwardingMeans(email))}</p>
                 </MailForwardingForm>}
                 <MailAddressForm
                     capability={ClientCapabilities.under(boundVevenMailAddress(userId), 'update')}
@@ -82,17 +79,17 @@ const { page, generateMetadata } = serverPage({
             </Card>}
 
             {aliases && <Card className="flex flex-col gap-3">
-                <h2 className="m-0">Aliaser</h2>
+                <h2 className="m-0">{pickText(texts.aliases)}</h2>
                 <p className="m-0">
-                    E-post til disse aliasene når deg, gjennom e-postlistene du og gruppene dine står på.
+                    {pickText(texts.whyAliasesReachYou)}
                     {webmail && <>
-                        {' '}Hvert alias har en postkasse du leser og svarer fra i{' '}
-                        <SiteLink href={externalHref(webmail)} target="_blank">webmailen</SiteLink>,
-                        ved siden av din egen.
+                        {' '}{pickText(texts.aliasesHaveMailboxesIn)}{' '}
+                        <SiteLink href={externalHref(webmail)} target="_blank">{texts.theWebmail}</SiteLink>
+                        {pickText(texts.besideYourOwn)}
                     </>}
                 </p>
                 {aliases.length === 0
-                    ? <p className="m-0 text-base-content/80">Du mottar ikke e-post på noe alias.</p>
+                    ? <p className="m-0 text-base-content/80">{pickText(texts.noAliases)}</p>
                     : <ul className="m-0 p-0 list-none flex flex-col gap-2">
                         {aliases.map(alias => (
                             <li key={alias.id} className="flex flex-row flex-wrap items-baseline gap-x-3 gap-y-1">

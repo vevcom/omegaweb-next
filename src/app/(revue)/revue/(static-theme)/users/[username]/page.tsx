@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { revueLinks } from '@/app/(revue)/links'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import UserProfile from '@/components/User/UserProfile'
@@ -17,7 +18,7 @@ const { page, generateMetadata } = serverPage({
         return { profile, revueGroups, isOwnProfile: profile.user.id === session.user?.id }
     },
     metadata: ({ profile }) => ({ title: `${profile.user.firstname} ${profile.user.lastname}` }),
-    render: ({ data: { profile, revueGroups, isOwnProfile } }) => (
+    render: ({ data: { profile, revueGroups, isOwnProfile }, pickText }) => (
         <div className="flex flex-col gap-12">
             <UserProfile
                 profile={profile}
@@ -31,12 +32,12 @@ const { page, generateMetadata } = serverPage({
                         "
                     >
                         <FontAwesomeIcon icon={faGear} />
-                        Innstillinger på Omegaveven
+                        {pickText(texts.settingsOnOmegaveven)}
                     </SiteLink>
                 )}
             />
             <section className="flex flex-col gap-6">
-                <h2 className="font-secondary text-xl">Revygrupper</h2>
+                <h2 className="font-secondary text-xl">{pickText(texts.revueGroups)}</h2>
                 {revueGroups.length > 0 ? (
                     <ul className="flex flex-col gap-3 list-none">
                         {revueGroups.map(revueGroup => (
@@ -62,7 +63,11 @@ const { page, generateMetadata } = serverPage({
                                             </span>
                                         </span>
                                         <span className="block text-s text-base-content/80 wrap-anywhere">
-                                            {revueGroup.title} i {revueGroup.revue.name} · {revueGroup.order}. orden
+                                            {pickText(texts.titleInRevue({
+                                                title: revueGroup.title,
+                                                revue: revueGroup.revue.name,
+                                                order: revueGroup.order,
+                                            }))}
                                         </span>
                                     </span>
                                     <FontAwesomeIcon icon={faArrowRight} className="
@@ -73,7 +78,7 @@ const { page, generateMetadata } = serverPage({
                             </li>
                         ))}
                     </ul>
-                ) : <p className="text-base-content/80">Ingen revygrupper.</p>}
+                ) : <p className="text-base-content/80">{pickText(texts.noRevueGroups)}</p>}
             </section>
         </div>
     ),

@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { omegaMembershipGroupCapabilities } from '@/capabilities/groups/omegaMembershipGroups/capabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
 
@@ -8,5 +9,5 @@ export const UpdateOmegaMembershipLevelSubmitter = Submitter.fromCapability({
 
 export const UpdateOmegaMembershipOrderSubmitter = Submitter.fromCapability(
     { capability: omegaMembershipGroupCapabilities.updateUserOrder },
-    ({ Field }) => <Field kind="number" name="order" label="Orden" min={1} />,
+    ({ Field }) => <Field kind="number" name="order" label={texts.order} min={1} />,
 )

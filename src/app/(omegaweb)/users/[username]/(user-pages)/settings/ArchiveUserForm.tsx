@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { ArchiveUserSubmitter } from './ArchiveUserSubmitters'
 import UserProfileSettingsCard from './UserProfileSettingsCard'
 import { Form } from '@/components/Form/Form'
@@ -20,8 +21,8 @@ export default function ArchiveUserForm({ userId, ownAccount }: PropTypes) {
                 <Form.Form
                     submitter={Submitter.bind(archive, { params: { id: userId } })}
                     navigateWith={{ ownAccount }}
-                    title="Arkiver bruker"
-                    submitText={ownAccount ? 'Arkiver kontoen min' : 'Arkiver brukeren'}
+                    title={texts.archiveUser}
+                    submitText={ownAccount ? texts.archiveMyAccount : texts.archiveTheUser}
                     submitColor="error"
                     confirmation={{
                         confirm: true,

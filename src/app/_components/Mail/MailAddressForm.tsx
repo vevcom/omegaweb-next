@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { MailAddressSubmitter } from './MailAddressSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -23,8 +24,8 @@ export default function MailAddressForm({ capability, mailAddressId, address, do
     return <Form.Form
         submitter={Submitter.bind(submitter, { params: { mailAddressId } })}
         defaultValues={{ localPart, domain }}
-        title="Endre adresse"
-        submitText="Oppdater"
+        title={texts.changeAddress}
+        submitText={texts.update}
         refreshOnSuccess
         props={{ domains: domainOptions }}
     />
