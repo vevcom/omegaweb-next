@@ -1,10 +1,12 @@
 import '@ow-server-only'
-import { lockerReservationIncluder } from './constants'
 import { lockerContract } from './contract'
 import { lockerReservationOperations } from './reservations/operations'
-import { defineOperation } from '@/services/serviceOperation'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
+import { withNameRelations } from '@/services/groups/withNameRelations'
 
 export const lockerOperations = {
     /**
@@ -16,9 +18,7 @@ export const lockerOperations = {
      */
     create: defineOperation(lockerContract.create, {
         read: false,
-        operation: async ({ prisma, data }) => await prisma.locker.create({
-            data,
-        })
+        operation: async ({ prisma, data }) => await prisma8Of(prisma).orm.public.Locker.create(data)
     }),
 
     /**
@@ -36,12 +36,7 @@ export const lockerOperations = {
                 params: { lockerId: id },
             })
 
-            return await prisma.locker.findUniqueOrThrow({
-                where: {
-                    id,
-                },
-                include: lockerReservationIncluder
-            })
+            return linked('Locker', await lockersWithReservation(prisma).whereUnique({ id }).firstOrThrow())
         }
     }),
 
@@ -57,13 +52,13 @@ export const lockerOperations = {
         operation: async ({ prisma, params }) => {
             await lockerReservationOperations.internal.deactivateExpiredReservations.internalCall({ prisma, params: {} })
 
-            return await prisma.locker.findMany({
-                ...cursorPagingSelection(params.paging.page),
-                orderBy: {
-                    id: 'asc'
-                },
-                include: lockerReservationIncluder,
-            })
+            const { cursor, pageSize } = params.paging.page
+            const lockers = await lockersWithReservation(prisma)
+                .orderBy(({ id }) => id.asc())
+                .with(sorted => cursor && sorted.cursor(cursor))
+                .limit(pageSize)
+                .all()
+            return lockers.map(locker => linked('Locker', locker))
         }
     }),
 
@@ -78,15 +73,12 @@ export const lockerOperations = {
      */
     update: defineOperation(lockerContract.update, {
         read: false,
-        operation: async ({ prisma, params, data }) => prisma.locker.update({
-            where: {
-                id: params.id,
-            },
-            data: {
+        operation: ({ prisma, params, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.Locker.whereUnique({ id: params.id }).updateFirst({
                 building: data.building,
                 floor: data.floor,
-            },
-        })
+            })
+        )
     }),
 
     /**
@@ -104,17 +96,11 @@ export const lockerOperations = {
                 params: { lockerId: params.id },
             })
 
-            await prisma.locker.findUniqueOrThrow({
-                where: {
-                    id: params.id,
-                },
-            })
-            const activeReservations = await prisma.lockerReservation.count({
-                where: {
-                    lockerId: params.id,
-                    active: true,
-                },
-            })
+            const { Locker, LockerReservation } = prisma8Of(prisma).orm.public
+            const locker = Locker.whereUnique({ id: params.id }).select('id')
+            const { LockerReservation: activeReservations } = await locker
+                .include('LockerReservation', reservations => reservations.where({ active: true }).count())
+                .firstOrThrow()
             if (activeReservations > 0) {
                 throw new ServiceError(
                     'UNPERMITTED CASCADE',
@@ -124,17 +110,16 @@ export const lockerOperations = {
 
             // A reservation made in the meantime is active, so it is not deleted here, and the
             // locker it points at cannot be deleted either: the transaction then rolls back.
-            await prisma.lockerReservation.deleteMany({
-                where: {
-                    lockerId: params.id,
-                    active: false,
-                },
-            })
-            await prisma.locker.delete({
-                where: {
-                    id: params.id,
-                },
-            })
+            await LockerReservation.where({ lockerId: params.id, active: false }).deleteAndCount()
+            await orNotFound(locker.deleteFirst())
         }
     }),
 } as const
+
+function lockersWithReservation(prisma: PrismaPossibleTransaction<false>) {
+    return prisma8Of(prisma).orm.public.Locker.include('LockerReservation', reservations => reservations
+        .where({ active: true })
+        .select('id', 'endDate')
+        .include('group', group => group.with(withNameRelations))
+        .include('user', user => user.select('id', 'firstname', 'lastname')))
+}

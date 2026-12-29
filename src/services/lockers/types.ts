@@ -1,6 +1,3 @@
-import type { lockerReservationIncluder } from './constants'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { lockerOperations } from './operations'
 
-export type LockerWithReservation = Prisma.LockerGetPayload<{
-    include: typeof lockerReservationIncluder,
-}>
+export type LockerWithReservation = Awaited<ReturnType<typeof lockerOperations.readPage.internalCall>>[number]

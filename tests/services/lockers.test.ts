@@ -4,6 +4,8 @@ import { lockerOperations } from '@/services/lockers/operations'
 import { lockerLocationOperations } from '@/services/lockers/locations/operations'
 import { lockerReservationOperations } from '@/services/lockers/reservations/operations'
 import { userOperations } from '@/services/users/operations'
+import { queriesWaitForALock, settled } from 'tests/eventLock'
+import { expectNotFound } from 'tests/expectNotFound'
 import { testSession } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { MembershipFiltered } from '@/services/groups/types'
@@ -58,6 +60,10 @@ const reserve = (
     params: { lockerId, userId: user.id },
     data: { groupId: reservingGroupId, endDate },
     session,
+})
+
+const readPage = (afterId: number, pageSize: number) => lockerOperations.readPage.internalCall({
+    params: { paging: { page: { page: 1, pageSize, cursor: { id: afterId } }, details: undefined } },
 })
 
 const countActiveReservations = (lockerId: number) => prisma.lockerReservation.count({
@@ -122,6 +128,24 @@ describe('reserving a locker', () => {
 
         await expect(prisma.lockerReservation.create({ data: { lockerId, userId: user.id } })).rejects.toThrow()
         await prisma.lockerReservation.create({ data: { lockerId, userId: user.id, active: false } })
+        expect(await countActiveReservations(lockerId)).toBe(1)
+    })
+
+    test('of two reservations at once one gets the locker, and the other is refused', async () => {
+        const lockerId = await createLocker()
+        const users = [await createTestUser('lockerracefirst'), await createTestUser('lockerracesecond')]
+
+        const { both } = await prisma.$transaction(async tx => {
+            // Holds back the writes alone, so both have found the locker free by then.
+            await tx.$queryRaw`SELECT id FROM "Locker" WHERE id = ${lockerId} FOR UPDATE`
+            const started = users.map(user => settled(reserve(user, lockerId)))
+            await queriesWaitForALock(2)
+            return { both: started }
+        }, { timeout: 20_000 })
+        const results = await Promise.all(both)
+
+        expect(results.filter(({ ok }) => ok)).toHaveLength(1)
+        expect(results).toContainEqual({ ok: false, error: new Smorekopp('DUPLICATE') })
         expect(await countActiveReservations(lockerId)).toBe(1)
     })
 
@@ -219,5 +243,143 @@ describe('updating a reservation', () => {
         })
 
         expect(updated.endDate).toBeNull()
+    })
+
+    test('one that has ended is refused, and stays as it was', async () => {
+        const user = await createTestUser('lockerupdateended')
+        const { id } = await reserve(user, await createLocker())
+        await lockerReservationOperations.deactivate({ params: { id }, session: sessionOf(user) })
+        const read = () => lockerReservationOperations.read({ params: { id }, session: sessionOf(user) })
+        const ended = await read()
+
+        await expect(lockerReservationOperations.update({
+            params: { id },
+            data: { groupId: null, indefiniteDate: true },
+            session: sessionOf(user),
+        })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+        expect(await read()).toEqual(ended)
+    })
+})
+
+describe('ending a reservation', () => {
+    test('ends it now, but keeps an end date that has passed', async () => {
+        const user = await createTestUser('lockerend')
+        const endDate = new Date(Date.now() - DAY)
+        const indefinite = await reserve(user, await createLocker())
+        const running = await reserve(user, await createLocker(), { endDate: new Date(Date.now() + DAY) })
+        const expired = await reserve(user, await createLocker(), { endDate })
+        const start = Date.now()
+
+        for (const { id } of [indefinite, running, expired]) {
+            await lockerReservationOperations.deactivate({ params: { id }, session: sessionOf(user) })
+        }
+
+        for (const { id } of [indefinite, running]) {
+            const ended = await prisma.lockerReservation.findUniqueOrThrow({ where: { id } })
+            expect(ended.active).toBe(false)
+            expect(ended.endDate?.getTime()).toBeGreaterThanOrEqual(start)
+            expect(ended.endDate?.getTime()).toBeLessThanOrEqual(Date.now())
+        }
+        await expect(prisma.lockerReservation.findUniqueOrThrow({ where: { id: expired.id } }))
+            .resolves.toMatchObject({ active: false, endDate })
+    })
+})
+
+describe('reading lockers', () => {
+    test('gives the active reservation alone, with its user and the name of its group', async () => {
+        const lockerId = await createLocker()
+        const user = await createTestUser('lockerread')
+        await reserve(user, lockerId, { endDate: new Date(Date.now() - DAY) })
+        const { id } = await reserve(user, lockerId, {
+            groupId,
+            session: sessionOf(user, [{ groupId, active: true, admin: false }]),
+        })
+
+        const locker = await lockerOperations.read({ params: { id: lockerId }, session: sessionOf(user) })
+
+        expect(locker).toMatchObject({
+            id: lockerId,
+            building: BUILDING,
+            floor: FLOOR,
+            LockerReservation: [{
+                id,
+                endDate: null,
+                group: { id: groupId, groupType: 'MANUAL_GROUP', manualGroup: { name: 'locker-group' }, committee: null },
+                user: { id: user.id, firstname: 'Test', lastname: 'Testesen' },
+            }],
+        })
+    })
+
+    test('a page deactivates the expired reservations of every locker, also of those not on it', async () => {
+        const user = await createTestUser('lockerexpiredpage')
+        const [first, other, running] = [await createLocker(), await createLocker(), await createLocker()]
+        await reserve(user, first, { endDate: new Date(Date.now() - DAY) })
+        await reserve(user, other, { endDate: new Date(Date.now() - DAY) })
+        await reserve(user, running, { endDate: new Date(Date.now() + DAY) })
+
+        expect(await readPage(first - 1, 1)).toMatchObject([{ id: first, LockerReservation: [] }])
+
+        expect(await countActiveReservations(other)).toBe(0)
+        expect(await countActiveReservations(running)).toBe(1)
+    })
+
+    test('the second page goes on after the last locker of the first, also when that one is deleted', async () => {
+        const lockerIds = [await createLocker(), await createLocker(), await createLocker(), await createLocker()]
+
+        const first = await readPage(lockerIds[0] - 1, 2)
+        await lockerOperations.destroy.internalCall({ params: { id: first[1].id } })
+        const second = await readPage(first[1].id, 2)
+
+        expect([...first, ...second].map(({ id }) => id)).toEqual(lockerIds)
+    })
+})
+
+describe('changing lockers', () => {
+    const admin = testSession({ permissions: ['LOCKER_ADMIN'] })
+
+    test('a locker is deleted with its ended reservations, but not while it is reserved', async () => {
+        const params = { id: await createLocker() }
+        const other = await createLocker()
+        const user = await createTestUser('lockerdestroy')
+        const inThePast = { endDate: new Date(Date.now() - DAY) }
+        await reserve(user, params.id, inThePast)
+        await reserve(user, other, inThePast)
+        await reserve(user, other)
+        const { id } = await reserve(user, params.id)
+        const countReservations = (lockerId: number) => prisma.lockerReservation.count({ where: { lockerId } })
+
+        await expect(lockerOperations.destroy({ params, session: admin }))
+            .rejects.toThrow(new Smorekopp('UNPERMITTED CASCADE'))
+        expect(await countReservations(params.id)).toBe(2)
+
+        await lockerReservationOperations.deactivate({ params: { id }, session: admin })
+        await lockerOperations.destroy({ params, session: admin })
+        expect(await prisma.locker.count({ where: params })).toBe(0)
+        expect(await countReservations(params.id)).toBe(0)
+        expect(await countReservations(other)).toBe(2)
+    })
+
+    test('a locker is moved to a location that exists, and to no other', async () => {
+        const params = { id: await createLocker() }
+        await lockerLocationOperations.create.internalCall({ data: { building: BUILDING, floor: 2 } })
+        const moveTo = (floor: number) => lockerOperations.update({
+            params,
+            data: { building: BUILDING, floor },
+            session: admin,
+        })
+
+        await expect(moveTo(2)).resolves.toMatchObject({ ...params, building: BUILDING, floor: 2 })
+        await expect(moveTo(3)).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+    })
+
+    test('a locker or a reservation that does not exist is not found', async () => {
+        const params = { id: -1 }
+        await expectNotFound(
+            () => lockerOperations.read.internalCall({ params }),
+            () => lockerOperations.update({ params, data: { building: BUILDING, floor: FLOOR }, session: admin }),
+            () => lockerOperations.destroy({ params, session: admin }),
+            () => lockerReservationOperations.update({ params, data: { groupId: null }, session: admin }),
+            () => lockerReservationOperations.deactivate({ params, session: admin }),
+        )
     })
 })
