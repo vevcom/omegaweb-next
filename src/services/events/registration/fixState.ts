@@ -1,5 +1,6 @@
 import '@ow-server-only'
-import { eventRegistrationQueueOrder, registrationsOfVariant, underEventLock } from './queue'
+import { eventRegistrationQueueOrder, underEventLock } from './queue'
+import { eventRegistrationLib } from './lib'
 import { isPaid, paidSelection } from './paymentStatus'
 import { notifyPromotedFromWaitingList } from './notifyPromotedFromWaitingList'
 import { holdingSeatOn, requiredLinkedEventIdOf, requiredLinkedEventSelection } from './linkedEventSeat'
@@ -86,7 +87,7 @@ export async function fixVariantPlaces(
         },
     })
     const registrations = await tx.eventRegistration.findMany({
-        where: registrationsOfVariant(variantId),
+        where: eventRegistrationLib.ofVariant(variantId),
         orderBy: eventRegistrationQueueOrder,
         select: {
             id: true,
@@ -177,7 +178,7 @@ export async function fixVariantPlaces(
         },
     })))
 
-    const slotsGiven = slotsForSeated(variant.slots, quotas.flatMap(quota => quota.members), {
+    const slotsGiven = eventRegistrationLib.slotsForSeated(variant.slots, quotas.flatMap(quota => quota.members), {
         joining: change.joining,
         freedSlotIds: [change.freedSlotId ?? null, ...requeued.map(registration => registration.slotId)],
     })
@@ -195,36 +196,6 @@ export async function fixVariantPlaces(
     return promoted.flatMap(({ id, userId, contact }) => (
         id === joiningId ? [] : [{ id, userId, contact, slot: slotOf(id) }]
     ))
-}
-
-/**
- * The slots of those seated who hold none yet: the joining one the slot it picked, and each of the
- * others a free one, the slots freed by the change first and then the earliest, as long as there are
- * any. A list variant has no slots, so none is given.
- */
-function slotsForSeated<SlotRow extends { id: number }>(
-    slots: SlotRow[],
-    seated: { id: number, slotId: number | null }[],
-    { joining, freedSlotIds }: { joining?: PlaceChange['joining'], freedSlotIds: (number | null)[] },
-): Map<number, SlotRow> {
-    const given = new Map<number, SlotRow>()
-    const unslotted = seated.filter(registration => registration.slotId === null)
-    const picked = slots.find(slot => slot.id === joining?.slotId)
-    if (joining && picked && unslotted.some(registration => registration.id === joining.id)) given.set(joining.id, picked)
-
-    const held = seated.map(registration => given.get(registration.id)?.id ?? registration.slotId)
-    const free = [
-        ...slots.filter(slot => freedSlotIds.includes(slot.id)),
-        ...slots.filter(slot => !freedSlotIds.includes(slot.id)),
-    ].filter(slot => !held.includes(slot.id))
-
-    for (const registration of unslotted) {
-        if (registration.id === joining?.id) continue
-        const slot = free.shift()
-        if (!slot) break
-        given.set(registration.id, slot)
-    }
-    return given
 }
 
 /**

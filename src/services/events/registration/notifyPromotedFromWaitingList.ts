@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { PAYMENT_HOURS_AFTER_PROMOTION } from './paymentDeadline'
+import { PAYMENT_HOURS_AFTER_PROMOTION } from './constants'
 import { tellRegistrants } from './tellRegistrants'
 import { escapeHtml } from '@/lib/html/escapeHtml'
 import { displaySlot } from '@/services/events/slots/display'

@@ -1,6 +1,6 @@
 import '@ow-server-only'
-import { linkedEventSeatRefusal } from './constants'
-import { lockEvent, seatedInEvent } from './queue'
+import { eventRegistrationLib } from './lib'
+import { lockEvent } from './queue'
 import { Smorekopp } from '@/services/error'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -67,7 +67,7 @@ export async function assertHoldsRequiredSeat(tx: Prisma.TransactionClient, even
     const holders = await holdingSeatOn(tx, linkedEventId, [asked.userId])
     if (!holders.has(asked.userId)) {
         const refusal = await refusalNaming(tx, linkedEventId, asked.seenLinkedEventId)
-        throw new Smorekopp('BAD PARAMETERS', refusal ?? linkedEventSeatRefusal(null))
+        throw new Smorekopp('BAD PARAMETERS', refusal ?? eventRegistrationLib.linkedEventSeatRefusal(null))
     }
 }
 
@@ -105,7 +105,7 @@ async function seatHoldersAmong(
     userIds: number[],
 ): Promise<Set<number>> {
     const seats = await prisma.eventRegistration.findMany({
-        where: { userId: { in: userIds }, ...seatedInEvent(linkedEventId) },
+        where: { userId: { in: userIds }, ...eventRegistrationLib.seatedInEvent(linkedEventId) },
         select: { userId: true },
     })
     return new Set(seats.flatMap(seat => (seat.userId === null ? [] : [seat.userId])))
@@ -120,7 +120,7 @@ async function refusalNaming(
     linkedEventId: number,
     seenLinkedEventId: number | null,
 ) {
-    if (linkedEventId !== seenLinkedEventId) return linkedEventSeatRefusal(null)
+    if (linkedEventId !== seenLinkedEventId) return eventRegistrationLib.linkedEventSeatRefusal(null)
     const linkedEvent = await prisma.event.findUnique({ where: { id: linkedEventId }, select: { name: true } })
-    return linkedEvent && linkedEventSeatRefusal(linkedEvent)
+    return linkedEvent && eventRegistrationLib.linkedEventSeatRefusal(linkedEvent)
 }

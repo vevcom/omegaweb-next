@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { changePlaces, fixVariantPlaces, sendToWaitingList } from './fixState'
-import { PAYMENT_HOURS_AFTER_PROMOTION } from './paymentDeadline'
+import { PAYMENT_HOURS_AFTER_PROMOTION } from './constants'
 import { requeuedMail } from './requeuedMail'
 import logger from '@/lib/logger'
 import { prisma } from '@/prisma-pn-client-instance'

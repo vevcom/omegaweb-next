@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { eventVariantInternalContract } from './contract'
 import { eventQuotaOperations } from '@/services/events/quotas/operations'
 import { eventSlotOperations } from '@/services/events/slots/operations'
-import { registrationsOfVariant } from '@/services/events/registration/queue'
+import { eventRegistrationLib } from '@/services/events/registration/lib'
 import { changedFields } from '@/lib/changedFields'
 import { ServiceError } from '@/services/error'
 import { defineSubOperation } from '@/services/serviceOperation'
@@ -89,7 +89,7 @@ const update = defineSubOperation(eventVariantInternalContract.update, {
         const resulting = { ...variant, ...data }
         assertValidVariant(resulting)
         if (resulting.registrationType !== variant.registrationType
-            && await prisma.eventRegistration.count({ where: registrationsOfVariant(params.id) }) > 0) {
+            && await prisma.eventRegistration.count({ where: eventRegistrationLib.ofVariant(params.id) }) > 0) {
             throw new ServiceError(
                 'BAD PARAMETERS',
                 'Varianten har påmeldte, så påmeldingstypen kan ikke endres. '
@@ -116,7 +116,7 @@ const destroy = defineSubOperation(eventVariantInternalContract.destroy, {
             where: { id: params.id },
             select: { quotas: { select: { id: true } } },
         })
-        if (await prisma.eventRegistration.count({ where: registrationsOfVariant(params.id) }) > 0) {
+        if (await prisma.eventRegistration.count({ where: eventRegistrationLib.ofVariant(params.id) }) > 0) {
             throw new ServiceError('BAD PARAMETERS', 'Varianten har påmeldte. Meld dem av før du fjerner den.')
         }
 

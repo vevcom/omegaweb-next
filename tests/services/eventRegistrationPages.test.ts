@@ -2,8 +2,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { REGISTRATION_READER_TYPE } from '@/services/events/registration/constants'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { registrationsOfEvent } from '@/services/events/registration/queue'
-import { registrationPageCursor } from '@/services/events/registration/registrationPageCursor'
+import { eventRegistrationLib } from '@/services/events/registration/lib'
 import { eventRegistrationPageParamsSchema } from '@/services/events/registration/schemas'
 import { beforeEach, describe, expect, test } from '@jest/globals'
 
@@ -12,7 +11,7 @@ const PAGE_SIZE = 4
 const { REGISTRATIONS, WAITING_LIST } = REGISTRATION_READER_TYPE
 
 type Segment = { type: REGISTRATION_READER_TYPE, variantId?: number, search?: string }
-type Row = Parameters<typeof registrationPageCursor>[0]
+type Row = Parameters<typeof eventRegistrationLib.pageCursor>[0]
 
 const reads = ['readPage', 'readPageDetailed'] as const
 const segments = [REGISTRATIONS, WAITING_LIST]
@@ -122,7 +121,7 @@ describe.each(readsOfSegments)('$read of $type', ({ read, type }) => {
     test.each(leavers)('shows the rest once and in order when $who leave between any two pages', async ({ places }) => {
         for (const leave of [removeRegistration, moveToOtherSegment]) {
             for (const size of [PAGE_SIZE - 1, PAGE_SIZE, PAGE_SIZE + 1, 2 * PAGE_SIZE, 3 * PAGE_SIZE + 1]) {
-                await prisma.eventRegistration.deleteMany({ where: registrationsOfEvent(eventId) })
+                await prisma.eventRegistration.deleteMany({ where: eventRegistrationLib.ofEvent(eventId) })
                 await fillSegment(type, size)
                 const all = await pages().readAll()
                 expect(all).toHaveLength(size)
@@ -176,7 +175,7 @@ function walkOf(read: typeof reads[number], segment: Segment) {
         params: {
             paging: {
                 page: last
-                    ? { pageSize, page, cursor: registrationPageCursor(last) }
+                    ? { pageSize, page, cursor: eventRegistrationLib.pageCursor(last) }
                     : { pageSize, page: 0, cursor: null },
                 details,
             },
