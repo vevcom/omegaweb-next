@@ -1,4 +1,5 @@
 import type { SortKeys } from '@/lib/paging/sortedPageSelection'
+import type { ServiceErrorCode } from '@/services/error'
 import type { LedgerTransaction, Prisma } from '@/prisma-generated-pn-types'
 
 // How long a PENDING transaction, such as an abandoned Stripe checkout, stays open before the
@@ -63,3 +64,18 @@ export const ledgerTransactionPageOrder: SortKeys<
     { cursor: 'createdAt', direction: 'desc', column: <At>(createdAt: At) => ({ createdAt }) },
     { cursor: 'id', direction: 'desc', column: <At>(id: At) => ({ id }) },
 ]
+
+/**
+ * Every reason a transaction fails for, with the error code a caller reports it under. Broken
+ * invariants are SERVER ERROR since no input from a user can cause them.
+ */
+export const ledgerTransactionFailures = {
+    frozenAccount: { reason: 'En eller flere kontoer er frossene.', errorCode: 'ACCOUNT FROZEN' },
+    failedPayment: { reason: 'Betaling mislyktes.', errorCode: 'BAD PARAMETERS' },
+    paymentAlreadyUsed: { reason: 'Betalingen er allerede brukt av en annen transaksjon.', errorCode: 'BAD PARAMETERS' },
+    mismatchedSigns: { reason: 'Ugyldige beløp og/eller gebyrer.', errorCode: 'SERVER ERROR' },
+    invalidAmountSum: { reason: 'Ugyldig totalbeløp.', errorCode: 'SERVER ERROR' },
+    insufficientFunds: { reason: 'Ikke nok midler for å utføre transaksjonen.', errorCode: 'INSUFFICIENT FUNDS' },
+    missingFees: { reason: 'Manglende gebyrer.', errorCode: 'SERVER ERROR' },
+    invalidFeesSum: { reason: 'Ugyldig sum av gebyrer.', errorCode: 'SERVER ERROR' },
+} as const satisfies Record<string, { reason: string, errorCode: ServiceErrorCode }>
