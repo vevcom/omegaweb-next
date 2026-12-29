@@ -1,11 +1,15 @@
 import type { SocialPlatformConfig } from './constants'
 
+export const socialIconsLib = {
+    readInput,
+} as const
+
 /**
  * The input in what a user wrote, which is the input itself or the address of the page on the platform, or null where
  * there is none. In an address it is the path, or the part whose own link is that address, so a platform says only how
  * its link is made.
  */
-export function readSocialInput(platform: SocialPlatformConfig, written: string): string | null {
+function readInput(platform: SocialPlatformConfig, written: string): string | null {
     const address = addressOf(platform, written)
     if (!address) {
         const input = written.replace(/^@/, '')
