@@ -14,6 +14,7 @@ import { defineCapabilities, defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
 import { beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { Suspense, createElement } from 'react'
+import { Client } from 'pg'
 import { z } from 'zod'
 import type { ReactNode } from 'react'
 import type { Session as NextAuthSession } from 'next-auth'
@@ -112,7 +113,7 @@ describe('what the server capabilities of a render remember', () => {
     })
 
     test('is what the authorizers of an event decide with, for every operation that asks', async () => {
-        const reading = jest.spyOn(prisma.event, 'findUniqueOrThrow')
+        const sent = jest.spyOn(Client.prototype, 'query')
         const ofNoEvent = { params: { eventId: 0 } }
 
         await inRender(() => Promise.allSettled([
@@ -120,8 +121,9 @@ describe('what the server capabilities of a render remember', () => {
             eventRegistrationServerCapabilities.readNotAttended(ofNoEvent),
         ]))
 
-        expect(reading).toHaveBeenCalledTimes(1)
-        reading.mockRestore()
+        const readsOfEvent = sent.mock.calls.filter(([query]) => textOf(query).includes('FROM "public"."Event"'))
+        expect(readsOfEvent).toHaveLength(1)
+        sent.mockRestore()
     })
 
     test('is never what another session was answered, in renders at the same time', async () => {
@@ -156,3 +158,8 @@ describe('outside a render nothing is remembered', () => {
         expect(reads).toHaveBeenCalledTimes(2)
     })
 })
+
+function textOf(query: unknown): string {
+    if (typeof query === 'string') return query
+    return typeof query === 'object' && query !== null && 'text' in query ? String(query.text) : ''
+}
