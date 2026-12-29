@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { visibilityContract, visibilityInternalContract } from './contract'
-import { conditionKey } from './conditionKey'
+import { visibilityLib } from './lib'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { visibilityRequirementsSchema } from './schemas'
 import type { VisibilityCondition } from './types'
@@ -63,7 +63,7 @@ export const visibilityOperations = {
  * collide on the unique indexes of a requirement's conditions.
  */
 function dedupeConditions(conditions: VisibilityCondition[]): VisibilityCondition[] {
-    return Array.from(new Map(conditions.map(condition => [conditionKey(condition), condition])).values())
+    return Array.from(new Map(conditions.map(condition => [visibilityLib.conditionKey(condition), condition])).values())
 }
 
 /** Shared by update and createWithRequirements so the two cannot drift apart. */
@@ -86,7 +86,7 @@ function sameRequirements(
     given: z.infer<typeof visibilityRequirementsSchema>,
 ) {
     const keysOf = (requirements: { conditions: VisibilityCondition[] }[]) => requirements
-        .map(requirement => Array.from(new Set(requirement.conditions.map(conditionKey))).sort().join(','))
+        .map(requirement => Array.from(new Set(requirement.conditions.map(visibilityLib.conditionKey))).sort().join(','))
         .sort()
     const storedKeys = keysOf(stored)
     const givenKeys = keysOf(given)
