@@ -18,7 +18,7 @@ type Props = {
 function stateStyle(state: ExpandedLedgerTransaction['state']) {
     if (state === 'PENDING') return 'italic'
     if (state === 'FAILED' || state === 'CANCELED') return 'line-through [&_button]:line-through'
-    return undefined
+    return ''
 }
 
 export default function LedgerTransactionRow({ transaction, accountId }: Props) {

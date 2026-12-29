@@ -16,7 +16,7 @@ export type PropTypes = {
 export default function CmsParagraph({
     cmsParagraph,
     capability,
-    className,
+    className = '',
 }: PropTypes) {
     const read = cmsParagraph.contentHtml ? (
         <div
