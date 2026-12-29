@@ -10,13 +10,14 @@ import PopUp from '@/components/PopUp/PopUp'
 import Image from '@/components/Image/Image'
 import { changedImageDefaults } from '@/components/Image/changedImageDefaults'
 import { promoServerCapabilities } from '@/capabilities/promo/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ id: string }>) => {
-        const promo = await promoServerCapabilities.read({ params: { promoId: Number(params.id) } })
+    route: adminRoutes.promos.promo,
+    operation: async ({ params }) => {
+        const promo = await promoServerCapabilities.read({ params: { promoId: params.id } })
         return { promo }
     },
     metadata: ({ promo }) => ({ title: `Rediger promo: ${promo.title}` }),

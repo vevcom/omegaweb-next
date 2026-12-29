@@ -2,14 +2,14 @@ import { bookingStatus } from './bookingStatus'
 import { cabinBookingServerCapabilities } from '@/capabilities/cabin/booking/serverCapabilities'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { displayDate } from '@/lib/dates/displayDate'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import { appHref } from '@/lib/sites/href'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.cabinBookings,
+    operation: async ({ session }) => {
         await authorizeAdminPage('cabin-booking', session)
         return cabinBookingServerCapabilities.readMany({})
     },
@@ -39,7 +39,7 @@ const { page, generateMetadata } = serverPage({
                         bookingStatus(booking),
                         booking.notes ?? ''
                     ])}
-                    links={bookings.map(booking => appHref(`/admin/cabin-booking/${booking.id}`))}
+                    links={bookings.map(booking => adminRoutes.cabinBookings.booking(booking).href)}
                 />
             </PageWrapper>
         )

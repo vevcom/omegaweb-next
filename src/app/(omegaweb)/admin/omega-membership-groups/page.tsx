@@ -5,11 +5,11 @@ import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import { appHref } from '@/lib/sites/href'
-import type { PageOperationArgs } from '@/app/ServerPage'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.omegaMembershipGroups,
+    operation: async ({ session }) => {
         await authorizeAdminPage('omega-membership-groups', session)
         const [membershipGroups, expandedGroups, currentOrder] = await Promise.all([
             omegaMembershipGroupServerCapabilities.readMany({}),
@@ -29,7 +29,7 @@ const { page, generateMetadata } = serverPage({
                 name: OmegaMembershipLevelConfig[membershipGroup.omegaMembershipLevel].name,
                 order: expanded.order,
                 members: expanded.members,
-                href: appHref('/admin/admission'),
+                href: adminRoutes.admissions.href,
             }] : []
         })
 

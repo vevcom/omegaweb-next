@@ -1,11 +1,12 @@
 import SlideSidebar from './SlideSidebar'
 import { adminNavDef } from '@/app/(omegaweb)/admin/adminNavDef'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { serverLayout } from '@/app/ServerPage'
-import type { LayoutOperationArgs } from '@/app/ServerPage'
 
 export default serverLayout({
-    operation: ({ session }: LayoutOperationArgs) => adminNavDef.visible(session),
+    route: adminRoutes.frontpage,
+    operation: ({ session }) => adminNavDef.visible(session),
     render: ({ data: navigation, children }) => (
         <div className="max-w-full grow min-h-0 flex flex-row relative p-0">
             <PageTitleSetter title={'Administrasjon'} />

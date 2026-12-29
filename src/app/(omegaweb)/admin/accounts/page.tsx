@@ -4,13 +4,14 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const popUpKey = 'createGroupLedgerAccount'
 
 const { page, generateMetadata } = serverPage({
-    operation: ({ session }: PageOperationArgs) => authorizeAdminPage('accounts', session),
+    route: adminRoutes.accounts,
+    operation: ({ session }) => authorizeAdminPage('accounts', session),
     capabilities: () => ({
         create: { capability: ledgerAccountCapabilities.create },
     }),

@@ -1,14 +1,15 @@
 import { interestGroupServerCapabilities } from '@/capabilities/groups/interestGroups/serverCapabilities'
 import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
+import { interestGroupRoutes } from '@/app/(omegaweb)/interest-groups/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import { appHref } from '@/lib/sites/href'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.interestGroups,
+    operation: async ({ session }) => {
         await authorizeAdminPage('interest-groups', session)
         const [interestGroups, expandedGroups, currentOrder] = await Promise.all([
             interestGroupServerCapabilities.readMany({}),
@@ -27,7 +28,7 @@ const { page, generateMetadata } = serverPage({
                 order: expanded.order,
                 members: expanded.members,
                 pensioned: interestGroup.group.pensioned,
-                href: appHref(`/interest-groups/${interestGroup.id}`),
+                href: interestGroupRoutes.interestGroup(interestGroup).href,
             }] : []
         })
 

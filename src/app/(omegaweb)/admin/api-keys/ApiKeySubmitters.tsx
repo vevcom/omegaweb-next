@@ -1,10 +1,9 @@
 'use client'
 import { apiKeyKinds } from './ApiKeyKinds'
-import { apiKeyHref } from './apiKeyHref'
 import ShownApiKey from './ShownApiKey'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
-import { appHref } from '@/lib/sites/href'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 
 const createApiKeyConfig = { capability: apiKeyCapabilities.create }
 
@@ -19,7 +18,7 @@ export const UpdateApiKeySubmitter = Submitter.fromCapability({
     capability: apiKeyCapabilities.update,
     kinds: apiKeyKinds,
     // An update goes to the page of the key by the name saved.
-    navigateOnSuccess: saved => (typeof saved.name === 'string' ? apiKeyHref(saved.name) : null),
+    navigateOnSuccess: ({ name }) => (typeof name === 'string' ? adminRoutes.apiKeys.apiKey({ name }).href : null),
 }, ({ Field }) => <>
     <Field kind="string" name="name" label="Navn" />
     <Field kind="boolean" slider name="active" label="Aktiv" />
@@ -29,5 +28,5 @@ export const UpdateApiKeySubmitter = Submitter.fromCapability({
 
 export const DestroyApiKeySubmitter = Submitter.fromCapability({
     capability: apiKeyCapabilities.destroy,
-    navigateOnSuccess: () => appHref('/admin/api-keys'),
+    navigateOnSuccess: () => adminRoutes.apiKeys.href,
 })

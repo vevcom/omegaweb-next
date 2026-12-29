@@ -4,14 +4,14 @@ import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/app/_components/HeaderItems/HeaderItemPopUp'
 import { cabinProductServerCapabilities } from '@/capabilities/cabin/product/serverCapabilities'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import { appHref } from '@/lib/sites/href'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.cabinProducts,
+    operation: async ({ session }) => {
         await authorizeAdminPage('cabin-product', session)
         return cabinProductServerCapabilities.readMany({})
     },
@@ -37,7 +37,7 @@ const { page, generateMetadata } = serverPage({
                     product.type,
                     product.amount.toString()
                 ])}
-                links={products.map(product => appHref(`/admin/cabin-product/${product.id}`))}
+                links={products.map(product => adminRoutes.cabinProducts.product(product).href)}
             />
         </PageWrapper>
     ),

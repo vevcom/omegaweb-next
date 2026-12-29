@@ -1,13 +1,14 @@
 import CreateOrder from './CreateOrder'
 import Requirements from './Requirements'
 import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import Date from '@/components/Date/Date'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.stateOfOmega,
+    operation: async ({ session }) => {
         // The page's whole point is incrementing the order, so it is gated on `create`
         // rather than the read auth the operations themselves enforce.
         await authorizeAdminPage('state-of-omega', session)

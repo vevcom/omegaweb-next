@@ -2,6 +2,7 @@ import { manualGroupClientCapabilities } from '@/capabilities/groups/manualGroup
 import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
 import { manualGroupServerCapabilities } from '@/capabilities/groups/manualGroups/serverCapabilities'
 import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -13,13 +14,10 @@ import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import { notFound } from 'next/navigation'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ id: string }>) => {
-        const id = Number(params.id)
-        if (!Number.isInteger(id)) notFound()
-
+    route: adminRoutes.manualGroups.manualGroup,
+    operation: async ({ params: { id } }) => {
         const manualGroup = await manualGroupServerCapabilities.read({ params: { id } })
 
         // The page reads the group's members, so it is guarded by `readMembers` rather than `read`:

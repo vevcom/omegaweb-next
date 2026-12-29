@@ -4,6 +4,7 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import { flairServerCapabilities } from '@/capabilities/flairs/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -11,12 +12,11 @@ import { changedImageDefaults } from '@/components/Image/changedImageDefaults'
 import Flair from '@/components/Flair/Flair'
 import PopUp from '@/components/PopUp/PopUp'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import { appHref } from '@/lib/sites/href'
 import type { FlairRow } from './FlairTable'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.flairs,
+    operation: async ({ session }) => {
         await authorizeAdminPage('flairs', session)
         const flairs = await flairServerCapabilities.readAll({})
         return { flairs }
@@ -50,7 +50,7 @@ const { page, generateMetadata } = serverPage({
             </>,
             name: flair.name,
             colorStyle: { backgroundColor: `rgb(${flair.colorR}, ${flair.colorG}, ${flair.colorB})` },
-            editHref: appHref(`/admin/flairs/${flair.id}`),
+            editHref: adminRoutes.flairs.flair(flair).href,
         }))
 
         return (

@@ -1,6 +1,7 @@
 import { CreatePromoSubmitter } from './PromoSubmitters'
 import { Form } from '@/components/Form/Form'
 import { promoServerCapabilities } from '@/capabilities/promo/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -8,11 +9,10 @@ import SimpleTable from '@/components/Table/SimpleTable'
 import Image from '@/components/Image/Image'
 import DateDisplay from '@/components/Date/Date'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import { appHref } from '@/lib/sites/href'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.promos,
+    operation: async ({ session }) => {
         await authorizeAdminPage('promo', session)
         const promos = await promoServerCapabilities.readAll({})
         return { promos }
@@ -52,7 +52,7 @@ const { page, generateMetadata } = serverPage({
                         </>,
                         promo.startDate <= now && promo.endDate >= now ? 'Aktiv' : 'Inaktiv',
                     ])}
-                    links={promos.map(promo => appHref(`/admin/promo/${promo.id}`))}
+                    links={promos.map(promo => adminRoutes.promos.promo(promo).href)}
                 />
             </PageWrapper>
         )

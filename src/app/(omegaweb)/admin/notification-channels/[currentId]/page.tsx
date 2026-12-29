@@ -7,13 +7,14 @@ import {
     specialNotificationChannelServerCapabilities,
 } from '@/capabilities/notifications/channels/special/serverCapabilities'
 import { mailAliasServerCapabilities } from '@/capabilities/mail/alias/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { notFound } from 'next/navigation'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ currentId: string }>) => {
+    route: adminRoutes.notificationChannels.channel,
+    operation: async ({ params, session }) => {
         await authorizeAdminPage('notification-channels', session)
 
         const [special, manual, mailAliases] = await Promise.all([
@@ -23,8 +24,7 @@ const { page, generateMetadata } = serverPage({
         ])
         const channels = [...special, ...manual]
 
-        const currentId = Number(params.currentId)
-        const selected = channels.find(channel => channel.id === currentId)
+        const selected = channels.find(channel => channel.id === params.currentId)
 
         if (!selected) {
             notFound()

@@ -5,16 +5,17 @@ import { ReorderCommitteesSubmitter } from './CommitteeOrderSubmitters'
 import { Form } from '@/components/Form/Form'
 import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.committees,
+    operation: async ({ session }) => {
         await authorizeAdminPage('committees', session)
         const [committees, expandedGroups, currentOrder] = await Promise.all([
             committeeServerCapabilities.readAll({}),

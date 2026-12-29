@@ -2,12 +2,13 @@ import PageStateWrapper from './PageStateWrapper'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
 import { cabinPricePeriodServerCapabilities } from '@/capabilities/cabin/pricePeriod/serverCapabilities'
 import { cabinReleasePeriodServerCapabilities } from '@/capabilities/cabin/releasePeriod/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.cabinPeriods,
+    operation: async ({ session }) => {
         await authorizeAdminPage('cabin-periods', session)
         // The nav item is shown to one who may make a period of either kind, so each is read for one who may.
         const [releasePeriods, pricePeriods, currentReleasePeriod] = await Promise.all([

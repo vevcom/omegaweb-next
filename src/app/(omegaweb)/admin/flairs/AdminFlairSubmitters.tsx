@@ -2,7 +2,7 @@
 import { Submitter } from '@/components/Submitter/Submitter'
 import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
-import { appHref } from '@/lib/sites/href'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 
 export const CreateFlairSubmitter = Submitter.fromCapability({
     capability: flairCapabilities.create,
@@ -28,7 +28,7 @@ export const UpdateFlairImageSubmitter = Submitter.fromCapability({
 
 export const DestroyFlairSubmitter = Submitter.fromCapability({
     capability: flairCapabilities.destroy,
-    navigateOnSuccess: () => appHref('/admin/flairs'),
+    navigateOnSuccess: () => adminRoutes.flairs.href,
 })
 
 export const AssignFlairSubmitter = Submitter.fromCapability({

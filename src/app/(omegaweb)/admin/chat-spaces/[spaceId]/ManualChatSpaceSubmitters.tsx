@@ -2,7 +2,7 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
-import { appHref } from '@/lib/sites/href'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 
 export const AddManualChatSpaceAdminsSubmitter = Submitter.fromCapability(
     { capability: manualChatSpaceCapabilities.addAdmins },
@@ -23,5 +23,5 @@ export const RemoveManualChatSpaceAdminsSubmitter = Submitter.fromCapability(
 
 export const DestroyManualChatSpaceSubmitter = Submitter.fromCapability({
     capability: manualChatSpaceCapabilities.chatSpace.destroy,
-    navigateOnSuccess: () => appHref('/admin/chat-spaces'),
+    navigateOnSuccess: () => adminRoutes.chatSpaces.href,
 })

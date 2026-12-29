@@ -5,19 +5,19 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { manualGroupServerCapabilities } from '@/capabilities/groups/manualGroups/serverCapabilities'
 import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import PopUp from '@/components/PopUp/PopUp'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPencil } from '@fortawesome/free-solid-svg-icons'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.manualGroups,
+    operation: async ({ session }) => {
         await authorizeAdminPage('manual-groups', session)
         const [manualGroups, expandedGroups, currentOrder] = await Promise.all([
             manualGroupServerCapabilities.readMany({}),
@@ -97,7 +97,7 @@ const { page, generateMetadata } = serverPage({
                                         </td>
                                     </Form.Allowed>
                                     <th>
-                                        <SiteLink href={appHref(`/admin/manual-groups/${manualGroup.id}`)}>
+                                        <SiteLink to={adminRoutes.manualGroups.manualGroup(manualGroup)}>
                                             {manualGroup.name}
                                         </SiteLink>
                                     </th>

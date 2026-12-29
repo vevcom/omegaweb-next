@@ -6,7 +6,7 @@ import { Form } from '@/components/Form/Form'
 import PopUp from '@/components/PopUp/PopUp'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { faPencil } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { StudyProgramme } from '@/prisma-generated-pn-types'
@@ -29,7 +29,7 @@ export default function StudyProgrammeTableBody({ studyprogrammes }: { studyprog
                     </PopUp></td>
                 </Form.Allowed>
                 <th>
-                    <SiteLink href={appHref(`/admin/study-programmes/${studyProgramme.id}`)}>
+                    <SiteLink to={adminRoutes.studyProgrammes.studyProgramme(studyProgramme)}>
                         {studyProgramme.name}
                     </SiteLink>
                 </th>

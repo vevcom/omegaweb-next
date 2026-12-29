@@ -2,13 +2,13 @@ import { cabinBookingServerCapabilities } from '@/capabilities/cabin/booking/ser
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
 import { bookingStatus } from '@/app/(omegaweb)/admin/cabin-booking/bookingStatus'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { eventHomeLinks } from '@/pageKits/events/links'
 import { displayDate } from '@/lib/dates/displayDate'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { omegaLinks } from '@/app/(omegaweb)/links'
 import React from 'react'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 function trHelper(key: string, value: React.ReactNode) {
     return <tr>
@@ -18,9 +18,10 @@ function trHelper(key: string, value: React.ReactNode) {
 }
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ booking: string }>) =>
+    route: adminRoutes.cabinBookings.booking,
+    operation: async ({ params }) =>
         cabinBookingServerCapabilities.read({
-            params: { id: parseInt(decodeURIComponent(params.booking), 10) },
+            params: { id: params.booking },
         }),
     metadata: () => ({ title: 'Booking' }),
     render: ({ data: booking }) => (
@@ -38,7 +39,7 @@ const { page, generateMetadata } = serverPage({
                     {trHelper('Type', booking.type)}
                     {booking.user &&
                         trHelper('Leietaker', <SiteLink
-                            href={omegaLinks.user(booking.user)}
+                            to={userRoutes.user(booking.user)}
                         >
                             {booking.user.firstname} {booking.user.lastname}
                         </SiteLink>)
