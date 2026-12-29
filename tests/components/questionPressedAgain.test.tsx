@@ -60,21 +60,22 @@ test('a question answered yes again as the check mark shows waits with the secon
 
 test.each([true, false])('a question outside a pop-up takes a yes as the check mark shows: %s', async takesPress => {
     const [{ default: PopUpProvider }, , { default: ConfirmedSubmit }] = await loading
-    const onSubmitClick = jest.fn()
+    const onSubmit = jest.fn()
     page = await mountedInFakeDocument(<PopUpProvider>
-        <ConfirmedSubmit
-            text="Sikker?"
-            success
-            takesPress={takesPress}
-            onSubmitClick={onSubmitClick}
-            askingButton={asking => <button {...asking}>Slett</button>}
-        />
+        <form onSubmit={onSubmit}>
+            <ConfirmedSubmit
+                text="Sikker?"
+                success
+                takesPress={takesPress}
+                askingButton={asking => <button {...asking}>Slett</button>}
+            />
+        </form>
     </PopUpProvider>)
     await page.press('Slett')
 
     expect(propsOf(yes())['aria-disabled']).toBe(!takesPress)
     await page.press(yes())
-    expect(onSubmitClick).toHaveBeenCalledTimes(takesPress ? 1 : 0)
+    expect(onSubmit).toHaveBeenCalledTimes(takesPress ? 1 : 0)
 })
 
 /** The button beside "Nei", which has a check mark or a wait in place of its label. */

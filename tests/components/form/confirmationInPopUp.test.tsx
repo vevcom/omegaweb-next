@@ -19,8 +19,9 @@ jest.mock('../../../src/auth/session/ServerSession', () => ({
     ServerSession: { fromNextAuth: () => Promise.resolve(mockSignedOut.session) },
 }))
 const loading = Promise.all([
-    import('./submitFixtures'),
+    import('./submitterFixtures'),
     import('@/components/Form/Form'),
+    import('@/components/Submitter/Submitter'),
     import('@/components/PopUp/PopUp'),
     import('@/contexts/PopUp'),
 ])
@@ -36,13 +37,14 @@ afterEach(() => {
 
 // The browser gives the focus back to what is within reach, and what opened the pop-up is not while the question stands.
 test('a question answered with yes is closed well before the pop-up it was asked in', async () => {
-    const [{ ConfirmedSubmitter }, { Form }, { default: PopUp }, { default: PopUpProvider }] = await loading
+    const [{ RenameSubmitter }, { Form }, { Submitter }, { default: PopUp }, { default: PopUpProvider }] = await loading
     const page = await mountedInFakeDocument(<PopUpProvider>
         <PopUp popUpKey="publish" showButtonContent="Innstillinger">
             <Form.Form
-                submitter={ConfirmedSubmitter}
-                defaultValues={{ title: 'Fest' }}
-                submitButton={false}
+                submitter={Submitter.bind(RenameSubmitter, { params: { id: 1 }, authorizerData: { allowed: true } })}
+                defaultValues={{ name: 'Fest' }}
+                submitText="Varsle"
+                confirmation="Er du sikker?"
                 closePopUpOnSuccess="publish"
             />
         </PopUp>
