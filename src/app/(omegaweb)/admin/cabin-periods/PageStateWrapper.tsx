@@ -63,10 +63,10 @@ export default function PageStateWrapper({
                     <Form.Form
                         key={period.id}
                         submitter={Submitter.bind(DestroyReleasePeriodSubmitter, { params: { id: period.id } })}
-                        submitText="Slett"
-                        submitColor="error"
+                        submitButton={false}
+                        className="w-fit!"
                         refreshOnSuccess
-                        confirmation="Er du sikker på at du vil slette dette slippet?"
+                        props={{ releaseDate: displayDate(period.releaseTime, false) }}
                     />
             ])}
         />}
@@ -99,13 +99,10 @@ export default function PageStateWrapper({
                     <Form.Form
                         key={period.id}
                         submitter={Submitter.bind(DestroyPricePeriodSubmitter, { params: { id: period.id } })}
-                        submitText="Slett"
-                        submitColor="error"
+                        submitButton={false}
+                        className="w-fit!"
                         refreshOnSuccess
-                        confirmation={
-                            'Er du sikker på at du vil slette denne prisperioden? '
-                            + 'Dette sletter alle priser knyttet til perioden.'
-                        }
+                        props={{ startDate: displayDate(period.validFrom, false) }}
                     />
             ])}
         />}

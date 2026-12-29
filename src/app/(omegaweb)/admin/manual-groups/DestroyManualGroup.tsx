@@ -13,9 +13,8 @@ export default function DestroyManualGroup({ id, name, pensioned }: PropTypes) {
         <Form.Form
             submitter={Submitter.bind(DestroyManualGroupSubmitter, { params: { id }, authorizerData: { pensioned } })}
             refreshOnSuccess
-            submitText="Slett"
-            submitColor="error"
-            confirmation={`Er du sikker på at du vil slette gruppen ${name}? Alle medlemskap forsvinner med den.`}
+            submitButton={false}
+            props={{ name }}
         />
     )
 }

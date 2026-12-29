@@ -24,8 +24,8 @@ Gruppen må flyttes med for hånd. Gå til **Migrering** på siden til gruppen, 
 
 - **Pensjoner gruppen** under **Pensjonering** på siden til gruppen tar alle ut, men beholder historikken. Du kan
   gjenopprette gruppen senere, men medlemmene kommer ikke tilbake.
-- **Slett** i lista fjerner gruppen og alle medlemskapene i den for godt. Alle mister det gruppen ga dem tilgang til. En
-  pensjonert gruppe må gjenopprettes før den kan slettes.
+- Søppelbøtta ved gruppen i lista sletter gruppen og alle medlemskapene i den for godt. Alle mister det gruppen ga dem
+  tilgang til. En pensjonert gruppe må gjenopprettes før den kan slettes.
 
 ## Hvis det ikke virker
 
@@ -33,5 +33,5 @@ Gruppen må flyttes med for hånd. Gå til **Migrering** på siden til gruppen, 
 - Du finner ikke personen du vil legge til: kryss av for **Vis også
   uteksaminerte og ikke opptatte**. På telefon trykker du **Filtre** først. Valget vises bare for dem som styrer brukere,
   så be en av dem om hjelp om du ikke ser det.
-- Gruppen har verken blyant eller **Slett** i lista: den er pensjonert. Trykk på navnet, og så **Gjenopprett gruppen**
+- Gruppen har verken blyant eller søppelbøtte i lista: den er pensjonert. Trykk på navnet, og så **Gjenopprett gruppen**
   under **Pensjonering**.

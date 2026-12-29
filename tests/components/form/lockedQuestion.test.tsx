@@ -35,11 +35,13 @@ afterEach(async () => {
 })
 
 test.each([
-    { form: 'in a pop-up that closes', inPopUp: true, name: 'a' },
-    { form: 'that goes to another page', inPopUp: false, name: 'b' },
-])('yes to the open question of a form $form sends no second save', async ({ inPopUp, name }) => {
+    { form: 'in a pop-up that closes', inPopUp: true, withIcon: false, name: 'a' },
+    { form: 'that goes to another page', inPopUp: false, withIcon: false, name: 'b' },
+    { form: 'with an icon button, in a pop-up that closes', inPopUp: true, withIcon: true, name: 'd' },
+    { form: 'with an icon button, that goes to another page', inPopUp: false, withIcon: true, name: 'e' },
+])('yes to the open question of a form $form sends no second save', async ({ inPopUp, withIcon, name }) => {
     const [{ received }] = await loading
-    await mounted(inPopUp)
+    await mounted(inPopUp, withIcon)
     await page.typeIn(page.all('INPUT')[0], name)
     await page.press('Opprett')
     await page.press('Ja')
@@ -59,18 +61,20 @@ test.each([
     expect(received.create).toEqual([{ name }])
 })
 
-async function mounted(inPopUp: boolean) {
+async function mounted(inPopUp: boolean, withIcon: boolean) {
     const [{ CreateSubmitter }, { Form }, { default: PopUpProvider }, { default: PopUp }] = await loading
     const beforeSave = () => new Promise<void>(resolve => {
         answer = resolve
     })
-    const form = <Form.Form
-        submitter={CreateSubmitter}
-        props={{ beforeSave }}
-        navigateWith="/steder"
-        confirmation="Sikker?"
-        closePopUpOnSuccess={inPopUp ? 'create' : undefined}
-    />
+    const mount = {
+        submitter: CreateSubmitter,
+        navigateWith: '/steder',
+        closePopUpOnSuccess: inPopUp ? 'create' : undefined,
+    }
+    const iconButton = <Form.IconSubmitButton.Delete label="Opprett" confirmation="Sikker?" />
+    const form = withIcon
+        ? <Form.Form {...mount} props={{ beforeSave, button: iconButton }} submitButton={false} />
+        : <Form.Form {...mount} props={{ beforeSave }} confirmation="Sikker?" />
     page = await mountedInFakeDocument(<PopUpProvider>
         {inPopUp ? <PopUp popUpKey="create" showButtonContent="Åpne">{form}</PopUp> : form}
     </PopUpProvider>)

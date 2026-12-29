@@ -9,6 +9,7 @@ import { defineOperation, defineSubOperation } from '@/services/serviceOperation
 import { defineSoftCheck } from '@/services/softCheck'
 import { useEffect } from 'react'
 import { z } from 'zod'
+import type { ReactNode } from 'react'
 import type { Awaitable } from '@/lib/awaitable'
 
 // Declared forms: plain ones, and a sub-service of notes with an owner whose authorizers pass when their data says so.
@@ -112,11 +113,14 @@ export const ButtonSubmitter = Submitter.fromCapability({ capability: capabiliti
 /** A form whose steps and placed button its page gives, as values of its own, and which shows what its action gave. */
 export const CreateSubmitter = Submitter.fromCapability(
     { capability: capabilities.create, navigateOnSuccess: ({ name }, under: string) => appHref(`${under}/${String(name)}`) },
-    ({ Field, Step, Result }) => (props: { beforeSave?: (values: { name: string }) => Awaitable<string | void> }) => <>
+    ({ Field, Step, Result }) => (props: {
+        beforeSave?: (values: { name: string }) => Awaitable<string | void>,
+        button?: ReactNode,
+    }) => <>
         <Field kind="string" name="name" label="Navn" />
         <Step beforeSave={props.beforeSave} />
         <Result>{created => <p>{created === undefined ? 'Ingen ennå' : created.key}</p>}</Result>
-        <Form.SubmitButton>Lag den</Form.SubmitButton>
+        {props.button ?? <Form.SubmitButton>Lag den</Form.SubmitButton>}
     </>,
 )
 

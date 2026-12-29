@@ -94,14 +94,17 @@ function InputWithErrorLaidOver({ input, role, className, children }: {
 /**
  * An error that belongs to no field, laid over what is below the form it stands in, which is `relative`.
  * Its anchor is the form, so wherever it turns it leaves a button that is the whole form uncovered. A tall
- * form is its anchor only at its end, since above all of it may be off the screen.
+ * form is its anchor only at its end, since above all of it may be off the screen. With `alignRight` it ends
+ * at the right edge of the form and goes out to the left.
  */
-export function ErrorLaidOverForm({ children }: { children: ReactNode }) {
+export function ErrorLaidOverForm({ alignRight, children }: { alignRight?: boolean, children: ReactNode }) {
     const anchorName = useAnchorName()
     return (
         <>
             <span className="absolute inset-x-0 bottom-0 h-full max-h-20 pointer-events-none" style={{ anchorName }} />
-            <LaidOverError anchorName={anchorName} role="alert" className="text-s text-error">{children}</LaidOverError>
+            <LaidOverError anchorName={anchorName} role="alert" alignRight={alignRight} className="text-s text-error">
+                {children}
+            </LaidOverError>
         </>
     )
 }
@@ -112,13 +115,15 @@ export function ErrorLaidOverForm({ children }: { children: ReactNode }) {
  * goes, and clicks pass through it. Where the browser has anchor positioning it is fixed to the
  * anchor, so a pop-up or a table that scrolls does not cut it off, unless a transform, a filter or a
  * containment stands between, and it turns above the anchor where there is no room below, and out to
- * the left from the anchor's right edge where there is none to the right, or stands beside the anchor in a
- * row with room neither below nor above. Elsewhere the anchor's declarations are dropped, and it stands
+ * the left from the anchor's right edge where there is none to the right, or always with `alignRight`,
+ * since a row that is its containing block is too low for it to be turned. In a row with room neither below
+ * nor above it stands beside the anchor. Elsewhere the anchor's declarations are dropped, and it stands
  * right below the anchor inside the piece, which is `relative`, where what scrolls may cut it off.
  */
-function LaidOverError({ anchorName, role, className, children }: {
+function LaidOverError({ anchorName, role, alignRight = false, className, children }: {
     anchorName: string,
     role?: AriaRole,
+    alignRight?: boolean,
     className?: string,
     children: ReactNode,
 }) {
@@ -126,16 +131,17 @@ function LaidOverError({ anchorName, role, className, children }: {
         <p
             role={role}
             className={`
-                absolute top-full left-0 z-3 m-0 w-max max-w-[max(100%,16rem)] px-2 py-0.5 rounded-sm bg-base-100
-                shadow-md pointer-events-none
+                absolute top-full z-3 m-0 w-max max-w-[max(100%,16rem)] px-2 py-0.5 rounded-sm bg-base-100 shadow-md
+                pointer-events-none
                 empty:hidden
                 supports-[anchor-name:--a]:fixed supports-[anchor-name:--a]:w-auto
+                ${alignRight ? 'right-0' : 'left-0'}
                 ${className ?? ''}
             `}
             style={{
                 positionAnchor: anchorName,
                 top: 'anchor(bottom)',
-                left: 'anchor(left)',
+                ...(alignRight ? { right: 'anchor(right)' } : { left: 'anchor(left)' }),
                 maxWidth: 'max(anchor-size(width), 16rem)',
                 positionTryFallbacks: 'flip-block, flip-inline, flip-block flip-inline, '
                     + '--beside-anchor, --beside-anchor flip-inline',
