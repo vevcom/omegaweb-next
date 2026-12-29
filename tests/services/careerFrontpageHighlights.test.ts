@@ -6,8 +6,7 @@ import { isHighlightShowable } from '@/services/careers/frontpage/highlights/con
 import { texts } from '@/services/careers/frontpage/highlights/texts'
 import { eventOperations } from '@/services/events/operations'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
-import { issueMessage } from '@/lib/fields/issueMessage'
-import { testSession, activeMembersOf } from 'tests/utils'
+import { testSession, activeMembersOf, refusedAt } from 'tests/utils'
 import { afterEach, beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
 import type { LanguageText } from '@/lib/languages'
@@ -120,7 +119,7 @@ describe('career frontpage highlights', () => {
         const start = hoursFromNow(1)
         await expect(createHighlight({ eventId: event.id }, { start, end: start })).rejects.toMatchObject({
             errorCode: 'BAD DATA',
-            parseError: { error: { issues: [{ path: ['end'], message: issueMessage(texts.mustStartBeforeEnd) }] } },
+            ...refusedAt(['end'], texts.mustStartBeforeEnd),
         })
     })
 
