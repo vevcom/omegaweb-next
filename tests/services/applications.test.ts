@@ -5,7 +5,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { applicationOperations } from '@/services/applications/operations'
 import { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
-import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
+import { afterAll, afterEach, beforeAll, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
 
@@ -114,6 +114,33 @@ afterAll(async () => {
     await prisma.applicationPeriod.deleteMany({ where: { name: { in: [periodName, otherPeriodName] } } })
     await prisma.committee.deleteMany({ where: { id: { in: committeeIds } } })
     await prisma.user.deleteMany({ where: { username: { in: ['applications-test', 'applications-test-other'] } } })
+})
+
+describe('requests of one user at the same moment', () => {
+    const deleteApplications = () => prisma.application.deleteMany({ where: { userId: user.id } })
+    afterEach(deleteApplications)
+
+    test('applications to different committees are all saved, each with its own priority', async () => {
+        const { a, b, ofOtherUser } = participationOf
+        for (const participationIds of Array.from({ length: 10 }, () => [[a, b], [a, b, ofOtherUser]]).flat()) {
+            await Promise.all(participationIds.map(apply))
+
+            const saved = await priorities()
+            expect(new Set(saved.map(([participationId]) => participationId))).toEqual(new Set(participationIds))
+            expect(saved.map(([, priority]) => priority)).toEqual(participationIds.map((_, index) => index + 1))
+            await deleteApplications()
+        }
+    })
+
+    test('two applications to the same committee are saved as one, and the other is refused', async () => {
+        const sent = await Promise.allSettled([apply(participationOf.a), apply(participationOf.a)])
+
+        expect(sent.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+        expect(sent.find(({ status }) => status === 'rejected')).toMatchObject({
+            reason: { errorCode: 'DUPLICATE', errors: [{ message: 'Dette finnes allerede.' }] },
+        })
+        expect(await priorities()).toEqual([[participationOf.a, 1]])
+    })
 })
 
 describe('applications', () => {

@@ -2,8 +2,10 @@ import '@ow-server-only'
 import { applicationContract } from './contract'
 import { renumberApplicationPriorities } from './renumberPriorities'
 import { ServiceError } from '@/services/error'
+import { takeAdvisoryLockOnId } from '@/lib/advisoryLocks'
 import { applyReordering } from '@/lib/reordering'
 import { defineOperation } from '@/services/serviceOperation'
+import type { Prisma } from '@/prisma-generated-pn-types'
 
 const applicationWhere = ({ userId, committeeParticipationId }: { userId: number, committeeParticipationId: number }) => ({
     userId_applicationPeriodCommitteeId: {
@@ -27,6 +29,7 @@ export const applicationOperations = {
     create: defineOperation(applicationContract.create, {
         read: false,
         authorizerData: ({ params }) => ({ userId: params.userId }),
+        transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }) => {
             const committeeParticipation = await prisma.committeeParticipationInApplicationPeriod.findUniqueOrThrow({
                 where: {
@@ -46,6 +49,7 @@ export const applicationOperations = {
             assertStarted(committeeParticipation.applicationPeriod)
             assertNotOver(committeeParticipation.applicationPeriod)
 
+            await lockApplicationsOfUser(prisma, params.userId)
             const usersLowestPriorityApplicationInPeriod = await prisma.application.findFirst({
                 where: {
                     userId: params.userId,
@@ -172,6 +176,11 @@ export const applicationOperations = {
         },
     }),
 } as const
+
+/** An operation that takes the next priority of a user takes this lock first, so no two take the same one. */
+async function lockApplicationsOfUser(tx: Prisma.TransactionClient, userId: number) {
+    await takeAdvisoryLockOnId(tx, 'applicationsOfUser', userId)
+}
 
 function assertStarted({ startDate }: { startDate: Date }) {
     if (Date.now() < startDate.getTime()) {
