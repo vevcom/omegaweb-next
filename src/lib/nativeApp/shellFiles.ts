@@ -1,8 +1,11 @@
 import { APP_USER_AGENT } from './userAgent'
 import { hexToRgb, moreReadableText } from '@/lib/colors'
+import { z } from 'zod'
 import type { SiteApp } from '@/lib/sites/domainConfig'
 import type { SiteDeclaration } from '@/lib/sites/siteDeclaration'
 import type { CapacitorConfig } from '@capacitor/cli'
+
+const pluginListSchema = z.array(z.object({ pkg: z.string(), classpath: z.string() }))
 
 const webDirectory = 'native/web'
 const offlinePage = 'index.html'
@@ -27,6 +30,11 @@ export function shellFiles(shell: Shell): Record<string, string> {
     }
 }
 
+/** The list `cap sync` writes of the plugins Android loads, without one of them. */
+export function withoutPlugin(pluginList: string, packageName: string): string {
+    return toJson(pluginListSchema.parse(JSON.parse(pluginList)).filter(({ pkg }) => pkg !== packageName))
+}
+
 function capacitorConfig({ app, declaration, origin }: Shell): CapacitorConfig {
     return {
         appId: app.id,
@@ -46,6 +54,8 @@ function capacitorConfig({ app, declaration, origin }: Shell): CapacitorConfig {
                 style: isDark(declaration.background) ? 'DARK' : 'LIGHT',
                 initialViewportFitValueHint: 'cover',
             },
+            // Shown while the app is open too, which neither platform does by itself.
+            PushNotifications: { presentationOptions: ['banner', 'list', 'sound'] },
         },
     }
 }
@@ -81,13 +91,16 @@ function xcconfig({ app, declaration, origin }: Shell): string {
         `PRODUCT_BUNDLE_IDENTIFIER = ${app.id}`,
         `APP_DISPLAY_NAME = ${declaration.shortName}`,
         ...(app.appleTeamId ? [`DEVELOPMENT_TEAM = ${app.appleTeamId}`] : []),
-        ...(app.appleTeamId && origin.startsWith('https:') ? linkSettings(origin) : []),
+        ...(app.appleTeamId && origin.startsWith('https:') ? entitlementSettings(origin) : []),
         '',
     ].join('\n')
 }
 
-/** The app asks to open the domain's links only when the domain can vouch for it, see appleAppSiteAssociation. */
-function linkSettings(origin: string): string[] {
+/**
+ * App.entitlements lets the app open the domain's links and get push notifications. Apple wants a team for both, and
+ * a domain that can vouch for the app for the first, see appleAppSiteAssociation.
+ */
+function entitlementSettings(origin: string): string[] {
     return [
         `APP_HOST = ${new URL(origin).hostname}`,
         'CODE_SIGN_ENTITLEMENTS = App/App.entitlements',

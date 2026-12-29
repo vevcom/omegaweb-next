@@ -112,6 +112,11 @@ export class DomainContext {
         return origin
     }
 
+    /** The app a site ships as, or null for a site that ships as none. */
+    static appOfSite(site: Site): SiteApp | null {
+        return DomainContext.config().appOfSite(site)
+    }
+
     private static config(): DomainConfig {
         if (!store.domainConfig) throw new Error('DomainContext is not configured with the site domains')
         return store.domainConfig

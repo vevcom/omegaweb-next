@@ -9,6 +9,7 @@ import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSessio
 import AndroidBackButton from '@/components/NativeApp/AndroidBackButton'
 import OpenedLinks from '@/components/NativeApp/OpenedLinks'
 import StoreFileLinks from '@/components/NativeApp/StoreFileLinks'
+import AppPush from '@/components/PushNotifications/AppPush'
 import ServiceWorkerRegister from '@/UI/ServiceWorkerRegister'
 import { Theme, lightThemes } from '@/lib/theme'
 import { Inter } from 'next/font/google'
@@ -76,6 +77,7 @@ export default async function RootLayout({ children }: PropTypes) {
                 <StoreFileLinks />
                 <SessionProvider nextAuthSession={nextAuthSession} serverSession={serverSession.toJsObject()}>
                     <DomainContextProvider config={DomainContext.configForBrowser()} data={domainContext.toData()}>
+                        <AppPush />
                         <EditModeProvider>
                             <PopUpProvider>
                                 <PageTitleProvider>

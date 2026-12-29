@@ -1,6 +1,9 @@
-import { pageOfOpenedLink } from '@/lib/nativeApp/openedLink'
+import { pageOfOpenedLink, pageOfPush } from '@/lib/nativeApp/openedLink'
+import { DomainContext } from '@/lib/sites/context'
+import { DomainConfig } from '@/lib/sites/domainConfig'
 import { appleAppSiteAssociation } from '@/lib/sites/appAssociation'
-import { describe, expect, test } from '@jest/globals'
+import { testDomainConfig } from 'tests/testDomains'
+import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
 import { readFileSync } from 'node:fs'
 
 describe('the links that open a site\'s app', () => {
@@ -41,6 +44,31 @@ describe('the links that open a site\'s app', () => {
         expect(paths.filter(opensOnIos)).toEqual(opened)
         expect(paths.filter(opensOnAndroid)).toEqual(opened)
     })
+})
+
+describe('a tapped push notification', () => {
+    beforeAll(() => DomainContext.configure(DomainConfig.parse({
+        'omega.example.no': { site: 'OMEGAWEB', main: true },
+        'career.example.no': { site: 'CAREERS', main: true },
+    })))
+    afterAll(() => DomainContext.configure(testDomainConfig))
+
+    test('leads to its page, on the domain of the site whose app it is when that serves it', () => {
+        expect(tapped('/events/7', 'omega.example.no')).toBe('https://omega.example.no/events/7')
+        expect(tapped('/career/job-ads/3', 'career.example.no')).toBe('https://career.example.no/job-ads/3')
+        expect(tapped('/events/7', 'career.example.no')).toBe('https://omega.example.no/events/7')
+    })
+
+    test('leads nowhere when it names no page of ours, since another app can have made it', () => {
+        const others = [
+            'https://evil.example/', '//evil.example/', '/\\evil.example/', '/api/oidc/authorize', '/%2Fevil.example', '',
+        ]
+        others.forEach(path => expect(tapped(path, 'omega.example.no')).toBeNull())
+    })
+
+    function tapped(path: string, host: string) {
+        return pageOfPush(path, DomainContext.fromBrowser(host, '/'), `https://${host}`)
+    }
 })
 
 /** Apple goes by the first component that fits the path, whose `*` is any text. */

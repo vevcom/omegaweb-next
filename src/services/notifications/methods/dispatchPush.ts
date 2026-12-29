@@ -1,11 +1,12 @@
-import { pushDispatch, vapid, vapidSubject } from './constants'
-import { replaceSpecialSymbols, truncate } from './helpers'
+import { vapid, vapidSubject } from './constants'
+import { pushContent } from './helpers'
 import logger from '@/lib/logger'
+import { pushLimits } from '@/lib/pushLimits'
 import { sendNotification, WebPushError } from 'web-push'
 import { Agent } from 'https'
 import type { NotificationWithChannel, PushRecipient } from './types'
 
-const pushServiceAgent = new Agent({ keepAlive: true, maxSockets: pushDispatch.maxConcurrentPerService })
+const pushServiceAgent = new Agent({ keepAlive: true, maxSockets: pushLimits.maxConcurrentPerService })
 
 const subscriptionGoneStatusCodes = [404, 410]
 
@@ -30,15 +31,13 @@ export async function sendNotificationPushes(notification: NotificationWithChann
             },
         },
         JSON.stringify({
-            title: replaceSpecialSymbols(notification.title, recipient.user),
-            body: truncate(replaceSpecialSymbols(notification.message, recipient.user), pushDispatch.maxBodyLength),
-            tag: `notification-${notification.id}`,
+            ...pushContent(notification, recipient.user),
             url: notification.url ?? undefined,
         }),
         {
             vapidDetails: { ...vapid, subject: vapidSubject() },
-            TTL: pushDispatch.ttlSeconds,
-            timeout: pushDispatch.timeoutMs,
+            TTL: pushLimits.ttlSeconds,
+            timeout: pushLimits.timeoutMs,
             agent: pushServiceAgent,
         },
     )))

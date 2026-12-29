@@ -93,6 +93,7 @@ model User {
   // which mailing lists the user is on.
   notificationSubscriptions NotificationSubscription[]
   browserPushSubscriptions  BrowserPushSubscription[]
+  appPushDevices            AppPushDevice[]
   notificationsTargeted     Notification[]             @relation(name: "NotificationTargets")
   weeklyMailOutboxEntries   WeeklyMailOutboxEntry[]
   mailingLists              MailingListUser[]
