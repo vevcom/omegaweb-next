@@ -28,7 +28,10 @@ function matchPriceForDay({
     pricePeriods: PricePeriod[],
     prices: CabinProductPriceExtended[]
 }) {
-    const currentPricePeriod = pricePeriods.findLast(period => period.validFrom <= day)
+    const currentPricePeriod = pricePeriods
+        .filter(period => period.validFrom <= day)
+        .sort((a, b) => b.validFrom.getTime() - a.validFrom.getTime())
+        .at(0)
     if (!currentPricePeriod) {
         throw new ServiceError('BAD PARAMETERS', 'Det finnes ingen prisperiode for alle de valgte dagene.')
     }
@@ -50,7 +53,7 @@ function matchPriceForDay({
     })
 
     if (filtered.length === 0) {
-        throw new ServiceError('BAD PARAMETERS', `Det finnes ingen pris for ${day.toISOString().slice(0, 10)}.`)
+        throw noPriceFor(day)
     }
 
     const sorted = filtered.sort((a, b) => a.price - b.price)
@@ -138,6 +141,14 @@ export function calculateCabinBookingPrice({
     const ret: CabinPriceCalculatorReturnType[] = []
 
     for (let i = 0; i < products.length; i++) {
+        if (productAmounts[i] < 0) {
+            throw new Error('The product amount cannot be negative')
+        }
+        if (products[i].amount < productAmounts[i]) {
+            throw new Error('The product amount cannot be greater than the product amount')
+        }
+        if (productAmounts[i] === 0) continue
+
         const productPrices = findPricesForProduct({
             startDate,
             endDate,
@@ -148,19 +159,12 @@ export function calculateCabinBookingPrice({
         })
 
         for (const price of productPrices) {
-            if (productAmounts[i] < 0) {
-                throw new Error('The product amount cannot be negative')
-            }
-            if (price.product.amount < productAmounts[i]) {
-                throw new Error('The product amount cannot be greater than the product amount')
-            }
-
             price.amount *= productAmounts[i]
             ret.push(price)
         }
     }
 
-    return ret.filter(row => row.amount > 0)
+    return ret
 }
 
 export function calculateTotalCabinBookingPrice(priceData: CabinPriceCalculatorReturnType[]): number {
@@ -171,4 +175,8 @@ export function calculateTotalCabinBookingPrice(priceData: CabinPriceCalculatorR
     }
 
     return ret
+}
+
+export function noPriceFor(night: Date) {
+    return new ServiceError('BAD PARAMETERS', `Det finnes ingen pris for ${night.toISOString().slice(0, 10)}.`)
 }

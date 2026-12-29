@@ -6,6 +6,8 @@ import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/ope
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
+import { isPricePeriodReleased } from '@/services/cabin/pricePeriod/isPricePeriodReleased'
+import type { PricePeriod, Prisma } from '@/prisma-generated-pn-types'
 
 export const cabinProductOperations = {
 
@@ -16,21 +18,22 @@ export const cabinProductOperations = {
         })
     }),
 
+    update: defineOperation(cabinProductContract.update, {
+        read: false,
+        operation: ({ prisma, params, data }) => prisma.cabinProduct.update({
+            where: params,
+            data,
+        })
+    }),
+
     createPrice: defineOperation(cabinProductContract.createPrice, {
         read: false,
         operation: async ({ prisma, params, data }) => {
-            const [pricePeriod, releasePeriod] = await Promise.all([
-                prisma.pricePeriod.findUniqueOrThrow({
-                    where: {
-                        id: data.pricePeriodId,
-                    }
-                }),
-                cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
-            ])
-
-            if (releasePeriod && pricePeriod.validFrom <= releasePeriod.releaseUntil) {
-                throw new ServiceError('BAD PARAMETERS', 'Kan ikke endre prisene på et produkt som er sluppet')
-            }
+            await refuseReleased(await prisma.pricePeriod.findUniqueOrThrow({
+                where: {
+                    id: data.pricePeriodId,
+                }
+            }))
 
             const result = await prisma.cabinProductPrice.create({
                 data: {
@@ -43,10 +46,32 @@ export const cabinProductOperations = {
         }
     }),
 
+    /** Corrects a price nobody can have booked by yet, since its period is not released. */
+    updatePrice: defineOperation(cabinProductContract.updatePrice, {
+        read: false,
+        operation: async ({ prisma, params, data }) => {
+            const where = { id: params.cabinProductPriceId }
+            await refuseReleasedPrice(prisma, where)
+
+            return prisma.cabinProductPrice.update({ where, data })
+        }
+    }),
+
+    destroyPrice: defineOperation(cabinProductContract.destroyPrice, {
+        read: false,
+        operation: async ({ prisma, params }) => {
+            const where = { id: params.cabinProductPriceId }
+            await refuseReleasedPrice(prisma, where)
+
+            return prisma.cabinProductPrice.delete({ where })
+        }
+    }),
+
     readMany: defineOperation(cabinProductContract.readMany, {
         read: true,
         operation: ({ prisma }) => prisma.cabinProduct.findMany({
             include: cabinProductPriceIncluder,
+            orderBy: { id: 'asc' },
         }),
     }),
 
@@ -66,6 +91,7 @@ export const cabinProductOperations = {
                     }
                 },
                 include: cabinProductPriceIncluder,
+                orderBy: { id: 'asc' },
             })
         },
     }),
@@ -78,3 +104,18 @@ export const cabinProductOperations = {
         })
     }),
 } as const
+
+async function refuseReleasedPrice(prisma: Prisma.TransactionClient, where: { id: number }) {
+    const { PricePeriod } = await prisma.cabinProductPrice.findUniqueOrThrow({
+        where,
+        select: { PricePeriod: true },
+    })
+    await refuseReleased(PricePeriod)
+}
+
+async function refuseReleased(pricePeriod: PricePeriod) {
+    const releasePeriod = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
+    if (isPricePeriodReleased(pricePeriod, releasePeriod)) {
+        throw new ServiceError('BAD PARAMETERS', 'Kan ikke endre prisene på et produkt som er sluppet')
+    }
+}

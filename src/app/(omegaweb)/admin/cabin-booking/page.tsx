@@ -1,3 +1,4 @@
+import { bookingStatus } from './bookingStatus'
 import { cabinBookingServerCapabilities } from '@/capabilities/cabin/booking/serverCapabilities'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
@@ -29,12 +30,13 @@ const { page, generateMetadata } = serverPage({
         return (
             <PageWrapper>
                 <SimpleTable
-                    header={['Navn', 'Type', 'Start', 'Slutt', 'Notater']}
+                    header={['Navn', 'Type', 'Start', 'Slutt', 'Status', 'Notater']}
                     body={bookings.map((booking, i) => [
                         displayNames[i],
                         booking.type,
                         displayDate(booking.start, false),
                         displayDate(booking.end, false),
+                        bookingStatus(booking),
                         booking.notes ?? ''
                     ])}
                     links={bookings.map(booking => appHref(`/admin/cabin-booking/${booking.id}`))}

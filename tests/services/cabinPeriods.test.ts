@@ -92,4 +92,17 @@ describe('price periods', () => {
             session,
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
     })
+
+    test('are read in the order they start, also after the first of them were changed last', async () => {
+        const inOrder = await prisma.pricePeriod.findMany({ orderBy: { validFrom: 'asc' } })
+        for (const { id, validFrom } of inOrder.toReversed()) {
+            await prisma.pricePeriod.update({ where: { id }, data: { validFrom } })
+        }
+
+        expect(await cabinPricePeriodOperations.readMany({ session })).toEqual(inOrder)
+        expect(await cabinPricePeriodOperations.readUnreleasedPeriods({ session })).toEqual(inOrder.slice(-2))
+
+        await prisma.releasePeriod.create({ data: { releaseTime: new Date(), releaseUntil: monthsAhead(16) } })
+        expect(await cabinPricePeriodOperations.readPublicPeriods.internalCall({})).toEqual(inOrder)
+    })
 })

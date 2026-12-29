@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { cabinPricePeriodContract } from './contract'
+import { isPricePeriodReleased } from './isPricePeriodReleased'
 import { defineOperation } from '@/services/serviceOperation'
 import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/operations'
 import { ServiceError } from '@/services/error'
@@ -13,7 +14,7 @@ export const cabinPricePeriodOperations = {
                 prisma,
             })
 
-            if (currentReleaseDate && currentReleaseDate.releaseUntil >= data.validFrom) {
+            if (isPricePeriodReleased(data, currentReleaseDate)) {
                 throw new ServiceError(
                     'BAD DATA',
                     'Kan ikke sette en prisperiode til å være gyldig når datoene allerede er sluppet.'
@@ -66,7 +67,7 @@ export const cabinPricePeriodOperations = {
                 where: params,
             })
 
-            if (currentReleasePeriod && pricePeriod.validFrom <= currentReleasePeriod.releaseUntil) {
+            if (isPricePeriodReleased(pricePeriod, currentReleasePeriod)) {
                 throw new ServiceError('BAD PARAMETERS', 'Kan ikke slette en prisperiode som er publisert.')
             }
 
@@ -78,7 +79,9 @@ export const cabinPricePeriodOperations = {
 
     readMany: defineOperation(cabinPricePeriodContract.readMany, {
         read: true,
-        operation: async ({ prisma }) => prisma.pricePeriod.findMany()
+        operation: async ({ prisma }) => prisma.pricePeriod.findMany({
+            orderBy: { validFrom: 'asc' },
+        })
     }),
 
     readPublicPeriods: defineOperation(cabinPricePeriodContract.readPublicPeriods, {
@@ -102,15 +105,16 @@ export const cabinPricePeriodOperations = {
                     where: {
                         validFrom: {
                             gt: new Date(),
-                            ...(releaseDate ? {
-                                lt: releaseDate.releaseUntil,
-                            } : {})
                         }
-                    }
+                    },
+                    orderBy: { validFrom: 'asc' },
                 })
             ])
 
-            return [currentPeriod, ...futurePeriods]
+            return [
+                currentPeriod,
+                ...futurePeriods.filter(period => !releaseDate || isPricePeriodReleased(period, releaseDate)),
+            ]
         }
     }),
 
@@ -118,13 +122,8 @@ export const cabinPricePeriodOperations = {
         read: true,
         operation: async ({ prisma }) => {
             const releaseDate = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
-            return prisma.pricePeriod.findMany({
-                where: {
-                    validFrom: {
-                        gte: releaseDate?.releaseUntil,
-                    }
-                }
-            })
+            const pricePeriods = await prisma.pricePeriod.findMany({ orderBy: { validFrom: 'asc' } })
+            return pricePeriods.filter(period => !isPricePeriodReleased(period, releaseDate))
         }
     }),
 
@@ -142,10 +141,10 @@ export const cabinPricePeriodOperations = {
                 where: params,
             })
 
-            if (currentReleasePeriod && pricePeriod.validFrom <= currentReleasePeriod.releaseUntil) {
+            if (isPricePeriodReleased(pricePeriod, currentReleasePeriod)) {
                 throw new ServiceError('BAD PARAMETERS', 'Kan ikke endre en prisperiode som er publisert.')
             }
-            if (currentReleasePeriod && data.validFrom <= currentReleasePeriod.releaseUntil) {
+            if (isPricePeriodReleased(data, currentReleasePeriod)) {
                 throw new ServiceError(
                     'BAD DATA',
                     'Kan ikke sette en prisperiode til å være gyldig når datoene allerede er sluppet.'

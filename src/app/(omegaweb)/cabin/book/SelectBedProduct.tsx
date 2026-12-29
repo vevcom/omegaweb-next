@@ -1,6 +1,8 @@
 import NumberInput from '@/app/_components/UI/NumberInput'
 import type { CabinProductExtended } from '@/services/cabin/product/types'
 
+/** The number chosen of each bed by the id of its product, and none of one that is not there. */
+export type BedAmounts = Partial<Record<number, number>>
 
 export default function SelectBedProducts({
     bedProducts,
@@ -8,26 +10,20 @@ export default function SelectBedProducts({
     amounts,
 }: {
     bedProducts: CabinProductExtended[],
-    onChange: (product: number[]) => void
-    amounts: number[],
+    onChange: (amounts: BedAmounts) => void
+    amounts: BedAmounts,
 }) {
-    if (bedProducts.length === 0) {
-        throw new Error('Ingen produkter av den gitte typen')
-    }
-
     return <>
-        {bedProducts.map((product, index) =>
+        {bedProducts.map(product =>
             <NumberInput
-                key={index}
+                key={product.id}
                 name={`product-${product.id}`}
                 label={product.name}
-                value={amounts[index]}
+                value={amounts[product.id] ?? 0}
                 onChange={(e) => {
                     const value = Number(e.target.value)
                     if (value >= 0 && value <= product.amount) {
-                        const newAmounts = [...amounts]
-                        newAmounts[index] = value
-                        onChange(newAmounts)
+                        onChange({ ...amounts, [product.id]: value })
                     }
                 }}
             />

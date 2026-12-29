@@ -18,4 +18,5 @@ export const cabinProductDataFieldSchemas = z.object({
 export const cabinProductParamsFieldSchemas = z.object({
     id: z.number(),
     cabinProductId: z.number(),
+    cabinProductPriceId: z.number(),
 })
