@@ -418,8 +418,8 @@ describe('the markdown of a page', () => {
         [['developers', 'omegaweb', 'architecture', 'docs'], '../testing.md', ['developers', 'omegaweb', 'testing']],
         [['users', 'omegaweb', 'index'], '../developers/index.md', ['developers', 'omegaweb', 'index']],
     ])('is where the links to it from other markdown lead: from %j by %s to %j', (from, link, to) => {
-        expect(new URL(link, `https://omega.test${docsLib.docsMarkdownHref(from)}`).pathname)
-            .toBe(docsLib.docsMarkdownHref(to))
+        expect(new URL(link, `https://omega.test${docsLib.markdownHref(from)}`).pathname)
+            .toBe(docsLib.markdownHref(to))
     })
 })
 

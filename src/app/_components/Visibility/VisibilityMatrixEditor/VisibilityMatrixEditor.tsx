@@ -92,7 +92,7 @@ function ConditionChip({ condition, groups, onChange, onRemove }: {
                 value={condition.order ?? ANY_ORDER}
                 options={[
                     { value: ANY_ORDER, label: 'Alle ordener', key: 'any' },
-                    ...groupLib.orderOptions(groupLib.findGroup(groups, condition.groupId)).reverse().map(option => ({
+                    ...groupLib.orderOptions(groupLib.find(groups, condition.groupId)).reverse().map(option => ({
                         ...option,
                         label: `${option.label}. orden`,
                     })),
@@ -126,7 +126,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
         setRequirements(changed)
         props.onChange(changed)
     }
-    const groups = groupLib.flattenExpandedGroups(useGroups())
+    const groups = groupLib.flattenExpanded(useGroups())
 
     const specific = requirements.length > 0 || everyone === undefined
     const lists = requirements.length > 0 || !specific ? requirements : [{ conditions: [] }]

@@ -12,7 +12,7 @@ const { page, generateMetadata } = serverPage({
     operation: ({ params: { tab, path } }) => docsServerCapabilities.read({ params: { path: [tab, ...path] } }),
     metadata: ({ node }) => ({
         title: node.title,
-        alternates: node.page && { types: { 'text/markdown': docsLib.docsMarkdownHref(node.page) } },
+        alternates: node.page && { types: { 'text/markdown': docsLib.markdownHref(node.page) } },
     }),
     render: ({ data: { node, html } }) => (
         <ScrollArea className="grow min-w-0 rounded-round bg-base-100" scrollerClassName="p-4">

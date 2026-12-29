@@ -62,7 +62,7 @@ export default function OmegaIdElement({ userId, token }: {
     ">
         <h2>Omega-ID</h2>
         <SVG
-            text={omegaIdLib.compressOmegaId(tokenState)}
+            text={omegaIdLib.compress(tokenState)}
         />
         <div role="alert" className="text-center">{failed && <ActionErrorMessage failed={failed} />}</div>
         <h2>{user.firstname} {user.lastname}</h2>

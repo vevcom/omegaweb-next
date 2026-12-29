@@ -1,8 +1,8 @@
 import { DomainContext } from '@/lib/sites/context'
 
 export const mailLib = {
-    validMailAddressDomains,
-    isOwnMailAddress,
+    validAddressDomains,
+    isOwnAddress,
 } as const
 
 /**
@@ -12,12 +12,12 @@ export const mailLib = {
  * DomainContext, which the server configures at start and the browser from what the page hands it,
  * so a schema checks an address the same in both.
  */
-function validMailAddressDomains(): string[] {
+function validAddressDomains(): string[] {
     return DomainContext.hostNames()
 }
 
 /** Whether an address is on one of our mail domains, whatever its case. */
-function isOwnMailAddress(address: string): boolean {
+function isOwnAddress(address: string): boolean {
     const domain = address.split('@').at(-1)?.trim().toLowerCase()
-    return domain !== undefined && validMailAddressDomains().includes(domain)
+    return domain !== undefined && validAddressDomains().includes(domain)
 }

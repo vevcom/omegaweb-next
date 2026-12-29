@@ -68,7 +68,7 @@ export const permissionOperations = {
 
             return groupsPermission.map(group => ({
                 ...group,
-                name: groupLib.inferGroupName(assertGroupValidity(group)),
+                name: groupLib.inferName(assertGroupValidity(group)),
                 permissions: group.permissions.map(permission => permission.permission)
             }))
         }

@@ -16,6 +16,6 @@ export function expandGroup(
         ...group,
         members: _count.memberships,
         firstOrder: group.memberships[0]?.order ?? group.order,
-        name: groupLib.inferGroupName(group),
+        name: groupLib.inferName(group),
     }
 }
