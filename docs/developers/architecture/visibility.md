@@ -2,7 +2,7 @@
 
 **A visibility** is a list of requirements, all of which must pass, and a requirement a list of conditions, one of which must. A condition is a group with what of its memberships count: `order`, the memberships of that order or of any order when null, `onlyActive`, only the active ones, and `onlyAdmins`, only the group's admins.
 
-`checkVisibility` says whether memberships pass one, and `passesVisibilityWhere` and `visibilityFilter` in `src/auth/visibility/` say the same as filters on users and on visibilities, so the three must change together.
+`checkVisibility` says whether memberships pass one, and `passesVisibilityWhere` and `visibilityFilter` in `src/auth/visibility/` say the same as filters on users and on visibilities, the latter also as `passedBy` for [Prisma 8](../database/prisma-8.md), so the four must change together.
 
 The admin level of a double level visibility is refused by its entry's data schema when it has no requirements, which lets everyone in, or a requirement with no group, which lets no one in but the site-wide permission, so the editor shows why at its field. An event's administrators are no double level and may be a requirement with no group, which leaves the event to `EVENT_ADMIN` and its creator's draft (`hasNoAdministrators` in `events/auth.ts`).
 

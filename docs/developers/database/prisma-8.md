@@ -42,6 +42,8 @@ app's own client and those of the transactions it opens, and throws for any othe
   client below the operations, which takes `PrismaPossibleTransaction<false>`.
 - **An equality goes in `where({ … })`, any other condition in a `.where(({ endDate }) => endDate.gte(now))` of its own.** `and` is
   for inside an `or` or the filter of a relation. `in([])` matches nothing, so an empty list needs no check.
+- **Which rows a session may see** is `levelPassedBy` in `src/auth/visibility/passedBy.ts`, given the memberships the authorizer of the
+  list hands over.
 - **A page of a list** is read as [Paging](../frontend/paging.md) says, and `expectToGoOn` tests that the next one goes on.
 - **A row is locked** with `forNoKeyUpdate()`, which lets others write rows that refer to it.
 - **The number of rows of a relation** is `.include('lockers', lockers => lockers.count())`, and of the model itself
@@ -78,8 +80,11 @@ app's own client and those of the transactions it opens, and throws for any othe
   other optional condition is `.with(rows => value !== undefined && rows.where(…))`.
 - **A value that is `undefined` is left out of a write,** as with Prisma 7: an update leaves the column as it was, and a create
   takes its default. One difference: when every value is `undefined`, `updateAndCount` sends nothing and counts zero.
+- **A list of values may be read as null,** where no one has written it, as `ApiKey.permissions`. Prisma 7 gave an empty one.
+- **It orders by no boolean.** Sort by it in code once the rows are read, or by another field.
 - **The types of a service** are made of `Models`, `Shape` and `Only` from `src/prisma/types.ts`. A function of a row takes
-  `RowOf<typeof withExpansion>`, what that fragment, or function of the client, reads.
+  `RowOf<typeof withExpansion>`, what that fragment, or function of the client, reads,
+  and one of the fields in a condition `FieldsOf<'Membership'>`.
 - **A day is read as text,** `'2026-12-29'`, where Prisma 7 gave a `Date`.
 - **A large read that is run often is prepared once** with `prepare`, since Prisma 8 builds its statement anew on each call, which
   can take longer than the answer. What is prepared runs on `preparedOn(prisma)`, in the transaction of `prisma` if it is one.

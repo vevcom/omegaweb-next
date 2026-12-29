@@ -2,14 +2,13 @@ import { newsDataFieldSchemas, newsParamsFieldSchemas } from './schemas'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import { Require } from '@/auth/authorizer/Require'
-import { doubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFilter'
 import { articleContract } from '@/services/cms/articles/contract'
 import { articleAuthorizers } from '@/services/cms/articles/auth'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { categorySearchContract } from '@/services/search/contract'
 import { defineContract } from '@/services/serviceContract'
 import { z } from 'zod'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { NewsFilter } from './types'
 
 /**
  * A news article's admin level decides who may edit, destroy, (un)publish or see it in draft, its
@@ -28,12 +27,9 @@ const isPublished = (expected: boolean) => Require.custom<{ published: boolean }
     ({ published }) => (published === expected ? { success: true } : { success: false })
 )
 
-/** The same authorizer rule as `read`, as a filter over a list of articles. NEWS_ADMIN lists them unfiltered. */
-const visibleNews = Require.permission('NEWS_ADMIN').or().filter(({ session }): Prisma.NewsArticleWhereInput => ({
-    OR: [
-        { published: true, ...doubleLevelVisibilityFilter(session.memberships, 'REGULAR') },
-        { published: false, ...doubleLevelVisibilityFilter(session.memberships, 'ADMIN') },
-    ],
+/** The same authorizer as `read`, for a list, which reads the articles these memberships may see. NEWS_ADMIN sees all. */
+const visibleNews = Require.permission('NEWS_ADMIN').or().filter(({ session }): NewsFilter => ({
+    visibleTo: session.memberships,
 }))
 
 const newsId = newsParamsFieldSchemas.pick({ id: true })
@@ -58,7 +54,7 @@ export const newsContract = defineContract('news', {
         authorizer: visibleNews,
     },
     readOldPage: {
-        params: readPageInputSchemaObject(newsId, z.undefined()),
+        params: readPageInputSchemaObject(newsParamsFieldSchemas.pick({ articleCreatedAt: true, id: true }), z.undefined()),
         authorizer: visibleNews,
     },
     search: categorySearchContract.search.implement({ authorizer: visibleNews }),
