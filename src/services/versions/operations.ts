@@ -8,6 +8,7 @@ import {
     versionsDirectory,
     versionsFileName,
 } from './constants'
+import { versionsLib } from './lib'
 import { servedVersionSchema, versionsFileSchema, versionTagPattern } from './schemas'
 import { newReleaseNotificationChannel } from './newReleaseNotificationChannel'
 import { versionRoutes } from '@/app/(omegaweb)/versions/routes'
@@ -19,7 +20,6 @@ import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BakedVersion, BakedVersions, VersionWithNotes } from './types'
-import type { Page } from '@/lib/paging/types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 const bake = defineSubOperation(versionsInternalContract.bake, {
@@ -93,7 +93,7 @@ export const versionsOperations = {
         operation: async ({ params }): Promise<VersionWithNotes[]> => {
             const directory = versionsDirectory()
             const { versions } = await readVersions(directory)
-            return Promise.all(versionsOfPage(versions, params.paging.page).map(async ({ notesFile, ...version }) => ({
+            return Promise.all(versionsLib.ofPage(versions, params.paging.page).map(async ({ notesFile, ...version }) => ({
                 ...version,
                 notesHtml: await markdownToSafeHtml(await readFile(join(directory, notesFile), 'utf8'), { gfm: true }),
             })))
@@ -163,13 +163,6 @@ async function askForVersion(appUrl: string): Promise<VersionAnswer> {
     } catch (error) {
         return { version: null, described: error instanceof SyntaxError ? 'without a version' : `nothing (${error})` }
     }
-}
-
-/** A cursor that names no version gives nothing. */
-function versionsOfPage(versions: BakedVersion[], { cursor, pageSize }: Page<number, { version: string }>) {
-    if (!cursor) return versions.slice(0, pageSize)
-    const last = versions.findIndex(({ version }) => version === cursor.version)
-    return last === -1 ? [] : versions.slice(last + 1, last + 1 + pageSize)
 }
 
 const versionsOfDirectory = new Map<string, Promise<BakedVersions>>()
