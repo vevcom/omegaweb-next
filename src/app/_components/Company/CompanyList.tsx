@@ -17,6 +17,7 @@ export default function CompanyList({ serverRenderedData, disableEditing }: Prop
             {serverRenderedData}
             <Paging.EndlessScroll
                 paging={CompanyPaging}
+                emptyText="Ingen bedrifter å vise."
                 loadingInfoClassName="col-span-full"
                 renderer={companyListRenderer({ disableEditing })}
             />

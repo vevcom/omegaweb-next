@@ -19,6 +19,7 @@ import { EventRegistrationDetailedPaging } from '@/contexts/paging/EventRegistra
 import UserDisplayName from '@/components/User/UserDisplayName'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import Slider from '@/components/UI/Slider'
+import EmptyText from '@/components/UI/EmptyText'
 import TextInput from '@/components/UI/TextInput'
 import { useDebounce } from '@/hooks/useDebounce'
 import { searchMaxLength } from '@/services/search/constants'
@@ -117,7 +118,8 @@ function DetailedTable({
                 <tbody>
                     <Paging.EndlessScroll
                         paging={EventRegistrationDetailedPaging}
-                        loadingInfoWrapper={loadingInfo => <tr><td colSpan={columns}>{loadingInfo}</td></tr>}
+                        emptyText={emptyRegistrationsText(type, search, eventHasStarted)}
+                        columns={columns}
                         renderer={row => {
                             const name = row.user ? <SiteLink to={userRoutes.user(row.user)}>
                                 <UserDisplayName user={row.user} width={20} />
@@ -219,12 +221,13 @@ function DetailedTable({
     </Paging.Provider>
 }
 
-function RegistrationCards({ eventId, access, type, variantId, search }: {
+function RegistrationCards({ eventId, access, type, variantId, search, emptyText }: {
     eventId: number,
     access: EventAccess,
     type: REGISTRATION_READER_TYPE,
     variantId?: number,
     search: string,
+    emptyText: string,
 }) {
     return <Paging.Provider
         paging={PagingContext.bind(EventRegistrationPaging, { authorizerData: access })}
@@ -236,15 +239,13 @@ function RegistrationCards({ eventId, access, type, variantId, search }: {
         }}
         details={{ eventId, type, variantId, search }}
     >
-        {search && <Paging.Empty paging={EventRegistrationPaging}>
-            <p className="m-0 text-base-content/80">Ingen treff.</p>
-        </Paging.Empty>}
         <div className="
             w-full grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2
             [&>:last-child]:col-span-full
         ">
             <Paging.EndlessScroll
                 paging={EventRegistrationPaging}
+                emptyText={emptyText}
                 renderer={row => {
                     if (row.user) {
                         return <UserCard key={row.id} user={{
@@ -260,21 +261,32 @@ function RegistrationCards({ eventId, access, type, variantId, search }: {
 }
 
 /** With several variants, each gets its own list, so friends can see where someone is. */
-function DefaultList({ event, access, type, search }: {
+function DefaultList({ event, access, type, search, eventHasStarted }: {
     event: EventFiltered,
     access: EventAccess,
     type: REGISTRATION_READER_TYPE,
     search: string,
+    eventHasStarted: boolean,
 }) {
+    const emptyText = emptyRegistrationsText(type, search, eventHasStarted)
     if (event.variants.length < 2) {
-        return <RegistrationCards eventId={event.id} access={access} type={type} search={search} />
+        return <RegistrationCards
+            eventId={event.id}
+            access={access}
+            type={type}
+            search={search}
+            emptyText={emptyText}
+        />
     }
 
     const countOf = (variant: EventFiltered['variants'][number]) => (
         type === REGISTRATION_READER_TYPE.WAITING_LIST ? variant.numOnWaitingList : variant.numOfRegistrations
     )
+    const variants = event.variants.filter(variant => countOf(variant) > 0)
+    if (variants.length === 0) return <EmptyText>{emptyText}</EmptyText>
+
     return <div className="flex flex-col gap-3 w-full">
-        {event.variants.filter(variant => countOf(variant) > 0).map(variant => <section
+        {variants.map(variant => <section
             key={variant.id}
             className="flex flex-col gap-2"
         >
@@ -287,6 +299,7 @@ function DefaultList({ event, access, type, search }: {
                 type={type}
                 variantId={variant.id}
                 search={search}
+                emptyText={emptyText}
             />
         </section>)}
     </div>
@@ -362,6 +375,7 @@ export default function RegistrationsList({
             access={access}
             type={REGISTRATION_READER_TYPE.REGISTRATIONS}
             search={search}
+            eventHasStarted={eventHasStarted}
         />}
 
         {event.waitingList && <>
@@ -380,7 +394,14 @@ export default function RegistrationsList({
                 access={access}
                 type={REGISTRATION_READER_TYPE.WAITING_LIST}
                 search={search}
+                eventHasStarted={eventHasStarted}
             />}
         </>}
     </>
+}
+
+function emptyRegistrationsText(type: REGISTRATION_READER_TYPE, search: string, eventHasStarted: boolean) {
+    if (search) return 'Ingen treff.'
+    if (type === REGISTRATION_READER_TYPE.WAITING_LIST) return 'Ingen på ventelisten.'
+    return eventHasStarted ? 'Ingen er påmeldt.' : 'Ingen er påmeldt ennå.'
 }

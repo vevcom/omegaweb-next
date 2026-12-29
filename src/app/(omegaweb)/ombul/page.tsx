@@ -3,6 +3,7 @@ import OmbulCover from './OmbulCover'
 import { CreateOmbulSubmitter } from './OmbulSubmitters'
 import { Form } from '@/components/Form/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import EmptyText from '@/components/UI/EmptyText'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { ombulServerCapabilities } from '@/capabilities/ombul/serverCapabilities'
 import { ombulRoutes } from '@/app/(omegaweb)/ombul/routes'
@@ -41,6 +42,7 @@ const { page, generateMetadata } = serverPage({
                     </Form.Allowed>
                 }
             >
+                {yearsWithOmbul.length === 0 && <EmptyText>Ingen ombuler ennå.</EmptyText>}
                 <div className="mt-4 flex flex-col">
                     {
                         yearsWithOmbul.map(([year, ombulsInYear]) => (

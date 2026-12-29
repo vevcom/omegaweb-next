@@ -4,6 +4,7 @@ import UpdateStudyProgrammeForm from './UpdateStudyProgrammeForm'
 import { UpdateStudyProgrammeSubmitter } from './StudyProgrammeSubmitters'
 import { Form } from '@/components/Form/Form'
 import PopUp from '@/components/PopUp/PopUp'
+import EmptyRow from '@/components/Table/EmptyRow'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
@@ -14,6 +15,7 @@ import type { StudyProgramme } from '@/prisma-generated-pn-types'
 
 export default function StudyProgrammeTableBody({ studyprogrammes }: { studyprogrammes: StudyProgramme[] }) {
     return <tbody>
+        {studyprogrammes.length === 0 && <EmptyRow columns={7}>Ingen studieprogrammer ennå.</EmptyRow>}
         {studyprogrammes.map(studyProgramme =>
             <tr key={studyProgramme.id}>
                 <Form.Allowed submitter={UpdateStudyProgrammeSubmitter}>

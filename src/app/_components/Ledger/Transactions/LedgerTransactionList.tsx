@@ -18,19 +18,19 @@ export default function TransactionList({ accountId, ownership }: Props) {
         startPage={{ page: 0, pageSize: 10 }}
         details={{ accountId }} serverRenderedData={[]}
     >
-        <Paging.Empty paging={LedgerTransactionPaging}>
-            <p className="text-base-content">{emptyTransactionsText}</p>
-        </Paging.Empty>
-        <Paging.EndlessScroll
-            paging={LedgerTransactionPaging}
-            renderer={
-                transaction => <LedgerTransactionRow
-                    key={transaction.id}
-                    accountId={accountId}
-                    transaction={transaction}
-                />
-            }
-            wrapper={children => <LedgerTransactionTable>{children}</LedgerTransactionTable>}
-        />
+        <LedgerTransactionTable>
+            <Paging.EndlessScroll
+                paging={LedgerTransactionPaging}
+                columns={5}
+                emptyText={emptyTransactionsText}
+                renderer={
+                    transaction => <LedgerTransactionRow
+                        key={transaction.id}
+                        accountId={accountId}
+                        transaction={transaction}
+                    />
+                }
+            />
+        </LedgerTransactionTable>
     </Paging.Provider>
 }

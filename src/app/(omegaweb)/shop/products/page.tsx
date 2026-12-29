@@ -11,6 +11,7 @@ import { shopRoutes } from '@/app/(omegaweb)/shop/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import Image from '@/components/Image/Image'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import EmptyRow from '@/components/Table/EmptyRow'
 import Table from '@/components/Table/Table'
 
 /** The product catalogue across every shop. Which shops sell a product is on its own page. */
@@ -45,6 +46,7 @@ const { page, generateMetadata } = serverPage({
                     </tr>
                 </thead>
                 <tbody>
+                    {products.length === 0 && <EmptyRow columns={5}>Ingen produkter ennå.</EmptyRow>}
                     {sortObjectsByName(products).map(product => <tr key={product.id}>
                         <td className="w-14">
                             <div className="

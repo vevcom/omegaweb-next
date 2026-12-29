@@ -39,6 +39,7 @@ const { page, generateMetadata } = serverPage({
                         bookingStatus(booking),
                         booking.notes ?? ''
                     ])}
+                    emptyText="Ingen hyttebookinger ennå."
                     links={bookings.map(booking => adminRoutes.cabinBookings.booking(booking))}
                 />
             </PageWrapper>
