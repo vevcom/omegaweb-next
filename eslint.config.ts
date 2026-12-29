@@ -179,8 +179,6 @@ const noResolvedHrefTagging = {
 // tests/services/serviceLibs.test.ts holds what a lib.ts reaches, all the way down.
 const importsOfLib = [
     '(\\./|@/(services|careers|cms)/)(.*/)?(constants|types|schemas|lib)',
-    // Pure, and to be part of store/lib.ts.
-    '@/services/store/paths',
     '@/lib/.+',
     '@/(app|pageKits)/(.*/)?routes',
     '@/prisma-generated-pn-types',

@@ -1,5 +1,5 @@
 import { imageSizes, maxImageBatchSizeBytes, maxImageCountInOneBatch } from './constants'
-import { storeFilePath } from '@/services/store/paths'
+import { storeLib } from '@/services/store/lib'
 import type { ExpandedImage, ImageResolution, ImageSize } from './types'
 
 export const imageLib = {
@@ -13,8 +13,8 @@ export const imageLib = {
 /** Smallest to largest. Fallback walks this list when a tier is missing. */
 const sizesSmallestFirst: ImageSize[] = ['MICRO', 'TINY', 'SMALL', 'MEDIUM', 'LARGE', 'HUGE']
 
-const originalPath = (image: ExpandedImage) => storeFilePath('ORIGINAL_IMAGE', image.fsLocationOriginal)
-const variantPath = (fsLocation: string) => storeFilePath('CACHE_IMAGE', fsLocation)
+const originalPath = (image: ExpandedImage) => storeLib.filePath('ORIGINAL_IMAGE', image.fsLocationOriginal)
+const variantPath = (fsLocation: string) => storeLib.filePath('CACHE_IMAGE', fsLocation)
 
 /** Ascending by width. Matches the tiers the processing pipeline produces. */
 const widthsBySize: [ImageSize, number][] = [

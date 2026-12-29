@@ -1,7 +1,6 @@
 import '@ow-server-only'
 import { storeBackends } from './locations'
-import { storeDirectories } from './paths'
-import { untrackedFiles } from './constants'
+import { storeDirectories, untrackedFiles } from './constants'
 import { prisma } from '@/prisma-pn-client-instance'
 import logger from '@/lib/logger'
 import type { Awaitable } from '@/lib/awaitable'

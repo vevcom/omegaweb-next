@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { destroyStoreContent, locationsFrom, storeBackends } from './locations'
-import { storeDirectories } from './paths'
-import { storeFileOwners, storeUpkeep, type StoreFileOwner } from './constants'
+import { storeLib } from './lib'
+import { storeDirectories, storeFileOwners, storeUpkeep, type StoreFileOwner } from './constants'
 import { prisma } from '@/prisma-pn-client-instance'
 import logger from '@/lib/logger'
 import type { Prisma, StoreFileLocation, StoreFilePurpose } from '@/prisma-generated-pn-types'
@@ -16,11 +16,6 @@ export type StoreUpkeep = {
 }
 
 type FileOfPurpose = { id: number, name: string, location: StoreFileLocation }
-
-/** No row refers to the file through any of the relations. */
-function referredToByNone(owners: readonly StoreFileOwner[]): Prisma.StoreFileWhereInput[] {
-    return owners.map(owner => ({ [owner]: { is: null } }))
-}
 
 /** The files of a purpose that match, a batch at a time and in the order they were made. */
 async function* filesOfPurpose(
@@ -78,7 +73,7 @@ export async function destroyOrphans(
 ): Promise<number> {
     const orphaned = {
         createdAt: { lt: new Date(now - storeUpkeep.orphanGraceMs) },
-        AND: referredToByNone(storeFileOwners),
+        AND: storeLib.referredToByNone(storeFileOwners),
     } satisfies Prisma.StoreFileWhereInput
     let destroyed = 0
     const failures: unknown[] = []

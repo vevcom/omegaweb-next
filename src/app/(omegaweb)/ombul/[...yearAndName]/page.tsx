@@ -13,7 +13,7 @@ import PopUp from '@/components/PopUp/PopUp'
 import { ombulRoutes } from '@/app/(omegaweb)/ombul/routes'
 import { serverPage } from '@/app/ServerPage'
 import { appHref } from '@/lib/sites/href'
-import { storeFilePath } from '@/services/store/paths'
+import { storeLib } from '@/services/store/lib'
 
 const { page, generateMetadata } = serverPage({
     route: ombulRoutes.ombul,
@@ -22,7 +22,7 @@ const { page, generateMetadata } = serverPage({
     }),
     metadata: ({ ombul }) => ({ title: ombul.name }),
     render: ({ data: { ombul } }) => {
-        const path = appHref(storeFilePath('OMBUL', ombul.fsLocation))
+        const path = appHref(storeLib.filePath('OMBUL', ombul.fsLocation))
 
         return (
             <PageWrapper hideTitle className="[&_h1]:normal-case!">

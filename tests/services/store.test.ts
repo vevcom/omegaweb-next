@@ -4,7 +4,7 @@ import { ombulStore } from '@/services/ombul/store'
 import { storeBackends, StoreUnavailableError } from '@/services/store/locations'
 import { fileSystemBackend } from '@/services/store/backends/fileSystem'
 import { storeUpkeep } from '@/services/store/constants'
-import { storeFilePath } from '@/services/store/paths'
+import { storeLib } from '@/services/store/lib'
 import { streamStoreFile } from '@/services/store/serve'
 import { findLostFilesOnVolume } from '@/services/store/upkeep'
 import { createUntrackedFileDestroyer } from '@/services/store/untrackedFiles'
@@ -110,7 +110,7 @@ describe('createFile', () => {
         expect(bucket.files.get(key(name))).toEqual(pdf)
         expect(await fileSystemBackend.exists(key(name))).toBe(false)
         expect(await ombulStore.readFile(name)).toEqual(pdf)
-        expect(storeFilePath('OMBUL', name)).toBe(`/store/ombul/${name}`)
+        expect(storeLib.filePath('OMBUL', name)).toBe(`/store/ombul/${name}`)
     })
 
     test('writes the file to the other location when the wanted one fails', async () => {
