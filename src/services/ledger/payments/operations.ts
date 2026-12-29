@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { paymentContract } from './contract'
 import { paymentIncluder } from './constants'
+import { texts } from '@/services/ledger/texts'
 import { stripe } from '@/lib/stripe'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
@@ -68,11 +69,11 @@ export const paymentOperations = {
             })
 
             if (payment.state !== 'PENDING') {
-                throw new ServiceError('BAD PARAMETERS', 'Betalingen har allerede blitt forespurt.')
+                throw new ServiceError('BAD PARAMETERS', texts.paymentAlreadyRequested)
             }
 
             if (payment.provider === 'MANUAL') {
-                throw new ServiceError('BAD PARAMETERS', 'Manuelle betalinger trenger ikke å startes.')
+                throw new ServiceError('BAD PARAMETERS', texts.manualPaymentNotStarted)
             }
 
             if (payment.provider === 'STRIPE') {
@@ -106,7 +107,7 @@ export const paymentOperations = {
                 })
 
                 if (paymentIntent.client_secret === null) {
-                    throw new ServiceError('UNKNOWN ERROR', 'Noe gikk galt med forespørselen til Stripe.')
+                    throw new ServiceError('UNKNOWN ERROR', texts.stripeRequestFailed)
                 }
 
                 // A cancel may have got in between the read above and this write. Writing only
@@ -136,12 +137,12 @@ export const paymentOperations = {
                         {},
                         { idempotencyKey: `omegaweb-next-payment-intent-${paymentIntent.id}-cancel-unstarted` },
                     )
-                    throw new ServiceError('BAD PARAMETERS', 'Betalingen ble avbrutt før den kom i gang.')
+                    throw new ServiceError('BAD PARAMETERS', texts.paymentCanceledBeforeStart)
                 }
             }
 
             // If we reach here, the payment provider is unknown.
-            throw new ServiceError('SERVER ERROR', 'Prøvde å bruke en betalingsleverandør som ikke støttes.')
+            throw new ServiceError('SERVER ERROR', texts.unsupportedProvider)
         },
     }),
 
@@ -175,11 +176,11 @@ export const paymentOperations = {
                     // one still open could be paid later, so neither may be written off here.
                     const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId).catch(() => null)
                     if (paymentIntent?.status === 'succeeded') {
-                        throw new ServiceError('BAD PARAMETERS', 'Betalingen er allerede gjennomført.')
+                        throw new ServiceError('BAD PARAMETERS', texts.paymentAlreadyCompleted)
                     }
                     if (paymentIntent?.status !== 'canceled') {
                         logger.error(`Could not cancel Stripe payment intent for payment ${params.paymentId}`, { error })
-                        throw new ServiceError('SERVER ERROR', 'Betalingen kunne ikke avbrytes hos Stripe. Prøv igjen.')
+                        throw new ServiceError('SERVER ERROR', texts.couldNotCancelAtStripe)
                     }
                 }
             }

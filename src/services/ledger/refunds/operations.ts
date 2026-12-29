@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { refundContract } from './contract'
+import { texts } from '@/services/ledger/texts'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
@@ -23,7 +24,7 @@ export const refundOperations = {
                 },
             })
             if (original.state !== 'SUCCEEDED') {
-                throw new ServiceError('BAD PARAMETERS', 'Bare en vellykket transaksjon kan reverseres.')
+                throw new ServiceError('BAD PARAMETERS', texts.onlySucceededCanBeReversed)
             }
 
             const ledgerEntries = original.ledgerEntries.map(entry => ({
@@ -35,10 +36,7 @@ export const refundOperations = {
             const remainder = -ledgerEntries.reduce((sum, entry) => sum + entry.funds, 0)
             if (remainder !== 0) {
                 if (params.refundTo === undefined) {
-                    throw new ServiceError(
-                        'BAD PARAMETERS',
-                        'Beløpet går ikke opp ved å bare bytte fortegn - oppgi hvilken konto resten skal krediteres.'
-                    )
+                    throw new ServiceError('BAD PARAMETERS', texts.refundAccountRequired)
                 }
                 const refundEntry = ledgerEntries.find(entry => entry.ledgerAccountId === params.refundTo)
                 if (refundEntry) refundEntry.funds += remainder
@@ -76,19 +74,16 @@ export const refundOperations = {
             })
 
             if (original.state !== 'FAILED' && original.state !== 'CANCELED') {
-                throw new ServiceError(
-                    'BAD PARAMETERS',
-                    'Bare en mislykket eller kansellert transaksjon kan tilbakebetales på denne måten.'
-                )
+                throw new ServiceError('BAD PARAMETERS', texts.onlyFailedCanBeReimbursed)
             }
             // Only STRIPE payments can have moved real external money independently of our own
             // state. A MANUAL payment is never captured by anything but this system, so nothing
             // needs reimbursing for one regardless of what its Payment.state says.
             if (original.payment?.provider !== 'STRIPE') {
-                throw new ServiceError('BAD PARAMETERS', 'Det finnes ingen Stripe-betaling å tilbakebetale.')
+                throw new ServiceError('BAD PARAMETERS', texts.noStripePayment)
             }
             if (original.payment.state !== 'SUCCEEDED') {
-                throw new ServiceError('BAD PARAMETERS', 'Betalingen har ikke gått gjennom.')
+                throw new ServiceError('BAD PARAMETERS', texts.paymentNotSucceeded)
             }
             // A deposit's single entry is the payer's. Otherwise the payer only has an entry (the debit) if
             // part of the price came from their balance; if not, this errors below.
@@ -96,7 +91,7 @@ export const refundOperations = {
                 ? original.ledgerEntries[0]
                 : original.ledgerEntries.find(entry => entry.funds < 0)
             if (!payerEntry) {
-                throw new ServiceError('SERVER ERROR', 'Fant ingen betaler å tilbakebetale til.')
+                throw new ServiceError('SERVER ERROR', texts.noPayer)
             }
 
             return await createCorrection(
@@ -148,7 +143,7 @@ async function createCorrection(
         })
     } catch (error) {
         if (error instanceof PrismaClientKnownRequestError && error.code === 'P2002') {
-            throw new ServiceError('DUPLICATE', 'Denne transaksjonen er allerede korrigert.')
+            throw new ServiceError('DUPLICATE', texts.alreadyCorrected)
         }
         throw error
     }

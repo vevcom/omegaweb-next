@@ -1,4 +1,4 @@
-import { allSettledOrThrow } from 'tests/utils'
+import { allSettledOrThrow, writtenAs } from 'tests/utils'
 import { prisma } from '@/prisma/client'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { userOperations } from '@/services/users/operations'
@@ -77,7 +77,7 @@ describe('ledger transactions', () => {
             // Refused only if the balance counts the first payout, an entry with fees but no funds.
             await expect(payOutFees(1_00)).rejects.toMatchObject({
                 errorCode: 'INSUFFICIENT FUNDS',
-                errors: [{ message: expect.stringContaining('Ikke nok midler') }],
+                errors: [{ message: writtenAs(expect.stringContaining('Ikke nok midler')) }],
             })
 
             expect(await ledgerAccountOperations.calculateBalance.internalCall({
@@ -134,6 +134,29 @@ describe('ledger transactions', () => {
                 reason: expect.objectContaining({ errorCode: 'INSUFFICIENT FUNDS' }),
             })
             expect(await amountsOf([accountId])).toEqual([0])
+        })
+
+        test('why a transaction failed is stored in bokmål, and told in every language', async () => {
+            const [accountId, otherAccountId] = testAccountIds
+            const reason = 'En eller flere kontoer er frossene.'
+            const freeze = (frozen: boolean) => prisma.ledgerAccount.update({ where: { id: accountId }, data: { frozen } })
+
+            await freeze(true)
+            // Not in a transaction of its own, which would take the failed one back.
+            await expect(ledgerTransactionOperations.create.internalCall({
+                params: {
+                    purpose: 'EVENT_PAYMENT',
+                    ledgerEntries: [
+                        { ledgerAccountId: otherAccountId, funds: 1_00 },
+                        { ledgerAccountId: accountId, funds: -1_00 },
+                    ],
+                },
+            }))
+                .rejects.toMatchObject({ errorCode: 'ACCOUNT FROZEN', errors: [{ message: writtenAs(reason) }] })
+            await freeze(false)
+
+            const failed = await prisma.ledgerTransaction.findFirst({ where: { state: 'FAILED' } })
+            expect(failed).toMatchObject({ reason })
         })
 
         test('two simultaneous debits both succeed when the balance covers them', async () => {

@@ -162,7 +162,10 @@ describe('cabin booking payment and release', () => {
             return {} as never
         })
 
-        await expect(releaseReservation(booking)).rejects.toMatchObject(refusal('ventende'))
+        await expect(releaseReservation(booking)).rejects.toMatchObject({
+            errorCode: 'BAD PARAMETERS',
+            errors: [{ message: writtenAs(expect.stringContaining('ventende')) }],
+        })
 
         await expect(readBookingState(booking.id)).resolves.toEqual({ canceled: false, liveAttempts: 1 })
     })

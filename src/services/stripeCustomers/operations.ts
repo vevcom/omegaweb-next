@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { stripeCustomerContract } from './contract'
+import { texts } from './texts'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { stripe } from '@/lib/stripe'
@@ -76,10 +77,7 @@ export const stripeCustomerOperations = {
 
             if (customer.deleted) {
                 // This should never happen as we never delete customers in Stripe.
-                throw new ServiceError(
-                    'SERVER ERROR',
-                    'Stripe-kunden som hører til brukeren, er slettet. Kontakt VevCom.',
-                )
+                throw new ServiceError('SERVER ERROR', texts.customerDeleted)
             }
 
             if (customer.email !== user.email || customer.name !== `${user.firstname} ${user.lastname}`) {
@@ -162,10 +160,7 @@ export const stripeCustomerOperations = {
             const setupIntent = await stripe.setupIntents.create({ customer: customerId })
 
             if (!setupIntent.client_secret) {
-                throw new ServiceError(
-                    'UNKNOWN ERROR',
-                    'Noe gikk galt ved opprettelse av betalingsmetode.',
-                )
+                throw new ServiceError('UNKNOWN ERROR', texts.paymentMethodNotCreated)
             }
 
             return {
