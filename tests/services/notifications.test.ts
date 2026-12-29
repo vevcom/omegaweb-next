@@ -494,15 +494,7 @@ describe('mails the mail server does not take', () => {
     ])('one who is left (%s) is given up a day after the server took others, and the log is told twice', async left => {
         const lines = [jest.spyOn(logger, 'warn'), jest.spyOn(logger, 'error')]
         const { id } = await dispatch([left, 'test-taken'], 25 * 60)
-        const realNow = Date.now
-        const dispatchAfter = async (hours: number) => {
-            const now = jest.spyOn(Date, 'now').mockImplementation(() => realNow() + hours * 60 * 60 * 1000)
-            try {
-                return await dispatchAgain(id)
-            } finally {
-                now.mockRestore()
-            }
-        }
+        const dispatchAfter = (hours: number) => withClockAhead(hours, () => dispatchAgain(id))
 
         expect(await dispatchAfter(1)).toMatchObject({ dispatched: false })
         expect(await dispatchAfter(23)).toMatchObject({ dispatched: false })
@@ -518,10 +510,7 @@ describe('mails the mail server does not take', () => {
         const { id, dispatched } = await dispatch(['test-lost-at-message'], 25 * 60)
         expect(dispatched).toBe(false)
 
-        const realNow = Date.now
-        const now = jest.spyOn(Date, 'now').mockImplementation(() => realNow() + 25 * 60 * 60 * 1000)
-        expect(await dispatchAgain(id)).toMatchObject({ dispatched: true })
-        now.mockRestore()
+        expect(await withClockAhead(25, () => dispatchAgain(id))).toMatchObject({ dispatched: true })
     })
 
     test('those the server is always lost at do not stand before the others at the next try', async () => {
@@ -562,14 +551,8 @@ describe('mails the mail server does not take', () => {
         const { id } = await dispatch([username])
         await queueDigest(username, id)
         server.tried.length = 0
-        const realNow = Date.now
         const runAfter = async (hours: number) => {
-            const now = jest.spyOn(Date, 'now').mockImplementation(() => realNow() + hours * 60 * 60 * 1000)
-            try {
-                await notificationMethodOperations.sendWeeklyMail.internalCall({})
-            } finally {
-                now.mockRestore()
-            }
+            await withClockAhead(hours, () => notificationMethodOperations.sendWeeklyMail.internalCall({}))
             return { tried: server.tried.length, kept: await prisma.weeklyMailOutboxEntry.count() }
         }
 
@@ -666,3 +649,14 @@ describe('weekly digest text', () => {
         expect(text).toContain(channel.name)
     })
 })
+
+/** Runs something as if so many hours had passed, and puts the clock back. */
+async function withClockAhead<Result>(hours: number, run: () => Promise<Result>) {
+    const realNow = Date.now
+    const now = jest.spyOn(Date, 'now').mockImplementation(() => realNow() + hours * 60 * 60 * 1000)
+    try {
+        return await run()
+    } finally {
+        now.mockRestore()
+    }
+}
