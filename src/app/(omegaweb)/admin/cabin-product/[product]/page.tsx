@@ -1,3 +1,4 @@
+import { CreateCabinProductPriceForm } from './CreateCabinProductPriceForm'
 import { UpdateCabinProductPriceForm } from './UpdateCabinProductPriceForm'
 import {
     CreateCabinProductPriceSubmitter,
@@ -37,7 +38,7 @@ const { page, generateMetadata } = serverPage({
             headerItem={<>
                 <Form.Allowed submitter={CreateCabinProductPriceSubmitter}>
                     <AddHeaderItemPopUp popUpKey="AddCabinProductPrice">
-                        <UpdateCabinProductPriceForm
+                        <CreateCabinProductPriceForm
                             productId={data.product.id}
                             productType={data.product.type}
                             pricePeriods={data.pricePeriods}
@@ -96,20 +97,10 @@ const { page, generateMetadata } = serverPage({
                     isUnreleased(priceObj, data.pricePeriods) &&
                         <Form.Allowed key={priceObj.id} submitter={UpdateCabinProductPriceSubmitter}>
                             <PopUp popUpKey={`UpdateCabinProductPrice${priceObj.id}`} showButtonContent="Endre">
-                                <Form.Form
-                                    submitter={Submitter.bind(UpdateCabinProductPriceSubmitter, {
-                                        params: { cabinProductPriceId: priceObj.id },
-                                    })}
-                                    props={{ productType: data.product.type }}
-                                    defaultValues={{
-                                        description: priceObj.description,
-                                        price: priceObj.price / 100,
-                                        cronInterval: priceObj.cronInterval,
-                                        memberShare: priceObj.memberShare,
-                                    }}
-                                    submitText="Endre pris"
-                                    refreshOnSuccess
-                                    closePopUpOnSuccess={`UpdateCabinProductPrice${priceObj.id}`}
+                                <UpdateCabinProductPriceForm
+                                    price={priceObj}
+                                    productType={data.product.type}
+                                    popUpKey={`UpdateCabinProductPrice${priceObj.id}`}
                                 />
                             </PopUp>
                         </Form.Allowed>,

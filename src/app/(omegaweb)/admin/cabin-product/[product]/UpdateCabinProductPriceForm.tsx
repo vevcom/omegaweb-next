@@ -1,27 +1,24 @@
-import { CreateCabinProductPriceSubmitter } from '@/app/(omegaweb)/admin/cabin-product/CabinProductSubmitters'
+import { UpdateCabinProductPriceSubmitter } from '@/app/(omegaweb)/admin/cabin-product/CabinProductSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import type { BookingType, PricePeriod } from '@/prisma-generated-pn-types'
+import type { BookingType, CabinProductPrice } from '@/prisma-generated-pn-types'
 
-
-export function UpdateCabinProductPriceForm({
-    productId,
-    productType,
-    pricePeriods,
-}: {
-    productId: number
+export function UpdateCabinProductPriceForm({ price, productType, popUpKey }: {
+    price: CabinProductPrice,
     productType: BookingType,
-    pricePeriods: PricePeriod[],
+    popUpKey: string,
 }) {
-    if (pricePeriods.length === 0) {
-        return <p>Det er ingen prisperioder som ikke er sluppet enda. Lag en ny prisperiode før du oppdaterer prisene.</p>
-    }
     return <Form.Form
-        submitter={Submitter.bind(CreateCabinProductPriceSubmitter, { params: { cabinProductId: productId } })}
-        closePopUpOnSuccess="AddCabinProductPrice"
-        defaultValues={{ price: 100, cronInterval: '* * *', memberShare: 0, pricePeriodId: pricePeriods[0].id }}
-        submitText="Legg til pris"
+        submitter={Submitter.bind(UpdateCabinProductPriceSubmitter, { params: { cabinProductPriceId: price.id } })}
+        props={{ productType }}
+        defaultValues={{
+            description: price.description,
+            price: price.price / 100,
+            cronInterval: price.cronInterval,
+            memberShare: price.memberShare,
+        }}
+        submitText="Endre pris"
         refreshOnSuccess
-        props={{ productType, pricePeriods }}
+        closePopUpOnSuccess={popUpKey}
     />
 }
