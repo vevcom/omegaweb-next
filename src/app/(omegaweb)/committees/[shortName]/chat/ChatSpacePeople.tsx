@@ -2,7 +2,6 @@
 import { texts } from './texts'
 import { usePickText } from '#pickText'
 import { AddMembersPopUp } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
-import { texts as spaceAdminTexts } from '@/components/Chat/SpaceAdmin/texts'
 import Tag from '@/components/Chat/SpaceAdmin/Tag'
 import { AddMember, RemoveMember } from '@/components/Chat/SpaceAdmin/MemberForms'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -74,7 +73,6 @@ export default function ChatSpacePeople({ capabilities, spaceId, people }: PropT
                     capabilities={capabilities}
                     spaceId={spaceId}
                     buttonText={texts.inviteFromOutside}
-                    whoCanBeAdded={spaceAdminTexts.signedInOnly}
                 />
                 {outside.map(person => (
                     <PersonRow key={person.id} name={nameOf(person)}>

@@ -47,7 +47,6 @@ export function SpaceAdmin({ capabilities, space, rooms, members, membersSection
                 capabilities={capabilities}
                 spaceId={space.id}
                 buttonText={texts.addMembers}
-                whoCanBeAdded={texts.signedInOnly}
             />}
         />}
     </div>
@@ -57,11 +56,10 @@ export function SpaceAdmin({ capabilities, space, rooms, members, membersSection
  * The pop-up that adds members, shown to those who may read who can be added, with the form shown to those who may
  * add them. Those who can be added are read through the owner's `readAddableUsers`.
  */
-export function AddMembersPopUp({ capabilities, spaceId, buttonText, whoCanBeAdded }: {
+export function AddMembersPopUp({ capabilities, spaceId, buttonText }: {
     capabilities: ClientCapabilities.Of<typeof chatSpaceContract, 'readAddableUsers' | 'addMembers'>,
     spaceId: number,
     buttonText: LanguageText,
-    whoCanBeAdded: LanguageText,
 }) {
     const addMembers = Submitter.setCapability(AddMembersSubmitter, ClientCapabilities.under(capabilities, 'addMembers'))
     const readAddableUsers = useAction(ClientCapabilities.under(capabilities, 'readAddableUsers'))
@@ -73,7 +71,7 @@ export function AddMembersPopUp({ capabilities, spaceId, buttonText, whoCanBeAdd
     if (!readAddableUsers.authorized) return null
 
     const popUpKey = `Add members in chat space ${spaceId}`
-    return <AddUsersPopUp popUpKey={popUpKey} buttonText={buttonText} whoCanBeAdded={whoCanBeAdded}>
+    return <AddUsersPopUp popUpKey={popUpKey} buttonText={buttonText} whoCanBeAdded={texts.signedInOnly}>
         <Form.Form
             submitter={Submitter.bind(addMembers, { params: { spaceId } })}
             defaultValues={{ userIds: [] }}
