@@ -1,5 +1,7 @@
 'use client'
 
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import MazeMap from '@/components/MazeMap/MazeMap'
 import Map from '@/components/Map/Map'
 import { getOpenStreetMapUrls, readLocationMap } from '@/lib/maps/locationMap'
@@ -11,6 +13,7 @@ type PropTypes = {
 }
 
 export default function EventLocationMap({ locationMap, height = '350px' }: PropTypes) {
+    const pickText = usePickText()
     const location = readLocationMap(locationMap)
     if (!location) return null
     if (location.provider === 'OPENSTREETMAP') {
@@ -19,7 +22,7 @@ export default function EventLocationMap({ locationMap, height = '350px' }: Prop
         return <>
             <Map key={urls.src} height={height} src={urls.src} title="OpenStreetMap" />
             <a href={`https://www.google.com/maps/search/?${params}`} target="_blank" rel="noopener noreferrer">
-                Åpne i Google Maps
+                {pickText(texts.openInGoogleMaps)}
             </a>
         </>
     }

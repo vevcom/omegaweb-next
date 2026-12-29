@@ -1,5 +1,7 @@
 import EventInfoRow from './EventInfoRow'
 import EventSection from './EventSection'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import { displaySlot, onOneDay, slotClock, slotDay } from '@/services/events/slots/display'
 import type { CompanySchedule, SlotHolderForCompany } from '@/services/events/slots/types'
@@ -12,15 +14,17 @@ export default function CompanySlotSchedule({ variants, namesVariants }: {
     variants: { id: number, name: string, schedule: CompanySchedule }[],
     namesVariants: boolean,
 }) {
+    const pickText = usePickText()
+
     if (variants.length === 0) {
-        return <EventSection title="Timeplan">
-            <p className="text-base-content/80">Arrangementet har ingen påmelding til tidsluker ennå.</p>
+        return <EventSection title={texts.schedule}>
+            <p className="text-base-content/80">{pickText(texts.noSlotRegistration)}</p>
         </EventSection>
     }
     return <>
         {variants.map(variant => <EventSection
             key={variant.id}
-            title={namesVariants ? `Timeplan, ${variant.name}` : 'Timeplan'}
+            title={namesVariants ? texts.scheduleOf(variant.name) : texts.schedule}
         >
             <VariantSchedule schedule={variant.schedule} />
         </EventSection>)}
@@ -28,13 +32,14 @@ export default function CompanySlotSchedule({ variants, namesVariants }: {
 }
 
 function VariantSchedule({ schedule }: { schedule: CompanySchedule }) {
+    const pickText = usePickText()
     const { slots, waiting } = schedule
-    if (slots.length === 0) return <p className="m-0 text-base-content/80">Varianten har ingen tidsluker ennå.</p>
+    if (slots.length === 0) return <p className="m-0 text-base-content/80">{pickText(texts.noSlots)}</p>
     const oneDay = onOneDay(slots)
     const nobody = waiting === 0 && slots.every(slot => slot.holder === null)
 
     return <>
-        {nobody && <p className="m-0 text-base-content/80">Ingen har meldt seg på ennå.</p>}
+        {nobody && <p className="m-0 text-base-content/80">{pickText(texts.nobodyRegistered)}</p>}
         {oneDay && <p className="m-0 text-s text-base-content/80">{slotDay(slots[0].start)}</p>}
         <ol className="m-0 p-0 list-none flex flex-col gap-1">
             {slots.map(slot => <li key={slot.id} className="
@@ -42,10 +47,12 @@ function VariantSchedule({ schedule }: { schedule: CompanySchedule }) {
                 max-mobile:grid-cols-1 max-mobile:gap-0
             ">
                 <span className="tabular-nums">{oneDay ? slotClock(slot) : displaySlot(slot)}</span>
-                {slot.holder ? <HolderDetails holder={slot.holder} /> : <span className="text-base-content/60">Ledig</span>}
+                {slot.holder
+                    ? <HolderDetails holder={slot.holder} />
+                    : <span className="text-base-content/60">{pickText(texts.free)}</span>}
             </li>)}
         </ol>
-        <EventInfoRow label="På venteliste">{waiting}</EventInfoRow>
+        <EventInfoRow label={texts.onWaitingList}>{waiting}</EventInfoRow>
     </>
 }
 
