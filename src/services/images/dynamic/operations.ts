@@ -18,23 +18,13 @@ async function readDefaultCollectionCover() {
 }
 
 const visibility = implementDoubleLevelVisibilityOperations(dynamicImageContract.visibility, {
-    readDoubleLevel: async ({ prisma, implementationParams, include }) => {
-        const collection = await prisma.imageCollection.findFirstOrThrow({
-            where: whereConditionWithOwnershipCheck(implementationParams),
-            include: {
-                visibilityRegular: {
-                    include
-                },
-                visibilityAdmin: {
-                    include
-                }
-            }
-        })
-        return {
-            regularLevel: collection.visibilityRegular,
-            adminLevel: collection.visibilityAdmin
-        }
-    }
+    readDoubleLevel: ({ prisma, implementationParams, include }) => prisma.imageCollection.findFirstOrThrow({
+        where: whereConditionWithOwnershipCheck(implementationParams),
+        include: {
+            visibilityRegular: { include },
+            visibilityAdmin: { include },
+        },
+    })
 })
 
 export const dynamicImageOperations = {

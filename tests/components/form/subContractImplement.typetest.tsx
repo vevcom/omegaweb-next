@@ -39,7 +39,7 @@ const readDoubleLevel = async ({ prisma, implementationParams, include }: {
     include: typeof visibilityIncluder,
 }) => {
     const visibility = await prisma.visibility.findUniqueOrThrow({ where: { id: implementationParams.ownerId }, include })
-    return { regularLevel: visibility, adminLevel: visibility }
+    return { visibilityRegular: visibility, visibilityAdmin: visibility }
 }
 
 // A whole sub-contract implemented, standing alone and on a key of an owner's contract.

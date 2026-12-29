@@ -28,8 +28,7 @@ const visibility = implementDoubleLevelVisibilityOperations(newsContract.visibil
             .include('visibilityRegular', regularLevel => regularLevel.with(withRequirements))
             .include('visibilityAdmin', adminLevel => adminLevel.with(withRequirements))
             .firstOrThrow()
-        const { visibilityRegular, visibilityAdmin } = linked('NewsArticle', news)
-        return { regularLevel: visibilityRegular, adminLevel: visibilityAdmin }
+        return linked('NewsArticle', news)
     }
 })
 

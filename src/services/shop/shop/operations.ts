@@ -18,10 +18,7 @@ const visibility = implementDoubleLevelVisibilityOperations(shopContract.visibil
                 visibilityAdmin: { include },
             },
         })
-        return {
-            regularLevel: shop.visibilityRegular,
-            adminLevel: shop.visibilityAdmin,
-        }
+        return shop
     },
 })
 

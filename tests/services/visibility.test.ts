@@ -703,9 +703,9 @@ async function readPair({ prisma: client, implementationParams, include }: {
     include: typeof visibilityIncluder,
 }) {
     clientsReadWith.push(client)
-    const [regularLevel, adminLevel] = await Promise.all([
+    const [visibilityRegular, visibilityAdmin] = await Promise.all([
         client.visibility.findUniqueOrThrow({ where: { id: implementationParams.regularId }, include }),
         client.visibility.findUniqueOrThrow({ where: { id: implementationParams.adminId }, include }),
     ])
-    return { regularLevel, adminLevel }
+    return { visibilityRegular, visibilityAdmin }
 }

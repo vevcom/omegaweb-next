@@ -24,10 +24,7 @@ const visibility = implementDoubleLevelVisibilityOperations(articleCategoryContr
                 visibilityAdmin: { include }
             }
         })
-        return {
-            regularLevel: category.visibilityRegular,
-            adminLevel: category.visibilityAdmin
-        }
+        return category
     }
 })
 
