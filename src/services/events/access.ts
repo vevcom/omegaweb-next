@@ -37,20 +37,10 @@ export const readEventAccess = defineSubOperation(eventInternalContract.readAcce
     },
 })
 
-/**
- * Whether a write of `companyId` puts a company on the event other than the one it has, for the
- * authorizers that write it. A new event, without `eventId`, has none.
- */
-export async function setsCompany(
-    prisma: PrismaPossibleTransaction<false>,
-    companyId: number | null | undefined,
-    eventId?: number,
-): Promise<boolean> {
-    if (companyId === null || companyId === undefined) return false
-    if (eventId === undefined) return true
-    const event = await prisma8Of(prisma).orm.public.Event.whereUnique({ id: eventId }).select('companyId').firstOrThrow()
-    return event.companyId !== companyId
-}
+/** Whether a write of `companyId` puts a company on the event other than the one saved, which is null for a new event. */
+export const setsCompany = (companyId: number | null | undefined, saved: number | null) => (
+    typeof companyId === 'number' && companyId !== saved
+)
 
 /**
  * The `EventAccess` of the event a write of `linkedEventId` names, for the

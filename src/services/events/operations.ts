@@ -266,9 +266,9 @@ export const eventOperations = {
 
     create: defineOperation(eventContract.create, {
         read: false,
-        authorizerData: async ({ params, data, prisma }) => ({
+        authorizerData: ({ params, data }) => ({
             callerId: params.createdById,
-            setsCompany: await setsCompany(prisma, data.companyId),
+            setsCompany: setsCompany(data.companyId, null),
         }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
@@ -520,11 +520,14 @@ export const eventOperations = {
      */
     saveSetup: defineOperation(eventContract.saveSetup, {
         read: false,
-        authorizerData: async ({ params, data, prisma }) => ({
-            ...await readEventAccess.internalCall({ prisma, params: { id: params.id } }),
-            setsCompany: await setsCompany(prisma, data.companyId, params.id),
-            linksEvent: await linksEvent(prisma, data.linkedEventId),
-        }),
+        authorizerData: async ({ params, data, prisma }) => {
+            const access = await readEventAccess.internalCall({ prisma, params: { id: params.id } })
+            return {
+                ...access,
+                setsCompany: setsCompany(data.companyId, access.companyId),
+                linksEvent: await linksEvent(prisma, data.linkedEventId),
+            }
+        },
         transaction: 'OPENS',
         operation: async ({
             prisma,
