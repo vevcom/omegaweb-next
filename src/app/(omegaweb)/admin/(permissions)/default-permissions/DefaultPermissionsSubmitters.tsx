@@ -1,6 +1,5 @@
 'use client'
 import { texts } from './texts'
-import { usePickText } from '#pickText'
 import { Submitter } from '@/components/Submitter/Submitter'
 import DisplayAllPermissions from '@/components/Permission/DisplayAllPermissions'
 import Checkbox from '@/components/UI/Checkbox'
@@ -21,11 +20,11 @@ export const UpdateDefaultPermissionsSubmitter = Submitter.fromCapability(
                 errorRoom={false}
                 options={[{ value: permission, label: null }]}
             />
-            : <CannotBeDefaultCheckbox held={defaultPermissions.includes(permission)} />
+            : <Checkbox
+                disabled
+                defaultChecked={defaultPermissions.includes(permission)}
+                title={texts.cannotBeDefault}
+            />
         )} />
     ),
 )
-
-function CannotBeDefaultCheckbox({ held }: { held: boolean }) {
-    return <Checkbox disabled defaultChecked={held} title={usePickText()(texts.cannotBeDefault)} />
-}

@@ -16,8 +16,9 @@ const inputClassName = `
     disabled:cursor-not-allowed disabled:opacity-50
 `
 
-type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name' | 'id' | 'children'> & {
+type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name' | 'id' | 'title' | 'children'> & {
     label?: LanguageText,
+    title?: LanguageText,
     children?: LanguageNode
     name?: string
     id?: string
@@ -27,7 +28,7 @@ type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name' | '
  * @param label - The label shown to user (optional)
  * @param children - If given, the children will be clickable as part of checkbox
  */
-function Checkbox({ label, children, id, ...props }: PropTypes) {
+function Checkbox({ label, title, children, id, ...props }: PropTypes) {
     const pickText = usePickText()
     const domId = useId()
     const inputId = id ?? domId
@@ -40,13 +41,13 @@ function Checkbox({ label, children, id, ...props }: PropTypes) {
             {
                 children ? (
                     <label className="flex items-center">
-                        <input id={inputId} {...props} type="checkbox" className={inputClassName} />
+                        <input id={inputId} {...props} title={pickText(title)} type="checkbox" className={inputClassName} />
                         {pickText(children)}
                         {pickText(label)}
                     </label>
                 ) : (
                     <>
-                        <input id={inputId} {...props} type="checkbox" className={inputClassName} />
+                        <input id={inputId} {...props} title={pickText(title)} type="checkbox" className={inputClassName} />
                         {label && <label htmlFor={inputId}>{pickText(label)}</label>}
                     </>
                 )
