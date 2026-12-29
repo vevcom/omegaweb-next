@@ -100,15 +100,15 @@ export default function RegistrationUI({
     const deadlinePassed = variant.registrationEnd < new Date()
     const hasPlace = registration?.state === 'IN_QUOTA'
     const mayUnregister = registration !== null && !(hasPlace && (event.bindingRegistration || deadlinePassed))
+    const isOfferedToRegister = !registration && !banned
+    const couldRegisterOnceOpen = !eligibility.seatRefusal && !deadlinePassed
+        && (eligibility.placeAvailable || event.waitingList)
     // A free place on a slotted variant is taken in the slot picked, and one waits for any slot.
-    const picksSlot = slots !== null && !registration && !banned && !notOpen && !deadlinePassed
-        && eligibility.placeAvailable && !eligibility.seatRefusal
-    const mayRegister = !eligibility.seatRefusal && !notOpen && !deadlinePassed
-        && (eligibility.placeAvailable || event.waitingList)
-        && !(picksSlot && !pickedSlot)
+    const picksSlot = slots !== null && isOfferedToRegister && couldRegisterOnceOpen && !notOpen
+        && eligibility.placeAvailable
+    const mayRegister = couldRegisterOnceOpen && !notOpen && !(picksSlot && !pickedSlot)
     // Also before the registration opens, so that no one spends its first minutes on it.
-    const asksPhoneNumber = eligibility.phoneNumberMissing && !eligibility.seatRefusal && !deadlinePassed
-        && (eligibility.placeAvailable || event.waitingList)
+    const asksPhoneNumber = eligibility.phoneNumberMissing && couldRegisterOnceOpen
     const heldSlot = slots?.find(slot => slot.id === registration?.slotId)
     const maySwitchSlot = heldSlot !== undefined && variant.registrationStart <= new Date() && !deadlinePassed
     const register = Submitter.bind(RegisterSubmitter, {
@@ -167,7 +167,7 @@ export default function RegistrationUI({
             />
             : <ShownButton label="Påmeldt" />)}
         {!registration && banned && <ShownButton label="Utestengt på grunn av prikker" />}
-        {!registration && !banned && asksPhoneNumber && <Form.Allowed submitter={register} fallback={mayNotRegister}>
+        {isOfferedToRegister && asksPhoneNumber && <Form.Allowed submitter={register} fallback={mayNotRegister}>
             <Form.Form
                 submitter={Submitter.bind(GivePhoneNumberSubmitter, {
                     params: { username },
@@ -178,7 +178,7 @@ export default function RegistrationUI({
                 refreshOnSuccess
             />
         </Form.Allowed>}
-        {!registration && !banned && !asksPhoneNumber && <Form.Form
+        {isOfferedToRegister && !asksPhoneNumber && <Form.Form
             submitter={register}
             props={attempt}
             submitText={eligibility.seatRefusal ?? (picksSlot && !pickedSlot ? 'Velg en tidsluke' : registerLabel({
@@ -196,7 +196,7 @@ export default function RegistrationUI({
             refreshOnSuccess
         />}
 
-        {!registration && !banned && !eligibility.seatRefusal && notOpen && <Form.Allowed submitter={register}>
+        {isOfferedToRegister && !eligibility.seatRefusal && notOpen && <Form.Allowed submitter={register}>
             <p>Påmeldingen åpner om <CountDown referenceDate={registrationStart} /></p>
         </Form.Allowed>}
 
