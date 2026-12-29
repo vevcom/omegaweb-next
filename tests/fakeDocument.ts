@@ -110,6 +110,9 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
             await handlerOf(input, 'onChange')?.({ target: { value, valueAsNumber: parseFloat(value) } })
         }),
         pressEnterIn: (input: FakeNode) => act(() => Promise.resolve(submitAround(input))),
+        chooseFiles: (input: FakeNode, files: File[]) => act(async () => {
+            await handlerOf(input, 'onChange')?.({ target: { files }, preventDefault: () => undefined })
+        }),
         /** Lets a key go in an element, as each element around it and then the window hears it until one stops it. */
         releaseKeyIn: (node: FakeNode, key: string) => act(async () => {
             let reachedWindow = true
@@ -255,6 +258,7 @@ class FakeElement {
     removeEventListener() {}
     setAttribute() {}
     removeAttribute() {}
+    blur() {}
 
     focus() {
         if (!propsOf(this).disabled) lastFocused.element = this
