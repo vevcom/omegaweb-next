@@ -1,4 +1,5 @@
 import { chatUserParamsFieldSchemas } from './schemas'
+import { texts } from '@/services/chat/texts'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
 
@@ -10,15 +11,15 @@ export const chatUserContract = defineContract('chatUsers', {
     /** Signing in to the chat is what gives a user their account there, so only they do it. */
     optIn: {
         params: ofUser,
-        authorizer: Require.userId({ errorMessage: 'Bare du selv kan opprette chatkontoen din' }),
+        authorizer: Require.userId({ errorMessage: texts.ownAccountToMake }),
     },
     read: {
         params: ofUser,
-        authorizer: Require.userId({ errorMessage: 'Bare du selv ser chatkontoen din' }),
+        authorizer: Require.userId({ errorMessage: texts.ownAccountToSee }),
     },
     readSpaces: {
         params: ofUser,
-        authorizer: Require.userId({ errorMessage: 'Bare du selv ser chatområdene dine' }),
+        authorizer: Require.userId({ errorMessage: texts.ownSpacesToSee }),
     },
     /** Whoever sees the users may write to the ones on the chat. */
     readDirectMessage: {

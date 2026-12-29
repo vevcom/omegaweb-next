@@ -1,6 +1,7 @@
 import { createChatSpace } from 'tests/chatSpaces'
 import { chatUserOperations } from '@/services/chat/users/operations'
 import { chatLocalpartAt, chatLocalpartOf } from '@/services/chat/users/localpart'
+import { texts } from '@/services/chat/texts'
 import { userOperations } from '@/services/users/operations'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
@@ -120,7 +121,7 @@ describe('reading a chat user', () => {
         await expect(chatUserOperations.read({ params: { userId: kari.user.id }, session: kari.session }))
             .resolves.toEqual(account)
         await expect(chatUserOperations.read({ params: { userId: kari.user.id }, session: other.session }))
-            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+            .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED', errors: [{ message: texts.ownAccountToSee }] })
     })
 })
 

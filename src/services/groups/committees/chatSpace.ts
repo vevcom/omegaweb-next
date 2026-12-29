@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { committeeContract } from './contract'
+import { texts } from './texts'
 import { implementChatSpaces } from '@/services/chat/spaces/implement'
 import { isGroupPensioned } from '@/services/groups/groupChecks'
 import { defineOperation } from '@/services/serviceOperation'
@@ -43,7 +44,7 @@ const create = defineOperation(committeeContract.createChatSpace, {
             },
             data: { chatSpaceId: space.id },
         })
-        if (committeesGivenTheSpace === 0) throw new ServiceError('BAD DATA', 'Komiteen har allerede et chatområde')
+        if (committeesGivenTheSpace === 0) throw new ServiceError('BAD DATA', texts.hasChatSpace)
         return space
     }),
 })

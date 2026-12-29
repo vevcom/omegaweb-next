@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { readManualChatSpaceAdminUserIds } from './roles'
 import { manualChatSpaceContract } from './contract'
+import { texts } from '@/services/chat/texts'
 import { implementChatSpaceName, implementChatSpaces } from '@/services/chat/spaces/implement'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -24,7 +25,7 @@ const named = implementChatSpaceName(manualChatSpaceContract.chatSpaceName, {
 
 async function assertIsLiveManualSpace(prisma: PrismaPossibleTransaction<false>, spaceId: number) {
     const space = await prisma.chatSpace.findFirst({ where: { id: spaceId, purpose: 'MANUAL', destroyedAt: null } })
-    if (!space) throw new ServiceError('NOT FOUND', 'Fant ikke chatområdet')
+    if (!space) throw new ServiceError('NOT FOUND', texts.spaceNotFound)
     return space
 }
 

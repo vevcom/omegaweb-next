@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { chatUserContract } from './contract'
 import { CHAT_LOCALPART_ATTEMPTS, chatLocalpartAt, isReservedChatLocalpart } from './localpart'
+import { texts } from '@/services/chat/texts'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
@@ -41,7 +42,7 @@ export const chatUserOperations = {
                     update: {},
                 })
             }
-            throw new ServiceError('SERVER ERROR', `Fant ikke noe ledig brukernavn på chatten til ${user.username}`)
+            throw new ServiceError('SERVER ERROR', texts.noFreeUsername(user.username))
         },
     }),
 
@@ -51,7 +52,7 @@ export const chatUserOperations = {
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
             const chatUser = await prisma.chatUser.findUnique({ where: { userId: params.userId } })
-            if (!chatUser) throw new ServiceError('NOT FOUND', 'Brukeren har ingen chatkonto')
+            if (!chatUser) throw new ServiceError('NOT FOUND', texts.noChatAccount)
             return chatUser
         },
     }),

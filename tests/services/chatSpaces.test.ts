@@ -1,6 +1,7 @@
 import { createChatSpace } from 'tests/chatSpaces'
 import { implementChatSpaceName, implementChatSpaces } from '@/services/chat/spaces/implement'
 import { chatSpaceContract, chatSpaceNameContract } from '@/services/chat/spaces/subservice/contract'
+import { texts } from '@/services/chat/texts'
 import { defineContract } from '@/services/serviceContract'
 import { Require } from '@/auth/authorizer/Require'
 import { userOperations } from '@/services/users/operations'
@@ -100,7 +101,7 @@ describe('the chat spaces of a service', () => {
         await mySpaces.addMembers({ params, session, data: { userIds: [kari.user.id] } })
         await mySpaces.addMembers({ params, session, data: { userIds: [kari.user.id] } })
         await expect(mySpaces.addMembers({ params, session, data: { userIds: [kari.user.id, without.user.id] } }))
-            .rejects.toMatchObject({ errorCode: 'BAD DATA' })
+            .rejects.toMatchObject({ errorCode: 'BAD DATA', errors: [{ message: texts.signedInOnly }] })
 
         await expect(mySpaces.readMembers({ params, session })).resolves.toEqual([
             expect.objectContaining({ id: kari.user.id, username: 'spaces-kari', onHomeserver: false }),
@@ -169,7 +170,7 @@ describe('the chat spaces of a service', () => {
 
         await mySpaces.addRoomMembers({ params: ofStyret, session, data: { userIds: [kari.user.id] } })
         await expect(mySpaces.addRoomMembers({ params: ofStyret, session, data: { userIds: [outsider.user.id] } }))
-            .rejects.toMatchObject({ errorCode: 'BAD DATA' })
+            .rejects.toMatchObject({ errorCode: 'BAD DATA', errors: [{ message: texts.spaceMembersOnly }] })
         await expect(mySpaces.readRooms({ params, session })).resolves.toMatchObject([
             { id: styret.id, isPrivate: true, pickedMembers: [{ id: kari.user.id, username: 'spaces-private-kari' }] },
         ])
@@ -188,7 +189,7 @@ describe('the chat spaces of a service', () => {
         const ofPrat = { ...params, roomId: prat.id }
 
         await expect(mySpaces.addRoomMembers({ params: ofPrat, session, data: { userIds: [kari.user.id] } }))
-            .rejects.toMatchObject({ errorCode: 'BAD DATA' })
+            .rejects.toMatchObject({ errorCode: 'BAD DATA', errors: [{ message: texts.roomIsOpen }] })
     })
 
     test('have a channel for mentions and one for every other message, named for them under the chat channel', async () => {

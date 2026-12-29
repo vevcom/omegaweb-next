@@ -4,6 +4,7 @@ import { syncChat } from '@/lib/chatSync/sync'
 import { ROOM_MODERATOR_LEVEL } from '@/lib/chatSync/constants'
 import { committeeChatSpaceOperations } from '@/services/groups/committees/chatSpace'
 import { committeeOperations } from '@/services/groups/committees/operations'
+import { texts } from '@/services/groups/committees/texts'
 import { userOperations } from '@/services/users/operations'
 import { prisma } from '@/prisma-pn-client-instance'
 import { afterEach, describe, expect, test } from '@jest/globals'
@@ -64,7 +65,7 @@ describe('the chat space of a committee', () => {
         const space = await committeeChatSpaceOperations.create({ ...ofCommittee(committee), session: leader.session })
         expect(space).toMatchObject({ purpose: 'COMMITTEE', name: committee.name })
         await expect(committeeChatSpaceOperations.create({ ...ofCommittee(committee), session: committeeAdmins }))
-            .rejects.toMatchObject({ errorCode: 'BAD DATA' })
+            .rejects.toMatchObject({ errorCode: 'BAD DATA', errors: [{ message: texts.hasChatSpace }] })
         expect(await prisma.chatSpace.count()).toBe(1)
     })
 

@@ -1,4 +1,5 @@
 import { manualChatSpaceDataFieldSchemas, manualChatSpaceParamsFieldSchemas } from './schemas'
+import { texts } from '@/services/chat/texts'
 import { chatSpaceContract, chatSpaceNameContract } from '@/services/chat/spaces/subservice/contract'
 import { chatSpaceDataFieldSchemas } from '@/services/chat/spaces/subservice/schemas'
 import { Require } from '@/auth/authorizer/Require'
@@ -8,7 +9,7 @@ const manualChatSpaceAdmin = Require.permission('MANUAL_CHAT_SPACE_ADMIN')
 
 const adminOfTheSpace = manualChatSpaceAdmin.or().custom<{ adminUserIds: number[] }>(
     ({ session, adminUserIds }) => session.user !== null && adminUserIds.includes(session.user.id),
-    { errorMessage: 'Du må styre chatområdet for å få tilgang' },
+    { errorMessage: texts.mustRunSpace },
 )
 
 const ofSpace = manualChatSpaceParamsFieldSchemas.pick({ spaceId: true })
@@ -28,7 +29,7 @@ export const manualChatSpaceContract = defineContract('manualChatSpaces', {
     },
     readAdministered: {
         params: manualChatSpaceParamsFieldSchemas.pick({ userId: true }),
-        authorizer: Require.userId({ errorMessage: 'Bare du selv ser chatområdene du styrer' }),
+        authorizer: Require.userId({ errorMessage: texts.spacesYouRunToSee }),
     },
     addAdmins: {
         params: ofSpace,
