@@ -6,6 +6,7 @@ import { careersTeamPersonOperations } from '@/services/careers/team/persons/ope
 import { frontpageOperations } from '@/services/frontpage/operations'
 import { userOperations } from '@/services/users/operations'
 import { withServiceContext } from '@/services/serviceOperation'
+import { expectNotFound } from 'tests/expectNotFound'
 import { testSession } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
@@ -23,9 +24,9 @@ const pngBuffer = Buffer.from([
 
 let departmentId: number
 
-async function createPerson(name: string) {
+async function createPerson(name: string, inDepartmentId = departmentId) {
     return await careersTeamPersonOperations.create({
-        params: { departmentId },
+        params: { departmentId: inDepartmentId },
         data: { name, title: 'Bedrift', email: '' },
         session: teamEditor,
     })
@@ -85,12 +86,15 @@ describe('careers team', () => {
         await createPerson('Per')
         expect(await readPersonNames()).toEqual(['Kari', 'Lise', 'Ola', 'Per'])
 
-        await careersTeamPersonOperations.move({
+        const move = (direction: 'UP' | 'DOWN') => careersTeamPersonOperations.move({
             params: { personId: first.id },
-            data: { direction: 'DOWN' },
+            data: { direction },
             session: teamEditor,
         })
+        await move('DOWN')
         expect(await readPersonNames()).toEqual(['Kari', 'Lise', 'Per', 'Ola'])
+        await move('UP')
+        expect(await readPersonNames()).toEqual(['Kari', 'Lise', 'Ola', 'Per'])
     })
 
     test('deleting a department removes its persons, their portraits and its paragraph', async () => {
@@ -107,6 +111,105 @@ describe('careers team', () => {
         expect(await prisma.image.count({ where: { id: { in: imageIds } } })).toBe(0)
         expect(await prisma.cmsParagraph.count({ where: { id: department.paragraphId } })).toBe(0)
     })
+})
+
+describe('departments beside each other', () => {
+    const createDepartment = (name: string) => careersTeamOperations.createDepartment({
+        data: { name },
+        session: teamEditor,
+    })
+    const readDepartment = async (id: number) => {
+        const departments = await careersTeamOperations.readDepartments({ session: Session.empty() })
+        return departments.find(department => department.id === id)
+    }
+
+    test('are listed in order and can be moved one step, but not past the last', async () => {
+        const ids = [
+            (await createDepartment('Økonomi')).id,
+            (await createDepartment('Web')).id,
+            (await createDepartment('Drift')).id,
+        ]
+        const [first, second, last] = ids
+        const move = (id: number, direction: 'UP' | 'DOWN') => careersTeamOperations.moveDepartment({
+            params: { departmentId: id },
+            data: { direction },
+            session: teamEditor,
+        })
+        const readIds = async () => (await careersTeamOperations.readDepartments({ session: Session.empty() }))
+            .map(({ id }) => id)
+            .filter(id => ids.includes(id))
+
+        await move(first, 'DOWN')
+        expect(await readIds()).toEqual([second, first, last])
+        await move(last, 'UP')
+        expect(await readIds()).toEqual([second, last, first])
+        await expect(move(first, 'DOWN')).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+    })
+
+    test('keep their persons when a person of the other is moved, or the other is deleted', async () => {
+        const [kept, other] = [await createDepartment('Foto'), await createDepartment('Film')]
+        const [ada, siv] = [await createPerson('Ada', kept.id), await createPerson('Siv', other.id)]
+        const portrait = await uploadPortrait(ada.id)
+        await uploadPortrait(siv.id)
+
+        // Siv was made after Ada, but is the first of their own department.
+        await expect(careersTeamPersonOperations.move({
+            params: { personId: siv.id },
+            data: { direction: 'UP' },
+            session: teamEditor,
+        })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+        await careersTeamOperations.destroyDepartment({ params: { departmentId: other.id }, session: teamEditor })
+
+        expect(await readDepartment(kept.id)).toMatchObject({
+            paragraph: { id: kept.paragraphId },
+            persons: [{ id: ada.id, image: { id: portrait.id, processedFiles: null } }],
+        })
+    })
+
+    test('lose one person and that portrait alone when a person is deleted', async () => {
+        const { id } = await createDepartment('Lyd')
+        const [ada, siv] = [await createPerson('Ada', id), await createPerson('Siv', id)]
+        const [portraitOfAda, portraitOfSiv] = [await uploadPortrait(ada.id), await uploadPortrait(siv.id)]
+
+        await careersTeamPersonOperations.destroy({ params: { personId: ada.id }, session: teamEditor })
+
+        expect((await readDepartment(id))?.persons).toMatchObject([{ id: siv.id, image: { id: portraitOfSiv.id } }])
+        expect(await prisma.image.count({ where: { id: portraitOfAda.id } })).toBe(0)
+    })
+})
+
+test('a portrait that cannot be replaced is kept, and so are the person and the department it is of', async () => {
+    const department = await careersTeamOperations.createDepartment({ data: { name: 'Vaktmestere' }, session: teamEditor })
+    const person = await createPerson('Bo', department.id)
+    // An image of another collection, which the collection of the portraits refuses to delete.
+    const { id: imageId } = await prisma.image.findFirstOrThrow({
+        where: { collection: { special: { not: 'CAREERTEAMIMAGES' } }, careerTeamPerson: null },
+    })
+    await prisma.careerTeamPerson.update({ where: { id: person.id }, data: { imageId } })
+    const imagesBefore = await prisma.image.count()
+
+    await expect(uploadPortrait(person.id)).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+    await expect(careersTeamPersonOperations.destroy({ params: { personId: person.id }, session: teamEditor }))
+        .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+    await expect(careersTeamOperations.destroyDepartment({ params: { departmentId: department.id }, session: teamEditor }))
+        .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+
+    expect(await prisma.image.count()).toBe(imagesBefore)
+    await expect(prisma.careerTeamPerson.findUniqueOrThrow({ where: { id: person.id } }))
+        .resolves.toMatchObject({ imageId, departmentId: department.id })
+})
+
+test('a department or a person that does not exist is not found', async () => {
+    const ofDepartment = { params: { departmentId: -1 }, session: teamEditor }
+    const ofPerson = { params: { personId: -1 }, session: teamEditor }
+    await expectNotFound(
+        () => careersTeamOperations.updateDepartment({ ...ofDepartment, data: { name: 'Borte' } }),
+        () => careersTeamOperations.moveDepartment({ ...ofDepartment, data: { direction: 'UP' } }),
+        () => careersTeamOperations.destroyDepartment(ofDepartment),
+        () => careersTeamPersonOperations.update({ ...ofPerson, data: { name: 'Borte' } }),
+        () => careersTeamPersonOperations.move({ ...ofPerson, data: { direction: 'UP' } }),
+        () => uploadPortrait(-1),
+    )
 })
 
 describe('the authorizers of the careers team, from its contract', () => {

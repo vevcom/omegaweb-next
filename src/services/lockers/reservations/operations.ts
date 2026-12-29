@@ -1,7 +1,9 @@
 import '@ow-server-only'
 import { lockerReservationContract, lockerReservationInternalContract } from './contract'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
+import { optionalFilters, or } from '@prisma/orm-postgres/orm-client'
 
 /**
  * Reservations are deactivated, never deleted, once their end date has passed - which frees the
@@ -13,16 +15,11 @@ import { ServiceError } from '@/services/error'
 const deactivateExpiredReservations = defineSubOperation(lockerReservationInternalContract.deactivateExpiredReservations, {
     read: false,
     operation: async ({ prisma, params }) => {
-        await prisma.lockerReservation.updateMany({
-            where: {
-                lockerId: params.lockerId,
-                active: true,
-                endDate: { lt: new Date() },
-            },
-            data: {
-                active: false,
-            },
-        })
+        await prisma8Of(prisma).orm.public.LockerReservation
+            .where({ active: true })
+            .where(({ endDate }) => endDate.lt(new Date()))
+            .with(optionalFilters({ lockerId: params.lockerId }))
+            .updateAndCount({ active: false })
     },
 })
 
@@ -45,28 +42,22 @@ export const lockerReservationOperations = {
         operation: async ({ prisma, data, params }) => {
             await deactivateExpiredReservations.internalCall({ prisma, params: { lockerId: params.lockerId } })
 
-            const activeReservation = await prisma.lockerReservation.findFirst({
-                where: {
-                    lockerId: params.lockerId,
-                    active: true,
-                },
-                select: {
-                    id: true,
-                },
-            })
+            const { LockerReservation } = prisma8Of(prisma).orm.public
+            const activeReservation = await LockerReservation
+                .where({ lockerId: params.lockerId, active: true })
+                .select('id')
+                .first()
             // Two reservations racing past this check are still stopped by the database, which holds
             // one active reservation per locker.
             if (activeReservation) {
                 throw new ServiceError('DUPLICATE', 'Skapet er allerede reservert.')
             }
 
-            return await prisma.lockerReservation.create({
-                data: {
-                    groupId: data.groupId,
-                    endDate: data.indefiniteDate ? null : data.endDate,
-                    userId: params.userId,
-                    lockerId: params.lockerId,
-                }
+            return await LockerReservation.create({
+                groupId: data.groupId,
+                endDate: data.indefiniteDate ? null : data.endDate,
+                userId: params.userId,
+                lockerId: params.lockerId,
             })
         },
     }),
@@ -80,11 +71,8 @@ export const lockerReservationOperations = {
      */
     read: defineOperation(lockerReservationContract.read, {
         read: true,
-        operation: ({ prisma, params: { id } }) => prisma.lockerReservation.findUniqueOrThrow({
-            where: {
-                id,
-            },
-        })
+        operation: async ({ prisma, params: { id } }) =>
+            await prisma8Of(prisma).orm.public.LockerReservation.whereUnique({ id }).firstOrThrow()
     }),
 
     /**
@@ -98,39 +86,22 @@ export const lockerReservationOperations = {
      */
     update: defineOperation(lockerReservationContract.update, {
         read: false,
-        authorizerData: async ({ prisma, params, data }) => {
-            const reservation = await prisma.lockerReservation.findUniqueOrThrow({
-                where: {
-                    id: params.id,
-                },
-                select: {
-                    userId: true,
-                },
-            })
-            return {
-                userId: reservation.userId,
-                groupId: data.groupId,
-            }
-        },
+        authorizerData: async ({ prisma, params, data }) => ({
+            userId: await holderOf(prisma, params.id),
+            groupId: data.groupId,
+        }),
         operation: async ({ prisma, data, params: { id } }) => {
-            const { count } = await prisma.lockerReservation.updateMany({
-                where: {
-                    id,
-                    active: true,
-                },
-                data: {
+            const reservation = await prisma8Of(prisma).orm.public.LockerReservation
+                .where({ id, active: true })
+                .updateAll({
                     groupId: data.groupId,
                     endDate: data.indefiniteDate ? null : data.endDate,
-                }
-            })
-            if (count === 0) {
+                })
+                .first()
+            if (!reservation) {
                 throw new ServiceError('BAD PARAMETERS', 'Reservasjonen er avsluttet, og kan ikke endres.')
             }
-            return await prisma.lockerReservation.findUniqueOrThrow({
-                where: {
-                    id,
-                },
-            })
+            return reservation
         },
     }),
 
@@ -142,43 +113,24 @@ export const lockerReservationOperations = {
      */
     deactivate: defineOperation(lockerReservationContract.deactivate, {
         read: false,
-        authorizerData: async ({ prisma, params }) => {
-            const reservation = await prisma.lockerReservation.findUniqueOrThrow({
-                where: {
-                    id: params.id,
-                },
-                select: {
-                    userId: true,
-                },
-            })
-            return { userId: reservation.userId }
-        },
+        authorizerData: async ({ prisma, params }) => ({ userId: await holderOf(prisma, params.id) }),
         operation: async ({ prisma, params: { id } }) => {
             const now = new Date()
-            const { count } = await prisma.lockerReservation.updateMany({
-                where: {
-                    id,
-                    active: true,
-                    OR: [{ endDate: null }, { endDate: { gt: now } }],
-                },
-                data: {
-                    active: false,
-                    endDate: now,
-                },
-            })
-            if (count === 0) {
-                await prisma.lockerReservation.updateMany({
-                    where: {
-                        id,
-                        active: true,
-                    },
-                    data: {
-                        active: false,
-                    },
-                })
-            }
+            const reservation = prisma8Of(prisma).orm.public.LockerReservation.where({ id, active: true })
+            const endedEarly = await reservation
+                .where(({ endDate }) => or(endDate.isNull(), endDate.gt(now)))
+                .updateAndCount({ active: false, endDate: now })
+            if (endedEarly === 0) await reservation.updateAndCount({ active: false })
         },
     }),
 
     internal: { deactivateExpiredReservations },
 } as const
+
+async function holderOf(prisma: PrismaPossibleTransaction<false>, reservationId: number) {
+    const { userId } = await prisma8Of(prisma).orm.public.LockerReservation
+        .whereUnique({ id: reservationId })
+        .select('userId')
+        .firstOrThrow()
+    return userId
+}

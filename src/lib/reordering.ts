@@ -35,3 +35,17 @@ export async function applyUniqueReordering(
     await applyReordering(orderedIds, existingIds, (id, index) => setPosition(id, -(index + 1)))
     await Promise.all(orderedIds.map((id, index) => setPosition(id, index + 1)))
 }
+
+/** Has two items trade positions, through `setPosition`, where no two items may hold the same position. */
+export async function swapPositions(
+    one: PlacedItem,
+    other: PlacedItem,
+    setPosition: (id: number, position: number) => Awaitable<unknown>,
+): Promise<void> {
+    // By way of -1, since neither can take a position the other still holds.
+    await setPosition(one.id, -1)
+    await setPosition(other.id, one.order)
+    await setPosition(one.id, other.order)
+}
+
+type PlacedItem = { id: number, order: number }

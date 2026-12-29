@@ -1,7 +1,11 @@
 import '@ow-server-only'
 import { careersTeamContract } from './contract'
-import { careersTeamDepartmentIncluder } from './constants'
 import { destroyPersons } from './persons/destroyPersons'
+import { withImage } from './persons/withImage'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { swapPositions } from '@/lib/reordering'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
@@ -10,10 +14,14 @@ import type { ExpandedCareerTeamDepartment } from './types'
 export const careersTeamOperations = {
     readDepartments: defineOperation(careersTeamContract.readDepartments, {
         read: true,
-        operation: ({ prisma }): Promise<ExpandedCareerTeamDepartment[]> => prisma.careerTeamDepartment.findMany({
-            orderBy: { order: 'asc' },
-            include: careersTeamDepartmentIncluder,
-        }),
+        operation: async ({ prisma }): Promise<ExpandedCareerTeamDepartment[]> => {
+            const departments = await prisma8Of(prisma).orm.public.CareerTeamDepartment
+                .include('paragraph')
+                .include('persons', persons => persons.with(withImage).orderBy(({ order }) => order.asc()))
+                .orderBy(({ order }) => order.asc())
+                .all()
+            return departments.map(department => linked('CareerTeamDepartment', department))
+        },
     }),
 
     createDepartment: defineOperation(careersTeamContract.createDepartment, {
@@ -24,19 +32,17 @@ export const careersTeamOperations = {
                 data: {},
                 prisma,
             })
-            return prisma.careerTeamDepartment.create({
-                data: { ...data, paragraphId: paragraph.id },
-            })
+            return await prisma8Of(prisma).orm.public.CareerTeamDepartment.create({ ...data, paragraphId: paragraph.id })
         },
     }),
 
     updateDepartment: defineOperation(careersTeamContract.updateDepartment, {
         read: false,
         operation: async ({ prisma, params, data }) => {
-            await prisma.careerTeamDepartment.update({
-                where: { id: params.departmentId },
-                data,
-            })
+            const { CareerTeamDepartment } = prisma8Of(prisma).orm.public
+            await orNotFound(
+                CareerTeamDepartment.whereUnique({ id: params.departmentId }).select('id').updateFirst(data)
+            )
         },
     }),
 
@@ -44,21 +50,17 @@ export const careersTeamOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
-            const department = await prisma.careerTeamDepartment.findUniqueOrThrow({
-                where: { id: params.departmentId },
-                select: { id: true, order: true },
-            })
-            const neighbour = await prisma.careerTeamDepartment.findFirst({
-                where: { order: data.direction === 'UP' ? { lt: department.order } : { gt: department.order } },
-                orderBy: { order: data.direction === 'UP' ? 'desc' : 'asc' },
-                select: { id: true, order: true },
-            })
+            const departments = prisma8Of(prisma).orm.public.CareerTeamDepartment.select('id', 'order')
+            const department = await departments.whereUnique({ id: params.departmentId }).firstOrThrow()
+            const neighbour = await departments
+                .where(({ order }) => (data.direction === 'UP' ? order.lt(department.order) : order.gt(department.order)))
+                .orderBy(({ order }) => (data.direction === 'UP' ? order.desc() : order.asc()))
+                .first()
             if (!neighbour) throw new ServiceError('BAD PARAMETERS', 'Avdelingen kan ikke flyttes dit')
 
-            // Swapped by way of -1, since the order is unique.
-            await prisma.careerTeamDepartment.update({ where: { id: department.id }, data: { order: -1 } })
-            await prisma.careerTeamDepartment.update({ where: { id: neighbour.id }, data: { order: department.order } })
-            await prisma.careerTeamDepartment.update({ where: { id: department.id }, data: { order: neighbour.order } })
+            await swapPositions(department, neighbour, (id, order) => orNotFound(
+                departments.whereUnique({ id }).updateFirst({ order })
+            ))
         },
     }),
 
@@ -70,14 +72,11 @@ export const careersTeamOperations = {
                 await destroyPersons(tx, { departmentId: params.departmentId })
 
                 // The paragraph is on the department's side of the relation, so it does not cascade.
-                const department = await tx.careerTeamDepartment.delete({
-                    where: { id: params.departmentId },
-                    select: { paragraphId: true },
-                })
-                await cmsParagraphOperations.destroy.internalCall({
-                    params: { paragraphId: department.paragraphId },
-                    prisma: tx,
-                })
+                const { CareerTeamDepartment } = prisma8Of(tx).orm.public
+                const { paragraphId } = await orNotFound(
+                    CareerTeamDepartment.whereUnique({ id: params.departmentId }).select('paragraphId').deleteFirst()
+                )
+                await cmsParagraphOperations.destroy.internalCall({ params: { paragraphId }, prisma: tx })
             })
         },
     }),
@@ -86,10 +85,10 @@ export const careersTeamOperations = {
         careersTeamContract.updateDepartmentParagraph,
         {
             ownershipCheck: async ({ params, prisma }) => (
-                await prisma.careerTeamDepartment.findUnique({
-                    where: { paragraphId: params.paragraphId },
-                    select: { id: true },
-                })
+                await prisma8Of(prisma).orm.public.CareerTeamDepartment
+                    .where({ paragraphId: params.paragraphId })
+                    .select('id')
+                    .first()
             ) !== null,
         },
     ),
