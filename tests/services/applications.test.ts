@@ -1,3 +1,4 @@
+import { queriesWaitForALock } from 'tests/eventLock'
 import { insertTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
@@ -118,6 +119,10 @@ afterAll(async () => {
 
 describe('requests of one user at the same moment', () => {
     const deleteApplications = () => prisma.application.deleteMany({ where: { userId: user.id } })
+    const destroy = (committeeParticipationId: number) => applicationOperations.destroy({
+        params: { userId: user.id, committeeParticipationId },
+        session: sessionOf(['APPLICATION_USE']),
+    })
     afterEach(deleteApplications)
 
     test('applications to different committees are all saved, each with its own priority', async () => {
@@ -140,6 +145,39 @@ describe('requests of one user at the same moment', () => {
             reason: { errorCode: 'DUPLICATE', errors: [{ message: 'Dette finnes allerede.' }] },
         })
         expect(await priorities()).toEqual([[participationOf.a, 1]])
+    })
+
+    test('an application sent while another is being deleted leaves no gap in the priorities', async () => {
+        const { a, b, ofOtherUser } = participationOf
+        await apply(a)
+        await apply(b)
+
+        const { sent } = await prisma.$transaction(async tx => {
+            await applicationOperations.destroy({
+                prisma: tx,
+                params: { userId: user.id, committeeParticipationId: a },
+                session: sessionOf(['APPLICATION_USE']),
+            })
+            const sending = apply(ofOtherUser)
+            await Promise.race([sending, queriesWaitForALock(1)])
+            return { sent: sending }
+        })
+        await sent
+
+        expect(await priorities()).toEqual([[b, 1], [ofOtherUser, 2]])
+    })
+
+    test('two applications being deleted are both deleted, and the one left is the first', async () => {
+        const { a, b, ofOtherUser } = participationOf
+        for (const participationIds of Array.from({ length: 10 }, () => [a, b])) {
+            await apply(a)
+            await apply(b)
+            await apply(ofOtherUser)
+            await Promise.all(participationIds.map(destroy))
+
+            expect(await priorities()).toEqual([[ofOtherUser, 1]])
+            await deleteApplications()
+        }
     })
 })
 
