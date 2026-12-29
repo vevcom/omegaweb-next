@@ -4,6 +4,7 @@ import { chatSpaceAuthorizerData } from '@/components/Chat/SpaceAdmin/chatSpaceA
 import { manualChatSpaceClientCapabilities } from '@/capabilities/manualChat/clientCapabilities'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
 import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
+import { texts as spaceAdminTexts } from '@/components/Chat/SpaceAdmin/texts'
 import SpaceName from '@/components/Chat/SpaceAdmin/SpaceName'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -26,12 +27,12 @@ const { page, generateMetadata } = serverPage({
         addAdmins: { capability: manualChatSpaceCapabilities.addAdmins },
     }),
     metadata: ({ space }) => ({ title: space.name }),
-    render: ({ data: { space, rooms, members, admins }, allowed }) => (
+    render: ({ data: { space, rooms, members, admins }, allowed, pickText }) => (
         <PageWrapper>
             <div className="flex flex-col gap-8">
                 <p className="text-base-content/80">
-                    Rom og medlemmer bestemmes her. Endringer er på plass i chatten innen et halvt minutt.
-                    {!space.onHomeserver && ' Chatområdet opprettes nå.'}
+                    {pickText(spaceAdminTexts.decidedHere)}
+                    {!space.onHomeserver && ` ${pickText(spaceAdminTexts.spaceIsBeingCreated)}`}
                 </p>
                 <SpaceName
                     capabilities={ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpaceName')}
@@ -46,7 +47,7 @@ const { page, generateMetadata } = serverPage({
                 </WithGroups>
                 <Form.Form
                     submitter={Submitter.bind(DestroyManualChatSpaceSubmitter, { params: { spaceId: space.id } })}
-                    submitText="Slett chatområdet"
+                    submitText={spaceAdminTexts.deleteSpace}
                     submitColor="error"
                     confirmation={{
                         confirm: true,

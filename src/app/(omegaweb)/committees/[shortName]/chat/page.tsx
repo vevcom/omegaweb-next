@@ -1,10 +1,12 @@
 import ChatSpacePeople from './ChatSpacePeople'
 import { CreateCommitteeChatSpaceSubmitter, DestroyCommitteeChatSpaceSubmitter } from './committeeChatSpaceSubmitters'
+import { texts } from './texts'
 import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import { chatSpaceAuthorizerData } from '@/components/Chat/SpaceAdmin/chatSpaceAuthorizerData'
+import { texts as spaceAdminTexts } from '@/components/Chat/SpaceAdmin/texts'
 import { SpaceAdmin } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -26,22 +28,21 @@ const { page, generateMetadata } = serverPage({
             authorizerData: { groupId: committee.groupId },
         },
     }),
-    metadata: ({ committee }) => ({ title: `Chat for ${committee.name}` }),
-    render: ({ data: { committee, chatSpace }, allowed }) => {
+    metadata: ({ committee }) => ({ title: texts.chatFor(committee.name) }),
+    render: ({ data: { committee, chatSpace }, allowed, pickText }) => {
         if (!chatSpace) {
             return (
                 <div className="flex flex-col gap-4">
-                    <h2>Chat</h2>
+                    <h2>{pickText(texts.chat)}</h2>
                     <p>
-                        {committee.name} har ikke noe chatområde. Et chatområde er komiteens egne rom på chatten, der
-                        de aktive medlemmene er med av seg selv.
+                        {pickText(texts.hasNoSpace(committee.name))}
                     </p>
                     <Form.Form
                         submitter={Submitter.bind(CreateCommitteeChatSpaceSubmitter, {
                             params: { groupId: committee.groupId },
                             authorizerData: { groupId: committee.groupId, pensioned: committee.group.pensioned },
                         })}
-                        submitText="Opprett chatområde"
+                        submitText={texts.createSpace}
                         refreshOnSuccess
                     />
                 </div>
@@ -61,10 +62,10 @@ const { page, generateMetadata } = serverPage({
                     flex flex-col gap-2
                     [&_h2]:m-0
                 ">
-                    <h2>Chat for {committee.name}</h2>
+                    <h2>{pickText(texts.chatFor(committee.name))}</h2>
                     <p className="text-base-content/80">
-                        Rom og medlemmer bestemmes her. Endringer er på plass i chatten innen et halvt minutt.
-                        {!space.onHomeserver && ' Chatområdet opprettes nå.'}
+                        {pickText(spaceAdminTexts.decidedHere)}
+                        {!space.onHomeserver && ` ${pickText(spaceAdminTexts.spaceIsBeingCreated)}`}
                     </p>
                 </header>
                 <SpaceAdmin
@@ -84,7 +85,7 @@ const { page, generateMetadata } = serverPage({
                         implementationParams: { groupId },
                         authorizerData: { groupId },
                     })}
-                    submitText="Slett chatområdet"
+                    submitText={spaceAdminTexts.deleteSpace}
                     submitColor="error"
                     refreshOnSuccess
                     confirmation={{

@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { onePickedKind } from '@/components/FormKinds/OnePickedKind'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -7,20 +8,20 @@ import type { UserPageReader } from '@/contexts/paging/UserPaging'
 
 export const SpaceNameSubmitter = Submitter.fromContract(
     { entry: chatSpaceNameContract.update },
-    ({ Field }) => <Field kind="string" name="name" label="Navn" />,
+    ({ Field }) => <Field kind="string" name="name" label={texts.name} />,
 )
 
 export const CreateRoomSubmitter = Submitter.fromContract(
     { entry: chatSpaceContract.createRoom },
     ({ Field }) => <>
-        <Field kind="string" name="name" label="Navn" />
-        <Field kind="boolean" slider name="isPrivate" label="Privat, bare for dem som legges til" />
+        <Field kind="string" name="name" label={texts.name} />
+        <Field kind="boolean" slider name="isPrivate" label={texts.isPrivate} />
     </>,
 )
 
 export const UpdateRoomSubmitter = Submitter.fromContract(
     { entry: chatSpaceContract.updateRoom },
-    ({ Field }) => <Field kind="string" name="name" label="Navn" />,
+    ({ Field }) => <Field kind="string" name="name" label={texts.name} />,
 )
 
 export const DestroyRoomSubmitter = Submitter.fromContract({ entry: chatSpaceContract.destroyRoom })
@@ -28,13 +29,13 @@ export const DestroyRoomSubmitter = Submitter.fromContract({ entry: chatSpaceCon
 export const AddRoomMembersSubmitter = Submitter.fromContract(
     { entry: chatSpaceContract.addRoomMembers, kinds: { ...Form.kinds, onePicked: onePickedKind } },
     ({ Field }) => ({ options }: AddRoomMembersProps) => (
-        <Field kind="onePicked" name="userIds" label="Medlem av chatområdet" options={options} />
+        <Field kind="onePicked" name="userIds" label={texts.memberOfSpace} options={options} />
     ),
 )
 
 export const RemoveRoomMembersSubmitter = Submitter.fromContract(
     { entry: chatSpaceContract.removeRoomMembers },
-    ({ Field }) => <Field kind="hidden" name="userIds" label="Medlem" />,
+    ({ Field }) => <Field kind="hidden" name="userIds" label={texts.member} />,
 )
 
 export const AddMembersSubmitter = Submitter.fromContract(
@@ -42,16 +43,16 @@ export const AddMembersSubmitter = Submitter.fromContract(
     ({ Field, Values }) => ({ readPage }: AddMembersProps) => (readPage ? <>
         <Values of={['userIds']}>
             {([userIds]) => userIds && userIds.length > 0 && <Form.SubmitButton>
-                Legg til {userIds.length} bruker(e)
+                {texts.addUsers(userIds.length)}
             </Form.SubmitButton>}
         </Values>
-        <Field kind="users" name="userIds" label="Nye medlemmer" readPage={readPage} />
-    </> : <Field kind="hidden" name="userIds" label="Medlem" />),
+        <Field kind="users" name="userIds" label={texts.newMembers} readPage={readPage} />
+    </> : <Field kind="hidden" name="userIds" label={texts.member} />),
 )
 
 export const RemoveMembersSubmitter = Submitter.fromContract(
     { entry: chatSpaceContract.removeMembers },
-    ({ Field }) => <Field kind="hidden" name="userIds" label="Medlem" />,
+    ({ Field }) => <Field kind="hidden" name="userIds" label={texts.member} />,
 )
 
 /**

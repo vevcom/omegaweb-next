@@ -1,5 +1,7 @@
 'use client'
 import { AddManualChatSpaceAdminsSubmitter, RemoveManualChatSpaceAdminsSubmitter } from './ManualChatSpaceSubmitters'
+import { usePickText } from '#pickText'
+import { texts } from '@/app/(omegaweb)/admin/chat-spaces/texts'
 import AddUsersPopUp from '@/components/Chat/SpaceAdmin/AddUsersPopUp'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -8,19 +10,20 @@ import type { PopUpKeyType } from '@/contexts/PopUp'
 type Admin = { id: number, firstname: string, lastname: string }
 
 export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admins: Admin[] }) {
+    const pickText = usePickText()
+
     return (
         <section className="flex flex-col gap-2">
-            <h2>Styres av</h2>
+            <h2>{pickText(texts.runBy)}</h2>
             <p className="text-base-content/80">
-                De som styrer chatområdet bestemmer rommene og medlemmene her, og kan fjerne meldinger og feste dem
-                i rommene. De er selv med i chatområdet.
+                {pickText(texts.whatThoseWhoRunItDo)}
             </p>
             <Form.Allowed submitter={AddManualChatSpaceAdminsSubmitter}>
-                <AddUsersPopUp popUpKey={pickAdminsPopUpKey(spaceId)} buttonText="Velg hvem som styrer">
+                <AddUsersPopUp popUpKey={pickAdminsPopUpKey(spaceId)} buttonText={texts.chooseWhoRunsIt}>
                     <AddAdmins spaceId={spaceId} />
                 </AddUsersPopUp>
             </Form.Allowed>
-            {admins.length === 0 && <p className="text-base-content/80 italic">Ingen styrer chatområdet ennå.</p>}
+            {admins.length === 0 && <p className="text-base-content/80 italic">{pickText(texts.nobodyRunsIt)}</p>}
             {admins.map(admin => (
                 <div
                     key={admin.id}
@@ -34,7 +37,7 @@ export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admi
                         submitter={Submitter.bind(RemoveManualChatSpaceAdminsSubmitter, { params: { spaceId } })}
                         defaultValues={{ userIds: [admin.id] }}
                         className="w-auto!"
-                        submitText="Fjern"
+                        submitText={texts.remove}
                         submitColor="error"
                         refreshOnSuccess
                     />

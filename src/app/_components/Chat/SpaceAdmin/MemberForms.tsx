@@ -1,5 +1,6 @@
 'use client'
 import { AddMembersSubmitter, RemoveMembersSubmitter } from './SpaceSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -17,7 +18,7 @@ export function RemoveMember({ capability, spaceId, userId, name }: {
         submitter={Submitter.bind(submitter, { params: { spaceId } })}
         defaultValues={{ userIds: [userId] }}
         className="w-auto!"
-        submitText="Fjern"
+        submitText={texts.remove}
         submitColor="error"
         refreshOnSuccess
         confirmation={{ confirm: true, text: `Fjerne ${name} fra chatområdet og rommene i det?` }}
@@ -35,7 +36,7 @@ export function AddMember({ capability, spaceId, userId }: {
         submitter={Submitter.bind(submitter, { params: { spaceId } })}
         defaultValues={{ userIds: [userId] }}
         className="w-auto!"
-        submitText="Legg til"
+        submitText={texts.add}
         submitColor="neutral"
         refreshOnSuccess
         props={{ readPage: null }}

@@ -1,4 +1,6 @@
 'use client'
+import { texts } from '@/app/(omegaweb)/admin/chat-spaces/texts'
+import { texts as spaceAdminTexts } from '@/components/Chat/SpaceAdmin/texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
@@ -9,16 +11,16 @@ export const AddManualChatSpaceAdminsSubmitter = Submitter.fromCapability(
     ({ Field, Values }) => <>
         <Values of={['userIds']}>
             {([userIds]) => userIds && userIds.length > 0 && <Form.SubmitButton>
-                Legg til {userIds.length} bruker(e)
+                {spaceAdminTexts.addUsers(userIds.length)}
             </Form.SubmitButton>}
         </Values>
-        <Field kind="users" name="userIds" label="Nye som styrer" />
+        <Field kind="users" name="userIds" label={texts.newToRunIt} />
     </>,
 )
 
 export const RemoveManualChatSpaceAdminsSubmitter = Submitter.fromCapability(
     { capability: manualChatSpaceCapabilities.removeAdmins },
-    ({ Field }) => <Field kind="hidden" name="userIds" label="Styrer" />,
+    ({ Field }) => <Field kind="hidden" name="userIds" label={texts.runsIt} />,
 )
 
 export const DestroyManualChatSpaceSubmitter = Submitter.fromCapability({

@@ -1,5 +1,7 @@
 'use client'
 import { AddRoomMembersSubmitter, RemoveRoomMembersSubmitter } from './SpaceSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -16,6 +18,7 @@ type PropTypes = {
 const nameOf = (user: { firstname: string, lastname: string }) => `${user.firstname} ${user.lastname}`
 
 export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceMembers }: PropTypes) {
+    const pickText = usePickText()
     const addRoomMembers = Submitter.setCapability(
         AddRoomMembersSubmitter,
         ClientCapabilities.under(capabilities, 'addRoomMembers'),
@@ -35,7 +38,7 @@ export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceM
             [&_form>*:last-child]:mt-0
         ">
             {room.pickedMembers.length === 0 && (
-                <p className="text-base-content/80 italic text-s">Ingen er lagt til i rommet.</p>
+                <p className="text-base-content/80 italic text-s">{pickText(texts.nobodyInRoom)}</p>
             )}
             {room.pickedMembers.map(pickedMember => (
                 <div key={pickedMember.id} className="flex flex-row items-center gap-4">
@@ -44,7 +47,7 @@ export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceM
                         submitter={Submitter.bind(removeRoomMembers, { params: ofRoom })}
                         defaultValues={{ userIds: [pickedMember.id] }}
                         className="w-auto!"
-                        submitText="Fjern"
+                        submitText={texts.remove}
                         submitColor="error"
                         refreshOnSuccess
                     />
@@ -57,7 +60,7 @@ export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceM
                     key={spaceMembersNotPicked.length}
                     defaultValues={{ userIds: [spaceMembersNotPicked[0].id] }}
                     className="flex flex-row items-center gap-2 w-auto!"
-                    submitText="Legg til"
+                    submitText={texts.add}
                     submitColor="neutral"
                     refreshOnSuccess
                     props={{
