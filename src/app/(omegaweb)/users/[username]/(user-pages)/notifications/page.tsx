@@ -13,11 +13,12 @@ import { browserPushSubscriptionCapabilities } from '@/capabilities/notification
 import { pushIsConfigured, vapid } from '@/services/notifications/methods/constants'
 import PushDeviceSettings from '@/components/PushNotifications/PushDeviceSettings'
 import NotificationSubscriptionTree from '@/components/Notifications/NotificationSubscriptionTree'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
+    route: userRoutes.user.notifications,
+    operation: async ({ params, session }) => {
         const { profile } = await getProfileForUserPage(params, 'notifications', session)
 
         const [special, manual, subscriptions] = await Promise.all([

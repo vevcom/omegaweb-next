@@ -20,17 +20,18 @@ import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { studyProgrammeServerCapabilities } from '@/capabilities/groups/studyProgrammes/serverCapabilities'
 import { runCapability } from '@/auth/authorizer/capabilities'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { serverPage } from '@/app/ServerPage'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 /**
  * The first cards are what the user may change about themselves, which an administrator may change
  * for them as well. The rest is for administrators only.
  */
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
+    route: userRoutes.user.settings,
+    operation: async ({ params, session }) => {
         const { profile } = await getProfileForUserPage(params, 'settings', session)
 
         // Study programme membership normally comes from Feide. Putting someone on one by hand is

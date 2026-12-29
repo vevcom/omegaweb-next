@@ -3,10 +3,9 @@ import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { serverLayout, withFallback, withPageSession } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import UserNavBar from '@/app/(omegaweb)/users/[username]/UserNavBar'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import { notFound } from 'next/navigation'
-import type { LayoutOperationArgs } from '@/app/ServerPage'
-import type { PropTypes } from '@/app/(omegaweb)/users/[username]/page'
 import type { Metadata } from 'next'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { PageTitle } from '@/contexts/PageTitle'
@@ -24,7 +23,7 @@ function userPagesTitle(
     return { title: /[sxz]$/i.test(name) ? `${name}' sider` : `${name}s sider` }
 }
 
-export async function generateMetadata({ params }: PropTypes): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
     return withPageSession(async (session) => {
         const paramUsername = (await params).username
         const username = paramUsername === 'me' ? session.user?.username : paramUsername
@@ -38,8 +37,9 @@ export async function generateMetadata({ params }: PropTypes): Promise<Metadata>
 }
 
 export default serverLayout({
-    operation: async ({ params, session }: LayoutOperationArgs<{ username: string }>) => {
-        let username = decodeURIComponent(params.username)
+    route: userRoutes.user,
+    operation: async ({ params, session }) => {
+        let { username } = params
         if (username === 'me') {
             if (!session.user) return notFound()
             username = session.user.username

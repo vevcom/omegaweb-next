@@ -14,30 +14,26 @@ import DirectMessageButton from '@/app/(omegaweb)/users/[username]/DirectMessage
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { siteRedirect } from '@/app/domainContextOfRequest'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
-import { appHref } from '@/lib/sites/href'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { interestGroupRoutes } from '@/app/(omegaweb)/interest-groups/routes'
+import { omegaRoutes } from '@/app/(omegaweb)/routes'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
+import { omegaAuthRoutes } from '@/app/(omegaweb)/(auth)/routes'
 import { omegaAuthLinks } from '@/app/(omegaweb)/(auth)/links'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faSignOut } from '@fortawesome/free-solid-svg-icons'
 import React from 'react'
-import type { PageOperationArgs } from '@/app/ServerPage'
-
-export type PropTypes = {
-    params: Promise<{
-        username: string
-    }>,
-}
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
+    route: userRoutes.user,
+    operation: async ({ params, session }) => {
         if (params.username === 'me') {
             // The login lands here, and would send a company user straight back.
-            if (session.companyUser) await siteRedirect(omegaLinks.frontpage())
-            await siteRedirect(session.user ? omegaLinks.user(session.user) : omegaAuthLinks.login())
+            if (session.companyUser) await siteRedirect(omegaRoutes.frontpage)
+            await siteRedirect(session.user ? userRoutes.user(session.user) : omegaAuthLinks.login())
         }
 
         const profile = await userServerCapabilities.readProfile({
-            params: { username: decodeURIComponent(params.username) },
+            params: { username: params.username },
         })
         const flairs = await flairServerCapabilities.readUserFlairs({ params: { userId: profile.user.id } })
         const isOwnProfile = profile.user.id === session.user?.id
@@ -132,7 +128,7 @@ const { page, generateMetadata } = serverPage({
                                             {activeInterestGroups.map(membership =>
                                                 <SiteLink
                                                     key={`${membership.interestGroup.id}-${membership.order}`}
-                                                    href={appHref(`/interest-groups/${membership.interestGroup.id}`)}
+                                                    to={interestGroupRoutes.interestGroup(membership.interestGroup)}
                                                     className="no-underline group"
                                                 >
                                                     <p className="
@@ -155,7 +151,7 @@ const { page, generateMetadata } = serverPage({
                                         />
                                     )}
                                     {isOwnProfile && (
-                                        <SiteLink href={appHref('/logout')}>
+                                        <SiteLink to={omegaAuthRoutes.logout}>
                                             <Button color="neutral" className="flex! items-center! gap-[0.5em]!">
                                                 <FontAwesomeIcon icon={faSignOut} />
                                                 <p className="w-[8em]">Logg ut</p>

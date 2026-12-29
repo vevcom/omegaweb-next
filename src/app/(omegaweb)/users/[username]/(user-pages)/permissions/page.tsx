@@ -2,11 +2,12 @@ import Card from '@/components/UI/Card'
 import Permission from '@/components/Permission/Permission'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { permissionServerCapabilities } from '@/capabilities/permissions/serverCapabilities'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
+    route: userRoutes.user.permissions,
+    operation: async ({ params, session }) => {
         const { profile } = await getProfileForUserPage(params, 'permissions', session)
         return permissionServerCapabilities.readPermissionsOfUser({ params: { userId: profile.user.id } })
     },

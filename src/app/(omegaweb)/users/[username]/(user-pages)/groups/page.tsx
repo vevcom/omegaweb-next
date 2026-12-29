@@ -16,9 +16,9 @@ import { committeeServerCapabilities } from '@/capabilities/groups/committees/se
 import { interestGroupServerCapabilities } from '@/capabilities/groups/interestGroups/serverCapabilities'
 import { manualGroupServerCapabilities } from '@/capabilities/groups/manualGroups/serverCapabilities'
 import { revueSubGroupServerCapabilities } from '@/capabilities/groups/revueSubGroups/serverCapabilities'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { serverPage } from '@/app/ServerPage'
 import { runCapability } from '@/auth/authorizer/capabilities'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 // Each group type guards the memberships in it on its own, so the page shows the types the
 // session may read and leaves the rest out.
@@ -61,7 +61,8 @@ const groupTypes = [
 ] as const
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
+    route: userRoutes.user.groups,
+    operation: async ({ params, session }) => {
         const { profile } = await getProfileForUserPage(params, 'groups', session)
         const userId = profile.user.id
 

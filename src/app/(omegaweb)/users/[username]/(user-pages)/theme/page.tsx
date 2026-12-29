@@ -1,11 +1,12 @@
 import ThemeForm from '@/app/(omegaweb)/users/[username]/(user-pages)/theme/ThemeForm'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { serverPage } from '@/app/ServerPage'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
+    route: userRoutes.user.theme,
+    operation: async ({ params, session }) => {
         const { profile } = await getProfileForUserPage(params, 'theme', session)
         const privateUser = await userServerCapabilities.read({ params: { username: profile.user.username } })
         return { username: profile.user.username, theme: privateUser.theme }

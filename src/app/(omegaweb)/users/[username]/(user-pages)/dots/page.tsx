@@ -2,11 +2,12 @@ import Card from '@/components/UI/Card'
 import UserDots from '@/components/Dot/UserDots'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { dotServerCapabilities } from '@/capabilities/dots/serverCapabilities'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
+    route: userRoutes.user.dots,
+    operation: async ({ params, session }) => {
         const { profile } = await getProfileForUserPage(params, 'dots', session)
         const dots = await dotServerCapabilities.readForUser({ params: { userId: profile.user.id } })
         return { profile, dots }
