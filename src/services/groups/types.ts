@@ -1,4 +1,5 @@
 import type { membershipFieldsToExpose } from './constants'
+import type { LanguageText } from '@/lib/languages'
 import type {
     Class,
     Committee,
@@ -89,7 +90,7 @@ export type GroupWithRelationsNameInferencer = GroupWithRelations<
 */
 export type GroupTypeInfo = {
     name: string,
-    namePlural: string,
+    namePlural: LanguageText,
     description: string
 }
 

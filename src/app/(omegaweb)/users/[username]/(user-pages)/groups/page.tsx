@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import SimpleTable from '@/components/Table/SimpleTable'
@@ -72,17 +73,17 @@ const { page, generateMetadata } = serverPage({
                 memberships: await readMemberships({ params: { userId } }),
             })))
     },
-    render: ({ data: sections }) => (
+    render: ({ data: sections, pickText }) => (
         <Card>
-            <h2>Grupper</h2>
+            <h2>{pickText(texts.groups)}</h2>
             {sections.map(({ type, memberships }) =>
                 <section key={type} className="mt-(--card-padding) overflow-x-auto">
-                    <h3>{groupTypesConfig[type].namePlural}</h3>
+                    <h3>{pickText(groupTypesConfig[type].namePlural)}</h3>
                     {memberships.length === 0 ? (
-                        <p className="text-base-content/80">Ingen medlemskap.</p>
+                        <p className="text-base-content/80">{pickText(texts.noMemberships)}</p>
                     ) : (
                         <SimpleTable
-                            header={['Gruppe', 'Orden', 'Status']}
+                            header={[texts.group, texts.order, texts.status]}
                             body={memberships.map(membership => [
                                 <>
                                     {membership.groupName}
@@ -90,9 +91,11 @@ const { page, generateMetadata } = serverPage({
                                 </>,
                                 membership.order,
                                 <>
-                                    {membership.active ? 'Aktiv' : 'Inaktiv'}
+                                    {pickText(membership.active ? texts.active : texts.inactive)}
                                     {membership.admin && (
-                                        <span className="block text-base-content/80 text-s">Administrator</span>
+                                        <span className="block text-base-content/80 text-s">
+                                            {pickText(texts.administrator)}
+                                        </span>
                                     )}
                                 </>,
                             ])}

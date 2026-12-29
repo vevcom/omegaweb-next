@@ -4,6 +4,7 @@ import { groupTypesMigratedStraightAway } from './constants'
 import { groupTypesConfig } from '@/services/groups/constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
+import { pickDefaultText } from '@/lib/languages'
 import { GroupType } from '@/prisma-generated-pn/client'
 import type { OmegaOrderRequirement } from './types'
 
@@ -52,7 +53,7 @@ export const omegaOrderOperations = {
                 return {
                     key: `GROUPS_MIGRATED_${groupType}`,
                     description:
-                        `Alle ${groupTypesConfig[groupType].namePlural.toLowerCase()} er i orden ${order}`,
+                        `Alle ${pickDefaultText(groupTypesConfig[groupType].namePlural).toLowerCase()} er i orden ${order}`,
                     fulfilled: behind === 0,
                     detail: behind === 0 ? undefined : `${behind} gjenstår`,
                 } satisfies OmegaOrderRequirement

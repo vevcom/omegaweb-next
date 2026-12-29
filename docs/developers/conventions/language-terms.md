@@ -19,6 +19,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 |---|---|---|
 | abonnent | abonnent | subscriber |
 | administrasjon | administrasjon | administration |
+| alias | alias | alias |
 | arkivert bruker | arkivert brukar | archived user |
 | arrangement | arrangement | event |
 | artikkel | artikkel | article |
@@ -33,6 +34,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | bruker | brukar | user |
 | butikk | butikk | shop |
 | chatområde | chatområde | chat space |
+| e-postliste | e-postliste | mailing list |
 | e-posttjener | e-posttenar | mail server |
 | fremheving | framheving | highlight |
 | frysperiode for prikker | frysperiode for prikkar | dot freeze period |
@@ -64,6 +66,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | oppmøte | oppmøte | attendance |
 | orden | orden | order |
 | pensjonert gruppe | pensjonert gruppe | retired group |
+| postkasse | postkasse | mailbox |
 | produkt | produkt | product |
 | produktkatalog | produktkatalog | product catalogue |
 | påmelding | påmelding | registration |
@@ -95,3 +98,4 @@ An English text may explain such a name the first time it is used, as in "a soel
 | varslingsside | varslingsside | reporting page |
 | venteliste | venteliste | waiting list |
 | verv | verv | office |
+| videresending | vidaresending | forwarding |

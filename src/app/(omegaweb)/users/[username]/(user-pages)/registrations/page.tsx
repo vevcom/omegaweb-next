@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import UpcomingRegistrationRow from './UpcomingRegistrationRow'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
@@ -16,13 +17,13 @@ const { page, generateMetadata } = serverPage({
         })
         return { profile, registrations }
     },
-    render: ({ data }) => (
+    render: ({ data, pickText }) => (
         <Card className="min-h-full">
-            <h2>Påmeldinger</h2>
+            <h2>{pickText(texts.registrations)}</h2>
             {data.registrations.length === 0 ? (
                 <p>
-                    Ingen påmeldinger til kommende arrangementer.{' '}
-                    <SiteLink href={omegaEventLinks.list()}>Se hvad der hender</SiteLink>
+                    {pickText(texts.noUpcoming)}{' '}
+                    <SiteLink href={omegaEventLinks.list()}>{texts.seeEvents}</SiteLink>
                 </p>
             ) : (
                 <div className="row-list">

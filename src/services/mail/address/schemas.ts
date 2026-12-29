@@ -1,3 +1,5 @@
+import { texts } from './texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { validMailAddressDomains } from '@/services/mail/domains'
 import { z } from 'zod'
 
@@ -11,12 +13,12 @@ export const MAIL_ADDRESS_LOCAL_PART_MAX_LENGTH = 64
  */
 export const mailAddressDataFieldSchemas = z.object({
     localPart: z.string().trim().toLowerCase()
-        .min(1, 'Skriv inn det som skal stå foran @')
-        .max(MAIL_ADDRESS_LOCAL_PART_MAX_LENGTH, `Maks ${MAIL_ADDRESS_LOCAL_PART_MAX_LENGTH} tegn foran @`)
-        .regex(MAIL_ADDRESS_LOCAL_PART, 'Bare bokstaver, tall og . _ + - mellom dem'),
+        .min(1, issueMessage(texts.localPartRequired))
+        .max(MAIL_ADDRESS_LOCAL_PART_MAX_LENGTH, issueMessage(texts.localPartTooLong(MAIL_ADDRESS_LOCAL_PART_MAX_LENGTH)))
+        .regex(MAIL_ADDRESS_LOCAL_PART, issueMessage(texts.localPartCharacters)),
     domain: z.string().trim().toLowerCase().refine(
         domain => validMailAddressDomains().includes(domain),
-        () => ({ message: `Domenet er ugyldig. Gyldige domener er: ${validMailAddressDomains().join(', ')}` }),
+        () => ({ message: issueMessage(texts.invalidDomain(validMailAddressDomains())) }),
     ),
     forwardsToPrivateEmail: z.boolean(),
 })
