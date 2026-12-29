@@ -35,11 +35,9 @@ const visibility = implementDoubleLevelVisibilityOperations(newsContract.visibil
 })
 
 const article = implementArticleOperations(newsContract.article, {
-    authorizerData: async ({ implementationParams, prisma }) => ({
-        visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({
-            params: { id: implementationParams.newsId },
-            prisma
-        })
+    authorizerData: ({ implementationParams, prisma }) => visibility.internal.authorizerData({
+        params: { id: implementationParams.newsId },
+        prisma,
     }),
     ownedArticles: async ({ implementationParams, prisma }) => {
         const news = await prisma.newsArticle.findUniqueOrThrow({
@@ -61,22 +59,14 @@ export const newsOperations = {
             const backupEndDateTime = new Date(Date.now() + defaultNewsArticleOldCutoff * 24 * 60 * 60 * 1000)
 
             const createdArticle = await article.internal.create.internalCall({ prisma, data: { name } })
-            const visibilityRegular = await visibility.internal.create.internalCall({
-                prisma,
-                data: { requirements: data.visibilityRegularRequirements },
-            })
-            const visibilityAdmin = await visibility.internal.create.internalCall({
-                prisma,
-                data: { requirements: data.visibilityAdminRequirements },
-            })
+            const levels = await visibility.internal.createLevels.internalCall({ prisma, data })
 
             return prisma.newsArticle.create({
                 data: {
                     description,
                     endDateTime: endDateTime ?? backupEndDateTime,
                     article: { connect: { id: createdArticle.id } },
-                    visibilityRegular: { connect: { id: visibilityRegular.id } },
-                    visibilityAdmin: { connect: { id: visibilityAdmin.id } },
+                    ...levels,
                 },
                 include: newsArticleRelationsIncluder,
             })
@@ -84,21 +74,12 @@ export const newsOperations = {
     }),
     destroy: defineOperation(newsContract.destroy, {
         read: false,
-        authorizerData: async ({ params, prisma }) => ({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
-        }),
+        authorizerData: ({ params, prisma }) => visibility.internal.authorizerData({ params, prisma }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             // The news row goes first: it restricts the deletion of its article and visibilities.
             const news = await prisma.newsArticle.delete({ where: { id: params.id } })
-            await visibility.internal.destroy.internalCall({
-                prisma,
-                params: { visibilityId: news.visibilityAdminId },
-            })
-            await visibility.internal.destroy.internalCall({
-                prisma,
-                params: { visibilityId: news.visibilityRegularId },
-            })
+            await visibility.internal.destroyLevels.internalCall({ prisma, params: news })
             await article.internal.destroy.internalCall({
                 prisma,
                 params: { articleId: news.articleId },
@@ -162,7 +143,7 @@ export const newsOperations = {
             })
             return {
                 published,
-                visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
+                ...await visibility.internal.authorizerData({ params, prisma }),
             }
         },
         operation: async ({ prisma, params }) => prisma.newsArticle.findUniqueOrThrow({
@@ -172,9 +153,7 @@ export const newsOperations = {
     }),
     update: defineOperation(newsContract.update, {
         read: false,
-        authorizerData: async ({ params, prisma }) => ({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
-        }),
+        authorizerData: ({ params, prisma }) => visibility.internal.authorizerData({ params, prisma }),
         operation: async ({ prisma, params, data }) =>
             prisma.newsArticle.update({
                 where: { id: params.id },
@@ -196,9 +175,7 @@ export const newsOperations = {
      */
     setPublished: defineOperation(newsContract.setPublished, {
         read: false,
-        authorizerData: async ({ params, prisma }) => ({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
-        }),
+        authorizerData: ({ params, prisma }) => visibility.internal.authorizerData({ params, prisma }),
         operation: async ({ prisma, params, data }) => {
             const previous = await prisma.newsArticle.findUniqueOrThrow({
                 where: { id: params.id },
