@@ -3,6 +3,7 @@ import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { chatSpaceNotificationOperations } from '@/services/chat/spaces/notifications/operations'
 import { chatDirectAndGroupNotificationChannel } from '@/services/chat/directAndGroupNotificationChannel'
 import { prisma } from '@/prisma-pn-client-instance'
+import { userLib } from '@/services/users/lib'
 import type { ChatPowerLevels, Homeserver } from './client'
 import type { SyncReport } from './report'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -229,5 +230,5 @@ async function readNameOf(homeserver: Homeserver, matrixId: string): Promise<str
         where: { localpart },
         select: { user: { select: { firstname: true, lastname: true } } },
     })
-    return chatUser?.user ? `${chatUser.user.firstname} ${chatUser.user.lastname}` : 'Noen'
+    return chatUser?.user ? userLib.fullName(chatUser.user) : 'Noen'
 }

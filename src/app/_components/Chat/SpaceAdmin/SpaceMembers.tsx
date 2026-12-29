@@ -1,6 +1,7 @@
 'use client'
 import Tag from './Tag'
 import { RemoveMember } from './MemberForms'
+import { userLib } from '@/services/users/lib'
 import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ChatSpaceMemberOverview } from '@/services/chat/spaces/types'
@@ -21,7 +22,7 @@ export default function SpaceMembers({ capability, spaceId, members, addMembers 
             {addMembers}
             {members.length === 0 && <p className="text-base-content/80 italic">Chatområdet har ingen medlemmer.</p>}
             {members.map(member => {
-                const name = `${member.firstname} ${member.lastname}`
+                const name = userLib.fullName(member)
                 return (
                     <div
                         key={member.id}

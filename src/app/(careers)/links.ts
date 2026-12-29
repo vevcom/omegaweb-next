@@ -2,6 +2,7 @@ import { careerPages } from './config'
 import { defineLinks } from '@/lib/sites/defineLinks'
 import { formatVevenUri } from '@/lib/urlEncoding'
 import { QueryParams } from '@/lib/queryParams/queryParams'
+import { companyUserLib } from '@/services/careers/companies/users/lib'
 import type { AppHref } from '@/lib/sites/href'
 import type { PagesMount } from '@/lib/sites/defineLinks'
 
@@ -40,7 +41,7 @@ export const careerLinks: CareerLinks = defineLinks<PagesMount, CareerLinks>(hre
     companyUsers: company => href(`${companyPath(company)}/users`),
     companySettings: company => href(`${companyPath(company)}/settings`),
     companyUser: (company, companyUser) => href(
-        `${companyPath(company)}/users/${formatVevenUri(`${companyUser.firstname} ${companyUser.lastname}`, companyUser.id)}`
+        `${companyPath(company)}/users/${formatVevenUri(companyUserLib.fullName(companyUser), companyUser.id)}`
     ),
     profile: () => href('/profile'),
     companyPassword: token => href('/company-password', QueryParams.token.encodeUrl(token)),

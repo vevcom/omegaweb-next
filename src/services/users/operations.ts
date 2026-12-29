@@ -9,6 +9,7 @@ import {
     userPrivateSelection,
     userProfileSelection
 } from './constants'
+import { userLib } from './lib'
 import { profileImageCollection } from './profileImageCollection'
 import { vevenMailAddressOperations } from './vevenMailAddress'
 import { implementSearchOperation } from '@/services/search/implement'
@@ -281,7 +282,7 @@ export const userOperations = {
         toSearchResult: user => ({
             key: `user-${user.id}`,
             href: userRoutes.user(user).href,
-            label: `${user.firstname} ${user.lastname}`,
+            label: userLib.fullName(user),
             sublabel: `@${user.username}`,
             image: user.image,
         }),
@@ -656,7 +657,7 @@ export const userOperations = {
                     data: {
                         imageFile: data.imageFile,
                         imageName: 'Profilbilde',
-                        imageAlt: `Profilbilde av ${existingUser.firstname} ${existingUser.lastname}`.slice(0, 100),
+                        imageAlt: `Profilbilde av ${userLib.fullName(existingUser)}`.slice(0, 100),
                     },
                 })
 

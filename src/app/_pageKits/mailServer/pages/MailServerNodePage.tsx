@@ -19,6 +19,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { withFallback } from '@/app/ServerPage'
 import { runCapability } from '@/auth/authorizer/capabilities'
 import GroupsProvider from '@/contexts/Groups'
+import { userLib } from '@/services/users/lib'
 import type { MailServerPart } from '@/pageKits/mailServer/links'
 import type { ErrorCode } from '@/services/error'
 import type { MailFlowObject, MailListTypes } from '@/services/mail/types'
@@ -46,7 +47,7 @@ function focusedLabel(filter: MailListTypes, id: number, data: MailFlowObject) {
     if (filter === 'mailaddressExternal') return data.mailaddressExternal.find(external => external.id === id)?.address
     if (filter === 'group') return data.group.find(group => group.id === id)?.name
     const user = data.user.find(focusedUser => focusedUser.id === id)
-    return user && `${user.firstname} ${user.lastname}`
+    return user && userLib.fullName(user)
 }
 
 /** Aliases and mailing lists have owners; the matrix is empty for the other nodes, which have no owners to edit. */

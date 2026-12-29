@@ -21,6 +21,7 @@ import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { Suspendful } from '@/app/Suspendful'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
+import { userLib } from '@/services/users/lib'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPencil } from '@fortawesome/free-solid-svg-icons'
 
@@ -41,7 +42,7 @@ const { page, generateMetadata } = serverPage({
     },
     metadata: ({ ledgerAccount, member }) => {
         if (ledgerAccount.type === 'GROUP') return { title: ledgerAccountName(ledgerAccount, 'Gruppekonto') }
-        return { title: member ? `Kontoen til ${member.firstname} ${member.lastname}` : 'Medlemskonto' }
+        return { title: member ? `Kontoen til ${userLib.fullName(member)}` : 'Medlemskonto' }
     },
     capabilities: ({ ledgerAccount }, session) => ({
         update: {
@@ -75,7 +76,7 @@ const { page, generateMetadata } = serverPage({
             {member && (
                 <p className="px-(--card-padding) pt-(--card-padding)">
                     Kontoen tilhører{' '}
-                    <SiteLink to={userRoutes.user(member)}>{member.firstname} {member.lastname}</SiteLink>
+                    <SiteLink to={userRoutes.user(member)}>{userLib.fullName(member)}</SiteLink>
                 </p>
             )}
             {ledgerAccount.type === 'GROUP' && allowed.update.authorized && (
