@@ -4,7 +4,7 @@ import { canReadCompanies } from '@/services/careers/companies/auth'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
-import type { EventAccess, EventViewer } from './types'
+import type { AdministeredBy, EventAccess, EventViewer, SeenBy } from './types'
 
 /**
  * Whether no one administrates an event but those with EVENT_ADMIN: it has no requirements, or one
@@ -128,7 +128,7 @@ function eventsAdministeredBy(session: SessionMaybeUser): Prisma.EventWhereInput
     ]
 }
 
-/** Who is asking, for the filter of an authorizer. The operation makes the condition with `seenBy`. */
+/** Who is asking, for the filter of an authorizer. The operation makes the condition with `seenBy` or `administeredBy`. */
 export const eventViewer = (session: SessionMaybeUser): EventViewer => ({
     memberships: session.memberships,
     userId: session.user?.id ?? null,
@@ -148,17 +148,25 @@ export function eventsSeenBy(session: SessionMaybeUser): Prisma.EventWhereInput 
     }
 }
 
-/** `eventsSeenBy` as a filter over a list of events. EVENT_ADMIN lists them unfiltered. */
-export const visibleEvents = Require.permission('EVENT_ADMIN').or().filter(({ session }) => eventsSeenBy(session))
-
-/** The events the session administrates as a filter over a list of events. EVENT_ADMIN lists them unfiltered. */
-export const administeredEvents = Require.permission('EVENT_ADMIN').or()
-    .filter(({ session }) => ({ OR: eventsAdministeredBy(session) }))
+/** The viewer, or none for EVENT_ADMIN, who sees and administrates every event. */
+const viewerButEventAdmin = (session: SessionMaybeUser) => (
+    session.permissions.includes('EVENT_ADMIN') ? null : eventViewer(session)
+)
 
 /**
- * Lets everyone in with a filter of the events the session may see, for what is said of the event
- * linked to the one an entry is about. The entry's own authorizer goes in its `allOf`. EVENT_ADMIN
- * sees them all.
+ * Lets everyone in and always hands the operation who must see the events it gives, for `seenBy`. An
+ * entry about one event that says something of the event linked to it gives its own authorizer in the `allOf`.
+ */
+export const visibleEvents = Require.filter(({ session }): SeenBy => ({ seenBy: viewerButEventAdmin(session) }))
+
+/** As `visibleEvents`, with who must administrate the events, for `administeredBy`. */
+export const administeredEvents = Require.filter(
+    ({ session }): AdministeredBy => ({ administeredBy: viewerButEventAdmin(session) })
+)
+
+/**
+ * Lets everyone in with a filter of the events the session may see, for Prisma 7 as `visibleEvents`
+ * is for Prisma 8. The entry's own authorizer goes in its `allOf`. EVENT_ADMIN sees them all.
  */
 export const withEventsSeen = Require.filter(({ session }): Prisma.EventWhereInput => (
     session.permissions.includes('EVENT_ADMIN') ? {} : eventsSeenBy(session)

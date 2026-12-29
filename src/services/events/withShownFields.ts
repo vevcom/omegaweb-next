@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { eventFieldsToExpose } from './constants'
+import { eventFieldsButLink, eventFieldsToExpose } from './constants'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma as root } from '@/prisma-pn-client-instance'
 import { withLinkedImage } from '@/cms/images/withLinkedImage'
@@ -47,3 +47,13 @@ export const withListFields = Event.fragment(events => events
     .include('coverImage', coverImage => coverImage.with(withLinkedImage))
     .include('company', company => company.with(withCompanyFields))
     .include('eventTagEvents', eventTagEvents => eventTagEvents.include('tag')))
+
+/** The event's own fields as its read and its writes give them. */
+export const withFieldsButLink = Event.fragment(events => events.select(...eventFieldsButLink))
+
+/** What an event shows of the event linked to it, to those who may see that one. */
+export const withLinkedFields = Event.fragment(events => events
+    .select('id', 'kind', 'name', 'published')
+    .include('variants', variants => variants
+        .select('id')
+        .include('quotas', quotas => quotas.select('places'))))

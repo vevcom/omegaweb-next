@@ -1,5 +1,4 @@
 import '@ow-server-only'
-import { linkedEventSelection } from './constants'
 import { eventInternalContract } from './contract'
 import { passesVisibilityWhere } from '@/auth/visibility/passesVisibilityWhere'
 import { linked } from '@/prisma/linked'
@@ -8,7 +7,7 @@ import { ServiceError } from '@/services/error'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import { withRequirements } from '@/services/visibility/withRequirements'
-import type { EventAccess, LinkedEvent } from './types'
+import type { EventAccess } from './types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 
@@ -64,17 +63,6 @@ export async function linksEvent(
 ): Promise<EventAccess | null> {
     if (linkedEventId === null || linkedEventId === undefined) return null
     return await readEventAccess.internalCall({ prisma, params: { id: linkedEventId } })
-}
-
-/** The one event found, as an event shows the one linked to it, or null. */
-export async function readLinkedEvent(
-    prisma: PrismaPossibleTransaction<false>,
-    where: Prisma.EventWhereInput,
-): Promise<LinkedEvent | null> {
-    const event = await prisma.event.findFirst({ where, select: linkedEventSelection })
-    if (!event) return null
-    const { variants, ...shown } = event
-    return { ...shown, takesRegistration: variants.some(variant => variant.quotas.some(quota => quota.places > 0)) }
 }
 
 /** Reads what the authorizers of events need to know about the event a variant belongs to. */
