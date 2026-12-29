@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { docsServerUrl, docsTabs } from './constants'
 import { docsContract } from './contract'
 import { docsLib } from './lib'
-import { logDocsFault, pageAddress, readDocsPage } from './docsServer'
+import { logDocsFault, readDocsPage } from './docsServer'
 import { docsHtml } from './docsHtml'
 import { docsList } from './docsList'
 import { readDocsTree } from './docsTree'
@@ -43,7 +43,7 @@ export const docsOperations = {
         operation: async ({ params }) => {
             const page = docsPathOf(docsLib.pageOfFile(params.file))
             const { node, unreadPages } = await readNode(docsLib.nodePathOf(page))
-            if (!node.page || pageAddress(node.page) !== pageAddress(page)) throw new Smorekopp('NOT FOUND')
+            if (!node.page || docsLib.pageAddress(node.page) !== docsLib.pageAddress(page)) throw new Smorekopp('NOT FOUND')
             return orPageError(page, unreadPages, () => readDocsPage(page))
         },
     }),
@@ -87,7 +87,7 @@ async function orPageError<Result>(page: DocsPath, unreadPages: string[], make: 
     try {
         return await make()
     } catch (error) {
-        const address = pageAddress(page)
+        const address = docsLib.pageAddress(page)
         // The tree has logged a page it could not read the title of.
         if (!unreadPages.includes(address)) logDocsFault(address, error)
         throw pageError()
