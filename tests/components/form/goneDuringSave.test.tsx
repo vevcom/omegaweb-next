@@ -1,4 +1,4 @@
-import { mountedInFakeDocument, propsOf } from 'tests/fakeDocument'
+import { isHandler, mountedInFakeDocument, propsOf } from 'tests/fakeDocument'
 import { Session } from '@/auth/session/Session'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
@@ -72,8 +72,4 @@ async function submittedTwice({ firstSaved }: { firstSaved: string }) {
             return Promise.resolve()
         })
     }
-}
-
-function isHandler(handler: unknown): handler is (event: { preventDefault: () => void }) => unknown {
-    return typeof handler === 'function'
 }

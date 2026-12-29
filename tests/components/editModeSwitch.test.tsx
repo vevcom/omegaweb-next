@@ -1,4 +1,4 @@
-import { mountedInFakeDocument, propsOf } from 'tests/fakeDocument'
+import { isHandler, mountedInFakeDocument, propsOf } from 'tests/fakeDocument'
 import EditModeSwitch from '@/components/EditModeSwitch/EditModeSwitch'
 import EditModeProvider, { EditModeContext } from '@/contexts/EditMode'
 import { afterEach, beforeEach, expect, test } from '@jest/globals'
@@ -26,10 +26,6 @@ test('the switch of edit mode has a name, is within reach of the keyboard and tu
         expect(page.text()).toBe(checked ? 'Redigerer' : 'Leser')
     }
 })
-
-function isHandler(value: unknown): value is (event: unknown) => unknown {
-    return typeof value === 'function'
-}
 
 function SomethingToEdit() {
     const context = useContext(EditModeContext)
