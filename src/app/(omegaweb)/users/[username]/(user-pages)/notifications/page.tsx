@@ -4,7 +4,7 @@ import {
     notificationSubscriptionServerCapabilities,
 } from '@/capabilities/notifications/subscription/serverCapabilities'
 import { browserPushSubscriptionCapabilities } from '@/capabilities/notifications/browserPushSubscription/capabilities'
-import { pushIsConfigured, vapid } from '@/services/notifications/methods/constants'
+import { pushIsConfigured, vapid } from '@/services/notifications/methods/vapid'
 import PushDeviceSettings from '@/components/PushNotifications/PushDeviceSettings'
 import NotificationSubscriptionTree from '@/components/Notifications/NotificationSubscriptionTree'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
