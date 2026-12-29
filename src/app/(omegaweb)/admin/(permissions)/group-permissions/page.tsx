@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import PermissionCheckbox from './PermissionCheckbox'
 import { permissionConfig } from '@/services/permissions/constants'
 import { permissionServerCapabilities } from '@/capabilities/permissions/serverCapabilities'
@@ -11,8 +12,8 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('group-permissions', session)
         return permissionServerCapabilities.readPermissionMatrix({})
     },
-    metadata: () => ({ title: 'Gruppetillatelser' }),
-    render: ({ data: permissionMatrix }) => {
+    metadata: () => ({ title: texts.groupPermissions }),
+    render: ({ data: permissionMatrix, pickText }) => {
         const permissionList = Object.keys(permissionConfig)
 
         return <div className="overflow-auto h-[calc(100vh-5rem)] w-full">
@@ -25,7 +26,7 @@ const { page, generateMetadata } = serverPage({
                     "
                 >
                     <tr>
-                        <th>Gruppe</th>
+                        <th>{pickText(texts.group)}</th>
                         {permissionList.map((permission, i) =>
                             <th
                                 key={i}
@@ -33,9 +34,11 @@ const { page, generateMetadata } = serverPage({
                                     [&>span]:[writing-mode:vertical-rl] [&>span]:rotate-180 [&>span]:whitespace-nowrap
                                     text-base-content
                                 "
-                                title={permissionConfig[permission as Permission].description}
+                                title={pickText(permissionConfig[permission as Permission].description)}
                             >
-                                <span className="text-base-content">{permissionConfig[permission as Permission].name}</span>
+                                <span className="text-base-content">
+                                    {pickText(permissionConfig[permission as Permission].name)}
+                                </span>
                             </th>
                         )}
                     </tr>

@@ -1,4 +1,6 @@
+import { texts } from './texts'
 import { permissionsAllowedAsDefault } from './constants'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { Permission } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
@@ -16,4 +18,4 @@ export const permissionParamsFieldSchemas = z.object({
 export const allAllowedAsDefault = ({ permissions }: { permissions: Permission[] }) =>
     permissions.every(permission => permissionsAllowedAsDefault().includes(permission))
 
-export const allAllowedAsDefaultMessage = 'Noen av tilgangene kan ikke være standardtilganger.'
+export const allAllowedAsDefaultMessage = issueMessage(texts.notAllowedAsDefault)

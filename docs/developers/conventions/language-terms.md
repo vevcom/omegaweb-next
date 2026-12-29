@@ -24,12 +24,15 @@ An English text may explain such a name the first time it is used, as in "a soel
 | artikkel | artikkel | article |
 | bedrift | bedrift | company |
 | bedriftspresentasjon | bedriftspresentasjon | company presentation |
+| bildesamling | biletsamling | image collection |
 | bordplassering | bordplassering | seating |
 | bruker | brukar | user |
 | butikk | butikk | shop |
+| chatområde | chatområde | chat space |
 | e-posttjener | e-posttenar | mail server |
 | frysperiode for prikker | frysperiode for prikkar | dot freeze period |
 | gruppe | gruppe | group |
+| hovedbok | hovudbok | ledger |
 | hovedstyret | hovudstyret | the main board |
 | hytta | hytta | the cabin |
 | hyttebooking | hyttebooking | cabin booking |
@@ -42,9 +45,11 @@ An English text may explain such a name the first time it is used, as in "a soel
 | kvote | kvote | quota |
 | linjeforening | linjeforeining | student association |
 | medlem | medlem | member |
+| medlemsgruppe | medlemsgruppe | membership group |
 | nyhet | nyheit | news article |
 | Omegarevyen | Omegarevyen | Omegarevyen, the name of the revue and its site |
 | opptak | opptak | admission |
+| opptaksprøve | opptaksprøve | admission trial |
 | oppmøte | oppmøte | attendance |
 | orden | orden | order |
 | påmelding | påmelding | registration |
@@ -55,12 +60,15 @@ An English text may explain such a name the first time it is used, as in "a soel
 | revyundergruppe | revyundergruppe | revue subgroup |
 | skap | skap | locker |
 | skaplokasjon | skaplokasjon | locker location |
+| standardtilgang | standardtilgang | default permission |
 | studieprogram | studieprogram | study programme |
+| synlighet | synlegheit | visibility |
 | søknad til en komité | søknad til ein komité | committee application |
 | søknadsperiode | søknadsperiode | application period |
 | tilgang | tilgang | permission |
 | tillatelse | løyve | permission |
 | varsel | varsel | notification |
 | varslingskanal | varslingskanal | notification channel |
+| varslingsside | varslingsside | reporting page |
 | venteliste | venteliste | waiting list |
 | verv | verv | office |

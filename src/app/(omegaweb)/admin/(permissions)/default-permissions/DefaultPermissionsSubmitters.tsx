@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Submitter } from '@/components/Submitter/Submitter'
 import DisplayAllPermissions from '@/components/Permission/DisplayAllPermissions'
 import Checkbox from '@/components/UI/Checkbox'
@@ -19,11 +21,11 @@ export const UpdateDefaultPermissionsSubmitter = Submitter.fromCapability(
                 errorRoom={false}
                 options={[{ value: permission, label: null }]}
             />
-            : <Checkbox
-                disabled
-                defaultChecked={defaultPermissions.includes(permission)}
-                title="Denne tilgangen kan ikke være en standardtilgang"
-            />
+            : <CannotBeDefaultCheckbox held={defaultPermissions.includes(permission)} />
         )} />
     ),
 )
+
+function CannotBeDefaultCheckbox({ held }: { held: boolean }) {
+    return <Checkbox disabled defaultChecked={held} title={usePickText()(texts.cannotBeDefault)} />
+}

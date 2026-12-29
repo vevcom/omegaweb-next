@@ -21,8 +21,8 @@ export const texts = {
     register: { nb: 'Registrer', nn: 'Registrer', en: 'Register' },
     mayNotSearchUsers: {
         nb: 'Du mangler tilgangen «Les bruker», og kan derfor ikke søke opp soellen. Registrer med Omega-ID i stedet.',
-        nn: 'Du manglar tilgangen «Les bruker», og kan derfor ikkje søkje opp soellen. Registrer med Omega-ID i staden.',
-        en: 'You do not have the permission "Les bruker", so you cannot search for the soelle. '
+        nn: 'Du manglar tilgangen «Les brukar», og kan derfor ikkje søkje opp soellen. Registrer med Omega-ID i staden.',
+        en: 'You do not have the permission "Read users", so you cannot search for the soelle. '
             + 'Register with Omega-ID instead.',
     },
 } satisfies Texts

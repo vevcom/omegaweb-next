@@ -1,4 +1,5 @@
-import { permissionConfig } from '@/services/permissions/constants'
+import { usePickText } from '#pickText'
+import { permissionCategoryNames, permissionConfig } from '@/services/permissions/constants'
 import type { ReactNode } from 'react'
 import type { Permission as PermissionT } from '@/prisma-generated-pn-types'
 
@@ -17,6 +18,7 @@ type PropTypes = {
  * @returns
  */
 export default function Permission({ permission, children, displayCategory = true, className }: PropTypes) {
+    const pickText = usePickText()
     const permissionInfo = permissionConfig[permission]
 
     return (
@@ -31,11 +33,13 @@ export default function Permission({ permission, children, displayCategory = tru
                     [&>h3]:text-l
                     [&>i]:text-s [&>i]:wrap-anywhere
                 ">
-                    <h3>{permissionInfo.name}</h3> <i>({permission})</i>
+                    <h3>{pickText(permissionInfo.name)}</h3> <i>({permission})</i>
                 </div>
                 <div className="flex items-center gap-[.3em]">
-                    <p className="text-base-content">{permissionInfo.description}</p>
-                    {displayCategory ? <><p> - </p><i>{permissionInfo.category}</i></> : <></>}
+                    <p className="text-base-content">{pickText(permissionInfo.description)}</p>
+                    {displayCategory
+                        ? <><p> - </p><i>{pickText(permissionCategoryNames[permissionInfo.category])}</i></>
+                        : <></>}
                 </div>
             </div>
         </div>
