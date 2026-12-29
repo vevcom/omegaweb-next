@@ -1,7 +1,7 @@
 import { SUCCESS_FEEDBACK_TIME } from './constants'
 import { OverlayPopUpContext } from './EditMode'
 import { useMoveAfterSave } from './useMoveAfterSave'
-import { PopUpContext } from '@/contexts/PopUp'
+import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
 import useDomainContext from '@/hooks/useDomainContext'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { startTransition, useContext, useEffect, useRef, useState } from 'react'
@@ -22,7 +22,7 @@ export type AfterSave = {
 
 export function afterSaveOf({ refreshOnSuccess, popUpToClose, popUpDelayMs, formIsGone, navigateTo, path }: {
     refreshOnSuccess: boolean,
-    popUpToClose: PopUpKeyType | undefined,
+    popUpToClose: PopUpKeyType | null,
     /** Given to a pop-up that is there to be read, so its form can still be copied from. */
     popUpDelayMs: number | undefined,
     /** The pop-up of a form that is gone is closed already, or holds something else by now. */
@@ -30,12 +30,12 @@ export function afterSaveOf({ refreshOnSuccess, popUpToClose, popUpDelayMs, form
     navigateTo: AppHref | null,
     path: string,
 }): AfterSave {
-    const closes = popUpToClose === undefined || formIsGone
+    const closes = popUpToClose === null || formIsGone
         ? null
         : { popUp: popUpToClose, afterMs: popUpDelayMs ?? POP_UP_CLOSE_TIME }
     const moves = navigateTo === null ? null : { to: navigateTo, leavesPage: !samePage(navigateTo, path) }
     const leavesPage = moves?.leavesPage ?? false
-    const closesSoon = popUpToClose !== undefined && popUpDelayMs === undefined
+    const closesSoon = popUpToClose !== null && popUpDelayMs === undefined
     return {
         refresh: refreshOnSuccess ? refreshWith({ leavesPage, closesPopUp: closes !== null }) : 'NEVER',
         closes,
@@ -52,7 +52,8 @@ export function useAfterSave({
     store, closePopUpOnSuccess, closePopUpDelayMs, refreshOnSuccess, refresh, refreshWhenGone,
 }: {
     store: FormStore,
-    closePopUpOnSuccess: PopUpKeyType | undefined,
+    /** The key of the pop-up to close, or true for the one the form stands in. */
+    closePopUpOnSuccess: PopUpKeyType | boolean | undefined,
     closePopUpDelayMs: number | undefined,
     refreshOnSuccess: boolean,
     refresh: () => void,
@@ -63,7 +64,8 @@ export function useAfterSave({
     const { path } = useDomainContext()
     const popUps = useContext(PopUpContext)
     const overlayPopUp = useContext(OverlayPopUpContext)
-    const popUpToClose = closePopUpOnSuccess ?? overlayPopUp ?? undefined
+    const insidePopUp = useContext(InsidePopUpContext)
+    const popUpToClose = keyToClose(closePopUpOnSuccess ?? overlayPopUp, insidePopUp)
     const [leaving, setLeaving] = useState(false)
     const moving = useMoveAfterSave(store)
     const refreshOwed = useRef(false)
@@ -131,6 +133,11 @@ export function useAfterSave({
             isWantedLate: () => leavesPage || !gone.current,
         })
     }
+}
+
+function keyToClose(asked: PopUpKeyType | boolean | null, insidePopUp: PopUpKeyType | null) {
+    if (asked === true) return insidePopUp
+    return asked === false ? null : asked
 }
 
 type Timer = ReturnType<typeof setTimeout> | undefined

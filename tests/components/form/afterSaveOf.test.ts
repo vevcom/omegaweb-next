@@ -56,7 +56,7 @@ const table: [string, Asked, AfterSave][] = [
 ]
 
 describe.each(table)('a save that %s', (_, asked, follows) => {
-    const save = { popUpToClose: undefined, popUpDelayMs: undefined, formIsGone: false, navigateTo: null, path, ...asked }
+    const save = { popUpToClose: null, popUpDelayMs: undefined, formIsGone: false, navigateTo: null, path, ...asked }
 
     test('is followed by what its row says when its page is to be refreshed', () => {
         expect(afterSaveOf({ ...save, refreshOnSuccess: true })).toEqual(follows)

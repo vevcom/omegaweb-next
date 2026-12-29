@@ -2,7 +2,7 @@
 
 import Dialog from './Dialog'
 import { popUpClassNames } from './popUpClassNames'
-import { PopUpContext } from '@/contexts/PopUp'
+import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import useDomainContext from '@/hooks/useDomainContext'
 import { appHref } from '@/lib/sites/href'
@@ -172,7 +172,7 @@ export default function PopUp({
             // Content that loads lazily would otherwise suspend past the pop-up, and the page around it with it.
             <Suspense fallback={null}>
                 <PopUpDialog triggerRef={triggerRef} close={handleClosing} modal={modal}>
-                    { children }
+                    <InsidePopUpContext.Provider value={popUpKey}>{children}</InsidePopUpContext.Provider>
                 </PopUpDialog>
             </Suspense>,
             container
