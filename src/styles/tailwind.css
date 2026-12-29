@@ -381,6 +381,10 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
+
+        & > .list-row-details {
+            display: none;
+        }
     }
 
     & > .list-row-meta {
@@ -457,6 +461,40 @@
         & > .list-row-main {
             grid-column: 2;
             padding-right: calc(2 * var(--gap));
+        }
+    }
+
+    /* On a phone the details say what the hidden meta does, and a row with them is as tall as its lines. */
+    @media (width < 800px) {
+        @container (max-width: 560px) {
+            &:has(> .list-row-main > .list-row-details) {
+                height: auto;
+                min-height: calc(12 * var(--gap));
+
+                & > .list-row-thumb {
+                    height: auto;
+                }
+
+                & > .list-row-main {
+                    padding-block: var(--gap);
+                }
+            }
+
+            & > .list-row-main > .list-row-details {
+                display: block;
+            }
+        }
+
+        @container (max-width: 480px) {
+            &:has(> .list-row-main > .list-row-details) {
+                & > .list-row-lead {
+                    padding-top: var(--gap);
+                }
+
+                & > .list-row-main {
+                    padding-top: 0;
+                }
+            }
         }
     }
 }
