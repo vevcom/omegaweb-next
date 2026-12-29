@@ -3,7 +3,7 @@ import DesktopSideBar from '@/components/NavBar/DesktopSideBar'
 import { sideBarExpandedCookie } from '@/components/NavBar/sideBarExpandedCookie'
 import NavBar from '@/components/NavBar/NavBar'
 import { navDef } from '@/components/NavBar/navDef'
-import { omegaAuthLinks } from '@/app/(omegaweb)/(auth)/links'
+import { omegaAuthRoutes } from '@/app/(omegaweb)/(auth)/routes'
 import { adminNavDef } from '@/app/(omegaweb)/admin/adminNavDef'
 import CompanyUserBand from '@/components/CompanyUserBand/CompanyUserBand'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
@@ -85,7 +85,7 @@ export default async function OmegaWebLayout({ children }: PropTypes) {
                             <ScrollArea className="h-full" scrollerClassName="flex flex-col">
                                 <CompanyUserBand
                                     companyUser={serverSession.companyUser}
-                                    logoutHref={omegaAuthLinks.logout()}
+                                    logoutHref={omegaAuthRoutes.logout.href}
                                 />
                                 {children}
                             </ScrollArea>

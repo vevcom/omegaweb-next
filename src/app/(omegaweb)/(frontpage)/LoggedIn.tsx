@@ -30,11 +30,12 @@ import { runCapabilities } from '@/auth/authorizer/capabilities'
 import Footer from '@/components/Footer/Footer'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { omegaJobAdRoutes } from '@/app/(omegaweb)/job-ads/routes'
-import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
+import { newsRoutes } from '@/app/(omegaweb)/news/routes'
+import { ombulRoutes } from '@/app/(omegaweb)/ombul/routes'
+import { omegaquoteRoutes } from '@/app/(omegaweb)/omegaquotes/routes'
+import { omegaEventRoutes } from '@/app/(omegaweb)/events/routes'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { externalHref } from '@/lib/sites/href'
-import { appHref } from '@/lib/sites/href'
-import { omegaLinks } from '@/app/(omegaweb)/links'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faAngleDown } from '@fortawesome/free-solid-svg-icons'
 import type { PropTypes as FooterProps } from '@/components/Footer/Footer'
@@ -124,7 +125,7 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
                     <div className="flex flex-wrap items-start gap-2">
                         <LoggedInSection
                             title="Nyheter"
-                            link={appHref('/news')}
+                            link={newsRoutes.list}
                             emptyMessage="Det er for tiden ingen nyheter"
                         >
                             {news.map((newsArticle, key) => (
@@ -133,7 +134,7 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
                         </LoggedInSection>
                         <LoggedInSection
                             title="Hvad der hender"
-                            link={omegaEventLinks.list()}
+                            link={omegaEventRoutes.list}
                             layout="rows"
                             span="half"
                             emptyMessage="Det er for tiden ingen kommende arrangementer"
@@ -144,7 +145,7 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
                         </LoggedInSection>
                         <LoggedInSection
                             title="Jobbannonser"
-                            link={omegaJobAdRoutes.list.href}
+                            link={omegaJobAdRoutes.list}
                             layout="rows"
                             span="half"
                             emptyMessage="Det er for tiden ingen jobbannonser"
@@ -156,7 +157,7 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
                         {allowed.readOmbul.authorized && (
                             <LoggedInSection
                                 title="Ombul"
-                                link={appHref('/ombul')}
+                                link={ombulRoutes.list}
                                 layout="rows"
                                 span="half"
                                 emptyMessage="Det er ingen ombuler å vise enda"
@@ -169,7 +170,7 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
                         {allowed.readOmegaquotes.authorized && (
                             <LoggedInSection
                                 title="Omegaquotes"
-                                link={omegaLinks.omegaquotes()}
+                                link={omegaquoteRoutes.page}
                                 layout="rows"
                                 span="half"
                                 emptyMessage="Det er ingen sitater å vise ennå"
