@@ -17,6 +17,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 
 | Bokmål | Nynorsk | English |
 |---|---|---|
+| abonnent | abonnent | subscriber |
 | administrasjon | administrasjon | administration |
 | arkivert bruker | arkivert brukar | archived user |
 | arrangement | arrangement | event |
@@ -26,6 +27,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | bordplassering | bordplassering | seating |
 | bruker | brukar | user |
 | butikk | butikk | shop |
+| e-posttjener | e-posttenar | mail server |
 | frysperiode for prikker | frysperiode for prikkar | dot freeze period |
 | gruppe | gruppe | group |
 | hovedstyret | hovudstyret | the main board |
@@ -50,6 +52,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | redigeringsmodus | redigeringsmodus | edit mode |
 | reservasjon | reservasjon | reservation |
 | revy | revy | revue |
+| revyundergruppe | revyundergruppe | revue subgroup |
 | skap | skap | locker |
 | skaplokasjon | skaplokasjon | locker location |
 | studieprogram | studieprogram | study programme |

@@ -5,6 +5,7 @@ import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
 import type { DefaultMembershipRequirements } from './pickedGroups'
 import type { VisibilityRequirement } from '@/services/visibility/types'
+import type { LanguageText } from '@/lib/languages'
 
 const NO_REQUIREMENTS: VisibilityRequirement[] = []
 
@@ -21,7 +22,7 @@ export const visibilityKinds = {
 }
 
 /** The editor of the requirements as a kind of another form, its wording bound and its heading carried as its label. */
-export function visibilityKind({ heading, ...wording }: VisibilityWording & { heading: string }) {
+export function visibilityKind({ heading, ...wording }: VisibilityWording & { heading: LanguageText }) {
     return Form.defineKind.uncontrolled<{ writes: VisibilityRequirement[], props: Record<never, never> }>(
         NO_REQUIREMENTS,
         ({ field }) => editorOf(field, wording),
@@ -30,8 +31,8 @@ export function visibilityKind({ heading, ...wording }: VisibilityWording & { he
 }
 
 export type VisibilityWording = {
-    verb: string,
-    everyone?: string,
+    verb: LanguageText,
+    everyone?: LanguageText,
     defaultMembershipRequirements: DefaultMembershipRequirements,
 }
 

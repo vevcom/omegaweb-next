@@ -1,3 +1,5 @@
+import { texts } from './texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { z } from 'zod'
 
 const visibilityConditionSchema = z.object({
@@ -17,7 +19,7 @@ export const visibilityRequirementsSchema = z.array(
     })
 )
 
-const NO_ADMINISTRATORS = 'Du må velge hvem som kan administrere'
+const NO_ADMINISTRATORS = issueMessage(texts.administratorsRequired)
 
 /** No requirements would let everyone administer, and a requirement with no group no one but the site-wide permission. */
 const adminRequirementsSchema = z.array(

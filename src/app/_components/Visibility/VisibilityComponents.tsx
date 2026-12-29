@@ -1,17 +1,22 @@
 'use client'
+import { texts } from './texts'
 import { describeVisibility } from './describeVisibility'
 import { visibilityKind } from './VisibilityKinds'
 import VisibilityMatrixEditor from './VisibilityMatrixEditor/VisibilityMatrixEditor'
 import { UpdateAdminLevelSubmitter, UpdateRegularLevelSubmitter } from './DoubleLevelVisibilityForms'
 import { UpdateVisibilitySubmitter } from './VisibilityForm'
+import { usePickText } from '#pickText'
 import { Form as DeclaredForm } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import PickedText from '@/components/UI/PickedText'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useFlatGroups from '@/hooks/useFlatGroups'
+import { changedInEachLanguage, joinTexts } from '@/lib/languages'
 import type { LevelWording } from './DoubleLevelVisibilityForms'
 import type { VisibilityWording } from './VisibilityKinds'
 import type { ExpandedGroup } from '@/services/groups/types'
 import type { doubleLevelVisibilityContract, visibilityContract } from '@/services/visibility/contract'
+import type { LanguageText, PickText } from '@/lib/languages'
 import type { ReactNode } from 'react'
 import type { DoubleLevelVisibilityMatrix, VisibilityMatrix, VisibilityRequirement } from '@/services/visibility/types'
 
@@ -36,10 +41,11 @@ const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(
  * `capabilities` binds the owner's client capabilities of `visibilityContract` with the owner's
  * implementation params and the matrix, and is left out where nothing saves the visibility on its own.
  *
- * `kind` is the editor as a kind of a declared form, which carries `heading` as its label, and
+ * `kind` is the editor as a kind of a declared form, which carries `question` as its label, and
  * `Field` the editor alone, for a kind of a form's own, as the notification form's audience. `Form`,
  * which only a factory given `capabilities` has, saves the visibility on its own and shows what it is
- * given as children above the editor. `Description` and `describe` say who passes, and `heading` asks it.
+ * given as children above the editor. `Description` and `describe` say who passes, and `question` asks it,
+ * which `heading` is ready to show.
  */
 export function implementVisibilityUI(wording: VisibilityWording & { capabilities?: undefined }): VisibilityWordingUI
 export function implementVisibilityUI<ImplementationParams>(
@@ -50,9 +56,9 @@ export function implementVisibilityUI<ImplementationParams>(
         capabilities?: CapabilitiesOfVisibility<ImplementationParams>,
     },
 ): VisibilityWordingUI | VisibilityUI<ImplementationParams> {
-    const heading = `Hvem ${verb}?`
-    const describe = (visibility: VisibilityMatrix, groups: ExpandedGroup[]) => (
-        describeVisibility(visibility, groups, { everyone })
+    const question = joinTexts([texts.who, changedInEachLanguage(verb, written => `${written}?`)], ' ')
+    const describe = (visibility: VisibilityMatrix, groups: ExpandedGroup[], pickText: PickText) => (
+        describeVisibility(visibility, groups, pickText, { everyone })
     )
 
     function Field(props: FieldProps) {
@@ -65,16 +71,17 @@ export function implementVisibilityUI<ImplementationParams>(
     }
 
     function Description({ visibility }: { visibility: VisibilityMatrix }) {
-        return describe(visibility, useFlatGroups())
+        return describe(visibility, useFlatGroups(), usePickText())
     }
 
     const wordingUI = {
-        kind: visibilityKind({ verb, everyone, defaultMembershipRequirements, heading }),
+        kind: visibilityKind({ verb, everyone, defaultMembershipRequirements, heading: question }),
         Field,
         Description,
         describe,
-        heading,
-        label: capitalized(verb),
+        question,
+        heading: <PickedText>{question}</PickedText>,
+        label: changedInEachLanguage(verb, capitalized),
     } as const
 
     if (!capabilities) return wordingUI
@@ -90,10 +97,10 @@ export function implementVisibilityUI<ImplementationParams>(
             submitter={Submitter.bind(submitter, { params: { visibilityId } })}
             defaultValues={{ requirements: visibility.requirements }}
             className="flex flex-col gap-[0.5em] w-auto! min-w-[350px]"
-            submitText="Lagre"
+            submitText={texts.save}
             submitColor="success"
             refreshOnSuccess
-            props={{ wording: { verb, everyone, defaultMembershipRequirements, heading }, above: children }}
+            props={{ wording: { verb, everyone, defaultMembershipRequirements, heading: question }, above: children }}
         />
     }
 
@@ -126,10 +133,14 @@ export function implementDoubleLevelVisibilityUI<ImplementationParams>({ capabil
     return { ...levels, kinds, Forms, Allowed, Description } as const
 
     function Description({ doubleLevelVisibility }: { doubleLevelVisibility: DoubleLevelVisibilityMatrix }) {
+        const pickText = usePickText()
         const groups = useFlatGroups()
+        const inWords = ({ label, describe }: VisibilityWordingUI, visibility: VisibilityMatrix) => (
+            `${pickText(label)}: ${describe(visibility, groups, pickText)}`
+        )
         return <p className="flex flex-col gap-[0.2em] mt-[0.5em] text-s opacity-85">
-            <span>{levels.regular.label}: {levels.regular.describe(doubleLevelVisibility.regularLevel, groups)}</span>
-            <span>{levels.admin.label}: {levels.admin.describe(doubleLevelVisibility.adminLevel, groups)}</span>
+            <span>{inWords(levels.regular, doubleLevelVisibility.regularLevel)}</span>
+            <span>{inWords(levels.admin, doubleLevelVisibility.adminLevel)}</span>
         </p>
     }
 
@@ -142,21 +153,21 @@ export function implementDoubleLevelVisibilityUI<ImplementationParams>({ capabil
         return <>
             <DeclaredForm.Form
                 className="flex flex-col gap-2 w-auto! min-w-[350px]"
-                submitText="Lagre"
+                submitText={texts.save}
                 submitColor="success"
                 refreshOnSuccess
                 submitter={Submitter.bind(regularLevel, { params: { visibilityId: visibilityIds.regular } })}
                 defaultValues={{ requirements: doubleLevelVisibility.regularLevel.requirements }}
-                props={{ wording: { ...regular, heading: levels.regular.heading } }}
+                props={{ wording: { ...regular, heading: levels.regular.question } }}
             />
             <DeclaredForm.Form
                 className="flex flex-col gap-2 w-auto! min-w-[350px]"
-                submitText="Lagre"
+                submitText={texts.save}
                 submitColor="success"
                 refreshOnSuccess
                 submitter={Submitter.bind(adminLevel, { params: { visibilityId: visibilityIds.admin } })}
                 defaultValues={{ requirements: doubleLevelVisibility.adminLevel.requirements }}
-                props={{ wording: { ...admin, heading: levels.admin.heading } }}
+                props={{ wording: { ...admin, heading: levels.admin.question } }}
             />
         </>
     }
@@ -181,9 +192,10 @@ type VisibilityWordingUI = {
     readonly kind: ReturnType<typeof visibilityKind>,
     readonly Field: (props: FieldProps) => ReactNode,
     readonly Description: (props: { visibility: VisibilityMatrix }) => ReactNode,
-    readonly describe: (visibility: VisibilityMatrix, groups: ExpandedGroup[]) => string,
-    readonly heading: string,
-    readonly label: string,
+    readonly describe: (visibility: VisibilityMatrix, groups: ExpandedGroup[], pickText: PickText) => string,
+    readonly question: LanguageText,
+    readonly heading: ReactNode,
+    readonly label: LanguageText,
 }
 
 type VisibilityUI<ImplementationParams> = VisibilityWordingUI & {

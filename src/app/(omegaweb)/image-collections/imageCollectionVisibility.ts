@@ -1,9 +1,11 @@
 'use client'
+import { texts } from './texts'
 import { implementDoubleLevelVisibilityUI } from '@/components/Visibility/VisibilityComponents'
 import {
     adminDefaultMembershipRequirements,
     regularDefaultMembershipRequirements,
 } from '@/components/Visibility/defaultMembershipRequirements'
+import { texts as visibilityTexts } from '@/components/Visibility/texts'
 import { dynamicImageClientCapabilities } from '@/capabilities/images/dynamic/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
@@ -19,12 +21,12 @@ export const imageCollectionVisibility = implementDoubleLevelVisibilityUI({
         })
     ),
     regular: {
-        verb: 'kan se albumet',
-        everyone: 'Alle',
+        verb: texts.canSee,
+        everyone: visibilityTexts.everyone,
         defaultMembershipRequirements: regularDefaultMembershipRequirements,
     },
     admin: {
-        verb: 'kan administrere albumet',
+        verb: texts.canAdministrate,
         defaultMembershipRequirements: adminDefaultMembershipRequirements,
     },
 })
