@@ -8,6 +8,8 @@ import {
     UnregisterSubmitter,
     UpdateRegistrationNotesSubmitter,
 } from './RegistrationSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import CountDown from '@/components/CountDown/CountDown'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -76,15 +78,16 @@ export default function RegistrationUI({
     useRenderAt(registrationStart.getTime())
 
     const session = useSession()
+    const pickText = usePickText()
     const { pickedSlot, pick, attempt, onSwitched } = usePickedSlot(slots)
 
     // Only a user registers for an event. A company user is signed in already, so only a visitor is offered the login.
     if (session.data?.companyUser) {
-        return <p className="m-0 text-base-content/80">Du kan ikke melde deg på som bedrift.</p>
+        return <p className="m-0 text-base-content/80">{pickText(texts.notAsCompany)}</p>
     }
     if (!session.data?.user) {
         const loginHref = authLinks(config.authPages).login({ callbackUrl: eventLinks(config).event(event) })
-        return <SiteLink href={loginHref}>Logg inn for å melde deg på</SiteLink>
+        return <SiteLink href={loginHref}>{texts.logInToRegister}</SiteLink>
     }
 
     const userId = session.data.user.id
@@ -125,12 +128,12 @@ export default function RegistrationUI({
 
     return <>
         {companySeesHolders && <p className="m-0 text-base-content/80">
-            Bedriften ser navn, e-post, klassetrinn og studieprogram for dem som har en tidsluke, og hvilken de har.
+            {pickText(texts.companySeesHolders)}
         </p>}
         <Form.Allowed submitter={registerAsAdmin} fallback={slotPicker(picksSlot || maySwitchSlot)}>
             {slotPicker(!registration || maySwitchSlot)}
         </Form.Allowed>
-        {heldSlot && <p className="m-0">Din tidsluke: <strong>{displaySlot(heldSlot)}</strong></p>}
+        {heldSlot && <p className="m-0">{pickText(texts.yourSlot)} <strong>{displaySlot(heldSlot)}</strong></p>}
         {registration && maySwitchSlot && pickedSlot && <Form.Form
             submitter={Submitter.bind(SwitchSlotSubmitter, {
                 params: { registrationId: registration.id },
@@ -138,7 +141,7 @@ export default function RegistrationUI({
             })}
             props={{ onAttempt: attempt.onAttempt, onSwitched }}
             defaultValues={{ slotId: pickedSlot.id }}
-            submitText={`Bytt til ${slotClock(pickedSlot)}`}
+            submitText={texts.switchTo(slotClock(pickedSlot))}
             submitColor="neutral"
             buttonClassName={wideButtonClassName}
             refreshOnSuccess
@@ -150,18 +153,18 @@ export default function RegistrationUI({
                     params: { registrationId: registration.id },
                     authorizerData: { registrantId: registration.userId },
                 })}
-                submitText={registration.state === 'WAITING_LIST' ? 'Meld meg av ventelisten' : 'Meld meg av'}
+                submitText={registration.state === 'WAITING_LIST' ? texts.leaveWaitingList : texts.deregister}
                 submitColor="error"
                 buttonClassName={wideButtonClassName}
                 confirmation={{ confirm: true, text: 'Er du sikker på at du vil melde deg av?' }}
                 refreshOnSuccess
             />
-            : <ShownButton label="Påmeldt" />)}
+            : <ShownButton label={texts.registered} />)}
         {!registration && banned && <ShownButton label="Utestengt på grunn av prikker" />}
         {!registration && !banned && <Form.Form
             submitter={register}
             props={attempt}
-            submitText={eligibility.seatRefusal ?? (picksSlot && !pickedSlot ? 'Velg en tidsluke' : registerLabel({
+            submitText={eligibility.seatRefusal ?? (picksSlot && !pickedSlot ? texts.chooseSlot : registerLabel({
                 notOpen,
                 closed: deadlinePassed,
                 placeAvailable: eligibility.placeAvailable,
@@ -184,7 +187,7 @@ export default function RegistrationUI({
             <p>Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.</p>
         )}
         {hasPlace && !event.bindingRegistration && deadlinePassed && (
-            <p>Påmeldingsfristen er over. Ta kontakt med arrangørene om du ikke kan komme.</p>
+            <p>{pickText(texts.deadlineOver)}</p>
         )}
 
         {/* Administrators of the event register outside the registration period and past their own dots,
@@ -194,7 +197,7 @@ export default function RegistrationUI({
             submitter={Submitter.bind(registerAsAdmin, { params: { eventId: event.id } })}
             props={attempt}
             defaultValues={{ userId, variantId: variant.id, slotId: pickedSlot?.id ?? null }}
-            submitText="Meld meg på som administrator"
+            submitText={texts.registerAsAdmin}
             submitColor="neutral"
             buttonClassName={wideButtonClassName}
             refreshOnSuccess
@@ -204,7 +207,7 @@ export default function RegistrationUI({
                 params: { registrationId: registration.id },
                 authorizerData: access,
             })}
-            submitText="Meld meg av som administrator"
+            submitText={texts.deregisterAsAdmin}
             submitColor="neutral"
             buttonClassName={wideButtonClassName}
             confirmation={{ confirm: true, text: 'Er du sikker på at du vil melde deg av?' }}
@@ -212,7 +215,7 @@ export default function RegistrationUI({
         />}
 
         {banned && (
-            <p>Du har for mange prikker og kan derfor ikke melde deg på arrangementer.</p>
+            <p>{pickText(texts.tooManyDots)}</p>
         )}
 
         {dotPunishment?.type === 'timeout' && (
@@ -228,13 +231,13 @@ export default function RegistrationUI({
                 authorizerData: { ...access, registrantId: userId },
             })}
             defaultValues={{ note: registration.note || '' }}
-            submitText="Oppdater notat"
+            submitText={texts.updateNote}
         />}
     </>
 }
 
 /** A greyed button where there is nothing to submit, which says how the registration stands. */
-function ShownButton({ label }: { label: string }) {
+function ShownButton({ label }: { label: LanguageText }) {
     return <SubmitButton success={false} color="primary" className={wideButtonClassName} disabled>{label}</SubmitButton>
 }
 
@@ -244,17 +247,15 @@ function registerLabel({ notOpen, closed, placeAvailable, waitingList }: {
     placeAvailable: boolean,
     waitingList: boolean,
 }) {
-    if (notOpen) return 'Meld meg på'
-    if (closed) return 'Påmeldingen er over'
-    if (!placeAvailable) return waitingList ? 'Meld meg på ventelisten' : 'Fullt'
-    return 'Meld meg på'
+    if (notOpen) return texts.register
+    if (closed) return texts.registrationOver
+    if (!placeAvailable) return waitingList ? texts.joinWaitingList : texts.full
+    return texts.register
 }
 
 /** What is asked of one who registers for a binding event: a place binds them, the waiting list does not. */
 function bindingConfirmation(placeAvailable: boolean) {
-    return placeAvailable
-        ? 'Påmeldingen er bindende. Er du sikker på at du vil melde deg på?'
-        : 'Påmeldingen er bindende fra du får plass. Er du sikker på at du vil melde deg på ventelisten?'
+    return placeAvailable ? texts.placeIsBinding : texts.waitingListIsBinding
 }
 
 /**

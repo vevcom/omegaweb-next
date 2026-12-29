@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { displaySlot, onOneDay, slotClock, slotDay } from '@/services/events/slots/display'
 import { useId } from 'react'
 import type { SlotOfVariant } from '@/services/events/slots/types'
@@ -16,13 +18,14 @@ export default function EventSlotPicker({ slots, heldSlotId, pickedSlotId, onPic
     picking: boolean,
 }) {
     const summaryId = useId()
+    const pickText = usePickText()
     if (slots.length === 0) return null
     const oneDay = onOneDay(slots)
     const free = slots.filter(slot => slot.free).length
 
     return <div className="flex flex-col gap-1">
         <p id={summaryId} className="m-0 text-s text-base-content/80">
-            Tidsluker{oneDay && ` ${slotDay(slots[0].start)}`}, {free} av {slots.length} ledige
+            {pickText(texts.slotsFree({ day: oneDay ? slotDay(slots[0].start) : null, free, slots: slots.length }))}
         </p>
         <ol aria-labelledby={summaryId} className="m-0 p-0 list-none flex flex-wrap gap-1">
             {slots.map(slot => {
@@ -50,7 +53,7 @@ export default function EventSlotPicker({ slots, heldSlotId, pickedSlotId, onPic
                         `}
                     >
                         {oneDay ? slotClock(slot) : displaySlot(slot)}
-                        <span className="sr-only">, {stateInWords(slot, held)}</span>
+                        <span className="sr-only">, {pickText(stateInWords(slot, held))}</span>
                     </button>
                 </li>
             })}
@@ -59,6 +62,6 @@ export default function EventSlotPicker({ slots, heldSlotId, pickedSlotId, onPic
 }
 
 function stateInWords(slot: SlotOfVariant, held: boolean) {
-    if (held) return 'din tidsluke'
-    return slot.free ? 'ledig' : 'opptatt'
+    if (held) return texts.slotIsYours
+    return slot.free ? texts.slotIsFree : texts.slotIsTaken
 }

@@ -63,4 +63,108 @@ export const texts = {
     },
     free: { nb: 'Ledig', nn: 'Ledig', en: 'Free' },
     onWaitingList: { nb: 'På venteliste', nn: 'På venteliste', en: 'On the waiting list' },
+
+    notAsCompany: {
+        nb: 'Du kan ikke melde deg på som bedrift.',
+        nn: 'Du kan ikkje melde deg på som bedrift.',
+        en: 'You cannot register as a company.',
+    },
+    logInToRegister: {
+        nb: 'Logg inn for å melde deg på',
+        nn: 'Logg inn for å melde deg på',
+        en: 'Sign in to register',
+    },
+    companySeesHolders: {
+        nb: 'Bedriften ser navn, e-post, klassetrinn og studieprogram for dem som har en tidsluke, og hvilken de har.',
+        nn: 'Bedrifta ser namn, e-post, klassetrinn og studieprogram for dei som har ei tidsluke, og kva for ei dei har.',
+        en: 'The company sees the name, email, year of study and study programme of those with a time slot, '
+            + 'and which one they have.',
+    },
+    register: { nb: 'Meld meg på', nn: 'Meld meg på', en: 'Register' },
+    joinWaitingList: { nb: 'Meld meg på ventelisten', nn: 'Meld meg på ventelista', en: 'Join the waiting list' },
+    registrationOver: { nb: 'Påmeldingen er over', nn: 'Påmeldinga er over', en: 'Registration is over' },
+    full: { nb: 'Fullt', nn: 'Fullt', en: 'Full' },
+    registered: { nb: 'Påmeldt', nn: 'Påmeld', en: 'Registered' },
+    placeIsBinding: {
+        nb: 'Påmeldingen er bindende. Er du sikker på at du vil melde deg på?',
+        nn: 'Påmeldinga er bindande. Er du sikker på at du vil melde deg på?',
+        en: 'The registration is binding. Are you sure you want to register?',
+    },
+    waitingListIsBinding: {
+        nb: 'Påmeldingen er bindende fra du får plass. Er du sikker på at du vil melde deg på ventelisten?',
+        nn: 'Påmeldinga er bindande frå du får plass. Er du sikker på at du vil melde deg på ventelista?',
+        en: 'The registration is binding once you get a place. Are you sure you want to join the waiting list?',
+    },
+    deregister: { nb: 'Meld meg av', nn: 'Meld meg av', en: 'Deregister' },
+    leaveWaitingList: { nb: 'Meld meg av ventelisten', nn: 'Meld meg av ventelista', en: 'Leave the waiting list' },
+    deadlineOver: {
+        nb: 'Påmeldingsfristen er over. Ta kontakt med arrangørene om du ikke kan komme.',
+        nn: 'Påmeldingsfristen er over. Ta kontakt med arrangørane om du ikkje kan kome.',
+        en: 'The registration deadline has passed. Contact the organisers if you cannot come.',
+    },
+    registerAsAdmin: {
+        nb: 'Meld meg på som administrator',
+        nn: 'Meld meg på som administrator',
+        en: 'Register as administrator',
+    },
+    deregisterAsAdmin: {
+        nb: 'Meld meg av som administrator',
+        nn: 'Meld meg av som administrator',
+        en: 'Deregister as administrator',
+    },
+    tooManyDots: {
+        nb: 'Du har for mange prikker og kan derfor ikke melde deg på arrangementer.',
+        nn: 'Du har for mange prikkar og kan derfor ikkje melde deg på arrangement.',
+        en: 'You have too many dots, so you cannot register for events.',
+    },
+    note: { nb: 'Notat', nn: 'Notat', en: 'Note' },
+    updateNote: { nb: 'Oppdater notat', nn: 'Oppdater notat', en: 'Update note' },
+    user: { nb: 'Bruker', nn: 'Brukar', en: 'User' },
+    variant: { nb: 'Variant', nn: 'Variant', en: 'Variant' },
+
+    slot: { nb: 'Tidsluke', nn: 'Tidsluke', en: 'Time slot' },
+    slotsFree: ({ day, free, slots }: { day: string | null, free: number, slots: number }) => ({
+        nb: `Tidsluker${day ? ` ${day}` : ''}, ${free} av ${slots} ledige`,
+        nn: `Tidsluker${day ? ` ${day}` : ''}, ${free} av ${slots} ledige`,
+        en: `Time slots${day ? ` ${day}` : ''}, ${free} of ${slots} free`,
+    }),
+    slotIsYours: { nb: 'din tidsluke', nn: 'tidsluka di', en: 'your time slot' },
+    slotIsFree: { nb: 'ledig', nn: 'ledig', en: 'free' },
+    slotIsTaken: { nb: 'opptatt', nn: 'oppteken', en: 'taken' },
+    chooseSlot: { nb: 'Velg en tidsluke', nn: 'Vel ei tidsluke', en: 'Choose a time slot' },
+    yourSlot: { nb: 'Din tidsluke:', nn: 'Tidsluka di:', en: 'Your time slot:' },
+    switchTo: (slot: string) => ({ nb: `Bytt til ${slot}`, nn: `Byt til ${slot}`, en: `Switch to ${slot}` }),
+
+    payment: { nb: 'Betaling', nn: 'Betaling', en: 'Payment' },
+    price: { nb: 'Pris', nn: 'Pris', en: 'Price' },
+    paymentStart: { nb: 'Betalingsstart', nn: 'Betalingsstart', en: 'Payment opens' },
+    paymentEnd: { nb: 'Betalingsslutt', nn: 'Betalingsslutt', en: 'Payment closes' },
+    paid: { nb: 'Betalt', nn: 'Betalt', en: 'Paid' },
+    notPaid: { nb: 'Ikke betalt', nn: 'Ikkje betalt', en: 'Not paid' },
+    payNow: { nb: 'Betal nå', nn: 'Betal no', en: 'Pay now' },
+    paymentOver: {
+        nb: 'Betalingsperioden er over. Ta kontakt med arrangørene.',
+        nn: 'Betalingsperioden er over. Ta kontakt med arrangørane.',
+        en: 'The payment period is over. Contact the organisers.',
+    },
+    paidOncePlaced: {
+        nb: 'Du står på ventelisten og betaler når du får plass.',
+        nn: 'Du står på ventelista og betaler når du får plass.',
+        en: 'You are on the waiting list and pay when you get a place.',
+    },
+    paidAfterRegistering: {
+        nb: 'Betales etter påmelding.',
+        nn: 'Blir betalt etter påmelding.',
+        en: 'Paid after registering.',
+    },
+    requeuedAfterDeadline: {
+        nb: 'Er plassen ikke betalt innen fristen, kan du bli flyttet bakerst på ventelisten.',
+        nn: 'Er plassen ikkje betalt innan fristen, kan du bli flytta bakarst på ventelista.',
+        en: 'If the place is not paid for by the deadline, you can be moved to the end of the waiting list.',
+    },
+    requeuedNow: {
+        nb: 'Plassen er ikke betalt. Står noen på ventelisten, kan du bli flyttet bakerst på den.',
+        nn: 'Plassen er ikkje betalt. Står nokon på ventelista, kan du bli flytta bakarst på ho.',
+        en: 'The place is not paid for. If anyone is on the waiting list, you can be moved to the end of it.',
+    },
 } satisfies Texts

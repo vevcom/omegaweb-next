@@ -1,5 +1,6 @@
 'use client'
 import { Submitter } from '@/components/Submitter/Submitter'
+import { texts } from '@/components/Event/texts'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 
 export const RegisterSubmitter = Submitter.fromCapability(
@@ -13,9 +14,9 @@ export const RegisterAsAdminSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.createAsAdmin },
     ({ Field, Step }) => ({ onAttempt, onRegistered }: AttemptProps) => <>
         <Step beforeSave={onAttempt} afterSave={onRegistered} />
-        <Field kind="hidden" name="userId" label="Bruker" />
-        <Field kind="hidden" name="variantId" label="Variant" />
-        <Field kind="hidden" name="slotId" label="Tidsluke" />
+        <Field kind="hidden" name="userId" label={texts.user} />
+        <Field kind="hidden" name="variantId" label={texts.variant} />
+        <Field kind="hidden" name="slotId" label={texts.slot} />
     </>,
 )
 
@@ -25,7 +26,7 @@ export const SwitchSlotSubmitter = Submitter.fromCapability(
         onSwitched: (slotId: number) => void,
     }) => <>
         <Step beforeSave={onAttempt} afterSave={(_, { slotId }) => onSwitched(slotId)} />
-        <Field kind="hidden" name="slotId" label="Tidsluke" />
+        <Field kind="hidden" name="slotId" label={texts.slot} />
     </>,
 )
 
@@ -35,7 +36,7 @@ export const UnregisterAsAdminSubmitter = Submitter.fromCapability({
 
 export const UpdateRegistrationNotesSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.updateNotes },
-    ({ Field }) => <Field kind="string" name="note" label="Notat" />,
+    ({ Field }) => <Field kind="string" name="note" label={texts.note} />,
 )
 
 type AttemptProps = {
