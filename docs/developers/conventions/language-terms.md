@@ -51,6 +51,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | konto | konto | account |
 | kvote | kvote | quota |
 | linjeforening | linjeforeining | student association |
+| lisens | lisens | licence |
 | medlem | medlem | member |
 | medlemsgruppe | medlemsgruppe | membership group |
 | nyhet | nyheit | news article |

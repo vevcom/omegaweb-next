@@ -10,7 +10,7 @@ export const texts = {
     allSaved: { nb: 'Alt er lagret.', nn: 'Alt er lagra.', en: 'Everything is saved.' },
     discard: { nb: 'Forkast', nn: 'Forkast', en: 'Discard' },
     inOrder: { nb: 'I orden', nn: 'I orden', en: 'Nothing missing' },
-    noLicense: { nb: 'Ingen lisens', nn: 'Ingen lisens', en: 'No license' },
+    noLicense: { nb: 'Ingen lisens', nn: 'Ingen lisens', en: 'No licence' },
     missing: { nb: 'Mangler:', nn: 'Manglar:', en: 'Missing:' },
     warning: { nb: 'Advarsel:', nn: 'Åtvaring:', en: 'Warning:' },
 } satisfies Texts
