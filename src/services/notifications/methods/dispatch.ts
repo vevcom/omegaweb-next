@@ -1,8 +1,8 @@
-import { linkToNotificationPage, replaceSpecialSymbols } from './helpers'
 import { notificationMethodLib } from './lib'
 import { notificationMailOf } from './notificationMail'
 import { MailHandler } from '@/services/mail/send/mailHandler'
 import { sendMailLib } from '@/services/mail/send/lib'
+import { inOrderOf } from '@/lib/sortObjects'
 import logger from '@/lib/logger'
 import type { DispatchOutcome, EmailProgress, EmailStep, NotificationToMail } from './types'
 import type { UserBasicWithEmail } from '@/services/users/types'
@@ -33,8 +33,8 @@ export async function sendNotificationEmails(
 }
 
 function whoToAsk(progress: EmailProgress, users: UserBasicWithEmail[]) {
-    if (progress.state === 'SOME_OUT') return usersInOrderOf(progress.askOnly, users)
-    const first = usersInOrderOf(progress.askFirst, users)
+    if (progress.state === 'SOME_OUT') return inOrderOf(progress.askOnly, users, user => user.id)
+    const first = inOrderOf(progress.askFirst, users, user => user.id)
     return [...first, ...users.filter(user => !first.includes(user))]
 }
 
@@ -68,10 +68,10 @@ async function validMailsOrNoneWhenTooLate(
 async function validMailsOf(notification: NotificationToMail, users: UserBasicWithEmail[]): Promise<MailFor<number>[]> {
     const mailTo = notificationMailOf({
         from: notification.channel.mailAlias.address,
-        subjectFor: user => replaceSpecialSymbols(notification.title, user),
+        subjectFor: user => notificationMethodLib.replaceSpecialSymbols(notification.title, user),
         markdownFor: user => [
-            replaceSpecialSymbols(notification.message, user),
-            linkToNotificationPage(notification.url),
+            notificationMethodLib.replaceSpecialSymbols(notification.message, user),
+            notificationMethodLib.linkToPage(notification.url),
         ].filter(part => part !== null).join('\n\n'),
         channelName: notification.channel.name,
     })
@@ -116,8 +116,4 @@ function logStep(notificationId: number, before: EmailProgress, after: EmailStep
 
 function countTaken(sent: SentTo<number>[]) {
     return sent.filter(({ outcome }) => outcome === 'TAKEN').length
-}
-
-function usersInOrderOf(ids: number[], users: UserBasicWithEmail[]) {
-    return ids.flatMap(id => users.filter(user => user.id === id))
 }
