@@ -1,8 +1,11 @@
 import '@ow-server-only'
 import { promoContract } from './contract'
 import { promoImageCollection } from './promoImageCollection'
-import { promoWithImageIncluder } from './constants'
-import { defineOperation } from '@/services/serviceOperation'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { withProcessedFiles } from '@/services/images/subservice/withProcessedFiles'
+import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 export const promoOperations = {
     create: defineOperation(promoContract.create, {
@@ -10,62 +13,42 @@ export const promoOperations = {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
             const image = await promoImageCollection.internal.uploadImage.internalCall({ prisma, data })
-            return await prisma.promo.create({
-                data: {
-                    title: data.title,
-                    text: data.text,
-                    link: data.link,
-                    startDate: data.startDate,
-                    endDate: data.endDate,
-                    image: {
-                        connect: {
-                            id: image.id
-                        }
-                    }
-                },
-                include: promoWithImageIncluder,
+            const promo = await promosWithImage(prisma).create({
+                title: data.title,
+                text: data.text,
+                link: data.link,
+                startDate: data.startDate,
+                endDate: data.endDate,
+                imageId: image.id,
             })
+            return linked('Promo', promo)
         }
     }),
     update: defineOperation(promoContract.update, {
         read: false,
-        operation: ({ prisma, params, data }) =>
-            prisma.promo.update({
-                where: {
-                    id: params.promoId,
-                },
-                data: {
-                    title: data.title,
-                    text: data.text,
-                    link: data.link,
-                    startDate: data.startDate,
-                    endDate: data.endDate,
-                }
+        operation: ({ prisma, params, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.Promo.whereUnique({ id: params.promoId }).updateFirst({
+                title: data.title,
+                text: data.text,
+                link: data.link,
+                startDate: data.startDate,
+                endDate: data.endDate,
             })
+        )
     }),
     updateImage: defineOperation(promoContract.updateImage, {
         read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
             const newImage = await prisma.$transaction(async tx => {
-                const existingPromo = await tx.promo.findUniqueOrThrow({
-                    where: { id: params.promoId }
-                })
+                const promo = prisma8Of(tx).orm.public.Promo.whereUnique({ id: params.promoId })
+                const { imageId } = await promo.select('imageId').firstOrThrow()
                 const uploadedImage =
                     await promoImageCollection.internal.uploadImage.internalCall({ prisma: tx, data })
-                await tx.promo.update({
-                    where: { id: existingPromo.id },
-                    data: {
-                        image: {
-                            connect: {
-                                id: uploadedImage.id
-                            }
-                        }
-                    }
-                })
+                await orNotFound(promo.updateFirst({ imageId: uploadedImage.id }))
                 await promoImageCollection.internal.destroyImage.internalCall({
                     prisma: tx,
-                    params: { imageId: existingPromo.imageId }
+                    params: { imageId }
                 })
                 return uploadedImage
             }, { timeout: 20000 })
@@ -75,20 +58,14 @@ export const promoOperations = {
     read: defineOperation(promoContract.read, {
         read: true,
         operation: async ({ prisma, params: { promoId } }) =>
-            await prisma.promo.findUniqueOrThrow({
-                where: {
-                    id: promoId,
-                },
-                include: promoWithImageIncluder,
-            })
+            linked('Promo', await promosWithImage(prisma).whereUnique({ id: promoId }).firstOrThrow())
     }),
     readAll: defineOperation(promoContract.readAll, {
         read: true,
-        operation: async ({ prisma }) =>
-            await prisma.promo.findMany({
-                include: promoWithImageIncluder,
-                orderBy: { startDate: 'desc' },
-            })
+        operation: async ({ prisma }) => {
+            const promos = await promosWithImage(prisma).orderBy(promo => promo.startDate.desc()).all()
+            return promos.map(promo => linked('Promo', promo))
+        }
     }),
     // The banner currently live on the frontpage: whichever promo's period covers now, preferring
     // the most recently created one if several periods overlap.
@@ -96,14 +73,12 @@ export const promoOperations = {
         read: true,
         operation: async ({ prisma }) => {
             const now = new Date()
-            return await prisma.promo.findFirst({
-                where: {
-                    startDate: { lte: now },
-                    endDate: { gte: now },
-                },
-                include: promoWithImageIncluder,
-                orderBy: { createdAt: 'desc' },
-            })
+            const active = await promosWithImage(prisma)
+                .where(({ startDate }) => startDate.lte(now))
+                .where(({ endDate }) => endDate.gte(now))
+                .orderBy(promo => promo.createdAt.desc())
+                .first()
+            return active && linked('Promo', active)
         }
     }),
     destroy: defineOperation(promoContract.destroy, {
@@ -111,19 +86,19 @@ export const promoOperations = {
         transaction: 'OPENS',
         operation: async ({ prisma, params: { promoId } }) => {
             await prisma.$transaction(async tx => {
-                const promo = await tx.promo.delete({
-                    where: {
-                        id: promoId,
-                    }
-                })
+                const { imageId } = await orNotFound(
+                    prisma8Of(tx).orm.public.Promo.whereUnique({ id: promoId }).select('imageId').deleteFirst()
+                )
                 await promoImageCollection.internal.destroyImage.internalCall({
                     prisma: tx,
-                    params: {
-                        imageId: promo.imageId,
-                    }
+                    params: { imageId },
                 })
             })
         }
     }),
     imageCollection: promoImageCollection,
 } as const
+
+function promosWithImage(prisma: PrismaPossibleTransaction<false>) {
+    return prisma8Of(prisma).orm.public.Promo.include('image', image => image.with(withProcessedFiles))
+}

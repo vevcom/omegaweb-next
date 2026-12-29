@@ -1,6 +1,8 @@
 import '@ow-server-only'
 import { licenseContract, licenseInternalContract } from './contract'
 import { standardLicensesConfig, type StandardLicenseName } from './constants'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { ServiceError } from '@/services/error'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 
@@ -9,8 +11,7 @@ const generateStandardLicense = defineSubOperation(licenseInternalContract.gener
     operation: async ({ prisma, params }) => {
         const licenseConfig = getStandardLicenseConfig(params.standardLicenseName)
 
-        return await prisma.license.upsert({
-            where: { name: params.standardLicenseName },
+        return await prisma8Of(prisma).orm.public.License.upsert({
             create: {
                 name: licenseConfig.name,
                 link: licenseConfig.link,
@@ -18,6 +19,7 @@ const generateStandardLicense = defineSubOperation(licenseInternalContract.gener
             update: {
                 link: licenseConfig.link,
             },
+            conflictOn: ['name'],
         })
     }
 })
@@ -25,9 +27,8 @@ const generateStandardLicense = defineSubOperation(licenseInternalContract.gener
 const readStandardLicense = defineSubOperation(licenseInternalContract.readStandardLicense, {
     read: true,
     operation: async ({ prisma, params }) => {
-        const license = await prisma.license.findUnique({
-            where: { name: params.standardLicenseName },
-        })
+        const standardLicense = prisma8Of(prisma).orm.public.License.where({ name: params.standardLicenseName })
+        const license = await standardLicense.first()
 
         if (license) return license
 
@@ -40,9 +41,7 @@ const readStandardLicense = defineSubOperation(licenseInternalContract.readStand
             // Handle race condition.
             // Just in case two concurrent callers tried at the same time
             if (error instanceof ServiceError && error.errorCode === 'DUPLICATE') {
-                return await prisma.license.findUniqueOrThrow({
-                    where: { name: params.standardLicenseName },
-                })
+                return await standardLicense.firstOrThrow()
             }
             throw error
         }
@@ -52,47 +51,31 @@ const readStandardLicense = defineSubOperation(licenseInternalContract.readStand
 export const licenseOperations = {
     create: defineOperation(licenseContract.create, {
         read: false,
-        operation: async ({ prisma, data }) => await prisma.license.create({
-            data,
-        }),
+        operation: async ({ prisma, data }) => await prisma8Of(prisma).orm.public.License.create(data),
     }),
     readAll: defineOperation(licenseContract.readAll, {
         read: true,
-        operation: async ({ prisma }) => await prisma.license.findMany()
+        operation: async ({ prisma }) => await prisma8Of(prisma).orm.public.License.all()
     }),
     destroy: defineOperation(licenseContract.destroy, {
         read: false,
         operation: async ({ prisma, params }) => {
-            const { name: licenseName } = await prisma.license.findUniqueOrThrow({
-                where: { id: params.id },
-                select: { name: true }
-            })
-
-            const imagesOfLicense = await prisma.image.findMany({
-                where: {
-                    licenseName
-                },
-                take: 1
-            })
-            if (imagesOfLicense.length > 0) {
+            const license = prisma8Of(prisma).orm.public.License.whereUnique({ id: params.id })
+            const { images } = await license.select('id').include('images', held => held.count()).firstOrThrow()
+            if (images > 0) {
                 throw new ServiceError(
                     'UNPERMITTED CASCADE',
                     'Lisensen har bilder tilknyttet - slett bildene først eller endre lisensen på bildene'
                 )
             }
 
-            await prisma.license.delete({ where: { id: params.id } })
+            await orNotFound(license.deleteFirst())
         }
     }),
     update: defineOperation(licenseContract.update, {
         read: false,
         operation: async ({ prisma, params, data }) => {
-            await prisma.license.update({
-                where: {
-                    id: params.id
-                },
-                data
-            })
+            await orNotFound(prisma8Of(prisma).orm.public.License.whereUnique({ id: params.id }).updateFirst(data))
         }
     }),
     internal: {

@@ -1,10 +1,12 @@
 import '@ow-server-only'
 import { omegaOrderContract } from './contract'
 import { groupTypesMigratedStraightAway } from './constants'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { groupTypesConfig } from '@/services/groups/constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { GroupType } from '@/prisma-generated-pn/client'
+import { and } from '@prisma/orm-postgres/orm-client'
 import type { OmegaOrderRequirement } from './types'
 
 export const omegaOrderOperations = {
@@ -22,32 +24,27 @@ export const omegaOrderOperations = {
         operation: async ({ prisma }): Promise<OmegaOrderRequirement[]> => {
             const { order } = await omegaOrderOperations.readCurrent.internalCall({})
 
-            const groupsBehindByType = await prisma.group.groupBy({
-                by: ['groupType'],
-                where: {
-                    order: { lt: order },
-                    pensioned: false,
-                },
-                _count: { _all: true },
-            })
+            const { Group, Membership } = prisma8Of(prisma).orm.public
 
-            const classMembershipsNotBumped = await prisma.membership.count({
-                where: {
-                    active: true,
-                    order: { lt: order },
-                    group: {
-                        groupType: GroupType.CLASS,
-                        class: {
-                            level: { not: 'GRADUATED' },
-                        },
-                    },
-                },
-            })
+            const groupsBehindByType = await Group
+                .where({ pensioned: false })
+                .where(group => group.order.lt(order))
+                .groupBy('groupType')
+                .aggregate(aggregate => ({ behind: aggregate.count() }))
+
+            const { classMembershipsNotBumped } = await Membership
+                .where({ active: true })
+                .where(membership => membership.order.lt(order))
+                .where(membership => membership.group.some(group => and(
+                    group.groupType.eq(GroupType.CLASS),
+                    group.class.some(ofGroup => ofGroup.level.neq('GRADUATED')),
+                )))
+                .aggregate(aggregate => ({ classMembershipsNotBumped: aggregate.count() }))
 
             const migrationRequirements = Object.values(GroupType).map(groupType => {
                 const behind = groupsBehindByType.find(
                     row => row.groupType === groupType
-                )?._count._all ?? 0
+                )?.behind ?? 0
 
                 return {
                     key: `GROUPS_MIGRATED_${groupType}`,
@@ -101,30 +98,18 @@ export const omegaOrderOperations = {
             const { order: oldOrder } = await omegaOrderOperations.readCurrent.internalCall({ prisma })
             const newOrder = oldOrder + 1
 
-            await prisma.omegaOrder.create({
-                data: {
-                    order: newOrder
-                }
-            })
-            await prisma.group.updateMany({
-                where: {
-                    groupType: { in: groupTypesMigratedStraightAway },
-                    order: { lt: newOrder },
-                },
-                data: {
-                    order: newOrder
-                }
-            })
+            const { OmegaOrder, Group } = prisma8Of(prisma).orm.public
+            await OmegaOrder.create({ order: newOrder })
+            await Group
+                .where(group => group.groupType.in(groupTypesMigratedStraightAway))
+                .where(group => group.order.lt(newOrder))
+                .updateAndCount({ order: newOrder })
         },
     }),
     readCurrent: defineOperation(omegaOrderContract.readCurrent, {
         read: true,
         operation: async ({ prisma }) => {
-            const omegaOrder = await prisma.omegaOrder.findFirst({
-                orderBy: {
-                    order: 'desc'
-                }
-            })
+            const omegaOrder = await prisma8Of(prisma).orm.public.OmegaOrder.orderBy(({ order }) => order.desc()).first()
             if (!omegaOrder) throw new ServiceError('NOT FOUND', 'Fant ikke Omegas nåværende orden')
             return omegaOrder
         }
@@ -132,10 +117,6 @@ export const omegaOrderOperations = {
     readAll: defineOperation(omegaOrderContract.readAll, {
         read: true,
         operation: async ({ prisma }) =>
-            await prisma.omegaOrder.findMany({
-                orderBy: {
-                    order: 'desc'
-                }
-            })
+            await prisma8Of(prisma).orm.public.OmegaOrder.orderBy(({ order }) => order.desc()).all()
     }),
 } as const
