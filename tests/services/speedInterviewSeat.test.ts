@@ -1,4 +1,4 @@
-import { activeMembersOf, testSession } from 'tests/utils'
+import { activeMembersOf, refusedWith, testSession } from 'tests/utils'
 import { queriesWaitForALock, settled, whileLocked } from 'tests/eventLock'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
@@ -32,7 +32,6 @@ const period = {
 const PRICE = 50_00
 const hiddenRefusal = 'Du kan ikke melde deg på dette arrangementet.'
 const refusalNaming = (name: string) => `Du må ha plass på ${name} for å melde deg på. En plass på ventelisten holder ikke.`
-const refusedWith = (message: string) => ({ errors: [expect.objectContaining({ message })] })
 
 const notifySpy = jest.spyOn(eventNotificationOperations.internal.createInfoNotification, 'internalCall')
 const subscribe = eventNotificationOperations.internal.subscribeToInfoChannel
