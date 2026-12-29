@@ -1,5 +1,8 @@
 import '@ow-server-only'
 import { manualGroupContract } from './contract'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { groupOperations } from '@/services/groups/operations'
 import {
     implementGroupType,
@@ -22,42 +25,33 @@ const create = defineOperation(manualGroupContract.create, {
     operation: async ({ prisma, data }) => {
         const { order } = await omegaOrderOperations.readCurrent.internalCall({})
 
-        return prisma.manualGroup.create({
-            data: {
-                ...data,
-                group: {
-                    create: {
-                        groupType: GroupType.MANUAL_GROUP,
-                        order,
-                    }
-                }
-            },
+        return await prisma8Of(prisma).orm.public.ManualGroup.create({
+            ...data,
+            group: group => group.create({ groupType: GroupType.MANUAL_GROUP, order }),
         })
     }
 })
 
 const readMany = defineOperation(manualGroupContract.readMany, {
     read: true,
-    operation: async ({ prisma }) => prisma.manualGroup.findMany({
-        include: { group: { select: { pensioned: true } } },
-    })
+    operation: async ({ prisma }) => (await manualGroupsWithPensioned(prisma).all())
+        .map(manualGroup => linked('ManualGroup', manualGroup))
 })
 
 const read = defineOperation(manualGroupContract.read, {
     read: true,
-    operation: async ({ prisma, params }) => prisma.manualGroup.findUniqueOrThrow({
-        where: { id: params.id },
-        include: { group: { select: { pensioned: true } } },
-    })
+    operation: async ({ prisma, params: { id } }) => linked(
+        'ManualGroup',
+        await manualGroupsWithPensioned(prisma).whereUnique({ id }).firstOrThrow()
+    )
 })
 
 const update = defineOperation(manualGroupContract.update, {
     read: false,
     authorizerData: ({ prisma, params }) => pensionedOfManualGroup(prisma, params.id),
-    operation: ({ prisma, params, data }) => prisma.manualGroup.update({
-        where: { id: params.id },
-        data,
-    }),
+    operation: ({ prisma, params: { id }, data }) => orNotFound(
+        prisma8Of(prisma).orm.public.ManualGroup.whereUnique({ id }).updateFirst(data)
+    ),
 })
 
 const destroy = defineOperation(manualGroupContract.destroy, {
@@ -65,9 +59,9 @@ const destroy = defineOperation(manualGroupContract.destroy, {
     authorizerData: ({ prisma, params }) => pensionedOfManualGroup(prisma, params.id),
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {
-        const manualGroup = await prisma.manualGroup.delete({
-            where: { id: params.id },
-        })
+        const manualGroup = await orNotFound(
+            prisma8Of(prisma).orm.public.ManualGroup.whereUnique({ id: params.id }).deleteFirst()
+        )
         await groupOperations.destroy.internalCall({
             prisma,
             params: { groupId: manualGroup.groupId },
@@ -96,9 +90,10 @@ export const manualGroupOperations = {
 
 /** One that does not exist is not pensioned, so its operation says it is not found. */
 async function pensionedOfManualGroup(prisma: PrismaPossibleTransaction<false>, id: number) {
-    const manualGroup = await prisma.manualGroup.findUnique({
-        where: { id },
-        select: { group: { select: { pensioned: true } } },
-    })
-    return { pensioned: manualGroup?.group.pensioned ?? false }
+    const manualGroup = await manualGroupsWithPensioned(prisma).whereUnique({ id }).first()
+    return { pensioned: manualGroup ? linked('ManualGroup', manualGroup).group.pensioned : false }
+}
+
+function manualGroupsWithPensioned(prisma: PrismaPossibleTransaction<false>) {
+    return prisma8Of(prisma).orm.public.ManualGroup.include('group', group => group.select('pensioned'))
 }
