@@ -1,7 +1,7 @@
 'use client'
-import AdminSection from './AdminSection'
 import { OpenSeatingWishesSubmitter, SaveSeatingPlanSubmitter, SetSeatingPublishedSubmitter } from './EventSeatingSubmitters'
 import { startingPlanOf } from './SeatingPlanInput'
+import AdminSection from '@/components/Event/AdminSection'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { useMemo, useState } from 'react'
