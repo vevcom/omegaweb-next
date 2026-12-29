@@ -1,10 +1,10 @@
+import { insertTestUser } from 'tests/users'
 import VevenAdapter from '@/auth/nextAuth/VevenAdapter'
 import { Session } from '@/auth/session/Session'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { unreachableUsernames } from '@/lib/sites/userPath'
 import { prisma } from '@/prisma-pn-client-instance'
 import { parseData } from '@/services/parseData'
-import { userPrivateSelection } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
 import { describe, expect, test } from '@jest/globals'
 import { readdirSync } from 'node:fs'
@@ -56,16 +56,10 @@ test.each([
 })
 
 test('the operations take a user who has such a name already, and give them another', async () => {
-    const user = await prisma.user.create({
-        data: {
-            username: 'me',
-            email: 'har-navnet@example.com',
-            firstname: 'Mari',
-            lastname: 'Nordmann',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
+    const user = await insertTestUser('me', {
+        email: 'har-navnet@example.com',
+        firstname: 'Mari',
+        lastname: 'Nordmann',
     })
     const session = Session.fromJsObject({ user, permissions: [], memberships: [] })
     const params = { username: user.username }

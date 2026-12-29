@@ -1,4 +1,5 @@
 import { createChatSpace } from 'tests/chatSpaces'
+import { insertTestUser } from 'tests/users'
 import { chatUserOperations } from '@/services/chat/users/operations'
 import { chatLocalpartAt, chatLocalpartOf } from '@/services/chat/users/localpart'
 import { userOperations } from '@/services/users/operations'
@@ -7,15 +8,10 @@ import { Session } from '@/auth/session/Session'
 import { afterEach, describe, expect, test } from '@jest/globals'
 
 async function createUser(username: string) {
-    const created = await prisma.user.create({
-        data: {
-            username,
-            email: `${username}@chat-test.test`,
-            firstname: 'Kari',
-            lastname: 'Nordmann',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
+    const created = await insertTestUser(username, {
+        email: `${username}@chat-test.test`,
+        firstname: 'Kari',
+        lastname: 'Nordmann',
     })
     const user = await userOperations.read.internalCall({ params: { id: created.id } })
     return { user, session: Session.fromJsObject({ user, permissions: [], memberships: [] }) }

@@ -1,3 +1,4 @@
+import { insertTestUser } from 'tests/users'
 import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
@@ -13,14 +14,7 @@ let counter = 0
 
 async function createUser() {
     const username = `gruppe-sletting-${++counter}`
-    return prisma.user.create({
-        data: {
-            username,
-            email: `${username}@example.com`,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })
+    return insertTestUser(username, { email: `${username}@example.com` })
 }
 
 function sessionWith(permissions: Permission[]) {

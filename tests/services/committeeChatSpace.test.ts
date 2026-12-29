@@ -1,4 +1,5 @@
 import { FakeHomeserver } from 'tests/fakeHomeserver'
+import { insertTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { syncChat } from '@/lib/chatSync/sync'
 import { ROOM_MODERATOR_LEVEL } from '@/lib/chatSync/constants'
@@ -21,16 +22,11 @@ async function createMember(
     username: string,
     { active = true, admin = false, chatAccount = true } = {},
 ) {
-    const { id } = await prisma.user.create({
-        data: {
-            username,
-            email: `${username}@committee-chat.test`,
-            firstname: 'Kari',
-            lastname: username,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-            ...(chatAccount ? { chatUser: { create: { localpart: username } } } : {}),
-        },
+    const { id } = await insertTestUser(username, {
+        email: `${username}@committee-chat.test`,
+        firstname: 'Kari',
+        lastname: username,
+        ...(chatAccount ? { chatUser: { create: { localpart: username } } } : {}),
     })
     const { order } = await prisma.group.findUniqueOrThrow({ where: { id: committee.groupId } })
     const membership = await prisma.membership.create({

@@ -9,6 +9,7 @@ import { visibilityOperations } from '@/services/visibility/operations'
 import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import { isPrismaClient } from '@/services/serviceOperation'
+import { insertTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { z } from 'zod'
@@ -260,14 +261,9 @@ describe('the eight forms of a condition, by checkVisibility and by both databas
         }))
         for (const person of Object.keys(people) as Person[]) {
             const memberships = ofPerson(person)
-            const user = await prisma.user.create({
-                data: {
-                    username: `visibility-eight-forms-${person}`,
-                    email: `visibility-eight-forms-${person}@stud.ntnu.no`,
-                    bioParagraph: { create: {} },
-                    ledgerAccount: { create: { type: 'USER' } },
-                    memberships: { create: memberships },
-                },
+            const user = await insertTestUser(`visibility-eight-forms-${person}`, {
+                email: `visibility-eight-forms-${person}@stud.ntnu.no`,
+                memberships: { create: memberships },
             })
             userIdOf[person] = user.id
             membershipsOf[person] = memberships

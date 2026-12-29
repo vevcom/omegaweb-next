@@ -1,7 +1,7 @@
+import { insertTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
 import { cabinBookingOperations } from '@/services/cabin/booking/operations'
-import { userPrivateSelection } from '@/services/users/constants'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -14,15 +14,7 @@ let groupAccountId: number
 
 describe('linking the cabin to the account its bookings are paid into', () => {
     beforeAll(async () => {
-        user = await prisma.user.create({
-            data: {
-                username: 'cabin-ledger-test',
-                email: 'cabin-ledger-test@omega.ntnu.no',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-            select: userPrivateSelection,
-        })
+        user = await insertTestUser('cabin-ledger-test')
         currentOrder = (await prisma.omegaOrder.findFirstOrThrow({ orderBy: { order: 'desc' } })).order
         groupId = (await prisma.group.create({
             data: {

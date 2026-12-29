@@ -1,7 +1,7 @@
+import { insertTestUser } from 'tests/users'
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
-import { userPrivateSelection } from '@/services/users/constants'
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 
@@ -17,15 +17,7 @@ const companyUser = Session.fromJsObject({
 })
 
 beforeAll(async () => {
-    const created = await prisma.user.create({
-        data: {
-            username: 'caller',
-            email: 'caller@omega.ntnu.no',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
-    })
+    const created = await insertTestUser('caller')
     user = Session.fromJsObject({ user: created, permissions: [], memberships: [] })
     userId = created.id
 })
