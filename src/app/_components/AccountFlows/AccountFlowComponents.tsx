@@ -3,6 +3,7 @@ import { texts } from './texts'
 import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import PickedText from '@/components/UI/PickedText'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useDomainContext from '@/hooks/useDomainContext'
 import { accountFlowsContract } from '@/services/accountFlows/contract'
@@ -18,7 +19,9 @@ export const SendResetPasswordEmailSubmitter = Submitter.fromContract(
     ({ Field, Result }) => <>
         <Field kind="string" name="email" label={texts.email} />
         <Form.SubmitButton>{texts.sendEmail}</Form.SubmitButton>
-        <Result>{email => <ResetEmailSent email={email} />}</Result>
+        <Result>
+            {email => <p>{email !== undefined && <PickedText>{texts.resetEmailSentIfFound(email)}</PickedText>}</p>}
+        </Result>
     </>,
 )
 
@@ -129,11 +132,6 @@ type ResetPasswordProps = { email: string | null, signingIn: SignInAfterPassword
 
 /** What the kind shows of the account once its email is verified. */
 type VerifyEmailProps = { verified: (account: VerifiedAccount) => ReactNode }
-
-function ResetEmailSent({ email }: { email: string | undefined }) {
-    const pickText = usePickText()
-    return <p>{email !== undefined && pickText(texts.resetEmailSentIfFound(email))}</p>
-}
 
 function ConfirmEmail() {
     const pickText = usePickText()

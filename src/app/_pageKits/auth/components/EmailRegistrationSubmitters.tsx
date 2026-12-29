@@ -1,10 +1,10 @@
 'use client'
 import { texts } from '@/pageKits/auth/texts'
-import { usePickText } from '#pickText'
 import { texts as flowTexts } from '@/components/AccountFlows/texts'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import PickedText from '@/components/UI/PickedText'
 import { authLinks } from '@/pageKits/auth/links'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
@@ -26,7 +26,11 @@ export const EmailRegistrationSubmitter = Submitter.fromCapability(
         </Form.Text>
         <members.Field kind="string" name="email" label={flowTexts.email} />
         <Form.SubmitButton>{texts.saveEmail}</Form.SubmitButton>
-        <members.Result>{result => result && !result.verified && <ConfirmationSent {...result} />}</members.Result>
+        <members.Result>
+            {result => result && !result.verified && (
+                <p><PickedText>{texts.confirmationSentTo(result.email)}</PickedText></p>
+            )}
+        </members.Result>
         <RegisterWhenVerified members={members} props={props} />
     </>,
 )
@@ -40,11 +44,6 @@ type EmailRegistrationProps = {
     callbackUrl: AppHref,
     trustedFeideEmail: string | null,
     createdByFeideLoginOnOmegawebNext: boolean,
-}
-
-function ConfirmationSent({ email }: { email: string }) {
-    const pickText = usePickText()
-    return <p>{pickText(texts.confirmationSentTo(email))}</p>
 }
 
 /** Goes on to the registration once the email is verified, which a trusted Feide email is at once. */
