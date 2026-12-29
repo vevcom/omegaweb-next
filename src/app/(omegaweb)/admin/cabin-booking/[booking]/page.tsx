@@ -8,6 +8,7 @@ import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
 import { displayDate } from '@/lib/dates/displayDate'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { userLib } from '@/services/users/lib'
 import React from 'react'
 
 function trHelper(key: string, value: React.ReactNode) {
@@ -41,7 +42,7 @@ const { page, generateMetadata } = serverPage({
                         trHelper('Leietaker', <SiteLink
                             to={userRoutes.user(booking.user)}
                         >
-                            {booking.user.firstname} {booking.user.lastname}
+                            {userLib.fullName(booking.user)}
                         </SiteLink>)
                     }
                     {booking.event &&
@@ -50,7 +51,7 @@ const { page, generateMetadata } = serverPage({
                         </SiteLink>)
                     }
                     {booking.guestUser && <>
-                        { trHelper('Gjest', `${booking.guestUser.firstname} ${booking.guestUser.lastname}`) }
+                        { trHelper('Gjest', userLib.fullName(booking.guestUser)) }
                         { trHelper('E-post', booking.guestUser.email) }
                         { trHelper('Telefonnummer', booking.guestUser.mobile) }
                     </>}

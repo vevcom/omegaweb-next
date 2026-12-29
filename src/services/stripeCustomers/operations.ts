@@ -3,6 +3,7 @@ import { stripeCustomerContract } from './contract'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { stripe } from '@/lib/stripe'
+import { userLib } from '@/services/users/lib'
 
 export const stripeCustomerOperations = {
     /**
@@ -33,7 +34,7 @@ export const stripeCustomerOperations = {
             })
 
             // Stripe customers have only a single name field.
-            const name = `${user.firstname} ${user.lastname}`
+            const name = userLib.fullName(user)
 
             // If the user doesn't already have a Stripe customer, we need to create one.
             if (!stripeCustomer) {
@@ -82,7 +83,7 @@ export const stripeCustomerOperations = {
                 )
             }
 
-            if (customer.email !== user.email || customer.name !== `${user.firstname} ${user.lastname}`) {
+            if (customer.email !== user.email || customer.name !== userLib.fullName(user)) {
                 await stripe.customers.update(stripeCustomer.customerId, {
                     email: user.email,
                     name,

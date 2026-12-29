@@ -1,9 +1,8 @@
 import '@ow-server-only'
 import { prisma } from '@/prisma-pn-client-instance'
+import { userLib } from '@/services/users/lib'
 import type { Homeserver } from './client'
 import type { SyncReport } from './report'
-
-const nameOf = (user: { firstname: string, lastname: string }) => `${user.firstname} ${user.lastname}`
 
 /**
  * Gives every account the name its user has here. `ChatUser.syncedName` is the name the account
@@ -16,7 +15,7 @@ export async function syncNames(homeserver: Homeserver, report: SyncReport): Pro
         select: { id: true, localpart: true, syncedName: true, user: { select: { firstname: true, lastname: true } } },
     })
     for (const { id, localpart, syncedName, user } of chatUsers) {
-        const name = nameOf(user!)
+        const name = userLib.fullName(user!)
         if (syncedName === name) continue
         const userId = homeserver.userIdOf(localpart)
         const hasAccount = await homeserver.hasAccount(userId).catch((error: unknown) => {

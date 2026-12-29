@@ -19,6 +19,7 @@ import { committeeServerCapabilities } from '@/capabilities/groups/committees/se
 import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { serverPage } from '@/app/ServerPage'
+import { userLib } from '@/services/users/lib'
 
 const sectionClassName = `
     flex flex-col gap-4 p-4 rounded-round layer
@@ -148,7 +149,7 @@ const { page, generateMetadata } = serverPage({
                         currentOmegaOrder={currentOrder.order}
                         candidates={membersOfGroupOrder.map(member => ({
                             userId: member.userId,
-                            name: `${member.user.firstname} ${member.user.lastname}`,
+                            name: userLib.fullName(member.user),
                             title: member.title,
                             admin: member.admin,
                         }))}

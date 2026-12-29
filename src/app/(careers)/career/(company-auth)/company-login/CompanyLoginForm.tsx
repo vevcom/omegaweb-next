@@ -10,6 +10,7 @@ import SubmitButton from '@/UI/SubmitButton'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import LoginSwitch from '@/components/LoginSwitch/LoginSwitch'
 import { useSession } from '@/auth/session/useSession'
+import { companyUserLib } from '@/services/careers/companies/users/lib'
 import { useState } from 'react'
 import type { CompanyLoginError } from '@/app/(careers)/career/(company-auth)/companyLogin'
 import type { FormEvent } from 'react'
@@ -56,7 +57,7 @@ export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref
 
     if (!session.loading && !pending && !signedIn) {
         const { user, companyUser } = session.session
-        const signedInAs = user?.username ?? (companyUser && `${companyUser.firstname} ${companyUser.lastname}`)
+        const signedInAs = user?.username ?? (companyUser && companyUserLib.fullName(companyUser))
         if (signedInAs) {
             return <>
                 <h1>Bedriftsinnlogging</h1>

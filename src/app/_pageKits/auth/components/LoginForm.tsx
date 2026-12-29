@@ -9,6 +9,7 @@ import { authPageKit } from '@/pageKits/auth/kit'
 import { ssoStartHref } from '@/auth/sso/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import LoginSwitch from '@/components/LoginSwitch/LoginSwitch'
+import { companyUserLib } from '@/services/careers/companies/users/lib'
 import { signIn } from 'next-auth/react'
 import { useState } from 'react'
 import type { AuthPages } from '@/pageKits/auth/config'
@@ -83,7 +84,7 @@ export default function LoginForm({ pages, callbackUrl: callbackAppPath, destina
 
     // signIn loads the new session before it returns, which must not flash this view.
     const { user, companyUser } = session.loading ? { user: null, companyUser: null } : session.session
-    const signedInAs = user?.username ?? (companyUser && `${companyUser.firstname} ${companyUser.lastname}`)
+    const signedInAs = user?.username ?? (companyUser && companyUserLib.fullName(companyUser))
     if (signedInAs && !pending && !signedIn) {
         return <>
             <p>Du er allerede logget inn som {signedInAs}.</p>

@@ -20,6 +20,7 @@ import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCa
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
+import { userLib } from '@/services/users/lib'
 
 const sectionClassName = `
     flex flex-col gap-4 p-4 rounded-round bg-base-200
@@ -95,7 +96,7 @@ const { page, generateMetadata } = serverPage({
                         .filter(member => member.active && member.order === subGroup.order)
                         .map(member => ({
                             userId: member.userId,
-                            name: `${member.user.firstname} ${member.user.lastname}`,
+                            name: userLib.fullName(member.user),
                             title: member.title,
                             admin: member.admin,
                         }))}

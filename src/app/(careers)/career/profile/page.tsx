@@ -23,6 +23,7 @@ import { siteRedirect } from '@/app/domainContextOfRequest'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import ListInWords from '@/components/UI/ListInWords'
 import UpdateNotificationSubscription from '@/components/Notifications/UpdateNotificationSubscription'
+import { userLib } from '@/services/users/lib'
 import type { ReactNode } from 'react'
 
 function Section({ title, children }: { title: string, children: ReactNode }) {
@@ -75,7 +76,7 @@ const { page, generateMetadata } = serverPage({
                 <h1 className={`
                     ${sectionHeadingClassName}
                     text-careers-navy
-                `}>{user.firstname} {user.lastname}</h1>
+                `}>{userLib.fullName(user)}</h1>
                 <p className="mt-2 text-m text-base-content/80">{user.email}</p>
             </div>
 
