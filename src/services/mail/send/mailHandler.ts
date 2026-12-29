@@ -45,7 +45,7 @@ class Progress {
     hasBegun = false
 }
 
-type BulkAnswer = {
+export type BulkAnswer = {
     taken: number,
     refused: number,
     /** Those not taken, with the reason for the first of them. */
