@@ -91,9 +91,8 @@ export const groupOperations = {
 
     /**
      * Deletes a group whose group type row has just been deleted in the same transaction. Its
-     * memberships and permissions go with it, so the users it returns - everyone who held a
-     * membership - carry permissions in their sessions that no longer exist. The caller invalidates
-     * those sessions once the transaction has committed.
+     * memberships and permissions go with it, so the sessions of everyone who held a membership,
+     * which carry permissions that no longer exist, are marked as stale in the same transaction.
      */
     destroy: defineSubOperation(groupInternalContract.destroy, {
         read: false,
