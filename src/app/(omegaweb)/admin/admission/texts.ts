@@ -16,7 +16,7 @@ export const texts = {
     },
     mayNotSearchUsers: {
         nb: 'Du mangler tilgangen «Les bruker», og kan derfor ikke søke opp brukere her.',
-        nn: 'Du manglar tilgangen «Les bruker», og kan derfor ikkje søkje opp brukarar her.',
-        en: 'You do not have the permission "Les bruker", so you cannot search for users here.',
+        nn: 'Du manglar tilgangen «Les brukar», og kan derfor ikkje søkje opp brukarar her.',
+        en: 'You do not have the permission "Read users", so you cannot search for users here.',
     },
 } satisfies Texts

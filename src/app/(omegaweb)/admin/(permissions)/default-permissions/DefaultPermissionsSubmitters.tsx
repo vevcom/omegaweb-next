@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { Submitter } from '@/components/Submitter/Submitter'
 import DisplayAllPermissions from '@/components/Permission/DisplayAllPermissions'
 import Checkbox from '@/components/UI/Checkbox'
@@ -22,7 +23,7 @@ export const UpdateDefaultPermissionsSubmitter = Submitter.fromCapability(
             : <Checkbox
                 disabled
                 defaultChecked={defaultPermissions.includes(permission)}
-                title="Denne tilgangen kan ikke være en standardtilgang"
+                title={texts.cannotBeDefault}
             />
         )} />
     ),

@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { UpdateDefaultPermissionsSubmitter } from './DefaultPermissionsSubmitters'
 import { Form } from '@/components/Form/Form'
 import { permissionServerCapabilities } from '@/capabilities/permissions/serverCapabilities'
@@ -13,14 +14,14 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('default-permissions', session)
         return permissionServerCapabilities.readDefaultPermissions({})
     },
-    metadata: () => ({ title: 'Standardtilganger' }),
+    metadata: () => ({ title: texts.defaultPermissions }),
     render: ({ data: defaultPermissions }) => (
         <>
             <h1 className="text-base-content">Standardtilganger</h1>
             <i>Dette er tilganger alle har på nettsiden, uavhengig av innlogging og gruppetilhørighet.</i>
             <Form.Form
                 submitter={UpdateDefaultPermissionsSubmitter}
-                submitText="Lagre"
+                submitText={texts.save}
                 defaultValues={{
                     permissions: defaultPermissions.filter(permission => allowedAsDefault.includes(permission)),
                 }}

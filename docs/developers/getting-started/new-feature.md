@@ -38,11 +38,12 @@ an entry of `permissionConfig` in `src/services/permissions/constants.ts`, which
 
 ```ts
 LICENSE_ADMIN: {
-    name: 'Lisensadministrator',
-    description: `
-        kan administrere lisenser. Alle som eier et bilde kan
-        legge til en lisens uavhengig av denne tillatelsen
-    `,
+    name: { nb: 'Lisensadministrator', nn: 'Lisensadministrator', en: 'License administrator' },
+    description: {
+        nb: 'kan administrere lisenser. Alle som eier et bilde kan legge til en lisens uavhengig av denne tillatelsen',
+        nn: 'kan administrere lisensar. Alle som eig eit bilete, kan leggje til ein lisens uavhengig av dette løyvet',
+        en: 'can administer licenses. Everyone who owns an image can add a license regardless of this permission',
+    },
     category: 'diverse admin',
     canBeDefault: false,
 },
