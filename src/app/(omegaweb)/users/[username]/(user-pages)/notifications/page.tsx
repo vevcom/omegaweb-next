@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import {
@@ -38,9 +39,9 @@ const { page, generateMetadata } = serverPage({
             authorizerData: { userId: data.profile.user.id },
         },
     }),
-    render: ({ data, allowed }) => (
+    render: ({ data, allowed, pickText }) => (
         <Card>
-            <h2>Varslinger</h2>
+            <h2>{pickText(texts.notifications)}</h2>
             {allowed.managePushDevice.authorized && (
                 <PushDeviceSettings
                     userId={data.profile.user.id}

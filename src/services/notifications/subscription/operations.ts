@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { notificationMethodIncluder } from './constants'
 import { notificationSubscriptionContract, notificationSubscriptionInternalContract } from './contract'
 import { resolveSubscriptions } from './resolve'
+import { texts } from '@/services/notifications/texts'
 import { findDescendantIds, validateMethods } from '@/services/notifications/channels/subservice/helpers'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
 import { availableNotificationMethodIncluder } from '@/services/notifications/channels/subservice/constants'
@@ -46,7 +47,7 @@ export const notificationSubscriptionOperations = {
                 include: availableNotificationMethodIncluder,
             })
             if (!validateMethods(channel.availableMethods, methods)) {
-                throw new ServiceError('BAD PARAMETERS', 'Metodene må være blant de tilgjengelige metodene.')
+                throw new ServiceError('BAD PARAMETERS', texts.methodsNotAvailable)
             }
 
             if (includeChildren) {
