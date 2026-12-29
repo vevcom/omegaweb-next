@@ -82,13 +82,9 @@ const { page, generateMetadata } = serverPage({
                                                 })}
                                             >
                                                 <PopUp
-                                                    showButtonContent={<>
-                                                        <FontAwesomeIcon icon={faPencil} />
-                                                        <span className="sr-only">Rediger {manualGroup.name}</span>
-                                                    </>}
-                                                    showButtonClass="
-                                                        relative w-[30px] h-[30px] border-none bg-transparent
-                                                    "
+                                                    showButtonContent={<FontAwesomeIcon icon={faPencil} />}
+                                                    ariaLabel={`Rediger ${manualGroup.name}`}
+                                                    showButtonClass="w-[30px] h-[30px] border-none bg-transparent"
                                                     popUpKey={`update manual group ${manualGroup.id}`}
                                                 >
                                                     <ManualGroupForm manualGroup={manualGroup} />
