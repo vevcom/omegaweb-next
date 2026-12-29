@@ -3,7 +3,6 @@ import { refundOperations } from '@/services/ledger/refunds/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { findAvailabilityConflict } from '@/services/cabin/booking/operations'
 import { manualReviewOperations } from '@/services/ledger/transactions/manualReviews/operations'
-import logger from '@/lib/logger'
 import type { ConfirmedBooking } from '@/lib/email/systemMail/cabinBookingConfirmation'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -101,8 +100,6 @@ async function sendBookingConfirmation(
     transactionId: number,
     booking: ConfirmedBooking & {
         id: number,
-        userId: number | null,
-        guestUserId: number | null,
         user: Recipient,
         guestUser: Recipient,
     },
@@ -121,13 +118,6 @@ async function sendBookingConfirmation(
                     + 'ikke bekreftet sendt. Gi beskjed til den som booket.',
                 error,
             },
-        }).catch((reviewError: unknown) => {
-            // Nothing tries this again, so the log is the only place left that says it.
-            const payer = booking.userId === null ? `guest ${booking.guestUserId}` : `user ${booking.userId}`
-            logger.error(
-                `Cabin booking ${booking.id} of ${payer}, paid in transaction ${transactionId}, stands without its `
-                + 'confirmation, and no review of it could be made', { error: reviewError }
-            )
         })
     }
 }
