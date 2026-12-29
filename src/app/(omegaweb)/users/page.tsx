@@ -19,12 +19,9 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Brukere' }),
     render: ({ data }) => (
         <UserListFiltersProvider>
-            <PageWrapper fillHeight search={{ value: data.search, label: 'Søk etter navn' }} headerItem={
-                <div className="
-                    flex-1 min-w-0 flex items-center justify-end gap-2
-                    max-mobile:justify-between
-                ">
-                    <UserListFiltersToggle />
+            <PageWrapper
+                fillHeight
+                createItem={
                     <Form.Allowed submitter={CreateUserSubmitter}>
                         <AddHeaderItemPopUp popUpKey="createUser">
                             <CreateUserForm
@@ -33,8 +30,10 @@ const { page, generateMetadata } = serverPage({
                             />
                         </AddHeaderItemPopUp>
                     </Form.Allowed>
-                </div>
-            }>
+                }
+                search={{ value: data.search, label: 'Søk etter navn' }}
+                headerItem={<UserListFiltersToggle />}
+            >
                 <div className="h-full">
                     <UserList nameFromSearchParam groups={data.groups} />
                 </div>

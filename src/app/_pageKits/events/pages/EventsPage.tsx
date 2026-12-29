@@ -7,7 +7,6 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import EventCard from '@/components/Event/EventCard'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { eventServerCapabilities } from '@/capabilities/events/serverCapabilities'
 import { eventTagServerCapabilities } from '@/capabilities/events/tags/serverCapabilities'
@@ -53,8 +52,8 @@ export function eventsPage(config: EventPagesConfig) {
             )
 
             return (
-                <PageWrapper search={{ value: filter.search, label: 'Søk etter arrangement' }} headerItem={
-                    <EventListHeader config={config} filter={filter} eventTags={eventTags}>
+                <PageWrapper
+                    createItem={
                         <Form.Allowed
                             submitter={Submitter.bind(CreateEventSubmitter, {
                                 authorizerData: { callerId: session.user?.id, setsCompany: false },
@@ -71,9 +70,11 @@ export function eventsPage(config: EventPagesConfig) {
                                 </div>
                             </AddHeaderItemPopUp>
                         </Form.Allowed>
-                        <ArchiveLink href={links.archive(filter)} />
-                    </EventListHeader>
-                }>
+                    }
+                    search={{ value: filter.search, label: 'Søk etter arrangement' }}
+                    headerItem={<EventListHeader config={config} filter={filter} eventTags={eventTags} />}
+                    archiveHref={links.archive(filter)}
+                >
                     {currentEvents.length ? (
                         <div className="row-list">
                             {currentEvents.map(event => (
