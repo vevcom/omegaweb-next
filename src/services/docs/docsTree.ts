@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { docsMaxDepth, docsTabTitles, docsTreeTimeoutMs } from './constants'
-import { docsHref } from './docsHref'
+import { docsLib } from './lib'
 import { docsLinks, docsTitle } from './docsHtml'
 import { folderAddress, logDocsFault, pageAddress, readDocsFolder, readDocsPage } from './docsServer'
 import { docsNamePattern } from './schemas'
@@ -83,7 +83,7 @@ async function readFolder(path: DocsPath, name: string, reading: Reading): Promi
         Promise.all(pages.filter(page => page !== 'index').map(page => readPage([...path, page], page, reading))),
     ])
     const placeOf = (child: DocsNode) => {
-        const place = links.indexOf(docsHref(child.path))
+        const place = links.indexOf(docsLib.docsHref(child.path))
         return place < 0 ? links.length : place
     }
     const children = [...subfolders.flat(), ...subpages].toSorted((one, other) => (
