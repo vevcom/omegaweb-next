@@ -33,8 +33,8 @@ export async function renumberApplicationPriorities(
 
 /**
  * Taken before the priorities of the users are read, by an applicant's making, ordering and deleting of applications and
- * by the change of a period that a committee leaves, so no two of these cross. A transaction that also locks a
- * participation locks that first, so none wait in a ring.
+ * by the change of a period that a committee leaves, so no two of these cross. A transaction that also locks a period or
+ * its participations locks those first, in that order, so none wait in a ring.
  */
 export async function lockApplicationsOfUsers(tx: Prisma.TransactionClient, userIds: number[]) {
     await takeAdvisoryLockOnIds(tx, 'applicationsOfUser', userIds)

@@ -127,6 +127,7 @@ export const applicationPeriodOperations = {
                 throw new ServiceError('BAD PARAMETERS', periodDatesMessage)
             }
 
+            await lockPeriod(prisma, current.id)
             const period = await prisma.applicationPeriod.update({
                 where: { id: current.id },
                 data: {
@@ -262,6 +263,11 @@ export const applicationPeriodOperations = {
         }
     }),
 } as const
+
+/** Keeps the period, and which committees take part in it, as they are: whatever changes either takes this first. */
+async function lockPeriod(tx: Prisma.TransactionClient, periodId: number) {
+    await tx.$queryRaw`SELECT id FROM "ApplicationPeriod" WHERE id = ${periodId} FOR UPDATE`
+}
 
 /** Waits for the applications being made to the participations, and holds new ones back, so whoever applied is known. */
 async function closeToApplications(tx: Prisma.TransactionClient, participationIds: number[]) {

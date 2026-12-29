@@ -206,7 +206,7 @@ describe('requests of one user at the same moment', () => {
     })
 })
 
-describe('a committee leaving a period while its applicant is at work', () => {
+describe('a period changed while others are at work in it', () => {
     const changedPeriodName = 'applications-test-changed-period'
     let changedPeriodId: number
     let leaving: number
@@ -234,15 +234,28 @@ describe('a committee leaving a period while its applicant is at work', () => {
         const inOrder = [...committeeIds].sort((one, other) => one - other)
         ;[leaving, staying, alsoStaying] = committeeIds.map(id => period.committeesParticipating[inOrder.indexOf(id)].id)
     })
-    afterEach(() => prisma.applicationPeriod.delete({ where: { name: changedPeriodName } }))
+    afterEach(() => prisma.applicationPeriod.deleteMany({ where: { id: changedPeriodId } }))
 
     const session = () => sessionOf(['APPLICATION_USE'])
-    const removeCommittee = (tx?: Prisma.TransactionClient) => applicationPeriodOperations.update({
+    const change = (
+        data: { name?: string, participatingCommitteeIds?: number[] },
+        tx?: Prisma.TransactionClient,
+    ) => applicationPeriodOperations.update({
         prisma: tx,
         params: { name: changedPeriodName },
-        data: { participatingCommitteeIds: committeeIds.slice(1) },
+        data,
         session: sessionOf(['APPLICATION_ADMIN']),
     })
+    const removeCommittee = (tx?: Prisma.TransactionClient) => (
+        change({ participatingCommitteeIds: committeeIds.slice(1) }, tx)
+    )
+    const participatingCommittees = async () => {
+        const participations = await prisma.committeeParticipationInApplicationPeriod.findMany({
+            where: { applicationPeriodId: changedPeriodId },
+            select: { committeeId: true },
+        })
+        return new Set(participations.map(participation => participation.committeeId))
+    }
     const order = (committeeParticipationIds: number[]) => applicationOperations.prioritize({
         params: { userId: user.id, periodId: changedPeriodId },
         data: { committeeParticipationIds },
@@ -361,6 +374,49 @@ describe('a committee leaving a period while its applicant is at work', () => {
 
         expect(await sent).toMatchObject({ ok: false, error: { errorCode: 'NOT FOUND' } })
         expect(await priorities(changedPeriodId)).toEqual([[staying, 1]])
+    })
+
+    test('a change of only the committees and one that also renames the period are both saved', async () => {
+        const [, added, removedLast] = committeeIds
+        await prisma.committeeParticipationInApplicationPeriod.deleteMany({
+            where: { applicationPeriodId: changedPeriodId, committeeId: added },
+        })
+        await apply(leaving)
+
+        // The first waits for the applicant with the leaving committee in hand. Did it not hold the period by then, the
+        // other would take that and wait for the committee, and the first would need the period to add one to it.
+        const { sent } = await prisma.$transaction(async tx => {
+            await lockApplicationsOfUsers(tx, [user.id])
+            const swapping = settled(change({ participatingCommitteeIds: [added, removedLast] }))
+            await queriesWaitForALock(1)
+            const renaming = settled(change({ name: `${changedPeriodName}-renamed`, participatingCommitteeIds: [added] }))
+            await queriesWaitForALock(2)
+            return { sent: [swapping, renaming] }
+        })
+
+        expect(await Promise.all(sent)).toMatchObject([{ ok: true }, { ok: true }])
+        expect(await participatingCommittees()).toEqual(new Set([added]))
+    })
+
+    test('two changes that add the same committees in opposite order are both saved', async () => {
+        const [first, held, last] = committeeIds
+        await prisma.committeeParticipationInApplicationPeriod.deleteMany({
+            where: { applicationPeriodId: changedPeriodId },
+        })
+
+        // The committee one of them adds in between is held, so that did they not wait for the period, each would have
+        // added the committee the other adds next.
+        const { sent } = await prisma.$transaction(async tx => {
+            await tx.$queryRaw`SELECT id FROM "Committee" WHERE id = ${held} FOR UPDATE`
+            const adding = settled(change({ participatingCommitteeIds: [first, held, last] }))
+            await queriesWaitForALock(1)
+            const addingInOppositeOrder = settled(change({ participatingCommitteeIds: [last, first] }))
+            await queriesWaitForALock(2)
+            return { sent: [adding, addingInOppositeOrder] }
+        })
+
+        expect(await Promise.all(sent)).toMatchObject([{ ok: true }, { ok: true }])
+        expect(await participatingCommittees()).toEqual(new Set([first, last]))
     })
 })
 
