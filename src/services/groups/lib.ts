@@ -12,6 +12,7 @@ export const groupLib = {
     flattenExpanded,
     find,
     orderOptions,
+    expand,
 } as const
 
 /**
@@ -74,4 +75,23 @@ function orderOptions(group: ExpandedGroup | undefined) {
         { length: group.order - group.firstOrder + 1 },
         (_, offset) => group.firstOrder + offset
     ).map(order => ({ value: order, label: order.toString(), key: order.toString() }))
+}
+
+/**
+ * A group as the lists show it: how many active members it has, the first order it had members in
+ * (its own order if it never had any), and its display name. `groupsExpandedIncluder` reads the
+ * first membership and the count with the group, so this does no queries of its own.
+ */
+function expand(
+    { _count, ...group }: GroupWithRelationsNameInferencer & {
+        memberships: { order: number }[],
+        _count: { memberships: number },
+    },
+): ExpandedGroup {
+    return {
+        ...group,
+        members: _count.memberships,
+        firstOrder: group.memberships[0]?.order ?? group.order,
+        name: inferName(group),
+    }
 }
