@@ -1,11 +1,12 @@
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
-import { decryptAndComparePassword } from '@/auth/passwordHash'
+import { decryptAndComparePassword, hashAndEncryptPassword } from '@/auth/passwordHash'
 import { generateResetPasswordJWT, generateVerifyEmailJWT } from '@/services/accountFlows/tokens'
 import { authOperations } from '@/services/auth/operations'
 import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { companyUserAccountKind } from '@/services/careers/companies/users/auth/accountFlows'
+import { companyUserIdOfCredentials } from '@/services/careers/companies/users/auth/credentials'
 import { companyUserAuthOperations } from '@/services/careers/companies/users/auth/operations'
 import { recordSentMail, waitUntil } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
@@ -147,6 +148,29 @@ describe('choosing a password as a company user', () => {
         await new Promise(resolve => setTimeout(resolve, 1100))
         await expect(choosePassword(token, 'et-annet-langt-passord-456'))
             .rejects.toThrow(new Smorekopp('JWT INVALID'))
+    })
+
+    test('a new password takes the place of the old one, and spends its link', async () => {
+        const { id, email } = await createCompanyUser('konto-nytt@example.com')
+        const oldPassword = 'et-gammelt-passord-789'
+        const anHourAgo = new Date(Date.now() - 60 * 60 * 1000)
+        await prisma.companyUserCredentials.create({
+            data: {
+                companyUserId: id,
+                passwordHash: await hashAndEncryptPassword(oldPassword),
+                credentialsUpdatedAt: anHourAgo,
+            },
+        })
+        expect(await companyUserIdOfCredentials(email, oldPassword)).toBe(id)
+        const token = passwordToken(id, email)
+
+        await choosePassword(token)
+
+        expect(await companyUserIdOfCredentials(email, oldPassword)).toBeNull()
+        expect(await companyUserIdOfCredentials(email, PASSWORD)).toBe(id)
+        await expect(choosePassword(token, 'et-annet-langt-passord-456'))
+            .rejects.toThrow(new Smorekopp('JWT INVALID'))
+        expect(await companyUserIdOfCredentials(email, PASSWORD)).toBe(id)
     })
 
     test('a link used twice at once sets one password', async () => {
