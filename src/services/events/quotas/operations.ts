@@ -5,6 +5,7 @@ import { linked } from '@/prisma/linked'
 import { orNotFound } from '@/prisma/orNotFound'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { changedFields } from '@/lib/changedFields'
+import { placesChanged } from '@/lib/reordering'
 import { ServiceError } from '@/services/error'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { implementVisibilityRead } from '@/services/visibility/implement'
@@ -106,16 +107,9 @@ const reorder = defineSubOperation(eventQuotaInternalContract.reorder, {
     operation: async ({ prisma, params, data }) => {
         const { EventQuota } = prisma8Of(prisma).orm.public
         const quotas = await EventQuota.where({ variantId: params.variantId }).select('id', 'order').all()
-        const given = new Set(data.quotaIds)
-        if (given.size !== data.quotaIds.length || given.size !== quotas.length
-            || !quotas.every(quota => given.has(quota.id))) {
-            throw new ServiceError('BAD PARAMETERS', 'Rekkefølgen må nevne hver kvote i varianten én gang.')
-        }
-
-        const moved = data.quotaIds
-            .map((quotaId, order) => ({ quotaId, order }))
-            .filter(({ quotaId, order }) => quotas.find(quota => quota.id === quotaId)?.order !== order)
-        for (const { quotaId, order } of moved) await EventQuota.where({ id: quotaId }).updateAndCount({ order })
+        const moved = placesChanged(data.quotaIds, quotas)
+        if (!moved) throw new ServiceError('BAD PARAMETERS', 'Rekkefølgen må nevne hver kvote i varianten én gang.')
+        for (const { id, order } of moved) await EventQuota.where({ id }).updateAndCount({ order })
     },
 })
 

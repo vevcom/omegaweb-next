@@ -6,6 +6,7 @@ import { registeredForVariant } from '@/services/events/registration/registeredF
 import { orNotFound } from '@/prisma/orNotFound'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { changedFields } from '@/lib/changedFields'
+import { placesChanged } from '@/lib/reordering'
 import { ServiceError } from '@/services/error'
 import { defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { SlotChange } from '@/services/events/slots/types'
@@ -129,16 +130,9 @@ const reorder = defineSubOperation(eventVariantInternalContract.reorder, {
     operation: async ({ prisma, params, data }) => {
         const { EventVariant } = prisma8Of(prisma).orm.public
         const variants = await EventVariant.where({ eventId: params.eventId }).select('id', 'order').all()
-        const given = new Set(data.variantIds)
-        if (given.size !== data.variantIds.length || given.size !== variants.length
-            || !variants.every(variant => given.has(variant.id))) {
-            throw new ServiceError('BAD PARAMETERS', 'Rekkefølgen må nevne hver variant i arrangementet én gang.')
-        }
-
-        const moved = data.variantIds
-            .map((variantId, order) => ({ variantId, order }))
-            .filter(({ variantId, order }) => variants.find(variant => variant.id === variantId)?.order !== order)
-        for (const { variantId, order } of moved) await EventVariant.where({ id: variantId }).updateAndCount({ order })
+        const moved = placesChanged(data.variantIds, variants)
+        if (!moved) throw new ServiceError('BAD PARAMETERS', 'Rekkefølgen må nevne hver variant i arrangementet én gang.')
+        for (const { id, order } of moved) await EventVariant.where({ id }).updateAndCount({ order })
     },
 })
 

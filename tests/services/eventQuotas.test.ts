@@ -561,6 +561,24 @@ describe('administrating variants and quotas', () => {
         expect(read.variants[0].quotas.map(quota => quota.id)).toEqual([second.id, first.id])
     })
 
+    test('reordering takes every variant once', async () => {
+        const { eventId, variants: [first, second] } = await createEvent([
+            { name: 'Runde 1', quotas: [] },
+            { name: 'Runde 2', quotas: [] },
+        ])
+        const reorder = (variantIds: number[]) => eventVariantOperations.internal.reorder.internalCall({
+            params: { eventId }, data: { variantIds },
+        })
+
+        await expect(reorder([second.id])).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+        await expect(reorder([second.id, second.id])).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+
+        await reorder([second.id, first.id])
+
+        const read = await eventOperations.read.internalCall({ params: { id: eventId } })
+        expect(read.variants.map(variant => variant.id)).toEqual([second.id, first.id])
+    })
+
     test('changing variants and quotas takes the admin level of the event', async () => {
         const { eventId, quotas: [quota] } = await createEventWithQuotas([{ name: 'Alle', places: 1 }])
         const member = await createUser([groupOne])
