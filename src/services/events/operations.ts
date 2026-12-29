@@ -597,10 +597,12 @@ export const eventOperations = {
             }),
             ...await linkedImageAuthorizerData(args),
         }),
-        ownershipCheck: async ({ implementationParams, params }) =>
-            (await read.internalCall({
-                params: { id: implementationParams.eventId },
-            })).coverImage.id === params.cmsImageId
+        ownershipCheck: async ({ prisma, implementationParams, params }) =>
+            (await prisma8Of(prisma).orm.public.Event
+                .whereUnique({ id: implementationParams.eventId })
+                .select('coverImageId')
+                .firstOrThrow()
+            ).coverImageId === params.cmsImageId,
     }),
 
     /**
@@ -666,10 +668,12 @@ export const eventOperations = {
             prisma,
             params: { id: implementationParams.eventId },
         }),
-        ownershipCheck: async ({ implementationParams, params }) =>
-            (await read.internalCall({
-                params: { id: implementationParams.eventId },
-            })).paragraph.id === params.paragraphId
+        ownershipCheck: async ({ prisma, implementationParams, params }) =>
+            (await prisma8Of(prisma).orm.public.Event
+                .whereUnique({ id: implementationParams.eventId })
+                .select('cmsParagraphId')
+                .firstOrThrow()
+            ).cmsParagraphId === params.paragraphId,
     })
 } as const
 
