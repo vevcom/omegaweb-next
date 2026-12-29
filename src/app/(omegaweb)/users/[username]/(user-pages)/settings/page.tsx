@@ -72,7 +72,7 @@ const { page, generateMetadata } = serverPage({
                             <Image width={300} image={profile.user.image} alt={profile.user.image.alt} />
                             <Form.Form
                                 submitter={Submitter.bind(profileImage, { params: { username: profile.user.username } })}
-                                className="w-fit!"
+                                className="w-fit! min-w-48"
                                 submitText={texts.upload}
                                 refreshOnSuccess
                             />
