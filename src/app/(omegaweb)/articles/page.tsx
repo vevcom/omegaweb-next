@@ -19,7 +19,7 @@ const { page, generateMetadata } = serverPage({
     }),
     metadata: () => ({ title: 'Artikler' }),
     render: ({ data: categories, allowed }) => (
-        <PageWrapper headerItem={
+        <PageWrapper createItem={
             <Form.Allowed submitter={CreateArticleCategorySubmitter}>
                 <AddHeaderItemPopUp popUpKey="CreateCategory">
                     <div className="min-w-[50vw]">

@@ -70,7 +70,7 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper
-                headerItem={
+                createItem={
                     <Form.Allowed submitter={CreateNotificationChannelSubmitter}>
                         <AddHeaderItemPopUp popUpKey="CreateNotificationChannel">
                             <div className="min-w-[50vw]">

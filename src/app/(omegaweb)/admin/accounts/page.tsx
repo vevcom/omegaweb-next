@@ -17,7 +17,7 @@ const { page, generateMetadata } = serverPage({
     }),
     metadata: () => ({ title: 'Gruppekontoer' }),
     render: ({ allowed }) => (
-        <PageWrapper headerItem={
+        <PageWrapper createItem={
             allowed.create.authorized &&
             <AddHeaderItemPopUp popUpKey={popUpKey}>
                 <CreateGroupLedgerAccountForm popUpKey={popUpKey} />

@@ -54,7 +54,7 @@ const { page, generateMetadata } = serverPage({
         }))
 
         return (
-            <PageWrapper headerItem={
+            <PageWrapper createItem={
                 <Form.Allowed submitter={CreateFlairSubmitter}>
                     <AddHeaderItemPopUp popUpKey="CreateFlair">
                         <Form.Form

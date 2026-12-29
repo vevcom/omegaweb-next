@@ -36,7 +36,7 @@ const { page, generateMetadata } = serverPage({
     metadata: (data) => ({ title: data.product.name }),
     render: ({ data }) => (
         <PageWrapper
-            headerItem={<>
+            createItem={
                 <Form.Allowed submitter={CreateCabinProductPriceSubmitter}>
                     <AddHeaderItemPopUp popUpKey="AddCabinProductPrice">
                         <CreateCabinProductPriceForm
@@ -46,6 +46,8 @@ const { page, generateMetadata } = serverPage({
                         />
                     </AddHeaderItemPopUp>
                 </Form.Allowed>
+            }
+            headerItem={
                 <Form.Allowed submitter={UpdateCabinProductSubmitter}>
                     <SettingsHeaderItemPopUp
                         scale={40}
@@ -61,7 +63,7 @@ const { page, generateMetadata } = serverPage({
                         />
                     </SettingsHeaderItemPopUp>
                 </Form.Allowed>
-            </>}
+            }
         >
             <div className="[&_p]:mt-[1rem]">
                 <p>
