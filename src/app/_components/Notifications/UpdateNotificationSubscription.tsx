@@ -1,5 +1,7 @@
 'use client'
 import { treeConnectorClassName } from './constants'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import Checkbox from '@/components/UI/Checkbox'
@@ -27,8 +29,8 @@ const UpdateNotificationSubscriptionSubmitter = Submitter.fromCapability(
                 </span>))}
         </Form.Text>
         <div className="flex flex-wrap items-start gap-x-2">
-            <Submit sends={{ includeChildren: false }}>Lagre</Submit>
-            {hasChildren && <Submit sends={{ includeChildren: true }} color="neutral">Med underkanaler</Submit>}
+            <Submit sends={{ includeChildren: false }}>{texts.save}</Submit>
+            {hasChildren && <Submit sends={{ includeChildren: true }} color="neutral">{texts.withSubchannels}</Submit>}
         </div>
     </>,
 )
@@ -55,6 +57,8 @@ export default function UpdateNotificationSubscription({
     /** How far under the top of a tree the channel sits; a channel under another is marked. */
     depth?: number,
 }) {
+    const pickText = usePickText()
+
     // Text, checkboxes and buttons in one line where the row has room for all three, stacked where it has not.
     return <div className="@container py-3">
         <div className="
@@ -73,7 +77,9 @@ export default function UpdateNotificationSubscription({
                     <span className="block mt-1 text-s text-base-content/80">{channel.description}</span>
                 )}
                 {inherited && (
-                    <span className="block mt-1 text-s text-base-content/80">Følger kanalen over til du lagrer her.</span>
+                    <span className="block mt-1 text-s text-base-content/80">
+                        {pickText(texts.followsChannelAbove)}
+                    </span>
                 )}
             </div>
             {/* Saving refreshes the page, since a save with the sub-channels changes other rows. */}

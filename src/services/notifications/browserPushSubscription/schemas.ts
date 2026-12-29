@@ -1,8 +1,10 @@
 import { pushServiceDomains } from './constants'
+import { texts } from '@/services/notifications/texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { z } from 'zod'
 
 export const browserPushSubscriptionDataFieldSchemas = z.object({
-    pushServiceUrl: z.string().max(2048).refine(isPushServiceUrl, 'Nettleseren bruker en push-tjeneste vi ikke støtter'),
+    pushServiceUrl: z.string().max(2048).refine(isPushServiceUrl, issueMessage(texts.unknownPushService)),
     publicKey: z.string().min(1).max(256),
     authSecret: z.string().min(1).max(256),
 })

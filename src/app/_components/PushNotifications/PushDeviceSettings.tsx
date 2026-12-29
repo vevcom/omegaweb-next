@@ -8,6 +8,7 @@ import {
     subscribeBrowser,
     usesServerKey,
 } from './browserPushSubscription'
+import { texts } from './texts'
 import { usePickText } from '#pickText'
 import Button from '@/components/UI/Button'
 import { actionErrorText } from '@/services/actionError'
@@ -81,7 +82,7 @@ export default function PushDeviceSettings({ userId, vapidPublicKey }: {
             await removeBrowserPushSubscription()
             setStatus('off')
         } catch {
-            setError('Kunne ikke skru av push-varsler. Prøv igjen.')
+            setError(pickText(texts.couldNotTurnOff))
         } finally {
             setPending(false)
         }
@@ -93,44 +94,33 @@ export default function PushDeviceSettings({ userId, vapidPublicKey }: {
         [&_p]:max-w-[60ch]
         [&_ol]:max-w-[60ch] [&_ol]:pl-[1.5em]
     ">
-        <h3>Push-varsler på denne enheten</h3>
+        <h3>{pickText(texts.onThisDevice)}</h3>
 
-        {status === 'unsupported' && <p>
-            Denne nettleseren støtter ikke push-varsler. Bruk en nyere versjon av Chrome, Firefox, Edge eller
-            Safari for å få dem.
-        </p>}
+        {status === 'unsupported' && <p>{pickText(texts.isUnsupported)}</p>}
 
         {status === 'needsHomeScreen' && <>
-            <p>På iPhone og iPad får du bare push-varsler når Omega er lagt til på Hjem-skjermen:</p>
+            <p>{pickText(texts.needsHomeScreen)}</p>
             <ol>
-                <li>Åpne denne siden i Safari.</li>
-                <li>Trykk på Del-knappen og velg «Legg til på Hjem-skjerm».</li>
-                <li>Åpne Omega fra ikonet på Hjem-skjermen, logg inn og kom tilbake hit.</li>
+                <li>{pickText(texts.openInSafari)}</li>
+                <li>{pickText(texts.addToHomeScreen)}</li>
+                <li>{pickText(texts.openFromHomeScreen)}</li>
             </ol>
         </>}
 
-        {status === 'notConfigured' && <p>Push-varsler er ikke satt opp på denne serveren ennå.</p>}
+        {status === 'notConfigured' && <p>{pickText(texts.isNotConfigured)}</p>}
 
         {status === 'blocked' && <p>
-            Du har blokkert varsler fra denne siden. Tillat varsler i nettleserens innstillinger for nettstedet,
-            som du ofte finner ved hengelåsen i adressefeltet, og last siden på nytt. På iPhone og iPad finner
-            du det under Innstillinger, Varslinger og Omega.
+            {pickText(texts.isBlocked)}
         </p>}
 
         {status === 'off' && <>
-            <p>
-                Skru på push-varsler for å få varslene rett på denne enheten, også når siden er lukket. Det
-                skrus på for én enhet om gangen, så gjør det på hver mobil og datamaskin du vil ha dem på.
-            </p>
-            <Button onClick={enable} disabled={pending}>Skru på push-varsler</Button>
+            <p>{pickText(texts.whyTurnOn)}</p>
+            <Button onClick={enable} disabled={pending}>{texts.turnOn}</Button>
         </>}
 
         {status === 'on' && <>
-            <p>
-                Push-varsler er på for denne enheten. Du får dem fra kanalene som har Push-varsel huket av i
-                tabellen under. Logger du ut, skrus de av på denne enheten.
-            </p>
-            <Button color="neutral" onClick={disable} disabled={pending}>Skru av på denne enheten</Button>
+            <p>{pickText(texts.areOn)}</p>
+            <Button color="neutral" onClick={disable} disabled={pending}>{texts.turnOffHere}</Button>
         </>}
 
         {error && <p className="text-error">{error}</p>}

@@ -1,5 +1,7 @@
 import UpdateNotificationSubscription from './UpdateNotificationSubscription'
 import { treeConnectorClassName } from './constants'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { countChildren } from '@/services/notifications/channels/subservice/helpers'
 import { allNotificationMethodsOff } from '@/services/notifications/constants'
 import type { SubscribableChannel } from './UpdateNotificationSubscription'
@@ -23,6 +25,7 @@ export default function NotificationSubscriptionTree({
     channels: TreeChannel[],
     subscriptions: ResolvedSubscription[],
 }) {
+    const pickText = usePickText()
     const ids = new Set(channels.map(channel => channel.id))
     const childrenOf = (channel: TreeChannel) => channels.filter(
         candidate => candidate.parentId === channel.id && candidate.id !== channel.id
@@ -48,7 +51,7 @@ export default function NotificationSubscriptionTree({
                     {hidden > 0 && (
                         <p className="m-0 py-3 text-s text-base-content/80">
                             <span className={treeConnectorClassName} aria-hidden="true" />
-                            … {hidden} {hidden === 1 ? 'kanal' : 'kanaler'} til, som ikke vises her
+                            {pickText(texts.moreChannels(hidden))}
                         </p>
                     )}
                 </div>
