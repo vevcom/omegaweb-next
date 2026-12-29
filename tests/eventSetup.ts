@@ -57,6 +57,47 @@ export async function groupOf(shortName: string, members: number[]): Promise<Vis
     return [{ conditions: [activeMembersOf(group.id)] }]
 }
 
+/**
+ * An event with one slotted variant of as many slots as its quotas have places, ten minutes each and
+ * five apart from the start of the event.
+ */
+export async function createEventWithSlots({ name, time, period, quotas, ...registering }: {
+    name: string,
+    time: { eventStart: Date, eventEnd: Date },
+    period: { registrationStart: Date, registrationEnd: Date },
+    quotas: { places: number, visibilityRequirements: VisibilityRequirement[] }[],
+    waitingList: boolean,
+    bindingRegistration?: boolean,
+}) {
+    const { id: eventId } = await eventOperations.create.internalCall({
+        params: {},
+        data: { kind: 'ORDINARY', name, location: 'Lophtet', ...time, visibilityAdminRequirements: [{ conditions: [] }] },
+    })
+    const slotCount = quotas.reduce((sum, quota) => sum + quota.places, 0)
+    await eventOperations.saveSetup.internalCall({
+        params: { id: eventId },
+        data: {
+            ...registering,
+            variants: [{
+                name: 'Påmelding',
+                registrationType: 'SLOTTED',
+                ...period,
+                takesPayment: false,
+                slotsStart: time.eventStart,
+                slotMinutes: 10,
+                breakMinutes: 5,
+                totalMinutes: 15 * slotCount - 5,
+                quotas: quotas.map((quota, index) => ({ name: `Kvote ${index}`, ...quota })),
+            }],
+        },
+    })
+    const variant = await prisma.eventVariant.findFirstOrThrow({
+        where: { eventId },
+        include: { quotas: { orderBy: { order: 'asc' } }, slots: { orderBy: { start: 'asc' } } },
+    })
+    return { eventId, variant, quotas: variant.quotas, slots: variant.slots }
+}
+
 /** Gives a quota the places by saving the setup of its event. */
 export async function setQuotaPlaces(quotaId: number, places: number, session?: SessionMaybeUser) {
     return await changeEventSetup(await eventIdOfQuota(quotaId), variants => {
