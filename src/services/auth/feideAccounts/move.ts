@@ -1,4 +1,6 @@
 import '@ow-server-only'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { ServiceError } from '@/services/error'
 import { userPartitions } from '@/services/users/constants'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -33,15 +35,13 @@ export async function moveFeideAccountToUser(
         throw new ServiceError('BAD PARAMETERS', 'Kan ikke flytte en Feide-konto til brukeren den allerede er på.')
     }
 
-    const fromUser = await prisma.user.findUniqueOrThrow({
-        where: { id: fromUserId },
-        select: {
-            acceptedTerms: true,
-            createdByFeideLoginOnOmegawebNext: true,
-            credentials: { select: { userId: true } },
-            feideAccount: { select: { id: true } },
-        },
-    })
+    const { User, FeideAccount, CmsParagraph } = prisma8Of(prisma).orm.public
+    const fromUser = await User
+        .whereUnique({ id: fromUserId })
+        .select('acceptedTerms', 'createdByFeideLoginOnOmegawebNext')
+        .include('credentials', credentials => credentials.select('userId'))
+        .include('feideAccount', feideAccount => feideAccount.select('id'))
+        .firstOrThrow()
 
     if (!fromUser.feideAccount) {
         throw new ServiceError('BAD PARAMETERS', 'Brukeren har ingen Feide-konto å flytte.')
@@ -65,28 +65,28 @@ export async function moveFeideAccountToUser(
         )
     }
 
-    const toUser = await prisma.user.findUniqueOrThrow({
-        where: { id: toUserId, ...userPartitions.unarchived },
-        select: {
-            credentials: { select: { userId: true } },
-            feideAccount: { select: { id: true } },
-        },
-    })
+    const toUser = await User
+        .whereUnique({ id: toUserId })
+        .where(userPartitions.unarchived)
+        .select('id')
+        .include('credentials', credentials => credentials.select('userId'))
+        .include('feideAccount', feideAccount => feideAccount.select('id'))
+        .firstOrThrow()
 
     if (toUser.feideAccount || toUser.credentials) {
         throw new ServiceError('BAD PARAMETERS', 'Målbrukeren er allerede koblet til en innlogging.')
     }
 
-    await prisma.feideAccount.update({
-        where: { userId: fromUserId },
-        data: { userId: toUserId },
-    })
+    await orNotFound(
+        FeideAccount
+            .whereUnique({ id: fromUser.feideAccount.id })
+            .where({ userId: fromUserId })
+            .select('id')
+            .updateFirst({ userId: toUserId })
+    )
 
-    const deletedUser = await prisma.user.delete({
-        where: { id: fromUserId },
-        select: { bioParagraphId: true },
-    })
-    await prisma.cmsParagraph.delete({
-        where: { id: deletedUser.bioParagraphId },
-    })
+    const deletedUser = await orNotFound(
+        User.whereUnique({ id: fromUserId }).select('bioParagraphId').deleteFirst()
+    )
+    await orNotFound(CmsParagraph.whereUnique({ id: deletedUser.bioParagraphId }).select('id').deleteFirst())
 }

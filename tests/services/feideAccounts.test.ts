@@ -38,4 +38,11 @@ describe('feide accounts', () => {
         })
         expect(updated.email).toBe('new-address@stud.ntnu.no')
     })
+
+    test('the email of a Feide account that does not exist is not found', async () => {
+        await expect(feideAccountOperations.updateEmail.internalCall({
+            params: { feideAccountId: 'no-such-sub' },
+            data: { email: 'no-such-sub@stud.ntnu.no' },
+        })).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+    })
 })

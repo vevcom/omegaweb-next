@@ -1,38 +1,51 @@
 import '@ow-server-only'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { all } from '@prisma/orm-postgres/orm-client'
 import type { Prisma } from '@/prisma-generated-pn-types'
-
-const nextRevision = { contentRevision: { increment: 1 } } as const
+import type { Contract } from '@/prisma8-generated/contract.d'
+import type { FieldsOf } from '@/prisma/types'
+import type { ModelCallbackTools } from '@prisma/orm-postgres/orm-client'
 
 /**
  * Marks what the session tokens of a user hold as stale, so each reads it anew at the next request. This must be done
  * after changing data that is held in the JWT. Call it on the transaction that makes the change, so a session can
  * never outlive the memberships or permissions it was issued for. A change made by updating the user row alone does it
- * in that update, with {@link staleLoginSessions}.
+ * in that update, with {@link staleLoginSessions}, or {@link nextRevision} in Prisma 8.
  */
 export async function invalidateOneUserSessionData(prisma: Prisma.TransactionClient, userId: number): Promise<void> {
-    await prisma.loginSession.updateMany({ where: { userId }, data: nextRevision })
+    await prisma8Of(prisma).orm.public.LoginSession.where({ userId }).updateAndCount(nextRevision)
 }
 
 /** As {@link invalidateOneUserSessionData}, for several users. */
 export async function invalidateManyUserSessionData(prisma: Prisma.TransactionClient, userIds: number[]): Promise<void> {
-    await prisma.loginSession.updateMany({ where: { userId: { in: userIds } }, data: nextRevision })
+    await prisma8Of(prisma).orm.public.LoginSession.where(({ userId }) => userId.in(userIds)).updateAndCount(nextRevision)
 }
 
 /** As {@link invalidateOneUserSessionData}, for every user and company user. Only use when strictly necessary. */
 export async function invalidateAllUserSessionData(prisma: Prisma.TransactionClient): Promise<void> {
-    await prisma.loginSession.updateMany({ data: nextRevision })
+    await prisma8Of(prisma).orm.public.LoginSession.where(all()).updateAndCount(nextRevision)
 }
 
 /** As {@link invalidateOneUserSessionData}, for the company users of a company. */
 export async function invalidateCompanySessionData(prisma: Prisma.TransactionClient, companyId: number): Promise<void> {
-    await prisma.loginSession.updateMany({ where: { companyUser: { companyId } }, data: nextRevision })
+    await prisma8Of(prisma).orm.public.LoginSession
+        .where(({ companyUser }) => companyUser.some({ companyId }))
+        .updateAndCount(nextRevision)
+}
+
+/** What marks login sessions as stale, for an update of them: each is given the revision after the one it is at. */
+export function nextRevision(
+    { contentRevision }: FieldsOf<'LoginSession'>,
+    { fns }: ModelCallbackTools<Contract, 'LoginSession', 'public'>,
+) {
+    return { contentRevision: fns.raw`${contentRevision} + 1`.returns('pg/int4@1') }
 }
 
 /**
  * The `loginSessions` of an update of a user or a company user that changes what their session tokens hold: marks it
- * as stale in the update itself.
+ * as stale in the update itself. For Prisma 7, as {@link nextRevision} is for Prisma 8.
  */
-export const staleLoginSessions = { updateMany: { where: {}, data: nextRevision } } as const
+export const staleLoginSessions = { updateMany: { where: {}, data: { contentRevision: { increment: 1 } } } } as const
 
 /** The `loginSessions` of an update of a user or a company user that ends every session they have. */
 export function endedLoginSessions() {

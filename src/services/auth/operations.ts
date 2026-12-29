@@ -4,13 +4,15 @@ import { linkFeideAccountClaimsSchema } from './schemas'
 import { moveFeideAccountToUser } from './feideAccounts/move'
 import { userAccountFlows } from './accountFlows'
 import { Site } from '@/lib/sites/site'
-import { userBasicSelection, userPartitions } from '@/services/users/constants'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { userBasicFields, userPartitions } from '@/services/users/constants'
 import { sendLinkFeideAccountMail } from '@/lib/email/systemMail/linkFeideAccount'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { verifyJWT } from '@/lib/jwt/jwt'
 import { feideEmailDomainsTrustedAsVerified } from '@/lib/feide/constants'
 import logger from '@/lib/logger'
+import { or } from '@prisma/orm-postgres/orm-client'
 
 /** Verifies and reads the claims of a link Feide account token. */
 function readLinkFeideAccountClaims(token: string) {
@@ -33,18 +35,13 @@ export const authOperations = {
             // Only a user created by a Feide login that has not completed registration may ask
             // to be moved onto a migrated user - any other user asking, such as a migrated user
             // the Feide login was linked to by email, would end with that user being deleted.
-            const feideUser = await prisma.user.findUniqueOrThrow({
-                where: { id: params.userId },
-                select: {
-                    id: true,
-                    firstname: true,
-                    lastname: true,
-                    acceptedTerms: true,
-                    createdByFeideLoginOnOmegawebNext: true,
-                    credentials: { select: { userId: true } },
-                    feideAccount: { select: { id: true, email: true } },
-                },
-            })
+            const { User } = prisma8Of(prisma).orm.public
+            const feideUser = await User
+                .whereUnique({ id: params.userId })
+                .select('id', 'firstname', 'lastname', 'acceptedTerms', 'createdByFeideLoginOnOmegawebNext')
+                .include('credentials', credentials => credentials.select('userId'))
+                .include('feideAccount', feideAccount => feideAccount.select('id', 'email'))
+                .firstOrThrow()
 
             if (
                 !feideUser.feideAccount ||
@@ -62,19 +59,14 @@ export const authOperations = {
 
             // The response is the same whether the user was found or not, so this endpoint
             // cannot be used to probe which users exist or are still unclaimed.
-            const targetUser = await prisma.user.findFirst({
-                where: {
-                    OR: [{ username: usernameOrEmail }, { email: usernameOrEmail }],
-                    feideAccount: null,
-                    credentials: null,
-                    ...userPartitions.unarchived,
-                    NOT: { id: feideUser.id },
-                },
-                select: {
-                    ...userBasicSelection,
-                    email: true,
-                },
-            })
+            const targetUser = await User
+                .where(({ username, email }) => or(username.eq(usernameOrEmail), email.eq(usernameOrEmail)))
+                .where(({ feideAccount }) => feideAccount.none())
+                .where(({ credentials }) => credentials.none())
+                .where(userPartitions.unarchived)
+                .where(({ id }) => id.neq(feideUser.id))
+                .select(...userBasicFields, 'email')
+                .first()
 
             if (targetUser) {
                 try {
@@ -102,13 +94,11 @@ export const authOperations = {
         read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
-            const user = await prisma.user.findUniqueOrThrow({
-                where: { id: params.userId },
-                select: {
-                    createdByFeideLoginOnOmegawebNext: true,
-                    feideAccount: { select: { email: true } },
-                },
-            })
+            const user = await prisma8Of(prisma).orm.public.User
+                .whereUnique({ id: params.userId })
+                .select('createdByFeideLoginOnOmegawebNext')
+                .include('feideAccount', feideAccount => feideAccount.select('email'))
+                .firstOrThrow()
 
             if (!user.feideAccount) return null
 
@@ -127,10 +117,11 @@ export const authOperations = {
         operation: async ({ prisma, params }) => {
             const claims = readLinkFeideAccountClaims(params.token)
 
-            const targetUser = await prisma.user.findUniqueOrThrow({
-                where: { id: claims.targetUserId, ...userPartitions.unarchived },
-                select: { username: true },
-            })
+            const targetUser = await prisma8Of(prisma).orm.public.User
+                .whereUnique({ id: claims.targetUserId })
+                .where(userPartitions.unarchived)
+                .select('username')
+                .firstOrThrow()
 
             // What is shown comes from the signed claims, so it is exactly the identity the
             // confirmation moves - not whatever the users look like now.
@@ -154,10 +145,10 @@ export const authOperations = {
                 feideAccountId: claims.feideAccountId,
             })
 
-            return prisma.user.findUniqueOrThrow({
-                where: { id: claims.targetUserId },
-                select: { username: true },
-            })
+            return await prisma8Of(prisma).orm.public.User
+                .whereUnique({ id: claims.targetUserId })
+                .select('username')
+                .firstOrThrow()
         }
     }),
 
@@ -165,14 +156,15 @@ export const authOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
-            const fromUser = await prisma.user.findUniqueOrThrow({
-                where: { username: data.fromUsername.trim().toLowerCase() },
-                select: { id: true },
-            })
-            const toUser = await prisma.user.findUniqueOrThrow({
-                where: { username: data.toUsername.trim().toLowerCase() },
-                select: { id: true, username: true },
-            })
+            const { User } = prisma8Of(prisma).orm.public
+            const fromUser = await User
+                .where({ username: data.fromUsername.trim().toLowerCase() })
+                .select('id')
+                .firstOrThrow()
+            const toUser = await User
+                .where({ username: data.toUsername.trim().toLowerCase() })
+                .select('id', 'username')
+                .firstOrThrow()
 
             // An administrator merges duplicates however far the duplicate got, so it may have
             // finished registering. Its credentials and terms go with it.

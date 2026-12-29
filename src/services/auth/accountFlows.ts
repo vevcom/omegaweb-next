@@ -1,10 +1,12 @@
 import '@ow-server-only'
 import { authContract } from './contract'
-import { invalidateOneUserSessionData, staleLoginSessions } from './invalidateSession'
+import { invalidateOneUserSessionData, nextRevision } from './invalidateSession'
 import { userLoginProviderSchema } from './loginSessions/schemas'
 import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
-import { userBasicSelection, userPartitions } from '@/services/users/constants'
+import { userBasicFields, userPartitions } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
 import { sendResetPasswordMail } from '@/lib/email/systemMail/resetPassword'
 import { sendEmailChangedMail } from '@/lib/email/systemMail/emailChanged'
@@ -21,18 +23,19 @@ export const userAccountKind = {
         verifyEmail: 'verifyemail',
     },
     readCredentialsUpdatedAt: async (prisma, userId) => {
-        const user = await prisma.user.findUniqueOrThrow({
-            where: {
-                id: userId,
-                ...userPartitions.unarchived,
-            },
-            select: {
-                credentials: { select: { credentialsUpdatedAt: true } },
-            },
-        })
+        const user = await prisma8Of(prisma).orm.public.User
+            .whereUnique({ id: userId })
+            .where(userPartitions.unarchived)
+            .select('id')
+            .include('credentials', credentials => credentials.select('credentialsUpdatedAt'))
+            .firstOrThrow()
         return user.credentials?.credentialsUpdatedAt ?? null
     },
-    lockAccount: (prisma, userId) => prisma.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`,
+    lockAccount: (prisma, userId) => prisma8Of(prisma).orm.public.User
+        .whereUnique({ id: userId })
+        .select('id')
+        .forUpdate()
+        .first(),
     writePassword: async (prisma, userId, data) => {
         await userOperations.updatePassword.internalCall({
             params: { id: userId },
@@ -41,26 +44,22 @@ export const userAccountKind = {
         })
     },
     markEmailVerified: async (prisma, userId, email) => {
-        await prisma.user.updateMany({
-            where: { id: userId, email, emailVerified: null },
-            data: { emailVerified: new Date() },
-        })
+        await prisma8Of(prisma).orm.public.User
+            .where({ id: userId, email, emailVerified: null })
+            .updateAndCount({ emailVerified: new Date() })
         await invalidateOneUserSessionData(prisma, userId)
     },
     readEmail: (prisma, userId) => userOperations.read.internalCall({ params: { id: userId }, prisma }),
-    writeVerifiedEmail: (prisma, userId, email) => prisma.user.update({
-        where: { id: userId },
-        data: {
-            emailVerified: new Date(),
-            email,
-            loginSessions: staleLoginSessions,
-        },
-        select: {
-            ...userBasicSelection,
-            email: true,
-            acceptedTerms: true,
-        },
-    }),
+    writeVerifiedEmail: (prisma, userId, email) => orNotFound(
+        prisma8Of(prisma).orm.public.User
+            .whereUnique({ id: userId })
+            .select(...userBasicFields, 'email', 'acceptedTerms')
+            .updateFirst({
+                emailVerified: new Date(),
+                email,
+                loginSessions: sessions => sessions.updateAll(nextRevision),
+            })
+    ),
     notifyEmailChanged: sendEmailChangedMail,
     sendResetPasswordMail,
     accountIdOf: owner => owner.userId,
