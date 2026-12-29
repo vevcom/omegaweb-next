@@ -3,8 +3,7 @@ import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import { careersAuthRoutes } from '@/app/(careers)/career/(auth)/routes'
 import { careerEventKinds } from '@/app/(careers)/eventKinds'
 import { eventKinds } from '@/services/events/kinds'
-import { eventHomeLinks } from '@/pageKits/events/links'
-import { eventRoutes } from '@/pageKits/events/routes'
+import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
 import { eventHomePages } from '@/pageKits/events/homePages'
 import { badgeClassName, sectionHeadingClassName } from '@/app/(careers)/_lib/careersClassNames'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
@@ -86,7 +85,7 @@ const { page, generateMetadata } = serverPage({
                         Du er ikke påmeldt noen kommende arrangementer. Se{' '}
                         {careerEventKinds.map((kind, index) => <Fragment key={kind}>
                             {index > 0 && (index === careerEventKinds.length - 1 ? ' og ' : ', ')}
-                            <SiteLink to={eventRoutes(eventHomePages[kind]).list}>
+                            <SiteLink to={eventHomeRoutes({ kind }).list}>
                                 {eventHomePages[kind].titles.current.toLowerCase()}
                             </SiteLink>
                         </Fragment>)}.
@@ -96,7 +95,7 @@ const { page, generateMetadata } = serverPage({
                         {registrations.map(registration => (
                             <li key={registration.id} className="flex flex-wrap items-baseline gap-x-4 py-3">
                                 <SiteLink
-                                    href={eventHomeLinks(registration.event).event(registration.event)}
+                                    to={eventHomeRoutes(registration.event).event(registration.event)}
                                     className="text-m font-semibold text-careers-navy"
                                 >
                                     {registration.event.name}

@@ -1,5 +1,5 @@
-import { eventLinks } from '@/pageKits/events/links'
-import { eventListFilterOf, eventListParams } from '@/pageKits/events/filter'
+import { eventRoutes } from '@/pageKits/events/routes'
+import { eventListFilterOf, eventListParams, narrowedListOf } from '@/pageKits/events/filter'
 import EventListHeader from '@/pageKits/events/components/EventListHeader'
 import EventArchiveList from '@/components/Event/EventArchiveList'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
@@ -11,13 +11,12 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { EventPagesConfig } from '@/pageKits/events/config'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 /** The archive of past events, rendered under `${path}/archive` on Omega's site and on the career site. */
 export function eventsArchivePage(config: EventPagesConfig) {
-    const links = eventLinks(config)
     return serverPage({
-        operation: async ({ searchParams }: PageOperationArgs) => {
+        route: eventRoutes(config).archive,
+        operation: async ({ searchParams }) => {
             const eventTags = await eventTagServerCapabilities.readAll({})
 
             return { filter: eventListFilterOf(config, searchParams), eventTags }
@@ -30,7 +29,7 @@ export function eventsArchivePage(config: EventPagesConfig) {
                 <PageWrapper search={{ value: filter.search, label: 'Søk i arkivet' }} headerItem={
                     <EventListHeader config={config} filter={filter} eventTags={eventTags} archive>
                         <SiteLink
-                            href={links.list(filter)}
+                            to={narrowedListOf(config, false)(filter)}
                             aria-label={`Til ${config.titles.current}`}
                             className="
                                 text-base-content

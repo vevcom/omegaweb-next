@@ -1,7 +1,8 @@
 import styles from './EventPage.module.scss'
 import { readEventPageAccess } from './readEventPageAccess'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
-import { eventLinks } from '@/pageKits/events/links'
+import { eventRoutes } from '@/pageKits/events/routes'
+import { eventRoutesFrom } from '@/pageKits/events/routesOfEvent'
 import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventKinds } from '@/services/events/kinds'
 import ShowAndEditName from '@/components/Event/ShowAndEditName'
@@ -38,7 +39,6 @@ import { eventSeatingServerCapabilities } from '@/capabilities/events/seating/se
 import { eventSlotServerCapabilities } from '@/capabilities/events/slots/serverCapabilities'
 import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
 import { stripeCustomerServerCapabilities } from '@/capabilities/stripeCustomers/serverCapabilities'
-import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { withNothingPicked } from '@/services/events/auth'
 import { hasNoTime } from '@/services/events/setupChecks'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
@@ -55,7 +55,6 @@ import Skeleton from '@/components/UI/Skeleton'
 import { faCalendar, faLocationDot, faLock, faPeopleGroup, faQrcode } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { EventPagesConfig } from '@/pageKits/events/config'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const iconRowClassName = `
     m-0 flex items-center gap-3 text-m
@@ -64,12 +63,12 @@ const iconRowClassName = `
 
 /** The page of one event, rendered under the config's path on Omega's site and on the career site. */
 export function eventPage(config: EventPagesConfig) {
-    const links = eventLinks(config)
     return serverPage({
-        operation: async ({ params, session }: PageOperationArgs<{ nameAndId: string }>) => {
+        route: eventRoutes(config).event,
+        operation: async ({ params, session }) => {
             const event = await eventServerCapabilities.read({
                 params: {
-                    id: decodeVevenUriHandleError(params.nameAndId),
+                    id: params.nameAndId.id,
                     kinds: config.kindsToShow,
                 }
             })
@@ -309,7 +308,7 @@ export function eventPage(config: EventPagesConfig) {
                         `}>
                             {showsSeveralKinds(config) && (
                                 <SiteLink
-                                    href={links.list({ kinds: [event.kind] })}
+                                    to={eventRoutes(config).list.query({ eventKinds: [event.kind] })}
                                     className="flex-[0_0_100%] text-sm uppercase tracking-wide text-white no-underline"
                                 >
                                     {eventKinds[event.kind].name}
@@ -324,7 +323,7 @@ export function eventPage(config: EventPagesConfig) {
                                 {event.tags.map(tag => (
                                     <li key={tag.id}>
                                         {config.tagFilter ? (
-                                            <SiteLink href={links.list({ tagNames: [tag.name] })}>
+                                            <SiteLink to={eventRoutes(config).list.query({ eventTags: [tag.name] })}>
                                                 <EventTag eventTag={tag} />
                                             </SiteLink>
                                         ) : (
@@ -352,7 +351,7 @@ export function eventPage(config: EventPagesConfig) {
                                         >
                                             <EventAdmin
                                                 event={event}
-                                                eventHref={links.event(event)}
+                                                eventHref={eventRoutesFrom(config, event).event(event).href}
                                                 access={access}
                                                 adminVisibilityKnown={data.adminVisibilityKnown}
                                                 config={config}
@@ -386,7 +385,7 @@ export function eventPage(config: EventPagesConfig) {
                             )}
                             {event.takesRegistration && allowed.takeAttendance.authorized && (
                                 <HeaderItemLink
-                                    href={links.attendance(event)}
+                                    href={eventRoutesFrom(config, event).event(event).attendance.href}
                                     label="Registrer oppmøte"
                                     icon={faQrcode}
                                     iconOnlyScale={40}
@@ -429,7 +428,7 @@ export function eventPage(config: EventPagesConfig) {
                             </EventSection>}
                             {[data.linked.linkedEvent, data.linked.linkedFrom].map(linked => linked && (
                                 <EventSection key={linked.id} title={eventKinds[linked.kind].name}>
-                                    <SiteLink href={links.event(linked)}>{linked.name}</SiteLink>
+                                    <SiteLink to={eventRoutesFrom(config, linked).event(linked)}>{linked.name}</SiteLink>
                                     {data.linked.requiresLinkedEventSeat && <p className="m-0 text-base-content/80">
                                         Du må ha plass på presentasjonen for å melde deg på, ikke bare stå på
                                         ventelisten. Det sjekkes når du melder deg på, og når du får plass fra

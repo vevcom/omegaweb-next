@@ -1,5 +1,6 @@
 import { readEventPageAccess } from './readEventPageAccess'
-import { eventLinks } from '@/pageKits/events/links'
+import { eventRoutes } from '@/pageKits/events/routes'
+import { eventRoutesFrom } from '@/pageKits/events/routesOfEvent'
 import AttendanceScanner from '@/components/Event/AttendanceScanner'
 import SlotAttendance from '@/components/Event/SlotAttendance'
 import AttendanceCountsPill from '@/components/Event/AttendanceCountsPill'
@@ -9,22 +10,20 @@ import BackLink from '@/components/HeaderItems/BackLink'
 import { eventServerCapabilities } from '@/capabilities/events/serverCapabilities'
 import { eventRegistrationServerCapabilities } from '@/capabilities/events/registration/serverCapabilities'
 import { omegaIdServerCapabilities } from '@/capabilities/omegaid/serverCapabilities'
-import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { serverPage } from '@/app/ServerPage'
 import { notFound } from 'next/navigation'
 import type { EventPagesConfig } from '@/pageKits/events/config'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 /** Taking attendance at one event, rendered under `${path}/[nameAndId]/attendance` on both sites. */
 export function eventAttendancePage(config: EventPagesConfig) {
-    const links = eventLinks(config)
     return serverPage({
+        route: eventRoutes(config).event.attendance,
         // readAttendanceCounts is what keeps those not administrating the event off the page.
-        operation: async ({ params, session }: PageOperationArgs<{ nameAndId: string }>) => {
+        operation: async ({ params, session }) => {
             if (!session.user) notFound()
 
             const event = await eventServerCapabilities.read({
-                params: { id: decodeVevenUriHandleError(params.nameAndId), kinds: config.kindsToShow },
+                params: { id: params.nameAndId.id, kinds: config.kindsToShow },
             })
 
             const counts = await eventRegistrationServerCapabilities.readAttendanceCounts({
@@ -50,7 +49,10 @@ export function eventAttendancePage(config: EventPagesConfig) {
             <AttendanceCountsProvider initialCounts={data.counts}>
                 <PageWrapper headerItem={
                     <div className="flex justify-between items-center w-full gap-[1em]">
-                        <BackLink href={links.event(data.event)} label={data.event.name} />
+                        <BackLink
+                            href={eventRoutesFrom(config, data.event).event(data.event).href}
+                            label={data.event.name}
+                        />
                         <AttendanceCountsPill />
                     </div>
                 }>

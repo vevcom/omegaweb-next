@@ -5,7 +5,7 @@ import { bookingStatus } from '@/app/(omegaweb)/admin/cabin-booking/bookingStatu
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
-import { eventHomeLinks } from '@/pageKits/events/links'
+import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
 import { displayDate } from '@/lib/dates/displayDate'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import React from 'react'
@@ -45,7 +45,7 @@ const { page, generateMetadata } = serverPage({
                         </SiteLink>)
                     }
                     {booking.event &&
-                        trHelper('Arrangement', <SiteLink href={eventHomeLinks(booking.event).event(booking.event)}>
+                        trHelper('Arrangement', <SiteLink to={eventHomeRoutes(booking.event).event(booking.event)}>
                             {booking.event.name}
                         </SiteLink>)
                     }

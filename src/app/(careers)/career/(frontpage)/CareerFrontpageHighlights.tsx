@@ -1,6 +1,6 @@
 import { careerJobAdRoutes } from '@/app/(careers)/career/job-ads/routes'
 import { careerEventKinds } from '@/app/(careers)/eventKinds'
-import { eventHomeLinks } from '@/pageKits/events/links'
+import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
 import { eventRoutes } from '@/pageKits/events/routes'
 import { eventHomePages } from '@/pageKits/events/homePages'
 import { eventKinds } from '@/services/events/kinds'
@@ -31,7 +31,7 @@ function itemsOf({ id, event, jobAd }: ExpandedCareerFrontpageHighlight): Item[]
     if (event) {
         return [{
             key: `event-${id}`,
-            href: eventHomeLinks(event).event(event),
+            href: eventHomeRoutes(event).event(event).href,
             kind: eventKinds[event.kind].name,
             title: event.name,
             detail: displayDate(event.eventStart, false),

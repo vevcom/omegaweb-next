@@ -1,5 +1,5 @@
-import { eventLinks } from '@/pageKits/events/links'
-import { eventListFilterOf, eventListParams } from '@/pageKits/events/filter'
+import { eventRoutes } from '@/pageKits/events/routes'
+import { eventListFilterOf, eventListParams, narrowedListOf } from '@/pageKits/events/filter'
 import EventListHeader from '@/pageKits/events/components/EventListHeader'
 import CreateEventForm from '@/components/Event/CreateEventForm'
 import { CreateEventSubmitter } from '@/components/Event/EventSubmitters'
@@ -16,13 +16,12 @@ import { serverPage, withFallback } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
 import type { EventPagesConfig } from '@/pageKits/events/config'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 /** The list of coming events, rendered under the config's path on Omega's site and on the career site. */
 export function eventsPage(config: EventPagesConfig) {
-    const links = eventLinks(config)
     return serverPage({
-        operation: async ({ searchParams, session }: PageOperationArgs) => {
+        route: eventRoutes(config).list,
+        operation: async ({ searchParams, session }) => {
             const filter = eventListFilterOf(config, searchParams)
 
             const [currentEvents, eventTags, committees] = await Promise.all([
@@ -71,7 +70,7 @@ export function eventsPage(config: EventPagesConfig) {
                                 </div>
                             </AddHeaderItemPopUp>
                         </Form.Allowed>
-                        <ArchiveLink href={links.archive(filter)} />
+                        <ArchiveLink href={narrowedListOf(config, true)(filter).href} />
                     </EventListHeader>
                 }>
                     {currentEvents.length ? (
