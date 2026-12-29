@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { Session } from '@/auth/session/Session'
-import { getHttpErrorCode } from '@/services/error'
+import { kinds } from '@/lib/errors/error'
 import type { ApiError } from '@/api/apiHandler'
 
 /** What the docs' routes give `apiHandler`: no session, since the docs are for everyone, and a failure as plain text. */
@@ -9,7 +9,7 @@ export const docsRoute = {
     respondError: ({ errorCode, errors }: ApiError) => textResponse(
         [errorCode, ...errors.map(({ message }) => message)].join('\n'),
         'text/plain',
-        getHttpErrorCode(errorCode),
+        kinds[errorCode].httpCode,
     ),
 }
 

@@ -1,7 +1,9 @@
-import { texts } from './texts'
-import { errorCodes, asErrorMessages, getHttpErrorCode } from '@/services/error'
+import { commonErrors } from '@/lib/errors/commonErrors'
+import { kinds } from '@/lib/errors/error'
+import { asErrorMessages } from '@/lib/errors/oldForm'
 import type { LanguageText, PickText } from '@/lib/languages'
-import type { ErrorCode, ErrorMessage, ErrorMessages } from '@/services/error'
+import type { ErrorKind } from '@/lib/errors/error'
+import type { ErrorMessage, ErrorMessages } from '@/lib/errors/oldForm'
 import type { ActionError } from './actionTypes'
 
 /**
@@ -9,12 +11,12 @@ import type { ActionError } from './actionTypes'
  * operation threw; this is for client code that produces an `ActionReturn` of its own, such as a
  * submit handler that also talks to Stripe, or a check that fails before any action is called.
  */
-export function createActionError(errorCode: ErrorCode, error?: ErrorMessages): ActionError {
+export function createActionError(errorCode: ErrorKind, error?: ErrorMessages): ActionError {
     return {
         success: false,
         errorCode,
-        httpCode: getHttpErrorCode(errorCode),
-        error: asErrorMessages(error),
+        httpCode: kinds[errorCode].httpCode,
+        error: error === undefined ? undefined : asErrorMessages(error),
     }
 }
 
@@ -36,5 +38,5 @@ export function actionErrorMessages(failed: ActionError): ErrorMessage[] {
 
 /** The text of a failed action's error code. */
 export function getDefaultErrorMessage(failed: ActionError): LanguageText {
-    return errorCodes.find(({ name }) => name === failed.errorCode)?.defaultMessage ?? texts.unknownError
+    return commonErrors[failed.errorCode]().text
 }

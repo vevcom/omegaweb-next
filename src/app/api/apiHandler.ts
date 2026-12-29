@@ -1,18 +1,21 @@
 import '@ow-server-only'
-import { getHttpErrorCode, ParseError, ServiceError, Smorekopp } from '@/services/error'
+import { apiErrors } from './errors'
 import { ServerSession } from '@/auth/session/ServerSession'
+import { kinds, Smorekopp } from '@/lib/errors/error'
 import { errorMessagesOf } from '@/lib/fields/issueMessage'
 import { pickDefaultText } from '@/lib/languages'
 import logger from '@/lib/logger'
+import { ParseError } from '@/services/error'
 import type { ServiceOperation } from '@/services/serviceOperation'
-import type { ErrorCode, ErrorMessage } from '@/services/error'
+import type { ErrorKind } from '@/lib/errors/error'
+import type { ErrorMessage } from '@/lib/errors/oldForm'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { Awaitable } from '@/lib/awaitable'
 import type { z } from 'zod'
 
 /** A failure as a route answers it: the code and the messages, in bokmål, which a route shapes as its protocol has it. */
 export type ApiError = {
-    errorCode: ErrorCode,
+    errorCode: ErrorKind,
     errors: (Omit<ErrorMessage, 'message'> & { message: string })[],
 }
 
@@ -103,9 +106,7 @@ async function readBody(request: Request, body: 'json' | 'form'): Promise<unknow
         return body === 'form' ? await request.formData() : await request.json()
     } catch (error) {
         if (error instanceof SyntaxError || error instanceof TypeError) {
-            throw new ServiceError('BAD DATA', body === 'form'
-                ? 'The body is application/x-www-form-urlencoded'
-                : 'The API only accepts valid json data.')
+            throw new Smorekopp(body === 'form' ? apiErrors.bodyIsNoForm() : apiErrors.bodyIsNoJson())
         }
         throw error
     }
@@ -127,7 +128,7 @@ function inDefaultLanguage(errors: ErrorMessage[]): ApiError['errors'] {
 }
 
 function respondErrorJson({ errorCode, errors }: ApiError): Response {
-    return new Response(JSON.stringify({ errorCode, errors }), { status: getHttpErrorCode(errorCode) })
+    return new Response(JSON.stringify({ errorCode, errors }), { status: kinds[errorCode].httpCode })
 }
 
 function respondJson<Return>(result: Return): Response {
