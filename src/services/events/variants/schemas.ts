@@ -1,5 +1,5 @@
 import { eventQuotaInternalDataFieldSchemas } from '@/services/events/quotas/schemas'
-import { eventSlotDataFieldSchemas, slotPlacingSetupSchema } from '@/services/events/slots/schemas'
+import { eventSlotDataFieldSchemas, slotPlacingSetupSchema, slotScheduleSetupSchema } from '@/services/events/slots/schemas'
 import { slotsOrProblem } from '@/services/events/slots/schedule'
 import { EventRegistrationType } from '@/prisma-generated-pn-types'
 import { convertAmount } from '@/lib/currency/convert'
@@ -40,8 +40,6 @@ export const eventVariantFields = {
     requeueUnpaidRegistrations: true,
 } as const
 
-const minutes = z.number({ invalid_type_error: 'Minuttene må være et tall' }).nullish()
-
 // A variant with its quotas as a save of the whole event gives it. One without an id is new.
 const variantSetup = {
     id: z.number().int().optional(),
@@ -76,17 +74,10 @@ export const eventVariantSetupFormSchema = z.array(eventVariantDataFieldSchemas.
     registrationEnd: Zpn.date({ label: 'Påmeldingsslutt' }),
     takesPayment: z.boolean().default(false),
     price: z.number({ invalid_type_error: 'Prisen må være et tall' }).nullish(),
-    paymentStart: anyDate('Betalingsstart'),
-    paymentEnd: anyDate('Betalingsslutt'),
+    paymentStart: Zpn.anyDate({ label: 'Betalingsstart' }),
+    paymentEnd: Zpn.anyDate({ label: 'Betalingsslutt' }),
     requeueUnpaidRegistrations: z.boolean().default(false),
-    slotsStart: anyDate('Første tidsluke'),
-    slotsStartFollows: z.boolean().optional(),
-    slotMinutes: minutes,
-    breakMinutes: minutes,
-    totalMinutes: minutes,
-    longBreaks: z.boolean().default(false),
-    longBreakEveryMinutes: minutes,
-    longBreakMinutes: minutes,
+    ...slotScheduleSetupSchema.shape,
     slotPlacing: slotPlacingSetupSchema.nullish(),
 }).superRefine((variant, context) => {
     const refuse = (
@@ -119,14 +110,6 @@ export const eventVariantSetupFormSchema = z.array(eventVariantDataFieldSchemas.
         requeueUnpaidRegistrations: false,
     }),
 })))
-
-/**
- * A date that may be no instant, such as an emptied date field writes, for a field checked only when
- * it is used. Such a date has no JSON, so an action is sent null for it.
- */
-function anyDate(label: string) {
-    return z.custom<Date>(value => value instanceof Date, { message: `${label} er ugyldig` }).nullish()
-}
 
 export function isNoInstant(date: Date | null | undefined) {
     return date === null || (date !== undefined && Number.isNaN(date.getTime()))

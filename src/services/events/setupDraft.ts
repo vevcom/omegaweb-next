@@ -198,18 +198,19 @@ function periodsAndPriceOf(variant: SavedPeriodsAndPrice) {
     }
 }
 
-function slotScheduleSetupIn(variant: VariantSetup): SlotScheduleSetup {
-    const { slotsStart, slotMinutes, breakMinutes, totalMinutes } = variant
+function slotScheduleSetupIn(variant: VariantSetup) {
+    const { slotsStart, slotsStartFollows, slotMinutes, breakMinutes, totalMinutes } = variant
     const { longBreaks, longBreakEveryMinutes, longBreakMinutes } = variant
     return {
         slotsStart,
+        slotsStartFollows,
         slotMinutes,
         breakMinutes,
         totalMinutes,
         longBreaks,
         longBreakEveryMinutes,
         longBreakMinutes,
-    }
+    } satisfies Record<keyof SlotScheduleSetup, unknown>
 }
 
 /** A slotted variant with one quota has a place in it for each slot. With several they are shared out by hand. */
