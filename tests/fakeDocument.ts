@@ -133,6 +133,7 @@ class FakeElement {
     nodeType = 1
     namespaceURI = 'http://www.w3.org/1999/xhtml'
     onclick = null
+    classList = { add: () => undefined, remove: () => undefined }
     style = { setProperty: () => undefined }
     options: FakeNode[] = []
     defaultValue = ''
