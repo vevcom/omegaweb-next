@@ -151,7 +151,7 @@ export const jobAdOperations = {
         }): Promise<SimpleJobAd[]> => {
             const jobAds = await jobAdsWithCover(prisma)
                 .where({ active: false })
-                .where(({ articleName }) => articleName.ilike(`%${name ?? ''}%`))
+                .with(inactive => name !== null && inactive.where(({ articleName }) => articleName.ilike(`%${name}%`)))
                 .with(optionalFilters({ type: type ?? undefined }))
                 .orderBy(({ id }) => id.asc())
                 .with(inactive => cursor && inactive.cursor(cursor))
