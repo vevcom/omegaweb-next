@@ -16,6 +16,7 @@ export default function JobAdInactiveList({ config }: PropTypes) {
             <Paging.EndlessScroll
                 loadingInfoClassName="text-base-content/80"
                 paging={JobAdInactivePaging}
+                emptyText="Ingen jobbannonser å vise."
                 renderer={jobAd => (
                     <JobAd
                         key={jobAd.id}

@@ -47,6 +47,7 @@ export default function PageStateWrapper({
                 'Endre',
                 'Slett',
             ]}
+            emptyText="Ingen slipp ennå."
             body={releasePeriods.map(period => [
                 displayDate(period.releaseTime, false),
                 displayDate(period.releaseUntil, false),
@@ -87,6 +88,7 @@ export default function PageStateWrapper({
                 'Endre',
                 'Slett'
             ]}
+            emptyText="Ingen prisperioder ennå."
             body={pricePeriods.map(period => [
                 displayDate(period.validFrom, false),
                 isPricePeriodReleased(period, currentReleasePeriod) ? '' :

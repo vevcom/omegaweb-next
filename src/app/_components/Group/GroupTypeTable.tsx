@@ -1,4 +1,5 @@
 import SiteLink from '@/components/SiteLink/SiteLink'
+import EmptyRow from '@/components/Table/EmptyRow'
 import Table from '@/components/Table/Table'
 import type { AppHref } from '@/lib/sites/href'
 
@@ -59,11 +60,7 @@ export default function GroupTypeTable({
                 </tr>
             </thead>
             <tbody>
-                {rows.length === 0 && (
-                    <tr>
-                        <td className="text-base-content/80 italic" colSpan={3}>{emptyText}</td>
-                    </tr>
-                )}
+                {rows.length === 0 && <EmptyRow columns={3}>{emptyText}</EmptyRow>}
                 {rowsPensionedLast.map(row => {
                     const behind = !row.pensioned && row.order < currentOrder
                     // A group behind the current omega order still has to be migrated, and says so rather

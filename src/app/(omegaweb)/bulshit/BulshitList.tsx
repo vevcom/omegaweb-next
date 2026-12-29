@@ -14,6 +14,7 @@ export default function BulshitList({ serverRendered }: PropTypes) {
         {serverRendered} {/* Rendered on server homefully in the right way*/}
         <Paging.EndlessScroll
             paging={BulshitPaging}
+            emptyText="Ingen bulshit ennå."
             renderer={(quote, i) => <Bulshit key={i} quote={quote} />}
         />
     </>

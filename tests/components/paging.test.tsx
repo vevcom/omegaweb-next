@@ -98,30 +98,45 @@ describe('Paging.LoadMore', () => {
     })
 })
 
-describe('Paging.Empty', () => {
-    const searched = <Mounted><Paging.Empty paging={RowPaging}>Ingen treff.</Paging.Empty><Scrolled /></Mounted>
+describe('the emptyText of Paging.EndlessScroll', () => {
+    const none = 'Ingen rader ennå.'
+    const noMore = 'Ingen flere å laste inn'
+    const list = <Mounted><Paging.EndlessScroll
+        paging={RowPaging}
+        renderer={row => `[${row.id}]`}
+        emptyText={none}
+    /></Mounted>
 
-    test('shows its children once the list is loaded and nothing was found', async () => {
+    test('is shown once the first page has come and is empty, in place of that there are no more', async () => {
         let answer: () => void = () => undefined
         read.mockImplementation(() => new Promise(resolve => {
             answer = () => resolve({ success: true, data: [] })
         }))
-        const list = await shown(searched)
-        expect(list.text()).not.toContain('Ingen treff.')
+        const empty = await shown(list)
+        expect(empty.text()).not.toContain(none)
 
         await act(() => Promise.resolve(answer()))
-        expect(list.text()).toContain('Ingen treff.')
+        expect(empty.text()).toBe(none)
     })
 
-    test('shows nothing when rows were found, or when the list could not be read', async () => {
-        const found = await shown(searched)
-        expect(found.text()).toContain('[1][2][3][4][5]')
-        expect(found.text()).not.toContain('Ingen treff.')
+    test('is not shown after rows, also when the page after them is empty', async () => {
+        stored = [1]
+        const short = await shown(list)
+        expect(short.text()).toContain(`[1]${noMore}`)
+        expect(short.text()).not.toContain(none)
 
+        stored = [1, 2]
+        asked = []
+        const full = await shown(list)
+        expect(asked).toEqual([null, 2])
+        expect(full.text()).toContain(`[1][2]${noMore}`)
+        expect(full.text()).not.toContain(none)
+    })
+
+    test('is not shown when the list could not be read', async () => {
         read.mockResolvedValue(createActionError('BAD PARAMETERS', 'Listen er stengt'))
-        const refused = await shown(searched)
-        expect(refused.text()).toContain('Listen er stengt')
-        expect(refused.text()).not.toContain('Ingen treff.')
+        const refused = await shown(list)
+        expect(refused.text()).toBe('Listen er stengt')
     })
 })
 
@@ -156,7 +171,7 @@ test('Paging.useRows gives the rows loaded so far, also those whoever mounts the
 
 test('a part throws outside the provider of its own paging', async () => {
     const outside = 'not inside the Paging.Provider of its paging'
-    const ofAnother = <Mounted><Paging.Empty paging={OtherPaging}>Ingen treff.</Paging.Empty></Mounted>
+    const ofAnother = <Mounted><Paging.EndlessScroll paging={OtherPaging} renderer={() => null} /></Mounted>
 
     await expect(mountedInFakeDocument(<Loaded />)).rejects.toThrow(outside)
     await expect(mountedInFakeDocument(ofAnother)).rejects.toThrow(outside)

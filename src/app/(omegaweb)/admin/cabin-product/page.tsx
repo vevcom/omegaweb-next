@@ -32,6 +32,7 @@ const { page, generateMetadata } = serverPage({
                     'Type',
                     'Antall'
                 ]}
+                emptyText="Ingen produkter ennå."
                 body={products.map(product => [
                     product.name,
                     product.type,

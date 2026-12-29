@@ -9,6 +9,7 @@ import { serverPage } from '@/app/ServerPage'
 import Date from '@/components/Date/Date'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import RowLink from '@/components/Table/RowLink'
+import EmptyRow from '@/components/Table/EmptyRow'
 import Table from '@/components/Table/Table'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -41,6 +42,7 @@ const { page, generateMetadata } = serverPage({
                     </tr>
                 </thead>
                 <tbody>
+                    {apiKeys.length === 0 && <EmptyRow columns={5}>Ingen API-nøkler ennå.</EmptyRow>}
                     {apiKeys.map(apiKey => (
                         <tr
                             key={apiKey.id}

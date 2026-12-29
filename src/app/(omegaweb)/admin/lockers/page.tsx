@@ -41,6 +41,7 @@ const { page, generateMetadata } = serverPage({
                 <h2>Skaplokasjoner</h2>
                 <SimpleTable
                     header={['Bygning', 'Etasje', 'Skap', '']}
+                    emptyText="Ingen skaplokasjoner ennå."
                     body={sortedLocations.map(location => [
                         location.building,
                         `${location.floor}.`,

@@ -61,6 +61,7 @@ const { page, generateMetadata } = serverPage({
                     'Produkt',
                     'Antall'
                 ]}
+                emptyText="Ingen produkter i bookingen."
                 body={booking.BookingProduct.map(product => [
                     product.product.name,
                     product.quantity

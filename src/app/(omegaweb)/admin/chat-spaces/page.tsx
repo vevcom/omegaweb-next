@@ -7,6 +7,7 @@ import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
+import EmptyRow from '@/components/Table/EmptyRow'
 import Table from '@/components/Table/Table'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -44,6 +45,7 @@ const { page, generateMetadata } = serverPage({
                     </tr>
                 </thead>
                 <tbody>
+                    {spaces.length === 0 && <EmptyRow columns={3}>Ingen chatområder ennå.</EmptyRow>}
                     {spaces.map(space => (
                         <tr key={space.id}>
                             <th>

@@ -14,6 +14,7 @@ export default function OldNewsList({ serverRendered }: PropTypes) {
             { serverRendered }
             <Paging.EndlessScroll
                 paging={OldNewsPaging}
+                emptyText="Ingen gamle nyheter å vise."
                 renderer={news => (
                     <NewsCard news={news} />
                 )}

@@ -14,6 +14,7 @@ export default function OmegaquoteList({ serverRendered }: PropTypes) {
         {serverRendered} {/* Rendered on server homefully in the right way*/}
         <Paging.EndlessScroll
             paging={OmegaquotePaging}
+            emptyText="Ingen omegaquotes ennå."
             renderer={(quote, i) => <OmegaquoteQuote key={i} quote={quote}/>}
         />
     </>

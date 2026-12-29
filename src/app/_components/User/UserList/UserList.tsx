@@ -419,24 +419,28 @@ function PagedUserList({
                         </tr>
                     </thead>
                     <tbody>
-                        <Paging.EndlessScroll paging={UserPaging} loadingInfoWrapper={loadingInfo => (
-                            <tr><td colSpan={columnCount}>{loadingInfo}</td></tr>
-                        )} renderer={user => (
-                            <tr
-                                key={user.id}
-                                className={clickRow ? `
-                                    cursor-pointer
-                                    focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2
-                                ` : ''}
-                                onClick={() => clickRow?.(user)}
-                                tabIndex={rowTakesFocus ? 0 : undefined}
-                                onKeyDown={rowTakesFocus ? event => {
-                                    if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return
-                                    event.preventDefault()
-                                    onRowClick(user)
-                                } : undefined}
-                            >
-                                { onToggleClick &&
+                        <Paging.EndlessScroll
+                            paging={UserPaging}
+                            columns={columnCount}
+                            emptyText="Ingen brukere å vise."
+                            renderer={user => (
+                                <tr
+                                    key={user.id}
+                                    className={clickRow ? `
+                                        cursor-pointer
+                                        focus-visible:outline-2 focus-visible:outline-primary
+                                        focus-visible:-outline-offset-2
+                                    ` : ''}
+                                    onClick={() => clickRow?.(user)}
+                                    tabIndex={rowTakesFocus ? 0 : undefined}
+                                    onKeyDown={rowTakesFocus ? event => {
+                                        if (event.target !== event.currentTarget) return
+                                        if (!['Enter', ' '].includes(event.key)) return
+                                        event.preventDefault()
+                                        onRowClick(user)
+                                    } : undefined}
+                                >
+                                    { onToggleClick &&
                                     <td>
                                         <button
                                             type="button"
@@ -450,17 +454,18 @@ function PagedUserList({
                                             <FontAwesomeIcon icon={faCheck} />
                                         </button>
                                     </td>
-                                }
-                                {
-                                    displayForUser && <td>{displayForUser(user)}</td>
-                                }
-                                <UserRow
-                                    groupSelected={groupSelected}
-                                    user={user}
-                                    href={onRowClick === undefined ? userHref(user) : undefined}
-                                />
-                            </tr>
-                        )} />
+                                    }
+                                    {
+                                        displayForUser && <td>{displayForUser(user)}</td>
+                                    }
+                                    <UserRow
+                                        groupSelected={groupSelected}
+                                        user={user}
+                                        href={onRowClick === undefined ? userHref(user) : undefined}
+                                    />
+                                </tr>
+                            )}
+                        />
                     </tbody>
                 </table>
             </div>

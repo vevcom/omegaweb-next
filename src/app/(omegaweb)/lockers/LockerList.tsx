@@ -19,6 +19,7 @@ export default function LockerList() {
             <div className="flex flex-col" role="rowgroup">
                 <Paging.EndlessScroll
                     paging={LockerPaging}
+                    emptyText="Ingen skap ennå."
                     renderer={locker => <LockerRow locker={locker} key={locker.id} />}
                 />
             </div>

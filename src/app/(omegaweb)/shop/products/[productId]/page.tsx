@@ -9,6 +9,7 @@ import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
+import EmptyRow from '@/components/Table/EmptyRow'
 import Table from '@/components/Table/Table'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -54,6 +55,7 @@ const { page, generateMetadata } = serverPage({
                     </tr>
                 </thead>
                 <tbody>
+                    {product.ShopProduct.length === 0 && <EmptyRow columns={3}>Ingen butikker selger produktet.</EmptyRow>}
                     {product.ShopProduct.map(shopProduct => <tr key={shopProduct.shopId}>
                         <td><SiteLink href={appHref(`/shop/${shopProduct.shopId}`)}>{shopProduct.shop.name}</SiteLink></td>
                         <td>{shopProduct.active ? 'AKTIV' : 'INAKTIV'}</td>

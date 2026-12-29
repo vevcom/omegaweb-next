@@ -8,6 +8,7 @@ import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
+import EmptyRow from '@/components/Table/EmptyRow'
 import Table from '@/components/Table/Table'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -30,6 +31,7 @@ const { page, generateMetadata } = serverPage({
                     </tr>
                 </thead>
                 <tbody>
+                    {licenses.length === 0 && <EmptyRow columns={4}>Ingen lisenser ennå.</EmptyRow>}
                     {licenses.map((license) => (
                         <tr key={license.id}>
                             <td>{license.id}</td>

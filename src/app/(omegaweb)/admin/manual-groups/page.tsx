@@ -12,6 +12,7 @@ import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
+import EmptyRow from '@/components/Table/EmptyRow'
 import Table from '@/components/Table/Table'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPencil } from '@fortawesome/free-solid-svg-icons'
@@ -70,6 +71,7 @@ const { page, generateMetadata } = serverPage({
                         </tr>
                     </thead>
                     <tbody>
+                        {data.manualGroups.length === 0 && <EmptyRow columns={7}>Ingen grupper ennå.</EmptyRow>}
                         {/* Pensioned groups are done with - they belong under the ones still running. */}
                         {[...data.manualGroups]
                             .sort((one, two) => Number(one.group.pensioned) - Number(two.group.pensioned))

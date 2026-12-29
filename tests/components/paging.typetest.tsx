@@ -245,7 +245,6 @@ export function Shown() {
     return <>
         <Paging.EndlessScroll paging={GroupPaging} renderer={row => row.name.toUpperCase()} />
         <Paging.LoadMore paging={GivenPaging} renderer={row => row.name.toUpperCase()} />
-        <Paging.Empty paging={PagePaging}>Ingen treff.</Paging.Empty>
         <button onClick={() => setDetails({ ...details, name: details.name.trim() })} />
         <button onClick={() => void refetch()} />
         {loaded.length}
@@ -265,7 +264,7 @@ export function ShownRefused() {
         {/* @ts-expect-error Rows of another shape than the paging's. */}
         <Paging.LoadMore paging={GroupPaging} renderer={(row: { title: string }) => row.title} />
         {/* @ts-expect-error What is no paging. */}
-        <Paging.Empty paging={clientCapabilities}>Ingen treff.</Paging.Empty>
+        <Paging.EndlessScroll paging={clientCapabilities} renderer={() => null} />
     </>
 }
 

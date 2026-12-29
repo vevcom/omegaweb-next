@@ -2,6 +2,7 @@
 import { drawRows } from './drawRows'
 import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import Button from '@/components/UI/Button'
+import EmptyText from '@/components/UI/EmptyText'
 import { usePagingData } from '@/contexts/paging/MakePaging'
 import React, {
     useEffect,
@@ -15,17 +16,18 @@ import type { ReadablePaging } from '@/contexts/paging/MakePaging'
 type PropTypes<Data, Cursor, Details> = {
     paging: ReadablePaging<Data, Cursor, Details>,
     renderer: (data: Data, i: number) => React.ReactNode,
+    /** What the list says when all of it is loaded and it has no rows. */
+    emptyText?: string,
     /** Loads on, also with the end out of view, until a row answers true or there are no more. */
     readUntil?: (data: Data) => boolean,
     wrapper?: (children: React.ReactNode) => React.ReactNode,
     loadingInfoClassName?: string,
     /**
-     * Wraps the loading indicator that trails the rendered items. Callers that render rows
-     * into a <tbody> must pass a wrapper producing a valid row, because the plain <span>
-     * this defaults to is not allowed there: the HTML parser moves it out of the table while
-     * parsing the server-rendered markup, and React then bails out of hydrating the whole table.
+     * How many columns the table has whose <tbody> this is in. What trails the rows is then a row too, because
+     * a plain <div> is not allowed there: the HTML parser moves it out of the table while parsing the
+     * server-rendered markup, and React then bails out of hydrating the whole table.
      */
-    loadingInfoWrapper?: (loadingInfo: React.ReactNode) => React.ReactNode,
+    columns?: number,
 }
 
 /** The rows of a paging, which loads the next page as its end is scrolled into view. */
@@ -33,9 +35,10 @@ export default function EndlessScroll<Data, Cursor, Details>({
     paging,
     loadingInfoClassName,
     renderer,
+    emptyText = 'Ingenting å vise.',
     readUntil,
     wrapper = children => <>{children}</>,
-    loadingInfoWrapper
+    columns,
 }: PropTypes<Data, Cursor, Details>) {
     const { loading, state, loadMore, startPage } = usePagingData(paging)
 
@@ -71,9 +74,9 @@ export default function EndlessScroll<Data, Cursor, Details>({
 
     const showButton = !state.allLoaded && buttonReadyFor === state
 
-    const loadingStatus = loading ? (
-        <i className="text-base-content">Laster inn flere...</i>
-    ) : (
+    const isEmpty = !loading && !state.failed && state.allLoaded && state.data.length === 0
+
+    const loadedStatus = isEmpty ? <EmptyText>{emptyText}</EmptyText> : (
         <>
             <i className="text-base-content" style={{ opacity: showButton ? 0 : 1 }}>
                 Ingen flere å laste inn
@@ -85,7 +88,7 @@ export default function EndlessScroll<Data, Cursor, Details>({
     )
 
     const loadingInfo = (
-        <span ref={ref} className={`
+        <div ref={ref} className={isEmpty ? 'col-span-full w-full' : `
             w-full py-2 relative block h-[40px] mt-[1em]
             [&_button]:w-auto [&_button]:m-0
             [&>*]:h-[40px] [&>*]:absolute [&>*]:top-0 [&>*]:left-0
@@ -95,14 +98,16 @@ export default function EndlessScroll<Data, Cursor, Details>({
             <i role="status">
                 {state.failed && <ActionErrorMessage failed={state.failed} />}
             </i>
-            {!state.failed && loadingStatus}
-        </span>
+            {!state.failed && (loading ? <i className="text-base-content">Laster inn flere...</i> : loadedStatus)}
+        </div>
     )
 
     return (
         <>
             {wrapper(renderedPageData)}
-            {loadingInfoWrapper ? loadingInfoWrapper(loadingInfo) : loadingInfo}
+            {columns === undefined ? loadingInfo : <tr>
+                <td colSpan={columns} className={isEmpty ? 'p-0!' : ''}>{loadingInfo}</td>
+            </tr>}
         </>
     )
 }

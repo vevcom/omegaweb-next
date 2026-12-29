@@ -14,6 +14,7 @@ export default function EventArchiveList({ config }: PropTypes) {
             <Paging.EndlessScroll
                 loadingInfoClassName="text-base-content/80"
                 paging={EventArchivePaging}
+                emptyText="Ingen arrangementer å vise."
                 renderer={event =>
                     <EventCard key={event.id} event={event} config={config} />
                 } />

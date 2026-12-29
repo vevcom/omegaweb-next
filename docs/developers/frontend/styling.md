@@ -44,6 +44,8 @@ such as `mobile:`, as any class does. Look through them before you write the sam
   a `btn-` class alone.
 - **For a table, use `Table`**, or `SimpleTable` for one of plain cells, rather than `ohma-table` alone. It scrolls sideways inside
   itself where it is wider than its place.
+- **A list with nothing in it says so**, with `EmptyText`, `EmptyRow` in a table, or the `emptyText` of `SimpleTable` and
+  `Paging.EndlessScroll`.
 - A list where each item is a row is `row-list` around `list-row`, with the parts of a row in it.
   `src/app/(omegaweb)/omegaquotes/OmegaquoteRow.tsx` shows how they fit together.
 
