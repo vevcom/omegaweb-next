@@ -4,14 +4,13 @@ import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabili
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import GroupsProvider from '@/contexts/Groups'
+import { imageCollectionRoutes } from '@/app/(omegaweb)/image-collections/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ name: string }>) => {
-        const collectionName = decodeURIComponent(params.name)
-
-        const collection = await dynamicImageServerCapabilities.readCollection({ params: { collectionName } })
+    route: imageCollectionRoutes.dynamic,
+    operation: async ({ params, session }) => {
+        const collection = await dynamicImageServerCapabilities.readCollection({ params: { collectionName: params.name } })
 
         const doubleLevelVisibility = await dynamicImageServerCapabilities.visibility.readDoubleLevelMatrix({
             implementationParams: { collectionId: collection.id }
