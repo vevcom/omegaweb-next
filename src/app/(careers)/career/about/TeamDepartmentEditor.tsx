@@ -1,4 +1,5 @@
 'use client'
+import MoveButton from './MoveButton'
 import { controlClassName } from './teamControlClassName'
 import {
     DestroyTeamDepartmentSubmitter,
@@ -10,7 +11,6 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowDown, faArrowUp, faPencil } from '@fortawesome/free-solid-svg-icons'
-import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 
 type PropTypes = {
     department: { id: number, name: string, personCount: number }
@@ -25,14 +25,14 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
     return <Form.Editable submitter={UpdateTeamDepartmentSubmitter}>
         <div className="flex items-center gap-2 mt-4">
             <MoveButton
-                departmentId={department.id}
+                submitter={Submitter.bind(MoveTeamDepartmentSubmitter, { params })}
                 direction="UP"
                 disabled={!canMoveUp}
                 label="Flytt avdelingen opp"
                 icon={faArrowUp}
             />
             <MoveButton
-                departmentId={department.id}
+                submitter={Submitter.bind(MoveTeamDepartmentSubmitter, { params })}
                 direction="DOWN"
                 disabled={!canMoveDown}
                 label="Flytt avdelingen ned"
@@ -69,28 +69,4 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
             </PopUp>
         </div>
     </Form.Editable>
-}
-
-/**
- * A move is a form whose one value, the direction, is given and not shown. Its error is shown under
- * the row, over what is below it, so the row keeps its height.
- */
-function MoveButton({ departmentId, direction, disabled, label, icon }: {
-    departmentId: number,
-    direction: 'UP' | 'DOWN',
-    disabled: boolean,
-    label: string,
-    icon: IconDefinition,
-}) {
-    return (
-        <Form.Form
-            submitter={Submitter.bind(MoveTeamDepartmentSubmitter, { params: { departmentId } })}
-            props={{ label, icon }}
-            defaultValues={{ direction }}
-            disabled={disabled}
-            submitButton={false}
-            refreshOnSuccess
-            className="flex flex-col w-auto!"
-        />
-    )
 }
