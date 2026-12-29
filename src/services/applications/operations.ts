@@ -1,8 +1,7 @@
 import '@ow-server-only'
 import { applicationContract } from './contract'
-import { renumberApplicationPriorities } from './renumberPriorities'
+import { lockApplicationsOfUsers, renumberApplicationPriorities } from './renumberPriorities'
 import { ServiceError } from '@/services/error'
-import { takeAdvisoryLockOnId } from '@/lib/advisoryLocks'
 import { applyReordering } from '@/lib/reordering'
 import { defineOperation } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -31,6 +30,7 @@ export const applicationOperations = {
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }) => {
+            await keepParticipations(prisma, [params.committeeParticipationId])
             const committeeParticipation = await prisma.committeeParticipationInApplicationPeriod.findUniqueOrThrow({
                 where: {
                     id: params.committeeParticipationId
@@ -49,7 +49,7 @@ export const applicationOperations = {
             assertStarted(committeeParticipation.applicationPeriod)
             assertNotOver(committeeParticipation.applicationPeriod)
 
-            await lockApplicationsOfUser(prisma, params.userId)
+            await lockApplicationsOfUsers(prisma, [params.userId])
             const usersLowestPriorityApplicationInPeriod = await prisma.application.findFirst({
                 where: {
                     userId: params.userId,
@@ -118,7 +118,8 @@ export const applicationOperations = {
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }) => {
-            await lockApplicationsOfUser(prisma, params.userId)
+            await keepParticipations(prisma, data.committeeParticipationIds)
+            await lockApplicationsOfUsers(prisma, [params.userId])
             const period = await prisma.applicationPeriod.findUniqueOrThrow({
                 where: { id: params.periodId },
                 select: { startDate: true, endPriorityDate: true },
@@ -152,7 +153,7 @@ export const applicationOperations = {
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
-            await lockApplicationsOfUser(prisma, params.userId)
+            await lockApplicationsOfUsers(prisma, [params.userId])
             const application = await prisma.application.findUniqueOrThrow({
                 where: applicationWhere(params),
                 select: {
@@ -179,9 +180,15 @@ export const applicationOperations = {
     }),
 } as const
 
-/** Taken before priorities are read to create, order or delete an application, so no two of these cross. */
-async function lockApplicationsOfUser(tx: Prisma.TransactionClient, userId: number) {
-    await takeAdvisoryLockOnId(tx, 'applicationsOfUser', userId)
+/**
+ * Keeps the committees in their period for the rest of the transaction, or waits for one that is leaving. It is the lock
+ * Postgres takes for the foreign key of an application that is made, or is changed twice as an order does.
+ */
+async function keepParticipations(tx: Prisma.TransactionClient, participationIds: number[]) {
+    await tx.$queryRaw`
+        SELECT id FROM "CommitteeParticipationInApplicationPeriod"
+        WHERE id = ANY(${participationIds}) ORDER BY id FOR KEY SHARE
+    `
 }
 
 function assertStarted({ startDate }: { startDate: Date }) {
