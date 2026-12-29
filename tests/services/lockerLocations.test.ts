@@ -3,6 +3,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { lockerLocationOperations } from '@/services/lockers/locations/operations'
 import { parseData } from '@/services/parseData'
 import { userOperations } from '@/services/users/operations'
+import { expectNotFound } from 'tests/expectNotFound'
 import { testSession } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
@@ -64,6 +65,26 @@ describe('the authorizers of the locker locations', () => {
             .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
 
         await expect(lockerLocationOperations.readAll({ session: visitor })).resolves.toEqual(expect.any(Array))
+    })
+})
+
+describe('a locker location', () => {
+    test('that holds lockers is not deleted, and is read with how many it holds', async () => {
+        const location = await lockerLocationOperations.create({ data: { building: BUILDING, floor: 6 }, session: admin })
+        await prisma.locker.createMany({ data: [{ building: BUILDING, floor: 6 }, { building: BUILDING, floor: 6 }] })
+
+        await expect(lockerLocationOperations.destroy({ params: { id: location.id }, session: admin }))
+            .rejects.toMatchObject({ errorCode: 'UNPERMITTED CASCADE' })
+        const locations = await lockerLocationOperations.readAll({ session: admin })
+        expect(locations.find(({ id }) => id === location.id)).toMatchObject({ lockers: 2 })
+    })
+
+    test('that does not exist is neither renamed nor deleted', async () => {
+        const params = { id: -1 }
+        await expectNotFound(
+            () => lockerLocationOperations.update({ params, data: { building: BUILDING, floor: 7 }, session: admin }),
+            () => lockerLocationOperations.destroy({ params, session: admin }),
+        )
     })
 })
 

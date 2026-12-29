@@ -1,5 +1,5 @@
-import type { dotsIncluder } from './constants'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { dotUserFields } from './constants'
+import type { Models, Only, Shape } from '@/prisma/types'
 
 /**
  * The infered fields of a dot. None of them are stored on the dot itself - they are calculated from
@@ -17,6 +17,6 @@ export type DotExpansion = {
     valueLeft: number,
 }
 
-export type DotExpanded = Prisma.DotGetPayload<{
-    include: typeof dotsIncluder,
-}> & DotExpansion
+type DotUser = Only<typeof dotUserFields>
+
+export type DotExpanded = Shape<Models.public_Dot, { user: DotUser, accuser: DotUser }> & DotExpansion

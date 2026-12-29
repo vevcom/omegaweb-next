@@ -1,9 +1,10 @@
 import '@ow-server-only'
 import { admissionContract } from './contract'
-import { userBasicSelection } from '@/services/users/constants'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
+import { userBasicFields } from '@/services/users/constants'
 import { invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
 import { Admission } from '@/prisma-generated-pn-types'
 import type { ExpandedAdmissionTrail } from './types'
@@ -12,11 +13,9 @@ export const admissionOperations = {
     readTrial: defineOperation(admissionContract.readTrial, {
         read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
-        operation: async ({ prisma, params: { userId } }) => await prisma.admissionTrial.findMany({
-            where: {
-                userId,
-            }
-        })
+        operation: async ({ prisma, params: { userId } }) => await prisma8Of(prisma).orm.public.AdmissionTrial
+            .where({ userId })
+            .all()
     }),
 
     /**
@@ -27,11 +26,9 @@ export const admissionOperations = {
         read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params: { userId } }): Promise<boolean> => {
-            const trials = await prisma.admissionTrial.count({
-                where: {
-                    userId,
-                }
-            })
+            const { trials } = await prisma8Of(prisma).orm.public.AdmissionTrial
+                .where({ userId })
+                .aggregate(aggregate => ({ trials: aggregate.count() }))
             return trials >= Object.keys(Admission).length
         }
     }),
@@ -75,26 +72,16 @@ export const admissionOperations = {
             // on its own, the user would be left holding every trial as a soelle - and unable to be
             // put right by sitting the last one again, since they already hold it.
             return prisma.$transaction(async tx => {
-                const trial = await tx.admissionTrial.create({
-                    data: {
-                        user: {
-                            connect: {
-                                id: data.userId,
-                            },
-                        },
-                        registeredBy: {
-                            connect: {
-                                id: params.registeredById,
-                            },
-                        },
-                        admission: params.admission,
-                    },
-                    include: {
-                        user: {
-                            select: userBasicSelection,
-                        }
-                    }
+                const { orm } = prisma8Of(tx)
+                const trial = await orm.public.AdmissionTrial.create({
+                    userId: data.userId,
+                    registeredById: params.registeredById,
+                    admission: params.admission,
                 })
+                const user = await orm.public.User
+                    .whereUnique({ id: data.userId })
+                    .select(...userBasicFields)
+                    .firstOrThrow()
 
                 // Counted on the same client, so that the trial just written is counted with them.
                 const completedTrials = await admissionOperations.userCompletedTrials.internalCall({
@@ -116,7 +103,7 @@ export const admissionOperations = {
                     await invalidateOneUserSessionData(tx, data.userId)
                 }
 
-                return trial
+                return { ...trial, user }
             })
         }
     }),

@@ -1,6 +1,7 @@
 import '@ow-server-only'
-import { lockerLocationIncluder } from './constants'
 import { lockerLocationContract } from './contract'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 
@@ -14,11 +15,9 @@ export const lockerLocationOperations = {
      */
     create: defineOperation(lockerLocationContract.create, {
         read: false,
-        operation: async ({ prisma, data }) => prisma.lockerLocation.create({
-            data: {
-                building: data.building,
-                floor: data.floor
-            }
+        operation: async ({ prisma, data }) => prisma8Of(prisma).orm.public.LockerLocation.create({
+            building: data.building,
+            floor: data.floor,
         })
     }),
 
@@ -29,9 +28,9 @@ export const lockerLocationOperations = {
      */
     readAll: defineOperation(lockerLocationContract.readAll, {
         read: true,
-        operation: async ({ prisma }) => prisma.lockerLocation.findMany({
-            include: lockerLocationIncluder,
-        })
+        operation: async ({ prisma }) => prisma8Of(prisma).orm.public.LockerLocation
+            .include('lockers', lockers => lockers.count())
+            .all()
     }),
 
     /**
@@ -45,15 +44,12 @@ export const lockerLocationOperations = {
      */
     update: defineOperation(lockerLocationContract.update, {
         read: false,
-        operation: async ({ prisma, params, data }) => prisma.lockerLocation.update({
-            where: {
-                id: params.id,
-            },
-            data: {
+        operation: ({ prisma, params, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.LockerLocation.whereUnique({ id: params.id }).updateFirst({
                 building: data.building,
                 floor: data.floor,
-            },
-        })
+            })
+        )
     }),
 
     /**
@@ -66,25 +62,17 @@ export const lockerLocationOperations = {
     destroy: defineOperation(lockerLocationContract.destroy, {
         read: false,
         operation: async ({ prisma, params }) => {
-            const location = await prisma.lockerLocation.findUniqueOrThrow({
-                where: {
-                    id: params.id,
-                },
-                include: lockerLocationIncluder,
-            })
-            if (location._count.lockers > 0) {
+            const location = prisma8Of(prisma).orm.public.LockerLocation.whereUnique({ id: params.id })
+            const { building, floor, lockers } = await location.include('lockers', held => held.count()).firstOrThrow()
+            if (lockers > 0) {
                 throw new ServiceError(
                     'UNPERMITTED CASCADE',
-                    `${location.building} ${location.floor}. etasje har ${location._count.lockers} skap. ` +
+                    `${building} ${floor}. etasje har ${lockers} skap. ` +
                     'Slett skapene før lokasjonen.'
                 )
             }
 
-            await prisma.lockerLocation.delete({
-                where: {
-                    id: params.id,
-                },
-            })
+            await orNotFound(location.deleteFirst())
         }
     }),
 } as const

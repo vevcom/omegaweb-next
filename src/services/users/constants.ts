@@ -1,5 +1,6 @@
+import { createSelection } from '@/services/createSelection'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
-import type { Prisma, Sex } from '@/prisma-generated-pn-types'
+import type { Prisma, Sex, User } from '@/prisma-generated-pn-types'
 import type { UserPartition } from './types'
 
 export const maxNumberOfGroupsInFilter = 7
@@ -36,12 +37,9 @@ export const userPartitions = {
     },
 } as const satisfies Record<UserPartition, Prisma.UserWhereInput>
 
-export const userBasicSelection = {
-    id: true,
-    username: true,
-    firstname: true,
-    lastname: true,
-} as const satisfies Prisma.UserSelect
+export const userBasicFields = ['id', 'username', 'firstname', 'lastname'] as const satisfies (keyof User)[]
+
+export const userBasicSelection = createSelection([...userBasicFields])
 
 export const userCardSelection = {
     ...userBasicSelection,

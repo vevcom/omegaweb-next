@@ -44,7 +44,7 @@ const { page, generateMetadata } = serverPage({
                     body={sortedLocations.map(location => [
                         location.building,
                         `${location.floor}.`,
-                        location._count.lockers,
+                        location.lockers,
                         <LockerLocationSettings key={location.id} location={location} />,
                     ])}
                 />

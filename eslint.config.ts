@@ -205,6 +205,13 @@ const restrictedSyntax = [
         message: 'Pass an explicit timeZone (normally \'Europe/Oslo\') - formatting without one '
             + 'depends on the host\'s local timezone and differs between server and client.'
     },
+    {
+        selector: ":not(CallExpression[callee.name='orNotFound']) > "
+            + 'CallExpression[callee.property.name=/^(update|delete)First$/]',
+        message: 'Prisma 8 gives null when there is no row to write, where Prisma 7 threw, so a write that is not checked '
+            + 'succeeds in silence. Put it in orNotFound(...), or use where(...) and updateAndCount or deleteAndCount if '
+            + 'the row may be missing.'
+    },
 ]
 // A form is declared once, as the whole right side of a constant at the top of a module named for what it is, so a
 // render never declares a new one. Calls are read as they are written, so Submitter under another name is not seen.

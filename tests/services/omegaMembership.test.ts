@@ -246,7 +246,12 @@ describe('createTrial only accepts a soelle', () => {
         const user = await createTestUser('omegamembershipnine')
         await setLevel(user.id, 'SOELLE')
 
-        await createTrial(user.id)
+        expect(await createTrial(user.id)).toMatchObject({
+            userId: user.id,
+            registeredById: registrarId,
+            admission: 'PLIKTTIAENESTE',
+            user: { id: user.id, username: 'omegamembershipnine' },
+        })
 
         expect(await countTrials(user.id)).toBe(1)
     })
