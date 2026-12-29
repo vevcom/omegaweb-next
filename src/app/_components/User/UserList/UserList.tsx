@@ -61,6 +61,13 @@ type PropTypes = {
     groups?: ExpandedGroupsOfAllTypes,
 }
 
+const groupFilters: { type: GroupSelectionType, label: string, searchable?: boolean }[] = [
+    { type: 'COMMITTEE', label: 'Komité', searchable: true },
+    { type: 'CLASS', label: 'Klasse' },
+    { type: 'STUDY_PROGRAMME', label: 'Studieprogram' },
+    { type: 'OMEGA_MEMBERSHIP_GROUP', label: 'Medlemskap' },
+]
+
 const NO_USERS: UserPagingReturn[] = []
 const START_PAGE = { page: 0, pageSize: 50 } as const
 
@@ -306,67 +313,25 @@ function PagedUserList({
                     contents
                     ${filtersOpen ? '' : 'max-mobile:hidden'}
                 `}>
-                    <div className="flex flex-col gap-2 min-w-[150px]">
-                        <Dropdown
-                            searchable
-                            label="Komité"
-                            onChange={groupId => handleGroupSelect(groupId, 'COMMITTEE')}
-                            options={getGroupOptions(groups, 'COMMITTEE')}
-                        />
-                        {
-                            groupSelection.COMMITTEE.group && <Dropdown
-                                label="Orden"
-                                value={orderValue(groupSelection.COMMITTEE.groupOrder)}
-                                onChange={order => handleGroupOrderSelect(order, 'COMMITTEE')}
-                                options={getOrdereOptions(groupSelection.COMMITTEE.group)}
+                    {groupFilters.map(({ type, label, searchable }) => {
+                        const { group, groupOrder } = groupSelection[type]
+                        return <div key={type} className="flex flex-col gap-2 min-w-[150px]">
+                            <Dropdown
+                                searchable={searchable}
+                                label={label}
+                                onChange={groupId => handleGroupSelect(groupId, type)}
+                                options={getGroupOptions(groups, type)}
                             />
-                        }
-                    </div>
-                    <div className="flex flex-col gap-2 min-w-[150px]">
-                        <Dropdown
-                            label="Klasse"
-                            onChange={groupId => handleGroupSelect(groupId, 'CLASS')}
-                            options={getGroupOptions(groups, 'CLASS')}
-                        />
-                        {
-                            groupSelection.CLASS.group && <Dropdown
-                                label="Orden"
-                                value={orderValue(groupSelection.CLASS.groupOrder)}
-                                onChange={order => handleGroupOrderSelect(order, 'CLASS')}
-                                options={getOrdereOptions(groupSelection.CLASS.group)}
-                            />
-                        }
-                    </div>
-                    <div className="flex flex-col gap-2 min-w-[150px]">
-                        <Dropdown
-                            label="Studieprogram"
-                            onChange={groupId => handleGroupSelect(groupId, 'STUDY_PROGRAMME')}
-                            options={getGroupOptions(groups, 'STUDY_PROGRAMME')}
-                        />
-                        {
-                            groupSelection.STUDY_PROGRAMME.group && <Dropdown
-                                label="Orden"
-                                value={orderValue(groupSelection.STUDY_PROGRAMME.groupOrder)}
-                                onChange={order => handleGroupOrderSelect(order, 'STUDY_PROGRAMME')}
-                                options={getOrdereOptions(groupSelection.STUDY_PROGRAMME.group)}
-                            />
-                        }
-                    </div>
-                    <div className="flex flex-col gap-2 min-w-[150px]">
-                        <Dropdown
-                            label="Medlemskap"
-                            onChange={groupId => handleGroupSelect(groupId, 'OMEGA_MEMBERSHIP_GROUP')}
-                            options={getGroupOptions(groups, 'OMEGA_MEMBERSHIP_GROUP')}
-                        />
-                        {
-                            groupSelection.OMEGA_MEMBERSHIP_GROUP.group && <Dropdown
-                                label="Orden"
-                                value={orderValue(groupSelection.OMEGA_MEMBERSHIP_GROUP.groupOrder)}
-                                onChange={order => handleGroupOrderSelect(order, 'OMEGA_MEMBERSHIP_GROUP')}
-                                options={getOrdereOptions(groupSelection.OMEGA_MEMBERSHIP_GROUP.group)}
-                            />
-                        }
-                    </div>
+                            {
+                                group && <Dropdown
+                                    label="Orden"
+                                    value={orderValue(groupOrder)}
+                                    onChange={order => handleGroupOrderSelect(order, type)}
+                                    options={getOrdereOptions(group)}
+                                />
+                            }
+                        </div>
+                    })}
                     {
                         canWiden && (
                             <Checkbox
