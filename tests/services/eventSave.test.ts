@@ -823,3 +823,47 @@ describe('the company of an event', () => {
         })
     })
 })
+
+describe('the cover image and the paragraph of an event', () => {
+    const administrator = () => testSession({ memberships: [{ groupId, order: currentOrder, active: true, admin: false }] })
+    const renameCoverImage = (eventId: number, cmsImageId: number) => eventOperations.updateCmsCoverImage({
+        implementationParams: { eventId },
+        params: { cmsImageId },
+        data: { name: 'Nytt navn' },
+        session: administrator(),
+    })
+    const writeParagraph = (eventId: number, paragraphId: number) => eventOperations.updateParagraphContent({
+        implementationParams: { eventId },
+        params: { paragraphId },
+        data: { markdown: 'Ny tekst' },
+        session: administrator(),
+    })
+    const cmsOf = (eventId: number) => prisma.event.findUniqueOrThrow({
+        where: { id: eventId },
+        select: { coverImage: true, paragraph: true },
+    })
+
+    test('are changed by the administrators of the event', async () => {
+        const id = await createEvent('Egen forside')
+        const { coverImage, paragraph } = await cmsOf(id)
+
+        await renameCoverImage(id, coverImage.id)
+        await writeParagraph(id, paragraph.id)
+
+        expect(await cmsOf(id)).toMatchObject({ coverImage: { name: 'Nytt navn' }, paragraph: { contentMd: 'Ny tekst' } })
+    })
+
+    test('are not changed by those who administrate another event', async () => {
+        const own = await createEvent('Mitt arrangement')
+        const other = await createEvent('Noen andres arrangement')
+        await save(other, { adminRequirements: [{ conditions: [] }] })
+        const before = await cmsOf(other)
+
+        await expect(renameCoverImage(other, before.coverImage.id)).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await expect(writeParagraph(other, before.paragraph.id)).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        await expect(renameCoverImage(own, before.coverImage.id)).rejects.toMatchObject({ errorCode: 'DISSALLOWED' })
+        await expect(writeParagraph(own, before.paragraph.id)).rejects.toMatchObject({ errorCode: 'DISSALLOWED' })
+
+        expect(await cmsOf(other)).toEqual(before)
+    })
+})
