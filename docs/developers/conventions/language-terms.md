@@ -1,0 +1,60 @@
+# Our words in three languages
+
+How the words of our own are said in nynorsk and English, so that every part of the site says them the same.
+
+**This is a first draft, written by an agent.** Someone who writes nynorsk and someone who writes English well must read it
+before it is relied on. Correct a word here first, and then where it is used.
+
+## Names that stay as they are
+
+Omega's own names are the same in every language, also those in the old spelling: Sanctus Omega Broderskab, Contactor, Ombul,
+Omegaquotes, Bulshit, Omega-ID, Hvad der hender, Broedre iitem Systre, Phinans, Klinguende Meunt, soelle, sysken and den gemene
+hob. So are the names of the committees.
+
+An English text may explain such a name the first time it is used, as in "a soelle (a new member)".
+
+## Words
+
+| Bokmål | Nynorsk | English |
+|---|---|---|
+| administrasjon | administrasjon | administration |
+| arkivert bruker | arkivert brukar | archived user |
+| arrangement | arrangement | event |
+| artikkel | artikkel | article |
+| bedrift | bedrift | company |
+| bedriftspresentasjon | bedriftspresentasjon | company presentation |
+| bordplassering | bordplassering | seating |
+| bruker | brukar | user |
+| butikk | butikk | shop |
+| frysperiode for prikker | frysperiode for prikkar | dot freeze period |
+| gruppe | gruppe | group |
+| hovedstyret | hovudstyret | the main board |
+| hytta | hytta | the cabin |
+| hyttebooking | hyttebooking | cabin booking |
+| interessegruppe | interessegruppe | interest group |
+| jobbannonse | jobbannonse | job ad |
+| kappe | kappe | flair |
+| klasse, som i 3. klasse | klasse | year, as in 3rd year |
+| komité | komité | committee |
+| konto | konto | account |
+| kvote | kvote | quota |
+| linjeforening | linjeforeining | student association |
+| medlem | medlem | member |
+| nyhet | nyheit | news article |
+| Omegarevyen | Omegarevyen | the Omega revue |
+| opptak | opptak | admission |
+| oppmøte | oppmøte | attendance |
+| orden | orden | order |
+| påmelding | påmelding | registration |
+| prikk | prikk | dot |
+| redigeringsmodus | redigeringsmodus | edit mode |
+| revy | revy | revue |
+| skap | skap | locker |
+| studieprogram | studieprogram | study programme |
+| søknad til en komité | søknad til ein komité | committee application |
+| søknadsperiode | søknadsperiode | application period |
+| tilgang | tilgang | permission |
+| varsel | varsel | notification |
+| varslingskanal | varslingskanal | notification channel |
+| venteliste | venteliste | waiting list |
+| verv | verv | office |
