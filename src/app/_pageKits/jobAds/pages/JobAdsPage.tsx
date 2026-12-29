@@ -4,7 +4,6 @@ import { CreateJobAdSubmitter } from '@/components/JobAds/JobAdSubmitters'
 import { Form } from '@/components/Form/Form'
 import CurrentJobAds from '@/components/JobAds/CurrentJobAds'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import ArchiveLink from '@/components/HeaderItems/ArchiveLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
 import { Paging } from '@/components/Paging/Paging'
@@ -18,28 +17,27 @@ export const jobAdsPage = jobAdPageKit.page({
     metadata: () => ({ title: 'Jobbannonser' }),
     render: ({ data: jobAds, mount, routes }) => (
         <PageWrapper
-            headerItem={
-                <div className="flex items-center gap-[1em]">
-                    <Form.Allowed submitter={CreateJobAdSubmitter}>
-                        <AddHeaderItemPopUp popUpKey={'jobAdForm'}>
-                            <Paging.Provider
-                                paging={CompanyPaging}
-                                serverRenderedData={[]}
-                                startPage={{
-                                    page: 0,
-                                    pageSize: 10
-                                }}
-                                details={{ name: undefined }}
-                            >
-                                <CompanySelectionProvider company={null}>
-                                    <CreateJobAdForm />
-                                </CompanySelectionProvider>
-                            </Paging.Provider>
-                        </AddHeaderItemPopUp>
-                    </Form.Allowed>
-                    <ArchiveLink href={routes.archive.href} />
-                </div>
-            }>
+            createItem={
+                <Form.Allowed submitter={CreateJobAdSubmitter}>
+                    <AddHeaderItemPopUp popUpKey={'jobAdForm'}>
+                        <Paging.Provider
+                            paging={CompanyPaging}
+                            serverRenderedData={[]}
+                            startPage={{
+                                page: 0,
+                                pageSize: 10
+                            }}
+                            details={{ name: undefined }}
+                        >
+                            <CompanySelectionProvider company={null}>
+                                <CreateJobAdForm />
+                            </CompanySelectionProvider>
+                        </Paging.Provider>
+                    </AddHeaderItemPopUp>
+                </Form.Allowed>
+            }
+            archiveHref={routes.archive.href}
+        >
             <div className="row-list">
                 <CurrentJobAds jobAds={jobAds} mount={mount} />
             </div>

@@ -11,7 +11,7 @@ export const Default = () => (
 export const WithHeaderItem = () => (
     <PageWrapper
         title="Komitéer"
-        headerItem={
+        createItem={
             <AddHeaderItemPopUp popUpKey="pw-add-committee">
                 <div style={{ display: 'grid', gap: '1rem', minWidth: '16rem' }}>
                     <h2 style={{ margin: 0 }}>Ny komité</h2>
