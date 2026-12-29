@@ -9,3 +9,8 @@ export function sortObjectsByName<T extends {
         return 1
     })
 }
+
+/** The items whose key is among `keys`, in the order of those. */
+export function inOrderOf<Key, Item>(keys: Key[], items: Item[], keyOf: (item: Item) => Key) {
+    return keys.flatMap(key => items.filter(item => keyOf(item) === key))
+}
