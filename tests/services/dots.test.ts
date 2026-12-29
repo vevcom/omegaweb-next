@@ -1,7 +1,9 @@
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { dotOperations } from '@/services/dots/operations'
+import { texts } from '@/services/dots/texts'
 import { userPrivateSelection } from '@/services/users/constants'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { testSession } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -47,6 +49,19 @@ describe('dots', () => {
         expect(await prisma.dot.findUniqueOrThrow({ where: { id } })).toMatchObject({ value: 3 })
         await dotOperations.destroy({ params: { id }, session: sessionOf(admin, ['DOTS_ADMIN']) })
         expect(await prisma.dot.findUnique({ where: { id } })).toBeNull()
+    })
+
+    test('are refused above their highest value with a text in every language', async () => {
+        const admin = await createUser('dotadmin5')
+
+        await expect(dotOperations.create({
+            params: { accuserId: admin.id },
+            data: { value: 101, reason: 'Kom for sent', userId: admin.id },
+            session: sessionOf(admin, ['DOTS_ADMIN']),
+        })).rejects.toMatchObject({
+            errorCode: 'BAD DATA',
+            parseError: { error: { issues: [{ path: ['value'], message: issueMessage(texts.valueTooHigh) }] } },
+        })
     })
 })
 

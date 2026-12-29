@@ -1,5 +1,6 @@
 'use client'
 import { DestroyDotSubmitter, UpdateDotSubmitter } from './DotSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -19,13 +20,13 @@ export default function DotSettings({ dot }: PropTypes) {
             <Form.Form
                 submitter={Submitter.bind(UpdateDotSubmitter, { params: { id: dot.id } })}
                 defaultValues={{ value: dot.value, reason: dot.reason }}
-                title="Endre prikk"
+                title={texts.changeDot}
                 submitText="Endre"
                 refreshOnSuccess
             />
             <Form.Form
                 submitter={Submitter.bind(DestroyDotSubmitter, { params: { id: dot.id } })}
-                submitText="Slett"
+                submitText={texts.delete}
                 submitColor="error"
                 confirmation={{
                     confirm: true,
