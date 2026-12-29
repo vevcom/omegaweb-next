@@ -1,9 +1,12 @@
 import '@ow-server-only'
 import { committeeContract } from './contract'
+import { linked } from '@/prisma/linked'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { implementChatSpaces } from '@/services/chat/spaces/implement'
 import { isGroupPensioned } from '@/services/groups/groupChecks'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
+import { or } from '@prisma/orm-postgres/orm-client'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 const implemented = implementChatSpaces(committeeContract.chatSpace, {
@@ -14,10 +17,11 @@ const implemented = implementChatSpaces(committeeContract.chatSpace, {
 })
 
 async function readLiveChatSpaceId(prisma: PrismaPossibleTransaction<false>, groupId: number): Promise<number | null> {
-    const committee = await prisma.committee.findUnique({
-        where: { groupId },
-        select: { chatSpace: { select: { id: true, destroyedAt: true } } },
-    })
+    const committee = await prisma8Of(prisma).orm.public.Committee
+        .where({ groupId })
+        .select('id')
+        .include('chatSpace', chatSpace => chatSpace.select('id', 'destroyedAt'))
+        .first()
     const space = committee?.chatSpace
     return space?.destroyedAt === null ? space.id : null
 }
@@ -30,19 +34,17 @@ const create = defineOperation(committeeContract.createChatSpace, {
     }),
     transaction: 'OPENS',
     operation: ({ prisma, params }) => prisma.$transaction(async tx => {
-        const committee = await tx.committee.findUniqueOrThrow({
-            where: { groupId: params.groupId },
-            select: { id: true, name: true },
-        })
+        const { Committee } = prisma8Of(tx).orm.public
+        const committee = await Committee.where({ groupId: params.groupId }).select('id', 'name').firstOrThrow()
         const space = await implemented.internal.create.internalCall({ prisma: tx, data: { name: committee.name } })
         // One statement, so that two who create at once do not both leave a space behind.
-        const { count: committeesGivenTheSpace } = await tx.committee.updateMany({
-            where: {
-                id: committee.id,
-                OR: [{ chatSpaceId: null }, { chatSpace: { destroyedAt: { not: null } } }],
-            },
-            data: { chatSpaceId: space.id },
-        })
+        const committeesGivenTheSpace = await Committee
+            .where({ id: committee.id })
+            .where(({ chatSpaceId, chatSpace }) => or(
+                chatSpaceId.isNull(),
+                chatSpace.some(({ destroyedAt }) => destroyedAt.isNotNull()),
+            ))
+            .updateAndCount({ chatSpaceId: space.id })
         if (committeesGivenTheSpace === 0) throw new ServiceError('BAD DATA', 'Komiteen har allerede et chatområde')
         return space
     }),
@@ -71,28 +73,21 @@ const read = defineOperation(committeeContract.readChatSpace, {
             implemented.internal.read.internalCall({ prisma, params: { spaceId } }),
             implemented.internal.readRooms.internalCall({ prisma, params: { spaceId } }),
             implemented.internal.readMembers.internalCall({ prisma, params: { spaceId } }),
-            prisma.membership.findMany({
-                where: { groupId: params.groupId, user: { archived: false } },
-                select: {
-                    active: true,
-                    order: true,
-                    user: {
-                        select: {
-                            id: true,
-                            username: true,
-                            firstname: true,
-                            lastname: true,
-                            chatUser: { select: { deactivatedAt: true } },
-                        },
-                    },
-                },
-                orderBy: [{ order: 'desc' }, { position: 'asc' }, { userId: 'asc' }],
-            }),
+            prisma8Of(prisma).orm.public.Membership
+                .where({ groupId: params.groupId })
+                .where(({ user }) => user.some({ archived: false }))
+                .select('active', 'order')
+                .include('user', user => user
+                    .select('id', 'username', 'firstname', 'lastname')
+                    .include('chatUser', chatUser => chatUser.select('deactivatedAt')))
+                .orderBy([({ order }) => order.desc(), ({ position }) => position.asc(), ({ userId }) => userId.asc()])
+                .all(),
         ])
 
         const userIdsInSpace = new Set(members.map(member => member.id))
         const peopleByUserId = new Map<number, CommitteeChatSpacePerson>()
-        for (const { active, order, user: { chatUser, ...user } } of memberships) {
+        for (const membership of memberships) {
+            const { active, order, user: { chatUser, ...user } } = linked('Membership', membership)
             const earlier = peopleByUserId.get(user.id)
             peopleByUserId.set(user.id, {
                 ...user,

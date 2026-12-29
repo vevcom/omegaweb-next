@@ -1,3 +1,4 @@
+import { queriesWaitForALock, settled } from 'tests/eventLock'
 import { FakeHomeserver } from 'tests/fakeHomeserver'
 import { testSession } from 'tests/utils'
 import { syncChat } from '@/lib/chatSync/sync'
@@ -68,12 +69,37 @@ describe('the chat space of a committee', () => {
         expect(await prisma.chatSpace.count()).toBe(1)
     })
 
+    test.each([
+        { before: 'none', destroysOne: false },
+        { before: 'a destroyed one', destroysOne: true },
+    ])('is given to a committee with $before by one of two who make it at once', async ({ destroysOne }) => {
+        const committee = await createCommittee()
+        const create = () => committeeChatSpaceOperations.create({ ...ofCommittee(committee), session: committeeAdmins })
+        if (destroysOne) {
+            const space = await create()
+            await committeeChatSpaceOperations.destroy({ ...inSpaceOf(committee, space), session: committeeAdmins })
+        }
+
+        const both = await prisma.$transaction(async tx => {
+            await tx.$queryRaw`SELECT id FROM "Committee" WHERE id = ${committee.id} FOR UPDATE`
+            const started = [settled(create()), settled(create())]
+            await queriesWaitForALock(2)
+            return started
+        }, { timeout: 20_000 }).then(started => Promise.all(started))
+
+        const [made] = both.flatMap(outcome => (outcome.ok ? [outcome.value] : []))
+        expect(both).toContainEqual({ ok: false, error: expect.objectContaining({ errorCode: 'BAD DATA' }) })
+        expect(await prisma.committee.findUniqueOrThrow({ where: { id: committee.id } }))
+            .toMatchObject({ chatSpaceId: made.id })
+        expect(await prisma.chatSpace.count({ where: { destroyedAt: null } })).toBe(1)
+    })
+
     test('has the active members by themselves, and the active admins moderate its rooms', async () => {
         const homeserver = new FakeHomeserver()
         const committee = await createCommittee()
         const leader = await createMember(committee, 'leder', { admin: true })
         await createMember(committee, 'medlem')
-        await createMember(committee, 'pang', { active: false })
+        await createMember(committee, 'pang', { active: false, admin: true })
         const anotherCommittee = await createCommittee()
         await createMember(anotherCommittee, 'annen')
         for (const localpart of ['leder', 'medlem', 'pang', 'annen']) homeserver.signIn(localpart)
@@ -98,6 +124,8 @@ describe('the chat space of a committee', () => {
         const leader = await createMember(committee, 'leder', { admin: true })
         const withoutAccount = await createMember(committee, 'uten-konto', { chatAccount: false })
         const inactive = await createMember(committee, 'pang', { active: false })
+        const archived = await createMember(committee, 'arkivert')
+        await prisma.user.update({ where: { id: archived.user.id }, data: { archived: true } })
         const outsider = await createMember(await createCommittee(), 'utenfra')
         const space = await committeeChatSpaceOperations.create({ ...ofCommittee(committee), session: leader.session })
 
