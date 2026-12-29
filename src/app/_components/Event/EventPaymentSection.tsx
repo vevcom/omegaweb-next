@@ -1,5 +1,7 @@
 import EventInfoRow from './EventInfoRow'
 import { EventSubSection } from './EventSection'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import CountDown from '@/components/CountDown/CountDown'
 import DateDisplay from '@/components/Date/Date'
 import EventPaymentModal from '@/components/Ledger/Modals/EventPaymentModal'
@@ -8,14 +10,15 @@ import { paymentStatus } from '@/services/events/registration/paymentStatus'
 import { requeueNotice } from '@/services/events/registration/requeueNotice'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCircleCheck, faCircleExclamation } from '@fortawesome/free-solid-svg-icons'
+import type { LanguageText } from '@/lib/languages'
 import type { RequeueNotice } from '@/services/events/registration/requeueNotice'
 import type { EventVariantSummary } from '@/services/events/types'
 import type { EventRegistrationOfUser } from '@/services/events/registration/types'
 
 const requeueNoticeText = {
-    BEFORE_DEADLINE: 'Er plassen ikke betalt innen fristen, kan du bli flyttet bakerst på ventelisten.',
-    AFTER_DEADLINE: 'Plassen er ikke betalt. Står noen på ventelisten, kan du bli flyttet bakerst på den.',
-} satisfies Record<RequeueNotice, string>
+    BEFORE_DEADLINE: texts.requeuedAfterDeadline,
+    AFTER_DEADLINE: texts.requeuedNow,
+} satisfies Record<RequeueNotice, LanguageText>
 
 export default function EventPaymentSection({
     eventId,
@@ -35,6 +38,7 @@ export default function EventPaymentSection({
     availableBalance?: number,
     customerSessionClientSecret?: string,
 }) {
+    const pickText = usePickText()
     const { price, paymentStart, paymentEnd } = variant
     if (!variant.takesPayment || price === null || !paymentStart || !paymentEnd) return null
 
@@ -52,10 +56,10 @@ export default function EventPaymentSection({
         now,
     })
 
-    return <EventSubSection title="Betaling">
-        <EventInfoRow label="Pris">{displayAmount(price, false)}</EventInfoRow>
-        <EventInfoRow label="Betalingsstart"><DateDisplay date={paymentStart} includeSeconds={false} /></EventInfoRow>
-        <EventInfoRow label="Betalingsslutt"><DateDisplay date={deadline} includeSeconds={false} /></EventInfoRow>
+    return <EventSubSection title={texts.payment}>
+        <EventInfoRow label={texts.price}>{displayAmount(price, false)}</EventInfoRow>
+        <EventInfoRow label={texts.paymentStart}><DateDisplay date={paymentStart} includeSeconds={false} /></EventInfoRow>
+        <EventInfoRow label={texts.paymentEnd}><DateDisplay date={deadline} includeSeconds={false} /></EventInfoRow>
 
         {status === 'PAID' && (
             <p className="
@@ -63,7 +67,7 @@ export default function EventPaymentSection({
                 [&>svg]:size-5
             ">
                 <FontAwesomeIcon icon={faCircleCheck} />
-                Betalt
+                {pickText(texts.paid)}
             </p>
         )}
         {status === 'UNPAID' && <>
@@ -72,7 +76,7 @@ export default function EventPaymentSection({
                 [&>svg]:size-5
             ">
                 <FontAwesomeIcon icon={faCircleExclamation} />
-                Ikke betalt
+                {pickText(texts.notPaid)}
             </p>
             {paymentOpen && userId !== null && (
                 <EventPaymentModal
@@ -82,22 +86,22 @@ export default function EventPaymentSection({
                     price={price}
                     availableBalance={availableBalance}
                     customerSessionClientSecret={customerSessionClientSecret}
-                    triggerLabel="Betal nå"
+                    triggerLabel={pickText(texts.payNow)}
                 />
             )}
             {paymentStart > now && (
                 <p className="m-0 text-base-content/80">Betaling åpner om <CountDown referenceDate={paymentStart} /></p>
             )}
             {deadline < now && (
-                <p className="m-0 text-base-content/80">Betalingsperioden er over. Ta kontakt med arrangørene.</p>
+                <p className="m-0 text-base-content/80">{pickText(texts.paymentOver)}</p>
             )}
         </>}
         {status === 'WAITING_LIST' && (
-            <p className="m-0 text-base-content/80">Du står på ventelisten og betaler når du får plass.</p>
+            <p className="m-0 text-base-content/80">{pickText(texts.paidOncePlaced)}</p>
         )}
         {status === 'NOT_REGISTERED' && (
-            <p className="m-0 text-base-content/80">Betales etter påmelding.</p>
+            <p className="m-0 text-base-content/80">{pickText(texts.paidAfterRegistering)}</p>
         )}
-        {notice && <p className="m-0 text-base-content/80">{requeueNoticeText[notice]}</p>}
+        {notice && <p className="m-0 text-base-content/80">{pickText(requeueNoticeText[notice])}</p>}
     </EventSubSection>
 }

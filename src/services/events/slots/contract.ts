@@ -1,4 +1,5 @@
 import { eventSlotDataFieldSchemas, eventSlotParamsFieldSchemas } from './schemas'
+import { texts } from './texts'
 import { Require } from '@/auth/authorizer/Require'
 import { canSeeEvent, eventAdminLevel } from '@/services/events/auth'
 import { eventKinds } from '@/services/events/kinds'
@@ -22,7 +23,7 @@ export const eventSlotContract = defineContract('eventSlots', {
         params: variantId,
         authorizer: Require.companyMember().custom<{ kind: EventKind }>(
             ({ kind }) => eventKinds[kind].companySeesSchedule,
-            { errorMessage: 'Bedriften ser ikke timeplanen til et arrangement av denne typen.' },
+            { errorMessage: texts.noCompanySchedule },
         ),
     },
 })

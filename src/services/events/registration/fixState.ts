@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { eventRegistrationQueueOrder } from './constants'
 import { registrationsOfVariant } from './queue'
 import { notifyPromotedFromWaitingList } from './notifyPromotedFromWaitingList'
+import { texts } from './texts'
 import { holdingSeatOn, requiredLinkedEventIdOf, requiredLinkedEventSelection } from './linkedEventSeat'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
@@ -115,7 +116,7 @@ export async function fixVariantPlaces(
         if (leaving.length < over) {
             throw new Smorekopp(
                 'BAD PARAMETERS',
-                'Flere har betalt for plassen sin i kvoten enn plassene den får. Flytt eller meld av noen av dem først.'
+                texts.tooManyPaid
             )
         }
         quota.members = quota.members.filter(member => !leaving.includes(member))

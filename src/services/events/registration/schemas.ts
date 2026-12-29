@@ -1,5 +1,7 @@
 import { maxDotsForNotShowingUp, REGISTRATION_READER_TYPE } from './constants'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
+import { texts } from '@/services/events/registration/texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { dotDataFieldSchemas } from '@/services/dots/schemas'
 import { eventParamsFieldSchemas } from '@/services/events/schemas'
 import { searchMaxLength } from '@/services/search/constants'
@@ -7,9 +9,9 @@ import { PaymentProvider } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 export const eventRegistrationDataFieldSchemas = z.object({
-    userId: z.number({ required_error: 'Ingen bruker er valgt' }).min(0),
+    userId: z.number({ required_error: issueMessage(texts.noUser) }).min(0),
     variantId: z.number().min(0),
-    note: z.string().max(200, 'Merknader kan ha maks 200 tegn'),
+    note: z.string().max(200, issueMessage(texts.noteTooLong)),
     quotaId: z.number().int(),
     slotId: z.number().int(),
     name: z.string().min(2),

@@ -1,7 +1,7 @@
 'use client'
 import EventNotificationsAdmin from './EventNotificationsAdmin'
 import EventPublishing from './EventPublishing'
-import EventSeating from './EventSeating'
+import EventSeating from './Seating/EventSeating'
 import EventSetupForm, { eventSetupTabs } from './EventSetupForm'
 import EventStatistics from './EventStatistics'
 import ManualRegistrationForm from './ManualRegistrationForm'

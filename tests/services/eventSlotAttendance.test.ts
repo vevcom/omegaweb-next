@@ -3,12 +3,14 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
+import { texts as registrationTexts } from '@/services/events/registration/texts'
 import { slotPlacingSetupOf, slotsToPlaceIn, variantSetupsOf, withPlacesOfSlots } from '@/services/events/setupDraft'
 import { eventSlotOperations } from '@/services/events/slots/operations'
 import { defaultSlotSchedule, slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { userPrivateSelection } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
+import type { LanguageText } from '@/lib/languages'
 import type { VariantSetup } from '@/services/events/setupDraft'
 
 const MINUTE = 60 * 1000
@@ -18,7 +20,7 @@ const time = {
     eventEnd: new Date(Math.floor(Date.now() / HOUR) * HOUR + 2 * HOUR),
 }
 
-const refusedWith = (message: string) => ({ errors: [expect.objectContaining({ message })] })
+const refusedWith = (message: LanguageText) => ({ errors: [expect.objectContaining({ message })] })
 
 let userIds: number[]
 let doorSession: ReturnType<typeof Session.fromJsObject>
@@ -285,7 +287,7 @@ describe('attendance on a list variant', () => {
         expect(scan).toMatchObject({ alreadyAttended: false, counts: { attended: 1, total: 1 } })
         expect(await readSlotAttendance(variant.id)).toEqual({ finishedAt: null, slots: [] })
         await expect(setFinished(variant.id, true))
-            .rejects.toMatchObject(refusedWith('Bare oppmøtet til en variant med tidsluker fullføres.'))
+            .rejects.toMatchObject(refusedWith(registrationTexts.onlySlotsFinished))
         expect((await prisma.eventVariant.findUniqueOrThrow({ where: { id: variant.id } })).attendanceFinishedAt)
             .toBeNull()
     })

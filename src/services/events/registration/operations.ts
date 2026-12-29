@@ -13,6 +13,7 @@ import { eventRegistrationContract, eventRegistrationInternalContract } from './
 import { fixVariantPlaces, leaveOtherWaitingLists, notifyPromoted } from './fixState'
 import { withPaymentDeadline } from './paymentDeadline'
 import { notifySlotChanges } from './notifySlotChanges'
+import { texts } from './texts'
 import {
     assertHoldsRequiredSeat,
     lockRequiredLinkedEvent,
@@ -205,13 +206,13 @@ const unregister = defineSubOperation(eventRegistrationInternalContract.unregist
                 if (event.bindingRegistration) {
                     throw new Smorekopp(
                         'BAD PARAMETERS',
-                        'Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.'
+                        texts.binding
                     )
                 }
                 if (variant.registrationEnd < new Date()) {
                     throw new Smorekopp(
                         'BAD PARAMETERS',
-                        'Du kan ikke melde deg av etter påmeldingsfristen. Ta kontakt med arrangørene.'
+                        texts.deregistrationClosed
                     )
                 }
             }
@@ -246,7 +247,7 @@ const moveToSlot = defineSubOperation(eventRegistrationInternalContract.moveToSl
                 select: { slotId: true, userId: true, contact: { select: { email: true } }, slot: slotTimes },
             })
             if (!registration.slot) {
-                throw new Smorekopp('BAD PARAMETERS', 'Påmeldingen har ingen tidsluke å bytte.')
+                throw new Smorekopp('BAD PARAMETERS', texts.noSlotToSwitch)
             }
             if (!asAdmin) {
                 const variant = await tx.eventVariant.findUniqueOrThrow({
@@ -255,7 +256,7 @@ const moveToSlot = defineSubOperation(eventRegistrationInternalContract.moveToSl
                 })
                 const now = new Date()
                 if (now < variant.registrationStart || variant.registrationEnd < now) {
-                    throw new Smorekopp('BAD PARAMETERS', 'Tidsluken kan bare byttes mens påmeldingen er åpen.')
+                    throw new Smorekopp('BAD PARAMETERS', texts.slotSwitchClosed)
                 }
             }
             if (data.slotId === registration.slotId) return null
@@ -350,7 +351,7 @@ const takeSlots = defineSubOperation(eventRegistrationInternalContract.takeSlots
                 where: { id: registrationId, quota: { variantId: params.variantId } },
                 data: { slotId },
             })
-            if (count === 0) throw new Smorekopp('BAD PARAMETERS', 'Påmeldingen har ikke plass i varianten.')
+            if (count === 0) throw new Smorekopp('BAD PARAMETERS', texts.noPlaceInVariant)
         }
     },
 })
@@ -478,7 +479,7 @@ export const eventRegistrationOperations = {
             return registrations.map(registration => {
                 const variant = registration.quota?.variant ?? registration.waitingListVariant
                 if (!variant) {
-                    throw new Smorekopp('SERVER ERROR', 'Påmeldingen hører verken til en kvote eller en venteliste.')
+                    throw new Smorekopp('SERVER ERROR', texts.nowhere)
                 }
                 return {
                     id: registration.id,
@@ -542,7 +543,7 @@ export const eventRegistrationOperations = {
                 select: { registrationEnd: true },
             })
             if (variant.registrationEnd < new Date()) {
-                throw new Smorekopp('BAD PARAMETERS', 'Kan ikke endre påmelding etter påmeldingsfristen.')
+                throw new Smorekopp('BAD PARAMETERS', texts.changesClosed)
             }
 
             return await prisma.eventRegistration.update({
@@ -664,11 +665,11 @@ export const eventRegistrationOperations = {
                     },
                 })
                 if (quota.variantId !== variantId) {
-                    throw new Smorekopp('BAD PARAMETERS', 'Kvoten hører ikke til varianten.')
+                    throw new Smorekopp('BAD PARAMETERS', texts.quotaOfOtherVariant)
                 }
                 if (registration.quotaId === data.quotaId) return []
                 if (quota._count.registrations >= quota.places) {
-                    throw new Smorekopp('BAD PARAMETERS', 'Kvoten er full.')
+                    throw new Smorekopp('BAD PARAMETERS', texts.quotaFull)
                 }
 
                 await tx.eventRegistration.update({
@@ -692,12 +693,12 @@ export const eventRegistrationOperations = {
                 if (moved.quotaId !== data.quotaId) {
                     throw new Smorekopp(
                         'BAD PARAMETERS',
-                        'En kvote foran har ledig plass og tar påmeldingen tilbake. Fyll den plassen først.'
+                        texts.takenBackByQuota
                     )
                 }
                 const leftWaiting = registration.state === 'WAITING_LIST'
                 if (leftWaiting && await someoneLacksSlot(tx, quota.variant)) {
-                    throw new Smorekopp('BAD PARAMETERS', 'Ingen tidsluke er ledig.')
+                    throw new Smorekopp('BAD PARAMETERS', texts.noSlotFree)
                 }
                 return leftWaiting ? [...promotedByMove, { ...registration, slot: moved.slot }] : promotedByMove
             })
@@ -745,7 +746,7 @@ export const eventRegistrationOperations = {
                 select: { takesPayment: true },
             })
             if (data.manuallyPaid && !variant.takesPayment) {
-                throw new Smorekopp('BAD PARAMETERS', 'Denne varianten tar ikke betaling.')
+                throw new Smorekopp('BAD PARAMETERS', texts.noPayment)
             }
 
             return await prisma.eventRegistration.update({
@@ -775,7 +776,7 @@ export const eventRegistrationOperations = {
             })
 
             if (!existing) {
-                throw new Smorekopp('NOT FOUND', 'Denne brukeren er ikke påmeldt arrangementet.')
+                throw new Smorekopp('NOT FOUND', texts.userNotRegistered)
             }
 
             // Only written while attendance is not taken, so of two scans at once the first one stands.
@@ -853,7 +854,7 @@ export const eventRegistrationOperations = {
                 select: { registrationType: true },
             })
             if (variant.registrationType !== 'SLOTTED') {
-                throw new Smorekopp('BAD PARAMETERS', 'Bare oppmøtet til en variant med tidsluker fullføres.')
+                throw new Smorekopp('BAD PARAMETERS', texts.onlySlotsFinished)
             }
             // The type again, since a variant without registrations may be made a list meanwhile.
             await prisma.eventVariant.updateMany({
@@ -1125,7 +1126,7 @@ type ResolvedVariant = Awaited<ReturnType<typeof resolveVariant>>
 async function pickedSlot(tx: Prisma.TransactionClient, variant: ResolvedVariant, slotId: number | null | undefined) {
     if (slotId === undefined || slotId === null) return null
     if (variant.registrationType !== 'SLOTTED') {
-        throw new Smorekopp('BAD PARAMETERS', 'Varianten har ikke tidsluker.')
+        throw new Smorekopp('BAD PARAMETERS', texts.noSlots)
     }
     await assertSlotFree(tx, variant.id, slotId)
     return slotId
@@ -1142,10 +1143,10 @@ async function assertSlotFree(tx: Prisma.TransactionClient, variantId: number, s
         select: { variantId: true, registration: { select: { id: true } } },
     })
     if (slot?.variantId !== variantId) {
-        throw new Smorekopp('BAD PARAMETERS', 'Tidsluken hører ikke til varianten.')
+        throw new Smorekopp('BAD PARAMETERS', texts.slotOfOtherVariant)
     }
     if (slot.registration) {
-        throw new Smorekopp('BAD PARAMETERS', 'Tidsluken er tatt. Velg en annen.')
+        throw new Smorekopp('BAD PARAMETERS', texts.slotTaken)
     }
 }
 
@@ -1160,12 +1161,12 @@ function assertHoldsPickedSlot(
 ) {
     if (variant.registrationType !== 'SLOTTED') return
     if (registration.state === 'IN_QUOTA' && slotId === null) {
-        throw new Smorekopp('BAD PARAMETERS', 'Det er ledige tidsluker. Velg en av dem.')
+        throw new Smorekopp('BAD PARAMETERS', texts.mustPickSlot)
     }
     if (registration.state === 'WAITING_LIST' && slotId !== null) {
         throw new Smorekopp(
             'BAD PARAMETERS',
-            'Ingen av kvotene med ledig plass er åpne for deg, så du kan bare stå på venteliste.'
+            texts.waitingListOnly
         )
     }
 }
@@ -1199,7 +1200,7 @@ async function assertMayJoin(tx: Prisma.TransactionClient, variant: ResolvedVari
         select: { id: true },
     })
     if (existing) {
-        throw new Smorekopp('DUPLICATE', 'Brukeren er allerede påmeldt denne varianten av arrangementet.')
+        throw new Smorekopp('DUPLICATE', texts.alreadyRegistered)
     }
     if (variant.event.allowRegistrationInMultipleVariants) return
 
@@ -1208,7 +1209,7 @@ async function assertMayJoin(tx: Prisma.TransactionClient, variant: ResolvedVari
         select: { id: true },
     })
     if (seatedElsewhere) {
-        throw new Smorekopp('BAD PARAMETERS', 'Brukeren har allerede plass i en annen variant av arrangementet.')
+        throw new Smorekopp('BAD PARAMETERS', texts.seatedInOtherVariant)
     }
 }
 
@@ -1216,7 +1217,7 @@ async function assertMayJoin(tx: Prisma.TransactionClient, variant: ResolvedVari
 async function delayOf(prisma: PrismaPossibleTransaction<false>, userId: number) {
     const punishment = await readDotPunishmentOfUser.internalCall({ params: { userId }, prisma })
     if (punishment.type === 'ban') {
-        throw new Smorekopp('BAD PARAMETERS', 'Du har for mange prikker til å melde deg på arrangementer.')
+        throw new Smorekopp('BAD PARAMETERS', texts.tooManyDots)
     }
     return punishment.type === 'timeout' ? punishment.punishmentMinutes * 60 * 1000 : 0
 }
@@ -1224,17 +1225,17 @@ async function delayOf(prisma: PrismaPossibleTransaction<false>, userId: number)
 /** The variant takes registration and is open now for the user. That they pass one of its quotas is the authorizer's. */
 function assertOpenForUser(variant: ResolvedVariant, delayMs: number) {
     if (!variant.quotas.some(quota => quota.places > 0)) {
-        throw new Smorekopp('BAD PARAMETERS', 'Arrangementet har ikke påmelding.')
+        throw new Smorekopp('BAD PARAMETERS', texts.noRegistration)
     }
     const now = Date.now()
     const opensAt = variant.registrationStart.getTime() + delayMs
     if (variant.registrationEnd.getTime() < now) {
-        throw new Smorekopp('BAD PARAMETERS', 'Påmeldingen er stengt.')
+        throw new Smorekopp('BAD PARAMETERS', texts.registrationClosed)
     }
     if (opensAt > now) {
         throw new Smorekopp('BAD PARAMETERS', delayMs > 0
-            ? `Du har prikker og kan derfor først melde deg på ${displayDate(new Date(opensAt))}.`
-            : 'Påmeldingen har ikke åpnet ennå.')
+            ? texts.delayedByDots(displayDate(new Date(opensAt)))
+            : texts.registrationNotOpen)
     }
 }
 
@@ -1256,7 +1257,7 @@ async function joinVariant(
     // The pass would read all the registrations of the variant to find that out.
     if (variant.quotas.every(quota => quota._count.registrations === quota.places)
         && !await someoneLacksSlot(tx, variant)) {
-        if (!variant.event.waitingList) throw new Smorekopp('BAD PARAMETERS', 'Arrangementet er fullt.')
+        if (!variant.event.waitingList) throw new Smorekopp('BAD PARAMETERS', texts.eventFull)
         assertHoldsPickedSlot(variant, created, slotId)
         return { registration: created, promoted: [] }
     }
@@ -1264,7 +1265,7 @@ async function joinVariant(
     const registration = await tx.eventRegistration.findUniqueOrThrow({ where: { id: created.id } })
     assertHoldsPickedSlot(variant, registration, slotId)
     if (registration.state === 'WAITING_LIST' && !variant.event.waitingList) {
-        throw new Smorekopp('BAD PARAMETERS', 'Arrangementet er fullt.')
+        throw new Smorekopp('BAD PARAMETERS', texts.eventFull)
     }
     return { registration, promoted }
 }
@@ -1295,10 +1296,10 @@ async function placeAsAdmin(
     const hasPlace = (quota: ResolvedVariant['quotas'][number]) => quota._count.registrations < quota.places
     const named = quotaId === null ? undefined : variant.quotas.find(quota => quota.id === quotaId)
     if (quotaId !== null && !named) {
-        throw new Smorekopp('BAD PARAMETERS', 'Kvoten hører ikke til varianten.')
+        throw new Smorekopp('BAD PARAMETERS', texts.quotaOfOtherVariant)
     }
     if (named && !hasPlace(named)) {
-        throw new Smorekopp('BAD PARAMETERS', 'Kvoten er full.')
+        throw new Smorekopp('BAD PARAMETERS', texts.quotaFull)
     }
     const quota = named ?? variant.quotas.find(hasPlace)
     if (!quota) return await joinVariant(tx, variant, registrant, slotId)
@@ -1323,7 +1324,7 @@ async function registrationContext(prisma: PrismaPossibleTransaction<false>, reg
     })
     const variant = registration.quota?.variant ?? registration.waitingListVariant
     if (!variant) {
-        throw new Smorekopp('SERVER ERROR', 'Påmeldingen hører verken til en kvote eller en venteliste.')
+        throw new Smorekopp('SERVER ERROR', texts.nowhere)
     }
     return { userId: registration.userId, eventId: variant.eventId, variantId: variant.id }
 }
@@ -1402,11 +1403,11 @@ function chooseVariant<Variant>(variants: Variant[], variantId: number | undefin
     if (variants.length === 0) {
         throw new Smorekopp(
             'BAD PARAMETERS',
-            variantId === undefined ? 'Arrangementet har ikke påmelding.' : 'Varianten hører ikke til arrangementet.'
+            variantId === undefined ? texts.noRegistration : texts.variantOfOtherEvent
         )
     }
     if (variants.length > 1) {
-        throw new Smorekopp('BAD PARAMETERS', 'Arrangementet har flere varianter. Velg én.')
+        throw new Smorekopp('BAD PARAMETERS', texts.severalVariants)
     }
     return variants[0]
 }

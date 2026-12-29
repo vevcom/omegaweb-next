@@ -4,6 +4,7 @@ import {
     eventRegistrationPageParamsSchema,
     eventRegistrationParamsFieldSchemas,
 } from './schemas'
+import { texts } from './texts'
 import { Require } from '@/auth/authorizer/Require'
 import { asOneCheck } from '@/services/cms/images/auth'
 import { dotDataFieldSchemas, dotParamsFieldSchemas } from '@/services/dots/schemas'
@@ -70,7 +71,7 @@ export const eventRegistrationContract = defineContract('eventRegistrations', {
             )),
             Require.anyVisibility({
                 key: 'variantQuotaVisibilities',
-                errorMessage: 'Ingen av kvotene på arrangementet er åpne for deg.',
+                errorMessage: texts.noQuotaOpen,
             }),
         ),
     },

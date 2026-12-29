@@ -5,6 +5,7 @@ import { Session } from '@/auth/session/Session'
 import { eventOperations } from '@/services/events/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
+import { texts as registrationTexts } from '@/services/events/registration/texts'
 import { lockEvent } from '@/services/events/registration/queue'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
@@ -12,6 +13,7 @@ import { slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { Smorekopp } from '@/services/error'
 import { userOperations } from '@/services/users/operations'
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
+import type { LanguageText } from '@/lib/languages'
 import type { AnySession } from '@/auth/session/Session'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -29,9 +31,9 @@ const period = {
     takesPayment: false,
 }
 const PRICE = 50_00
-const hiddenRefusal = 'Du kan ikke melde deg på dette arrangementet.'
-const refusalNaming = (name: string) => `Du må ha plass på ${name} for å melde deg på. En plass på ventelisten holder ikke.`
-const refusedWith = (message: string) => ({ errors: [expect.objectContaining({ message })] })
+const hiddenRefusal = registrationTexts.mayNotRegister
+const refusalNaming = registrationTexts.seatRequired
+const refusedWith = (message: LanguageText) => ({ errors: [expect.objectContaining({ message })] })
 
 const notifySpy = jest.spyOn(eventNotificationOperations.internal.createInfoNotification, 'internalCall')
 const subscribe = eventNotificationOperations.internal.subscribeToInfoChannel
@@ -449,13 +451,13 @@ describe('what is said of a presentation the viewer may not see', () => {
         })
         const refused = await register(interview, user).catch((error: unknown) => error)
         expect(refused).toMatchObject(refusedWith(await refusalShown() ?? ''))
-        expect(await refusalShown()).toBe(refusalNaming('Presentasjon: Synlig'))
+        expect(await refusalShown()).toEqual(refusalNaming('Presentasjon: Synlig'))
 
         await seat(presentation, users[1])
         await seat(presentation, users[2])
         const waitingSeat = await seat(presentation, user)
         expect(waitingSeat.state).toBe('WAITING_LIST')
-        expect(await refusalShown()).toBe(refusalNaming('Presentasjon: Synlig'))
+        expect(await refusalShown()).toEqual(refusalNaming('Presentasjon: Synlig'))
 
         await removeAsAdmin(await idOfRegistration(presentation, users[1]))
         expect(await registrationOf(presentation, user)).toMatchObject({ state: 'IN_QUOTA' })
