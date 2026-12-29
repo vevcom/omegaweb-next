@@ -7,7 +7,8 @@ import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { UserPaging } from '@/contexts/paging/UserPaging'
 import { Paging } from '@/components/Paging/Paging'
-import UserRow from '@/components/User/UserList/UserRow'
+import UserNameCell from '@/components/User/UserList/UserNameCell'
+import { classLabelOf } from '@/components/User/UserList/classLabelOf'
 import { useGroups } from '@/contexts/Groups'
 import { groupLib } from '@/services/groups/lib'
 import { QueryParams } from '@/lib/queryParams/queryParams'
@@ -31,6 +32,16 @@ import type { AppHref } from '@/lib/sites/href'
 type GroupSelectionType = Exclude<GroupType, 'INTEREST_GROUP' | 'MANUAL_GROUP' | 'REVUE_SUB_GROUP'>
 
 type SortField = 'name' | 'username'
+
+type Column = {
+    key: string,
+    head?: string,
+    cell: (user: UserPagingReturn) => ReactNode,
+    /** Makes the head a button that sorts by this. */
+    sortedBy?: SortField,
+    /** A phone has room for the name and what stands to the left of it. */
+    hiddenOnPhone?: boolean,
+}
 
 type PropTypes = {
     /** What stands to the left of each user's name. */
@@ -230,13 +241,6 @@ function PagedUserList({
 
     const currentSort = details.sort
 
-    // Navn, Brukernavn, Studie and Klasse are always there, the rest follow the same
-    // conditions as the header cells below. Used to span the loading row across the table.
-    const columnCount = 4 +
-        (onToggleClick ? 1 : 0) +
-        (displayForUser ? 1 : 0) +
-        (groupSelected ? 2 : 0)
-
     const handleChangeName = (e: ChangeEvent<HTMLInputElement>) => {
         setDetails({ ...details, partOfName: e.target.value })
     }
@@ -288,6 +292,49 @@ function PagedUserList({
     const stopSelectionClickPropagation = (event: MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation()
     }
+
+    const columns: Column[] = [
+        ...(onToggleClick ? [{
+            key: 'toggle',
+            cell: (user: UserPagingReturn) => (
+                <button
+                    type="button"
+                    className={selected.includes(user.id) ? 'bg-primary!' : ''}
+                    aria-label={`Velg ${user.firstname} ${user.lastname}`}
+                    aria-pressed={selected.includes(user.id)}
+                    onClick={(event) => {
+                        stopSelectionClickPropagation(event)
+                        onToggleClick(user)
+                    }}>
+                    <FontAwesomeIcon icon={faCheck} />
+                </button>
+            ),
+        }] : []),
+        ...(displayForUser ? [{ key: 'display', cell: displayForUser }] : []),
+        {
+            key: 'name',
+            head: 'Navn',
+            sortedBy: 'name',
+            cell: user => <UserNameCell user={user} href={onRowClick === undefined ? userHref(user) : undefined} />,
+        },
+        { key: 'username', head: 'Brukernavn', sortedBy: 'username', hiddenOnPhone: true, cell: user => user.username },
+        { key: 'studyProgramme', head: 'Studie', hiddenOnPhone: true, cell: user => user.studyProgramme },
+        { key: 'class', head: 'Klasse', hiddenOnPhone: true, cell: classLabelOf },
+        ...(groupSelected ? [
+            {
+                key: 'title',
+                head: 'Tittel',
+                hiddenOnPhone: true,
+                cell: (user: UserPagingReturn) => user.selectedGroupInfo?.title,
+            },
+            {
+                key: 'admin',
+                head: 'Administrator',
+                hiddenOnPhone: true,
+                cell: (user: UserPagingReturn) => (user.selectedGroupInfo?.admin ? 'Ja' : 'Nei'),
+            },
+        ] : []),
+    ]
 
     return (
         <div className="h-full flex flex-col">
@@ -352,39 +399,31 @@ function PagedUserList({
                 ">
                     <thead>
                         <tr className="sticky top-0 z-1">
-                            {onToggleClick && <th></th>}
-                            {displayForUser && <th></th>}
-                            <th className={sortableClassName} aria-sort={ariaSort('name')}>
-                                <button type="button" className={sortButtonClassName} onClick={() => handleSort('name')}>
-                                    Navn {sortIcon('name')}
-                                </button>
-                            </th>
-                            <th
-                                className={`
-                                    ${sortableClassName}
-                                    max-mobile:hidden
-                                `}
-                                aria-sort={ariaSort('username')}
-                            >
-                                <button type="button" className={sortButtonClassName} onClick={() => handleSort('username')}>
-                                    Brukernavn {sortIcon('username')}
-                                </button>
-                            </th>
-                            <th className="max-mobile:hidden">Studie</th>
-                            <th className="max-mobile:hidden">Klasse</th>
-                            {
-                                groupSelected && (
-                                    <>
-                                        <th className="max-mobile:hidden">Tittel</th>
-                                        <th className="max-mobile:hidden">Administrator</th>
-                                    </>
-                                )
-                            }
+                            {columns.map(({ key, head, sortedBy, hiddenOnPhone }) => (sortedBy ? (
+                                <th
+                                    key={key}
+                                    className={`
+                                        ${sortableClassName}
+                                        ${hiddenOnPhone ? 'max-mobile:hidden' : ''}
+                                    `}
+                                    aria-sort={ariaSort(sortedBy)}
+                                >
+                                    <button
+                                        type="button"
+                                        className={sortButtonClassName}
+                                        onClick={() => handleSort(sortedBy)}
+                                    >
+                                        {head} {sortIcon(sortedBy)}
+                                    </button>
+                                </th>
+                            ) : (
+                                <th key={key} className={hiddenOnPhone ? 'max-mobile:hidden' : undefined}>{head}</th>
+                            )))}
                         </tr>
                     </thead>
                     <tbody>
                         <Paging.EndlessScroll paging={UserPaging} loadingInfoWrapper={loadingInfo => (
-                            <tr><td colSpan={columnCount}>{loadingInfo}</td></tr>
+                            <tr><td colSpan={columns.length}>{loadingInfo}</td></tr>
                         )} renderer={user => (
                             <tr
                                 key={user.id}
@@ -400,29 +439,11 @@ function PagedUserList({
                                     onRowClick(user)
                                 } : undefined}
                             >
-                                { onToggleClick &&
-                                    <td>
-                                        <button
-                                            type="button"
-                                            className={selected.includes(user.id) ? 'bg-primary!' : ''}
-                                            aria-label={`Velg ${user.firstname} ${user.lastname}`}
-                                            aria-pressed={selected.includes(user.id)}
-                                            onClick={(event) => {
-                                                stopSelectionClickPropagation(event)
-                                                onToggleClick(user)
-                                            }}>
-                                            <FontAwesomeIcon icon={faCheck} />
-                                        </button>
+                                {columns.map(({ key, cell, hiddenOnPhone }) => (
+                                    <td key={key} className={hiddenOnPhone ? 'max-mobile:hidden' : undefined}>
+                                        {cell(user)}
                                     </td>
-                                }
-                                {
-                                    displayForUser && <td>{displayForUser(user)}</td>
-                                }
-                                <UserRow
-                                    groupSelected={groupSelected}
-                                    user={user}
-                                    href={onRowClick === undefined ? userHref(user) : undefined}
-                                />
+                                ))}
                             </tr>
                         )} />
                     </tbody>
