@@ -1,9 +1,11 @@
 import type { dotsIncluder } from './constants'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { DotFreezePeriod, Prisma } from '@/prisma-generated-pn-types'
+
+export type FreezePeriod = Pick<DotFreezePeriod, 'start' | 'end'>
 
 /**
  * The infered fields of a dot. None of them are stored on the dot itself - they are calculated from
- * all the dots of the user together with the freeze periods, see expandDots.
+ * all the dots of the user together with the freeze periods, see dotLib.expand.
  */
 export type DotExpansion = {
     /**
