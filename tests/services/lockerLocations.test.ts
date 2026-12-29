@@ -3,6 +3,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { lockerLocationOperations } from '@/services/lockers/locations/operations'
 import { parseData } from '@/services/parseData'
 import { userOperations } from '@/services/users/operations'
+import { expectNotFound } from 'tests/expectNotFound'
 import { testSession } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
@@ -80,10 +81,10 @@ describe('a locker location', () => {
 
     test('that does not exist is neither renamed nor deleted', async () => {
         const params = { id: -1 }
-        await expect(lockerLocationOperations.update({ params, data: { building: BUILDING, floor: 7 }, session: admin }))
-            .rejects.toMatchObject({ errorCode: 'NOT FOUND' })
-        await expect(lockerLocationOperations.destroy({ params, session: admin }))
-            .rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+        await expectNotFound(
+            () => lockerLocationOperations.update({ params, data: { building: BUILDING, floor: 7 }, session: admin }),
+            () => lockerLocationOperations.destroy({ params, session: admin }),
+        )
     })
 })
 

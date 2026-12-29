@@ -3,6 +3,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { dotFreezePeriodOperations } from '@/services/dots/freezePeriods/operations'
 import { dotOperations } from '@/services/dots/operations'
 import { userPrivateSelection } from '@/services/users/constants'
+import { expectNotFound } from 'tests/expectNotFound'
 import { testSession } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -84,14 +85,12 @@ describe('dots', () => {
         const params = { id: -1 }
         const period = { start: new Date(0), end: new Date(1), reason: '' }
 
-        for (const call of [
-            dotOperations.update({ params, data: { value: 3 }, session }),
-            dotOperations.destroy({ params, session }),
-            dotFreezePeriodOperations.update({ params, data: period, session }),
-            dotFreezePeriodOperations.destroy({ params, session }),
-        ]) {
-            await expect(call).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
-        }
+        await expectNotFound(
+            () => dotOperations.update({ params, data: { value: 3 }, session }),
+            () => dotOperations.destroy({ params, session }),
+            () => dotFreezePeriodOperations.update({ params, data: period, session }),
+            () => dotFreezePeriodOperations.destroy({ params, session }),
+        )
     })
 })
 
