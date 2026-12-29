@@ -6,6 +6,13 @@ export namespace Zpn {
     /** One left out, what is no date and a date that is no instant, which an emptied date field writes, are told alike. */
     export const date = ({ label }: { label: string }) => z.date({ errorMap: () => ({ message: `${label} er ugyldig` }) })
 
+    /**
+     * A date that may be no instant, such as an emptied date field writes, for a field checked only when
+     * it is used. Such a date has no JSON, so an action is sent null for it.
+     */
+    export const anyDate = ({ label }: { label: string }) =>
+        z.custom<Date>(value => value instanceof Date, { message: `${label} er ugyldig` }).nullish()
+
     /** A number a form requires. An emptied number field writes null, which is refused last, with `message`. */
     export const requiredNumber = (number: z.ZodType<number>, message = requiredMessage) =>
         number.nullable().refine((value): value is number => value !== null, message)
