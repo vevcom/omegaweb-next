@@ -27,7 +27,7 @@ import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershi
 import { sendUserInvitationEmail } from '@/lib/email/systemMail/userInvitation'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import { invalidateOneUserSessionData, nextRevision } from '@/services/auth/invalidateSession'
+import { invalidateOneUserSessionData, staleSessions } from '@/services/auth/invalidateSession'
 import { decryptAndComparePassword, hashAndEncryptPassword } from '@/auth/passwordHash'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
@@ -249,7 +249,7 @@ export const userOperations = {
         operation: async ({ prisma, params, data }) => {
             await orNotFound(prisma8Of(prisma).orm.public.User.whereUnique({ id: params.id }).select('id').updateFirst({
                 studentCard: data.studentCard,
-                loginSessions: sessions => sessions.updateAll(nextRevision),
+                loginSessions: staleSessions,
             }))
         }
     }),
@@ -260,7 +260,7 @@ export const userOperations = {
         operation: async ({ prisma, params }) => {
             await orNotFound(prisma8Of(prisma).orm.public.User.whereUnique({ id: params.id }).select('id').updateFirst({
                 studentCard: null,
-                loginSessions: sessions => sessions.updateAll(nextRevision),
+                loginSessions: staleSessions,
             }))
         }
     }),
@@ -269,7 +269,7 @@ export const userOperations = {
         read: false,
         operation: ({ prisma, params, data }) => orNotFound(prisma8Of(prisma).orm.public.User.where(params).updateFirst({
             ...data,
-            loginSessions: sessions => sessions.updateAll(nextRevision),
+            loginSessions: staleSessions,
         }))
     }),
 
@@ -278,7 +278,7 @@ export const userOperations = {
         authorizerData: ({ params }) => ({ userField: { username: params.username } }),
         operation: ({ prisma, data, params }) => orNotFound(prisma8Of(prisma).orm.public.User.where(params).updateFirst({
             ...data,
-            loginSessions: sessions => sessions.updateAll(nextRevision),
+            loginSessions: staleSessions,
         }))
     }),
 
@@ -290,7 +290,7 @@ export const userOperations = {
             const alwaysLight = hash === '3555f1fbc3fbb263aa8363a3d142e1ee57fcf53cf862b4288d31532d98495321'
             return await orNotFound(prisma8Of(prisma).orm.public.User.where({ username: params.username }).updateFirst({
                 theme: alwaysLight ? 'LIGHT' : data.theme,
-                loginSessions: sessions => sessions.updateAll(nextRevision),
+                loginSessions: staleSessions,
             }))
         }
     }),
@@ -362,7 +362,7 @@ export const userOperations = {
                 const updatedUser = await orNotFound(user.select(...userBasicFields, 'email').updateFirst({
                     email: data.email,
                     emailVerified: new Date(),
-                    loginSessions: sessions => sessions.updateAll(nextRevision),
+                    loginSessions: staleSessions,
                 }))
                 await sendEmailChangedMail(updatedUser, storedUser.email)
 
