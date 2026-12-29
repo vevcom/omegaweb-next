@@ -26,6 +26,7 @@ import { eventSlotOperations } from './slots/operations'
 import { slotsOfSchedule } from './slots/schedule'
 import { withScheduleFields } from './slots/withScheduleFields'
 import { eventNotificationOperations } from './notifications/operations'
+import { withTagsAndVariantSummary } from './variantSummary'
 import { eventKinds } from './kinds'
 import { firstVariantSetup } from './firstSetup'
 import { eventHomePages } from '@/pageKits/events/homePages'
@@ -53,7 +54,7 @@ import { optionalFilters, or } from '@prisma/orm-postgres/orm-client'
 import type { PromotedRegistration } from './registration/fixState'
 import type { VariantStatistics } from './statistics'
 import type { SlotChange } from './slots/types'
-import type { Event, EventKind, EventTag, Prisma } from '@/prisma-generated-pn-types'
+import type { Event, EventKind, Prisma } from '@/prisma-generated-pn-types'
 import type { EventExpanded, EventViewer, LinkableEvent, LinkedEvent, SeenBy } from './types'
 import type { RowOf } from '@/prisma/types'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
@@ -765,72 +766,6 @@ function expandedChannel(
     { children, ...channel }: Omit<ExpandedNotificationChannel, '_count'> & { children: number },
 ): ExpandedNotificationChannel {
     return { ...channel, _count: { children } }
-}
-
-type RawQuota = {
-    places: number,
-    registrations: number,
-}
-
-type RawVariant<Quota extends RawQuota, VariantRest extends object> = {
-    registrationStart: Date,
-    registrationEnd: Date,
-    takesPayment: boolean,
-    quotas: Quota[],
-    waitingListRegistrations: number,
-} & VariantRest
-
-/** What the quotas of a variant add up to. */
-function withQuotaSummary<Quota extends RawQuota, Rest extends object>(
-    { waitingListRegistrations, quotas, ...variant }: { quotas: Quota[], waitingListRegistrations: number } & Rest
-) {
-    const summarised = quotas.map(({ registrations, ...quota }) => ({
-        ...quota,
-        numOfRegistrations: registrations,
-    }))
-    return {
-        ...variant,
-        quotas: summarised,
-        takesRegistration: quotas.some(quota => quota.places > 0),
-        places: placesOf(quotas),
-        numOfRegistrations: quotas.reduce((sum, quota) => sum + quota.registrations, 0),
-        numOnWaitingList: waitingListRegistrations,
-    }
-}
-
-/** What the variants of an event add up to: whether it takes registration or payment, and its sums and spans. */
-function withVariantSummary<Quota extends RawQuota, VariantRest extends object, Rest extends object>(
-    { variants, ...event }: { variants: RawVariant<Quota, VariantRest>[] } & Rest
-) {
-    const summarised = variants.map(variant => withQuotaSummary(variant))
-    const span = variants.reduce<{ start: number, end: number } | null>((current, variant) => ({
-        start: Math.min(current?.start ?? Infinity, variant.registrationStart.getTime()),
-        end: Math.max(current?.end ?? -Infinity, variant.registrationEnd.getTime()),
-    }), null)
-
-    return {
-        ...event,
-        variants: summarised,
-        takesRegistration: summarised.some(variant => variant.takesRegistration),
-        takesPayment: variants.some(variant => variant.takesPayment),
-        places: summarised.reduce((sum, variant) => sum + variant.places, 0),
-        numOfRegistrations: summarised.reduce((sum, variant) => sum + variant.numOfRegistrations, 0),
-        numOnWaitingList: summarised.reduce((sum, variant) => sum + variant.numOnWaitingList, 0),
-        registrationStart: span ? new Date(span.start) : null,
-        registrationEnd: span ? new Date(span.end) : null,
-    }
-}
-
-function withTagsAndVariantSummary<Quota extends RawQuota, VariantRest extends object, Rest extends object>(
-    { eventTagEvents, ...event }: {
-        variants: RawVariant<Quota, VariantRest>[],
-        eventTagEvents: { tag: EventTag }[],
-    } & Rest
-) {
-    return {
-        ...withVariantSummary(event),
-        tags: eventTagEvents.map(eventTagEvent => eventTagEvent.tag),
-    }
 }
 
 /** The host committee's active members administrate the event, which stays right as the committee changes. */
