@@ -43,15 +43,8 @@ export const applicationOperations = {
                 }
             })
 
-            if (Date.now() < committeeParticipation.applicationPeriod.startDate.getTime()) {
-                throw new ServiceError(
-                    'BAD PARAMETERS', 'Søknadsperioden har ikke startet ennå.'
-                )
-            } else if (Date.now() > committeeParticipation.applicationPeriod.endDate.getTime()) {
-                throw new ServiceError(
-                    'BAD PARAMETERS', 'Søknadsperioden er over.'
-                )
-            }
+            assertStarted(committeeParticipation.applicationPeriod)
+            assertNotOver(committeeParticipation.applicationPeriod)
 
             const usersLowestPriorityApplicationInPeriod = await prisma.application.findFirst({
                 where: {
@@ -99,19 +92,11 @@ export const applicationOperations = {
                     }
                 }
             })
-            const { startDate, endDate } = application.applicationPeriodCommittee.applicationPeriod
-            if (Date.now() < startDate.getTime()) {
-                throw new ServiceError(
-                    'BAD PARAMETERS', 'Søknadsperioden har ikke startet ennå.'
-                )
-            }
+            const { applicationPeriod } = application.applicationPeriodCommittee
+            assertStarted(applicationPeriod)
 
             if (data.text !== undefined) {
-                if (Date.now() > endDate.getTime()) {
-                    throw new ServiceError(
-                        'BAD PARAMETERS', 'Søknadsperioden er over.'
-                    )
-                }
+                assertNotOver(applicationPeriod)
                 await prisma.application.update({
                     where: { id: application.id },
                     data: { text: data.text },
@@ -133,16 +118,8 @@ export const applicationOperations = {
                 where: { id: params.periodId },
                 select: { startDate: true, endPriorityDate: true },
             })
-            if (Date.now() < period.startDate.getTime()) {
-                throw new ServiceError(
-                    'BAD PARAMETERS', 'Søknadsperioden har ikke startet ennå.'
-                )
-            }
-            if (Date.now() > period.endPriorityDate.getTime()) {
-                throw new ServiceError(
-                    'BAD PARAMETERS', 'Prioriteringsfristen er ute.'
-                )
-            }
+            assertStarted(period)
+            assertPrioritiesOpen(period)
 
             const applications = await prisma.application.findMany({
                 where: { userId: params.userId, applicationPeriodId: params.periodId },
@@ -186,11 +163,7 @@ export const applicationOperations = {
                     }
                 }
             })
-            if (Date.now() > application.applicationPeriodCommittee.applicationPeriod.endDate.getTime()) {
-                throw new ServiceError(
-                    'BAD PARAMETERS', 'Søknadsperioden er over.'
-                )
-            }
+            assertNotOver(application.applicationPeriodCommittee.applicationPeriod)
             await prisma.application.delete({ where: { id: application.id } })
             await renumberApplicationPriorities(prisma, {
                 applicationPeriodId: application.applicationPeriodId,
@@ -199,3 +172,21 @@ export const applicationOperations = {
         },
     }),
 } as const
+
+function assertStarted({ startDate }: { startDate: Date }) {
+    if (Date.now() < startDate.getTime()) {
+        throw new ServiceError('BAD PARAMETERS', 'Søknadsperioden har ikke startet ennå.')
+    }
+}
+
+function assertNotOver({ endDate }: { endDate: Date }) {
+    if (Date.now() > endDate.getTime()) {
+        throw new ServiceError('BAD PARAMETERS', 'Søknadsperioden er over.')
+    }
+}
+
+function assertPrioritiesOpen({ endPriorityDate }: { endPriorityDate: Date }) {
+    if (Date.now() > endPriorityDate.getTime()) {
+        throw new ServiceError('BAD PARAMETERS', 'Prioriteringsfristen er ute.')
+    }
+}
