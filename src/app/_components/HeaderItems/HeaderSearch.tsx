@@ -2,7 +2,7 @@
 import { texts } from './texts'
 import { usePickText } from '#pickText'
 import TextInput from '@/UI/TextInput'
-import { texts as uiTexts } from '@/UI/texts'
+import { texts as wordTexts } from '@/components/UI/texts'
 import { useSearchQueryParam } from '@/hooks/useSearchQueryParam'
 import { searchMaxLength } from '@/services/search/constants'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -21,7 +21,7 @@ type PropTypes = {
  * input in the row. On mobile there is no room for that, so it is an icon pill that opens a
  * full-width input under the others.
  */
-export default function HeaderSearch({ defaultValue, label = uiTexts.search }: PropTypes) {
+export default function HeaderSearch({ defaultValue, label = wordTexts.search }: PropTypes) {
     const pickText = usePickText()
     const [value, setValue] = useState(defaultValue)
     const [open, setOpen] = useState(defaultValue !== '')
