@@ -1,9 +1,9 @@
+import { insertTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { userPrivateSelection } from '@/services/users/constants'
 import { afterEach, describe, expect, test } from '@jest/globals'
 
 const session = Session.fromJsObject({
@@ -24,15 +24,8 @@ async function createCommittee(shortName: string) {
 }
 
 async function createUsers(prefix: string, count: number) {
-    return Promise.all(Array.from({ length: count }, (_, index) => prisma.user.create({
-        select: userPrivateSelection,
-        data: {
-            username: `ordering-${prefix}-${index}`,
-            email: `ordering-${prefix}-${index}@omega.ntnu.no`,
-            firstname: `Bruker ${index}`,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
+    return Promise.all(Array.from({ length: count }, (_, index) => insertTestUser(`ordering-${prefix}-${index}`, {
+        firstname: `Bruker ${index}`,
     })))
 }
 

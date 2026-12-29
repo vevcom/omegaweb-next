@@ -1,10 +1,10 @@
+import { insertTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { aliasMailAddressOperations, aliasOperations } from '@/services/mail/alias/operations'
 import { userOperations } from '@/services/users/operations'
 import { defaultVevenMailAddressLocalPart, vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
 import { giveMissingVevenMailAddresses } from '@/services/users/missingVevenMailAddresses'
-import { userPrivateSelection } from '@/services/users/constants'
 import { afterEach, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { SessionMaybeUser } from '@/auth/session/Session'
@@ -17,15 +17,7 @@ const sessionOf = (user: UserFiltered, permissions: Permission[] = []) =>
 
 /** A user as one from before users had addresses: written straight to the database, with none. */
 async function createUserWithoutAddress(name: string) {
-    return prisma.user.create({
-        data: {
-            username: `test-${name}`,
-            email: `test-${name}@private.test`,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
-    })
+    return insertTestUser(`test-${name}`, { email: `test-${name}@private.test` })
 }
 
 async function createUser(name: string) {

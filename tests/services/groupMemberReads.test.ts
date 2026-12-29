@@ -1,3 +1,4 @@
+import { insertTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
@@ -6,7 +7,6 @@ import { manualGroupOperations } from '@/services/groups/manualGroups/operations
 import { groupOperations } from '@/services/groups/operations'
 import { classOperations } from '@/services/groups/classes/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { userPrivateSelection } from '@/services/users/constants'
 import { afterEach, beforeEach, describe, expect, test } from '@jest/globals'
 import type { UserFiltered } from '@/services/users/types'
 import type { AnySession } from '@/auth/session/Session'
@@ -42,15 +42,7 @@ beforeEach(async () => {
     groupId = manualGroup.groupId
 
     const { order } = await omegaOrderOperations.readCurrent.internalCall({})
-    const created = await prisma.user.create({
-        data: {
-            username: 'group-admin-test',
-            email: 'group-admin-test@omega.ntnu.no',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
-    })
+    const created = await insertTestUser('group-admin-test')
     user = created
     userId = created.id
     await prisma.membership.create({

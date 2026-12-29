@@ -1,7 +1,7 @@
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userOperations } from '@/services/users/operations'
-import { userPrivateSelection } from '@/services/users/constants'
+import { insertTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -12,18 +12,7 @@ function sessionOf(user: UserFiltered | null, permissions: Permission[] = []) {
 }
 
 async function createUserWithCard(username: string) {
-    return prisma.user.create({
-        data: {
-            username,
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            studentCard: `card-${username}`,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
-    })
+    return insertTestUser(username, { firstname: 'Test', lastname: 'Testesen', studentCard: `card-${username}` })
 }
 
 const studentCardOf = async (userId: number) =>

@@ -12,6 +12,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
 import { Smorekopp } from '@/services/error'
 import { testDomainConfig } from 'tests/testDomains'
+import { insertTestUser } from 'tests/users'
 import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { NextRequest, NextResponse } from 'next/server'
 import type { JWT } from 'next-auth/jwt'
@@ -40,14 +41,9 @@ const cookieOf = (response: NextResponse, name: string) => response.cookies.get(
 
 /** A user with a password, since a session from a credentials login is only good while the credentials exist. */
 async function createUser(name: string) {
-    return prisma.user.create({
-        data: {
-            username: `test-sso-${name}`,
-            email: `test-sso-${name}@test.test`,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-            credentials: { create: { passwordHash: 'x' } },
-        },
+    return insertTestUser(`test-sso-${name}`, {
+        email: `test-sso-${name}@test.test`,
+        credentials: { create: { passwordHash: 'x' } },
     })
 }
 

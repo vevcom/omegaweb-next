@@ -1,8 +1,8 @@
 import { createAdministrators } from 'tests/eventSetup'
+import { insertTestUser } from 'tests/users'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userOperations } from '@/services/users/operations'
-import { userPrivateSelection } from '@/services/users/constants'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { REGISTRATION_READER_TYPE } from '@/services/events/registration/constants'
@@ -29,19 +29,12 @@ function expectNoPrivateFields(user: object | null) {
 const firstPage = { pageSize: 10, page: 0, cursor: null } as const
 
 beforeAll(async () => {
-    target = await prisma.user.create({
-        data: {
-            username: 'exposure-target',
-            email: 'exposure-target@omega.ntnu.no',
-            firstname: 'Target',
-            lastname: 'Exposed',
-            mobile: '12345678',
-            allergies: 'peanuts',
-            studentCard: 'exposure-card',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
+    target = await insertTestUser('exposure-target', {
+        firstname: 'Target',
+        lastname: 'Exposed',
+        mobile: '12345678',
+        allergies: 'peanuts',
+        studentCard: 'exposure-card',
     })
     // The reads for everyone only list the active omega students: users in a class and admitted.
     const { order } = await prisma.omegaOrder.findFirstOrThrow({ orderBy: { order: 'desc' } })
@@ -55,15 +48,7 @@ beforeAll(async () => {
     await prisma.membership.createMany({
         data: memberGroups.map(({ groupId }) => ({ userId: target.id, groupId, order, active: true, admin: false })),
     })
-    viewer = await prisma.user.create({
-        data: {
-            username: 'exposure-viewer',
-            email: 'exposure-viewer@omega.ntnu.no',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
-    })
+    viewer = await insertTestUser('exposure-viewer')
 
     const event = await eventOperations.create.internalCall({
         params: {},

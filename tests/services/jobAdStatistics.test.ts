@@ -7,6 +7,7 @@ import { careerFrontpageHighlightOperations } from '@/services/careers/frontpage
 import { maxStatisticsPerRead } from '@/services/careers/jobAds/constants'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { Smorekopp } from '@/services/error'
+import { insertTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
@@ -31,14 +32,7 @@ beforeAll(async () => {
     companyUser = await createCompanyUser(companyId, 'telle-medlem@example.com')
     const otherCompany = await prisma.company.create({ data: { name: 'Nabobedriften', description: '' } })
     otherCompanyUser = await createCompanyUser(otherCompany.id, 'nabo-medlem@example.com')
-    const user = await prisma.user.create({
-        data: {
-            username: 'telle-bruker',
-            email: 'telle-bruker@example.com',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })
+    const user = await insertTestUser('telle-bruker', { email: 'telle-bruker@example.com' })
     member = Session.fromToken(await sessionTokenOf(user.id, 'credentials'))
 })
 
