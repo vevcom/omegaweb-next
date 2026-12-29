@@ -10,12 +10,12 @@ import type { Prisma } from '@/prisma-generated-pn-types'
 export const flairOperations = {
     create: defineOperation(flairContract.create, {
         read: false,
-        transaction: 'RUNS_IN',
-        operation: async ({ prisma, data }) => {
-            const image = await flairImageCollection.internal.uploadImage.internalCall({ prisma, data })
-            await lockRanks(prisma)
-            const { _max: { rank: lastRank } } = await prisma.flair.aggregate({ _max: { rank: true } })
-            return await prisma.flair.create({
+        transaction: 'OPENS',
+        operation: ({ prisma, data }) => prisma.$transaction(async tx => {
+            const image = await flairImageCollection.internal.uploadImage.internalCall({ prisma: tx, data })
+            await lockRanks(tx)
+            const { _max: { rank: lastRank } } = await tx.flair.aggregate({ _max: { rank: true } })
+            return await tx.flair.create({
                 data: {
                     name: data.name,
                     rank: (lastRank ?? 0) + 1,
@@ -29,7 +29,7 @@ export const flairOperations = {
                     }
                 }
             })
-        }
+        }, { timeout: 20000 })
     }),
     update: defineOperation(flairContract.update, {
         read: false,
