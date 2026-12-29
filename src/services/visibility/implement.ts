@@ -1,6 +1,11 @@
 import '@ow-server-only'
 import { visibilityOperations } from './operations'
-import { doubleLevelVisibilityContract, visibilityContract, visibilityOwnerInternalContract } from './contract'
+import {
+    doubleLevelVisibilityContract,
+    visibilityContract,
+    visibilityInternalContract,
+    visibilityOwnerInternalContract,
+} from './contract'
 import { ServiceError } from '@/services/error'
 import { defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -150,7 +155,40 @@ type ImplementedVisibility<ImplementationParamsSchema extends z.ZodType<unknown>
     >,
 }
 
-const doubleLevelVisibilityOperations = {
+export const doubleLevelVisibilityOperations = {
+    /** Creates both levels, and answers with what connects them to the row of their owner. */
+    createLevels: defineSubOperation(visibilityInternalContract.createLevels, {
+        read: false,
+        transaction: 'RUNS_IN',
+        operation: async ({ prisma, data }) => {
+            const regular = await visibilityOperations.createWithRequirements.internalCall({
+                prisma,
+                data: { requirements: data.visibilityRegularRequirements },
+            })
+            const admin = await visibilityOperations.createWithRequirements.internalCall({
+                prisma,
+                data: { requirements: data.visibilityAdminRequirements },
+            })
+            return {
+                visibilityRegular: { connect: { id: regular.id } },
+                visibilityAdmin: { connect: { id: admin.id } },
+            }
+        },
+    }),
+    destroyLevels: defineSubOperation(visibilityInternalContract.destroyLevels, {
+        read: false,
+        transaction: 'RUNS_IN',
+        operation: async ({ prisma, params }) => {
+            await visibilityOperations.destroy.internalCall({
+                prisma,
+                params: { visibilityId: params.visibilityAdminId },
+            })
+            await visibilityOperations.destroy.internalCall({
+                prisma,
+                params: { visibilityId: params.visibilityRegularId },
+            })
+        },
+    }),
     updateRegularLevel: defineSubOperation(doubleLevelVisibilityContract.updateRegularLevel, {
         read: false,
         transaction: 'RUNS_IN',
@@ -200,7 +238,10 @@ type UpdateArgs<ImplementationParamsSchema extends z.ZodType<unknown>> = ArgsAut
  * The operations of the two visibilities an owning service holds as its regular and admin levels,
  * from the owner's implementation of `doubleLevelVisibilityContract`. Each authorizer is given the matrix
  * of both levels, read here.
- * `internal.create` and `internal.destroy` take one level at a time.
+ *
+ * The owner creates both levels with `internal.createLevels` in the transaction that creates its own
+ * row, and destroys them with `internal.destroyLevels` once that row is gone, since the row restricts
+ * it. `internal.authorizerData` is the data of an authorizer of either level, for the owner's own entries.
  */
 export function implementDoubleLevelVisibilityOperations<
     ImplementationParamsSchema extends z.ZodType<unknown>,
@@ -233,8 +274,13 @@ export function implementDoubleLevelVisibilityOperations<
     return {
         internal: {
             readDoubleLevelMatrix: readMatrix,
-            create: visibilityOperations.createWithRequirements,
-            destroy: visibilityOperations.destroy,
+            createLevels: doubleLevelVisibilityOperations.createLevels,
+            destroyLevels: doubleLevelVisibilityOperations.destroyLevels,
+            authorizerData: async (
+                args: Parameters<typeof readMatrix.internalCall>[0] & { data?: undefined, implementationParams?: undefined },
+            ) => ({
+                visibility: await readMatrix.internalCall(args),
+            }),
         },
         readDoubleLevelMatrix: defineSubOperation(doubleLevelVisibilityContract.readDoubleLevelMatrix, {
             read: true,
