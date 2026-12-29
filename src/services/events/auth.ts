@@ -40,7 +40,7 @@ export const eventAdminLevel = Require.anyOf(
 
 /**
  * Passes when the event's `published` flag, supplied via `.data()`, is `expected`. It fails
- * without a message of its own: it only picks which authorizer rule applies, and the message of the one
+ * without a message of its own: it only picks which authorizer applies, and the message of the one
  * that was checked is the one worth reporting.
  */
 export const isPublished = (expected: boolean) => Require.custom<{ published: boolean }>(
@@ -72,7 +72,7 @@ export const canSeeEvent = Require.anyOf(
 )
 
 /**
- * The same authorizer rule as `canSeeEvent`, as the visibilities that show the event, any one of which is
+ * The same authorizer as `canSeeEvent`, as the visibilities that show the event, any one of which is
  * enough. Those with EVENT_ADMIN see it besides, so do the users of its company, and so does the
  * creator while `creatorHoldsDraft`.
  */
