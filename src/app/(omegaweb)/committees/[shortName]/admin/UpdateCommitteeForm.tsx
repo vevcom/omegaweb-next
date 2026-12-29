@@ -1,4 +1,5 @@
 import { UpdateCommitteeSubmitter } from './CommitteeSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 
@@ -14,7 +15,7 @@ export default function UpdateCommitteeForm({ id, name, shortName, pensioned }: 
         <Form.Form
             submitter={Submitter.bind(UpdateCommitteeSubmitter, { params: { id }, authorizerData: { pensioned } })}
             defaultValues={{ name, shortName }}
-            submitText="Lagre"
+            submitText={texts.save}
             refreshOnSuccess
         />
     )

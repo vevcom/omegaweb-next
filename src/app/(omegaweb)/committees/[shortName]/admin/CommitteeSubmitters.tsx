@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
@@ -13,8 +14,8 @@ export const UpdateCommitteeSubmitter = Submitter.fromCapability(
         ),
     },
     ({ Field }) => <>
-        <Field kind="string" name="name" label="Navn" />
-        <Field kind="string" name="shortName" label="Kortnavn" />
+        <Field kind="string" name="name" label={texts.name} />
+        <Field kind="string" name="shortName" label={texts.shortName} />
     </>,
 )
 

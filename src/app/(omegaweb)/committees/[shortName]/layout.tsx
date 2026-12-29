@@ -1,6 +1,7 @@
 import getCommittee from './getCommittee'
 import Nav from './Nav'
 import { committeeNavDef } from './committeeNavDef'
+import { texts } from '@/app/(omegaweb)/committees/texts'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
@@ -14,7 +15,7 @@ export default serverLayout({
         const navDef = committeeNavDef({ shortName: params.shortName, groupId: committee.groupId })
         return { committee, navLinks: await navDef.visible(session) }
     },
-    render: ({ data: { committee, navLinks }, children }) => (
+    render: ({ data: { committee, navLinks }, children, pickText }) => (
         <div className="grid grid-rows-[1fr_auto] h-full min-h-0">
             <ScrollArea className="min-h-0 rounded-round mb-2 overflow-hidden">
                 <CommitteeImage
@@ -28,8 +29,7 @@ export default serverLayout({
                     <PageTitleSetter title={committee.name} />
                     {committee.group.pensioned && (
                         <p className="py-2 px-4 mb-4 rounded-round border border-base-content/80 text-base-content/80">
-                            Denne komitéen er pensjonert. Den har ingen aktive medlemmer, og
-                            innholdet står som det var.
+                            {pickText(texts.committeeIsPensioned)}
                         </p>
                     )}
                     { children }

@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import CommitteeCard from '@/components/Committee/CommitteeCard/CommitteeCard'
 import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import SearchBar from '@/UI/SearchBar'
@@ -16,8 +17,8 @@ const { page, generateMetadata } = serverPage({
             committees: (await committeeServerCapabilities.search({ params: { query: search } })).rows,
         }
     },
-    metadata: () => ({ title: 'Komitéer' }),
-    render: ({ data: { search, committees } }) => {
+    metadata: () => ({ title: texts.committees }),
+    render: ({ data: { search, committees }, pickText }) => {
         // A pensioned committee is part of Omega's history rather than of it now, so it is listed
         // below the ones that still run rather than mixed in among them.
         const active = committees.filter(committee => !committee.group.pensioned)
@@ -42,7 +43,7 @@ const { page, generateMetadata } = serverPage({
         return (
             <div className="w-full h-full text-base-content self-start">
                 <div className="mb-2">
-                    <SearchBar defaultValue={search} label="Søk etter komité" />
+                    <SearchBar defaultValue={search} label={texts.searchForCommittee} />
                 </div>
                 {
                     committees.length ? (
@@ -50,7 +51,7 @@ const { page, generateMetadata } = serverPage({
                             {committeeCards(active)}
                             {pensioned.length > 0 && (
                                 <>
-                                    <h2 className="mt-8 text-base-content/80">Pensjonerte</h2>
+                                    <h2 className="mt-8 text-base-content/80">{pickText(texts.pensionedCommittees)}</h2>
                                     {committeeCards(pensioned)}
                                 </>
                             )}
@@ -58,7 +59,7 @@ const { page, generateMetadata } = serverPage({
                     ) : (
                         <div className="flex flex-col items-center gap-3 mt-12 text-base-content/80">
                             <FontAwesomeIcon icon={faMagnifyingGlass} className="text-4xl" />
-                            <i>{search ? 'Ingen komitéer matcher søket' : 'Ingen komitéer å vise'}</i>
+                            <i>{pickText(search ? texts.noCommitteesMatch : texts.noCommittees)}</i>
                         </div>
                     )
                 }

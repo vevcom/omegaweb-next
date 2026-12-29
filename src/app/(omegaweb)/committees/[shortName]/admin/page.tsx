@@ -1,5 +1,6 @@
 import UpdateCommitteeForm from './UpdateCommitteeForm'
 import { UpdateCommitteeLogoSubmitter, UpdateCommitteeSubmitter } from './CommitteeSubmitters'
+import { texts } from './texts'
 import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
@@ -46,8 +47,8 @@ const { page, generateMetadata } = serverPage({
             authorizerData: { groupId: committee.groupId, pensioned: committee.group.pensioned },
         },
     }),
-    metadata: (data) => ({ title: `Administrer ${data.committee.name}` }),
-    render: ({ data, allowed }) => {
+    metadata: (data) => ({ title: texts.administrate(data.committee.name) }),
+    render: ({ data, allowed, pickText }) => {
         const { committee, expanded, members, currentOrder } = data
         const group = { groupId: committee.groupId, pensioned: committee.group.pensioned }
         const migration = ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'migration'), {
@@ -68,11 +69,11 @@ const { page, generateMetadata } = serverPage({
                     flex flex-col gap-2
                     [&_h2]:m-0
                 ">
-                    <h2>Administrer {committee.name}</h2>
+                    <h2>{pickText(texts.administrate(committee.name))}</h2>
                     <div className="flex flex-wrap gap-6 text-base-content/80 text-s">
-                        <span>Kortnavn: {committee.shortName}</span>
-                        {expanded && <span>Orden: {expanded.order}</span>}
-                        {expanded && <span>Aktive medlemmer: {expanded.members}</span>}
+                        <span>{pickText(texts.shortName)}: {committee.shortName}</span>
+                        {expanded && <span>{pickText(texts.order)}: {expanded.order}</span>}
+                        {expanded && <span>{pickText(texts.activeMembers)}: {expanded.members}</span>}
                     </div>
                 </header>
 
@@ -80,7 +81,7 @@ const { page, generateMetadata } = serverPage({
                     authorizerData: { pensioned: committee.group.pensioned },
                 })}>
                     <section className={sectionClassName}>
-                        <h3>Navn</h3>
+                        <h3>{pickText(texts.name)}</h3>
                         <UpdateCommitteeForm
                             id={committee.id}
                             name={committee.name}
@@ -91,7 +92,7 @@ const { page, generateMetadata } = serverPage({
                 </Form.Allowed>
 
                 {!committee.group.pensioned && <section className={sectionClassName}>
-                    <h3>Logo</h3>
+                    <h3>{pickText(texts.logo)}</h3>
                     <div className="
                         grid grid-cols-[auto_minmax(16rem,24rem)] items-start gap-6
                         max-mobile:grid-cols-1
@@ -104,14 +105,14 @@ const { page, generateMetadata } = serverPage({
                             })}
                             defaultValues={{ imageLicenseId: null }}
                             title="Endre komitélogo"
-                            submitText="Last opp"
+                            submitText={texts.upload}
                             refreshOnSuccess
                         />
                     </div>
                 </section>}
 
                 <PensionGroup
-                    frame={{ as: 'section', className: sectionClassName, heading: <h3>Pensjonering</h3> }}
+                    frame={{ as: 'section', className: sectionClassName, heading: <h3>{pickText(texts.pensioning)}</h3> }}
                     capability={ClientCapabilities.under(migration, 'pension')}
                     groupId={committee.groupId}
                     groupName={committee.name}
@@ -122,7 +123,11 @@ const { page, generateMetadata } = serverPage({
                 {expanded && (
                     <WithGroups when={allowed.addMembers.authorized} fallback={<Skeleton className="h-96 w-full" />}>
                         <ManageGroupMembers
-                            frame={{ as: 'section', className: sectionClassName, heading: <h3>Medlemmer</h3> }}
+                            frame={{
+                                as: 'section',
+                                className: sectionClassName,
+                                heading: <h3>{pickText(texts.members)}</h3>,
+                            }}
                             capabilities={memberManagement}
                             reorder={ClientCapabilities.bind(
                                 ClientCapabilities.under(committeeClientCapabilities, 'reorderMembers'),
@@ -137,7 +142,7 @@ const { page, generateMetadata } = serverPage({
 
                 {expanded && (
                     <MigrateGroup
-                        frame={{ as: 'section', className: sectionClassName, heading: <h3>Migrering</h3> }}
+                        frame={{ as: 'section', className: sectionClassName, heading: <h3>{pickText(texts.migration)}</h3> }}
                         capability={ClientCapabilities.under(migration, 'migrateGroup')}
                         groupId={committee.groupId}
                         groupOrder={expanded.order}
