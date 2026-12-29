@@ -4,7 +4,6 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 import { articleRoutes } from '@/app/(omegaweb)/articles/routes'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faX } from '@fortawesome/free-solid-svg-icons'
 
 export const CreateArticleCategorySubmitter = Submitter.fromCapability(
@@ -45,17 +44,16 @@ export const RemoveArticleFromCategorySubmitter = Submitter.fromCapability(
     ({ Step }) => ({ articleName, afterSave }: { articleName: string, afterSave: () => void }) => <>
         {/* The article removed may be the one shown, so the category's page is gone to at once. */}
         <Step afterSave={afterSave} />
-        <Form.UnstyledSubmitButton
-            aria-label={`Slett artikkelen ${articleName}`}
+        <Form.DeleteCross
+            label={`Slett artikkelen ${articleName}`}
             confirmation={`Er du sikker på at du vil slette artikkelen «${articleName}»? Dette kan ikke angres.`}
             className="
                 w-[20px] h-[20px] bg-error border-none rounded-full cursor-pointer transition-[background] duration-500
                 flex justify-center items-center
                 hover:bg-[color-mix(in_srgb,var(--color-error),black_10%)]
             "
-        >
-            <FontAwesomeIcon icon={faX} />
-        </Form.UnstyledSubmitButton>
+            icon={faX}
+        />
         <Form.SubmitError errorRoom={false} />
     </>,
 )

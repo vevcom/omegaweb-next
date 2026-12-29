@@ -2,9 +2,12 @@
 import { SubmitterContext } from './submitterContext'
 import { ErrorLaidOverHere } from '@/components/Form/FormContext'
 import ConfirmedSubmit from '@/components/UI/ConfirmedSubmit'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { useContext, useSyncExternalStore } from 'react'
 import type { SubmitterState } from './submitterContext'
 import type { Confirmation } from '@/components/UI/ConfirmedSubmit'
+import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 /**
@@ -41,6 +44,18 @@ export function UnstyledSubmitButton({
         disabled={submitter.disabled}
         askingButton={asking => <button {...look} {...asking} />}
     />
+}
+
+/** The cross that submits a form which deletes. It always asks first, and has a name since it shows only an icon. */
+export function DeleteCross({ label, confirmation, className, icon = faXmark }: {
+    label: string,
+    confirmation: Confirmation,
+    className: string,
+    icon?: IconDefinition,
+}) {
+    return <UnstyledSubmitButton aria-label={label} confirmation={confirmation} className={className}>
+        <FontAwesomeIcon icon={icon} />
+    </UnstyledSubmitButton>
 }
 
 /**

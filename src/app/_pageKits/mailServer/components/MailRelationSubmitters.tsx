@@ -2,8 +2,6 @@
 import { mailCapabilities } from '@/capabilities/mail/capabilities'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import type { UserName } from '@/components/User/UserList/UserPicker'
 
 export const CreateAliasMailingListRelationOfAliasSubmitter = Submitter.fromCapability(
@@ -123,16 +121,14 @@ type RemovedEnd = { label: string }
 /** The cross of a chip, in the form removing its relation, with the form's error laid over what is below it. */
 function RemoveButton({ label }: { label: string }) {
     return <>
-        <Form.UnstyledSubmitButton
+        <Form.DeleteCross
+            label={`Fjern ${label}`}
             className="
                 bg-transparent border-none cursor-pointer text-base-content/80 p-1 leading-none
                 hover:text-error
             "
-            aria-label={`Fjern ${label}`}
             confirmation={`Er du sikker på at du vil fjerne koblingen til ${label}? E-post sendes ikke lenger den veien.`}
-        >
-            <FontAwesomeIcon icon={faXmark} />
-        </Form.UnstyledSubmitButton>
+        />
         <Form.SubmitError errorRoom={false} />
     </>
 }
