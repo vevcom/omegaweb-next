@@ -310,7 +310,7 @@ export const eventOperations = {
             })
 
             const { Event, EventLocationMap, EventTagEvent } = prisma8Of(prisma).orm.public
-            const createdEvent = await Event.create({
+            const event = await Event.create({
                 id,
                 kind: data.kind,
                 name: data.name,
@@ -346,7 +346,7 @@ export const eventOperations = {
                 const periodOfKind = data.registrationStart || data.registrationEnd ? null : ofKind.registrationPeriod
                 const variant = await eventVariantOperations.internal.create.internalCall({
                     prisma,
-                    params: { eventId: createdEvent.id },
+                    params: { eventId: event.id },
                     data: {
                         name: 'Påmelding',
                         registrationType: ofKind.registrationType,
@@ -376,7 +376,6 @@ export const eventOperations = {
                     data: { schedule },
                 })
             }
-            const event = createdEvent
 
             // A new event is a draft. Subscribers hear of it once it is published (see setPublished).
             return event
