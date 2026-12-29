@@ -2,8 +2,7 @@ import EventTag from './EventTag'
 import { CreateEventTagSubmitter, DestroyEventTagSubmitter, UpdateEventTagSubmitter } from './EventTagSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { eventListLink } from '@/pageKits/events/links'
-import { toggled } from '@/pageKits/events/filter'
+import { narrowedListOf, toggled } from '@/pageKits/events/filter'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { EventTag as EventTagT } from '@/prisma-generated-pn-types'
@@ -32,7 +31,7 @@ export default function EventTagsAdmin({
     config,
     archive,
 }: PropTypes) {
-    const listHref = eventListLink(config, archive)
+    const linkTo = narrowedListOf(config, archive)
     const pickedTagNames = filter.tagNames ?? []
     return (
         <div className="max-h-[80svh]">
@@ -59,7 +58,7 @@ export default function EventTagsAdmin({
                         <li key={tag.id} >
                             <SiteLink
                                 className={pickedTagNames.includes(tag.name) ? pickedClassName : ''}
-                                href={listHref({ ...filter, tagNames: toggled(pickedTagNames, tag.name) })}
+                                to={linkTo({ ...filter, tagNames: toggled(pickedTagNames, tag.name) })}
                             >
                                 <EventTag eventTag={tag} />
                             </SiteLink>

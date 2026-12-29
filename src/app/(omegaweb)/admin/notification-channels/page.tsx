@@ -96,7 +96,7 @@ const { page, generateMetadata } = serverPage({
                                             "
                                             aria-hidden="true"
                                         /> : null}
-                                        <RowLink href={adminRoutes.notificationChannels.channel(channel).href}>
+                                        <RowLink href={adminRoutes.notificationChannels.channel(channel)}>
                                             {channel.name}
                                         </RowLink>
                                     </span>

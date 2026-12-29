@@ -1,10 +1,12 @@
 import FooterSponsors from './FooterSponsors'
 import SocialIcons from '@/components/SocialIcons/SocialIcons'
 import StandardImageServer from '@/components/Image/StandardImageServer'
+import { omegaTermsRoutes } from '@/app/(omegaweb)/terms/routes'
+import { versionRoutes } from '@/app/(omegaweb)/versions/routes'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
-import { appHref, externalHref } from '@/lib/sites/href'
+import { externalHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faGithub } from '@fortawesome/free-brands-svg-icons'
 import type { SponsorCompany } from '@/services/careers/companies/types'
@@ -63,14 +65,14 @@ function Footer({ currentVersion, repositoryUrl, sponsors }: PropTypes) {
                 </p>
                 <p className="text-base-content">Org.nr. 890 384 692</p>
                 <p>
-                    <SiteLink href={appHref('/terms')} className="
+                    <SiteLink to={omegaTermsRoutes.page} className="
                         text-base-content no-underline
                         hover:underline
                     ">Vilkår og personvern</SiteLink>
                 </p>
                 {currentVersion && (
                     <p>
-                        <SiteLink href={appHref(`/versions#${currentVersion.version}`)} className="
+                        <SiteLink to={versionRoutes.page.hash(currentVersion.version)} className="
                             text-base-content no-underline
                             hover:underline
                         ">Versjon {currentVersion.version}</SiteLink>

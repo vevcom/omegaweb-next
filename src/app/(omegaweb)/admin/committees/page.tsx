@@ -34,7 +34,7 @@ const { page, generateMetadata } = serverPage({
                 order: expanded.order,
                 members: expanded.members,
                 pensioned: committee.group.pensioned,
-                href: committeeRoutes.committee(committee).admin.href,
+                href: committeeRoutes.committee(committee).admin,
             }] : []
         })
 

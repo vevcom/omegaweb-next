@@ -1,5 +1,5 @@
 import { eventRowTime, shortMonths } from './eventRowTime'
-import { eventLinks } from '@/pageKits/events/links'
+import { eventRoutesFrom } from '@/pageKits/events/routesOfEvent'
 import Image from '@/components/Image/Image'
 import { osloDateTime } from '@/lib/dates/oslo'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -25,7 +25,7 @@ export default function EventRow({ event, config, wholeImage = false, attendance
     const time = eventRowTime(event)
     const registered = attendance && `${attendance.registered} / ${attendance.places}`
 
-    return <SiteLink href={eventLinks(config).event(event)} className="list-row">
+    return <SiteLink to={eventRoutesFrom(config, event).event(event)} className="list-row">
         <div className={wholeImage ? 'list-row-thumb list-row-thumb-contain' : 'list-row-thumb'}>
             {event.coverImage.image && (
                 <Image width={200} image={event.coverImage.image} />

@@ -3,7 +3,7 @@ import useAllowed from '@/hooks/capabilities/useAllowed'
 import { reportClientCapabilities } from '@/capabilities/report/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
+import { reportRoutes } from '@/app/(omegaweb)/report/routes'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faShieldHeart } from '@fortawesome/free-solid-svg-icons'
 
@@ -15,7 +15,7 @@ export default function ReportButton() {
     return (
         <div className="cursor-pointer">
             <SiteLink
-                href={appHref('/report')}
+                to={reportRoutes.page}
                 className="group flex items-center justify-center size-12"
                 aria-label="Varsling"
             >

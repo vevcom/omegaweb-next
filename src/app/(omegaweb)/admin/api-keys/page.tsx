@@ -50,7 +50,7 @@ const { page, generateMetadata } = serverPage({
                                 `}
                             >
                                 <td>
-                                    <RowLink href={adminRoutes.apiKeys.apiKey(apiKey).href}>
+                                    <RowLink href={adminRoutes.apiKeys.apiKey(apiKey)}>
                                         {apiKey.name}
                                     </RowLink>
                                 </td>

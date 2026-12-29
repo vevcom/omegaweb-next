@@ -39,7 +39,7 @@ const { page, generateMetadata } = serverPage({
                         bookingStatus(booking),
                         booking.notes ?? ''
                     ])}
-                    links={bookings.map(booking => adminRoutes.cabinBookings.booking(booking).href)}
+                    links={bookings.map(booking => adminRoutes.cabinBookings.booking(booking))}
                 />
             </PageWrapper>
         )

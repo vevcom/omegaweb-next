@@ -37,7 +37,7 @@ const { page, generateMetadata } = serverPage({
                 order: subGroup.order,
                 members: subGroup.members,
                 pensioned: subGroup.pensioned,
-                href: revueAdminRoutes.groups.group(revueGroup).href,
+                href: revueAdminRoutes.groups.group(revueGroup),
             }] : []
         })
         const committeeKinds = revueGroups.filter(revueGroup => revueGroup.committee)

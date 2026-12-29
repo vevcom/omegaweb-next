@@ -28,7 +28,7 @@ const { page, generateMetadata } = serverPage({
                 order: expanded.order,
                 members: expanded.members,
                 pensioned: interestGroup.group.pensioned,
-                href: interestGroupRoutes.interestGroup(interestGroup).href,
+                href: interestGroupRoutes.interestGroup(interestGroup),
             }] : []
         })
 

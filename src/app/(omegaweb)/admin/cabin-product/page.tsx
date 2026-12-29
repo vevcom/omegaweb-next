@@ -37,7 +37,7 @@ const { page, generateMetadata } = serverPage({
                     product.type,
                     product.amount.toString()
                 ])}
-                links={products.map(product => adminRoutes.cabinProducts.product(product).href)}
+                links={products.map(product => adminRoutes.cabinProducts.product(product))}
             />
         </PageWrapper>
     ),

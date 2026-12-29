@@ -17,7 +17,7 @@ import { PagingContext } from '@/contexts/paging/PagingContext'
 import UserCard from '@/components/User/UserCard'
 import { EventRegistrationDetailedPaging } from '@/contexts/paging/EventRegistrationDetailedPaging'
 import UserDisplayName from '@/components/User/UserDisplayName'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import Slider from '@/components/UI/Slider'
 import TextInput from '@/components/UI/TextInput'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -112,7 +112,7 @@ function DetailedTable({
                         paging={EventRegistrationDetailedPaging}
                         loadingInfoWrapper={loadingInfo => <tr><td colSpan={columns}>{loadingInfo}</td></tr>}
                         renderer={row => {
-                            const name = row.user ? <SiteLink href={omegaLinks.user(row.user)}>
+                            const name = row.user ? <SiteLink to={userRoutes.user(row.user)}>
                                 <UserDisplayName user={row.user} width={20} />
                             </SiteLink> : row.contact?.name
                             return <tr key={row.id}>

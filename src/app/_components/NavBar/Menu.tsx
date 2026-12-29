@@ -10,7 +10,7 @@ import useAllowed from '@/hooks/capabilities/useAllowed'
 import { reportClientCapabilities } from '@/capabilities/report/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
+import { reportRoutes } from '@/app/(omegaweb)/report/routes'
 import React from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMagnifyingGlass, faShieldHeart } from '@fortawesome/free-solid-svg-icons'
@@ -40,7 +40,7 @@ const burgerLineClassName = `
     absolute left-0 w-full h-[2px] rounded-[2px] bg-base-content transition-[rotate,opacity,top] duration-300 ease-[ease]
 `
 
-const reportHref = appHref('/report')
+const reportHref = reportRoutes.page.href
 
 export default function Menu({ items, openBtnVariant }: PropTypes) {
     const { isOpen, setIsOpen } = useNavMenu()

@@ -29,7 +29,7 @@ const { page, generateMetadata } = serverPage({
                 name: OmegaMembershipLevelConfig[membershipGroup.omegaMembershipLevel].name,
                 order: expanded.order,
                 members: expanded.members,
-                href: adminRoutes.admissions.href,
+                href: adminRoutes.admissions,
             }] : []
         })
 

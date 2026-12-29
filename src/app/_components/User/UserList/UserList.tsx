@@ -15,7 +15,7 @@ import { QueryParams } from '@/lib/queryParams/queryParams'
 import { UserListFiltersContext } from '@/contexts/UserListFilters'
 import { FiltersToggleButton } from '@/components/User/UserList/UserListFiltersToggle'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -146,7 +146,7 @@ export default function UserList(props: PropTypes) {
 function PagedUserList({
     displayForUser,
     onRowClick,
-    userHref = user => omegaLinks.user(user),
+    userHref = user => userRoutes.user(user).href,
     nameFromSearchParam = false,
     onToggleClick,
     selected = [],

@@ -1,6 +1,7 @@
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
-import { omegaAuthLinks } from '@/app/(omegaweb)/(auth)/links'
+import { omegaAuthPages } from '@/app/(omegaweb)/(auth)/config'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
+import { signInHref } from '@/pageKits/auth/flowHrefs'
 
 type PropTypes = {
     isLoggedIn: boolean
@@ -13,7 +14,7 @@ type PropTypes = {
  * no need to duplicate those behind a popup here.
  */
 export default function UserNavigation({ isLoggedIn }: PropTypes) {
-    const href = isLoggedIn ? appHref('/users/me') : omegaAuthLinks.login()
+    const href = isLoggedIn ? userRoutes.user({ username: 'me' }).href : signInHref(omegaAuthPages)
 
     return <SiteLink className="
         opacity-0 w-full h-full absolute top-0 left-0
