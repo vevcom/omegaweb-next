@@ -1,24 +1,27 @@
 import '@ow-server-only'
 import { shopContract } from './contract'
-import { defineOperation } from '@/services/serviceOperation'
+import { levelPassedBy } from '@/auth/visibility/passedBy'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { resolveAccountOwnership } from '@/services/ledger/accounts/resolveOwnership'
 import { cmsImageOperations } from '@/cms/images/operations'
-import { productImageIncluder } from '@/services/shop/product/constants'
+import { withImage } from '@/services/shop/product/withImage'
 import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
+import { withRequirements } from '@/services/visibility/withRequirements'
 import type { ExtendedShop } from './types'
-import type { Prisma } from '@/prisma-generated-pn-types'
 
 const visibility = implementDoubleLevelVisibilityOperations(shopContract.visibility, {
-    readDoubleLevel: async ({ prisma, implementationParams, include }) => {
-        const shop = await prisma.shop.findUniqueOrThrow({
-            where: { id: implementationParams.shopId },
-            include: {
-                visibilityRegular: { include },
-                visibilityAdmin: { include },
-            },
-        })
-        return shop
+    readDoubleLevel: async ({ prisma, implementationParams }) => {
+        const shop = await prisma8Of(prisma).orm.public.Shop
+            .whereUnique({ id: implementationParams.shopId })
+            .select('id')
+            .include('visibilityRegular', regularLevel => regularLevel.with(withRequirements))
+            .include('visibilityAdmin', adminLevel => adminLevel.with(withRequirements))
+            .firstOrThrow()
+        return linked('Shop', shop)
     },
 })
 
@@ -38,20 +41,20 @@ export const shopOperations = {
                 data: { requirements: data.visibilityAdminRequirements },
             })
 
-            return prisma.shop.create({
-                data: {
-                    name: data.name,
-                    description: data.description,
-                    visibilityRegular: { connect: { id: visibilityRegular.id } },
-                    visibilityAdmin: { connect: { id: visibilityAdmin.id } },
-                },
+            return await prisma8Of(prisma).orm.public.Shop.create({
+                name: data.name,
+                description: data.description,
+                visibilityRegularId: visibilityRegular.id,
+                visibilityAdminId: visibilityAdmin.id,
             })
         },
     }),
 
     readMany: defineOperation(shopContract.readMany, {
         read: true,
-        operation: ({ prisma }, prismaWhereFilter) => prisma.shop.findMany({ where: prismaWhereFilter }),
+        operation: async ({ prisma }, filter) => await prisma8Of(prisma).orm.public.Shop
+            .with(shops => filter && shops.where(levelPassedBy(filter.visibleTo, 'REGULAR')))
+            .all(),
     }),
 
     /**
@@ -62,33 +65,22 @@ export const shopOperations = {
         read: true,
         authorizerData: ({ params, prisma }) => shopAuthorizerData(prisma, params.shopId),
         operation: async ({ prisma, params }): Promise<ExtendedShop> => {
-            const { ShopProduct, ...shop } = await prisma.shop.findUniqueOrThrow({
-                where: {
-                    id: params.shopId
-                },
-                include: {
-                    ShopProduct: {
-                        include: {
-                            product: {
-                                include: {
-                                    ...productImageIncluder,
-                                    _count: { select: { ShopProduct: true } },
-                                },
-                            },
-                        },
-                    },
-                    ledgerAccount: { select: { id: true, name: true } },
-                },
-            })
+            const row = await prisma8Of(prisma).orm.public.Shop
+                .whereUnique({ id: params.shopId })
+                .include('ShopProduct', sold => sold
+                    .select('price', 'active')
+                    .include('product', product => product
+                        .with(withImage)
+                        .include('ShopProduct', sellers => sellers.count())))
+                .include('ledgerAccount', ledgerAccount => ledgerAccount.select('id', 'name'))
+                .firstOrThrow()
+            const { ShopProduct: shopProducts, ...shop } = linked('Shop', row)
 
             return {
                 ...shop,
-                products: ShopProduct.map(({ price, active, product: { _count, ...product } }) => ({
-                    price,
-                    active,
-                    ...product,
-                    soldElsewhere: _count.ShopProduct > 1,
-                })),
+                products: shopProducts.map(({ price, active, product: { ShopProduct: sellerCount, ...product } }) => (
+                    { price, active, ...product, soldElsewhere: sellerCount > 1 }
+                )),
                 visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma }),
             }
         }
@@ -101,13 +93,12 @@ export const shopOperations = {
     update: defineOperation(shopContract.update, {
         read: false,
         authorizerData: ({ params, prisma }) => shopAuthorizerData(prisma, params.shopId),
-        operation: async ({ prisma, params, data }) => prisma.shop.update({
-            where: { id: params.shopId },
-            data: {
+        operation: ({ prisma, params, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.Shop.whereUnique({ id: params.shopId }).updateFirst({
                 name: data.name,
                 description: data.description,
-            },
-        }),
+            })
+        ),
     }),
 
     /**
@@ -123,18 +114,15 @@ export const shopOperations = {
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: data.ledgerAccountId })],
         }),
         operation: async ({ prisma, params, data }) => {
-            const account = await prisma.ledgerAccount.findUniqueOrThrow({
-                where: { id: data.ledgerAccountId },
-                select: { type: true },
-            })
+            const { LedgerAccount, Shop } = prisma8Of(prisma).orm.public
+            const account = await LedgerAccount.whereUnique({ id: data.ledgerAccountId }).select('type').firstOrThrow()
             if (account.type !== 'GROUP') {
                 throw new ServiceError('BAD PARAMETERS', 'En butikk kan bare knyttes til en gruppekonto.')
             }
 
-            return prisma.shop.update({
-                where: { id: params.shopId },
-                data: { ledgerAccountId: data.ledgerAccountId },
-            })
+            return await orNotFound(
+                Shop.whereUnique({ id: params.shopId }).updateFirst({ ledgerAccountId: data.ledgerAccountId })
+            )
         },
     }),
 
@@ -151,15 +139,11 @@ export const shopOperations = {
                 data: {},
                 prisma,
             })
-            return prisma.product.create({
-                data: {
-                    ...product,
-                    suggestedPrice: price,
-                    image: { connect: { id: image.id } },
-                    ShopProduct: {
-                        create: { price, shopId: params.shopId },
-                    },
-                },
+            return await prisma8Of(prisma).orm.public.Product.create({
+                ...product,
+                suggestedPrice: price,
+                imageId: image.id,
+                ShopProduct: shopProducts => shopProducts.create({ price, shopId: params.shopId }),
             })
         },
     }),
@@ -172,22 +156,14 @@ export const shopOperations = {
         read: false,
         authorizerData: ({ params, prisma }) => shopAuthorizerData(prisma, params.shopId),
         operation: async ({ prisma, params, data }) => {
-            const product = await prisma.product.findUniqueOrThrow({
-                where: { id: data.productId },
-                select: { suggestedPrice: true },
-            })
+            const { Product, ShopProduct } = prisma8Of(prisma).orm.public
+            const product = await Product.whereUnique({ id: data.productId }).select('suggestedPrice').firstOrThrow()
             const price = data.optionalPrice ?? product.suggestedPrice
             if (price === null) {
                 throw new ServiceError('BAD PARAMETERS', 'Produktet har ingen foreslått pris, så prisen må oppgis.')
             }
 
-            return prisma.shopProduct.create({
-                data: {
-                    shopId: params.shopId,
-                    productId: data.productId,
-                    price,
-                },
-            })
+            return await ShopProduct.create({ shopId: params.shopId, productId: data.productId, price })
         },
     }),
 
@@ -195,30 +171,24 @@ export const shopOperations = {
     updateProduct: defineOperation(shopContract.updateProduct, {
         read: false,
         authorizerData: ({ params, prisma }) => shopAuthorizerData(prisma, params.shopId),
-        operation: async ({ prisma, params, data }) => prisma.shopProduct.update({
-            where: {
-                shopId_productId: {
-                    shopId: params.shopId,
-                    productId: params.productId,
-                },
-            },
-            data,
-        }),
+        operation: ({ prisma, params: { shopId, productId }, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.ShopProduct.whereUnique({ shopId, productId }).updateFirst(data)
+        ),
     }),
 
     /** The products of the catalogue the shop does not sell yet, for its administrators to pick from. */
     readProductsToConnect: defineOperation(shopContract.readProductsToConnect, {
         read: true,
         authorizerData: ({ params, prisma }) => shopAuthorizerData(prisma, params.shopId),
-        operation: async ({ prisma, params }) => prisma.product.findMany({
-            where: { ShopProduct: { none: { shopId: params.shopId } } },
-            orderBy: { name: 'asc' },
-        }),
+        operation: async ({ prisma, params }) => await prisma8Of(prisma).orm.public.Product
+            .where(product => product.ShopProduct.none({ shopId: params.shopId }))
+            .orderBy(({ name }) => name.asc())
+            .all(),
     }),
 } as const
 
 /** The data of either level's authorizer: the matrix of both levels of the shop. */
-async function shopAuthorizerData(prisma: Prisma.TransactionClient, shopId: number) {
+async function shopAuthorizerData(prisma: PrismaPossibleTransaction<false>, shopId: number) {
     return {
         visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params: { shopId }, prisma }),
     }
