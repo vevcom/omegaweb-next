@@ -173,19 +173,26 @@ export const applicationPeriodOperations = {
 
     removeAllApplicationTexts: defineOperation(applicationPeriodContract.removeAllApplicationTexts, {
         read: false,
+        transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
-            const period = await prisma.applicationPeriod.findUniqueOrThrow({
+            const { id } = await prisma.applicationPeriod.findUniqueOrThrow({
                 where: { name: params.name },
-                select: { id: true, endPriorityDate: true },
+                select: { id: true },
             })
-            if (period.endPriorityDate.getTime() > Date.now()) {
+            await closePeriodToApplications(prisma, id)
+            // Read once the period is locked, since the change it may have waited for can have opened the period again.
+            const { endPriorityDate } = await prisma.applicationPeriod.findUniqueOrThrow({
+                where: { id },
+                select: { endPriorityDate: true },
+            })
+            if (endPriorityDate.getTime() > Date.now()) {
                 throw new ServiceError(
                     'DISSALLOWED', 'Du kan ikke fjerne søknadstekster før prioriteringsfristen er ute.'
                 )
             }
             await prisma.application.updateMany({
                 where: {
-                    applicationPeriodId: period.id
+                    applicationPeriodId: id
                 },
                 data: {
                     text: 'SLETTET TEKST',
