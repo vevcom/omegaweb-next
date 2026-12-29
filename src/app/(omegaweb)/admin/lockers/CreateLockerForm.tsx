@@ -22,7 +22,6 @@ export default function CreateLockerForm({ locations }: PropTypes) {
             submitter={CreateLockerSubmitter}
             props={{ locations }}
             title={texts.newLocker}
-            submitText={texts.create}
             refreshOnSuccess
             closePopUpOnSuccess="create_locker"
         />

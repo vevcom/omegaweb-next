@@ -7,7 +7,6 @@ export default function CreateLockerLocationForm() {
         <Form.Form
             submitter={CreateLockerLocationSubmitter}
             title={texts.newLockerLocation}
-            submitText={texts.create}
             refreshOnSuccess
             closePopUpOnSuccess="create_locker_location"
         />

@@ -3,7 +3,6 @@ import type { Texts } from '@/lib/languages'
 export const texts = {
     manageLockers: { nb: 'Administrer skap', nn: 'Administrer skap', en: 'Manage lockers' },
     lockerLocations: { nb: 'Skaplokasjoner', nn: 'Skaplokasjonar', en: 'Locker locations' },
-    create: { nb: 'Opprett', nn: 'Opprett', en: 'Create' },
 
     newLocker: { nb: 'Nytt skap', nn: 'Nytt skap', en: 'New locker' },
     locationNeededFirst: {
