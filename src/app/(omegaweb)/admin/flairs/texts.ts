@@ -21,8 +21,6 @@ export const texts = {
         nn: 'Alternativ tekst for bilete',
         en: 'Alternative text for the image',
     },
-    credit: { nb: 'Kreditert', nn: 'Kreditert', en: 'Credited to' },
-    license: { nb: 'Lisens', nn: 'Lisens', en: 'Licence' },
     ranking: { nb: 'Rangering', nn: 'Rangering', en: 'Ranking' },
     link: { nb: 'Lenke', nn: 'Lenkje', en: 'Link' },
     edit: { nb: 'Rediger', nn: 'Rediger', en: 'Edit' },

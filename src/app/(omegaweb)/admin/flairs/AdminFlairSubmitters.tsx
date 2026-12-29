@@ -2,6 +2,7 @@
 import { texts } from './texts'
 import { Submitter } from '@/components/Submitter/Submitter'
 import ImageUploadFields from '@/components/Image/ImageUploadFields'
+import { texts as imageTexts } from '@/components/Image/texts'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { appHref } from '@/lib/sites/href'
 
@@ -12,8 +13,8 @@ export const CreateFlairSubmitter = Submitter.fromCapability({
     <Field kind="colour" name="color" label={texts.colour} />
     <Field kind="file" name="imageFile" label={texts.image} />
     <Field kind="string" name="imageAlt" label={texts.imageAlt} />
-    <Field kind="string" name="imageCredit" label={texts.credit} />
-    <Field kind="license" name="imageLicenseId" label={texts.license} />
+    <Field kind="string" name="imageCredit" label={imageTexts.credit} />
+    <Field kind="license" name="imageLicenseId" label={imageTexts.license} />
 </>)
 
 export const UpdateFlairSubmitter = Submitter.fromCapability({
