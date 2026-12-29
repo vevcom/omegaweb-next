@@ -11,7 +11,7 @@ import {
     notificationMethodsDisplayMap,
 } from '@/services/notifications/constants'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faSitemap } from '@fortawesome/free-solid-svg-icons'
+import { faChevronRight, faSitemap } from '@fortawesome/free-solid-svg-icons'
 import type { ResolvedSubscription } from '@/services/notifications/subscription/types'
 import type { ExpandedNotificationChannel, NotificationMethodGeneral } from '@/services/notifications/types'
 
@@ -67,6 +67,7 @@ export default function UpdateNotificationSubscription({
     inherited,
     hasChildren,
     depth = 0,
+    fold,
 }: {
     userId: number,
     channel: SubscribableChannel,
@@ -77,6 +78,8 @@ export default function UpdateNotificationSubscription({
     hasChildren: boolean,
     /** How far under the top of a tree the channel sits; a channel under another is marked. */
     depth?: number,
+    /** Given a row whose sub-channels are folded under it. */
+    fold?: Fold,
 }) {
     // Text and checkboxes in one line where the row has room for both, stacked where it has not.
     return <div className="@container py-3">
@@ -91,6 +94,7 @@ export default function UpdateNotificationSubscription({
                 <span className="inline-flex items-center">
                     {depth > 0 && <span className={treeConnectorClassName} aria-hidden="true" />}
                     <b>{channel.name}</b>
+                    {fold && <FoldButton {...fold} channelName={channel.name} />}
                 </span>
                 {channel.description && (
                     <span className="block mt-1 text-s text-base-content/80">{channel.description}</span>
@@ -115,7 +119,37 @@ export default function UpdateNotificationSubscription({
                 className="@4xl:shrink-0 @4xl:w-auto"
             />
         </div>
+        {/* Last in the row, so that nothing above the sub-channels moves when it goes as they are opened. */}
+        {fold && !fold.open && fold.mark && (
+            <span className="block mt-1 text-s text-base-content/80">{fold.mark}</span>
+        )}
     </div>
+}
+
+function FoldButton({ open, toggle, subChannelsId, channelName }: Fold & { channelName: string }) {
+    return <button
+        type="button"
+        onClick={toggle}
+        title={open ? 'Skjul underkanalene' : 'Vis underkanalene'}
+        aria-label={`Underkanaler av ${channelName}`}
+        aria-expanded={open}
+        aria-controls={open ? subChannelsId : undefined}
+        className={buttonClassName({ variant: 'icon', color: 'neutral', className: 'mx-1' })}
+    >
+        <FontAwesomeIcon icon={faChevronRight} className={`
+            transition-transform duration-300
+            ${open ? 'rotate-90' : ''}
+        `} />
+    </button>
+}
+
+type Fold = {
+    open: boolean,
+    toggle: () => void,
+    /** The id of what is unfolded. */
+    subChannelsId: string,
+    /** What the folded row says of the channels under it, see `subChannelsMark`. */
+    mark: string | null,
 }
 
 type SubscriptionProps = { availableMethods: NotificationMethodGeneral, hasChildren: boolean, channelName: string }
