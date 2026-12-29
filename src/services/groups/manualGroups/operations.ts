@@ -3,6 +3,7 @@ import { manualGroupContract } from './contract'
 import { linked } from '@/prisma/linked'
 import { orNotFound } from '@/prisma/orNotFound'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { isPensioned } from '@/services/groups/groupChecks'
 import { groupOperations } from '@/services/groups/operations'
 import {
     implementGroupType,
@@ -48,7 +49,9 @@ const read = defineOperation(manualGroupContract.read, {
 
 const update = defineOperation(manualGroupContract.update, {
     read: false,
-    authorizerData: ({ prisma, params }) => pensionedOfManualGroup(prisma, params.id),
+    authorizerData: async ({ prisma, params }) => ({
+        pensioned: await isPensioned(prisma, ({ manualGroup }) => manualGroup.some({ id: params.id })),
+    }),
     operation: ({ prisma, params: { id }, data }) => orNotFound(
         prisma8Of(prisma).orm.public.ManualGroup.whereUnique({ id }).updateFirst(data)
     ),
@@ -56,7 +59,9 @@ const update = defineOperation(manualGroupContract.update, {
 
 const destroy = defineOperation(manualGroupContract.destroy, {
     read: false,
-    authorizerData: ({ prisma, params }) => pensionedOfManualGroup(prisma, params.id),
+    authorizerData: async ({ prisma, params }) => ({
+        pensioned: await isPensioned(prisma, ({ manualGroup }) => manualGroup.some({ id: params.id })),
+    }),
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {
         const manualGroup = await orNotFound(
@@ -87,12 +92,6 @@ export const manualGroupOperations = {
     migrateGroup: migration.migrateGroup,
     pension: migration.pension,
 } as const
-
-/** One that does not exist is not pensioned, so its operation says it is not found. */
-async function pensionedOfManualGroup(prisma: PrismaPossibleTransaction<false>, id: number) {
-    const manualGroup = await manualGroupsWithPensioned(prisma).whereUnique({ id }).first()
-    return { pensioned: manualGroup ? linked('ManualGroup', manualGroup).group.pensioned : false }
-}
 
 function manualGroupsWithPensioned(prisma: PrismaPossibleTransaction<false>) {
     return prisma8Of(prisma).orm.public.ManualGroup.include('group', group => group.select('pensioned'))
