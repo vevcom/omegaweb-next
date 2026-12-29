@@ -1,4 +1,4 @@
-import { propsOf, textOf } from 'tests/fakeDocument'
+import { isHandler, propsOf, textOf } from 'tests/fakeDocument'
 import { createFormStore } from '@/components/Form/formStore'
 import { UnstyledSubmitButton } from '@/components/Form/SubmitParts'
 import { SubmitterContext, submitterStateOf } from '@/components/Form/submitterContext'
@@ -152,10 +152,6 @@ function isElement(node: unknown): node is HTMLElement & FakeNode {
 
 function within(node: FakeNode): FakeNode[] {
     return (node.children ?? []).flatMap(child => [child, ...within(child)])
-}
-
-function isHandler(prop: unknown): prop is (event: { preventDefault: () => void, currentTarget?: object }) => void {
-    return typeof prop === 'function'
 }
 
 function pressableDocument() {
