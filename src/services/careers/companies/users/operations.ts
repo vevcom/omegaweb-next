@@ -39,8 +39,7 @@ export const companyUserOperations = {
                     ({ id }) => id.asc(),
                 ])
                 .all()
-            const [admins, others] = [true, false].map(admin => companyUsers.filter(user => user.admin === admin))
-            return [...admins, ...others]
+            return companyUsers.toSorted((one, other) => Number(other.admin) - Number(one.admin))
         },
     }),
 
