@@ -3,8 +3,9 @@ import { eventSeatingContract, eventSeatingInternalContract } from './contract'
 import { eventSeatingLib } from './lib'
 import { registrantName } from '@/services/events/registration/registrantName'
 import { accessOfEvent } from '@/services/events/access'
-import { seatedInEvent, underEventLock } from '@/services/events/registration/queue'
+import { underEventLock } from '@/services/events/registration/queue'
 import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
+import { eventRegistrationLib } from '@/services/events/registration/lib'
 import { ServiceError } from '@/services/error'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
@@ -228,7 +229,7 @@ export const eventSeatingOperations = {
 
                 const heir = leaving.userId === null ? null : await prisma.eventRegistration.findFirst({
                     where: {
-                        ...seatedInEvent(leaving.quota.variant.eventId),
+                        ...eventRegistrationLib.seatedInEvent(leaving.quota.variant.eventId),
                         userId: leaving.userId,
                         id: { not: leaving.id },
                     },
@@ -267,7 +268,7 @@ export const eventSeatingOperations = {
 /** Those with a place at the event. Someone in several variants still takes one seat. */
 async function readSeatedRegistrations(prisma: PrismaPossibleTransaction<boolean>, eventId: number) {
     const registrations = await prisma.eventRegistration.findMany({
-        where: seatedInEvent(eventId),
+        where: eventRegistrationLib.seatedInEvent(eventId),
         orderBy: { id: 'asc' },
         select: {
             id: true,

@@ -7,7 +7,8 @@ import { requiredLinkedEventProblems } from './setupChecks'
 import { eventSetupCheckedOf } from './setupDraft'
 import { eventSearchOptions } from './searchOptions'
 import { registrationQueueTransaction } from './registration/constants'
-import { lockEvent, lockRegistrationsOfEvent, registrationsOfEvent } from './registration/queue'
+import { lockEvent, lockRegistrationsOfEvent } from './registration/queue'
+import { eventRegistrationLib } from './registration/lib'
 import { changePlaces, fixVariantPlaces, notifyPromoted } from './registration/fixState'
 import {
     lockRequiredLinkedEvent,
@@ -15,7 +16,7 @@ import {
     requiredLinkedEventSelection,
 } from './registration/linkedEventSeat'
 import { isPaid, paidSelection } from './registration/paymentStatus'
-import { isToldOf, notifySlotChanges } from './registration/notifySlotChanges'
+import { notifySlotChanges } from './registration/notifySlotChanges'
 import {
     eventArchivePageOrder,
     eventCompanySelection,
@@ -650,7 +651,7 @@ export const eventOperations = {
                         data: { variants },
                     })
                     : { variantIds: [], slotChanges: [] }
-                const changesToTell = slotChanges.filter(isToldOf)
+                const changesToTell = slotChanges.filter(eventRegistrationLib.isToldOf)
                 const usersToldOfSlot = changesToTell.flatMap(change => (change.userId === null ? [] : [change.userId]))
                 // The event's own fields go last, since they are checked against its quotas as the save leaves them.
                 const saved = await updateFields.internalCall({
@@ -771,7 +772,7 @@ async function destroyEvent(prisma: Prisma.TransactionClient, eventId: number) {
             variants: { select: { quotas: { select: { visibilityId: true } } } },
         },
     })
-    const registrations = registrationsOfEvent(eventId)
+    const registrations = eventRegistrationLib.ofEvent(eventId)
 
     // The event lock comes before the registrations', as everywhere registrations move, so this
     // cannot deadlock with a move. The registrations are then locked as createPayment does, so no
@@ -995,7 +996,7 @@ async function notifyOthersOfChange(
     exceptUserIds: number[],
 ) {
     const others = await prisma.eventRegistration.findMany({
-        where: { ...registrationsOfEvent(event.id), userId: { not: null, notIn: exceptUserIds } },
+        where: { ...eventRegistrationLib.ofEvent(event.id), userId: { not: null, notIn: exceptUserIds } },
         select: { userId: true },
         distinct: ['userId'],
     })

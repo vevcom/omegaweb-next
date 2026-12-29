@@ -8,7 +8,8 @@ import { eventRegistrationOperations } from '@/services/events/registration/oper
 import { placesOf } from '@/services/events/quotas/placesOf'
 import { isPaid, paidFilter, paidSelection } from '@/services/events/registration/paymentStatus'
 import { registrantName } from '@/services/events/registration/registrantName'
-import { eventRegistrationQueueOrder, registrationsOfVariant } from '@/services/events/registration/queue'
+import { eventRegistrationQueueOrder } from '@/services/events/registration/queue'
+import { eventRegistrationLib } from '@/services/events/registration/lib'
 import { changedFields } from '@/lib/changedFields'
 import { ServiceError } from '@/services/error'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
@@ -129,7 +130,7 @@ export const eventSlotOperations = {
                 },
             })
             const withoutSlot = await prisma.eventRegistration.findMany({
-                where: { ...registrationsOfVariant(params.variantId), slotId: null },
+                where: { ...eventRegistrationLib.ofVariant(params.variantId), slotId: null },
                 orderBy: eventRegistrationQueueOrder,
                 select: { id: true },
             })
@@ -282,7 +283,7 @@ async function readHolders(prisma: Prisma.TransactionClient, variantId: number) 
  */
 async function assertRemovingWhoWasConfirmed(prisma: Prisma.TransactionClient, variantId: number, confirmed: number[]) {
     const registrations = await prisma.eventRegistration.findMany({
-        where: registrationsOfVariant(variantId),
+        where: eventRegistrationLib.ofVariant(variantId),
         select: { id: true },
     })
     const known = new Set(confirmed)
