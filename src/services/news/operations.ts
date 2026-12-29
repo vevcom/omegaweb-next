@@ -11,6 +11,7 @@ import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/
 import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { withRequirements } from '@/services/visibility/withRequirements'
 import { withArticleRelations } from '@/cms/articles/withArticleRelations'
+import { withOwnedParts } from '@/cms/articles/withOwnedParts'
 import { implementArticleOperations } from '@/cms/articles/implement'
 import { withLinkedImage } from '@/cms/images/withLinkedImage'
 import { implementSearchOperation } from '@/services/search/implement'
@@ -43,14 +44,7 @@ const article = implementArticleOperations(newsContract.article, {
         const news = await prisma8Of(prisma).orm.public.NewsArticle
             .whereUnique({ id: implementationParams.newsId })
             .select('id')
-            .include('article', owned => owned
-                .select('id')
-                .include('coverImage', coverImage => coverImage.select('id'))
-                .include('articleSections', sections => sections
-                    .select('id', 'name')
-                    .include('cmsImage', cmsImage => cmsImage.select('id'))
-                    .include('cmsParagraph', cmsParagraph => cmsParagraph.select('id'))
-                    .include('cmsLink', cmsLink => cmsLink.select('id'))))
+            .include('article', owned => owned.with(withOwnedParts))
             .firstOrThrow()
         return [linked('NewsArticle', news).article]
     }
