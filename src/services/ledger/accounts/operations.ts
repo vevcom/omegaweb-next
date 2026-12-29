@@ -1,16 +1,13 @@
 import '@ow-server-only'
 import { ledgerAccountContract } from './contract'
+import { ownershipIncluder } from './constants'
+import { ledgerAccountLib } from './lib'
 import { resolveAccountOwnership, resolveAccountsOwnership } from './ownership'
 import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { defineOperation } from '@/services/serviceOperation'
 import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { LedgerAccount, LedgerAccountType, Prisma } from '@/prisma-generated-pn-types'
 import type { Balance, BalanceRecord, ExpandedLedgerAccount, LedgerAccountWithMember } from './types'
-
-const ownershipIncluder = {
-    user: { select: { id: true } },
-    groups: { select: { groupId: true } },
-} as const satisfies Prisma.LedgerAccountInclude
 
 const accountPageOrder: SortKeys<
     Pick<LedgerAccount, 'createdAt' | 'id'>,
@@ -20,13 +17,6 @@ const accountPageOrder: SortKeys<
     { cursor: 'createdAt', direction: 'desc', column: <At>(createdAt: At) => ({ createdAt }) },
     { cursor: 'id', direction: 'desc', column: <At>(id: At) => ({ id }) },
 ]
-
-const expandLedgerAccount = (
-    { user, groups, ...account }: Prisma.LedgerAccountGetPayload<{ include: typeof ownershipIncluder }>
-): ExpandedLedgerAccount => {
-    const groupIds = groups.map(group => group.groupId)
-    return { ...account, groupIds, ownership: { userId: user?.id ?? null, groupIds } }
-}
 
 /** The actual write behind both update and updateAsAdmin - only the authorizer and the data each
  * may touch differ between them. */
@@ -122,7 +112,7 @@ export const ledgerAccountOperations = {
                 },
             })
 
-            return { ...expandLedgerAccount(account), member: account.user }
+            return { ...ledgerAccountLib.expand(account), member: account.user }
         },
     }),
 
@@ -194,7 +184,7 @@ export const ledgerAccountOperations = {
                 include: ownershipIncluder,
             })
 
-            return accounts.map(expandLedgerAccount)
+            return accounts.map(ledgerAccountLib.expand)
         }
     }),
 

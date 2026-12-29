@@ -4,7 +4,8 @@ import {
     ledgerAccountsOfAnyKey,
     oneLedgerAccount,
 } from './schemas'
-import { ledgerAccountAccess, ownedAccountsWhere } from './ownership'
+import { ledgerAccountAccess } from './ownership'
+import { ledgerAccountLib } from './lib'
 import { Require } from '@/auth/authorizer/Require'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { defineContract } from '@/services/serviceContract'
@@ -49,7 +50,8 @@ export const ledgerAccountContract = defineContract('ledgerAccounts', {
             includeGroupAccounts: true,
             includeUserAccounts: true,
         }),
-        authorizer: Require.permission('LEDGER_ADMIN').or().user().filter(({ session }) => ownedAccountsWhere(session)),
+        authorizer: Require.permission('LEDGER_ADMIN').or().user()
+            .filter(({ session }) => ledgerAccountLib.ownedWhere(session)),
     },
 
     // Browses every account with no owner filter, so this is LEDGER_ADMIN only, not exempt.
