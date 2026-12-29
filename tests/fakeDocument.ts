@@ -12,7 +12,7 @@ type FakeNode = {
     parentNode?: FakeNode | null,
 }
 
-type Handler = (event: unknown) => unknown
+type Handler = (event?: unknown) => unknown
 
 /**
  * Renders in a document of elements alone, with no layout and no events of its own, so a test does what a browser
@@ -108,6 +108,19 @@ export function propsOf(node: FakeNode): Record<string, unknown> {
     return isRecord(props) ? props : {}
 }
 
+export function isHandler(value: unknown): value is Handler {
+    return typeof value === 'function'
+}
+
+/** Waits for what comes by itself, such as an answer of the server, and throws when it has not come in four seconds. */
+export async function until(isReached: () => boolean | Promise<boolean>) {
+    for (let tries = 0; tries < 200; tries++) {
+        if (await isReached()) return
+        await act(() => new Promise(resolve => setTimeout(resolve, 20)))
+    }
+    throw new Error('What was waited for did not come within four seconds.')
+}
+
 /**
  * Has the input show what is typed, and says whether React tells its handler: it does not where the
  * input shows what React last saw it show, which a default given later is not part of.
@@ -145,10 +158,6 @@ function isInert(node: FakeNode) {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null
-}
-
-function isHandler(value: unknown): value is Handler {
-    return typeof value === 'function'
 }
 
 function isReactContainer(node: FakeNode): node is FakeNode & Element {
