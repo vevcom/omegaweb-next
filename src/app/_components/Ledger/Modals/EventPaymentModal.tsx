@@ -2,11 +2,14 @@
 import { ledgerMovementKinds } from './LedgerMovementKinds'
 import CardPayment from './CardPayment'
 import { PaymentFields, PaymentTotals } from './PaymentFields'
+import { texts } from './texts'
 import usePaymentMethods from './usePaymentMethods'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
+import PickedText from '@/components/UI/PickedText'
 import { displayAmount } from '@/lib/currency/convert'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import type { PaymentMethods } from './usePaymentMethods'
@@ -32,7 +35,7 @@ const PayForRegistrationSubmitter = Submitter.fromCapability({
     methods,
     customerSessionClientSecret,
 }: EventPaymentProps) => <>
-    <Form.Text><p>Dette arrangementet koster {displayAmount(price)}.</p></Form.Text>
+    <Form.Text><p><PickedText>{texts.eventCosts(displayAmount(price))}</PickedText></p></Form.Text>
     <PaymentFields members={{ Field, Show }} methods={methods} covered={coveredByBalance} card={<CardPayment
         Step={Step}
         paymentOf={result => result.payment}
@@ -63,6 +66,7 @@ export default function EventPaymentModal({
     availablePaymentMethods = ['STRIPE', 'MANUAL'],
     customerSessionClientSecret,
 }: Props) {
+    const pickText = usePickText()
     const methods = usePaymentMethods(availablePaymentMethods)
 
     const amountFromBalance = availableBalance ? Math.min(availableBalance, price) : 0
@@ -77,7 +81,7 @@ export default function EventPaymentModal({
             customShowButton={(open) => <Button onClick={open} color="primary">{triggerLabel}</Button>}
         >
             <div className="w-[min(500px,calc(100svw-3rem))]">
-                <h2>Betal for påmelding</h2>
+                <h2>{pickText(texts.payForRegistration)}</h2>
                 <Form.Form
                     submitter={Submitter.bind(pay, {
                         params: { userId, paidById: userId, eventId, variantId, amountFromBalance },
@@ -89,7 +93,7 @@ export default function EventPaymentModal({
                         methods,
                         customerSessionClientSecret,
                     }}
-                    submitText="Betal"
+                    submitText={texts.pay}
                     refreshOnSuccess
                     closePopUpOnSuccess="eventPaymentModal"
                     defaultValues={{ provider: coveredByBalance ? undefined : methods.paymentMethods[0], manualFees: 0 }}

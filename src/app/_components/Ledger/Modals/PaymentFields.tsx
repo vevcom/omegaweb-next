@@ -1,7 +1,10 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import Checkbox from '@/components/UI/Checkbox'
 import { displayAmount } from '@/lib/currency/convert'
+import type { LanguageText } from '@/lib/languages'
 import type { PaymentMethods } from './usePaymentMethods'
 import type { PaymentProvider } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
@@ -19,28 +22,30 @@ export function PaymentFields({ members: { Field, Show }, methods, covered = fal
     const { paymentMethods, chooses, allowed } = methods
     return <>
         {!covered && (chooses
-            ? <Field kind="provider" name="provider" label="Betal med" providers={paymentMethods} />
-            : <Field kind="hidden" name="provider" label="Betal med" />)}
+            ? <Field kind="provider" name="provider" label={texts.payWith} providers={paymentMethods} />
+            : <Field kind="hidden" name="provider" label={texts.payWith} />)}
         <Show field="provider" is="STRIPE">{card}</Show>
         <Show field="provider" is="MANUAL">
             {chooses && <Form.Text>
-                <Checkbox name="iUseThisWithCare" required>Jeg bruker dette med omhu.</Checkbox>
+                <Checkbox name="iUseThisWithCare" required>{texts.usedWithCare}</Checkbox>
             </Form.Text>}
-            <Field kind="amount" name="manualFees" label="Avgifter" step={1} min={0} required />
-            {allowed.payManually.authorized && <Field kind="optionalText" name="description" label="Kommentar" />}
+            <Field kind="amount" name="manualFees" label={texts.fees} step={1} min={0} required />
+            {allowed.payManually.authorized && <Field kind="optionalText" name="description" label={texts.comment} />}
         </Show>
     </>
 }
 
 /** The price, and what of it the balance pays. */
 export function PaymentTotals({ price, amountFromBalance }: { price: number, amountFromBalance: number }) {
+    const pickText = usePickText()
+
     return <>
         <Form.Text className="flex justify-between font-bold">
-            <span>Totalt</span>
+            <span>{pickText(texts.total)}</span>
             <span>{displayAmount(price, false)}</span>
         </Form.Text>
         {amountFromBalance > 0 && <Form.Text className="flex justify-between text-base-content/80">
-            <span>Fra kontosaldo</span>
+            <span>{pickText(texts.fromBalance)}</span>
             <span>-{displayAmount(amountFromBalance, false)}</span>
         </Form.Text>}
     </>
@@ -48,11 +53,13 @@ export function PaymentTotals({ price, amountFromBalance }: { price: number, amo
 
 // Written out by use, since the `Field` of any form fits one typed by another's, also without these names or kinds.
 type PaymentMembers = {
-    Field: & ((props: { kind: 'provider', name: 'provider', label: string, providers: PaymentProvider[] }) => ReactNode)
-        & ((props: { kind: 'hidden', name: 'provider', label: string }) => ReactNode)
+    Field: & ((props: ProviderProps) => ReactNode)
+        & ((props: { kind: 'hidden', name: 'provider', label: LanguageText }) => ReactNode)
         & ((props: AmountProps) => ReactNode)
-        & ((props: { kind: 'optionalText', name: 'description', label: string }) => ReactNode),
+        & ((props: { kind: 'optionalText', name: 'description', label: LanguageText }) => ReactNode),
     Show: (props: { field: 'provider', is: PaymentProvider, children: ReactNode }) => ReactNode,
 }
 
-type AmountProps = { kind: 'amount', name: 'manualFees', label: string, step: number, min: number, required: boolean }
+type ProviderProps = { kind: 'provider', name: 'provider', label: LanguageText, providers: PaymentProvider[] }
+
+type AmountProps = { kind: 'amount', name: 'manualFees', label: LanguageText, step: number, min: number, required: boolean }

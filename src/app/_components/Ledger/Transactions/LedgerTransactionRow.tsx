@@ -1,6 +1,7 @@
 'use client'
 
-import LedgerTransactionDetails, { transactionPurposeNames, transactionStateNames } from './LedgerTransactionDetails'
+import LedgerTransactionDetails from './LedgerTransactionDetails'
+import useTransactionNames from './useTransactionNames'
 import PopUp from '@/components/PopUp/PopUp'
 import { displayAmount } from '@/lib/currency/convert'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -21,6 +22,7 @@ function stateStyle(state: ExpandedLedgerTransaction['state']) {
 }
 
 export default function LedgerTransactionRow({ transaction, accountId }: Props) {
+    const { transactionPurposeNames, transactionStateNames } = useTransactionNames()
     const totalFunds = (
         transaction.ledgerEntries?.reduce((sum, entry) => sum + Math.abs(entry.funds), 0)
         + Math.abs(transaction.payment?.funds ?? 0)

@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import { readLedgerTransactionStateByPaymentAction } from '@/capabilities/ledger/transactions/actions'
 import type { ExpandedPayment } from '@/services/ledger/payments/types'
 import type { StripePaymentRef } from '@/components/Stripe/StripePayment'
@@ -14,9 +15,9 @@ export async function confirmPayment(payment: ExpandedPayment, element: StripePa
     if (payment.provider !== 'STRIPE') return null
 
     const clientSecret = payment.stripePayment?.clientSecret
-    if (!clientSecret) return 'Noe gikk galt ved opprettelse av betalingen.'
+    if (!clientSecret) return texts.paymentNotCreated
 
-    if (!element) return 'Noe gikk galt da Stripe skulle lastes inn.'
+    if (!element) return texts.stripeNotLoaded
 
     return await element.confirmPayment(clientSecret)
 }

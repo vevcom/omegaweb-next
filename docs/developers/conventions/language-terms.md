@@ -26,6 +26,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | bankkort | bankkort | bank card |
 | bedrift | bedrift | company |
 | bedriftspresentasjon | bedriftspresentasjon | company presentation |
+| betaling | betaling | payment |
 | bildesamling | biletsamling | image collection |
 | bordplassering | bordplassering | seating |
 | bruker | brukar | user |
@@ -33,6 +34,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | chatområde | chatområde | chat space |
 | e-posttjener | e-posttenar | mail server |
 | frysperiode for prikker | frysperiode for prikkar | dot freeze period |
+| gebyr | gebyr | fee |
 | gruppe | gruppe | group |
 | gruppekonto | gruppekonto | group account |
 | handlekurv | handlekorg | cart |
@@ -40,6 +42,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | hovedstyret | hovudstyret | the main board |
 | hytta | hytta | the cabin |
 | hyttebooking | hyttebooking | cabin booking |
+| innskudd | innskot | deposit |
 | interessegruppe | interessegruppe | interest group |
 | jobbannonse | jobbannonse | job ad |
 | kappe | kappe | flair |
@@ -61,6 +64,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | påmelding | påmelding | registration |
 | prikk | prikk | dot |
 | redigeringsmodus | redigeringsmodus | edit mode |
+| refusjon | refusjon | refund |
 | reservasjon | reservasjon | reservation |
 | revy | revy | revue |
 | revyundergruppe | revyundergruppe | revue subgroup |
@@ -77,6 +81,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | tilgang | tilgang | permission |
 | tillatelse | løyve | permission |
 | transaksjon | transaksjon | transaction |
+| utbetaling | utbetaling | payout |
 | vare | vare | item |
 | varsel | varsel | notification |
 | varslingskanal | varslingskanal | notification channel |

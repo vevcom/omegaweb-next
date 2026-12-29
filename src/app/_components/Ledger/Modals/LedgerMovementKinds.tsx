@@ -1,14 +1,16 @@
 'use client'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import HorizontalSelector from '@/components/UI/HorizontalSelector'
 import NumberInput from '@/components/UI/NumberInput'
 import TextInput from '@/components/UI/TextInput'
 import { convertAmount } from '@/lib/currency/convert'
+import type { LanguageText } from '@/lib/languages'
 import type { PaymentProvider } from '@/prisma-generated-pn-types'
 
-const providerNames: Record<PaymentProvider, string> = {
+const providerNames: Record<PaymentProvider, LanguageText> = {
     STRIPE: 'Stripe',
-    MANUAL: 'Manuell betaling',
+    MANUAL: texts.manualPayment,
 }
 
 /**

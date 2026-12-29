@@ -1,8 +1,10 @@
+import { texts } from './texts'
 import ResolveManualReviewForm from './ResolveManualReviewForm'
 import { manualReviewServerCapabilities } from '@/capabilities/ledger/transactions/manualReviews/serverCapabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { displayAmount } from '@/lib/currency/convert'
 import Date from '@/components/Date/Date'
+import PickedText from '@/components/UI/PickedText'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -11,25 +13,23 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('ledger-review', session)
         return manualReviewServerCapabilities.readOpen({})
     },
-    metadata: () => ({ title: 'Trenger oppfølging' }),
+    metadata: () => ({ title: texts.needsFollowUp }),
     render: ({ data: reviews }) => (
         <div className="p-[1em]">
             <h1>Saker som trenger oppfølging</h1>
             <p>
-                Åpne saker om en transaksjon eller betaling (f.eks. en Stripe-dispute, en refusjon gjort
-                direkte hos Stripe, en automatisk tilbakebetaling som mislyktes, eller en feil funnet av
-                den automatiske gjennomgangen av hovedboken). Disse må håndteres manuelt.
+                <PickedText>{texts.explanation}</PickedText>
             </p>
-            {reviews.length === 0 ? <p>Ingen saker trenger oppfølging akkurat nå.</p> : (
+            {reviews.length === 0 ? <p><PickedText>{texts.noCases}</PickedText></p> : (
                 <table className="ohma-table">
                     <thead>
                         <tr>
-                            <th>Dato</th>
-                            <th>Problem</th>
-                            <th>Transaksjon</th>
-                            <th>Betaling</th>
-                            <th>Beløp</th>
-                            <th>Løsning</th>
+                            <th><PickedText>{texts.date}</PickedText></th>
+                            <th><PickedText>{texts.problem}</PickedText></th>
+                            <th><PickedText>{texts.transaction}</PickedText></th>
+                            <th><PickedText>{texts.payment}</PickedText></th>
+                            <th><PickedText>{texts.amount}</PickedText></th>
+                            <th><PickedText>{texts.resolution}</PickedText></th>
                         </tr>
                     </thead>
                     <tbody>
