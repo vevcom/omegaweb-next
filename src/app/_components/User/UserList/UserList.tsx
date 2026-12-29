@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import Dropdown from '@/components/UI/Dropdown'
 import TextInput from '@/components/UI/TextInput'
 import Checkbox from '@/components/UI/Checkbox'
@@ -28,6 +30,7 @@ import type { ChangeEvent, KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import type { GroupType } from '@/prisma-generated-pn-types'
 import type { ExpandedGroup, ExpandedGroupsOfAllTypes } from '@/services/groups/types'
 import type { AppHref } from '@/lib/sites/href'
+import type { LanguageText } from '@/lib/languages'
 
 type GroupSelectionType = Exclude<GroupType, 'INTEREST_GROUP' | 'MANUAL_GROUP' | 'REVUE_SUB_GROUP'>
 
@@ -72,7 +75,7 @@ function getGroupType(groups: ExpandedGroupsOfAllTypes, type: GroupType) {
 function getGroupOptions(
     groups: ExpandedGroupsOfAllTypes,
     type: GroupType
-): { value: number | 'NULL', label: string, key: string }[] {
+): { value: number | 'NULL', label: LanguageText, key: string }[] {
     return [
         ...getGroupType(groups, type).map(group => ({
             value: group.id,
@@ -81,18 +84,18 @@ function getGroupOptions(
         })),
         {
             value: 'NULL',
-            label: 'Alle',
+            label: texts.all,
             key: 'NULL'
         },
     ]
 }
 
-function getOrdereOptions(group: ExpandedGroup): { value: number | 'NULL', label: string, key: string }[] {
+function getOrdereOptions(group: ExpandedGroup): { value: number | 'NULL', label: LanguageText, key: string }[] {
     return [
         ...orderOptions(group),
         {
             value: 'NULL',
-            label: 'Alle aktive',
+            label: texts.allActive,
             key: 'NULL'
         },
     ]
@@ -159,6 +162,7 @@ function PagedUserList({
     canWiden: boolean,
     onWiden: (widened: boolean) => void,
 }) {
+    const pickText = usePickText()
     const { details, setDetails } = Paging.useDetails(UserPaging)
     const router = useSiteRouter()
     const clickRow = onRowClick === undefined ? (user: UserPagingReturn) => router.push(userHref(user)) : onRowClick
@@ -289,7 +293,7 @@ function PagedUserList({
                     !nameFromSearchParam && (
                         <TextInput
                             name="partOfName"
-                            label="Navn"
+                            label={texts.name}
                             onChange={handleChangeName}
                             className="mt-0!"
                         />
@@ -309,7 +313,7 @@ function PagedUserList({
                     <div className="flex flex-col gap-2 min-w-[150px]">
                         <Dropdown
                             searchable
-                            label="Komité"
+                            label={texts.committee}
                             onChange={groupId => handleGroupSelect(groupId, 'COMMITTEE')}
                             options={getGroupOptions(groups, 'COMMITTEE')}
                         />
@@ -323,7 +327,7 @@ function PagedUserList({
                     </div>
                     <div className="flex flex-col gap-2 min-w-[150px]">
                         <Dropdown
-                            label="Klasse"
+                            label={texts.class}
                             onChange={groupId => handleGroupSelect(groupId, 'CLASS')}
                             options={getGroupOptions(groups, 'CLASS')}
                         />
@@ -337,7 +341,7 @@ function PagedUserList({
                     </div>
                     <div className="flex flex-col gap-2 min-w-[150px]">
                         <Dropdown
-                            label="Studieprogram"
+                            label={texts.studyProgramme}
                             onChange={groupId => handleGroupSelect(groupId, 'STUDY_PROGRAMME')}
                             options={getGroupOptions(groups, 'STUDY_PROGRAMME')}
                         />
@@ -351,7 +355,7 @@ function PagedUserList({
                     </div>
                     <div className="flex flex-col gap-2 min-w-[150px]">
                         <Dropdown
-                            label="Medlemskap"
+                            label={texts.membership}
                             onChange={groupId => handleGroupSelect(groupId, 'OMEGA_MEMBERSHIP_GROUP')}
                             options={getGroupOptions(groups, 'OMEGA_MEMBERSHIP_GROUP')}
                         />
@@ -367,7 +371,7 @@ function PagedUserList({
                         canWiden && (
                             <Checkbox
                                 name="widen"
-                                label="Vis også uteksaminerte og ikke opptatte"
+                                label={texts.includeGraduatesAndNotAdmitted}
                                 checked={partition === 'unarchived'}
                                 onChange={event => onWiden(event.target.checked)}
                             />
@@ -387,7 +391,7 @@ function PagedUserList({
                             {displayForUser && <th></th>}
                             <th className={sortableClassName} aria-sort={ariaSort('name')}>
                                 <button type="button" className={sortButtonClassName} onClick={() => handleSort('name')}>
-                                    Navn {sortIcon('name')}
+                                    {pickText(texts.name)} {sortIcon('name')}
                                 </button>
                             </th>
                             <th
@@ -398,16 +402,16 @@ function PagedUserList({
                                 aria-sort={ariaSort('username')}
                             >
                                 <button type="button" className={sortButtonClassName} onClick={() => handleSort('username')}>
-                                    Brukernavn {sortIcon('username')}
+                                    {pickText(texts.username)} {sortIcon('username')}
                                 </button>
                             </th>
-                            <th className="max-mobile:hidden">Studie</th>
-                            <th className="max-mobile:hidden">Klasse</th>
+                            <th className="max-mobile:hidden">{pickText(texts.studies)}</th>
+                            <th className="max-mobile:hidden">{pickText(texts.class)}</th>
                             {
                                 groupSelected && (
                                     <>
-                                        <th className="max-mobile:hidden">Tittel</th>
-                                        <th className="max-mobile:hidden">Administrator</th>
+                                        <th className="max-mobile:hidden">{pickText(texts.title)}</th>
+                                        <th className="max-mobile:hidden">{pickText(texts.administrator)}</th>
                                     </>
                                 )
                             }
@@ -436,7 +440,7 @@ function PagedUserList({
                                         <button
                                             type="button"
                                             className={selected.includes(user.id) ? 'bg-primary!' : ''}
-                                            aria-label={`Velg ${user.firstname} ${user.lastname}`}
+                                            aria-label={pickText(texts.select(`${user.firstname} ${user.lastname}`))}
                                             aria-pressed={selected.includes(user.id)}
                                             onClick={(event) => {
                                                 stopSelectionClickPropagation(event)

@@ -1,5 +1,6 @@
 import { texts } from './texts'
 import { issueMessage } from '@/lib/fields/issueMessage'
+import { texts as fieldTexts } from '@/lib/fields/texts'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { Sex, RelationshipStatus, Theme } from '@/prisma-generated-pn/enums'
 import { languages } from '@/lib/languages'
@@ -45,7 +46,7 @@ export const userParamsFieldSchemas = z.object({
     username: z.string(),
     email: z.string().trim().toLowerCase(),
     studentCard: z.string(),
-    partOfName: z.string().max(100, 'Maks lengde er 100 tegn'),
+    partOfName: z.string().max(100, issueMessage(fieldTexts.tooLong(100))),
     groups: z.array(groupFilter),
     selectedGroup: groupFilter.nullable().optional(),
     sort: z.object({

@@ -734,7 +734,7 @@ async function readUserPage(
     ]
 
     if (details.groups.length > maxNumberOfGroupsInFilter) {
-        throw new ServiceError('BAD PARAMETERS', 'For mange grupper i filteret')
+        throw new ServiceError('BAD PARAMETERS', texts.tooManyGroupsInFilter)
     }
     const groupSelection = details.selectedGroup ? [
         getMembershipFilter(details.selectedGroup.groupOrder, details.selectedGroup.groupId)
