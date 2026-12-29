@@ -680,8 +680,8 @@ export const eventOperations = {
 async function destroyEvent(prisma: Prisma.TransactionClient, eventId: number) {
     const linkedFrom = await letGoOfLinkingEvent(prisma, eventId)
     const { Event, EventRegistration, LedgerTransaction } = prisma8Of(prisma).orm.public
-    const event = await Event
-        .whereUnique({ id: eventId })
+    const saved = Event.whereUnique({ id: eventId })
+    const event = await saved
         .select(
             'visibilityAdminId',
             'notificationChannelId',
@@ -728,7 +728,7 @@ async function destroyEvent(prisma: Prisma.TransactionClient, eventId: number) {
     // Registrations go first: deleting the event cascades to its quotas, which refuse
     // to go while they hold any.
     await EventRegistration.where(registeredForEvent(eventId)).deleteAndCount()
-    await orNotFound(Event.whereUnique({ id: eventId }).select('id').deleteFirst())
+    await orNotFound(saved.select('id').deleteFirst())
     await eventNotificationOperations.internal.destroyChannels.internalCall({ prisma, params: event })
     await adminVisibility.internal.destroy.internalCall({
         prisma,

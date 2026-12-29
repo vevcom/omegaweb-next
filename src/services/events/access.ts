@@ -74,14 +74,14 @@ export async function readEventAccessOfVariant(prisma: PrismaPossibleTransaction
     return await readEventAccess.internalCall({ prisma, params: { id: eventId } })
 }
 
-/** The event a quota belongs to, through its variant. */
-export async function readEventIdOfQuota(prisma: PrismaPossibleTransaction<false>, quotaId: number): Promise<number> {
+/** Reads what the authorizers of events need to know about the event a quota belongs to, through its variant. */
+export async function readEventAccessOfQuota(prisma: PrismaPossibleTransaction<false>, quotaId: number) {
     const quota = await prisma8Of(prisma).orm.public.EventQuota
         .whereUnique({ id: quotaId })
         .select('id')
         .include('variant', variant => variant.select('eventId'))
         .firstOrThrow()
-    return linked('EventQuota', quota).variant.eventId
+    return await readEventAccess.internalCall({ prisma, params: { id: linked('EventQuota', quota).variant.eventId } })
 }
 
 /**
