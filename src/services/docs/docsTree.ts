@@ -51,14 +51,6 @@ export const readDocsTree = cache(async (tab: DocsTab) => {
     }
 })
 
-export function docsNodeAt(tree: DocsNode, path: DocsPath): DocsNode | undefined {
-    const [, ...names] = path
-    return names.reduce<DocsNode | undefined>(
-        (node, name) => node?.children.find(child => child.path.at(-1) === name),
-        tree,
-    )
-}
-
 async function readFolder(path: DocsPath, name: string, reading: Reading): Promise<DocsNode> {
     const entries = await readDocsFolder(path, reading.deadline)
     // What is not named by the rules has no address, so it is no part of the tree.
