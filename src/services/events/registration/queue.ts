@@ -1,7 +1,7 @@
 import '@ow-server-only'
-import { eventRegistrationQueueOrder, REGISTRATION_READER_TYPE } from './constants'
+import { REGISTRATION_READER_TYPE } from './constants'
 import { takeAdvisoryLockOnId } from '@/lib/advisoryLocks'
-import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
+import { orderByOf, sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { Page } from '@/lib/paging/types'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -14,6 +14,14 @@ type RegistrationSortKeys = SortKeys<
     Prisma.EventRegistrationWhereInput,
     Prisma.EventRegistrationOrderByWithRelationInput
 >
+
+const queueSortKeys: RegistrationSortKeys = [
+    { cursor: 'queuedAt', column: <At>(queuedAt: At) => ({ queuedAt }) },
+    { cursor: 'id', column: <At>(id: At) => ({ id }) },
+]
+
+/** Queue order within a quota and on a waiting list. Ties on `queuedAt` fall back to the id. */
+export const eventRegistrationQueueOrder = orderByOf(queueSortKeys)
 
 /**
  * Locks the registrations of an event for the rest of the transaction. Everything that changes who
@@ -126,16 +134,12 @@ function queueSegmentFilter({
 
 /** Those with a place list by variant, quota and queue; the waiting lists by variant and queue. */
 export function queueSegmentOrder(type: REGISTRATION_READER_TYPE): RegistrationSortKeys {
-    const queue: RegistrationSortKeys = [
-        { cursor: 'queuedAt', column: <At>(queuedAt: At) => ({ queuedAt }) },
-        { cursor: 'id', column: <At>(id: At) => ({ id }) },
-    ]
     return type === REGISTRATION_READER_TYPE.WAITING_LIST ? [
         { cursor: 'variantOrder', column: <At>(order: At) => ({ waitingListVariant: { order } }) },
-        ...queue,
+        ...queueSortKeys,
     ] : [
         { cursor: 'variantOrder', column: <At>(order: At) => ({ quota: { variant: { order } } }) },
         { cursor: 'quotaOrder', column: <At>(order: At) => ({ quota: { order } }) },
-        ...queue,
+        ...queueSortKeys,
     ]
 }

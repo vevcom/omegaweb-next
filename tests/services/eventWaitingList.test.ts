@@ -4,7 +4,7 @@ import { prisma } from '@/prisma/client'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { eventRegistrationQueueOrder } from '@/services/events/registration/constants'
+import { eventRegistrationQueueOrder } from '@/services/events/registration/queue'
 import { userOperations } from '@/services/users/operations'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 

@@ -3,7 +3,6 @@ import {
     eventRegistrationAttendanceSelection,
     eventRegistrationNotAttendedSelection,
     eventRegistrationSelectionDetailed,
-    eventRegistrationQueueOrder,
     eventRegistrationSelection,
     REGISTRATION_READER_TYPE,
     registrationQueueTransaction,
@@ -21,6 +20,7 @@ import {
     seenLinkedEventIdOf,
 } from './linkedEventSeat'
 import {
+    eventRegistrationQueueOrder,
     lockEvent,
     queuedAhead,
     queuedBehind,
