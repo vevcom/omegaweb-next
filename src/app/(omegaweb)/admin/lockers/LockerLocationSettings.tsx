@@ -1,4 +1,6 @@
 import { DestroyLockerLocationSubmitter, UpdateLockerLocationSubmitter } from './LockerLocationSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -17,6 +19,7 @@ type PropTypes = {
  * Whoever may delete a location may rename it, so the update's authorizer gates the pop-up.
  */
 export default function LockerLocationSettings({ location }: PropTypes) {
+    const pickText = usePickText()
     const popUpKey = `locker_location_${location.id}`
     const name = `${location.building} ${location.floor}. etasje`
 
@@ -27,20 +30,20 @@ export default function LockerLocationSettings({ location }: PropTypes) {
                     <Form.Form
                         submitter={Submitter.bind(UpdateLockerLocationSubmitter, { params: { id: location.id } })}
                         defaultValues={{ building: location.building, floor: location.floor }}
-                        title={`Endre ${name}`}
-                        submitText="Lagre"
+                        title={texts.changeLocation(location)}
+                        submitText={texts.save}
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
                     />
                     <Form.Allowed submitter={DestroyLockerLocationSubmitter}>
                         {location._count.lockers > 0 ? (
                             <p className="max-w-[360px] text-base-content/80">
-                                Lokasjonen har {location._count.lockers} skap, og kan ikke slettes før de er slettet.
+                                {pickText(texts.hasLockers(location._count.lockers))}
                             </p>
                         ) : (
                             <Form.Form
                                 submitter={Submitter.bind(DestroyLockerLocationSubmitter, { params: { id: location.id } })}
-                                submitText="Slett lokasjonen"
+                                submitText={texts.deleteLocation}
                                 submitColor="error"
                                 refreshOnSuccess
                                 closePopUpOnSuccess={popUpKey}

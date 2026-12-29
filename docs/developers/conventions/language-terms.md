@@ -48,8 +48,10 @@ An English text may explain such a name the first time it is used, as in "a soel
 | påmelding | påmelding | registration |
 | prikk | prikk | dot |
 | redigeringsmodus | redigeringsmodus | edit mode |
+| reservasjon | reservasjon | reservation |
 | revy | revy | revue |
 | skap | skap | locker |
+| skaplokasjon | skaplokasjon | locker location |
 | studieprogram | studieprogram | study programme |
 | søknad til en komité | søknad til ein komité | committee application |
 | søknadsperiode | søknadsperiode | application period |

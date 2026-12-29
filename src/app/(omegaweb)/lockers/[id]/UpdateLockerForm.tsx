@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { UpdateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -20,8 +21,8 @@ export default function UpdateLockerForm({ lockerId, current, locations }: PropT
             submitter={Submitter.bind(UpdateLockerSubmitter, { params: { id: lockerId } })}
             props={{ locations }}
             defaultValues={current}
-            title="Flytt skapet"
-            submitText="Flytt"
+            title={texts.moveLocker}
+            submitText={texts.move}
             refreshOnSuccess
         />
     )

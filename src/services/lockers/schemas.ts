@@ -1,12 +1,14 @@
+import { texts } from './texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { Zpn } from '@/lib/fields/zpn'
 import { z } from 'zod'
 
 export const lockerDataFieldSchemas = z.object({
     building: z.string().trim().min(1),
-    floor: z.number({ required_error: 'Etasje må fylles ut' }).int(),
+    floor: z.number({ required_error: issueMessage(texts.floorRequired) }).int(),
     id: Zpn.requiredNumber(
-        z.number({ required_error: 'Skapnummer må fylles ut' }).int().nonnegative(),
-        'Skapnummer må fylles ut',
+        z.number({ required_error: issueMessage(texts.lockerNumberRequired) }).int().nonnegative(),
+        issueMessage(texts.lockerNumberRequired),
     ),
 })
 

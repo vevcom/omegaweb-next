@@ -1,3 +1,4 @@
+import { texts } from './texts'
 import type { LockerLocationBody } from './LockerSubmitters'
 
 /** The building and floor of a locker: the floors offered are those of the building chosen. */
@@ -8,7 +9,7 @@ export default function LockerLocationFields({ members: { Field, Show }, props: 
         <Field
             kind="select"
             name="building"
-            label="Bygning"
+            label={texts.building}
             options={buildings.map(building => ({ value: building, label: building }))}
         />
         {buildings.map(building => (
@@ -16,8 +17,8 @@ export default function LockerLocationFields({ members: { Field, Show }, props: 
                 <Field
                     kind="select"
                     name="floor"
-                    label="Etasje"
-                    options={floorsOf(locations, building).map(floor => ({ value: floor, label: `${floor}.` }))}
+                    label={texts.floor}
+                    options={floorsOf(locations, building).map(floor => ({ value: floor, label: texts.floorNumber(floor) }))}
                 />
             </Show>
         ))}

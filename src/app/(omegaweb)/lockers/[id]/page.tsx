@@ -7,6 +7,8 @@ import {
     DeactivateLockerReservationSubmitter,
     UpdateLockerReservationSubmitter,
 } from './LockerReservationSubmitters'
+import { texts } from './texts'
+import { texts as lockerTexts } from '@/app/(omegaweb)/lockers/texts'
 import { DestroyLockerSubmitter, UpdateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -63,9 +65,9 @@ const { page, generateMetadata } = serverPage({
 
         return { lockerId, locker, groupOptions, user, locations } as const
     },
-    metadata: (data) => ({ title: data.locker ? `Skap ${data.lockerId}` : 'Skap' }),
-    render: ({ data }) => {
-        const header = <BackLink href={appHref('/lockers')} label="Alle skap" />
+    metadata: (data) => ({ title: data.locker ? texts.lockerWithNumber(data.lockerId) : lockerTexts.locker }),
+    render: ({ data, pickText }) => {
+        const header = <BackLink href={appHref('/lockers')} label={texts.allLockers} />
 
         if (!data.locker) {
             return (
@@ -84,25 +86,31 @@ const { page, generateMetadata } = serverPage({
             <PageWrapper headerItem={header}>
                 <div className={lockerClassName}>
                     <section className={cardClassName}>
-                        <h2>Skap {lockerId}</h2>
-                        <p className="text-base-content/80 mb-4">{locker.building}, {locker.floor}. etasje</p>
+                        <h2>{pickText(texts.lockerWithNumber(lockerId))}</h2>
+                        <p className="text-base-content/80 mb-4">
+                            {locker.building}, {pickText(lockerTexts.onFloor(locker.floor))}
+                        </p>
                         {reservation ? (
                             <dl className="
                                 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2
                                 [&>dt]:text-base-content/80
                                 [&>dd]:m-0
                             ">
-                                <dt>Reservert av</dt>
+                                <dt>{pickText(lockerTexts.reservedBy)}</dt>
                                 <dd>{reservation.user.firstname} {reservation.user.lastname}</dd>
                                 {groupName && <>
-                                    <dt>På vegne av</dt>
+                                    <dt>{pickText(texts.onBehalfOf)}</dt>
                                     <dd>{groupName}</dd>
                                 </>}
-                                <dt>Til</dt>
-                                <dd>{reservation.endDate ? displayDate(reservation.endDate, false) : 'Ubestemt tid'}</dd>
+                                <dt>{pickText(lockerTexts.until)}</dt>
+                                <dd>
+                                    {pickText(reservation.endDate
+                                        ? displayDate(reservation.endDate, false)
+                                        : texts.indefinitely)}
+                                </dd>
                             </dl>
                         ) : (
-                            <p className="text-success font-medium">Skapet er ledig</p>
+                            <p className="text-success font-medium">{pickText(texts.isFree)}</p>
                         )}
                         {reservation && (
                             <Form.Form
@@ -111,7 +119,7 @@ const { page, generateMetadata } = serverPage({
                                     authorizerData: { userId: reservation.user.id },
                                 })}
                                 className="mt-4"
-                                submitText="Frigi skapet"
+                                submitText={texts.release}
                                 submitColor="error"
                                 refreshOnSuccess
                                 confirmation={{
@@ -167,13 +175,13 @@ const { page, generateMetadata } = serverPage({
                             <Form.Allowed submitter={DestroyLockerSubmitter}>
                                 {reservation ? (
                                     <p className="mt-4 text-base-content/80">
-                                        Skapet er reservert. Frigi det før det slettes.
+                                        {pickText(texts.releaseBeforeDeleting)}
                                     </p>
                                 ) : (
                                     <Form.Form
                                         submitter={Submitter.bind(DestroyLockerSubmitter, { params: { id: lockerId } })}
                                         className="mt-4"
-                                        submitText="Slett skapet"
+                                        submitText={texts.deleteLocker}
                                         submitColor="error"
                                         confirmation={{
                                             confirm: true,

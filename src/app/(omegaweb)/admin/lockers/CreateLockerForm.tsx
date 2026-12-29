@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { CreateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
 import { Form } from '@/components/Form/Form'
 
@@ -10,16 +12,16 @@ type PropTypes = {
 }
 
 export default function CreateLockerForm({ locations }: PropTypes) {
+    const pickText = usePickText()
     if (locations.length === 0) {
-        return <p>Opprett en skaplokasjon før du oppretter skap.</p>
+        return <p>{pickText(texts.locationNeededFirst)}</p>
     }
 
     return (
         <Form.Form
             submitter={CreateLockerSubmitter}
             props={{ locations }}
-            title="Nytt skap"
-            submitText="Opprett"
+            title={texts.newLocker}
             refreshOnSuccess
             closePopUpOnSuccess="create_locker"
         />
