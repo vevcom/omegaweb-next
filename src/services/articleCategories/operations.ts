@@ -43,11 +43,9 @@ async function readDoubleLevelMatrixByName(prisma: PrismaPossibleTransaction<fal
 }
 
 const article = implementArticleOperations(articleCategoryContract.article, {
-    authorizerData: async ({ implementationParams, prisma }) => ({
-        visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({
-            params: { id: implementationParams.articleCategoryId },
-            prisma
-        })
+    authorizerData: ({ implementationParams, prisma }) => visibility.internal.authorizerData({
+        params: { id: implementationParams.articleCategoryId },
+        prisma,
     }),
     ownedArticles: ({ implementationParams, prisma }) => prisma.article.findMany({
         where: {
@@ -73,29 +71,13 @@ export const articleCategoryOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
-            const visibilityRegular = await visibility.internal.create.internalCall({
-                prisma,
-                data: { requirements: data.visibilityRegularRequirements },
-            })
-            const visibilityAdmin = await visibility.internal.create.internalCall({
-                prisma,
-                data: { requirements: data.visibilityAdminRequirements },
-            })
+            const levels = await visibility.internal.createLevels.internalCall({ prisma, data })
 
             return await prisma.articleCategory.create({
                 data: {
                     name: data.name,
                     description: data.description,
-                    visibilityRegular: {
-                        connect: {
-                            id: visibilityRegular.id
-                        }
-                    },
-                    visibilityAdmin: {
-                        connect: {
-                            id: visibilityAdmin.id
-                        }
-                    },
+                    ...levels,
                 },
                 include: {
                     articles: true
@@ -119,23 +101,14 @@ export const articleCategoryOperations = {
             ))
 
             const category = await prisma.articleCategory.delete({ where: { id: params.id } })
-            await visibility.internal.destroy.internalCall({
-                prisma,
-                params: { visibilityId: category.visibilityAdminId },
-            })
-            await visibility.internal.destroy.internalCall({
-                prisma,
-                params: { visibilityId: category.visibilityRegularId },
-            })
+            await visibility.internal.destroyLevels.internalCall({ prisma, params: category })
             return category
         },
     }),
 
     update: defineOperation(articleCategoryContract.update, {
         read: false,
-        authorizerData: async ({ params, prisma }) => ({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
-        }),
+        authorizerData: ({ params, prisma }) => visibility.internal.authorizerData({ params, prisma }),
         operation: ({ prisma, data, params }) =>
             prisma.articleCategory.update({
                 where: {
@@ -150,9 +123,7 @@ export const articleCategoryOperations = {
 
     addArticleToCategory: defineOperation(articleCategoryContract.addArticleToCategory, {
         read: false,
-        authorizerData: async ({ params, prisma }) => ({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({ params, prisma })
-        }),
+        authorizerData: ({ params, prisma }) => visibility.internal.authorizerData({ params, prisma }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const createdArticle = await article.internal.create.internalCall({ data: {}, prisma })
@@ -173,11 +144,9 @@ export const articleCategoryOperations = {
     }),
 
     removeArticleFromCategory: articleOperations.destroy.implement(articleCategoryContract.removeArticleFromCategory, {
-        authorizerData: async ({ implementationParams, prisma }) => ({
-            visibility: await visibility.internal.readDoubleLevelMatrix.internalCall({
-                params: { id: implementationParams.articleCategoryId },
-                prisma
-            })
+        authorizerData: ({ implementationParams, prisma }) => visibility.internal.authorizerData({
+            params: { id: implementationParams.articleCategoryId },
+            prisma,
         }),
         ownershipCheck: async ({ prisma, params, implementationParams }) =>
             await categoryIdOfArticle(prisma, params.articleId) === implementationParams.articleCategoryId,

@@ -3,7 +3,7 @@ import { imageCollectionContract, imageCollectionInternalContract } from './cont
 import { expandedImageIncluder, imagePageOrder } from './constants'
 import { createJpegVariant, createRasterVariants, originalImageStore, placeholderDataUrlOf } from './imageFiles'
 import { uniqueCollectionWhere } from './collections'
-import { visibilityOperations } from '@/services/visibility/operations'
+import { doubleLevelVisibilityOperations } from '@/services/visibility/implement'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError, Smorekopp } from '@/services/error'
 import { StoreUnavailableError } from '@/services/store/locations'
@@ -46,14 +46,7 @@ export const imageOperations = {
             await prisma.imageCollection.delete({
                 where: { id: params.collectionId },
             })
-            await visibilityOperations.destroy.internalCall({
-                prisma,
-                params: { visibilityId: collection.visibilityAdminId },
-            })
-            await visibilityOperations.destroy.internalCall({
-                prisma,
-                params: { visibilityId: collection.visibilityRegularId },
-            })
+            await doubleLevelVisibilityOperations.destroyLevels.internalCall({ prisma, params: collection })
         }
     }),
     updateCollection: defineSubOperation(imageCollectionContract.updateCollection, {
