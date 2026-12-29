@@ -16,15 +16,13 @@ import { withLinkedImage } from '@/cms/images/withLinkedImage'
 import { implementSearchOperation } from '@/services/search/implement'
 import { optionalFilters, or } from '@prisma/orm-postgres/orm-client'
 import type { ExpandedJobAd, SimpleJobAd } from './types'
-import type { FieldsOf, RowOf } from '@/prisma/types'
-import type { Contract } from '@/prisma8-generated/contract.d'
+import type { FieldsOf, RowOf, ToolsOf } from '@/prisma/types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { SearchFindArgs } from '@/services/search/implement'
-import type { ModelCallbackTools } from '@prisma/orm-postgres/orm-client'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
 const activeFirst = [
-    ({ active }: FieldsOf<'JobAd'>, { fns }: ModelCallbackTools<Contract, 'JobAd', 'public'>) => (
+    ({ active }: FieldsOf<'JobAd'>, { fns }: ToolsOf<'JobAd'>) => (
         // Prisma 8 orders by no boolean.
         fns.raw`${active}::int`.returns('pg/int4@1').desc()
     ),

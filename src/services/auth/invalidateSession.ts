@@ -2,9 +2,7 @@ import '@ow-server-only'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { all } from '@prisma/orm-postgres/orm-client'
 import type { Prisma } from '@/prisma-generated-pn-types'
-import type { Contract } from '@/prisma8-generated/contract.d'
-import type { FieldsOf } from '@/prisma/types'
-import type { ModelCallbackTools } from '@prisma/orm-postgres/orm-client'
+import type { FieldsOf, ToolsOf } from '@/prisma/types'
 
 /**
  * Marks what the session tokens of a user hold as stale, so each reads it anew at the next request. This must be done
@@ -36,7 +34,7 @@ export async function invalidateCompanySessionData(prisma: Prisma.TransactionCli
 /** What marks login sessions as stale, for an update of them: each is given the revision after the one it is at. */
 function nextRevision(
     { contentRevision }: FieldsOf<'LoginSession'>,
-    { fns }: ModelCallbackTools<Contract, 'LoginSession', 'public'>,
+    { fns }: ToolsOf<'LoginSession'>,
 ) {
     return { contentRevision: fns.raw`${contentRevision} + 1`.returns('pg/int4@1') }
 }

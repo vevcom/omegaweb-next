@@ -1,5 +1,5 @@
 import type { Contract } from '@/prisma8-generated/contract.d'
-import type { CollectionRowOf, HasRow, ModelAccessor } from '@prisma/orm-postgres/orm-client'
+import type { CollectionRowOf, HasRow, ModelAccessor, ModelCallbackTools } from '@prisma/orm-postgres/orm-client'
 
 // What the types of a service are made of, here so that a change of Prisma's paths is one line.
 export type { Models } from '@/prisma8-generated/contract.d'
@@ -13,5 +13,8 @@ export type RowOf<Read extends (...args: never[]) => HasRow> = CollectionRowOf<R
 
 /** The fields of a model, as the callback of a `where` or an `orderBy` is given them. */
 export type FieldsOf<Model extends keyof ModelsOfContract> = ModelAccessor<Contract, Model, 'public'>
+
+/** What such a callback is handed beside the fields, as `fns` for a raw fragment. */
+export type ToolsOf<Model extends keyof ModelsOfContract> = ModelCallbackTools<Contract, Model, 'public'>
 
 export type ModelsOfContract = Contract['domain']['namespaces']['public']['models']
