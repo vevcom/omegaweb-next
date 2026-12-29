@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { eventSeatingContract, eventSeatingInternalContract } from './contract'
+import { texts } from './texts'
 import { placesOf } from './plan'
 import { registrantName } from '@/services/events/registration/registrantName'
 import { readEventAccess } from '@/services/events/access'
@@ -80,17 +81,17 @@ export const eventSeatingOperations = {
         operation: async ({ prisma, params, data }) => {
             const { wishesEnd } = await readSeating(prisma, params.id)
             if (!wishesEnd || wishesEnd < new Date()) {
-                throw new ServiceError('BAD PARAMETERS', 'Fristen for å sende ønsker er ute')
+                throw new ServiceError('BAD PARAMETERS', texts.wishesClosed)
             }
 
             const registrations = await readSeatedRegistrations(prisma, params.id)
             const own = registrations.find(registration => registration.userId === params.userId)
-            if (!own) throw new ServiceError('BAD PARAMETERS', 'Bare de med plass på arrangementet kan sende ønsker')
+            if (!own) throw new ServiceError('BAD PARAMETERS', texts.onlySeatedSendWishes)
 
             const options = registrations.filter(registration => registration.id !== own.id).map(({ id }) => id)
             const wishes = data.wishes.filter((id, index) => data.wishes.indexOf(id) === index)
             if (wishes.some(id => !options.includes(id))) {
-                throw new ServiceError('BAD PARAMETERS', 'Du kan bare ønske deg andre med plass på arrangementet')
+                throw new ServiceError('BAD PARAMETERS', texts.onlySeatedWishedFor)
             }
 
             await prisma.$transaction([

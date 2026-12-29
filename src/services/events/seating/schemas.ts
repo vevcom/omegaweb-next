@@ -1,9 +1,11 @@
 import { MAX_SEATS_PER_TABLE, MAX_TABLES, MAX_WISHES } from './constants'
+import { texts } from './texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { z } from 'zod'
 
 export const eventSeatingDataFieldSchemas = z.object({
     wishesEnd: z.date({ required_error: 'Frist for ønsker må fylles ut' }),
-    wishes: z.array(z.number().int()).max(MAX_WISHES, `Du kan ønske deg maks ${MAX_WISHES} personer`),
+    wishes: z.array(z.number().int()).max(MAX_WISHES, issueMessage(texts.tooManyWishes(MAX_WISHES))),
     plan: z.object({
         seats: z.array(z.number().int().min(1).max(MAX_SEATS_PER_TABLE)).min(1).max(MAX_TABLES),
         placements: z.array(z.object({

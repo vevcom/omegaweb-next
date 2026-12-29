@@ -1,5 +1,8 @@
 'use client'
 import { UpdateSeatingWishesSubmitter } from './EventSeatingSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
+import { texts as eventTexts } from '@/components/Event/texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { sidesOf } from '@/services/events/seating/plan'
@@ -14,17 +17,18 @@ export default function EventSeatingWishes({ eventId, userId, access, seating }:
     access: EventAccess,
     seating: OwnSeating,
 }) {
+    const pickText = usePickText()
     const open = seating.wishesEnd !== null && new Date(seating.wishesEnd) > new Date()
 
     if (seating.table) {
         const { number, seats, ownSeat } = seating.table
         return <>
-            <p className="m-0 text-l font-bold">Du sitter på bord {number}, plass {ownSeat + 1}</p>
+            <p className="m-0 text-l font-bold">{pickText(texts.ownSeat({ table: number, seat: ownSeat + 1 }))}</p>
             <div className="overflow-x-auto">
                 <div className="flex flex-col gap-1 w-max text-s">
                     {sidesOf(seats.length).map((side, sideIndex) => <Fragment key={sideIndex}>
                         {sideIndex === 1 && <div aria-hidden className="h-2 rounded-inner bg-base-300" />}
-                        <ul aria-label={`Side ${sideIndex + 1}`} className="
+                        <ul aria-label={pickText(texts.tableSide(sideIndex + 1))} className="
                             grid grid-flow-col auto-cols-[6rem] gap-1 m-0 p-0
                         ">
                             {side.map(seat => <li
@@ -36,7 +40,7 @@ export default function EventSeatingWishes({ eventId, userId, access, seating }:
                                     ${seats[seat] === null ? 'text-base-content/60' : ''}
                                 `}
                             >
-                                {seat === ownSeat ? 'Deg' : seats[seat] ?? 'Ledig'}
+                                {seat === ownSeat ? pickText(eventTexts.you) : seats[seat] ?? pickText(eventTexts.free)}
                             </li>)}
                         </ul>
                     </Fragment>)}
@@ -46,14 +50,14 @@ export default function EventSeatingWishes({ eventId, userId, access, seating }:
     }
 
     if (seating.published) {
-        return <p className="m-0 text-base-content/80">Du har ikke fått et bord. Ta kontakt med arrangøren.</p>
+        return <p className="m-0 text-base-content/80">{pickText(texts.noTable)}</p>
     }
 
     if (!open) {
         const names = seating.wishes.flatMap(wish => seating.options.find(option => option.id === wish)?.name ?? [])
         return <>
-            <p className="m-0 text-base-content/80">Bordplasseringen kommer her når den er klar.</p>
-            {names.length > 0 && <p className="m-0">Du ønsket deg {names.join(', ')}.</p>}
+            <p className="m-0 text-base-content/80">{pickText(texts.seatingToCome)}</p>
+            {names.length > 0 && <p className="m-0">{pickText(texts.wishedFor(names.join(', ')))}</p>}
         </>
     }
 
@@ -63,7 +67,7 @@ export default function EventSeatingWishes({ eventId, userId, access, seating }:
             authorizerData: { ...access, userId },
         })}
         defaultValues={{ wishes: seating.wishes }}
-        submitText="Lagre ønskene"
+        submitText={texts.saveWishes}
         className="flex flex-col gap-1"
         props={{ seating }}
     />

@@ -1,8 +1,10 @@
 'use client'
 import { seatingKinds } from './SeatingKinds'
+import { texts } from './texts'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventSeatingCapabilities } from '@/capabilities/events/seating/capabilities'
 import DateDisplay from '@/components/Date/Date'
+import PickedText from '@/components/UI/PickedText'
 import type { SeatingPlanProps } from './SeatingPlanInput'
 import type { OwnSeating } from '@/services/events/seating/types'
 
@@ -35,12 +37,13 @@ export const UpdateSeatingWishesSubmitter = Submitter.fromCapability(
     { capability: eventSeatingCapabilities.updateWishes, kinds: seatingKinds },
     ({ Field }) => ({ seating }: { seating: Pick<OwnSeating, 'wishesEnd' | 'options'> }) => <>
         <p className="m-0 text-base-content/80">
-            Hvem vil du sitte med? Svar innen <DateDisplay date={seating.wishesEnd ?? new Date()} includeSeconds={false} />.
+            <PickedText>{texts.whoToSitWith}</PickedText>
+            {' '}<DateDisplay date={seating.wishesEnd ?? new Date()} includeSeconds={false} />.
         </p>
         <Field
             kind="seatingWishes"
             name="wishes"
-            label="Ønsker"
+            label={texts.wishes}
             options={seating.options}
             errorRoom={false}
         />

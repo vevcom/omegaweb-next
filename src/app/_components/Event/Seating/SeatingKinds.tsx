@@ -1,5 +1,6 @@
 'use client'
 import { SeatingPlanInput } from './SeatingPlanInput'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import Dropdown from '@/components/UI/Dropdown'
 import { MAX_WISHES } from '@/services/events/seating/constants'
@@ -45,10 +46,10 @@ function SeatingWishesInput({ field, options }: {
         {wishes.map((wish, index) => <Dropdown
             key={index}
             searchable
-            label={`Ønske ${index + 1}`}
+            label={texts.wish(index + 1)}
             value={wish}
             options={[
-                { value: NONE, label: 'Ingen' },
+                { value: NONE, label: texts.noWish },
                 ...options
                     .filter(option => option.id === wish || !wishes.includes(option.id))
                     .map(option => ({ value: option.id, label: option.name })),

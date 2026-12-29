@@ -167,4 +167,6 @@ export const texts = {
         nn: 'Plassen er ikkje betalt. Står nokon på ventelista, kan du bli flytta bakarst på ho.',
         en: 'The place is not paid for. If anyone is on the waiting list, you can be moved to the end of it.',
     },
+
+    you: { nb: 'Deg', nn: 'Deg', en: 'You' },
 } satisfies Texts
