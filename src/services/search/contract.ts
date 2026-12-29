@@ -13,6 +13,7 @@ export const searchContract = defineSubContract('search', {
     searchAll: {
         params: searchParamsFieldSchemas.pick({
             query: true,
+            categoryOptions: true,
             category: true,
         }).extend({
             query: searchParamsFieldSchemas.shape.query.min(1),
@@ -30,6 +31,7 @@ export const categorySearchContract = defineSubContract('categorySearch', {
     search: {
         params: searchParamsFieldSchemas.pick({
             query: true,
+            options: true,
             limit: true,
         }),
     },

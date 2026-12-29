@@ -13,6 +13,12 @@ export type SearchResult = {
     image: ExpandedImage | null,
 }
 
+/**
+ * The options of a category by name, each a switch that is off until the user switches it on. The search
+ * window draws them, with `label` at the box and `shortLabel` in the line of keys.
+ */
+export type SearchOptions = Record<string, { label: string, shortLabel: string }>
+
 /** What the `search` operation of every service returns: its rows, and the same rows as results. */
 export type SearchReturn<Row> = {
     rows: Row[],

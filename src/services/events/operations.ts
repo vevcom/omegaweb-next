@@ -1,9 +1,11 @@
 import '@ow-server-only'
 import { hasNoAdministrators } from './auth'
 import { eventContract, eventInternalContract } from './contract'
+import { archivedEvents, currentEvents } from './archive'
 import { assertSeenThroughQuotas, linksEvent, readEventAccess, readLinkedEvent, setsCompany } from './access'
 import { requiredLinkedEventProblems } from './setupChecks'
 import { eventSetupCheckedOf } from './setupDraft'
+import { eventSearchOptions } from './searchOptions'
 import { registrationQueueTransaction } from './registration/constants'
 import { lockEvent, registrationsOfEvent } from './registration/queue'
 import { fixVariantPlaces, notifyPromoted } from './registration/fixState'
@@ -482,7 +484,7 @@ export const eventOperations = {
             return await prisma.event.findMany({
                 where: {
                     kind: linksTo,
-                    eventEnd: { gte: new Date() },
+                    ...currentEvents(),
                     AND: [
                         { OR: [{ linkedFrom: { is: null } }, { linkedFrom: { id: params.id } }] },
                         prismaWhereFilter ?? {},
@@ -500,9 +502,7 @@ export const eventOperations = {
             const events = await prisma.event.findMany({
                 select: eventListSelection,
                 where: {
-                    eventEnd: {
-                        gte: new Date()
-                    },
+                    ...currentEvents(),
                     name: {
                         contains: params.name,
                         mode: 'insensitive'
@@ -525,9 +525,7 @@ export const eventOperations = {
             const events = await prisma.event.findMany({
                 ...cursorPagingSelection(params.paging.page),
                 where: {
-                    eventEnd: {
-                        lt: new Date()
-                    },
+                    ...archivedEvents(),
                     name: {
                         contains: params.paging.details.name,
                         mode: 'insensitive'
@@ -546,13 +544,15 @@ export const eventOperations = {
 
     /**
      * The search for the event pages of a site, of which it may have several: the events of the kinds
-     * they show, each linked to on the pages among them that show its kind. Past and coming events are
-     * searched, the most recent first, and only those the session may see, by the authorizer of the lists above.
+     * they show, each linked to on the pages among them that show its kind. The archive is searched too only
+     * when asked for. The latest are first, and only those the session may see are found, by the authorizer of
+     * the lists above.
      */
     search: implementSearchOperation(eventContract.search, {
+        options: eventSearchOptions,
         find: ({
-            prisma, query, take, prismaWhereFilter, config
-        }: SearchFindArgs<Prisma.EventWhereInput, EventPagesConfig[]>) => prisma.event.findMany({
+            prisma, query, options, take, prismaWhereFilter, config
+        }: SearchFindArgs<Prisma.EventWhereInput, EventPagesConfig[], typeof eventSearchOptions>) => prisma.event.findMany({
             take,
             select: {
                 id: true,
@@ -567,6 +567,7 @@ export const eventOperations = {
                 }
             },
             where: {
+                ...(options.includeArchive ? {} : currentEvents()),
                 kind: { in: config.flatMap(pages => pages.kindsToShow) },
                 // The visibility filter is an OR of its own, so the two are joined rather than spread together.
                 AND: [

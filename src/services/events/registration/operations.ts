@@ -36,6 +36,7 @@ import {
 import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { dotOperations } from '@/services/dots/operations'
 import { displayDate } from '@/lib/dates/displayDate'
+import { currentEvents } from '@/services/events/archive'
 import { Smorekopp } from '@/services/error'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
@@ -464,10 +465,7 @@ export const eventRegistrationOperations = {
         read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }): Promise<UpcomingRegistrationOfUser[]> => {
-            const event: Prisma.EventWhereInput = {
-                eventEnd: { gte: new Date() },
-                kind: { in: params.kinds },
-            }
+            const event: Prisma.EventWhereInput = { ...currentEvents(), kind: { in: params.kinds } }
             const registrations = await prisma.eventRegistration.findMany({
                 where: {
                     userId: params.userId,

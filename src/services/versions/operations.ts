@@ -8,7 +8,8 @@ import { markdownToSafeHtml } from '@/lib/html/safeHtml'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { BakedVersions } from './types'
+import type { BakedVersion, BakedVersions, VersionWithNotes } from './types'
+import type { Page } from '@/lib/paging/types'
 
 const bake = defineSubOperation(versionsInternalContract.bake, {
     read: false,
@@ -51,12 +52,12 @@ export const versionsOperations = {
             return current ? { version: current.version, name: current.name, releasedAt: current.releasedAt } : null
         },
     }),
-    readAll: defineOperation(versionsContract.readAll, {
+    readPage: defineOperation(versionsContract.readPage, {
         read: true,
-        operation: async () => {
+        operation: async ({ params }): Promise<VersionWithNotes[]> => {
             const directory = versionsDirectory()
             const { versions } = await readVersions(directory)
-            return Promise.all(versions.map(async ({ notesFile, ...version }) => ({
+            return Promise.all(versionsOfPage(versions, params.paging.page).map(async ({ notesFile, ...version }) => ({
                 ...version,
                 notesHtml: await markdownToSafeHtml(await readFile(join(directory, notesFile), 'utf8'), { gfm: true }),
             })))
@@ -70,6 +71,13 @@ export const versionsOperations = {
         bake,
     },
 } as const
+
+/** A cursor that names no version gives nothing, as one in the database does. */
+function versionsOfPage(versions: BakedVersion[], { cursor, pageSize }: Page<number, { version: string }>) {
+    if (!cursor) return versions.slice(0, pageSize)
+    const last = versions.findIndex(({ version }) => version === cursor.version)
+    return last === -1 ? [] : versions.slice(last + 1, last + 1 + pageSize)
+}
 
 const versionsOfDirectory = new Map<string, Promise<BakedVersions>>()
 

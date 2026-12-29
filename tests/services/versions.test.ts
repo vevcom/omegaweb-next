@@ -6,6 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { GithubRelease } from '@/services/versions/types'
+import type { Page } from '@/lib/paging/types'
 
 const repositoryUrl = 'https://github.com/vevcom/omegaweb-next'
 
@@ -71,7 +72,7 @@ describe('reading the versions', () => {
     test('reads back what was baked, newest first, with the notes as html', async () => {
         await bake('v1.1.0')
 
-        const versions = await versionsOperations.readAll({ session: Session.empty() })
+        const versions = await readPage({ pageSize: 20, page: 0, cursor: null })
         expect(versions.map(version => version.version)).toEqual(['v2.0.0', 'v1.1.0', 'v1.0.0'])
         expect(versions[1]).toMatchObject({
             version: 'v1.1.0',
@@ -90,16 +91,44 @@ describe('reading the versions', () => {
         expect(await versionsOperations.readRepositoryUrl({ session: Session.empty() })).toBe(repositoryUrl)
     })
 
+    test('gives a page at a time, each from after the version of its cursor', async () => {
+        await bake('v2.0.0')
+
+        const first = await readPage({ pageSize: 2, page: 0, cursor: null })
+        const second = await readPage({ pageSize: 2, page: 1, cursor: { version: 'v1.1.0' } })
+        const third = await readPage({ pageSize: 2, page: 2, cursor: { version: 'v1.0.0' } })
+
+        expect(first.map(({ version, current }) => ({ version, current }))).toEqual([
+            { version: 'v2.0.0', current: true },
+            { version: 'v1.1.0', current: false },
+        ])
+        expect(second.map(({ version }) => version)).toEqual(['v1.0.0'])
+        expect(third).toEqual([])
+        expect(await readPage({ pageSize: 2, page: 1, cursor: { version: 'v0.0.1' } })).toEqual([])
+    })
+
+    test('reads and renders the notes of the page asked for alone', async () => {
+        await bake('v2.0.0')
+        rmSync(join(directory, 'v1.0.0.md'))
+
+        const first = await readPage({ pageSize: 2, page: 0, cursor: null })
+        expect(first.map(({ notesHtml }) => notesHtml)).toEqual([
+            expect.stringContaining('v2.0.0 by someone'),
+            expect.stringContaining('v1.1.0 by someone'),
+        ])
+        await expect(readPage({ pageSize: 2, page: 1, cursor: { version: 'v1.1.0' } })).rejects.toBeInstanceOf(Smorekopp)
+    })
+
     test('has no versions and no repository without a versions directory', async () => {
         process.env.VERSIONS_DIR = join(directory, 'missing')
-        expect(await versionsOperations.readAll({ session: Session.empty() })).toEqual([])
+        expect(await readPage({ pageSize: 20, page: 0, cursor: null })).toEqual([])
         expect(await versionsOperations.readCurrent({ session: Session.empty() })).toBeNull()
         expect(await versionsOperations.readRepositoryUrl({ session: Session.empty() })).toBeNull()
     })
 
     test('fails on a versions file that is not json', async () => {
         writeFileSync(join(directory, 'versions.json'), '{ "versions": ')
-        await expect(versionsOperations.readAll({ session: Session.empty() })).rejects.toBeInstanceOf(Smorekopp)
+        await expect(readPage({ pageSize: 20, page: 0, cursor: null })).rejects.toBeInstanceOf(Smorekopp)
     })
 
     test('reads the versions file again after a failed read', async () => {
@@ -141,7 +170,7 @@ describe('reading the versions', () => {
                 current: true,
             }],
         })
-        await expect(versionsOperations.readAll({ session: Session.empty() })).rejects.toBeInstanceOf(Smorekopp)
+        await expect(readPage({ pageSize: 20, page: 0, cursor: null })).rejects.toBeInstanceOf(Smorekopp)
     })
 
     test('fails on a repository url that is no web address', async () => {
@@ -164,6 +193,10 @@ function release(tag: string, publishedAt: string, overrides: Partial<GithubRele
         published_at: publishedAt,
         ...overrides,
     }
+}
+
+function readPage(page: Page<number, { version: string }>) {
+    return versionsOperations.readPage({ params: { paging: { page, details: undefined } }, session: Session.empty() })
 }
 
 function bake(currentTag: string, bakeReleases = releases) {
