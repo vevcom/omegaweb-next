@@ -9,6 +9,8 @@ export const docsLib = {
     pageOfFile,
     nodePathOf,
     nodeAt,
+    folderAddress,
+    pageAddress,
 } as const
 
 function href([tab, ...path]: DocsPath): AppHref {
@@ -42,4 +44,12 @@ function nodeAt(tree: DocsNode, path: DocsPath): DocsNode | undefined {
         (node, name) => node?.children.find(child => child.path.at(-1) === name),
         tree,
     )
+}
+
+function folderAddress(path: DocsPath) {
+    return `/${path.join('/')}/`
+}
+
+function pageAddress(path: DocsPath) {
+    return `/${path.join('/')}.md`
 }

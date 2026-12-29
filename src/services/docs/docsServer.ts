@@ -1,28 +1,21 @@
 import '@ow-server-only'
 import { docsRevalidateSeconds, docsServerUrl, docsTimeoutMs } from './constants'
 import { docsListingSchema } from './schemas'
+import { docsLib } from './lib'
 import logger from '@/lib/logger'
 import { ZodError } from 'zod'
 import type { DocsPath } from './types'
 
 /** What a folder holds. Throws where the docs server fails or answers with something else than a listing. */
 export async function readDocsFolder(path: DocsPath, deadline: AbortSignal) {
-    const response = await request(folderAddress(path), deadline)
+    const response = await request(docsLib.folderAddress(path), deadline)
     return docsListingSchema.parse(await response.json())
 }
 
 /** The markdown of a page. Throws where the docs server fails. */
 export async function readDocsPage(path: DocsPath, deadline?: AbortSignal): Promise<string> {
-    const response = await request(pageAddress(path), deadline)
+    const response = await request(docsLib.pageAddress(path), deadline)
     return response.text()
-}
-
-export function folderAddress(path: DocsPath) {
-    return `/${path.join('/')}/`
-}
-
-export function pageAddress(path: DocsPath) {
-    return `/${path.join('/')}.md`
 }
 
 /** Logs the fault on one line, whatever the docs server put in it. */
