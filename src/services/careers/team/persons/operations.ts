@@ -5,6 +5,7 @@ import { destroyPersons } from './destroyPersons'
 import { withImage } from './withImage'
 import { orNotFound } from '@/prisma/orNotFound'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { swapPositions } from '@/lib/reordering'
 import { imageUploadTransaction } from '@/services/images/subservice/constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -68,19 +69,17 @@ export const careersTeamPersonOperations = {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const persons = prisma8Of(prisma).orm.public.CareerTeamPerson.select('id', 'order', 'departmentId')
-            const person = persons.whereUnique({ id: params.personId })
-            const { order, departmentId } = await person.firstOrThrow()
+            const person = await persons.whereUnique({ id: params.personId }).firstOrThrow()
             const neighbour = await persons
-                .where({ departmentId })
-                .where(other => (data.direction === 'UP' ? other.order.lt(order) : other.order.gt(order)))
-                .orderBy(other => (data.direction === 'UP' ? other.order.desc() : other.order.asc()))
+                .where({ departmentId: person.departmentId })
+                .where(({ order }) => (data.direction === 'UP' ? order.lt(person.order) : order.gt(person.order)))
+                .orderBy(({ order }) => (data.direction === 'UP' ? order.desc() : order.asc()))
                 .first()
             if (!neighbour) throw new ServiceError('BAD PARAMETERS', 'Personen kan ikke flyttes dit')
 
-            // Swapped by way of -1, since the order is unique within the department.
-            await orNotFound(person.updateFirst({ order: -1 }))
-            await orNotFound(persons.whereUnique({ id: neighbour.id }).updateFirst({ order }))
-            await orNotFound(person.updateFirst({ order: neighbour.order }))
+            await swapPositions(person, neighbour, (id, order) => orNotFound(
+                persons.whereUnique({ id }).updateFirst({ order })
+            ))
         },
     }),
 

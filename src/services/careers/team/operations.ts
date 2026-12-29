@@ -5,6 +5,7 @@ import { withImage } from './persons/withImage'
 import { linked } from '@/prisma/linked'
 import { orNotFound } from '@/prisma/orNotFound'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { swapPositions } from '@/lib/reordering'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
@@ -50,18 +51,16 @@ export const careersTeamOperations = {
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             const departments = prisma8Of(prisma).orm.public.CareerTeamDepartment.select('id', 'order')
-            const department = departments.whereUnique({ id: params.departmentId })
-            const { order } = await department.firstOrThrow()
+            const department = await departments.whereUnique({ id: params.departmentId }).firstOrThrow()
             const neighbour = await departments
-                .where(other => (data.direction === 'UP' ? other.order.lt(order) : other.order.gt(order)))
-                .orderBy(other => (data.direction === 'UP' ? other.order.desc() : other.order.asc()))
+                .where(({ order }) => (data.direction === 'UP' ? order.lt(department.order) : order.gt(department.order)))
+                .orderBy(({ order }) => (data.direction === 'UP' ? order.desc() : order.asc()))
                 .first()
             if (!neighbour) throw new ServiceError('BAD PARAMETERS', 'Avdelingen kan ikke flyttes dit')
 
-            // Swapped by way of -1, since the order is unique.
-            await orNotFound(department.updateFirst({ order: -1 }))
-            await orNotFound(departments.whereUnique({ id: neighbour.id }).updateFirst({ order }))
-            await orNotFound(department.updateFirst({ order: neighbour.order }))
+            await swapPositions(department, neighbour, (id, order) => orNotFound(
+                departments.whereUnique({ id }).updateFirst({ order })
+            ))
         },
     }),
 
