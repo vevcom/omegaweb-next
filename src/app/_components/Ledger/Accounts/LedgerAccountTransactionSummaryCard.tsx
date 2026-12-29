@@ -26,17 +26,15 @@ export const LedgerAccountTransactionSummary = componentWithSkeleton<Known, Read
         <Card>
             <h2 className="text-base-content">Transaksjoner</h2>
             {loaded && transactions.length === 0 ? <p className="text-base-content">{emptyTransactionsText}</p> : (
-                <div className="overflow-x-auto">
-                    <LedgerTransactionTable>
-                        {loaded ? transactions.map(transaction => (
-                            <LedgerTransactionRow key={transaction.id} accountId={accountId} transaction={transaction} />
-                        )) : Array.from({ length: transactionSummarySize }, (_, row) => (
-                            <tr key={row}>
-                                <td colSpan={5}><Skeleton className="h-lh w-full" /></td>
-                            </tr>
-                        ))}
-                    </LedgerTransactionTable>
-                </div>
+                <LedgerTransactionTable>
+                    {loaded ? transactions.map(transaction => (
+                        <LedgerTransactionRow key={transaction.id} accountId={accountId} transaction={transaction} />
+                    )) : Array.from({ length: transactionSummarySize }, (_, row) => (
+                        <tr key={row}>
+                            <td colSpan={5}><Skeleton className="h-lh w-full" /></td>
+                        </tr>
+                    ))}
+                </LedgerTransactionTable>
             )}
             {transactionsHref && (
                 <ButtonLink href={transactionsHref} className="inline-flex items-center gap-2">

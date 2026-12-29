@@ -16,6 +16,7 @@ import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import RowLink from '@/components/Table/RowLink'
 import { appHref } from '@/lib/sites/href'
+import Table from '@/components/Table/Table'
 import type { ChannelWithAccess } from '@/services/notifications/channels/types'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -81,7 +82,7 @@ const { page, generateMetadata } = serverPage({
                     </Form.Allowed>
                 }
             >
-                <table className="ohma-table">
+                <Table>
                     <thead>
                         <tr>
                             <th>Navn</th>
@@ -132,7 +133,7 @@ const { page, generateMetadata } = serverPage({
                             </tr>
                         ))}
                     </tbody>
-                </table>
+                </Table>
             </PageWrapper>
         )
     },

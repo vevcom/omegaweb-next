@@ -7,6 +7,7 @@ import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
+import Table from '@/components/Table/Table'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -25,7 +26,7 @@ const { page, generateMetadata } = serverPage({
                 </Form.Allowed>
             }
         >
-            <table className="ohma-table">
+            <Table>
                 <thead>
                     <tr>
                         <Form.Allowed submitter={UpdateStudyProgrammeSubmitter}><th>Rediger</th></Form.Allowed>
@@ -38,7 +39,7 @@ const { page, generateMetadata } = serverPage({
                     </tr>
                 </thead>
                 <StudyProgrammeTableBody studyprogrammes={studyprogrammes} />
-            </table>
+            </Table>
         </PageWrapper>
     ),
 })

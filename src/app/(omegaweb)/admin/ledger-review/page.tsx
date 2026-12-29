@@ -5,6 +5,7 @@ import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { displayAmount } from '@/lib/currency/convert'
 import Date from '@/components/Date/Date'
 import { serverPage } from '@/app/ServerPage'
+import Table from '@/components/Table/Table'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -21,7 +22,7 @@ const { page, generateMetadata } = serverPage({
                 den automatiske gjennomgangen av hovedboken). Disse må håndteres manuelt.
             </p>
             {reviews.length === 0 ? <p>Ingen saker trenger oppfølging akkurat nå.</p> : (
-                <table className="ohma-table">
+                <Table>
                     <thead>
                         <tr>
                             <th>Dato</th>
@@ -54,7 +55,7 @@ const { page, generateMetadata } = serverPage({
                             )
                         })}
                     </tbody>
-                </table>
+                </Table>
             )}
         </PageWrapper>
     ),

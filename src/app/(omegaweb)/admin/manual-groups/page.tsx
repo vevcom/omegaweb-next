@@ -12,6 +12,7 @@ import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
+import Table from '@/components/Table/Table'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPencil } from '@fortawesome/free-solid-svg-icons'
 import type { PageOperationArgs } from '@/app/ServerPage'
@@ -52,7 +53,7 @@ const { page, generateMetadata } = serverPage({
                     Omega inkrementeres blir de stående i forrige orden til noen velger hvilke medlemmer
                     som skal videre.
                 </p>
-                <table className="ohma-table">
+                <Table>
                     <thead>
                         <tr>
                             <Form.Allowed submitter={updateRunning}>
@@ -113,7 +114,7 @@ const { page, generateMetadata } = serverPage({
                                 </tr>
                             ))}
                     </tbody>
-                </table>
+                </Table>
             </PageWrapper>
         )
     },

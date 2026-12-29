@@ -9,6 +9,7 @@ import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
+import Table from '@/components/Table/Table'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 /** One product of the catalogue: what it is, and the shops that sell it. */
@@ -44,7 +45,7 @@ const { page, generateMetadata } = serverPage({
                 </div>
             </div>
 
-            <table className="ohma-table">
+            <Table>
                 <thead>
                     <tr>
                         <th>Butikk</th>
@@ -59,7 +60,7 @@ const { page, generateMetadata } = serverPage({
                         <td>{displayAmount(shopProduct.price, false)}</td>
                     </tr>)}
                 </tbody>
-            </table>
+            </Table>
         </PageWrapper>
     ),
 })

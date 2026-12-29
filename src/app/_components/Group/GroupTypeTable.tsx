@@ -1,4 +1,5 @@
 import SiteLink from '@/components/SiteLink/SiteLink'
+import Table from '@/components/Table/Table'
 import type { AppHref } from '@/lib/sites/href'
 
 export type GroupTypeTableRow = {
@@ -46,8 +47,7 @@ export default function GroupTypeTable({
     )
 
     return (
-        <table className="
-            ohma-table
+        <Table className="
             [&_a]:text-primary [&_a]:no-underline
             [&_a:hover]:underline
         ">
@@ -88,6 +88,6 @@ export default function GroupTypeTable({
                     )
                 })}
             </tbody>
-        </table>
+        </Table>
     )
 }

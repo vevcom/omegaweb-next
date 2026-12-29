@@ -1,3 +1,4 @@
+import Table from '@/components/Table/Table'
 import type { ReactNode } from 'react'
 
 export const emptyTransactionsText = 'Her var det tomt! Hva med å ta seg en tur innom Kiogeskabet?'
@@ -7,7 +8,7 @@ type Props = {
 }
 
 export default function LedgerTransactionTable({ children }: Props) {
-    return <table className="ohma-table">
+    return <Table>
         <thead>
             <tr>
                 <th>Dato</th>
@@ -20,5 +21,5 @@ export default function LedgerTransactionTable({ children }: Props) {
         <tbody>
             {children}
         </tbody>
-    </table>
+    </Table>
 }

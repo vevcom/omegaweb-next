@@ -6,6 +6,7 @@ import { displayAmount } from '@/lib/currency/convert'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 import { ledgerAccountName } from '@/services/ledger/accounts/ledgerAccountName'
+import Table from '@/components/Table/Table'
 
 export default function LedgerAccountList() {
     return <Paging.Provider
@@ -25,7 +26,7 @@ export default function LedgerAccountList() {
                 </tr>
             }
             wrapper={children =>
-                <table className="ohma-table">
+                <Table>
                     <thead>
                         <tr>
                             <th>Navn</th>
@@ -38,7 +39,7 @@ export default function LedgerAccountList() {
                     ">
                         {children}
                     </tbody>
-                </table>
+                </Table>
             }
         />
     </Paging.Provider>

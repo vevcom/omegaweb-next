@@ -11,6 +11,7 @@ import { serverPage, withFallback } from '@/app/ServerPage'
 import Image from '@/components/Image/Image'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
+import Table from '@/components/Table/Table'
 
 /** The product catalogue across every shop. Which shops sell a product is on its own page. */
 const { page, generateMetadata } = serverPage({
@@ -32,7 +33,7 @@ const { page, generateMetadata } = serverPage({
                 </Form.Allowed>
             }
         >
-            <table className="ohma-table">
+            <Table>
                 <thead>
                     <tr>
                         <th></th>
@@ -72,7 +73,7 @@ const { page, generateMetadata } = serverPage({
                         <td>{product.suggestedPrice === null ? '' : displayAmount(product.suggestedPrice, false)}</td>
                     </tr>)}
                 </tbody>
-            </table>
+            </Table>
         </PageWrapper>
     ),
 })
