@@ -1,4 +1,4 @@
-import { groupOf } from 'tests/eventSetup'
+import { createEventWithSlots, groupOf } from 'tests/eventSetup'
 import { recordSentMail, refusedWith, testSession } from 'tests/utils'
 import { slotPlacingSetupOf, slotsToPlaceIn, variantSetupsOf, withPlacesOfSlots } from '@/services/events/setupDraft'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -24,7 +24,6 @@ const time = {
 const period = {
     registrationStart: new Date(Date.now() - HOUR),
     registrationEnd: new Date(Date.now() + 24 * HOUR),
-    takesPayment: false,
 }
 const open: VisibilityRequirement[] = []
 
@@ -65,36 +64,12 @@ beforeEach(() => {
 
 afterAll(() => notifySpy.mockRestore())
 
-/** An event with one slotted variant of as many slots as its quotas have places. */
-async function createSlottedEvent(
+const createSlottedEvent = (
     name: string,
     quotas: { places: number, visibilityRequirements: VisibilityRequirement[] }[] = [
         { places: 3, visibilityRequirements: open },
     ],
-) {
-    const event = await eventOperations.create.internalCall({
-        params: {},
-        data: { kind: 'ORDINARY', name, location: 'Lophtet', ...time, visibilityAdminRequirements: [{ conditions: [] }] },
-    })
-    await eventOperations.saveSetup.internalCall({
-        params: { id: event.id },
-        data: {
-            waitingList: true,
-            variants: [{
-                name: 'Påmelding',
-                registrationType: 'SLOTTED',
-                ...period,
-                ...slotScheduleSetupOf(scheduleOf(quotas.reduce((sum, quota) => sum + quota.places, 0))),
-                quotas: quotas.map((quota, index) => ({ name: `Kvote ${index}`, ...quota })),
-            }],
-        },
-    })
-    const variant = await prisma.eventVariant.findFirstOrThrow({
-        where: { eventId: event.id },
-        include: { quotas: { orderBy: { order: 'asc' } }, slots: { orderBy: { start: 'asc' } } },
-    })
-    return { eventId: event.id, variant, quotas: variant.quotas, slots: variant.slots }
-}
+) => createEventWithSlots({ name, time, period, quotas, waitingList: true })
 
 const register = (eventId: number, userId: number, slotId?: number) => eventRegistrationOperations.create.internalCall({
     params: { eventId, userId, slotId },
