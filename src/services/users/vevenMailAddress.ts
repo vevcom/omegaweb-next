@@ -1,6 +1,8 @@
 import '@ow-server-only'
 import { userContract, userInternalContract } from './contract'
 import { userPartitions } from './constants'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { implementMailAddressOperations } from '@/services/mail/address/implement'
 import { MAIL_ADDRESS_LOCAL_PART, MAIL_ADDRESS_LOCAL_PART_MAX_LENGTH } from '@/services/mail/address/schemas'
 import { defineSubOperation } from '@/services/serviceOperation'
@@ -53,10 +55,13 @@ const ownUser = ({ implementationParams }: { implementationParams: { userId: num
 })
 
 const implemented = implementMailAddressOperations(userContract.vevenMailAddress, {
-    readMailAddress: async ({ prisma, implementationParams }) => (await prisma.user.findUniqueOrThrow({
-        where: { id: implementationParams.userId, ...userPartitions.unarchived },
-        select: { mailAddress: true },
-    })).mailAddress,
+    readMailAddress: async ({ prisma, implementationParams }) => (await prisma8Of(prisma).orm.public.User
+        .whereUnique({ id: implementationParams.userId })
+        .where(userPartitions.unarchived)
+        .select('id')
+        .include('mailAddress')
+        .firstOrThrow()
+    ).mailAddress,
     read: { authorizerData: ownUser },
     update: {},
     updateForwarding: { authorizerData: ownUser },
@@ -74,23 +79,21 @@ const createDefault = defineSubOperation(userInternalContract.createDefault, {
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }): Promise<string> => {
-        const user = await prisma.user.findUniqueOrThrow({
-            where: { id: params.id },
-            select: { id: true, username: true, vevenMailAddress: true },
-        })
+        const { User, MailAddress } = prisma8Of(prisma).orm.public
+        const user = await User
+            .whereUnique({ id: params.id })
+            .select('id', 'username', 'vevenMailAddress')
+            .firstOrThrow()
         if (user.vevenMailAddress !== null) return user.vevenMailAddress
 
         loadDomainConfig()
         const domain = DomainContext.mailDomainOf(Site.root)
         for (let attempt = 0; attempt < DEFAULT_VEVEN_MAIL_ADDRESS_ATTEMPTS; attempt++) {
             const localPart = defaultVevenMailAddressLocalPartAt(user, attempt)
-            const taken = await prisma.mailAddress.findUnique({
-                where: { address: `${localPart}@${domain}` },
-                select: { id: true },
-            })
+            const taken = await MailAddress.where({ address: `${localPart}@${domain}` }).select('id').first()
             if (taken) continue
             const { address } = await implemented.internal.create.internalCall({ prisma, data: { localPart, domain } })
-            await prisma.user.update({ where: { id: user.id }, data: { vevenMailAddress: address } })
+            await orNotFound(User.whereUnique({ id: user.id }).select('id').updateFirst({ vevenMailAddress: address }))
             return address
         }
         throw new ServiceError('SERVER ERROR', `Fant ingen ledig e-postadresse til ${user.username}`)

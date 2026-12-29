@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { userPartitions } from './constants'
 import { vevenMailAddressOperations } from './vevenMailAddress'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma } from '@/prisma-pn-client-instance'
 import logger from '@/lib/logger'
 
@@ -14,11 +15,11 @@ import logger from '@/lib/logger'
  * @returns how many users were given an address.
  */
 export async function giveMissingVevenMailAddresses(): Promise<number> {
-    const users = await prisma.user.findMany({
-        where: { ...userPartitions.unarchived, vevenMailAddress: null },
-        select: { id: true, username: true },
-        orderBy: { id: 'asc' },
-    })
+    const users = await prisma8Of(prisma).orm.public.User
+        .where({ ...userPartitions.unarchived, vevenMailAddress: null })
+        .select('id', 'username')
+        .orderBy(({ id }) => id.asc())
+        .all()
     let given = 0
     for (const user of users) {
         try {
