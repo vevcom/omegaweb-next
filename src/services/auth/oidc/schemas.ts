@@ -1,11 +1,10 @@
-import { oidcProtocol } from './constants'
-import { isOidcScope } from './scopeNames'
-import { oidcWireNames } from './wire'
+import { oidcProtocol, oidcWireNames } from './constants'
+import { oidcLib } from './lib'
 import { loginSessionParamsFieldSchemas } from '@/services/auth/loginSessions/schemas'
 import { z } from 'zod'
 
 /**
- * A parameter as it comes off the wire, see wire.ts: null when it is not there, which is refused
+ * A parameter as it comes off the wire, see oidcWireNames: null when it is not there, which is refused
  * by the parameter's wire name, as is an empty one.
  */
 const parameter = (wireName: string) => z.string().nullable().transform((value, context) => {
@@ -31,7 +30,7 @@ export const oidcParamsFieldSchemas = z.object({
     ),
     /** The scopes asked for, space separated. Unknown ones are ignored, as section 3.1.2.1 says; `openid` must be there. */
     scope: parameter(oidcWireNames.scope)
-        .transform(scope => scope.split(' ').filter(isOidcScope))
+        .transform(scope => scope.split(' ').filter(oidcLib.isScope))
         .refine(scopes => scopes.includes('openid'), 'An OpenID Connect request asks for the openid scope'),
     /** The client's own value, which it gets back with the code and ties the answer to its request by. */
     state: parameter(oidcWireNames.state),
