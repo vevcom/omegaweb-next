@@ -31,10 +31,10 @@ says which, as `in/` and `company/` on LinkedIn, so the link follows from the in
 **The link is made when the icons are read**, by `ownedSocialIcons`. A read of an owner gives `links`, which a page shows, and
 `inputs`, which a form edits. A component makes no link, and the shared cache holds the row and not the links.
 
-**A user may paste the address of the page.** `readSocialInput` takes the input out of it: the path, or the part of the address
-whose own link is that address. So an entry says only how a link is made and not how it is read, and `otherHosts` where the
-platform has addresses on more hosts than that of the link. An address that holds no input is refused, such as that of a post.
-A page of the platform's own that has one word for its path, such as `x.com/search`, is taken for a name.
+**A user may paste the address of the page.** `socialIconsLib.readInput` takes the input out of it: the path, or the part of
+the address whose own link is that address. So an entry says only how a link is made and not how it is read, and `otherHosts`
+where the platform has addresses on more hosts than that of the link. An address that holds no input is refused, such as that
+of a post. A page of the platform's own that has one word for its path, such as `x.com/search`, is taken for a name.
 
 **A link leads to its own platform**, since the icon tells the reader where it goes. The entry writes the host, and `input` must
 admit no character that ends or leaves a path: no `:`, `?`, `#`, `%`, `\`, `@` or blank, a `/` only after a word the entry names, and
