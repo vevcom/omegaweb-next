@@ -175,16 +175,12 @@ export const ledgerTransactionOperations = {
         authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: params.paging.details.accountId })],
         }),
-        operation: async ({ prisma, params: { paging } }) => {
-            const { where, ...selection } = sortedPageSelection(paging.page, ledgerTransactionPageOrder)
-            return await prisma.ledgerTransaction.findMany({
-                ...selection,
-                where: {
-                    AND: [{ ledgerEntries: { some: { ledgerAccountId: paging.details.accountId } } }, where],
-                },
-                include: expandedLedgerTransactionIncluder,
-            })
-        },
+        operation: async ({ prisma, params: { paging } }) => await prisma.ledgerTransaction.findMany({
+            ...sortedPageSelection(paging.page, ledgerTransactionPageOrder, {
+                ledgerEntries: { some: { ledgerAccountId: paging.details.accountId } },
+            }),
+            include: expandedLedgerTransactionIncluder,
+        }),
     }),
 
     /**

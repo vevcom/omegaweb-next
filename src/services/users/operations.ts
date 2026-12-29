@@ -709,8 +709,6 @@ async function readUserPage(
     usersCovered: Prisma.UserWhereInput,
 ): Promise<UserPagingReturn[]> {
     const { page, details } = params.paging
-    const { where, ...selection } = sortedPageSelection(page, userPageOrder(details.sort))
-
     if (details.groups.length > maxNumberOfGroupsInFilter) {
         throw new ServiceError('BAD PARAMETERS', 'For mange grupper i filteret')
     }
@@ -721,7 +719,19 @@ async function readUserPage(
     const groups = [...details.groups, ...(details.selectedGroup ? [details.selectedGroup] : [])]
 
     const users = await prisma.user.findMany({
-        ...selection,
+        ...sortedPageSelection(page, userPageOrder(details.sort), {
+            AND: [
+                usersCovered,
+                ...everyWordInSomeNamePart(details.partOfName),
+                ...groups.map(group => ({
+                    memberships: {
+                        some: {
+                            ...getMembershipFilter(group.groupOrder, group.groupId),
+                        }
+                    }
+                })),
+            ],
+        }),
         select: {
             ...userCardSelection,
             image: { include: expandedImageIncluder },
@@ -755,20 +765,6 @@ async function readUserPage(
 
                 }
             },
-        },
-        where: {
-            AND: [
-                usersCovered,
-                ...everyWordInSomeNamePart(details.partOfName),
-                ...groups.map(group => ({
-                    memberships: {
-                        some: {
-                            ...getMembershipFilter(group.groupOrder, group.groupId),
-                        }
-                    }
-                })),
-                where,
-            ],
         },
     })
     const defaultProfileImage = await standardImageCollectionOperations.readStandardImage.internalCall({
