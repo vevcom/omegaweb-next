@@ -13,6 +13,7 @@ import UserSettingsNav from '@/app/(omegaweb)/users/[username]/UserSettingsNav'
 import DirectMessageButton from '@/app/(omegaweb)/users/[username]/DirectMessageButton'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { siteRedirect } from '@/app/domainContextOfRequest'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { appHref } from '@/lib/sites/href'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { omegaAuthLinks } from '@/app/(omegaweb)/(auth)/links'
@@ -91,7 +92,7 @@ const { page, generateMetadata } = serverPage({
                                                 className="mt-[0.5em]"
                                                 key={`${membership.committee.shortName}-${membership.order}`}
                                             >
-                                                <SiteLink href={omegaLinks.committee(membership.committee)}>
+                                                <SiteLink to={committeeRoutes.committee(membership.committee)}>
                                                     <p className="
                                                         rounded-[0.3em] p-[0.5em] bg-primary text-primary-content
                                                         inline-block
@@ -110,7 +111,7 @@ const { page, generateMetadata } = serverPage({
                                             {committeeMembershipsByOrder.map(membership =>
                                                 <SiteLink
                                                     key={`${membership.committee.shortName}-${membership.order}`}
-                                                    href={omegaLinks.committee(membership.committee)}
+                                                    to={committeeRoutes.committee(membership.committee)}
                                                     className="no-underline group"
                                                 >
                                                     <p className="

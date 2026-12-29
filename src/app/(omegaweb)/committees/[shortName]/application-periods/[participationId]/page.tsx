@@ -1,17 +1,17 @@
 import {
     committeeParticipationServerCapabilities,
 } from '@/capabilities/applications/committeeParticipation/serverCapabilities'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { serverPage } from '@/app/ServerPage'
 import ProfilePicture from '@/components/User/ProfilePicture'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { omegaLinks } from '@/app/(omegaweb)/links'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ shortName: string, participationId: string }>) => {
-        const participationId = parseInt(params.participationId, 10)
-        return committeeParticipationServerCapabilities.read({ params: { participationId } })
-    },
+    route: committeeRoutes.committee.applicationPeriods.participation,
+    operation: ({ params: { participationId } }) => (
+        committeeParticipationServerCapabilities.read({ params: { participationId } })
+    ),
     metadata: ({ committeeName }) => ({ title: `Søknader til ${committeeName}` }),
     render: ({ data: { periodName, applications } }) => {
         const sortedApplications = [...applications].sort(

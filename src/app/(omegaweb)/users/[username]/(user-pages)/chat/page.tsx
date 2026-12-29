@@ -12,7 +12,7 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import UpdateNotificationSubscription from '@/components/Notifications/UpdateNotificationSubscription'
 import { serverPage } from '@/app/ServerPage'
 import { appHref, externalHref } from '@/lib/sites/href'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import type { PageOperationArgs } from '@/app/ServerPage'
 import type { SubscribableChannel } from '@/components/Notifications/UpdateNotificationSubscription'
 
@@ -109,7 +109,7 @@ const { page, generateMetadata } = serverPage({
                                             <span className="font-medium">{space.name}</span>
                                             {space.committee && (
                                                 <SiteLink
-                                                    href={omegaLinks.committee(space.committee)}
+                                                    to={committeeRoutes.committee(space.committee)}
                                                     className="text-base-content/80"
                                                 >
                                                 Komiteen

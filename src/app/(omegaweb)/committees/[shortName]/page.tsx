@@ -4,17 +4,12 @@ import { committeeServerCapabilities } from '@/capabilities/groups/committees/se
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import UserCard from '@/components/User/UserCard'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
-
-export type PropTypes = {
-    params: Promise<{
-        shortName: string
-    }>
-}
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ shortName: string }>) => {
+    route: committeeRoutes.committee,
+    operation: async ({ params }) => {
         const committee = await getCommittee(params.shortName)
 
         const [paragraph, members] = await Promise.all([

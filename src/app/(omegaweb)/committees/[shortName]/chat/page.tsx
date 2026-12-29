@@ -11,11 +11,12 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ shortName: string }>) => {
+    route: committeeRoutes.committee.chat,
+    operation: async ({ params }) => {
         const committee = await getCommittee(params.shortName)
         const chatSpace = await committeeServerCapabilities.readChatSpace({ params: { groupId: committee.groupId } })
         return { committee, chatSpace }

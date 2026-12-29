@@ -33,8 +33,8 @@ import { videoLinkIsSet } from '@/services/applications/committeeParticipation/c
 import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { appHref } from '@/lib/sites/href'
-import { omegaLinks } from '@/app/(omegaweb)/links'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const periodDateItemClassName = `
@@ -184,7 +184,7 @@ const { page, generateMetadata } = serverPage({
                             Logg inn for å søke
                         </ButtonLink>
                     }
-                    <ButtonLink href={omegaLinks.committee(part.committee)} color="neutral" className="m-0!">
+                    <ButtonLink to={committeeRoutes.committee(part.committee)} color="neutral" className="m-0!">
                         Les mer
                     </ButtonLink>
                     <CmsLink

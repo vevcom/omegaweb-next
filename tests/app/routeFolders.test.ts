@@ -54,11 +54,11 @@ describe.each(routesFiles)('%s', routesFile => {
             .toEqual(pagesOfPart.map(file => addressOf(dirname(file))).toSorted())
     })
 
-    // A part is moved to its routes as a whole.
-    test('has pages that each take their own route, or none that take any', () => {
-        const taken = pagesOfPart.map(file => ({ file, route: routeTakenBy(file, routesFile) }))
-        if (taken.every(({ route }) => route === null)) return
-        expect(taken).toEqual(pagesOfPart.map(file => ({ file, route: addressOf(dirname(file)) })))
+    test('has no page that takes the route of another', () => {
+        const taken = pagesOfPart
+            .map(file => ({ file, route: routeTakenBy(file, routesFile) }))
+            .filter(({ route }) => route !== null)
+        expect(taken).toEqual(taken.map(({ file }) => ({ file, route: addressOf(dirname(file)) })))
     })
 })
 
@@ -97,14 +97,14 @@ function routeTakenBy(pageFile: string, routesFile: string): string | null {
     const [, own] = /\broute: (\w+(?:\.\w+)+)/.exec(source) ?? []
     if (own) {
         const [name, ...members] = own.split('.')
-        return addressOfRoute(memberOf(partNamed(name), members))
+        return addressOfRoute(memberOf(partNamed(name), members)) ?? `no route: ${own}`
     }
     const [, kitPage] = /from '@\/pageKits\/(\w+\/pages\/\w+)'/.exec(source) ?? []
     if (!kitPage) return null
     const [, ofKit] = /\broute: \w+\(config\)\.(\w+(?:\.\w+)*)/.exec(sourceOf(`_pageKits/${kitPage}.tsx`)) ?? []
     if (!ofKit) return null
     if (!source.includes(`from '@/app/${dirname(routesFile)}/config'`)) return 'the config of another mount'
-    return addressOfRoute(memberOf(partOf(routesFile), ofKit.split('.')))
+    return addressOfRoute(memberOf(partOf(routesFile), ofKit.split('.'))) ?? `no route: ${ofKit}`
 }
 
 function partOf(routesFile: string): unknown {

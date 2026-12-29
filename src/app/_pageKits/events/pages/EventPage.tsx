@@ -1,9 +1,9 @@
 import styles from './EventPage.module.scss'
 import { readEventPageAccess } from './readEventPageAccess'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { eventLinks } from '@/pageKits/events/links'
 import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventKinds } from '@/services/events/kinds'
-import { omegaLinks } from '@/app/(omegaweb)/links'
 import ShowAndEditName from '@/components/Event/ShowAndEditName'
 import RegistrationUI from '@/components/Event/RegistrationUI'
 import RegistrationsList from '@/components/Event/RegistrationsList'
@@ -414,7 +414,7 @@ export function eventPage(config: EventPagesConfig) {
                             {event.hostedByCommittee && <p className={iconRowClassName}>
                                 <FontAwesomeIcon icon={faPeopleGroup} />
                                 <span>
-                                    Arrangeres av <SiteLink href={omegaLinks.committee(event.hostedByCommittee)}>
+                                    Arrangeres av <SiteLink to={committeeRoutes.committee(event.hostedByCommittee)}>
                                         {event.hostedByCommittee.name}
                                     </SiteLink>
                                 </span>

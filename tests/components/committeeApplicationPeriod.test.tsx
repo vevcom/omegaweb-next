@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 // an import at the top is run before it.
 jest.mock('../../src/app/_components/SiteLink/SiteLink', () => ({
     __esModule: true,
-    default: ({ href, children }: { href: string, children: ReactNode }) => <a href={href}>{children}</a>,
+    default: ({ to, children }: { to: { href: string }, children: ReactNode }) => <a href={to.href}>{children}</a>,
 }))
 const loading = import('@/app/(omegaweb)/committees/[shortName]/application-periods/PeriodSection')
 

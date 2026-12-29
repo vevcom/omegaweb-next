@@ -2,6 +2,7 @@
 //Higher placment in array gives hight priority on where it is placed (ie menu vs. navbar)
 //does not include / or /login (or profile route) as they are always shown and ar special
 import { adminNavDef } from '@/app/(omegaweb)/admin/adminNavDef'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
 import { omegaJobAdLinks } from '@/app/(omegaweb)/job-ads/links'
 import { revueLinks } from '@/app/(revue)/links'
@@ -110,7 +111,7 @@ export const navDef = defineNavDef([
     {
         key: 'committees',
         name: 'Komitéer',
-        href: appHref('/committees'),
+        href: committeeRoutes.list.href,
         icon: faBeer,
         needsCapabilities: () => [{ capability: committeeCapabilities.readAll }],
     },

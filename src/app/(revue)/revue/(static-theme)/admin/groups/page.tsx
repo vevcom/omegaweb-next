@@ -1,8 +1,8 @@
 import CreateRevueGroupForms from './CreateRevueGroupForms'
 import { CreateRevueSubGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
-import { omegaLinks } from '@/app/(omegaweb)/links'
 import { Form } from '@/components/Form/Form'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -79,7 +79,7 @@ const { page, generateMetadata } = serverPage({
                                 <SiteLink href={revueAdminLinks.group(revueGroup)} className="font-semibold">
                                     {revueGroup.name}
                                 </SiteLink>
-                                <SiteLink href={omegaLinks.committee(revueGroup.committee)} toMainDomainServingSite>
+                                <SiteLink to={committeeRoutes.committee(revueGroup.committee)} toMainDomainServingSite>
                                     {revueGroup.committee.name} på Omegaveven
                                 </SiteLink>
                             </li>

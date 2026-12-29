@@ -3,13 +3,14 @@ import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import {
     committeeParticipationServerCapabilities,
 } from '@/capabilities/applications/committeeParticipation/serverCapabilities'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const tableEntryClassName = 'border-2 border-[hsla(0,0%,70%,0.507)] p-[1em]'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ shortName: string }>) => {
+    route: committeeRoutes.committee.applicationPeriods,
+    operation: async ({ params }) => {
         const committee = await getCommittee(params.shortName)
         const committeePeriodes = await committeeParticipationServerCapabilities.readAll({
             params: { committeeId: committee.id },

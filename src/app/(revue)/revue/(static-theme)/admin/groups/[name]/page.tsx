@@ -4,8 +4,8 @@ import ManageRevueSubGroupMembers from '@/app/(revue)/_components/ManageRevueSub
 import { UpdateRevueGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { revueLinks } from '@/app/(revue)/links'
-import { omegaLinks } from '@/app/(omegaweb)/links'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -46,7 +46,7 @@ const { page, generateMetadata } = serverPage({
                     <span>{groupTypesConfig[revueGroup.type].name}</span>
                     {subGroup && <span>Orden {subGroup.order}{subGroup.pensioned && ', pensjonert'}</span>}
                     {revueGroup.committee && (
-                        <SiteLink href={omegaLinks.committee(revueGroup.committee)} toMainDomainServingSite>
+                        <SiteLink to={committeeRoutes.committee(revueGroup.committee)} toMainDomainServingSite>
                             {revueGroup.committee.name} på Omegaveven
                         </SiteLink>
                     )}

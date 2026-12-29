@@ -4,8 +4,8 @@ import ManageRevueSubGroupMembers from '@/app/(revue)/_components/ManageRevueSub
 import { revueGroupClientCapabilities } from '@/capabilities/revue/groups/clientCapabilities'
 import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
 import yearFromParam from '@/app/(revue)/revue/[year]/yearFromParam'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { revueLinks } from '@/app/(revue)/links'
-import { omegaLinks } from '@/app/(omegaweb)/links'
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import { revueSubGroupServerCapabilities } from '@/capabilities/groups/revueSubGroups/serverCapabilities'
 import { groupTypesConfig } from '@/services/groups/constants'
@@ -79,7 +79,7 @@ const { page, generateMetadata } = serverPage({
                         </h1>
                         {group.committee && (
                             <SiteLink
-                                href={omegaLinks.committee(group.committee)}
+                                to={committeeRoutes.committee(group.committee)}
                                 toMainDomainServingSite
                                 className="
                                     inline-flex items-center gap-2 text-m
