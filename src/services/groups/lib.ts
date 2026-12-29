@@ -7,18 +7,18 @@ import type {
 } from './types'
 
 export const groupLib = {
-    inferGroupName,
-    inferGroupNameIfValid,
-    flattenExpandedGroups,
-    findGroup,
+    inferName,
+    inferNameIfValid,
+    flattenExpanded,
+    find,
     orderOptions,
 } as const
 
 /**
  * Gives a group a display name based on its group type and the matching type-specific relation.
  */
-function inferGroupName(group: GroupWithRelationsNameInferencer): string {
-    return inferGroupNameIfValid(group) ?? 'Group with unknown name'
+function inferName(group: GroupWithRelationsNameInferencer): string {
+    return inferNameIfValid(group) ?? 'Group with unknown name'
 }
 
 /**
@@ -26,7 +26,7 @@ function inferGroupName(group: GroupWithRelationsNameInferencer): string {
  * relation its group type needs is not there. Safe in client components, unlike checkGroupValidity,
  * which logs an invalid group on the server.
  */
-function inferGroupNameIfValid(
+function inferNameIfValid(
     group: GroupWithDumbRelations<'name', 'name', 'level', 'name', 'omegaMembershipLevel', 'name', 'revueGroup'>
 ): string | null {
     switch (group.groupType) {
@@ -56,11 +56,11 @@ function inferGroupNameIfValid(
  * session may not read. Use it where a caller genuinely wants every group it can see at once - a
  * caller that works per group type should index the record instead.
  */
-function flattenExpandedGroups(groupsOfAllTypes: ExpandedGroupsOfAllTypes): ExpandedGroup[] {
+function flattenExpanded(groupsOfAllTypes: ExpandedGroupsOfAllTypes): ExpandedGroup[] {
     return Object.values(groupsOfAllTypes).flatMap(groups => groups ?? [])
 }
 
-function findGroup(groups: ExpandedGroup[], groupId: number): ExpandedGroup | undefined {
+function find(groups: ExpandedGroup[], groupId: number): ExpandedGroup | undefined {
     return groups.find(group => group.id === groupId)
 }
 

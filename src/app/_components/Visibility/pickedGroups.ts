@@ -32,7 +32,7 @@ export function withPickedGroups(
             groupIds.includes(condition.groupId) || !isAsPicked(condition, groups, defaultRequirements)
         )),
         ...groupIds.flatMap(groupId => {
-            const group = groupLib.findGroup(groups, groupId)
+            const group = groupLib.find(groups, groupId)
             return group ? [conditionOfPickedGroup(group, defaultRequirements)] : []
         }),
     ])
@@ -67,7 +67,7 @@ function isAsPicked(
     groups: ExpandedGroup[],
     defaultRequirements: DefaultMembershipRequirements,
 ) {
-    const group = groupLib.findGroup(groups, condition.groupId)
+    const group = groupLib.find(groups, condition.groupId)
     return group !== undefined
         && visibilityLib.conditionKey(condition)
             === visibilityLib.conditionKey(conditionOfPickedGroup(group, defaultRequirements))

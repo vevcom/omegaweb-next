@@ -38,7 +38,7 @@ export default function OmegaIdReader({
     const lastRead = useRef({ userId: -1, time: 0 })
 
     const handleScan = async (rawToken: string, showWaiting: () => void): Promise<ScanResult | null> => {
-        const token = omegaIdLib.decompressOmegaId(rawToken)
+        const token = omegaIdLib.decompress(rawToken)
         if (!token.success) {
             return { success: false, text: actionErrorText(token) }
         }

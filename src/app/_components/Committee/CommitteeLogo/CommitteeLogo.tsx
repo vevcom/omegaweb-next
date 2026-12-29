@@ -37,7 +37,7 @@ export default function CommitteeLogo({ logoImage, width, className }: PropTypes
             // the url(). Everything else about the mask lives in the stylesheet.
             style={{
                 width: `${width}px`,
-                '--committee-logo-mask': `url('${imageLib.imageSourceForResolution(logoImage, 'ORIGINAL')}')`,
+                '--committee-logo-mask': `url('${imageLib.sourceForResolution(logoImage, 'ORIGINAL')}')`,
             } as CSSProperties}
             role="img"
             aria-label={logoImage.alt}

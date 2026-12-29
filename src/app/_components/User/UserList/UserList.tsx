@@ -257,7 +257,7 @@ function PagedUserList({
     }
 
     const handleGroupSelect = (groupId: number | 'NULL', type: GroupSelectionType) => {
-        const group = groupLib.flattenExpandedGroups(groups).find(({ id }) => id === groupId)
+        const group = groupLib.flattenExpanded(groups).find(({ id }) => id === groupId)
         const { groupOrder } = groupSelection[type]
         const hasOrder = groupLib.orderOptions(group).some(({ value }) => value === groupOrder)
         setGroupSelection({

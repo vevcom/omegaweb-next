@@ -42,7 +42,7 @@ const UploadImageSubmitter = Submitter.fromCapability({
 
 const UploadManyImagesSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.uploadManyImages,
-    inParts: { name: 'imageFiles', partsOf: imageLib.imageBatches },
+    inParts: { name: 'imageFiles', partsOf: imageLib.batches },
 }, ({ Field, Step, Progress }) => ({ afterSave }: { afterSave: () => void }) => <>
     <Step runsWhenGone afterSave={afterSave} afterPartRefused={afterSave} />
     <Field kind="files" name="imageFiles" label="Last opp" />

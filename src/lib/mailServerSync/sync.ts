@@ -66,7 +66,7 @@ export async function syncMailServer(options: SyncMailServerOptions = {}): Promi
     const client = options.client ?? mailServerClientFromEnv()
     const webmail = options.webmail === undefined ? webmailFromEnv() : options.webmail
 
-    const domains = await syncDomains(client, mailLib.validMailAddressDomains(), webmail)
+    const domains = await syncDomains(client, mailLib.validAddressDomains(), webmail)
     if (webmail && !domains.mailboxes) throw await aliasesLeftAsTheyWere(client, domains)
 
     // The lists first: the first run with mailboxes frees the aliases' addresses of the lists that

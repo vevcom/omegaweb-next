@@ -3,11 +3,11 @@ import type { ActionReturn, ActionError } from '@/services/actionTypes'
 import type { OmegaIdJWT } from '@/services/omegaid/types'
 
 export const omegaIdLib = {
-    compressOmegaId,
-    decompressOmegaId,
+    compress,
+    decompress,
 } as const
 
-function compressOmegaId(token: string): string {
+function compress(token: string): string {
     const parts = token.split('.')
     const payloadCompressed = compressPayload(parts[1])
     const payload = base64ToBigInt(payloadCompressed)
@@ -75,7 +75,7 @@ function decompressPayload(rawdata: string): string {
     return encodeBase64Url(payloadString)
 }
 
-function decompressOmegaId(rawdata: string): ActionReturn<string> {
+function decompress(rawdata: string): ActionReturn<string> {
     const header = {
         alg: 'ES256',
         typ: 'JWT'

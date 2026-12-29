@@ -4,8 +4,8 @@ import type React from 'react'
 
 export const sendMailDataFieldSchemas = z.object({
     from: z.string().email('Ikke en gyldig e-post').refine(
-        mailLib.isOwnMailAddress,
-        () => ({ message: `Avsenderen må være en adresse på ${mailLib.validMailAddressDomains().join(' eller ')}` })
+        mailLib.isOwnAddress,
+        () => ({ message: `Avsenderen må være en adresse på ${mailLib.validAddressDomains().join(' eller ')}` })
     ),
     to: z.string().email('Ikke en gyldig e-post'),
     subject: z.string().min(2, 'Minimum 2 tegn').max(100, 'Maksimum 100 tegn'),

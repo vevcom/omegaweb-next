@@ -90,7 +90,7 @@ function headingIds() {
  */
 function siteHrefOf(href: string, page: DocsPath): string | null {
     if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return href
-    if (href.startsWith('#')) return docsLib.docsHref(docsLib.docsNodePathOf(page)) + href
+    if (href.startsWith('#')) return docsLib.href(docsLib.nodePathOf(page)) + href
     const [, file, anchor = ''] = /^([^#?]+)\.md(#.*)?$/.exec(href) ?? []
     if (!file) return null
 
@@ -105,7 +105,7 @@ function siteHrefOf(href: string, page: DocsPath): string | null {
     const [targetTab, ...targetNames] = target
     if (!targetNames.length) return null
     const path = docsPathSchema.safeParse([targetTab, source, ...targetNames])
-    return path.success ? docsLib.docsHref(docsLib.docsNodePathOf(path.data)) + anchor : null
+    return path.success ? docsLib.href(docsLib.nodePathOf(path.data)) + anchor : null
 }
 
 function elementsOf(node: HtmlNode): HtmlElement[] {

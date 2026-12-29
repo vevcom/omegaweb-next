@@ -73,7 +73,7 @@ export const groupTypeOperations = {
 
             return memberships.map(({ group, ...membership }) => ({
                 ...membership,
-                groupName: groupLib.inferGroupName(assertGroupValidity(group)),
+                groupName: groupLib.inferName(assertGroupValidity(group)),
             }))
         }
     }),

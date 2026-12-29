@@ -65,7 +65,7 @@ export const mailServerPartPage = mailServerPageKit.page({
             ))
         })()
 
-        const domains = part === 'alias' ? mailLib.validMailAddressDomains() : []
+        const domains = part === 'alias' ? mailLib.validAddressDomains() : []
         const defaultDomain = part === 'alias' ? DomainContext.mailDomainOf(Site.of(config.defaultDomainOfSite)) : ''
 
         return {

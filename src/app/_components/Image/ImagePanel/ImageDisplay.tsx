@@ -24,7 +24,7 @@ const mimeTypes: Record<string, string> = {
     svg: 'image/svg+xml',
 }
 const getCurrentType = (image: ExpandedImage, size: ImageResolution) => {
-    const source = imageLib.imageSourceForResolution(image, size)
+    const source = imageLib.sourceForResolution(image, size)
     if (source.startsWith('data:')) return source.slice('data:'.length, source.indexOf(';'))
     const ext = source.split('.').pop()
     if (!ext) return 'unknown'

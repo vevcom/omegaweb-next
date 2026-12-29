@@ -5,5 +5,5 @@ import type { ExpandedGroup } from '@/services/groups/types'
 
 /** Every group as one list, for naming the groups of a visibility. */
 export default function useFlatGroups(): ExpandedGroup[] {
-    return groupLib.flattenExpandedGroups(useGroups())
+    return groupLib.flattenExpanded(useGroups())
 }
