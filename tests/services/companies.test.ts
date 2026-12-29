@@ -2,8 +2,9 @@ import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { companyOperations } from '@/services/careers/companies/operations'
+import { expectNotFound } from 'tests/expectNotFound'
 import { beforeAll, describe, expect, test } from '@jest/globals'
-import type { CompanySponsorTier } from '@/prisma-generated-pn-types'
+import type { Company, CompanySponsorTier } from '@/prisma-generated-pn-types'
 import type { Page } from '@/lib/paging/types'
 
 const NAME_MARKER = 'Tiertest'
@@ -47,7 +48,7 @@ async function setSponsorTier(name: string, sponsorTier: CompanySponsorTier) {
     })
 }
 
-async function readPage(page: Page<number, { id: number }>) {
+async function readPage(page: Page<number, Pick<Company, 'sponsorTier' | 'id'>>) {
     return await companyOperations.readPage.internalCall({
         params: {
             paging: {
@@ -125,7 +126,7 @@ describe('company sponsor tiers', () => {
         const secondPage = await readPage({
             pageSize: 2,
             page: 1,
-            cursor: { id: firstPage[firstPage.length - 1].id },
+            cursor: { sponsorTier: firstPage[1].sponsorTier, id: firstPage[1].id },
         })
 
         expect(firstPage.map(company => company.name)).toEqual([
@@ -136,6 +137,31 @@ describe('company sponsor tiers', () => {
             `${NAME_MARKER} Gamma AS`,
             `${NAME_MARKER} Alfa AS`,
         ])
+    })
+
+    test('the sponsors are read in the same order, without the ordinary companies', async () => {
+        const sponsors = await companyOperations.readSponsors({ session: Session.empty() })
+        const tiers = sponsors.map(sponsor => sponsor.sponsorTier)
+        expect(tiers).toEqual(['MAIN', ...tiers.slice(1).map(() => 'SPONSOR')])
+        expect(sponsors.map(sponsor => sponsor.name).filter(name => name.startsWith(NAME_MARKER))).toEqual([
+            `${NAME_MARKER} Delta AS`,
+            `${NAME_MARKER} Beta AS`,
+            `${NAME_MARKER} Gamma AS`,
+        ])
+    })
+
+    test('a list goes on after a company that has been deleted since', async () => {
+        const names = ['A', 'B', 'C'].map(letter => `${NAME_MARKER} Videre ${letter} AS`)
+        try {
+            for (const name of names) await createCompany(name)
+            const first = await readPage({ pageSize: COMPANY_NAMES.length + 2, page: 0, cursor: null })
+            const { id, name, sponsorTier } = first[first.length - 1]
+            await prisma.company.delete({ where: { id } })
+            const second = await readPage({ pageSize: 2, page: 1, cursor: { sponsorTier, id } })
+            expect([name, ...second.map(company => company.name)]).toEqual(names.slice(1))
+        } finally {
+            await prisma.company.deleteMany({ where: { name: { in: names } } })
+        }
     })
 
     test('two promotions racing for the main slot still leave one main sponsor', async () => {
@@ -216,8 +242,14 @@ describe('reading a company', () => {
             .rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
     })
 
-    test('a company that does not exist is not found', async () => {
-        await expect(companyOperations.read.internalCall({ params: { id: -1 } }))
-            .rejects.toThrow(new Smorekopp('NOT FOUND'))
+    test('a company that does not exist is not found, also by what would change it', async () => {
+        const params = { id: -1 }
+        await expectNotFound(
+            () => companyOperations.read.internalCall({ params }),
+            () => companyOperations.update.internalCall({ params, data: { description: '' } }),
+            () => companyOperations.updateName.internalCall({ params, data: { name: 'Ingen AS' } }),
+            () => companyOperations.updateSponsorTier.internalCall({ params, data: { sponsorTier: 'SPONSOR' } }),
+            () => companyOperations.destroy.internalCall({ params }),
+        )
     })
 })

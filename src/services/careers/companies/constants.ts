@@ -28,16 +28,3 @@ export const companySponsorTierOptions = Object.values(CompanySponsorTier).map(
         key: tier,
     })
 )
-
-export const companySponsorOrdering = [
-    { sponsorTier: 'asc' },
-    { id: 'asc' },
-] as const satisfies Prisma.CompanyOrderByWithRelationInput[]
-
-export const sponsorSelection = {
-    id: true,
-    name: true,
-    website: true,
-    sponsorTier: true,
-    logoImage: { include: expandedImageIncluder },
-} as const satisfies Prisma.CompanySelect
