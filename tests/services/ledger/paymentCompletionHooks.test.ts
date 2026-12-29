@@ -145,17 +145,20 @@ describe('payment completion', () => {
             .toMatchObject([{ problem: 'COMPLETION_HOOK_FAILED', problemDescription: expect.stringContaining('står') }])
     })
 
-    test('a confirmation neither sent nor flagged is logged with whose booking it is', async () => {
+    test('a confirmation neither sent nor flagged is logged with which booking it is', async () => {
         const booking = await createReservation(new Date('2031-08-10'))
-        await payForBooking(booking.id, 'completionnoreview')
+        const transaction = await payForBooking(booking.id, 'completionnoreview')
         sentMail.mockRejectedValueOnce(new Error('SMTP is down'))
-        jest.spyOn(manualReviewOperations.create, 'internalCall').mockRejectedValueOnce(new Error('It failed'))
+        jest.spyOn(prisma.manualTransactionReview, 'create').mockRejectedValueOnce(new Error('It failed'))
         const logged = jest.spyOn(logger, 'error')
 
         expect(await runNextPaymentCompletionHook()).toBe(true)
 
-        expect(logged.mock.calls.map(([message]) => message))
-            .toContainEqual(expect.stringContaining(`booking ${booking.id} of guest ${booking.guestUserId}`))
+        expect(logged.mock.calls.map(([message]) => message)).toEqual(expect.arrayContaining([
+            expect.stringMatching(`Hyttebooking ${booking.id} er betalt og står.*transaksjon ${transaction.id},`),
+            expect.stringMatching(`Could not record a manual review.*transaksjon ${transaction.id},`),
+        ]))
+        expect(await prisma.manualTransactionReview.count({ where: { transactionId: transaction.id } })).toBe(0)
         expect(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }))
             .toMatchObject({ transactionTimeout: null, canceled: null })
     })
