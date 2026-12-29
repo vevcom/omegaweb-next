@@ -1,5 +1,6 @@
 'use client'
 import { CreateEventSubmitter } from './EventSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { EventPagesConfig } from '@/pageKits/events/config'
@@ -26,9 +27,9 @@ export default function CreateEventForm({ config, creatorId, committees, default
             params: { createdById: creatorId ?? undefined },
             authorizerData: { callerId: creatorId ?? undefined, setsCompany: false },
         })}
-        title="Nytt arrangement"
+        title={texts.newEvent}
         className="min-w-[min(80vw,28rem)]"
-        submitText="Opprett utkast"
+        submitText={texts.createDraft}
         navigateWith={config}
         refreshOnSuccess
         defaultValues={{

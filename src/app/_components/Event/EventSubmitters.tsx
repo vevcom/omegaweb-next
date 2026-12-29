@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventLinks } from '@/pageKits/events/links'
@@ -19,14 +20,14 @@ export const CreateEventSubmitter = Submitter.fromCapability(
     ({ Field }) => ({ committees }: {
         committees: Pick<Committee, 'id' | 'name'>[] | null,
     }) => <>
-        <Field kind="select" name="kind" label="Type" options={eventKindOptions} />
-        <Field kind="string" name="name" label="Navn" />
+        <Field kind="select" name="kind" label={texts.kind} options={eventKindOptions} />
+        <Field kind="string" name="name" label={texts.name} />
         {committees && <Field
             kind="select"
             name="hostedByCommitteeId"
-            label="Arrangeres av"
+            label={texts.hostedBy}
             options={[
-                { value: null, label: 'Ingen komité' },
+                { value: null, label: texts.noCommittee },
                 ...committees.map(committee => ({ value: committee.id, label: committee.name })),
             ]}
         />}

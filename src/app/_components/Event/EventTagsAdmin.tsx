@@ -1,5 +1,7 @@
 import EventTag from './EventTag'
 import { CreateEventTagSubmitter, DestroyEventTagSubmitter, UpdateEventTagSubmitter } from './EventTagSubmitters'
+import { texts } from './texts'
+import PickedText from '@/components/UI/PickedText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventListLink } from '@/pageKits/events/links'
@@ -36,7 +38,7 @@ export default function EventTagsAdmin({
     const pickedTagNames = filter.tagNames ?? []
     return (
         <div className="max-h-[80svh]">
-            <h1>Tagger</h1>
+            <h1><PickedText>{texts.tags}</PickedText></h1>
             <Form.Allowed submitter={CreateEventTagSubmitter}>
                 <span className="
                     flex items-center
@@ -45,7 +47,7 @@ export default function EventTagsAdmin({
                     mobile:[&_form]:grid mobile:[&_form]:grid-cols-2 mobile:[&_form]:w-[30rem]
                     mobile:[&_form]:items-center mobile:[&_form]:gap-x-[1em]
                 ">
-                    <Form.Form submitter={CreateEventTagSubmitter} refreshOnSuccess submitText="Lag" />
+                    <Form.Form submitter={CreateEventTagSubmitter} refreshOnSuccess submitText={texts.create} />
                 </span>
             </Form.Allowed>
             <ul className="
