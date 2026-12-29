@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { MailHandler } from './mailHandler'
 import { sendMailInternalContract } from './contract'
-import { noReplyAddress } from '@/services/mail/domains'
+import { mailLib } from '@/services/mail/lib'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { render } from '@react-email/render'
 
@@ -19,7 +19,7 @@ export const sendMailOperations = {
             await MailHandler.get().toOne.sendOrThrow({
                 to: data.to,
                 subject: data.subject,
-                from: noReplyAddress(),
+                from: mailLib.noReplyAddress(),
                 html: typeof data.body === 'string' ? data.body : await render(data.body),
             })
         },
