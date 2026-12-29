@@ -1,9 +1,11 @@
 import '@ow-server-only'
 import { committeeParticipationContract } from './contract'
+import { linked } from '@/prisma/linked'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import { cmsLinkOperations } from '@/cms/links/operations'
 import { defineOperation } from '@/services/serviceOperation'
-import { expandedImageIncluder } from '@/services/images/subservice/constants'
+import { withProcessedFiles } from '@/services/images/subservice/withProcessedFiles'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
@@ -17,83 +19,51 @@ export const committeeParticipationOperations = {
             const defaultProfileImage = await standardImageCollectionOperations.readStandardImage.internalCall({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
             })
-            const participation = await prisma.committeeParticipationInApplicationPeriod.findUniqueOrThrow({
-                where: {
-                    id: params.participationId
-                },
-                select: {
-                    applications: {
-                        select: {
-                            priority: true,
-                            text: true,
-                            user: {
-                                select: {
-                                    firstname: true,
-                                    lastname: true,
-                                    image: { include: expandedImageIncluder },
-                                    email: true,
-                                    username: true,
-                                }
-                            }
-                        }
-                    }
-                }
+            const { applications } = await prisma8Of(prisma).orm.public.CommitteeParticipationInApplicationPeriod
+                .whereUnique({ id: params.participationId })
+                .select('id')
+                .include('applications', sent => sent
+                    .select('priority', 'text')
+                    .include('user', user => user
+                        .select('firstname', 'lastname', 'email', 'username')
+                        .include('image', image => image.with(withProcessedFiles))))
+                .firstOrThrow()
+            return applications.map(row => {
+                const application = linked('Application', row)
+                const { user } = application
+                return { ...application, user: { ...user, image: user.image ?? defaultProfileImage } }
             })
-            return participation.applications.map(application => ({
-                ...application,
-                user: {
-                    ...application.user,
-                    image: application.user.image ?? defaultProfileImage,
-                }
-            }))
         }
     }),
     readAll: defineOperation(committeeParticipationContract.readAll, {
         read: true,
         authorizerData: async ({ prisma, params }) => ({
-            groupId: await prisma.committee.findUniqueOrThrow({
-                where: {
-                    id: params.committeeId
-                },
-                select: {
-                    groupId: true
-                }
-            }).then((committee) => committee.groupId)
+            groupId: (await prisma8Of(prisma).orm.public.Committee
+                .whereUnique({ id: params.committeeId })
+                .select('groupId')
+                .firstOrThrow()
+            ).groupId
         }),
-        operation: async ({ prisma, params }) => (
-            await prisma.committeeParticipationInApplicationPeriod.findMany({
-                where: {
-                    committeeId: params.committeeId
-                },
-                select: {
-                    _count: {
-                        select: {
-                            applications: true,
-                        }
-                    },
-                    id: true,
-                    applicationPeriod: {
-                        select: {
-                            startDate: true,
-                            endPriorityDate: true,
-                            endDate: true,
-                        }
-                    }
-                }
-            }).then((participationRows) => participationRows.map((participation) => (
-                {
+        operation: async ({ prisma, params }) => {
+            const participations = await prisma8Of(prisma).orm.public.CommitteeParticipationInApplicationPeriod
+                .where({ committeeId: params.committeeId })
+                .select('id')
+                .include('applications', applications => applications.count())
+                .include('applicationPeriod', period => period.select('startDate', 'endDate', 'endPriorityDate'))
+                .all()
+            return participations.map(participation => {
+                const { startDate, endDate, endPriorityDate } =
+                    linked('CommitteeParticipationInApplicationPeriod', participation).applicationPeriod
+                return {
                     participationId: participation.id,
-                    applicationCount: participation._count.applications,
-                    startDate: participation.applicationPeriod.startDate,
-                    endDate: participation.applicationPeriod.endDate,
-                    endPriorityDate: participation.applicationPeriod.endPriorityDate,
-                    isOpen: (Date.now() > participation.applicationPeriod.startDate.getTime())
-                            &&
-                            (Date.now() < participation.applicationPeriod.endPriorityDate.getTime())
-                })
-            )
-            )
-        )
+                    applicationCount: participation.applications,
+                    startDate,
+                    endDate,
+                    endPriorityDate,
+                    isOpen: Date.now() > startDate.getTime() && Date.now() < endPriorityDate.getTime(),
+                }
+            })
+        }
     }),
 
     updateParagraphContent: cmsParagraphOperations.updateContent.implement(
@@ -125,13 +95,12 @@ async function readParticipationOwner(
     prisma: PrismaPossibleTransaction<false>,
     participationId: number,
 ) {
-    const participation = await prisma.committeeParticipationInApplicationPeriod.findUniqueOrThrow({
-        where: { id: participationId },
-        select: {
-            paragraphId: true,
-            videoLinkId: true,
-            committee: { select: { groupId: true } },
-        },
-    })
-    return { ...participation, groupId: participation.committee.groupId }
+    const participation = await prisma8Of(prisma).orm.public.CommitteeParticipationInApplicationPeriod
+        .whereUnique({ id: participationId })
+        .select('paragraphId', 'videoLinkId')
+        .include('committee', committee => committee.select('groupId'))
+        .firstOrThrow()
+    const { paragraphId, videoLinkId, committee } =
+        linked('CommitteeParticipationInApplicationPeriod', participation)
+    return { paragraphId, videoLinkId, groupId: committee.groupId }
 }

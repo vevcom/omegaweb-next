@@ -2,8 +2,11 @@ import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { applicationOperations } from '@/services/applications/operations'
+import { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
 import { userPrivateSelection } from '@/services/users/constants'
+import { expectNotFound } from 'tests/expectNotFound'
+import { createImageInCollectionAdministratedBy } from 'tests/imageCollections'
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -15,6 +18,7 @@ const otherPeriodName = 'applications-test-other-period'
 let user: UserFiltered
 let otherUser: UserFiltered
 let periodId: number
+let otherPeriodId: number
 let participationOf: Record<'a' | 'b' | 'ofOtherUser' | 'ofOtherPeriod', number>
 let committeeIds: number[]
 
@@ -109,6 +113,7 @@ beforeAll(async () => {
         },
         include: { committeesParticipating: true },
     })
+    otherPeriodId = otherPeriod.id
     participationOf = {
         a: participationFor(committeeA.id),
         b: participationFor(committeeB.id),
@@ -178,6 +183,62 @@ describe('applications', () => {
         expect(await priorities()).toEqual([[a, 1], [b, 2]])
     })
 
+    test('are read by the committee they are sent to, and counted for it and for the period', async () => {
+        const session = sessionOf(['APPLICATION_ADMIN'])
+        const applications = await committeeParticipationOperations.read({
+            params: { participationId: participationOf.b },
+            session,
+        })
+        expect(applications).toEqual([{
+            priority: 2,
+            text: 'Jeg vil være med',
+            user: {
+                firstname: user.firstname,
+                lastname: user.lastname,
+                email: 'applications-test@omega.ntnu.no',
+                username: user.username,
+                image: expect.objectContaining({ standardImage: 'DEFAULT_PROFILE_IMAGE' }),
+            },
+        }])
+
+        const participations = await committeeParticipationOperations.readAll({
+            params: { committeeId: committeeIds[0] },
+            session,
+        })
+        expect(participations).toHaveLength(2)
+        expect(participations).toEqual(expect.arrayContaining([
+            expect.objectContaining({ participationId: participationOf.a, applicationCount: 1, isOpen: true }),
+            expect.objectContaining({ participationId: participationOf.ofOtherPeriod, applicationCount: 0, isOpen: true }),
+        ]))
+        const numberIn = (name: string) => applicationPeriodOperations.readNumberOfApplications({
+            params: { name },
+            session: sessionOf(['APPLICATION_USE']),
+        })
+        expect(await numberIn(periodName)).toBe(3)
+        expect(await numberIn(otherPeriodName)).toBe(0)
+    })
+
+    test('a period is read with the committees in it, each with its logo or the default one', async () => {
+        const logoImageId = await createImageInCollectionAdministratedBy('applications-test-logo')
+        await prisma.committee.update({ where: { id: committeeIds[1] }, data: { logoImageId } })
+        const read = (name: string) => applicationPeriodOperations.read({
+            params: { name },
+            session: sessionOf(['APPLICATION_USE']),
+        })
+
+        expect(await read(otherPeriodName)).toMatchObject({
+            name: otherPeriodName,
+            committeesParticipating: [{
+                id: participationOf.ofOtherPeriod,
+                paragraph: { contentMd: '' },
+                videoLink: { url: expect.any(String) },
+                committee: { id: committeeIds[0], logoImage: { standardImage: 'DEFAULT_COMMITTEE_LOGO' } },
+            }],
+        })
+        const { committeesParticipating } = await read(periodName)
+        expect(committeesParticipating.find(({ id }) => id === participationOf.b)?.committee.logoImage.id).toBe(logoImageId)
+    })
+
     test('deleting an application closes the gap behind it', async () => {
         await prioritize([participationOf.b, participationOf.a])
         await applicationOperations.destroy({
@@ -211,6 +272,43 @@ describe('applications', () => {
         expect(await prisma.committeeParticipationInApplicationPeriod.count({
             where: { applicationPeriodId: periodId },
         })).toBe(1)
+    })
+
+    test('their texts are removed once the time to prioritize is over, in that period alone', async () => {
+        const remove = () => applicationPeriodOperations.removeAllApplicationTexts({
+            params: { name: periodName },
+            session: sessionOf(['APPLICATION_ADMIN']),
+        })
+        await expect(remove()).rejects.toMatchObject({ errorCode: 'DISSALLOWED' })
+
+        await apply(participationOf.ofOtherPeriod)
+        await prisma.applicationPeriod.update({
+            where: { id: periodId },
+            data: { endPriorityDate: new Date(Date.now() - 1000) },
+        })
+        await remove()
+        expect(await prisma.application.findMany({
+            where: { userId: user.id },
+            orderBy: { applicationPeriodId: 'asc' },
+            select: { applicationPeriodId: true, text: true },
+        })).toEqual([
+            { applicationPeriodId: periodId, text: 'SLETTET TEKST' },
+            { applicationPeriodId: otherPeriodId, text: 'Jeg vil være med' },
+        ])
+    })
+
+    test('one that does not exist is refused, and so is a period', async () => {
+        const ofNoCommittee = { userId: user.id, committeeParticipationId: -1 }
+        const params = { name: 'Finnes ikke' }
+
+        await expectNotFound(
+            () => applicationOperations.create.internalCall({ params: ofNoCommittee, data: { text: 'Tekst' } }),
+            () => applicationOperations.update.internalCall({ params: ofNoCommittee, data: { text: 'Tekst' } }),
+            () => applicationOperations.destroy.internalCall({ params: ofNoCommittee }),
+            () => applicationPeriodOperations.read.internalCall({ params }),
+            () => applicationPeriodOperations.update.internalCall({ params, data: {} }),
+            () => applicationPeriodOperations.destroy.internalCall({ params }),
+        )
     })
 
     test('the dates of a period stay in order through a partial update', async () => {
