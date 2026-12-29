@@ -1,5 +1,5 @@
 import { avifSizesSmallestFirst, maxImageBatchSizeBytes, maxImageCountInOneBatch } from './constants'
-import { storeFilePath } from '@/services/store/paths'
+import { storeLib } from '@/services/store/lib'
 import type { ExpandedImage, ImageResolution, ImageSize } from './types'
 
 export const imageLib = {
@@ -10,8 +10,8 @@ export const imageLib = {
     batches,
 } as const
 
-const originalPath = (image: ExpandedImage) => storeFilePath('ORIGINAL_IMAGE', image.fsLocationOriginal)
-const variantPath = (fsLocation: string) => storeFilePath('CACHE_IMAGE', fsLocation)
+const originalPath = (image: ExpandedImage) => storeLib.filePath('ORIGINAL_IMAGE', image.fsLocationOriginal)
+const variantPath = (fsLocation: string) => storeLib.filePath('CACHE_IMAGE', fsLocation)
 
 /**
  * Resolves what to actually put in an img src for a given resolution. The resized variants are
