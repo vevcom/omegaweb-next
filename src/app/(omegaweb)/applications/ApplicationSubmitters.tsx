@@ -5,16 +5,11 @@ import { applicationCapabilities } from '@/capabilities/applications/capabilitie
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
 import { applicationRoutes } from '@/app/(omegaweb)/applications/routes'
 import { listInWords } from '@/lib/listInWords'
+import type { ParticipatingCommittee } from '@/services/applications/periods/types'
 import type { ExpandedCommittee } from '@/services/groups/committees/types'
 
 type ApplicationPeriodProps = {
     committees: Pick<ExpandedCommittee, 'id' | 'name'>[],
-}
-
-export type ParticipatingCommittee = {
-    committeeId: number,
-    name: string,
-    applicationCount: number,
 }
 
 const updateApplicationPeriodConfig = {
