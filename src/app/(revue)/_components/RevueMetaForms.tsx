@@ -8,7 +8,7 @@ import type { RevuePalette } from '@/app/(revue)/_lib/revueTheme'
 
 type PropTypes = {
     revue: { id: number, year: number, name: string } & RevuePalette,
-    closePopUpOnSuccess?: string,
+    closePopUpOnSuccess?: boolean,
     /** Which site's page of the revue to go to once its year is changed, as its year is its address. */
     on: RevueSettingsOn['on'],
     /** Where to go once the revue is gone. */

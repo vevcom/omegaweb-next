@@ -5,7 +5,6 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { amountInKroner } from '@/lib/currency/convert'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
-import type { PopUpKeyType } from '@/contexts/PopUp'
 
 /**
  * Creates a product on sale in the shop, or, given a product, changes how the shop sells it: its
@@ -15,11 +14,9 @@ import type { PopUpKeyType } from '@/contexts/PopUp'
 export function EditProductForShopForm({
     shop,
     product,
-    closePopUpOnSuccess,
 }: {
     shop: Pick<ExtendedShop, 'id' | 'visibility'>,
     product?: ShopPageProduct,
-    closePopUpOnSuccess?: PopUpKeyType,
 }) {
     const productAuthorizerData = { visibility: shop.visibility, soldElsewhere: product?.soldElsewhere ?? false }
 
@@ -31,7 +28,7 @@ export function EditProductForShopForm({
             })}
             submitText="Lag nytt produkt"
             refreshOnSuccess
-            closePopUpOnSuccess={closePopUpOnSuccess}
+            closePopUpOnSuccess
         />
     }
 
@@ -45,7 +42,7 @@ export function EditProductForShopForm({
             defaultValues={{ price: amountInKroner(product.price), active: product.active }}
             submitText="Oppdater"
             refreshOnSuccess
-            closePopUpOnSuccess={closePopUpOnSuccess}
+            closePopUpOnSuccess
         />
         <Form.Form
             submitter={Submitter.bind(UpdateProductInShopSubmitter, {
@@ -63,7 +60,7 @@ export function EditProductForShopForm({
             }}
             submitText="Oppdater produkt"
             refreshOnSuccess
-            closePopUpOnSuccess={closePopUpOnSuccess}
+            closePopUpOnSuccess
         />
     </>
 }

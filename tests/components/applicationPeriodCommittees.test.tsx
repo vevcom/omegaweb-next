@@ -51,11 +51,11 @@ test('a pensioned committee is offered to a period only where it takes part alre
         params: { name: periodName },
     })
 
-    const created = await offered({ committees, closePopUpOnSuccess: 'period' })
+    const created = await offered({ committees })
     expect(created).toContain('Aktivkom')
     expect(created.filter(name => /gammelkom|glemtkom/i.test(name))).toEqual([])
 
-    const updated = await offered({ committees, period, participating, closePopUpOnSuccess: 'period' })
+    const updated = await offered({ committees, period, participating })
     expect(updated).toContain('Aktivkom')
     expect(updated.filter(name => /gammelkom|glemtkom/i.test(name))).toEqual(['Gammelkom, pensjonert'])
 })

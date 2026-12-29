@@ -15,12 +15,10 @@ type PropTypes = {
 
 /** The revue's settings in edit mode. Its update and its destroy have the one authorizer, which decides the gear. */
 export default function RevueSettings({ revue }: PropTypes) {
-    const popUpKey = `RevueSettings${revue.id}`
-
     return (
         <Form.Editable submitter={UpdateRevueSubmitter}>
             <PopUp
-                popUpKey={popUpKey}
+                popUpKey={`RevueSettings${revue.id}`}
                 showButtonClass="
                     p-2 text-base-content/80 bg-transparent border-none cursor-pointer
                     hover:text-base-content
@@ -31,7 +29,7 @@ export default function RevueSettings({ revue }: PropTypes) {
                 <div className="flex flex-col gap-8">
                     <RevueMetaForms
                         revue={revue}
-                        closePopUpOnSuccess={popUpKey}
+                        closePopUpOnSuccess
                         on="revue"
                         hrefAfterDestroy={revueRoutes.frontpage.href}
                     />

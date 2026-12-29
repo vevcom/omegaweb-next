@@ -20,7 +20,6 @@ import { useMemo, useState } from 'react'
 import type { GroupFrameProps } from './GroupFrame'
 import type { groupMemberManagementContract } from '@/services/groups/subservice/contract'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
-import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { ReactNode } from 'react'
 
 const ReorderGroupMembersSubmitter = Submitter.fromContract(
@@ -207,8 +206,6 @@ function GroupMembers({
     // An order whose last membership was deleted is no longer one of the group's.
     const selectedOrder = orders.some(order => order.order === pickedOrder) ? pickedOrder : groupOrder
     const [showsInactive, setShowsInactive] = useState(false)
-    const addPopUpKey: PopUpKeyType = `Add members to group ${groupId} order ${selectedOrder}`
-    const addAtTypedOrderPopUpKey: PopUpKeyType = `Add members to group ${groupId} at a typed order`
 
     const offersInactiveSwitch = hidesInactiveByDefault && selectedOrder === groupOrder
     const hidesInactive = offersInactiveSwitch && !showsInactive
@@ -349,7 +346,7 @@ function GroupMembers({
                 <div className="flex flex-wrap gap-2">
                     <PopUp
                         key={selectedOrder}
-                        popUpKey={addPopUpKey}
+                        popUpKey={`Add members to group ${groupId} order ${selectedOrder}`}
                         showButtonClass={buttonClassName({ color: 'neutral', size: 's' })}
                         showButtonContent={<>Legg til medlemmer i orden {selectedOrder}</>}
                     >
@@ -358,13 +355,12 @@ function GroupMembers({
                                 submitter={addMembers}
                                 groupId={groupId}
                                 order={selectedOrder}
-                                popUpKey={addPopUpKey}
                                 readPage={readAddableUsers}
                             />
                         </div>
                     </PopUp>
                     <PopUp
-                        popUpKey={addAtTypedOrderPopUpKey}
+                        popUpKey={`Add members to group ${groupId} at a typed order`}
                         showButtonClass={buttonClassName({ color: 'neutral', size: 's' })}
                         showButtonContent={<>Legg til medlemmer i en annen orden</>}
                     >
@@ -372,7 +368,6 @@ function GroupMembers({
                             submitter={addMembers}
                             groupId={groupId}
                             groupOrder={groupOrder}
-                            popUpKey={addAtTypedOrderPopUpKey}
                             readPage={readAddableUsers}
                             keepsEarlierOrdersActive={keepsEarlierOrdersActive}
                             onAdded={setSelectedOrder}
@@ -438,14 +433,12 @@ function AddMembers({
     submitter,
     groupId,
     order,
-    popUpKey,
     readPage,
     onAdded,
 }: {
     submitter: Submitter.WithCapability<typeof AddGroupMembersSubmitter>,
     groupId: number,
     order: number,
-    popUpKey: PopUpKeyType,
     readPage: UserPageReader | undefined,
     onAdded?: () => void,
 }) {
@@ -454,7 +447,7 @@ function AddMembers({
         defaultValues={{ userIds: [] }}
         submitButton={false}
         refreshOnSuccess
-        closePopUpOnSuccess={popUpKey}
+        closePopUpOnSuccess
         props={{ order, readPage, onAdded }}
     />
 }
@@ -467,7 +460,6 @@ function AddMembersAtTypedOrder({
     submitter,
     groupId,
     groupOrder,
-    popUpKey,
     readPage,
     keepsEarlierOrdersActive,
     onAdded,
@@ -475,7 +467,6 @@ function AddMembersAtTypedOrder({
     submitter: Submitter.WithCapability<typeof AddGroupMembersSubmitter>,
     groupId: number,
     groupOrder: number,
-    popUpKey: PopUpKeyType,
     readPage: UserPageReader | undefined,
     keepsEarlierOrdersActive: boolean,
     onAdded: (order: number) => void,
@@ -498,7 +489,6 @@ function AddMembersAtTypedOrder({
                     submitter={submitter}
                     groupId={groupId}
                     order={order}
-                    popUpKey={popUpKey}
                     readPage={readPage}
                     onAdded={() => onAdded(order)}
                 />

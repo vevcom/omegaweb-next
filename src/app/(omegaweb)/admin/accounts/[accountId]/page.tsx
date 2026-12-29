@@ -90,10 +90,7 @@ const { page, generateMetadata } = serverPage({
                     showButtonContent={<FontAwesomeIcon icon={faPencil} className="text-base-content" />}
                     ariaLabel="Rediger kontoen"
                 >
-                    <EditLedgerAccountDetailsForm
-                        ledgerAccount={ledgerAccount}
-                        popUpKey="editLedgerAccountDetails"
-                    />
+                    <EditLedgerAccountDetailsForm ledgerAccount={ledgerAccount} />
                 </PopUp>
             )}
             {ledgerAccount.type === 'GROUP' && (

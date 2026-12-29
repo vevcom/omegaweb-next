@@ -17,7 +17,6 @@ import { imageCollectionRoutes } from '@/app/(omegaweb)/image-collections/routes
 import { serverPage } from '@/app/ServerPage'
 
 const pageSize = 12
-const makeNewCollectionPopUpKey = 'MakeNewCollection'
 
 const { page, generateMetadata } = serverPage({
     route: imageCollectionRoutes.list,
@@ -50,13 +49,13 @@ const { page, generateMetadata } = serverPage({
     render: ({ data, allowed }) => (
         <PageWrapper headerItem={
             <Form.Allowed submitter={CreateImageCollectionSubmitter}>
-                <AddHeaderItemPopUp popUpKey={makeNewCollectionPopUpKey}>
+                <AddHeaderItemPopUp popUpKey="MakeNewCollection">
                     <div className="mobile:min-w-[546px]">
                         <WithGroups
                             when={allowed.createCollection.authorized}
                             fallback={<Skeleton className="h-[30rem] w-full" />}
                         >
-                            <MakeNewCollection popUpKey={makeNewCollectionPopUpKey} />
+                            <MakeNewCollection />
                         </WithGroups>
                     </div>
                 </AddHeaderItemPopUp>
