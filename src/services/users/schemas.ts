@@ -42,6 +42,8 @@ export const userParamsFieldSchemas = z.object({
     site: siteNameSchema,
     userId: z.number(),
     username: z.string(),
+    firstname: z.string(),
+    lastname: z.string(),
     email: z.string().trim().toLowerCase(),
     studentCard: z.string(),
     partOfName: z.string().max(100, 'Maks lengde er 100 tegn'),
@@ -57,10 +59,6 @@ export const userParamsFieldSchemas = z.object({
 const passwordsMatch = (data: { password?: string, confirmPassword?: string }) => data.password === data.confirmPassword
 const passwordsMatchMessage = 'Passordene må være like'
 
-const id = userParamsFieldSchemas.pick({
-    id: true,
-})
-
 export const userLookupParamsSchema = userParamsFieldSchemas.pick({
     username: true,
     id: true,
@@ -74,7 +72,7 @@ export const userReadBasicParamsSchema = userParamsFieldSchemas.pick({
 }).partial()
 
 export const userReadPageParamsSchema = readPageInputSchemaObject(
-    id,
+    userParamsFieldSchemas.pick({ lastname: true, firstname: true, username: true }),
     userParamsFieldSchemas.pick({
         partOfName: true,
         groups: true,

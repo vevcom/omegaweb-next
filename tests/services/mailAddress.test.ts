@@ -5,9 +5,12 @@ import { userOperations } from '@/services/users/operations'
 import { defaultVevenMailAddressLocalPart, vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
 import { giveMissingVevenMailAddresses } from '@/services/users/missingVevenMailAddresses'
 import { userPrivateSelection } from '@/services/users/constants'
+import { queriesWaitForALock, settled } from 'tests/eventLock'
+import { expectNotFound } from 'tests/expectNotFound'
 import { afterEach, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { SessionMaybeUser } from '@/auth/session/Session'
+import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { UserFiltered } from '@/services/users/types'
 
 const DOMAIN = 'omega.ntnu.no'
@@ -92,6 +95,29 @@ describe('the address a user has by default', () => {
         expect(await prisma.mailAddress.count({ where: { address: { startsWith: 'test-settled' } } })).toBe(1)
     })
 
+    test.each([
+        ['two users who spell it alike', 'test-ráce', `test-race2@${DOMAIN}`],
+        ['one user twice', null, `test-race@${DOMAIN}`],
+    ])('is taken by one at a time, and the other gets theirs on the next try: %s', async (_, otherUsername, next) => {
+        const user = await createUserWithoutAddress('race')
+        const other = otherUsername ? await createUserWithoutAddress('other') : user
+        if (otherUsername) await prisma.user.update({ where: { id: other.id }, data: { username: otherUsername } })
+        const give = (id: number, client: PrismaPossibleTransaction<false> = prisma) =>
+            vevenMailAddressOperations.internal.createDefault.internalCall({ prisma: client, params: { id } })
+
+        const second = await prisma.$transaction(async tx => {
+            await give(user.id, tx)
+            const waiting = settled(give(other.id))
+            await queriesWaitForALock(1)
+            return { waiting }
+        })
+
+        expect(await second.waiting).toMatchObject({ ok: false, error: { errorCode: 'DUPLICATE' } })
+        expect(await give(other.id)).toBe(next)
+        expect(await addressOf(user.id)).toBe(`test-race@${DOMAIN}`)
+        expect(await addressOf(other.id)).toBe(next)
+    })
+
     test('spells a username as an address takes it', () => {
         const localPart = (username: string) => defaultVevenMailAddressLocalPart({ id: 7, username })
         expect(localPart('olanor')).toBe('olanor')
@@ -107,9 +133,16 @@ describe('the address a user has by default', () => {
     test('is given by the mail worker to the users who have none', async () => {
         const without = await createUserWithoutAddress('late')
         const { user: withOne, mailAddress } = await createUser('early')
+        const archived = await createUserWithoutAddress('gone')
+        await userOperations.archive.internalCall({ params: { id: archived.id } })
         expect(await addressOf(without.id)).toBeNull()
 
-        expect(await giveMissingVevenMailAddresses()).toBeGreaterThanOrEqual(1)
+        const missing = await prisma.user.count({ where: { archived: false, vevenMailAddress: null } })
+        expect(await giveMissingVevenMailAddresses()).toBe(missing)
+        expect(await addressOf(archived.id)).toBeNull()
+        await expectNotFound(() => vevenMailAddressOperations.read.internalCall({
+            implementationParams: { userId: archived.id },
+        }))
         expect(await addressOf(without.id)).toBe(`test-late@${DOMAIN}`)
         expect(await addressOf(withOne.id)).toBe(mailAddress.address)
         expect(await prisma.user.count({ where: { archived: false, vevenMailAddress: null } })).toBe(0)

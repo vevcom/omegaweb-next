@@ -124,6 +124,22 @@ describe('changing the email of a user', () => {
         expect(await changeEmail(testUser, {})).toEqual({ verified: true, email: testUser.feideEmail })
     })
 
+    test('verifies the Feide email of a student, and has the sessions read the user anew', async () => {
+        const testUser = await createUser({ withPassword: false })
+        const userId = testUser.user.id
+        await prisma.user.update({ where: { id: userId }, data: { emailVerified: null } })
+        await prisma.loginSession.create({
+            data: { id: `email${userId}`, userId, expiresAt: new Date(Date.now() + 60_000) },
+        })
+
+        await changeEmail(testUser, {})
+
+        expect(await prisma.user.findUniqueOrThrow({
+            where: { id: userId },
+            select: { emailVerified: true, loginSessions: { select: { contentRevision: true, endedAt: true } } },
+        })).toEqual({ emailVerified: expect.any(Date), loginSessions: [{ contentRevision: 1, endedAt: null }] })
+    })
+
     test('tells the old address when the email changes', async () => {
         const testUser = await createUser({ withPassword: false })
         const sentMail = recordSentMail()
