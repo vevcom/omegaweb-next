@@ -11,6 +11,7 @@ import { Site } from '@/lib/sites/site'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import type { NotificationWithChannel } from './types'
 import type { UserBasicWithEmail } from '@/services/users/types'
+import type { BulkAnswer } from '@/services/mail/send/mailHandler'
 import type Mail from 'nodemailer/lib/mailer'
 
 /**
@@ -19,7 +20,9 @@ import type Mail from 'nodemailer/lib/mailer'
  * stand before the others. The database holds no such thing, so a worker that is started again sends the notification to
  * everyone.
  */
-const leftOf = new Map<number, { userIds: number[], since: number }>()
+const leftOf = new Map<number, Left>()
+
+type Left = { userIds: number[], since: number }
 
 /**
  * Sends a notification as one immediate email per recipient. The recipients are expected to be
@@ -46,62 +49,29 @@ export async function sendNotificationEmails(
     const senderAlias = senderAddress ?? defaultNotificationAlias()
     const left = leftOf.get(notification.id)
     const recipients = left ? inOrderOf(left.userIds, users, user => user.id) : users
+    const mails = (await Promise.all(
+        recipients.map(user => mailOf(user, notification, senderAlias))
+    )).filter(mail => mail !== null)
 
-    const mails = (await Promise.all(recipients.map(async user => {
-        const parsed = notificationMailSchema.safeParse({
-            from: senderAlias,
-            to: user.email,
-            subject: replaceSpecialSymbols(notification.title, user),
-            text: [
-                replaceSpecialSymbols(notification.message, user),
-                linkToNotificationPage(notification.url),
-            ].filter(part => part !== null).join('\n\n'),
-        })
-        if (!parsed.success) {
-            logger.warn(
-                `Skipped user ${user.id} for notification ${notification.id}, the mail is invalid: ${parsed.error.message}`
-            )
-            return null
-        }
+    const answer = await sendMailOperations.sendBulkMail.internalCall({ data: mails.map(({ mail }) => mail) })
+    const { taken, refused, notNow, reason } = answer
+    const since = left?.since ?? (mayHaveSome(answer) ? Date.now() : notification.createdAt.getTime())
+    const outcome = mails.length === 0 ? 'DONE' : outcomeOf(answer, { isFirstTry: left === undefined, since })
 
-        const mail = {
-            from: parsed.data.from,
-            to: parsed.data.to,
-            subject: parsed.data.subject,
-            html: await wrapInHTML(user, parsed.data.text, notification.channel.name),
-            list: {
-                unsubscribe: {
-                    url: DomainContext.publicUrl(Site.OMEGAWEB, userRoutes.user(user).notifications.href),
-                    comment: 'Varslingsinnstillinger'
-                },
-            }
-        } satisfies Mail.Options
-        return { userId: user.id, mail }
-    }))).filter(mail => mail !== null)
-
-    const { taken, refused, lost, isAway, notNow, reason } = await sendMailOperations.sendBulkMail.internalCall({
-        data: mails.map(({ mail }) => mail),
-    })
-    const mayHaveSome = taken + lost > 0
-    const isDone = mails.length === 0 || ((mayHaveSome || left) && notNow.length === 0)
-    if (!isDone) {
-        const since = left?.since ?? (mayHaveSome ? Date.now() : notification.createdAt.getTime())
-        const isTooOld = (left !== undefined || !isAway) && Date.now() - since >= emailDispatch.maxAgeHours * 60 * 60 * 1000
-        if (!isTooOld) {
-            if (!left) {
-                logger.warn(
-                    `The mail server took ${taken} of ${mails.length} mails of notification ${notification.id}, `
-                    + `and ${mayHaveSome ? notNow.length : mails.length} are tried again`,
-                    { error: reason }
-                )
-            }
-            if (!mayHaveSome && !left) {
-                throw new ServiceError('UNKNOWN ERROR', 'E-posttjeneren tok ingen av e-postene.')
-            }
-            const userIds = inOrderOf(notNow.map(({ to }) => to), mails, ({ mail }) => mail.to).map(({ userId }) => userId)
-            leftOf.set(notification.id, { userIds, since })
-            return { taken, isOver: false }
-        }
+    if (!left && (outcome === 'NONE_TAKEN' || outcome === 'SOME_LEFT')) {
+        logger.warn(
+            `The mail server took ${taken} of ${mails.length} mails of notification ${notification.id}, `
+            + `and ${outcome === 'SOME_LEFT' ? notNow.length : mails.length} are tried again`,
+            { error: reason }
+        )
+    }
+    if (outcome === 'NONE_TAKEN') throw new ServiceError('UNKNOWN ERROR', 'E-posttjeneren tok ingen av e-postene.')
+    if (outcome === 'SOME_LEFT') {
+        const userIds = inOrderOf(notNow.map(({ to }) => to), mails, ({ mail }) => mail.to).map(({ userId }) => userId)
+        leftOf.set(notification.id, { userIds, since })
+        return { taken, isOver: false }
+    }
+    if (outcome === 'GIVEN_UP') {
         logger.error(
             `Gave up ${refused + notNow.length} mails of notification ${notification.id}, which the mail server never took`,
             { error: reason }
@@ -109,6 +79,60 @@ export async function sendNotificationEmails(
     }
     leftOf.delete(notification.id)
     return { taken, isOver: true }
+}
+
+/** @returns The mail to one recipient, and null when it is invalid, which is logged. */
+async function mailOf(user: UserBasicWithEmail, notification: NotificationWithChannel, senderAlias: string) {
+    const parsed = notificationMailSchema.safeParse({
+        from: senderAlias,
+        to: user.email,
+        subject: replaceSpecialSymbols(notification.title, user),
+        text: [
+            replaceSpecialSymbols(notification.message, user),
+            linkToNotificationPage(notification.url),
+        ].filter(part => part !== null).join('\n\n'),
+    })
+    if (!parsed.success) {
+        logger.warn(
+            `Skipped user ${user.id} for notification ${notification.id}, the mail is invalid: ${parsed.error.message}`
+        )
+        return null
+    }
+
+    const mail = {
+        from: parsed.data.from,
+        to: parsed.data.to,
+        subject: parsed.data.subject,
+        html: await wrapInHTML(user, parsed.data.text, notification.channel.name),
+        list: {
+            unsubscribe: {
+                url: DomainContext.publicUrl(Site.OMEGAWEB, userRoutes.user(user).notifications.href),
+                comment: 'Varslingsinnstillinger'
+            },
+        }
+    } satisfies Mail.Options
+    return { userId: user.id, mail }
+}
+
+/**
+ * What the answer to the mails of a notification means for it. `NONE_TAKEN` is only of the first try, since once the
+ * server may have some, those left are `SOME_LEFT` until they are taken or given up.
+ */
+function outcomeOf(
+    answer: BulkAnswer,
+    { isFirstTry, since }: { isFirstTry: boolean, since: number },
+): 'DONE' | 'SOME_LEFT' | 'NONE_TAKEN' | 'GIVEN_UP' {
+    const noneTaken = isFirstTry && !mayHaveSome(answer)
+    if (!noneTaken && answer.notNow.length === 0) return 'DONE'
+
+    const wasNeverThere = isFirstTry && answer.isAway
+    if (!wasNeverThere && Date.now() - since >= emailDispatch.maxAgeHours * 60 * 60 * 1000) return 'GIVEN_UP'
+    return noneTaken ? 'NONE_TAKEN' : 'SOME_LEFT'
+}
+
+/** Whether the server has, or may have, any of the mails. */
+function mayHaveSome({ taken, lost }: BulkAnswer) {
+    return taken + lost > 0
 }
 
 /** The items whose key is among `keys`, in the order of those. */
