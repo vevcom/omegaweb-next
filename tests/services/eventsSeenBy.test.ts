@@ -1,4 +1,5 @@
 import { createAdministrators } from 'tests/eventSetup'
+import { testSession } from 'tests/utils'
 import { eventViewer, eventsSeenBy } from '@/services/events/auth'
 import { seenBy } from '@/services/events/seenBy'
 import { eventOperations } from '@/services/events/operations'
@@ -7,10 +8,10 @@ import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { Session } from '@/auth/session/Session'
 import { userPrivateSelection } from '@/services/users/constants'
 import { beforeAll, expect, test } from '@jest/globals'
-import type { SessionMaybeUser } from '@/auth/session/Session'
+import type { AnySession } from '@/auth/session/Session'
 import type { UserFiltered } from '@/services/users/types'
 import type { VisibilityRequirement } from '@/services/visibility/types'
-import type { EventCanView } from '@/prisma-generated-pn-types'
+import type { EventCanView, Permission } from '@/prisma-generated-pn-types'
 
 const HOUR = 60 * 60 * 1000
 
@@ -80,7 +81,7 @@ test.each([
     ['another user does not', () => sessionOf(other), [seen.forAll]],
     ['a user of the company sees them all', () => sessionOfCompanyUser(companyId), Object.values(seen)],
     ['a user of another company does not', () => sessionOfCompanyUser(companyId + 1), [seen.forAll]],
-])('%s', async (_, session: () => SessionMaybeUser, names) => {
+])('%s', async (_, session: () => AnySession, names) => {
     const inOrder = { orderBy: { id: 'asc' }, select: { name: true } } as const
     const seenOnPrisma7 = await prisma.event.findMany({ where: { companyId, ...eventsSeenBy(session()) }, ...inOrder })
     const seenOnPrisma8 = await prisma8Of(prisma).orm.public.Event
@@ -91,7 +92,23 @@ test.each([
         .all()
     expect(seenOnPrisma7.map(event => event.name)).toEqual(names)
     expect(seenOnPrisma8.map(event => event.name)).toEqual(names)
+    expect(await namesListedFor(session())).toEqual(names)
 })
+
+test('one with EVENT_ADMIN is listed them all, and no one else for want of a user', async () => {
+    const holding = (permissions: Permission[]) => testSession({ permissions })
+    expect(await namesListedFor(holding(['EVENT_ADMIN']))).toEqual(Object.values(seen))
+    expect(await namesListedFor(holding(['EVENT_CREATE']))).toEqual([seen.forAll])
+})
+
+/** The names in the order the events were made, as the list gives them to the session. */
+async function namesListedFor(session: AnySession) {
+    const events = await eventOperations.readManyCurrent({
+        params: { tags: null, kinds: ['COMPANY_PRESENTATION'], companyId },
+        session,
+    })
+    return events.sort((first, second) => first.id - second.id).map(event => event.name)
+}
 
 function createUser(username: string) {
     return prisma.user.create({

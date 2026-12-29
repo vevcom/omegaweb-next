@@ -2,6 +2,7 @@ import { Session } from '@/auth/session/Session'
 import { eventTagOperations } from '@/services/events/tags/operations'
 import { eventOperations } from '@/services/events/operations'
 import { testSession } from 'tests/utils'
+import { expectNotFound } from 'tests/expectNotFound'
 import { describe, expect, test } from '@jest/globals'
 
 const admin = testSession({ memberships: [], permissions: ['EVENT_ADMIN'], user: null })
@@ -42,6 +43,16 @@ describe('the event tags', () => {
             .toMatchObject({ name: 'Tredje' })
     })
 
+    test('are not found when there is none to read, update or delete', async () => {
+        const none = { params: { id: 0 } }
+        await expectNotFound(
+            () => eventTagOperations.read.internalCall(none),
+            () => eventTagOperations.update.internalCall({ ...none, data: { name: 'Ingen' } }),
+            () => eventTagOperations.update.internalCall({ ...none, data: {} }),
+            () => eventTagOperations.destroy.internalCall(none),
+        )
+    })
+
     test('are shown on an event, find it, and are taken off as it is saved without them', async () => {
         const createTag = (name: string) => eventTagOperations.create({
             data: { name, description: '', color: blue },
@@ -71,5 +82,9 @@ describe('the event tags', () => {
         expect(await readTags()).toEqual([course])
         expect(await findTagged('Fest')).toEqual([])
         expect(await findTagged('Kurs')).toEqual([[course]])
+
+        await eventOperations.saveSetup.internalCall({ params: { id }, data: { tagIds: [] } })
+        expect(await readTags()).toEqual([])
+        expect(await findTagged('Kurs')).toEqual([])
     })
 })

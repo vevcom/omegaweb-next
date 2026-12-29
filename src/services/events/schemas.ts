@@ -88,6 +88,7 @@ export const eventParamsFieldSchemas = z.object({
     createdById: z.number().int().optional(),
     kinds: z.array(z.nativeEnum(EventKind)),
     companyId: z.number().int().optional(),
+    eventStart: z.date(),
 })
 
 export const waitingListRefiner = (data: {

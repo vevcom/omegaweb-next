@@ -1,11 +1,13 @@
 import '@ow-server-only'
-import { linkedEventSelection } from './constants'
 import { eventInternalContract } from './contract'
 import { passesVisibilityWhere } from '@/auth/visibility/passesVisibilityWhere'
+import { linked } from '@/prisma/linked'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { ServiceError } from '@/services/error'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
-import type { EventAccess, LinkedEvent } from './types'
+import { withRequirements } from '@/services/visibility/withRequirements'
+import type { EventAccess } from './types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 
@@ -13,17 +15,17 @@ import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 export const readEventAccess = defineSubOperation(eventInternalContract.readAccess, {
     read: true,
     operation: async ({ prisma, params }): Promise<EventAccess> => {
-        const event = await prisma.event.findUniqueOrThrow({
-            where: { id: params.id },
-            select: {
-                published: true,
-                canBeViewedBy: true,
-                createdById: true,
-                companyId: true,
-                visibilityAdmin: { include: visibilityIncluder },
-                variants: { select: { quotas: { select: { visibility: { include: visibilityIncluder } } } } },
-            },
-        })
+        const row = await prisma8Of(prisma).orm.public.Event
+            .whereUnique({ id: params.id })
+            .select('published', 'canBeViewedBy', 'createdById', 'companyId')
+            .include('visibilityAdmin', visibilityAdmin => visibilityAdmin.with(withRequirements))
+            .include('variants', variants => variants
+                .select('id')
+                .include('quotas', quotas => quotas
+                    .select('id')
+                    .include('visibility', visibility => visibility.with(withRequirements))))
+            .firstOrThrow()
+        const event = linked('Event', row)
         return {
             published: event.published,
             canBeViewedBy: event.canBeViewedBy,
@@ -35,20 +37,10 @@ export const readEventAccess = defineSubOperation(eventInternalContract.readAcce
     },
 })
 
-/**
- * Whether a write of `companyId` puts a company on the event other than the one it has, for the
- * authorizers that write it. A new event, without `eventId`, has none.
- */
-export async function setsCompany(
-    prisma: PrismaPossibleTransaction<false>,
-    companyId: number | null | undefined,
-    eventId?: number,
-): Promise<boolean> {
-    if (companyId === null || companyId === undefined) return false
-    if (eventId === undefined) return true
-    const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId }, select: { companyId: true } })
-    return event.companyId !== companyId
-}
+/** Whether a write of `companyId` puts a company on the event other than the one saved, which is null for a new event. */
+export const setsCompany = (companyId: number | null | undefined, saved: number | null) => (
+    typeof companyId === 'number' && companyId !== saved
+)
 
 /**
  * The `EventAccess` of the event a write of `linkedEventId` names, for the
@@ -63,33 +55,23 @@ export async function linksEvent(
     return await readEventAccess.internalCall({ prisma, params: { id: linkedEventId } })
 }
 
-/** The one event found, as an event shows the one linked to it, or null. */
-export async function readLinkedEvent(
-    prisma: PrismaPossibleTransaction<false>,
-    where: Prisma.EventWhereInput,
-): Promise<LinkedEvent | null> {
-    const event = await prisma.event.findFirst({ where, select: linkedEventSelection })
-    if (!event) return null
-    const { variants, ...linked } = event
-    return { ...linked, takesRegistration: variants.some(variant => variant.quotas.some(quota => quota.places > 0)) }
-}
-
 /** Reads what the authorizers of events need to know about the event a variant belongs to. */
 export async function readEventAccessOfVariant(prisma: PrismaPossibleTransaction<false>, variantId: number) {
-    const { eventId } = await prisma.eventVariant.findUniqueOrThrow({
-        where: { id: variantId },
-        select: { eventId: true },
-    })
+    const { eventId } = await prisma8Of(prisma).orm.public.EventVariant
+        .whereUnique({ id: variantId })
+        .select('eventId')
+        .firstOrThrow()
     return await readEventAccess.internalCall({ prisma, params: { id: eventId } })
 }
 
-/** The event a quota belongs to, through its variant. */
-export async function readEventIdOfQuota(prisma: PrismaPossibleTransaction<false>, quotaId: number): Promise<number> {
-    const quota = await prisma.eventQuota.findUniqueOrThrow({
-        where: { id: quotaId },
-        select: { variant: { select: { eventId: true } } },
-    })
-    return quota.variant.eventId
+/** Reads what the authorizers of events need to know about the event a quota belongs to, through its variant. */
+export async function readEventAccessOfQuota(prisma: PrismaPossibleTransaction<false>, quotaId: number) {
+    const quota = await prisma8Of(prisma).orm.public.EventQuota
+        .whereUnique({ id: quotaId })
+        .select('id')
+        .include('variant', variant => variant.select('eventId'))
+        .firstOrThrow()
+    return await readEventAccess.internalCall({ prisma, params: { id: linked('EventQuota', quota).variant.eventId } })
 }
 
 /**
@@ -103,12 +85,13 @@ export async function assertSeenThroughQuotas(
     eventId: number,
     state?: { published: boolean },
 ) {
-    const event = await prisma.event.findUniqueOrThrow({
-        where: { id: eventId },
-        select: { published: true, canBeViewedBy: true },
-    })
+    const event = await prisma8Of(prisma).orm.public.Event
+        .whereUnique({ id: eventId })
+        .select('published', 'canBeViewedBy')
+        .include('variants', variants => variants.select('id').include('quotas', quotas => quotas.count()))
+        .firstOrThrow()
     if (!(state?.published ?? event.published) || event.canBeViewedBy !== 'CAN_REGISTER') return
-    if (await prisma.eventQuota.count({ where: { variant: { eventId } } }) === 0) {
+    if (event.variants.every(({ quotas }) => quotas === 0)) {
         throw new ServiceError(
             'BAD PARAMETERS',
             'Arrangementet er bare synlig for dem som kan melde seg på, så det må ha minst én kvote. '

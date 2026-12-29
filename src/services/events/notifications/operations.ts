@@ -3,11 +3,13 @@ import { eventNotificationContract, eventNotificationInternalContract } from './
 import { eventChannelDescriptions, eventChannelNames, eventInfoChannelMethods } from './constants'
 import { eventKindNotificationChannels } from './kindChannels'
 import { readEventAccess } from '@/services/events/access'
+import { userIdsOf } from '@/services/events/registration/userIdsOf'
 import { eventHomeLinks } from '@/pageKits/events/links'
 import { implementNotificationChannelsForPurpose } from '@/services/notifications/channels/implementForPurpose'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
-import { validTransactionFilter } from '@/services/ledger/transactions/constants'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import { validTransaction } from '@/services/ledger/transactions/validTransaction'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { eventOfChannels } from './schemas'
 import type { ChannelsOfPurposeConfig } from '@/services/notifications/channels/implementForPurpose'
 import type { Event, NotificationChannelPurpose } from '@/prisma-generated-pn-types'
@@ -59,21 +61,19 @@ export const eventNotificationOperations = {
         read: false,
         authorizerData: ({ params, prisma }) => readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
         operation: async ({ prisma, params }): Promise<NotificationResult> => {
-            const event = await prisma.event.findUniqueOrThrow({
-                where: { id: params.eventId },
-                select: { id: true, kind: true, name: true, infoNotificationChannelId: true },
-            })
-            const unpaid = await prisma.eventRegistration.findMany({
-                where: {
-                    userId: { not: null },
-                    state: 'IN_QUOTA',
-                    manuallyPaid: false,
-                    quota: { variant: { eventId: event.id, takesPayment: true } },
-                    ledgerTransactions: { none: validTransactionFilter },
-                },
-                select: { userId: true },
-            })
-            const userIds = unpaid.flatMap(registration => (registration.userId === null ? [] : [registration.userId]))
+            const { Event, EventRegistration } = prisma8Of(prisma).orm.public
+            const event = await Event
+                .whereUnique({ id: params.eventId })
+                .select('id', 'kind', 'name', 'infoNotificationChannelId')
+                .firstOrThrow()
+            const unpaid = await EventRegistration
+                .select('userId')
+                .where({ state: 'IN_QUOTA', manuallyPaid: false })
+                .where(({ userId }) => userId.isNotNull())
+                .where(({ quota }) => quota.some(({ variant }) => variant.some({ eventId: event.id, takesPayment: true })))
+                .where(({ ledgerTransactions }) => ledgerTransactions.none(validTransaction))
+                .all()
+            const userIds = userIdsOf(unpaid)
             // No users would mean no restriction, so nothing is sent for nobody.
             if (userIds.length === 0) return { notification: null }
 
@@ -130,20 +130,14 @@ export const eventNotificationOperations = {
             read: false,
             transaction: 'RUNS_IN',
             operation: async ({ prisma, params, data }): Promise<void> => {
-                const event = await prisma.event.findUniqueOrThrow({
-                    where: { id: params.eventId },
-                    select: {
-                        notificationChannelId: true,
-                        infoNotificationChannelId: true,
-                        generalNotificationChannelId: true,
-                    },
-                })
+                const { NotificationChannel } = prisma8Of(prisma).orm.public
+                const event = await readChannelIds(prisma, params.eventId)
                 const names = eventChannelNames(data.name, params.eventId)
-                await Promise.all([
+                for (const { id, name } of [
                     { id: event.notificationChannelId, name: names.own },
                     { id: event.infoNotificationChannelId, name: names.info },
                     { id: event.generalNotificationChannelId, name: names.general },
-                ].map(({ id, name }) => prisma.notificationChannel.update({ where: { id }, data: { name } })))
+                ]) await NotificationChannel.where({ id }).updateAndCount({ name })
             },
         }),
 
@@ -163,10 +157,10 @@ export const eventNotificationOperations = {
         subscribeToInfoChannel: defineSubOperation(eventNotificationInternalContract.subscribeToInfoChannel, {
             read: false,
             operation: async ({ prisma, params }): Promise<void> => {
-                const event = await prisma.event.findUniqueOrThrow({
-                    where: { id: params.eventId },
-                    select: { infoNotificationChannelId: true },
-                })
+                const event = await prisma8Of(prisma).orm.public.Event
+                    .whereUnique({ id: params.eventId })
+                    .select('infoNotificationChannelId')
+                    .firstOrThrow()
                 await notificationSubscriptionOperations.internal.subscribeByDefault.internalCall({
                     params: { userId: params.userId, channelId: event.infoNotificationChannelId },
                 })
@@ -189,15 +183,15 @@ function implementForEvents(
         purpose,
         channels: channelsConfig,
         ownershipCheck: async ({ prisma, channelId, implementationParams }) => {
-            const event = await prisma.event.findUniqueOrThrow({
-                where: { id: implementationParams.eventId },
-                select: {
-                    notificationChannelId: true,
-                    infoNotificationChannelId: true,
-                    generalNotificationChannelId: true,
-                },
-            })
+            const event = await readChannelIds(prisma, implementationParams.eventId)
             return event[channelKey] === channelId
         },
     })
+}
+
+async function readChannelIds(prisma: PrismaPossibleTransaction<false>, eventId: number): Promise<EventChannelIds> {
+    return await prisma8Of(prisma).orm.public.Event
+        .whereUnique({ id: eventId })
+        .select('notificationChannelId', 'infoNotificationChannelId', 'generalNotificationChannelId')
+        .firstOrThrow()
 }

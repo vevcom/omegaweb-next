@@ -11,11 +11,7 @@ export async function applyReordering(
     existingIds: number[],
     setPosition: (id: number, position: number) => Awaitable<unknown>,
 ): Promise<void> {
-    const existing = new Set(existingIds)
-    const isReordering = orderedIds.length === existing.size
-        && new Set(orderedIds).size === orderedIds.length
-        && orderedIds.every(id => existing.has(id))
-    if (!isReordering) {
+    if (!namesEachOnce(orderedIds, existingIds)) {
         throw new ServiceError(
             'BAD PARAMETERS',
             'Listen er endret siden den ble lastet inn. Last inn siden på nytt og prøv igjen.'
@@ -46,6 +42,23 @@ export async function swapPositions(
     await setPosition(one.id, -1)
     await setPosition(other.id, one.order)
     await setPosition(one.id, other.order)
+}
+
+/**
+ * The rows whose place changes when they are put in the order given, each with its new one, or null when the order
+ * does not name each of them once.
+ */
+export function placesChanged(orderedIds: number[], rows: PlacedItem[]): PlacedItem[] | null {
+    if (!namesEachOnce(orderedIds, rows.map(row => row.id))) return null
+    const orderOf = new Map(rows.map(row => [row.id, row.order]))
+    return orderedIds.map((id, order) => ({ id, order })).filter(({ id, order }) => orderOf.get(id) !== order)
+}
+
+function namesEachOnce(orderedIds: number[], existingIds: number[]) {
+    const existing = new Set(existingIds)
+    return orderedIds.length === existing.size
+        && new Set(orderedIds).size === orderedIds.length
+        && orderedIds.every(id => existing.has(id))
 }
 
 type PlacedItem = { id: number, order: number }

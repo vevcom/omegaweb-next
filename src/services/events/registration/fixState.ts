@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { eventRegistrationQueueOrder } from './constants'
 import { registrationsOfVariant } from './queue'
+import { userIdsOf } from './userIdsOf'
 import { notifyPromotedFromWaitingList } from './notifyPromotedFromWaitingList'
 import { holdingSeatOn, requiredLinkedEventIdOf, requiredLinkedEventSelection } from './linkedEventSeat'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
@@ -99,7 +100,7 @@ export async function fixVariantPlaces(
     const seatHolders = linkedEventId === null ? null : await holdingSeatOn(
         tx,
         linkedEventId,
-        waiting.flatMap(registration => (registration.userId === null ? [] : [registration.userId])),
+        userIdsOf(waiting),
     )
     // One with a place keeps it, and a guest, who can hold no seat, is not held to it. A seat got
     // back on the linked event while waiting counts from the next change here, since a change to

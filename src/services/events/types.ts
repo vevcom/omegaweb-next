@@ -1,16 +1,17 @@
-import type {
-    linkableEventSelection,
-    linkedEventSelection,
-    eventCompanySelection,
-    eventFilterSelection,
-    eventQuotaSummarySelection,
-    eventVariantSummarySelection,
-} from './constants'
+import type { eventFieldsToExpose } from './constants'
 import type { eventOperations } from './operations'
+import type {
+    withCompanyFields,
+    withLinkableFields,
+    withLinkedFields,
+    withQuotaFields,
+    withVariantFields,
+} from './withShownFields'
 import type { ExpandedCmsImage } from '@/cms/images/types'
 import type { MembershipFiltered } from '@/services/groups/types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
-import type { EventCanView, EventTag, Prisma } from '@/prisma-generated-pn-types'
+import type { RowOf } from '@/prisma/types'
+import type { Event, EventCanView, EventTag } from '@/prisma-generated-pn-types'
 
 /** What the authorizers of events need to know about one event; see `readEventAccess`. */
 export type EventAccess = {
@@ -29,26 +30,29 @@ export type EventViewer = {
     companyId: number | null,
 }
 
+/** What an authorizer hands an operation that gives only events the viewer sees. Null is EVENT_ADMIN, who sees them all. */
+export type SeenBy = { seenBy: EventViewer | null }
+
+/** As `SeenBy`, for one that gives only events the viewer administrates. */
+export type AdministeredBy = { administeredBy: EventViewer | null }
+
 /**
  * The event linked to another, as `eventOperations.readLinked` gives it. It takes registration when
  * a quota of it has places.
  */
-export type LinkedEvent = Omit<Prisma.EventGetPayload<{ select: typeof linkedEventSelection }>, 'variants'> & {
+export type LinkedEvent = Omit<RowOf<typeof withLinkedFields>, 'variants'> & {
     takesRegistration: boolean,
 }
 
-export type LinkableEvent = Prisma.EventGetPayload<{ select: typeof linkableEventSelection }>
+/** An event as it is offered to link another to. */
+export type LinkableEvent = RowOf<typeof withLinkableFields>
 
-export type EventQuotaSummary = Omit<Prisma.EventQuotaGetPayload<{
-    select: typeof eventQuotaSummarySelection
-}>, '_count'> & {
+export type EventQuotaSummary = Omit<RowOf<typeof withQuotaFields>, 'registrations'> & {
     numOfRegistrations: number,
 }
 
 /** A variant with what its quotas add up to. It takes registration when a quota of it has places. */
-export type EventVariantSummary = Omit<Prisma.EventVariantGetPayload<{
-    select: typeof eventVariantSummarySelection
-}>, '_count' | 'quotas'> & {
+export type EventVariantSummary = Omit<RowOf<typeof withVariantFields>, 'waitingListRegistrations'> & {
     quotas: EventQuotaSummary[],
     takesRegistration: boolean,
     places: number,
@@ -60,9 +64,7 @@ export type EventVariantSummary = Omit<Prisma.EventVariantGetPayload<{
  * An event with what its variants add up to: it takes registration when one of them does, its
  * places and registrations are their sums, and its registration period spans theirs.
  */
-export type EventFiltered = Omit<Prisma.EventGetPayload<{
-    select: typeof eventFilterSelection
-}>, 'variants'> & {
+export type EventFiltered = Pick<Event, typeof eventFieldsToExpose[number]> & {
     variants: EventVariantSummary[],
     takesRegistration: boolean,
     takesPayment: boolean,
@@ -75,7 +77,7 @@ export type EventFiltered = Omit<Prisma.EventGetPayload<{
 
 export type EventExpanded = EventFiltered & {
     coverImage: Pick<ExpandedCmsImage, 'image'>
-    company: Prisma.CompanyGetPayload<typeof eventCompanySelection> | null,
+    company: RowOf<typeof withCompanyFields> | null,
     tags: EventTag[],
 }
 

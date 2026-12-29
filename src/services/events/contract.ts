@@ -5,7 +5,6 @@ import {
     mayLinkEvent,
     mayPutCompany,
     visibleEvents,
-    withEventsSeen,
 } from './auth'
 import {
     bindingRegistrationMessage,
@@ -63,7 +62,7 @@ export const eventContract = defineContract('events', {
     },
     readLinked: {
         params: eventParamsFieldSchemas.pick({ id: true }),
-        authorizer: withEventsSeen.allOf(canSeeEvent),
+        authorizer: visibleEvents.allOf(canSeeEvent),
     },
     // Lists the events the session administrates, which are those it may link to.
     readLinkable: {
@@ -86,12 +85,12 @@ export const eventContract = defineContract('events', {
     setPublished: {
         params: eventParamsFieldSchemas.pick({ id: true }),
         data: eventDataFieldSchemas.pick({ published: true }),
-        authorizer: withEventsSeen.allOf(eventAdminLevel),
+        authorizer: visibleEvents.allOf(eventAdminLevel),
         softCheck: eventSetupChecks,
     },
     readPublishProblems: {
         params: eventParamsFieldSchemas.pick({ id: true }),
-        authorizer: withEventsSeen.allOf(eventAdminLevel),
+        authorizer: visibleEvents.allOf(eventAdminLevel),
     },
     // An event's registrations are paid into the account it is linked to, so linking takes access
     // to that account on top of administering the event. Needs `{ accounts }` as well.
@@ -120,7 +119,7 @@ export const eventContract = defineContract('events', {
     }),
     readManyArchivedPage: {
         params: readPageInputSchemaObject(
-            eventParamsFieldSchemas.pick({ id: true }),
+            eventParamsFieldSchemas.pick({ eventStart: true, id: true }),
             eventParamsFieldSchemas.pick({ name: true, tags: true, kinds: true, companyId: true }),
         ),
         authorizer: visibleEvents,
@@ -140,7 +139,6 @@ export const eventInternalContract = defineSubContract('eventsInternal', {
             ...eventFields,
             linkedEventId: true,
             requiresLinkedEventSeat: true,
-            notifyAboutChange: true,
         }).partial(),
     },
 })

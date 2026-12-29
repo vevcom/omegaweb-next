@@ -1,4 +1,11 @@
-import { canSeeEvent, creatorHoldsDraft, visibilitiesShowingEvent, withNothingPicked } from '@/services/events/auth'
+import {
+    administeredEvents,
+    canSeeEvent,
+    creatorHoldsDraft,
+    visibilitiesShowingEvent,
+    visibleEvents,
+    withNothingPicked,
+} from '@/services/events/auth'
 // eslint-disable-next-line no-restricted-imports -- A test of the authorizer itself, which nothing else hands out.
 import { eventRegistrationContract } from '@/services/events/registration/contract'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
@@ -6,9 +13,9 @@ import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { Session } from '@/auth/session/Session'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
-import { activeMembersOf } from 'tests/utils'
+import { activeMembersOf, testSession } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
-import type { SessionUser } from '@/auth/session/Session'
+import type { AnySession, SessionUser } from '@/auth/session/Session'
 import type { EventAccess } from '@/services/events/types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 
@@ -95,6 +102,27 @@ describe('the users of the event\'s company', () => {
         const draft = event({ published: false, companyId: 5 })
         expect(canSeeEvent.data(draft).auth(companyUserOf(6)).authorized).toBe(false)
         expect(canSeeEvent.data({ ...draft, companyId: null }).auth(companyUserOf(5)).authorized).toBe(false)
+    })
+})
+
+describe('who the lists of events are narrowed to', () => {
+    const handed = (session: AnySession) => ({
+        ...visibleEvents.auth(session).prismaWhereFilter,
+        ...administeredEvents.auth(session).prismaWhereFilter,
+    })
+    const visitor = { memberships: [], userId: null, companyId: null }
+
+    test('is said for every session, also one of no one', () => {
+        expect(handed(Session.empty())).toEqual({ seenBy: visitor, administeredBy: visitor })
+        const creating = testSession({ permissions: ['EVENT_CREATE'] })
+        expect(handed(creating)).toEqual({ seenBy: visitor, administeredBy: visitor })
+        const member = memberOf(MEMBERS)
+        const viewer = { memberships: member.memberships, userId: 3, companyId: null }
+        expect(handed(member)).toEqual({ seenBy: viewer, administeredBy: viewer })
+    })
+
+    test('is no one in particular for EVENT_ADMIN alone, which is said too', () => {
+        expect(handed(testSession({ permissions: ['EVENT_ADMIN'] }))).toEqual({ seenBy: null, administeredBy: null })
     })
 })
 
