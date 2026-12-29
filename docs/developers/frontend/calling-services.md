@@ -32,7 +32,7 @@ const { page, generateMetadata } = serverPage({
     }),
     metadata: () => ({ title: 'Omegaquotes' }),
     render: ({ data: quotes, session }) => (
-        <PageWrapper headerItem={session.user && <CreateOmegaquoteForm userId={session.user.id} />}>
+        <PageWrapper createItem={session.user && <CreateOmegaquoteForm userId={session.user.id} />}>
             <Paging.Provider
                 paging={OmegaquotePaging}
                 startPage={{ pageSize, page: 1 }}

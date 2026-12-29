@@ -18,7 +18,7 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Heutteprodukter' }),
     render: ({ data: products }) => (
         <PageWrapper
-            headerItem={
+            createItem={
                 <Form.Allowed submitter={CreateCabinProductSubmitter}>
                     <AddHeaderItemPopUp popUpKey="UpdateCabinProductForm">
                         <UpdateCabinProductForm />

@@ -26,25 +26,23 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Butikker' }),
     render: ({ data: shops, allowed }) => (
         <PageWrapper
-            headerItem={
-                <div className="flex items-center gap-[1em]">
-                    {allowed.administerProducts.authorized && (
-                        <HeaderItemLink href={appHref('/shop/products')} label="Produkter" icon={faBox} />
-                    )}
-                    <Form.Allowed submitter={CreateShopSubmitter}>
-                        <AddHeaderItemPopUp popUpKey="createShop">
-                            <div className="min-w-[50vw]">
-                                <WithGroups
-                                    when={allowed.create.authorized}
-                                    fallback={<Skeleton className="h-[30rem] w-full" />}
-                                >
-                                    <CreateShopForm />
-                                </WithGroups>
-                            </div>
-                        </AddHeaderItemPopUp>
-                    </Form.Allowed>
-                </div>
+            createItem={
+                <Form.Allowed submitter={CreateShopSubmitter}>
+                    <AddHeaderItemPopUp popUpKey="createShop">
+                        <div className="min-w-[50vw]">
+                            <WithGroups
+                                when={allowed.create.authorized}
+                                fallback={<Skeleton className="h-[30rem] w-full" />}
+                            >
+                                <CreateShopForm />
+                            </WithGroups>
+                        </div>
+                    </AddHeaderItemPopUp>
+                </Form.Allowed>
             }
+            headerItem={allowed.administerProducts.authorized && (
+                <HeaderItemLink href={appHref('/shop/products')} label="Produkter" icon={faBox} />
+            )}
         >
             {shops.length === 0 ? (
                 <p className="text-base-content/80">Det finnes ingen butikker ennå.</p>

@@ -49,7 +49,7 @@ const { page, generateMetadata } = serverPage({
     }),
     metadata: () => ({ title: 'Fotogalleri' }),
     render: ({ data, allowed }) => (
-        <PageWrapper headerItem={
+        <PageWrapper createItem={
             <Form.Allowed submitter={CreateImageCollectionSubmitter}>
                 <AddHeaderItemPopUp popUpKey={makeNewCollectionPopUpKey}>
                     <div className="mobile:min-w-[546px]">

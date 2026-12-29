@@ -41,7 +41,7 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper
-                headerItem={
+                createItem={
                     <Form.Allowed submitter={CreateManualGroupSubmitter}>
                         <AddHeaderItemPopUp popUpKey="create manual group">
                             <ManualGroupForm />

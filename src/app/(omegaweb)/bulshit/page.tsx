@@ -29,7 +29,7 @@ const { page, generateMetadata } = serverPage({
     ),
     metadata: () => ({ title: 'Bulshit' }),
     render: ({ data: bulshits, session }) => (
-        <PageWrapper headerItem={session.user && <BulshitForm bulshitPosterId={session.user.id} />}>
+        <PageWrapper createItem={session.user && <BulshitForm bulshitPosterId={session.user.id} />}>
             {bulshits && (
                 <Paging.Provider
                     paging={BulshitPaging}

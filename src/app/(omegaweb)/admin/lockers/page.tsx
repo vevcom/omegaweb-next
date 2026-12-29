@@ -24,20 +24,18 @@ const { page, generateMetadata } = serverPage({
         )
 
         return (
-            <PageWrapper headerItem={
-                <div className="flex justify-end items-center gap-2 w-full">
-                    <Form.Allowed submitter={CreateLockerLocationSubmitter}>
-                        <AddHeaderItemPopUp popUpKey="create_locker_location" label="Ny lokasjon">
-                            <CreateLockerLocationForm />
-                        </AddHeaderItemPopUp>
-                    </Form.Allowed>
-                    <Form.Allowed submitter={CreateLockerSubmitter}>
-                        <AddHeaderItemPopUp popUpKey="create_locker" label="Nytt skap">
-                            <CreateLockerForm locations={sortedLocations} />
-                        </AddHeaderItemPopUp>
-                    </Form.Allowed>
-                </div>
-            }>
+            <PageWrapper createItem={<>
+                <Form.Allowed submitter={CreateLockerLocationSubmitter}>
+                    <AddHeaderItemPopUp popUpKey="create_locker_location" label="Ny lokasjon">
+                        <CreateLockerLocationForm />
+                    </AddHeaderItemPopUp>
+                </Form.Allowed>
+                <Form.Allowed submitter={CreateLockerSubmitter}>
+                    <AddHeaderItemPopUp popUpKey="create_locker" label="Nytt skap">
+                        <CreateLockerForm locations={sortedLocations} />
+                    </AddHeaderItemPopUp>
+                </Form.Allowed>
+            </>}>
                 <h2>Skaplokasjoner</h2>
                 <SimpleTable
                     header={['Bygning', 'Etasje', 'Skap', '']}

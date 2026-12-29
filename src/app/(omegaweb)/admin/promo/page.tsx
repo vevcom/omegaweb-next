@@ -22,7 +22,7 @@ const { page, generateMetadata } = serverPage({
         const now = new Date()
 
         return (
-            <PageWrapper headerItem={
+            <PageWrapper createItem={
                 <Form.Allowed submitter={CreatePromoSubmitter}>
                     <AddHeaderItemPopUp popUpKey="CreatePromo">
                         <Form.Form

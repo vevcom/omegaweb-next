@@ -39,7 +39,7 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper
-                headerItem={
+                createItem={
                     <Form.Allowed submitter={CreateCommitteeSubmitter}>
                         <AddHeaderItemPopUp popUpKey="create committee">
                             <CreateCommitteeForm />

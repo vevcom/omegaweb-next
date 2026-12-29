@@ -58,36 +58,36 @@ const { page, generateMetadata } = serverPage({
     metadata: (data) => ({ title: data.shop.name }),
     render: ({ data: { shop, userId, administers, unconnectedProducts, ledgerAccounts }, allowed }) => (
         <PageWrapper
+            // Connecting a product and making one have one authorizer, the shop's admin level.
+            createItem={
+                <Form.Allowed
+                    submitter={Submitter.bind(CreateShopProductSubmitter, {
+                        authorizerData: { visibility: shop.visibility },
+                    })}
+                >
+                    <AddHeaderItemPopUp popUpKey="addProductToShop" label="Produkt">
+                        <FindProductForm shop={shop} products={unconnectedProducts} />
+                        <EditProductForShopForm shop={shop} closePopUpOnSuccess="addProductToShop" />
+                    </AddHeaderItemPopUp>
+                </Form.Allowed>
+            }
+            // Every setting is the shop's admin level, and the ledger account asks for more.
             headerItem={
-                <div className="flex items-center gap-[0.5rem]">
-                    {/* Connecting a product and making one have one authorizer, the shop's admin level. */}
-                    <Form.Allowed
-                        submitter={Submitter.bind(CreateShopProductSubmitter, {
-                            authorizerData: { visibility: shop.visibility },
-                        })}
+                <Form.Allowed
+                    submitter={Submitter.bind(UpdateShopSubmitter, { authorizerData: { visibility: shop.visibility } })}
+                >
+                    <SettingsHeaderItemPopUp
+                        scale={30}
+                        popUpKey="shopSettings"
+                        ariaLabel={`Innstillinger for ${shop.name}`}
                     >
-                        <AddHeaderItemPopUp popUpKey="addProductToShop" label="Produkt">
-                            <FindProductForm shop={shop} products={unconnectedProducts} />
-                            <EditProductForShopForm shop={shop} closePopUpOnSuccess="addProductToShop" />
-                        </AddHeaderItemPopUp>
-                    </Form.Allowed>
-                    {/* Every setting is the shop's admin level, and the ledger account asks for more. */}
-                    <Form.Allowed
-                        submitter={Submitter.bind(UpdateShopSubmitter, { authorizerData: { visibility: shop.visibility } })}
-                    >
-                        <SettingsHeaderItemPopUp
-                            scale={30}
-                            popUpKey="shopSettings"
-                            ariaLabel={`Innstillinger for ${shop.name}`}
-                        >
-                            <UpdateShopForm shop={shop} />
-                            <ConnectShopToLedgerForm shop={shop} ledgerAccounts={ledgerAccounts} />
-                            <WithGroups when={administers} fallback={<Skeleton className="h-60 w-full" />}>
-                                <ShopVisibilityAdmin shop={shop} />
-                            </WithGroups>
-                        </SettingsHeaderItemPopUp>
-                    </Form.Allowed>
-                </div>
+                        <UpdateShopForm shop={shop} />
+                        <ConnectShopToLedgerForm shop={shop} ledgerAccounts={ledgerAccounts} />
+                        <WithGroups when={administers} fallback={<Skeleton className="h-60 w-full" />}>
+                            <ShopVisibilityAdmin shop={shop} />
+                        </WithGroups>
+                    </SettingsHeaderItemPopUp>
+                </Form.Allowed>
             }
         >
             {shop.description && <p className="mt-0 mb-6 max-w-[70ch] text-m text-base-content/80">{shop.description}</p>}

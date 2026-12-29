@@ -31,7 +31,7 @@ jest.mock('../../../src/app/ServerPage', () => ({
 }))
 jest.mock('../../../src/app/_components/PageWrapper/PageWrapper', () => ({
     __esModule: true,
-    default: ({ headerItem, children }: { headerItem?: ReactNode, children: ReactNode }) => <>{headerItem}{children}</>,
+    default: ({ createItem, children }: { createItem?: ReactNode, children: ReactNode }) => <>{createItem}{children}</>,
 }))
 jest.mock('../../../src/app/_components/SiteLink/SiteLink', () => ({
     __esModule: true,
