@@ -2,9 +2,8 @@ import '@ow-server-only'
 import { hasNoAdministrators } from './auth'
 import { eventContract, eventInternalContract } from './contract'
 import { assertSeenThroughQuotas, linksEvent, readEventAccess, setsCompany } from './access'
-import { administeredBy, seenBy, withSeenBy } from './seenBy'
-import { requiredLinkedEventProblems } from './setupChecks'
-import { eventSetupCheckedOf } from './setupDraft'
+import { administeredBy, withSeenBy } from './seenBy'
+import { publishProblemsOf } from './publishProblems'
 import { registrationQueueTransaction } from './registration/constants'
 import { lockEvent } from './registration/queue'
 import { fixVariantPlaces, notifyPromoted } from './registration/fixState'
@@ -12,6 +11,7 @@ import { lockRequiredLinkedEvent } from './registration/linkedEventSeat'
 import { isToldOf, notifySlotChanges } from './registration/notifySlotChanges'
 import { registeredForEvent } from './registration/registeredFor'
 import {
+    linkedEventOf,
     withCompanyFields,
     withFieldsButLink,
     withLinkedFields,
@@ -33,7 +33,6 @@ import { eventHomePages } from '@/pageKits/events/homePages'
 import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
 import { getLocationMapData } from '@/lib/maps/locationMap'
 import { ServiceError } from '@/services/error'
-import { missingOf } from '@/services/softCheck'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { displayDate } from '@/lib/dates/displayDate'
 import { reserveId } from '@/lib/reserveId'
@@ -56,7 +55,6 @@ import type { VariantStatistics } from './statistics'
 import type { SlotChange } from './slots/types'
 import type { Event, EventKind, Prisma } from '@/prisma-generated-pn-types'
 import type { EventExpanded, EventViewer, LinkableEvent, LinkedEvent, SeenBy } from './types'
-import type { RowOf } from '@/prisma/types'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 import type { SearchFindArgs } from '@/services/search/implement'
 import type { EventPagesConfig } from '@/pageKits/events/config'
@@ -758,10 +756,6 @@ function listedEvents(
         )))
 }
 
-function linkedEventOf({ variants, ...event }: RowOf<typeof withLinkedFields>): LinkedEvent {
-    return { ...event, takesRegistration: variants.some(variant => variant.quotas.some(quota => quota.places > 0)) }
-}
-
 function expandedChannel(
     { children, ...channel }: Omit<ExpandedNotificationChannel, '_count'> & { children: number },
 ): ExpandedNotificationChannel {
@@ -778,46 +772,6 @@ async function hostCommitteeAdminRequirements(
         .select('groupId')
         .firstOrThrow()
     return [{ conditions: [{ groupId, order: null, onlyActive: true, onlyAdmins: false }] }]
-}
-
-/**
- * What is missing in the event as it is saved before it can be published. A linked event it requires
- * a seat on that the viewer does not see is checked too, as one hidden, so that they say nothing of
- * it but that it is not ready.
- */
-async function publishProblemsOf(
-    prisma: PrismaPossibleTransaction<false>,
-    eventId: number,
-    viewer: EventViewer | null | undefined,
-): Promise<string[]> {
-    const { Event } = prisma8Of(prisma).orm.public
-    const row = await Event
-        .whereUnique({ id: eventId })
-        .select('requiresLinkedEventSeat', 'location', 'eventStart', 'eventEnd', 'canBeViewedBy')
-        .include('visibilityAdmin', visibilityAdmin => visibilityAdmin.with(withRequirements))
-        .include('ledgerAccount', account => account.select('id'))
-        .include('linkedEvent', linkedEvent => linkedEvent.with(withLinkedFields))
-        .include('variants', variants => variants
-            .select(
-                'name',
-                'registrationType',
-                'registrationStart',
-                'registrationEnd',
-                'takesPayment',
-                'price',
-                'paymentStart',
-                'paymentEnd',
-            )
-            .include('slotSchedule', schedule => schedule.with(withScheduleFields))
-            .include('quotas', quotas => quotas.select('places')))
-        .firstOrThrow()
-    const { visibilityAdmin, linkedEvent, requiresLinkedEventSeat, ...event } = linked('Event', row)
-    const problems = missingOf(eventContract.setPublished.softCheck, eventSetupCheckedOf(event, toMatrix(visibilityAdmin)))
-    if (!requiresLinkedEventSeat || !linkedEvent) return problems
-
-    const hidden = !!viewer
-        && !await Event.whereUnique({ id: linkedEvent.id }).select('id').where(seenBy(viewer)).first()
-    return [...problems, ...requiredLinkedEventProblems({ ...linkedEventOf(linkedEvent), hidden })]
 }
 
 /** A host chosen after the draft was created takes over, unless someone already administrates the event. */

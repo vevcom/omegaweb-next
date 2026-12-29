@@ -4,6 +4,8 @@ import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma as root } from '@/prisma-pn-client-instance'
 import { withLinkedImage } from '@/cms/images/withLinkedImage'
 import { withLogo } from '@/services/careers/companies/withLogo'
+import type { LinkedEvent } from './types'
+import type { RowOf } from '@/prisma/types'
 
 const { Company, Event, EventQuota, EventVariant } = prisma8Of(root).orm.public
 
@@ -57,3 +59,7 @@ export const withLinkedFields = Event.fragment(events => events
     .include('variants', variants => variants
         .select('id')
         .include('quotas', quotas => quotas.select('places'))))
+
+export function linkedEventOf({ variants, ...event }: RowOf<typeof withLinkedFields>): LinkedEvent {
+    return { ...event, takesRegistration: variants.some(variant => variant.quotas.some(quota => quota.places > 0)) }
+}
