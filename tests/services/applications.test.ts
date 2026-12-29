@@ -238,7 +238,7 @@ describe('a period changed while others are at work in it', () => {
 
     const session = () => sessionOf(['APPLICATION_USE'])
     const change = (
-        data: { name?: string, participatingCommitteeIds?: number[] },
+        data: { name?: string, endPriorityDate?: Date, participatingCommitteeIds?: number[] },
         tx?: Prisma.TransactionClient,
     ) => applicationPeriodOperations.update({
         prisma: tx,
@@ -253,6 +253,18 @@ describe('a period changed while others are at work in it', () => {
         prisma: tx,
         params: { name: changedPeriodName },
         session: sessionOf(['APPLICATION_ADMIN']),
+    })
+    const removeTexts = () => applicationPeriodOperations.removeAllApplicationTexts({
+        params: { name: changedPeriodName },
+        session: sessionOf(['APPLICATION_ADMIN']),
+    })
+    const textsInPeriod = async () => (await prisma.application.findMany({
+        where: { applicationPeriodId: changedPeriodId },
+        select: { text: true },
+    })).map(({ text }) => text)
+    const passDeadline = () => prisma.applicationPeriod.update({
+        where: { id: changedPeriodId },
+        data: { endPriorityDate: new Date(Date.now() - 1000) },
     })
     const periodsLeft = () => prisma.applicationPeriod.count({ where: { id: changedPeriodId } })
     const destroy = (committeeParticipationId: number, tx?: Prisma.TransactionClient) => applicationOperations.destroy({
@@ -467,6 +479,46 @@ describe('a period changed while others are at work in it', () => {
 
         expect(await Promise.all(sent)).toMatchObject([{ ok: true }, { ok: true }])
         expect(await periodsLeft()).toBe(0)
+    })
+
+    test('an order under way at the deadline is saved, and the texts are removed after it', async () => {
+        // The texts go in the order the applications were made, and the order is the other way round. The middle
+        // application is held, so that without the lock each has an application the other needs next.
+        await apply(leaving)
+        await apply(staying)
+        await apply(alsoStaying)
+
+        const { sent } = await prisma.$transaction(async tx => {
+            await tx.application.updateMany({
+                where: { applicationPeriodCommitteeId: staying },
+                data: { text: 'Holdt' },
+            })
+            const ordering = settled(order([alsoStaying, staying, leaving]))
+            await queriesWaitForALock(1)
+            await passDeadline()
+            const removingTexts = settled(removeTexts())
+            await queriesWaitForALock(2)
+            return { sent: [ordering, removingTexts] }
+        })
+
+        expect(await Promise.all(sent)).toMatchObject([{ ok: true }, { ok: true }])
+        expect(await priorities(changedPeriodId)).toEqual([[alsoStaying, 1], [staying, 2], [leaving, 3]])
+        expect(await textsInPeriod()).toEqual(Array(3).fill('SLETTET TEKST'))
+    })
+
+    test('the texts are not removed when the period is opened again meanwhile', async () => {
+        await apply(staying)
+        await passDeadline()
+
+        const reopen = (tx: Prisma.TransactionClient) => change({ endPriorityDate: new Date(Date.now() + 2 * day) }, tx)
+        expect(await during(reopen, removeTexts)).toMatchObject({
+            ok: false,
+            error: {
+                errorCode: 'DISSALLOWED',
+                errors: [{ message: 'Du kan ikke fjerne søknadstekster før prioriteringsfristen er ute.' }],
+            },
+        })
+        expect(await textsInPeriod()).toEqual(['Jeg vil være med'])
     })
 
     test('what an applicant sends while the period is being deleted is refused, since it is gone', async () => {

@@ -183,8 +183,9 @@ export const applicationOperations = {
 
 /**
  * Keeps the committees in their period for the rest of the transaction, or waits for one that is leaving. It is the lock
- * Postgres takes for the foreign key of an application that is made, or is changed twice as an order does. A deletion of
- * the period waits for it too, so a request that changes several applications in a period keeps one of its committees.
+ * Postgres takes for the foreign key of an application that is made, or is changed twice as an order does. The deletion of
+ * the period and the removal of all texts in it wait for it too, so a request that changes several applications in a
+ * period keeps one of its committees.
  */
 async function keepParticipations(tx: Prisma.TransactionClient, participationIds: number[]) {
     await tx.$queryRaw`
