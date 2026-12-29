@@ -428,7 +428,7 @@ export function eventPage(config: EventPagesConfig) {
                             flex flex-col gap-2 min-w-0
                             mobile:col-start-2 mobile:row-start-1 mobile:row-span-2
                         ">
-                            {event.company && <EventSection title={texts.company}>
+                            {event.company && <EventSection title={eventTexts.company}>
                                 <CompanyLogoAndName company={event.company} allowed={{ readCompany: allowed.readCompany }} />
                             </EventSection>}
                             {[data.linked.linkedEvent, data.linked.linkedFrom].map(linked => linked && (
@@ -442,7 +442,7 @@ export function eventPage(config: EventPagesConfig) {
                             {event.variants.length > 0 ? data.variantViews.map(view => (
                                 <EventSection
                                     key={view.variant.id}
-                                    title={severalVariants ? view.variant.name : texts.registration}
+                                    title={severalVariants ? view.variant.name : eventTexts.registration}
                                 >
                                     {view.variant.description && (
                                         <p className="m-0 font-medium">{view.variant.description}</p>
@@ -498,7 +498,7 @@ export function eventPage(config: EventPagesConfig) {
                                     )}
                                 </EventSection>
                             )) : (
-                                <EventSection title={texts.registration}>
+                                <EventSection title={eventTexts.registration}>
                                     <p className="text-base-content/80"><PickedText>{texts.noRegistration}</PickedText></p>
                                 </EventSection>
                             )}

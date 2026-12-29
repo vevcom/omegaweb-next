@@ -1,6 +1,7 @@
 'use client'
 import EventSetupFields from './EventSetupFields'
 import { eventSetupKinds } from './EventSetupKinds'
+import { texts } from './texts'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventLinks } from '@/pageKits/events/links'
@@ -28,5 +29,5 @@ export const EventSetupSubmitter = Submitter.fromCapability(eventSetupConfig, me
 
 export const SetEventPublishedSubmitter = Submitter.fromCapability(
     { capability: eventCapabilities.setPublished },
-    ({ Field }) => <Field kind="hidden" name="published" label="Publisert" />,
+    ({ Field }) => <Field kind="hidden" name="published" label={texts.published} />,
 )

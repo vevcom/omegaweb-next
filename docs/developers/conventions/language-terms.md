@@ -77,6 +77,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | redigeringsmodus | redigeringsmodus | edit mode |
 | refusjon | refusjon | refund |
 | reservasjon | reservasjon | reservation |
+| rettighet | løyve | permission |
 | revy | revy | revue |
 | revyundergruppe | revyundergruppe | revue subgroup |
 | saldo | saldo | balance |

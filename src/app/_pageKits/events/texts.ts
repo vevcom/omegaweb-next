@@ -31,7 +31,6 @@ export const texts = {
 
     timeAndPlace: { nb: 'Tid og sted', nn: 'Tid og stad', en: 'Time and place' },
     noTime: { nb: 'Tiden er ikke satt', nn: 'Tida er ikkje sett', en: 'The time is not set' },
-    company: { nb: 'Bedrift', nn: 'Bedrift', en: 'Company' },
     presentationSeatRequired: {
         nb: 'Du må ha plass på presentasjonen for å melde deg på, ikke bare stå på ventelisten. '
             + 'Det sjekkes når du melder deg på, og når du får plass fra ventelisten.',
@@ -43,7 +42,6 @@ export const texts = {
     mapToEvent: { nb: 'Kart til arrangementet', nn: 'Kart til arrangementet', en: 'Map to the event' },
     findUsHere: { nb: 'Her finner du oss', nn: 'Her finn du oss', en: 'Find us here' },
 
-    registration: { nb: 'Påmelding', nn: 'Påmelding', en: 'Registration' },
     noRegistration: {
         nb: 'Dette arrangementet tar ikke påmelding.',
         nn: 'Dette arrangementet tek ikkje påmelding.',

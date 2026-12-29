@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import Button from '@/components/UI/Button'
 import PickedValue from '@/components/UI/PickedValue'
 import PickInPopUp from '@/components/PopUp/PickInPopUp'
@@ -23,15 +25,16 @@ export default function LinkedEventPicker({ label, picked, saved, linkable, onPi
     picked: number | null | undefined,
     onPick: (eventId: number | null | undefined) => void,
 }) {
+    const pickText = usePickText()
     const shown = picked === undefined ? saved : linkable.find(event => event.id === picked) ?? null
     const pick = (eventId: number | null) => onPick(eventId === (saved?.id ?? null) ? undefined : eventId)
 
-    return <PickedValue label={label} value={shown?.name ?? null} empty="Ingen">
-        <PickInPopUp buttonText={shown ? 'Bytt' : 'Velg'} onRemove={shown && (() => pick(null))}>
+    return <PickedValue label={label} value={shown?.name ?? null} empty={texts.noLinkedEvent}>
+        <PickInPopUp buttonText={shown ? texts.switch : texts.choose} onRemove={shown && (() => pick(null))}>
             {close => <div className="flex flex-col gap-2 w-[min(80vw,40rem)] max-h-[70svh] overflow-y-auto">
-                <h3 className="m-0">Velg {label.toLowerCase()}</h3>
+                <h3 className="m-0">{pickText(texts.choose)} {label.toLowerCase()}</h3>
                 {linkable.length === 0 && <p className="m-0 text-base-content/80">
-                    Ingen kommende du administrerer er ledige.
+                    {pickText(texts.noneLinkable)}
                 </p>}
                 {linkable.map(event => <Button
                     key={event.id}
@@ -48,7 +51,7 @@ export default function LinkedEventPicker({ label, picked, saved, linkable, onPi
                         {[
                             displayDate(event.eventStart, false),
                             event.company?.name,
-                            event.published ? null : 'utkast',
+                            event.published ? null : pickText(texts.draft),
                         ].filter(Boolean).join(', ')}
                     </span>
                 </Button>)}

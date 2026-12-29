@@ -201,6 +201,120 @@ export const texts = {
     registration: { nb: 'Påmelding', nn: 'Påmelding', en: 'Registration' },
     whoCanWhat: { nb: 'Hvem kan hva', nn: 'Kven kan kva', en: 'Who can do what' },
 
+    location: { nb: 'Sted', nn: 'Stad', en: 'Place' },
+    start: { nb: 'Start', nn: 'Start', en: 'Start' },
+    end: { nb: 'Slutt', nn: 'Slutt', en: 'End' },
+    company: { nb: 'Bedrift', nn: 'Bedrift', en: 'Company' },
+    belongsTo: { nb: 'Hører til', nn: 'Høyrer til', en: 'Belongs to' },
+    map: { nb: 'Kart', nn: 'Kart', en: 'Map' },
+    notification: { nb: 'Varsling', nn: 'Varsling', en: 'Notification' },
+    notifyRegistered: {
+        nb: 'Varsle de påmeldte om endringen',
+        nn: 'Varsle dei påmelde om endringa',
+        en: 'Notify those registered of the change',
+    },
+    notifyRegisteredHint: {
+        nb: 'Endrer du tid eller sted, bør de som er meldt på få beskjed. De får varselet i kanalen for '
+            + 'viktig informasjon om arrangementet.',
+        nn: 'Endrar du tid eller stad, bør dei som er melde på få beskjed. Dei får varselet i kanalen for '
+            + 'viktig informasjon om arrangementet.',
+        en: 'If you change the time or place, those registered should be told. They get the notification in '
+            + 'the channel for important information about the event.',
+    },
+    severalVariants: {
+        nb: 'Plass i flere varianter',
+        nn: 'Plass i fleire variantar',
+        en: 'Places in several variants',
+    },
+    lastSaved: { nb: 'Sist lagret', nn: 'Sist lagra', en: 'Last saved' },
+    seatRequired: {
+        nb: 'Påmelding krever plass på presentasjonen',
+        nn: 'Påmelding krev plass på presentasjonen',
+        en: 'Registration requires a place at the presentation',
+    },
+
+    mapType: { nb: 'Karttype', nn: 'Karttype', en: 'Type of map' },
+    noMap: { nb: 'Uten kart', nn: 'Utan kart', en: 'No map' },
+    mazeMapHint: {
+        nb: 'Velg et sted i MazeMap og lim inn den fulle lenken fra delingsmenyen.',
+        nn: 'Vel ein stad i MazeMap og lim inn den fulle lenkja frå delingsmenyen.',
+        en: 'Choose a place in MazeMap and paste the full link from the sharing menu.',
+    },
+    mazeMapLink: { nb: 'MazeMap-lenke', nn: 'MazeMap-lenkje', en: 'MazeMap link' },
+    findCoordinates: {
+        nb: 'Finn koordinater i Google Maps',
+        nn: 'Finn koordinatar i Google Maps',
+        en: 'Find coordinates in Google Maps',
+    },
+    latitude: { nb: 'Breddegrad', nn: 'Breiddegrad', en: 'Latitude' },
+    longitude: { nb: 'Lengdegrad', nn: 'Lengdegrad', en: 'Longitude' },
+    previewMap: { nb: 'Forhåndsvis kart', nn: 'Førehandsvis kart', en: 'Preview the map' },
+
+    noLinkedEvent: { nb: 'Ingen', nn: 'Ingen', en: 'None' },
+    choose: { nb: 'Velg', nn: 'Vel', en: 'Choose' },
+    switch: { nb: 'Bytt', nn: 'Byt', en: 'Change' },
+    noneLinkable: {
+        nb: 'Ingen kommende du administrerer er ledige.',
+        nn: 'Ingen kommande du administrerer er ledige.',
+        en: 'None of the upcoming ones you administer are available.',
+    },
+    draft: { nb: 'utkast', nn: 'utkast', en: 'draft' },
+
+    whoSeesEvent: { nb: 'Hvem kan se arrangementet', nn: 'Kven kan sjå arrangementet', en: 'Who can see the event' },
+    visibleTo: { nb: 'Synlig for', nn: 'Synleg for', en: 'Visible to' },
+    whoRegisters: { nb: 'Hvem kan melde seg på', nn: 'Kven kan melde seg på', en: 'Who can register' },
+    whoAdministratesEvent: {
+        nb: 'Hvem kan administrere arrangementet',
+        nn: 'Kven kan administrere arrangementet',
+        en: 'Who can administer the event',
+    },
+    onlyEventAdmin: {
+        nb: 'Uten grupper kan bare de med rettigheten EVENT_ADMIN administrere arrangementet.',
+        nn: 'Utan grupper kan berre dei med løyvet EVENT_ADMIN administrere arrangementet.',
+        en: 'Without groups, only those with the permission EVENT_ADMIN can administer the event.',
+    },
+    administratorsHidden: {
+        nb: 'Du kan ikke se hvem som administrerer arrangementet.',
+        nn: 'Du kan ikkje sjå kven som administrerer arrangementet.',
+        en: 'You cannot see who administers the event.',
+    },
+    whoAdministrates: { nb: 'Hvem kan administrere', nn: 'Kven kan administrere', en: 'Who can administer' },
+    outcome: { nb: 'Slik blir det', nn: 'Slik blir det', en: 'The result' },
+    seenByEveryone: {
+        nb: 'Alle, også de som ikke er logget inn.',
+        nn: 'Alle, òg dei som ikkje er logga inn.',
+        en: 'Everyone, also those who are not signed in.',
+    },
+    creatorOfDraft: {
+        nb: 'Den som opprettet utkastet, til noen administrerer det',
+        nn: 'Den som oppretta utkastet, til nokon administrerer det',
+        en: 'The one who created the draft, until someone administers it',
+    },
+    companyUsers: { nb: 'Bedriftens brukere', nn: 'Brukarane til bedrifta', en: 'The users of the company' },
+    eventAdmins: {
+        nb: 'De med rettigheten EVENT_ADMIN',
+        nn: 'Dei med løyvet EVENT_ADMIN',
+        en: 'Those with the permission EVENT_ADMIN',
+    },
+    draftNotSeenYet: ({ company }: { company: boolean }) => ({
+        nb: 'Arrangementet er et utkast, så bare de som administrerer det'
+            + `${company ? ' og bedriftens brukere' : ''} ser det ennå.`,
+        nn: 'Arrangementet er eit utkast, så berre dei som administrerer det'
+            + `${company ? ' og brukarane til bedrifta' : ''} ser det enno.`,
+        en: 'The event is a draft, so only those who administer it'
+            + `${company ? ' and the users of the company' : ''} see it yet.`,
+    }),
+    changedUnderRegistration: {
+        nb: 'Dette endres under Påmelding.',
+        nn: 'Dette blir endra under Påmelding.',
+        en: 'This is changed under Registration.',
+    },
+    mustSignIn: { nb: 'Må logge inn', nn: 'Må logge inn', en: 'Must sign in' },
+    notSignedIn: { nb: 'Ikke innlogget', nn: 'Ikkje innlogga', en: 'Not signed in' },
+    sees: { nb: 'Ser det', nn: 'Ser det', en: 'Sees it' },
+    mayRegister: { nb: 'Kan melde seg på', nn: 'Kan melde seg på', en: 'Can register' },
+    administrates: { nb: 'Administrerer', nn: 'Administrerer', en: 'Administers' },
+
     shownWithoutRegistration: {
         nb: 'Arrangementet vises uten påmelding.',
         nn: 'Arrangementet blir vist utan påmelding.',
@@ -330,6 +444,35 @@ export const texts = {
         nb: 'Flytt ubetalte bakerst på ventelisten',
         nn: 'Flytt ubetalte bakarst på ventelista',
         en: 'Move those who have not paid to the end of the waiting list',
+    },
+
+    publishing: { nb: 'Publisering', nn: 'Publisering', en: 'Publishing' },
+    isPublished: {
+        nb: 'Arrangementet er publisert.',
+        nn: 'Arrangementet er publisert.',
+        en: 'The event is published.',
+    },
+    isDraft: ({ company }: { company: boolean }) => ({
+        nb: `Arrangementet er et utkast som bare administratorene${company ? ' og bedriftens brukere' : ''} ser.`,
+        nn: `Arrangementet er eit utkast som berre administratorane${company ? ' og brukarane til bedrifta' : ''} ser.`,
+        en: `The event is a draft that only the administrators${company ? ' and the users of the company' : ''} see.`,
+    }),
+    missingBeforePublishing: {
+        nb: 'Dette mangler før det kan publiseres:',
+        nn: 'Dette manglar før det kan publiserast:',
+        en: 'This is missing before it can be published:',
+    },
+    publish: { nb: 'Publiser', nn: 'Publiser', en: 'Publish' },
+    unpublish: { nb: 'Avpubliser', nn: 'Avpubliser', en: 'Unpublish' },
+    published: { nb: 'Publisert', nn: 'Publisert', en: 'Published' },
+    deleteEvent: { nb: 'Slett arrangementet', nn: 'Slett arrangementet', en: 'Delete the event' },
+    deleteEventHint: {
+        nb: 'Arrangementet slettes med alle påmeldingene sine. Har noen betalt, må de meldes av først, så '
+            + 'de får pengene tilbake.',
+        nn: 'Arrangementet blir sletta med alle påmeldingane sine. Har nokon betalt, må dei meldast av '
+            + 'først, så dei får pengane tilbake.',
+        en: 'The event is deleted with all its registrations. If anyone has paid, they must be deregistered '
+            + 'first, so that they get their money back.',
     },
 
     payment: { nb: 'Betaling', nn: 'Betaling', en: 'Payment' },
