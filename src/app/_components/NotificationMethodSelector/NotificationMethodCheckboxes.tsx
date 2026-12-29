@@ -1,8 +1,8 @@
 'use client'
 import Checkbox from '@/components/UI/Checkbox'
-import { notificationMethodsDisplayMap } from '@/services/notifications/constants'
+import { notificationMethodsArray, notificationMethodsDisplayMap } from '@/services/notifications/constants'
 import type React from 'react'
-import type { NotificationMethodGeneral } from '@/services/notifications/types'
+import type { NotificationMethodGeneral, NotificationMethods } from '@/services/notifications/types'
 
 export default function NotificationMethodCheckboxes({
     methods,
@@ -15,21 +15,19 @@ export default function NotificationMethodCheckboxes({
     editable?: NotificationMethodGeneral,
     onChange: (method: NotificationMethodGeneral) => void
 }) {
-    function handleChange(key: keyof NotificationMethodGeneral, event: React.ChangeEvent<HTMLInputElement>) {
-        onChange({ ...methods, [key]: event.target.checked })
+    function handleChange(method: NotificationMethods, event: React.ChangeEvent<HTMLInputElement>) {
+        onChange({ ...methods, [method]: event.target.checked })
     }
 
-    return Object.entries(methods).map(([_key, value]) => {
-        const key = _key as keyof NotificationMethodGeneral
-
-        const canEdit = !editable || editable[key]
+    return notificationMethodsArray.map(method => {
+        const canEdit = !editable || editable[method]
 
         return <Checkbox
-            key={key}
-            checked={canEdit && value}
-            {...(label ? { label: notificationMethodsDisplayMap[key] } : {})}
+            key={method}
+            checked={canEdit && methods[method]}
+            {...(label ? { label: notificationMethodsDisplayMap[method] } : {})}
             disabled={!canEdit}
-            onChange={event => handleChange(key, event)}
+            onChange={event => handleChange(method, event)}
         />
     })
 }
