@@ -44,7 +44,7 @@ type Read = { transactions: ExpandedLedgerTransaction[] }
 export const LedgerAccountTransactionSummary = componentWithSkeleton<Known, Read>(
     ({ accountId, transactionsHref, loaded, Skeleton, transactions }) => (
         <Card>
-            <h2>Transaksjoner</h2>
+            <h2><PickedText>{texts.transactions}</PickedText></h2>
             <LedgerTransactionTable>
                 {loaded ? transactions.map(transaction => (
                     <LedgerTransactionRow key={transaction.id} accountId={accountId} transaction={transaction} />
@@ -54,7 +54,7 @@ export const LedgerAccountTransactionSummary = componentWithSkeleton<Known, Read
                     </tr>
                 ))}
             </LedgerTransactionTable>
-            {transactionsHref && <ButtonLink href={transactionsHref}>Se alle transaksjoner</ButtonLink>}
+            {transactionsHref && <ButtonLink href={transactionsHref}>{texts.seeAllTransactions}</ButtonLink>}
         </Card>
     )
 )

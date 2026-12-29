@@ -22,6 +22,8 @@ An English text may explain such a name the first time it is used, as in "a soel
 | arkivert bruker | arkivert brukar | archived user |
 | arrangement | arrangement | event |
 | artikkel | artikkel | article |
+| avgift | avgift | fee |
+| bankkort | bankkort | bank card |
 | bedrift | bedrift | company |
 | bedriftspresentasjon | bedriftspresentasjon | company presentation |
 | bildesamling | biletsamling | image collection |
@@ -74,6 +76,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | søknadsperiode | søknadsperiode | application period |
 | tilgang | tilgang | permission |
 | tillatelse | løyve | permission |
+| transaksjon | transaksjon | transaction |
 | vare | vare | item |
 | varsel | varsel | notification |
 | varslingskanal | varslingskanal | notification channel |

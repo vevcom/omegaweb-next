@@ -1,5 +1,7 @@
+import { texts } from './texts'
 import Card from '@/components/UI/Card'
 import ButtonLink from '@/components/UI/ButtonLink'
+import PickedText from '@/components/UI/PickedText'
 import LedgerTransactionRow from '@/components/Ledger/Transactions/LedgerTransactionRow'
 import LedgerTransactionTable, { emptyTransactionsText } from '@/components/Ledger/Transactions/LedgerTransactionTable'
 import { componentWithSkeleton } from '@/app/componentWithSkeleton'
@@ -24,7 +26,7 @@ type Read = {
 export const LedgerAccountTransactionSummary = componentWithSkeleton<Known, Read>(
     ({ accountId, transactionsHref, loaded, Skeleton, transactions }) => (
         <Card>
-            <h2 className="text-base-content">Transaksjoner</h2>
+            <h2 className="text-base-content"><PickedText>{texts.transactions}</PickedText></h2>
             {loaded && transactions.length === 0 ? <p className="text-base-content">{emptyTransactionsText}</p> : (
                 <div className="overflow-x-auto">
                     <LedgerTransactionTable>
@@ -40,7 +42,7 @@ export const LedgerAccountTransactionSummary = componentWithSkeleton<Known, Read
             )}
             {transactionsHref && (
                 <ButtonLink href={transactionsHref} className="inline-flex items-center gap-2">
-                    Se alle transaksjoner <FontAwesomeIcon icon={faArrowRight} />
+                    <PickedText>{texts.seeAllTransactions}</PickedText> <FontAwesomeIcon icon={faArrowRight} />
                 </ButtonLink>
             )}
         </Card>

@@ -1,4 +1,5 @@
 import LedgerAccountList from '@/components/Ledger/Accounts/LedgerAccountList'
+import { texts } from '@/components/Ledger/Accounts/texts'
 import CreateGroupLedgerAccountForm from '@/components/Ledger/Accounts/CreateGroupLedgerAccountForm'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -14,7 +15,7 @@ const { page, generateMetadata } = serverPage({
     capabilities: () => ({
         create: { capability: ledgerAccountCapabilities.create },
     }),
-    metadata: () => ({ title: 'Gruppekontoer' }),
+    metadata: () => ({ title: texts.groupAccounts }),
     render: ({ allowed }) => (
         <PageWrapper headerItem={
             allowed.create.authorized &&

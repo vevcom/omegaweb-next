@@ -1,4 +1,6 @@
 import { RemoveGroupFromLedgerAccountSubmitter } from './LedgerAccountSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { ExpandedGroup } from '@/services/groups/types'
@@ -11,6 +13,8 @@ type Props = {
 }
 
 export default function LedgerAccountGroupList({ ledgerAccountId, ownership, groups }: Props) {
+    const pickText = usePickText()
+
     return (
         <ul>
             {groups.length > 0 ? groups.map(group => (
@@ -31,7 +35,7 @@ export default function LedgerAccountGroupList({ ledgerAccountId, ownership, gro
                         className="flex items-center gap-4 w-auto!"
                     />
                 </li>
-            )) : <li><em>Denne kontoen er ikke knyttet til noen grupper.</em></li>}
+            )) : <li><em>{pickText(texts.noGroups)}</em></li>}
         </ul>
     )
 }

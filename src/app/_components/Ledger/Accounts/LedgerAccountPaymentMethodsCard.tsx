@@ -1,4 +1,6 @@
+import { texts } from './texts'
 import Card from '@/components/UI/Card'
+import PickedText from '@/components/UI/PickedText'
 import PaymentMethodList from '@/components/Ledger/Accounts/PaymentMethodList'
 import PaymentMethodModal from '@/components/Ledger/Modals/PaymentMethodModal'
 import DisconnectStudentCardButton from '@/components/Ledger/Accounts/DisconnectStudentCardButton'
@@ -22,13 +24,13 @@ type Read = {
 export const LedgerAccountPaymentMethods = componentWithSkeleton<Known, Read>(
     ({ userId, loaded, Skeleton, studentCard, savedPaymentMethods }) => (
         <Card>
-            <h2>Betalingsalternativer</h2>
+            <h2><PickedText>{texts.paymentOptions}</PickedText></h2>
             <div className="flex flex-col gap-2">
-                <h3>Bankkort {loaded && <BooleanIndicator value={savedPaymentMethods.length > 0} />}</h3>
-                <p>
-                    Du kan lagre kortinformasjonen din for senere betalinger.
-                    Kortinformasjonen lagres kun hos betalingsleverandøren vår, Stripe, og ikke på våre tjenere.
-                </p>
+                <h3>
+                    <PickedText>{texts.bankCard}</PickedText>
+                    {' '}{loaded && <BooleanIndicator value={savedPaymentMethods.length > 0} />}
+                </h3>
+                <p><PickedText>{texts.cardIsKeptAtStripe}</PickedText></p>
                 {loaded ? <>
                     <PaymentMethodList userId={userId} paymentMethods={savedPaymentMethods} />
                     <PaymentMethodModal userId={userId} />
@@ -38,13 +40,16 @@ export const LedgerAccountPaymentMethods = componentWithSkeleton<Known, Read>(
                 </>}
             </div>
             <div className="flex flex-col gap-2 mt-6">
-                <h3>NTNU-kort {loaded && <BooleanIndicator value={studentCard !== null} />}</h3>
-                <p>
-                    For å benytte Kiogeskabet på Lophtet må et NTNU-kort være registrert.
-                    Dette kan gjøres på Kiogeskabet på Lophtet.
-                </p>
+                <h3>
+                    <PickedText>{texts.ntnuCard}</PickedText>
+                    {' '}{loaded && <BooleanIndicator value={studentCard !== null} />}
+                </h3>
+                <p><PickedText>{texts.kiogeskabetNeedsCard}</PickedText></p>
                 {loaded ? <>
-                    <p>Kortnummer: <strong>{studentCard ?? 'ikke registrert'}</strong></p>
+                    <p>
+                        <PickedText>{texts.cardNumber}</PickedText>
+                        {' '}<strong>{studentCard ?? <PickedText>{texts.notRegistered}</PickedText>}</strong>
+                    </p>
                     {studentCard !== null && <DisconnectStudentCardButton userId={userId} />}
                 </> : <>
                     <Skeleton className="h-lh w-64 text-m" />

@@ -1,5 +1,7 @@
 'use client'
 
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { stripeCustomerCapabilities } from '@/capabilities/stripeCustomers/capabilities'
@@ -27,13 +29,14 @@ type Params = {
 }
 
 export default function PaymentMethodList({ userId, paymentMethods }: Params) {
+    const pickText = usePickText()
     const displayPaymentMethod = ({ type, card }: FilteredPaymentMethod) => {
         switch (type) {
             case 'card':
                 return <span className="flex flex-wrap gap-2">
                     <span>{card?.brand?.toUpperCase()}</span>
                     <span>**** **** **** {card?.last4}</span>
-                    <span>(utløper {card?.exp_month}/{card?.exp_year})</span>
+                    <span>({pickText(texts.expires)} {card?.exp_month}/{card?.exp_year})</span>
                 </span>
             default:
                 return <span className="flex flex-wrap gap-2">{type.toUpperCase()}</span>
@@ -58,7 +61,7 @@ export default function PaymentMethodList({ userId, paymentMethods }: Params) {
                         className="flex items-center gap-4 w-auto!"
                     />
                 </li>
-            )) : <li><em>Du har ingen lagrede betalingskort.</em></li>}
+            )) : <li><em>{pickText(texts.noSavedCards)}</em></li>}
         </ul>
     )
 }
