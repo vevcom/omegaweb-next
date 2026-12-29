@@ -1,4 +1,5 @@
 import { AddGroupToLedgerAccountSubmitter } from './LedgerAccountSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { ExpandedGroup } from '@/services/groups/types'
@@ -24,7 +25,7 @@ export default function AddGroupToLedgerAccount({ ledgerAccountId, ownership, av
             props={{ options: availableGroups.map(group => ({ value: group.id, label: group.name })) }}
             defaultValues={{ addGroupIds: [availableGroups[0].id] }}
             className="flex items-end gap-2 mt-2 w-auto!"
-            submitText="Legg til"
+            submitText={texts.add}
             submitColor="neutral"
             refreshOnSuccess
         />

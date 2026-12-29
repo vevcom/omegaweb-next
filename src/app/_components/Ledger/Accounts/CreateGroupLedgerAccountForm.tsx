@@ -1,4 +1,5 @@
 import { CreateLedgerAccountSubmitter } from './LedgerAccountSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
@@ -12,8 +13,8 @@ export default function CreateGroupLedgerAccountForm({ popUpKey }: Props) {
     return (
         <Form.Form
             submitter={CreateLedgerAccountSubmitter}
-            title="Ny gruppekonto"
-            submitText="Opprett konto"
+            title={texts.newGroupAccount}
+            submitText={texts.createAccount}
             closePopUpOnSuccess={popUpKey}
             refreshOnSuccess
         />

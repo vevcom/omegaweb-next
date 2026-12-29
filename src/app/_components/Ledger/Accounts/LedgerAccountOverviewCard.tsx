@@ -1,6 +1,8 @@
 import LedgerAccountBalance from './LedgerAccountBalance'
 import LedgerAccountFreezeButton from './LedgerAccountFreezeButton'
+import { texts } from './texts'
 import Card from '@/components/UI/Card'
+import PickedText from '@/components/UI/PickedText'
 import DepositModal from '@/components/Ledger/Modals/DepositModal'
 import PayoutModal from '@/components/Ledger/Modals/PayoutModal'
 import { stripeCustomerServerCapabilities } from '@/capabilities/stripeCustomers/serverCapabilities'
@@ -42,12 +44,12 @@ export default async function LedgerAccountOverview({
     const mayPayout = allowed.payout.authorized && allowed.payManually.authorized
 
     return <Card className="text-base-content">
-        <h2 className="text-base-content">Kontooversikt</h2>
+        <h2 className="text-base-content"><PickedText>{texts.accountOverview}</PickedText></h2>
         <LedgerAccountBalance balance={balance} showFees={showFees} />
         {
             ledgerAccount.frozen &&
             <p className="text-error">
-                <FontAwesomeIcon icon={faWarning}/> Kontoen er fryst, så ingen transaksjoner kan utføres.
+                <FontAwesomeIcon icon={faWarning}/> <PickedText>{texts.accountIsFrozen}</PickedText>
             </p>
         }
         {/* The freeze button is a form with room for an error message under it, so the plain

@@ -1,6 +1,8 @@
 import LedgerAccountGroupList from './LedgerAccountGroupList'
 import AddGroupToLedgerAccount from './AddGroupToLedgerAccount'
+import { texts } from './texts'
 import Card from '@/components/UI/Card'
+import PickedText from '@/components/UI/PickedText'
 import { componentWithSkeleton } from '@/app/componentWithSkeleton'
 import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type { ExpandedGroup } from '@/services/groups/types'
@@ -24,7 +26,7 @@ type Read = {
 export const LedgerAccountGroupsCard = componentWithSkeleton<Known, Read>(
     ({ ledgerAccountId, ownership, groupIds, allowed, loaded, Skeleton, allGroups }) => (
         <Card className="text-base-content">
-            <h2 className="text-base-content">Grupper</h2>
+            <h2 className="text-base-content"><PickedText>{texts.groups}</PickedText></h2>
             {loaded ? (
                 <LedgerAccountGroupList
                     ledgerAccountId={ledgerAccountId}

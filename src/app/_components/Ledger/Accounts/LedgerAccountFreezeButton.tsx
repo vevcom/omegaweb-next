@@ -1,11 +1,10 @@
 import { FreezeLedgerAccountSubmitter, UnfreezeLedgerAccountSubmitter } from './LedgerAccountSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { ExpandedLedgerAccount } from '@/services/ledger/accounts/types'
 
-const freezeWarning = 'Dersom du mistenker at kontoen din er misbrukt, kan du fryse den. ' +
-    'Alle transaksjoner knyttet til kontoen blokkeres da, og kun en administrator kan oppheve frysingen. ' +
-    'Er du sikker på at du vil fryse kontoen?'
+const { freezeWarning } = texts
 
 export default function LedgerAccountFreezeButton({
     ledgerAccount,
@@ -26,7 +25,7 @@ export default function LedgerAccountFreezeButton({
                 submitter={Submitter.bind(UnfreezeLedgerAccountSubmitter, { params, authorizerData })}
                 defaultValues={{ frozen: false }}
                 className={formClassName}
-                submitText="Tin konto"
+                submitText={texts.unfreezeAccount}
                 submitColor="neutral"
                 refreshOnSuccess
             />
@@ -37,7 +36,7 @@ export default function LedgerAccountFreezeButton({
             submitter={Submitter.bind(FreezeLedgerAccountSubmitter, { params, authorizerData })}
             defaultValues={{ frozen: true }}
             className={formClassName}
-            submitText="Frys konto"
+            submitText={texts.freezeAccount}
             submitColor="neutral"
             confirmation={{ confirm: true, text: freezeWarning }}
             refreshOnSuccess

@@ -1,5 +1,7 @@
 'use client'
 
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { LedgerAccountPaging } from '@/contexts/paging/LedgerAccountPaging'
 import { Paging } from '@/components/Paging/Paging'
 import { displayAmount } from '@/lib/currency/convert'
@@ -7,6 +9,8 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
 
 export default function LedgerAccountList() {
+    const pickText = usePickText()
+
     return <Paging.Provider
         paging={LedgerAccountPaging}
         startPage={{ page: 0, pageSize: 10 }}
@@ -25,8 +29,8 @@ export default function LedgerAccountList() {
                 <table className="ohma-table">
                     <thead>
                         <tr>
-                            <th>Navn</th>
-                            <th>Saldo</th>
+                            <th>{pickText(texts.name)}</th>
+                            <th>{pickText(texts.balance)}</th>
                         </tr>
                     </thead>
                     <tbody className="

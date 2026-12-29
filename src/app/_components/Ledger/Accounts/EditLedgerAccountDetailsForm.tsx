@@ -1,4 +1,5 @@
 import { UpdateLedgerAccountSubmitter } from './LedgerAccountSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { PopUpKeyType } from '@/contexts/PopUp'
@@ -20,8 +21,8 @@ export default function EditLedgerAccountDetailsForm({ ledgerAccount, popUpKey }
                 name: ledgerAccount.name ?? '',
                 payoutAccountNumber: ledgerAccount.payoutAccountNumber ?? '',
             }}
-            title="Rediger konto"
-            submitText="Lagre"
+            title={texts.editAccount}
+            submitText={texts.save}
             closePopUpOnSuccess={popUpKey}
             refreshOnSuccess
         />
