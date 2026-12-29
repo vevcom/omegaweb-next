@@ -186,6 +186,23 @@ const noResolvedHrefTagging = {
     importNames: ['domainContextResolvedHref'],
     message: 'Only DomainContext.resolveHref marks an href as resolved for the domain.',
 }
+// A lib.ts holds the helpers of its service that a page imports too. This is the quick first line, and
+// tests/services/serviceLibs.test.ts holds what a lib.ts reaches, all the way down.
+const importsOfLib = [
+    '(\\./|@/(services|careers|cms)/)(.*/)?(constants|types|schemas|lib)',
+    // Pure, and to be part of store/lib.ts.
+    '@/services/store/paths',
+    '@/lib/.+',
+    '@/(app|pageKits)/(.*/)?routes',
+    '@/prisma-generated-pn-types',
+]
+const noOtherFileOfAppInLib = {
+    regex: `^(?!(${importsOfLib.join('|')})$)(@/|@ow-server-only|\\.|src/|generated/)`,
+    allowTypeImports: true,
+    message: 'A lib.ts of a service is for the browser too. Of the app it imports constants, types, schemas, routes, other '
+        + 'lib.ts and src/lib, and nothing that runs only on the server. A helper that needs more stays on the server\'s '
+        + 'side of the service.',
+}
 // Every ban of an import, by what it bans.
 const importBans = {
     relative: { patterns: [noRelativeImports] },
@@ -209,8 +226,15 @@ const importBans = {
 // The ban of every import but those a place may make. A later block of a file replaces the whole rule, so each block
 // names all that its files may import, and a new ban holds everywhere until a place is let off it.
 function banImportsBut(...allowed: (keyof typeof importBans)[]): Linter.RulesRecord {
+    return banImports(importBansBut(...allowed))
+}
+
+function importBansBut(...allowed: (keyof typeof importBans)[]): ImportBan[] {
     const allowedNames = new Set<string>(allowed)
-    const bans: ImportBan[] = Object.entries(importBans).filter(([name]) => !allowedNames.has(name)).map(([, ban]) => ban)
+    return Object.entries(importBans).filter(([name]) => !allowedNames.has(name)).map(([, ban]) => ban)
+}
+
+function banImports(bans: ImportBan[]): Linter.RulesRecord {
     return {
         'no-restricted-imports': ['error', {
             patterns: bans.flatMap(({ patterns = [] }) => patterns),
@@ -1069,6 +1093,11 @@ const eslintConfig = defineConfig([
     {
         files: ['src/services/**/*.{ts,tsx}'],
         rules: banImportsBut('operations'),
+    },
+    {
+        // The helpers of a service that a page imports too: as the rest of the service, and less of the app.
+        files: ['src/services/**/lib.ts'],
+        rules: banImports([...importBansBut('operations'), { patterns: [noOtherFileOfAppInLib] }]),
     },
     {
         // A contract imports the sub-contracts it implements.
