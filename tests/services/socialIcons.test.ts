@@ -8,7 +8,7 @@ import { interestGroupOperations } from '@/services/groups/interestGroups/operat
 import { userOperations } from '@/services/users/operations'
 import { socialPlatforms, writtenSocialInputMaxLength } from '@/services/socialIcons/constants'
 import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
-import { readSocialInput } from '@/services/socialIcons/readInput'
+import { socialIconsLib } from '@/services/socialIcons/lib'
 import { socialIconsDataFieldSchemas } from '@/services/socialIcons/schemas'
 import { beforeEach, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
@@ -91,7 +91,8 @@ describe('what is stored of a social platform', () => {
 
     test('is read by its link alone, also where the link has more in front of it', () => {
         const platform = { ...socialPlatforms.x, link: (input: string) => `https://example.com/add/@${input}` }
-        expect(readSocialInput({ ...platform, otherHosts: [] }, 'https://www.example.com/add/@ola?share=1')).toBe('ola')
+        const pasted = 'https://www.example.com/add/@ola?share=1'
+        expect(socialIconsLib.readInput({ ...platform, otherHosts: [] }, pasted)).toBe('ola')
     })
 
     test('is not looked for in more text than an address has', () => {
