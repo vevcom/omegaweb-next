@@ -3,10 +3,10 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import DisplayAllPermissions from '@/components/Permission/DisplayAllPermissions'
 import Checkbox from '@/components/UI/Checkbox'
 import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
-import { permissionsAllowedAsDefault } from '@/services/permissions/constants'
+import { permissionLib } from '@/services/permissions/lib'
 import type { Permission } from '@/prisma-generated-pn-types'
 
-const allowedAsDefault = permissionsAllowedAsDefault()
+const allowedAsDefault = permissionLib.allowedAsDefault()
 
 export const UpdateDefaultPermissionsSubmitter = Submitter.fromCapability(
     { capability: permissionCapabilities.updateDefaultPermissions },

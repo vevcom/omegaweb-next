@@ -2,12 +2,12 @@ import { UpdateDefaultPermissionsSubmitter } from './DefaultPermissionsSubmitter
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { Form } from '@/components/Form/Form'
 import { permissionServerCapabilities } from '@/capabilities/permissions/serverCapabilities'
-import { permissionsAllowedAsDefault } from '@/services/permissions/constants'
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
+import { permissionLib } from '@/services/permissions/lib'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 
-const allowedAsDefault = permissionsAllowedAsDefault()
+const allowedAsDefault = permissionLib.allowedAsDefault()
 
 const { page, generateMetadata } = serverPage({
     route: adminRoutes.defaultPermissions,
