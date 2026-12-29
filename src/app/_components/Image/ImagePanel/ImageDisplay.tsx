@@ -49,8 +49,8 @@ const navButtonClassName = `
 
 /**
  * The large view of the image an ImagePanel is currently displaying. A pure viewer - navigation,
- * closing and what image to show are the panel's responsibility, and administration of the image
- * lives outside the panel system entirely.
+ * closing and what image to show are the panel's responsibility, and the image is administrated from
+ * its tile.
  * @param image - the image to display
  * @param loading - whether the panel is fetching (navigating right into a not-yet-loaded page)
  * @param onClose - called when the display is closed (close button, Escape or a click outside)
@@ -105,7 +105,7 @@ export default function ImageDisplay({ image, loading, onClose, onNavigateLeft, 
                             </div>
                             <div>
                                 <dt>Kreditert:</dt>
-                                <dd>{image.credit ?? 'ingen'}</dd>
+                                <dd>{image.credit || 'ingen'}</dd>
                             </div>
                             <div>
                                 <dt>Lisens:</dt>

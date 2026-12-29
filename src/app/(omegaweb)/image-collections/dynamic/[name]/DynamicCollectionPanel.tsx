@@ -1,5 +1,6 @@
 'use client'
 import CollectionAdmin from './CollectionAdmin'
+import ImageAdmin from './ImageAdmin'
 import { imageCollectionVisibility } from '@/app/(omegaweb)/image-collections/imageCollectionVisibility'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import ImagePanel from '@/components/Image/ImagePanel/ImagePanel'
@@ -72,6 +73,14 @@ export default function DynamicCollectionPanel({ collection, doubleLevelVisibili
                         readPageOfImagesInCollectionAction={readPageOfImagesInCollectionAction}
                         pageSize={pageSize}
                         withImageDisplay
+                        renderImageAdmin={(image, { replace, remove }) => (
+                            <ImageAdmin
+                                image={image}
+                                doubleLevelVisibility={doubleLevelVisibility}
+                                onUpdated={replace}
+                                onDestroyed={remove}
+                            />
+                        )}
                     />
                 )}
             </main>

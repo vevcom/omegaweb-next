@@ -383,15 +383,17 @@ describe('the images of a collection', () => {
         })
         const imageId = await createImageIn(collection.id)
 
-        await expect(dynamicImageOperations.imageCollection.updateImageMeta({
-            params: { imageId },
-            data: { imageName: 'Nytt navn' },
-            session: sessionInGroups(groupOne),
-        })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
-        await expect(dynamicImageOperations.imageCollection.destroyImage({
-            params: { imageId },
-            session: sessionInGroups(groupOne),
-        })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        for (const session of [sessionInGroups(groupOne), Session.empty()]) {
+            await expect(dynamicImageOperations.imageCollection.updateImageMeta({
+                params: { imageId },
+                data: { imageName: 'Nytt navn' },
+                session,
+            })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+            await expect(dynamicImageOperations.imageCollection.destroyImage({
+                params: { imageId },
+                session,
+            })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
+        }
 
         await dynamicImageOperations.imageCollection.updateImageMeta({
             params: { imageId },

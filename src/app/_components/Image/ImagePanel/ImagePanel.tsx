@@ -10,6 +10,7 @@ import { useInView } from 'react-intersection-observer'
 import type { Page } from '@/lib/paging/types'
 import type { ActionError, ActionReturn } from '@/services/actionTypes'
 import type { ExpandedImage } from '@/services/images/subservice/types'
+import type { ReactNode } from 'react'
 
 export type ImagePanelCursor = {
     imageId: number,
@@ -43,7 +44,14 @@ type PropTypes<PageSize extends number> = {
     readPageOfImagesInCollectionAction: ReadPageOfImagesInCollectionAction<PageSize>,
     pageSize: PageSize,
     withImageDisplay?: boolean,
+    renderImageAdmin?: (image: ExpandedImage, shown: ShownImage) => ReactNode,
 } & SelectionPropTypes
+
+/** What the panel shows of an image follows a change of it through these, with every loaded page kept. */
+type ShownImage = {
+    replace: (image: ExpandedImage) => void,
+    remove: () => void,
+}
 
 /**
  * The pages loaded so far, stamped with the action that loaded them. The stamp is what makes an
@@ -79,6 +87,7 @@ type LoadRequest = {
  * collection being browsed.
  * @param pageSize - the page size the pager is called with
  * @param withImageDisplay - if true, clicking an image opens the large ImageDisplay
+ * @param renderImageAdmin - what administrates one image, shown on its tile
  * @param selectionActive - if true, images can be selected (checkmark button on each image)
  * @param onSelectedImageChange - called with the new selection when the user selects/deselects
  * @param defaultSelectedImage - the image selected before the user has made a choice
@@ -87,6 +96,7 @@ export default function ImagePanel<const PageSize extends number>({
     readPageOfImagesInCollectionAction,
     pageSize,
     withImageDisplay = false,
+    renderImageAdmin,
     selectionActive = false,
     onSelectedImageChange,
     defaultSelectedImage,
@@ -176,6 +186,15 @@ export default function ImagePanel<const PageSize extends number>({
         onSelectedImageChange?.(newSelected)
     }
 
+    const changeShownImages = (change: (images: ExpandedImage[]) => ExpandedImage[]) => {
+        setPagingState(current => current && { ...current, images: change(current.images) })
+    }
+
+    const shownImage = ({ id }: ExpandedImage): ShownImage => ({
+        replace: changed => changeShownImages(shown => shown.map(image => (image.id === id ? changed : image))),
+        remove: () => changeShownImages(shown => shown.filter(image => image.id !== id)),
+    })
+
     const navigateLeft = () => {
         if (!currentPagingState || !displayedImage) return
         const currentIndex = currentPagingState.images.findIndex(image => image.id === displayedImage.id)
@@ -224,6 +243,7 @@ export default function ImagePanel<const PageSize extends number>({
                     selected={selectedImage?.id === image.id}
                     onOpenDisplay={withImageDisplay ? () => setDisplayedImage(image) : undefined}
                     onToggleSelect={selectionActive ? () => toggleSelected(image) : undefined}
+                    admin={renderImageAdmin?.(image, shownImage(image))}
                 />
             ))}
             <span ref={loadControlRef} className="w-full flex justify-center items-center my-2">
