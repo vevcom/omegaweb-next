@@ -11,7 +11,7 @@ export default function CreateCommitteeForm() {
         <div>
             <Form.Form
                 submitter={CreateCommitteeSubmitter}
-                closePopUpOnSuccess="create committee"
+                closePopUpOnSuccess
                 defaultValues={{ imageLicenseId: null }}
                 refreshOnSuccess
             />

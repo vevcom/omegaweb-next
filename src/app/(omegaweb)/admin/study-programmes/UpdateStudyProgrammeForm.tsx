@@ -13,7 +13,7 @@ export default function UpdateStudyProgrammeForm({
             <Form.Form
                 submitter={CreateStudyProgrammeSubmitter}
                 title="Legg til studieprogram"
-                closePopUpOnSuccess="CreateStudyProgramme"
+                closePopUpOnSuccess
                 submitText="Legg til"
                 refreshOnSuccess
             />
@@ -32,7 +32,7 @@ export default function UpdateStudyProgrammeForm({
                 partOfOmega: studyProgramme.partOfOmega,
             }}
             title="Oppdater studieprogram"
-            closePopUpOnSuccess={`UpdateStudyProgramme${studyProgramme.id}`}
+            closePopUpOnSuccess
             submitText="Oppdater"
             refreshOnSuccess
         />
