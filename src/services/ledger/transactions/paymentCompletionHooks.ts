@@ -19,7 +19,7 @@ import type { Awaitable } from '@/lib/awaitable'
 export type PaymentCompletionHook = (
     transaction: ExpandedLedgerTransaction,
     context: { prisma: Prisma.TransactionClient },
-) => Awaitable<(() => Promise<void>) | null>
+) => Awaitable<(() => Awaitable<void>) | null>
 
 /**
  * Hooks per LedgerTransactionPurpose. Most purposes have none. See
@@ -49,7 +49,7 @@ export async function runNextPaymentCompletionHook(): Promise<boolean> {
     })
     if (!transaction) return false
 
-    let tell: (() => Promise<void>) | null | undefined
+    let tell: (() => Awaitable<void>) | null | undefined
     try {
         tell = await prisma.$transaction(async tx => {
             // Guarded on it not having run yet, so a transaction is never completed twice.
