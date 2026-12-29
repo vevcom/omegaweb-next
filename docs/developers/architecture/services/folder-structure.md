@@ -47,7 +47,7 @@ visibilityLib.conditionKey(condition)
 - `tests/services/serviceLibs.test.ts` follows what each `lib.ts` imports when it runs, through the files of the app all the way down. It refuses `@ow-server-only`, Node's modules, the Prisma client and what it cannot follow, and says the chain of files that leads there. It also refuses a package that is not in its `browserPackages`, so a package that runs in a browser is added there when a `lib.ts` first reaches it. A file that reads the environment without an import is not seen by it: in a browser such a value is empty.
 - A sub-service, such as `images/subservice/`, has a `lib.ts` of its own, so a page loads only the part it uses.
 
-A small helper that only `operations.ts` uses, and that takes no Prisma client, stands below the object there.
+A helper that takes no Prisma client and needs nothing that runs only on the server belongs in `lib.ts`, also when only `operations.ts` uses it. One that runs only on the server does not.
 
 ## When a service has capabilities
 
