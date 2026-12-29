@@ -8,6 +8,7 @@ import { UpdateVisibilitySubmitter } from './VisibilityForm'
 import { usePickText } from '#pickText'
 import { Form as DeclaredForm } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import PickedText from '@/components/UI/PickedText'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useFlatGroups from '@/hooks/useFlatGroups'
 import { changedInEachLanguage, joinTexts } from '@/lib/languages'
@@ -73,17 +74,13 @@ export function implementVisibilityUI<ImplementationParams>(
         return describe(visibility, useFlatGroups(), usePickText())
     }
 
-    function Heading() {
-        return usePickText()(question)
-    }
-
     const wordingUI = {
         kind: visibilityKind({ verb, everyone, defaultMembershipRequirements, heading: question }),
         Field,
         Description,
         describe,
         question,
-        heading: <Heading />,
+        heading: <PickedText>{question}</PickedText>,
         label: changedInEachLanguage(verb, capitalized),
     } as const
 

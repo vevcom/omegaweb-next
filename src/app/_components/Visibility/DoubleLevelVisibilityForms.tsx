@@ -1,7 +1,7 @@
 'use client'
 import { visibilityKinds } from './VisibilityKinds'
-import { usePickText } from '#pickText'
 import { Submitter } from '@/components/Submitter/Submitter'
+import PickedText from '@/components/UI/PickedText'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import type { VisibilityWording } from './VisibilityKinds'
 import type { LanguageText } from '@/lib/languages'
@@ -13,7 +13,7 @@ import type { LanguageText } from '@/lib/languages'
 export const UpdateRegularLevelSubmitter = Submitter.fromContract(
     { entry: doubleLevelVisibilityContract.updateRegularLevel, kinds: visibilityKinds },
     ({ Field }) => ({ wording: { heading, ...wording } }: LevelFormProps) => <>
-        <LevelHeading>{heading}</LevelHeading>
+        <h3 className="m-0"><PickedText>{heading}</PickedText></h3>
         <Field kind="visibility" name="requirements" label={heading} {...wording} />
     </>,
 )
@@ -21,7 +21,7 @@ export const UpdateRegularLevelSubmitter = Submitter.fromContract(
 export const UpdateAdminLevelSubmitter = Submitter.fromContract(
     { entry: doubleLevelVisibilityContract.updateAdminLevel, kinds: visibilityKinds },
     ({ Field }) => ({ wording: { heading, ...wording } }: LevelFormProps) => <>
-        <LevelHeading>{heading}</LevelHeading>
+        <h3 className="m-0"><PickedText>{heading}</PickedText></h3>
         <Field kind="visibility" name="requirements" label={heading} {...wording} />
     </>,
 )
@@ -30,7 +30,3 @@ export const UpdateAdminLevelSubmitter = Submitter.fromContract(
 type LevelFormProps = { wording: LevelWording & { heading: LanguageText } }
 
 export type LevelWording = VisibilityWording
-
-function LevelHeading({ children }: { children: LanguageText }) {
-    return <h3 className="m-0">{usePickText()(children)}</h3>
-}
