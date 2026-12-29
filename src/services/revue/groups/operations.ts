@@ -1,24 +1,32 @@
 import '@ow-server-only'
 import { revueGroupArticleSection } from './articleSection'
 import { revueGroupContract, revueGroupInternalContract } from './contract'
-import { revueGroupInRevueIncluder, revueGroupKindIncluder } from './constants'
+import { kindOf, withKind } from './withKind'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { withSectionRelations } from '@/cms/articleSections/withSectionRelations'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { userPartitions } from '@/services/users/constants'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import { and, or } from '@prisma/orm-postgres/orm-client'
+import type { WithKind } from './withKind'
+import type { FieldsOf } from '@/prisma/types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 /** Puts a revue group in a revue, with the order whose memberships of its group are the revue's. */
 const addToRevue = defineSubOperation(revueGroupInternalContract.addToRevue, {
     read: false,
     operation: async ({ prisma, params, data }) => {
-        if (!await prisma.omegaOrder.findUnique({ where: { order: data.order } })) {
+        const { OmegaOrder, RevueGroupInRevue } = prisma8Of(prisma).orm.public
+        if (!await OmegaOrder.whereUnique({ order: data.order }).first()) {
             throw new ServiceError('BAD DATA', `Omega har ingen orden ${data.order}`)
         }
-        return prisma.revueGroupInRevue.create({
-            data: { revueId: params.revueId, revueGroupId: data.revueGroupId, order: data.order },
+        return await RevueGroupInRevue.create({
+            revueId: params.revueId,
+            revueGroupId: data.revueGroupId,
+            order: data.order,
         })
     },
 })
@@ -35,8 +43,11 @@ export const revueGroupOperations = {
                 ? { committeeId: data.committeeId }
                 : { revueSubGroupId: (await revueSubGroupOperations.internal.create.internalCall({ prisma: tx })).id }
 
-            const revueGroup = await tx.revueGroup.create({
-                data: { name: data.name, type: data.type, ...kind, articleSectionId: articleSection.id },
+            const revueGroup = await prisma8Of(tx).orm.public.RevueGroup.create({
+                name: data.name,
+                type: data.type,
+                ...kind,
+                articleSectionId: articleSection.id,
             })
             if (revueId !== undefined) {
                 const { order } = await omegaOrderOperations.readCurrent.internalCall({ prisma: tx })
@@ -57,9 +68,9 @@ export const revueGroupOperations = {
 
     removeFromRevue: defineOperation(revueGroupContract.removeFromRevue, {
         read: false,
-        operation: ({ prisma, params }) => prisma.revueGroupInRevue.delete({
-            where: { revueId_revueGroupId: params },
-        }),
+        operation: ({ prisma, params }) => orNotFound(
+            prisma8Of(prisma).orm.public.RevueGroupInRevue.whereUnique(params).deleteFirst()
+        ),
     }),
 
     /**
@@ -69,12 +80,14 @@ export const revueGroupOperations = {
     readManyForNewRevue: defineOperation(revueGroupContract.readManyForNewRevue, {
         read: true,
         operation: async ({ prisma }) => {
+            const { Revue, RevueGroup } = prisma8Of(prisma).orm.public
             const [previousRevue, revueGroups] = await Promise.all([
-                prisma.revue.findFirst({
-                    orderBy: { year: 'desc' },
-                    select: { year: true, name: true, groups: { select: { revueGroupId: true, order: true } } },
-                }),
-                prisma.revueGroup.findMany({ include: revueGroupKindIncluder, orderBy: { name: 'asc' } }),
+                Revue
+                    .select('year', 'name')
+                    .include('groups', groups => groups.select('revueGroupId', 'order'))
+                    .orderBy(({ year }) => year.desc())
+                    .first(),
+                RevueGroup.with(withKind).select('id', 'name', 'type').orderBy(({ name }) => name.asc()).all(),
             ])
 
             return {
@@ -97,45 +110,53 @@ export const revueGroupOperations = {
 
     readMany: defineOperation(revueGroupContract.readMany, {
         read: true,
-        operation: ({ prisma }) => prisma.revueGroup.findMany({
-            include: revueGroupKindIncluder,
-            orderBy: { name: 'asc' },
-        }),
+        operation: async ({ prisma }) => {
+            const revueGroups = await prisma8Of(prisma).orm.public.RevueGroup
+                .with(withKind)
+                .orderBy(({ name }) => name.asc())
+                .all()
+            return revueGroups.map(revueGroup => ({ ...revueGroup, ...kindOf(revueGroup) }))
+        },
     }),
 
     /** A group with the revues it is in, for its admin page. */
     read: defineOperation(revueGroupContract.read, {
         read: true,
-        operation: ({ prisma, params }) => prisma.revueGroup.findUniqueOrThrow({
-            where: { name: params.name },
-            include: {
-                ...revueGroupKindIncluder,
-                revues: {
-                    select: { order: true, revue: { select: { year: true, name: true } } },
-                    orderBy: { revue: { year: 'desc' } },
-                },
-            },
-        }),
+        operation: async ({ prisma, params }) => {
+            const { revues, ...revueGroup } = await prisma8Of(prisma).orm.public.RevueGroup
+                .with(withKind)
+                .where({ name: params.name })
+                .include('revues', inRevues => inRevues
+                    .select('order')
+                    .include('revue', revue => revue.select('year', 'name'))
+                    .orderBy(({ revue }) => revue.year.desc()))
+                .firstOrThrow()
+            return {
+                ...revueGroup,
+                ...kindOf(revueGroup),
+                revues: revues.map(inRevue => linked('RevueGroupInRevue', inRevue)),
+            }
+        },
     }),
 
     readManyInRevue: defineOperation(revueGroupContract.readManyInRevue, {
         read: true,
         operation: async ({ prisma, params }) => {
-            const groupsInRevue = await prisma.revueGroupInRevue.findMany({
-                where: { revueId: params.revueId },
-                include: { revueGroup: { include: revueGroupKindIncluder } },
-                orderBy: { revueGroup: { name: 'asc' } },
-            })
+            const { RevueGroupInRevue, Membership } = prisma8Of(prisma).orm.public
+            const groupsInRevue = await RevueGroupInRevue
+                .where({ revueId: params.revueId })
+                .select('order')
+                .include('revueGroup', revueGroup => revueGroup.with(withKind).select('id', 'name', 'type'))
+                .orderBy(({ revueGroup }) => revueGroup.name.asc())
+                .all()
 
-            return Promise.all(groupsInRevue.map(async ({ revueGroup, order }) => ({
-                id: revueGroup.id,
-                name: revueGroup.name,
-                type: revueGroup.type,
-                order,
-                memberCount: await prisma.membership.count({
-                    where: revueMembershipsOf(groupOfRevueGroup(revueGroup), order),
-                }),
-            })))
+            return Promise.all(groupsInRevue.map(async inRevue => {
+                const { revueGroup, order } = linked('RevueGroupInRevue', inRevue)
+                const { memberCount } = await Membership
+                    .where(isInRevue(groupOfRevueGroup(revueGroup), order))
+                    .aggregate(aggregate => ({ memberCount: aggregate.count() }))
+                return { id: revueGroup.id, name: revueGroup.name, type: revueGroup.type, order, memberCount }
+            }))
         },
     }),
 
@@ -143,10 +164,11 @@ export const revueGroupOperations = {
     readMembersAtOrder: defineOperation(revueGroupContract.readMembersAtOrder, {
         read: true,
         operation: async ({ prisma, params }) => {
-            const revueGroup = await prisma.revueGroup.findUniqueOrThrow({
-                where: { id: params.revueGroupId },
-                include: revueGroupKindIncluder,
-            })
+            const revueGroup = await prisma8Of(prisma).orm.public.RevueGroup
+                .with(withKind)
+                .whereUnique({ id: params.revueGroupId })
+                .select('id')
+                .firstOrThrow()
             const members = await readMembersInRevue(prisma, groupOfRevueGroup(revueGroup), params.order)
             return members.map(({ name, title }) => ({ name, title }))
         },
@@ -156,13 +178,14 @@ export const revueGroupOperations = {
     readInRevue: defineOperation(revueGroupContract.readInRevue, {
         read: true,
         operation: async ({ prisma, params }) => {
-            const { revue, revueGroup, order } = await prisma.revueGroupInRevue.findFirstOrThrow({
-                where: { revue: { year: params.year }, revueGroup: { name: params.name } },
-                include: {
-                    revue: { select: { id: true, year: true, name: true } },
-                    revueGroup: { include: revueGroupInRevueIncluder },
-                },
-            })
+            const { revue, order, revueGroup } = linked('RevueGroupInRevue', await inRevueNamed(prisma, params)
+                .select('order')
+                .include('revue', shown => shown.select('id', 'year', 'name'))
+                .include('revueGroup', shown => shown
+                    .with(withKind)
+                    .select('id', 'name', 'type')
+                    .include('articleSection', articleSection => articleSection.with(withSectionRelations)))
+                .firstOrThrow())
             const group = groupOfRevueGroup(revueGroup)
 
             return {
@@ -187,7 +210,9 @@ export const revueGroupOperations = {
         authorizerData: async ({ prisma, params }) => ({
             pensioned: await isSubGroupPensioned(prisma, params.revueGroupId),
         }),
-        operation: ({ prisma, params, data }) => prisma.revueGroup.update({ where: { id: params.revueGroupId }, data }),
+        operation: ({ prisma, params, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.RevueGroup.whereUnique({ id: params.revueGroupId }).updateFirst(data)
+        ),
     }),
 
     /** A sub group goes with its revue group, its memberships too. A committee is never touched. */
@@ -198,7 +223,10 @@ export const revueGroupOperations = {
         }),
         transaction: 'OPENS',
         operation: ({ prisma, params }) => prisma.$transaction(async tx => {
-            const revueGroup = await tx.revueGroup.delete({ where: { id: params.revueGroupId } })
+            const revueGroup = await orNotFound(prisma8Of(tx).orm.public.RevueGroup
+                .whereUnique({ id: params.revueGroupId })
+                .select('articleSectionId', 'revueSubGroupId')
+                .deleteFirst())
             await revueGroupArticleSection.internal.destroy.internalCall({
                 prisma: tx,
                 params: { articleSectionId: revueGroup.articleSectionId },
@@ -226,21 +254,25 @@ export const revueGroupOperations = {
         read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }) => {
-            const memberOfGroup = { group: { memberships: { some: { userId: params.userId } } } }
-            const groupsInRevues = await prisma.revueGroupInRevue.findMany({
-                where: { revueGroup: { OR: [{ committee: memberOfGroup }, { revueSubGroup: memberOfGroup }] } },
-                include: {
-                    revue: { select: { year: true, name: true } },
-                    revueGroup: { include: revueGroupKindIncluder },
-                },
-                orderBy: [{ revue: { year: 'desc' } }, { revueGroup: { name: 'asc' } }],
-            })
+            const { RevueGroupInRevue, Membership } = prisma8Of(prisma).orm.public
+            const rows = await RevueGroupInRevue
+                .where(({ revueGroup }) => revueGroup.some(({ committee, revueSubGroup }) => or(
+                    committee.some(({ group }) => group.some(hasMember(params.userId))),
+                    revueSubGroup.some(({ group }) => group.some(hasMember(params.userId))),
+                )))
+                .select('order')
+                .include('revue', revue => revue.select('year', 'name'))
+                .include('revueGroup', revueGroup => revueGroup.with(withKind).select('name', 'type'))
+                .orderBy([({ revue }) => revue.year.desc(), ({ revueGroup }) => revueGroup.name.asc()])
+                .all()
 
+            const groupsInRevues = rows.map(row => linked('RevueGroupInRevue', row))
             const groups = groupsInRevues.map(({ revueGroup, order }) => ({ group: groupOfRevueGroup(revueGroup), order }))
-            const memberships = await prisma.membership.findMany({
-                where: { userId: params.userId, OR: groups.map(({ group, order }) => revueMembershipsOf(group, order)) },
-                select: { groupId: true, order: true, title: true },
-            })
+            const memberships = await Membership
+                .where({ userId: params.userId })
+                .where(membership => or(...groups.map(({ group, order }) => isInRevue(group, order)(membership))))
+                .select('groupId', 'order', 'title')
+                .all()
 
             return groupsInRevues.flatMap(({ revue, revueGroup, order }, index) => {
                 const membership = memberships.find(candidate => (
@@ -256,10 +288,10 @@ export const revueGroupOperations = {
     readMemberProfilesInRevue: defineOperation(revueGroupContract.readMemberProfilesInRevue, {
         read: true,
         operation: async ({ prisma, params }) => {
-            const { revueGroup, order } = await prisma.revueGroupInRevue.findFirstOrThrow({
-                where: { revue: { year: params.year }, revueGroup: { name: params.name } },
-                include: { revueGroup: { include: revueGroupKindIncluder } },
-            })
+            const { revueGroup, order } = linked('RevueGroupInRevue', await inRevueNamed(prisma, params)
+                .select('order')
+                .include('revueGroup', shown => shown.with(withKind).select('id'))
+                .firstOrThrow())
             return readMembersInRevue(prisma, groupOfRevueGroup(revueGroup), order)
         },
     }),
@@ -272,29 +304,35 @@ type GroupAndOrder = { id: number, order: number, pensioned: boolean }
  * One that does not exist is not pensioned, so its operation says it is not found.
  */
 async function isSubGroupPensioned(prisma: PrismaPossibleTransaction<false>, revueGroupId: number) {
-    const revueGroup = await prisma.revueGroup.findUnique({
-        where: { id: revueGroupId },
-        select: { revueSubGroup: { select: { group: { select: { pensioned: true } } } } },
-    })
-    return revueGroup?.revueSubGroup?.group.pensioned ?? false
+    const revueGroup = await prisma8Of(prisma).orm.public.RevueGroup
+        .with(withKind)
+        .whereUnique({ id: revueGroupId })
+        .select('id')
+        .first()
+    return revueGroup !== null && (kindOf(revueGroup).revueSubGroup?.group.pensioned ?? false)
+}
+
+function inRevueNamed(prisma: PrismaPossibleTransaction<false>, { year, name }: { year: number, name: string }) {
+    return prisma8Of(prisma).orm.public.RevueGroupInRevue
+        .where(({ revue }) => revue.some({ year }))
+        .where(({ revueGroup }) => revueGroup.some({ name }))
 }
 
 /** A committee is one revue group at most, which the unique column holds and this says in words. */
 async function assertNotARevueGroupYet(prisma: PrismaPossibleTransaction<false>, committeeId: number) {
-    const committee = await prisma.committee.findUniqueOrThrow({
-        where: { id: committeeId },
-        select: { name: true, revueGroup: { select: { name: true } } },
-    })
+    const committee = await prisma8Of(prisma).orm.public.Committee
+        .whereUnique({ id: committeeId })
+        .select('name')
+        .include('revueGroup', revueGroup => revueGroup.select('name'))
+        .firstOrThrow()
     if (committee.revueGroup) {
         throw new ServiceError('DUPLICATE', `${committee.name} er allerede revygruppen ${committee.revueGroup.name}`)
     }
 }
 
-function groupOfRevueGroup(revueGroup: {
-    committee: { group: GroupAndOrder } | null,
-    revueSubGroup: { group: GroupAndOrder } | null,
-}): GroupAndOrder {
-    const group = revueGroup.committee?.group ?? revueGroup.revueSubGroup?.group
+function groupOfRevueGroup(revueGroup: WithKind): GroupAndOrder {
+    const { committee, revueSubGroup } = kindOf(revueGroup)
+    const group = committee?.group ?? revueSubGroup?.group
     if (!group) throw new ServiceError('SERVER ERROR', 'Revygruppen har verken komité eller undergruppe')
     return group
 }
@@ -304,28 +342,29 @@ function groupOfRevueGroup(revueGroup: {
  * stands in that order only the active ones are, and once it has moved past it or been pensioned in it every one
  * is, since none is active then. A group has no memberships of an order it has not reached.
  */
-function revueMembershipsOf(group: GroupAndOrder, order: number) {
-    return membershipsOfOrder({ groupId: group.id, order, onlyActive: group.order === order && !group.pensioned })
+function isInRevue(group: GroupAndOrder, order: number) {
+    return (membership: FieldsOf<'Membership'>) => and(
+        membership.groupId.eq(group.id),
+        membership.order.eq(order),
+        membership.user.some({ archived: false }),
+        ...(group.order === order && !group.pensioned ? [membership.active.eq(true)] : []),
+    )
 }
 
-function membershipsOfOrder({ groupId, order, onlyActive }: {
-    groupId: number,
-    order: number,
-    onlyActive: boolean,
-}): Prisma.MembershipWhereInput {
-    return { groupId, order, user: userPartitions.unarchived, ...(onlyActive && { active: true }) }
+function hasMember(userId: number) {
+    return (group: FieldsOf<'Group'>) => group.memberships.some({ userId })
 }
 
 /** The revue's members of the group, in the group's own order of them, with the username a profile needs. */
 async function readMembersInRevue(prisma: PrismaPossibleTransaction<false>, group: GroupAndOrder, order: number) {
-    const memberships = await prisma.membership.findMany({
-        where: revueMembershipsOf(group, order),
-        select: { title: true, user: { select: { firstname: true, lastname: true, username: true } } },
-        orderBy: [{ position: 'asc' }, { userId: 'asc' }],
+    const memberships = await prisma8Of(prisma).orm.public.Membership
+        .where(isInRevue(group, order))
+        .select('title')
+        .include('user', user => user.select('firstname', 'lastname', 'username'))
+        .orderBy([({ position }) => position.asc(), ({ userId }) => userId.asc()])
+        .all()
+    return memberships.map(membership => {
+        const { title, user } = linked('Membership', membership)
+        return { name: `${user.firstname} ${user.lastname}`, title, username: user.username }
     })
-    return memberships.map(({ title, user }) => ({
-        name: `${user.firstname} ${user.lastname}`,
-        title,
-        username: user.username,
-    }))
 }
