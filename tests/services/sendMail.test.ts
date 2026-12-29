@@ -1,15 +1,11 @@
 import { sendMailOperations } from '@/services/mail/send/operations'
 import { recordSentMail } from 'tests/utils'
-import { beforeEach, describe, expect, test } from '@jest/globals'
-import type { jest } from '@jest/globals'
-import type Mail from 'nodemailer/lib/mailer'
+import { beforeEach, describe, expect, jest, test } from '@jest/globals'
 
 let sendSingleMail: ReturnType<typeof recordSentMail>
-let sendBulkMail: jest.Mock<(mails: Mail.Options[]) => ReturnType<typeof global.mailHandler.sendBulkMail>>
 
 beforeEach(() => {
     sendSingleMail = recordSentMail()
-    sendBulkMail = global.mailHandler.sendBulkMail as unknown as typeof sendBulkMail
 })
 
 describe('sending mail', () => {
@@ -39,6 +35,7 @@ describe('sending mail', () => {
             { from: 'styret@omega.ntnu.no', to: 'en@example.com', subject: 'Hei', html: '<p>Hei</p>' },
             { from: 'styret@omega.ntnu.no', to: 'to@example.com', subject: 'Hei', html: '<p>Hei</p>' },
         ]
+        const sendBulkMail = jest.spyOn(global.mailHandler, 'sendBulkMail')
         await sendMailOperations.sendBulkMail.internalCall({ data: mails })
         expect(sendBulkMail.mock.calls).toEqual([[mails]])
     })
