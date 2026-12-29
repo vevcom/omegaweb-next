@@ -6,7 +6,7 @@ The GitHub workflows are in `.github/workflows/`, one file each.
 
 | Workflow | What it means when it fails |
 |---|---|
-| `lint` | ESLint or the linting of the styles found an error, see [Lint](lint.md) |
+| `lint` | The types do not hold, which `npx tsc --noEmit` checks, also in the tests, or ESLint or the linting of the styles found an error, see [Lint](lint.md) |
 | `tests` | A test failed, or the tests could not start, see [Testing](../testing/index.md) |
 | `migrations` | The migrations do not apply to an empty database, or the schema was changed without one, see [Migrations](../database/migrations.md) |
 | `build` | One of the two production images does not build |

@@ -9,6 +9,7 @@
 | `npm run lint:fix` | Fixes the linting errors it can | [Lint](../conventions/lint.md) |
 | `npm run lint:style` | Lints the styles | [Lint](../conventions/lint.md) |
 | `npm run lint:style -- --fix` | Fixes the style linting errors it can | [Lint](../conventions/lint.md) |
+| `npx tsc --noEmit` | Checks the types, also those of the tests | [Workflows](../conventions/workflows.md) |
 | `npm run docker:test` | Runs the tests in Docker | [Testing](../testing/index.md) |
 | `npm test` | Runs the tests on a database you started | [Testing](../testing/index.md) |
 | `npm run test:coverage` | Runs them so and reports the test coverage | [Testing](../testing/index.md) |

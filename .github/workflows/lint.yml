@@ -24,6 +24,9 @@ jobs:
     - name: Generate PrismaClient
       run: npx prisma generate
 
+    - name: check types
+      run: npx tsc --noEmit
+
     - name: lint
       run: npm run lint
 
