@@ -9,6 +9,7 @@ import {
     moveFilesToPreferredLocation,
     reportFilesOfOtherOwners,
 } from './upkeep'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { ServiceError } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import logger from '@/lib/logger'
@@ -88,12 +89,12 @@ export function implementStore<const AllowedExt extends readonly StorableExtensi
         const ext = storableExtension(content, allowedExt)
         const name = `${uuid()}.${ext}`
         const location = await writeStoreContent(storeKey(name), content, preferredLocation)
-        await prisma.storeFile.create({ data: { name, purpose, location } })
+        await prisma8Of(prisma).orm.public.StoreFile.createAndCount([{ name, purpose, location }])
         return { name, ext }
     }
 
     async function readFile(name: string): Promise<Buffer> {
-        const file = await prisma.storeFile.findUnique({ where: { name }, select: { purpose: true, location: true } })
+        const file = await prisma8Of(prisma).orm.public.StoreFile.where({ name }).select('purpose', 'location').first()
         const content = file?.purpose === purpose ? await readStoreContent(storeKey(name), file.location) : null
         if (content === null) {
             throw new ServiceError('NOT FOUND', 'Filen du forsøkte å finne ble ikke funnet')

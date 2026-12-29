@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { storeBackends } from './locations'
 import { storeDirectories } from './paths'
 import { untrackedFiles } from './constants'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma } from '@/prisma-pn-client-instance'
 import logger from '@/lib/logger'
 import type { Awaitable } from '@/lib/awaitable'
@@ -89,7 +90,10 @@ export function createUntrackedFileDestroyer(files: ListedFiles, {
 }
 
 async function trackedFiles(names: string[]): Promise<Set<string>> {
-    const files = await prisma.storeFile.findMany({ where: { name: { in: names } }, select: { name: true } })
+    const files = await prisma8Of(prisma).orm.public.StoreFile
+        .where(({ name }) => name.in(names))
+        .select('name')
+        .all()
     return new Set(files.map(file => file.name))
 }
 
