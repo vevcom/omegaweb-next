@@ -2,7 +2,7 @@ import { paidSelection } from '@/services/events/registration/paymentStatus'
 import { slotTimesSelection } from '@/services/events/slots/constants'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
-/** The event of a request, by which `placeOf` names what the registration was to. */
+/** The event of a request, by which `answeredRegistrationOf` names what the registration was to. */
 const eventSelection = { select: { name: true, _count: { select: { variants: true } } } } as const
 
 /** An open request with what those who answer it are shown of the registration. */
