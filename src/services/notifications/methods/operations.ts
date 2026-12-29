@@ -11,7 +11,7 @@ import { userBasicSelection } from '@/services/users/constants'
 import { permissionOperations } from '@/services/permissions/operations'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { readChannelAccess } from '@/services/notifications/channels/access'
-import { channelsById, findChainIds } from '@/services/notifications/channels/subservice/helpers'
+import { notificationChannelLib } from '@/services/notifications/channels/subservice/lib'
 
 /**
  * From when the digest of a user is tried again, by their id, when the mail server has not taken it. The
@@ -165,12 +165,12 @@ export const notificationMethodOperations = {
             if (notifications.length === 0) return { notifications: 0, entries: 0 }
 
             const defaultPermissions = await permissionOperations.readDefaultPermissions.internalCall({})
-            const channels = channelsById(
+            const channels = notificationChannelLib.linksById(
                 await prisma.notificationChannel.findMany({ select: { id: true, parentId: true } })
             )
             // Resolved outside the transaction, since a long backlog could outlast its timeout.
             const entries = (await Promise.all(notifications.map(async notification => {
-                const chainIds = findChainIds(notification.channelId, channels)
+                const chainIds = notificationChannelLib.findChainIds(notification.channelId, channels)
                 const access = await readChannelAccess({ prisma, channel: notification.channel, defaultPermissions })
                 const recipients = await prisma.user.findMany({
                     where: recipientsWhere(notification, 'emailWeekly', defaultPermissions, chainIds, access),

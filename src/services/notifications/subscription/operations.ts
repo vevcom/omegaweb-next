@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { notificationMethodIncluder } from './constants'
 import { notificationSubscriptionContract, notificationSubscriptionInternalContract } from './contract'
 import { resolveSubscriptions } from './resolve'
-import { findDescendantIds, validateMethods } from '@/services/notifications/channels/subservice/helpers'
+import { notificationChannelLib } from '@/services/notifications/channels/subservice/lib'
 import { allNotificationMethodsOn } from '@/services/notifications/constants'
 import { readAccessibleChannelIds } from '@/services/notifications/channels/access'
 import {
@@ -61,7 +61,7 @@ export const notificationSubscriptionOperations = {
                 where: { id: params.channelId },
                 include: availableNotificationMethodIncluder,
             })
-            if (!validateMethods(channel.availableMethods, methods)) {
+            if (!notificationChannelLib.validateMethods(channel.availableMethods, methods)) {
                 throw new ServiceError('BAD PARAMETERS', 'Metodene må være blant de tilgjengelige metodene.')
             }
 
@@ -69,7 +69,7 @@ export const notificationSubscriptionOperations = {
                 const channels = await prisma.notificationChannel.findMany({ include: availableNotificationMethodIncluder })
                 await destroySubscriptions(prisma, {
                     userId: params.userId,
-                    channelId: { in: findDescendantIds(params.channelId, channels) },
+                    channelId: { in: notificationChannelLib.findDescendantIds(params.channelId, channels) },
                 })
             }
 

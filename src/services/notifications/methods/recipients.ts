@@ -4,7 +4,7 @@ import { registeredForEventWhere } from '@/services/events/notifications/access'
 import { holdsPermissionWhere } from '@/services/permissions/holdsPermissionWhere'
 import { visibilityIncluder } from '@/services/visibility/implement'
 import { userPartitions } from '@/services/users/constants'
-import { channelsById, findChainIds } from '@/services/notifications/channels/subservice/helpers'
+import { notificationChannelLib } from '@/services/notifications/channels/subservice/lib'
 import type { ChannelAccess } from '@/services/notifications/channels/access'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { NotificationMethods } from '@/services/notifications/types'
@@ -89,7 +89,7 @@ export function recipientsWhere(
 /** The channel and the channels above it, nearest first, as recipientsWhere takes them. */
 export async function readChannelChainIds(prisma: PrismaPossibleTransaction<false>, channelId: number): Promise<number[]> {
     const channels = await prisma.notificationChannel.findMany({ select: { id: true, parentId: true } })
-    return findChainIds(channelId, channelsById(channels))
+    return notificationChannelLib.findChainIds(channelId, notificationChannelLib.linksById(channels))
 }
 
 /**

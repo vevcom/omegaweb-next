@@ -6,7 +6,7 @@ import {
 } from '@/app/(omegaweb)/admin/notification-channels/ManualNotificationChannelSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { findValidParents } from '@/services/notifications/channels/subservice/helpers'
+import { notificationChannelLib } from '@/services/notifications/channels/subservice/lib'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
 import type { ReactNode } from 'react'
 import type { MailAlias } from '@/prisma-generated-pn-types'
@@ -22,7 +22,7 @@ export default function ChannelSettings({
     mailAliases: MailAlias[],
     visibilityForm: ReactNode,
 }) {
-    const validParents = findValidParents(currentChannel.id, channels)
+    const validParents = notificationChannelLib.findValidParents(currentChannel.id, channels)
 
     return <PageWrapper
     >
