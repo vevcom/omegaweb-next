@@ -4,7 +4,10 @@ import useScroll from '@/hooks/useScroll'
 import useOnNavigation from '@/hooks/useOnNavigation'
 import useViewPort from '@/hooks/useViewPort'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
-import { RemoveArticleFromCategorySubmitter } from '@/app/(omegaweb)/articles/ArticleCategorySubmitters'
+import {
+    AddArticleToCategorySubmitter,
+    RemoveArticleFromCategorySubmitter,
+} from '@/app/(omegaweb)/articles/ArticleCategorySubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { articleCategoryHref, articleInCategoryHref } from '@/app/(omegaweb)/articles/articleCategoryHref'
@@ -103,6 +106,9 @@ export default function SideBar({ category, children }: PropTypes) {
 
 function MainListContent({ category }: { category: ExpandedArticleCategoryWithVisibility }) {
     const { push, refresh } = useSiteRouter()
+    const addArticle = Submitter.bind(AddArticleToCategorySubmitter, {
+        authorizerData: { visibility: category.visibility },
+    })
 
     return (
         <ul className="
@@ -111,6 +117,15 @@ function MainListContent({ category }: { category: ExpandedArticleCategoryWithVi
             [&_li_a]:text-base-content [&_li_a]:no-underline
             [&_li_a:hover]:underline
         ">
+            <Form.Allowed submitter={addArticle}>
+                <li>
+                    <Form.Form
+                        submitter={Submitter.bind(addArticle, { params: { id: category.id } })}
+                        submitText="Lag ny artikkel"
+                        refreshOnSuccess
+                    />
+                </li>
+            </Form.Allowed>
             {
                 category.articles.map(article => (
                     <li key={article.id}>

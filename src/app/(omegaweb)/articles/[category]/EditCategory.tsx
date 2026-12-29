@@ -1,7 +1,6 @@
 'use client'
 import { articleCategoryVisibility } from '@/app/(omegaweb)/articles/articleCategoryVisibility'
 import {
-    AddArticleToCategorySubmitter,
     DestroyArticleCategorySubmitter,
     UpdateArticleCategorySubmitter,
 } from '@/app/(omegaweb)/articles/ArticleCategorySubmitters'
@@ -21,20 +20,10 @@ type PropTypes = {
 export default function EditCategory({ category }: PropTypes) {
     const { push, refresh } = useSiteRouter()
     const authorizerData = { visibility: category.visibility }
-    const addArticle = Submitter.bind(AddArticleToCategorySubmitter, { authorizerData })
     const update = Submitter.bind(UpdateArticleCategorySubmitter, { authorizerData })
 
     return (
         <>
-            <Form.Allowed submitter={addArticle}>
-                <li>
-                    <Form.Form
-                        submitter={Submitter.bind(addArticle, { params: { id: category.id } })}
-                        submitText="Lag ny artikkel"
-                        refreshOnSuccess
-                    />
-                </li>
-            </Form.Allowed>
             {/* The category and both levels of its visibility are changed under one authorizer, the update's. */}
             <Form.Allowed submitter={update}>
                 <PopUp
