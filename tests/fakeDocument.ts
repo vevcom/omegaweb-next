@@ -80,6 +80,9 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
         }),
         pressEnterIn: (input: FakeNode) => act(() => Promise.resolve(submitAround(input))),
         tell: (target: FakeNode, handlerName: string) => act(() => tell(target, handlerName)),
+        chooseFiles: (input: FakeNode, files: File[]) => act(async () => {
+            await handlerOf(input, 'onChange')?.({ target: { files }, preventDefault: () => undefined })
+        }),
     }
 }
 
@@ -225,6 +228,7 @@ class FakeElement {
     setAttribute() {}
     removeAttribute() {}
     focus() {}
+    blur() {}
 
     /** What a dialog was told, and whether it stood in the document then. What the browser does of it is not done here. */
     toldAsDialog: { name: 'showModal' | 'show' | 'close', inDocument: boolean }[] = []
