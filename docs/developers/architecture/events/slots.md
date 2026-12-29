@@ -30,7 +30,7 @@ The slots of a variant and which are free are read with `eventSlotOperations.rea
 
 **The places of a slotted variant** are its slots. They are counted as on any variant, from its quotas, which still say who may register: the save refuses quotas whose places together are not the number of slots, and `eventOperations.create` refuses `places` that differ from the number of slots of a slotted first variant, which gets that number when they are left out. Since everyone with a place holds a slot of their own, there is then a free slot for every free place.
 
-The setup form sets the places of a slotted variant with one quota from its slots and shows them untyped, with its own kind `slotPlaces`, and with several the places are shared out by hand, the form saying how many slots they have between them.
+The setup form sets the places of a slotted variant with one quota from its slots and shows them untyped, with its own kind `slotPlaces`, and with several the places are shared out by hand, the form saying how many slots they have between them. `placesFromSlots` (`setupDraft.ts`) says which of the two it is, and the number. The form holds the number as any typed one, since it is what the variant goes on from when it is made a list or given a second quota.
 
 ## A schedule changed with people in it
 
