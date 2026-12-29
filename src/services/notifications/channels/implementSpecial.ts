@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { notificationChannelOperations } from './subservice/operations'
 import { notificationChannelContract, notificationChannelOwnerInternalContract } from './subservice/contract'
 import { availableNotificationMethodIncluder } from './subservice/constants'
-import { noReplyAddress } from '@/services/mail/domains'
+import { mailLib } from '@/services/mail/lib'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { DomainContext } from '@/lib/sites/context'
 import { reserveId } from '@/lib/reserveId'
@@ -158,7 +158,7 @@ type AuthorizerNeedingNoData = RequireBuilder<
 export type SpecialNotificationChannelImplementation = ReturnType<typeof implementSpecialNotificationChannel>
 
 function aliasAddress(alias: string | undefined): string {
-    return alias === undefined ? noReplyAddress() : `${alias}@${DomainContext.mailDomainOf(Site.root)}`
+    return alias === undefined ? mailLib.noReplyAddress() : `${alias}@${DomainContext.mailDomainOf(Site.root)}`
 }
 
 async function createRootChannel(

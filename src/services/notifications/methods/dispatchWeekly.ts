@@ -3,7 +3,7 @@ import { weeklyDigest } from './constants'
 import { notificationMethodLib } from './lib'
 import { notificationMailOf } from './notificationMail'
 import { MailHandler } from '@/services/mail/send/mailHandler'
-import { noReplyAddress } from '@/services/mail/domains'
+import { mailLib } from '@/services/mail/lib'
 import logger from '@/lib/logger'
 import type { DigestFate, DigestTry, WeeklyDigest, WeeklyDigestNotification } from './types'
 import type { Handover } from '@/lib/smtp/types'
@@ -27,7 +27,7 @@ export function buildWeeklyDigestText(user: UserBasicWithEmail, notifications: W
 
 export async function sendWeeklyDigest({ user, entries }: WeeklyDigest, runBeganAt: number): Promise<DigestTry> {
     const mailTo = notificationMailOf({
-        from: noReplyAddress(),
+        from: mailLib.noReplyAddress(),
         subjectFor: () => weeklyDigest.subject,
         markdownFor: reader => buildWeeklyDigestText(reader, entries.map(({ notification }) => notification)),
     })

@@ -1,4 +1,4 @@
-import { validMailAddressDomains } from '@/services/mail/domains'
+import { mailLib } from '@/services/mail/lib'
 import { z } from 'zod'
 
 /** What stands before the @ of an address of ours: letters and digits, with single . _ + - between them. */
@@ -15,8 +15,8 @@ export const mailAddressDataFieldSchemas = z.object({
         .max(MAIL_ADDRESS_LOCAL_PART_MAX_LENGTH, `Maks ${MAIL_ADDRESS_LOCAL_PART_MAX_LENGTH} tegn foran @`)
         .regex(MAIL_ADDRESS_LOCAL_PART, 'Bare bokstaver, tall og . _ + - mellom dem'),
     domain: z.string().trim().toLowerCase().refine(
-        domain => validMailAddressDomains().includes(domain),
-        () => ({ message: `Domenet er ugyldig. Gyldige domener er: ${validMailAddressDomains().join(', ')}` }),
+        domain => mailLib.validMailAddressDomains().includes(domain),
+        () => ({ message: `Domenet er ugyldig. Gyldige domener er: ${mailLib.validMailAddressDomains().join(', ')}` }),
     ),
     forwardsToPrivateEmail: z.boolean(),
 })

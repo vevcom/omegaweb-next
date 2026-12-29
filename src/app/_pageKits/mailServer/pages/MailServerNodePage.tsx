@@ -11,7 +11,7 @@ import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { mailAliasServerCapabilities } from '@/capabilities/mail/alias/serverCapabilities'
 import { mailingListServerCapabilities } from '@/capabilities/mail/list/serverCapabilities'
 import { mailAddressExternalServerCapabilities } from '@/capabilities/mail/mailAddressExternal/serverCapabilities'
-import { validMailAddressDomains } from '@/services/mail/domains'
+import { mailLib } from '@/services/mail/lib'
 import { mailboxesAreAvailable } from '@/lib/mailServerSync/constants'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
@@ -90,7 +90,7 @@ export const mailServerNodePage = mailServerPageKit.page({
             filter === 'alias' ? mailAliasServerCapabilities.mailAddress.read({ implementationParams: { id } }) : null,
         ])
 
-        const domains = filter === 'alias' ? validMailAddressDomains() : []
+        const domains = filter === 'alias' ? mailLib.validMailAddressDomains() : []
 
         const viewerId = session.user?.id
         const ledGroupIds = session.memberships
