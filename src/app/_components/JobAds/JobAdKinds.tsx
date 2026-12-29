@@ -3,7 +3,7 @@ import SelectedCompany from '@/components/Company/SelectedCompany'
 import { Form } from '@/components/Form/Form'
 import { CompanySelectionContext } from '@/contexts/CompanySelection'
 import { useContext, useLayoutEffect } from 'react'
-import type { ComponentProps } from 'react'
+import type { ControlledProps } from '@/components/Form/Form'
 
 /** The kinds of the job ad forms beside every kind a form has: the company picked in `CompanyChooser` beside the form. */
 export const jobAdKinds = {
@@ -13,13 +13,11 @@ export const jobAdKinds = {
 
 export type SelectedCompanySpec = { writes: number, props: Record<never, never> }
 
-type PropTypes = ComponentProps<Parameters<typeof Form.defineKind.controlled<SelectedCompanySpec>>[1]>
-
 /**
  * The company picked in the CompanySelectionContext, which it writes to the form as the company's id, and
  * nothing when none is picked.
  */
-function CompanyPickedBeside({ label, field }: PropTypes) {
+function CompanyPickedBeside({ label, field }: ControlledProps<SelectedCompanySpec>) {
     const companyCtx = useContext(CompanySelectionContext)
     const company = companyCtx?.selectedCompany ?? null
     const companyId = company?.id

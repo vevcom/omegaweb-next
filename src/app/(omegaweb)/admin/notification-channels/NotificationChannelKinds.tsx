@@ -6,7 +6,7 @@ import { notificationMethodSchema } from '@/services/notifications/channels/subs
 import { methodsAreEqual, methodsWithin } from '@/services/notifications/channels/subservice/helpers'
 import { allNotificationMethodsOff } from '@/services/notifications/constants'
 import { useLayoutEffect, useRef, useState } from 'react'
-import type { ComponentProps } from 'react'
+import type { UncontrolledProps } from '@/components/Form/Form'
 import type { NotificationMethodGeneral } from '@/services/notifications/types'
 
 /** The kinds of the channel forms beside every kind a form has: the methods a channel offers, as far as `editable` lets. */
@@ -20,7 +20,7 @@ type MethodsSpec = {
     props: { editable?: NotificationMethodGeneral, kept?: NotificationMethodGeneral },
 }
 
-type MethodsProps = ComponentProps<Parameters<typeof Form.defineKind.uncontrolled<MethodsSpec>>[1]>
+type MethodsProps = UncontrolledProps<MethodsSpec>
 
 type Allowed = Pick<MethodsProps, 'editable' | 'kept'>
 

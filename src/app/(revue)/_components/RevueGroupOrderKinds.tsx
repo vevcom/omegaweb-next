@@ -10,8 +10,9 @@ import { revueGroupDataFieldSchemas } from '@/services/revue/groups/schemas'
 import { revueGroupClientCapabilities } from '@/capabilities/revue/groups/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { ControlledProps } from '@/components/Form/Form'
 import type { RevueGroupsForNewRevue } from '@/services/revue/groups/types'
-import type { ComponentProps, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { z } from 'zod'
 
 const { groupsAtOrders } = revueGroupDataFieldSchemas.shape
@@ -54,10 +55,7 @@ type GroupAtOrder = z.input<typeof groupsAtOrders>[number]
 
 type Preview = { key: string, members: { name: string, title: string }[] | null }
 
-function RevueGroupOrderInput(
-    { label, field, revueGroupId, defaultOrder }:
-        ComponentProps<Parameters<typeof Form.defineKind.controlled<RevueGroupOrderSpec>>[1]>
-) {
+function RevueGroupOrderInput({ label, field, revueGroupId, defaultOrder }: ControlledProps<RevueGroupOrderSpec>) {
     const shownFor = useRef<number | null>(null)
     useLayoutEffect(() => {
         if (shownFor.current === revueGroupId) return
@@ -76,10 +74,7 @@ function RevueGroupOrderInput(
     />
 }
 
-function TickedRevueGroupOrderInput(
-    { label, field, revueGroupId }:
-        ComponentProps<Parameters<typeof Form.defineKind.controlled<TickedRevueGroupOrderSpec>>[1]>
-) {
+function TickedRevueGroupOrderInput({ label, field, revueGroupId }: ControlledProps<TickedRevueGroupOrderSpec>) {
     return <OrderWithMembers
         name={field.name}
         label={label}
@@ -92,8 +87,7 @@ function TickedRevueGroupOrderInput(
 }
 
 function RevueGroupsAtOrdersInput(
-    { label, field, groups: { groups, previousRevue }, renderOrder }:
-        ComponentProps<Parameters<typeof Form.defineKind.controlled<RevueGroupsAtOrdersSpec>>[1]>
+    { label, field, groups: { groups, previousRevue }, renderOrder }: ControlledProps<RevueGroupsAtOrdersSpec>
 ) {
     const ticked = hasShapeOf(groupsAtOrders, field.value) ? field.value : []
     const toggle = (group: RevueGroupForNewRevue) => field.set(

@@ -5,7 +5,7 @@ import Textarea from '@/components/UI/Textarea'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { useState } from 'react'
 import { z } from 'zod'
-import type { ComponentProps } from 'react'
+import type { ControlledProps } from '@/components/Form/Form'
 
 const writtenSchema = z.object({ text: z.string() })
 const hintClassName = 'm-0 text-s text-base-content/80'
@@ -20,7 +20,7 @@ type OutgoingMessageSpec = {
     },
 }
 
-type OutgoingMessageProps = ComponentProps<Parameters<typeof Form.defineKind.controlled<OutgoingMessageSpec>>[1]>
+type OutgoingMessageProps = ControlledProps<OutgoingMessageSpec>
 
 /**
  * The mail a submit sends, shown before it is sent. It writes the text once it is changed, null for no
