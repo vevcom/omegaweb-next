@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { stripeCustomerContract } from './contract'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { stripe } from '@/lib/stripe'
@@ -13,24 +14,16 @@ export const stripeCustomerOperations = {
         read: false,
         authorizerData: ({ params: { userId } }) => ({ userId }),
         operation: async ({ params: { userId }, prisma }) => {
+            const { User, StripeCustomer } = prisma8Of(prisma).orm.public
+
             // We query the user table and not the StripeCustomer table here
             // because we also need to fetch the user's email and name in
             // case the Stripe customer does not exist and we need to create it.
-            const { stripeCustomer, ...user } = await prisma.user.findUniqueOrThrow({
-                where: {
-                    id: userId,
-                },
-                select: {
-                    stripeCustomer: {
-                        select: {
-                            customerId: true,
-                        },
-                    },
-                    email: true,
-                    firstname: true,
-                    lastname: true,
-                }
-            })
+            const { stripeCustomer, ...user } = await User
+                .whereUnique({ id: userId })
+                .select('email', 'firstname', 'lastname')
+                .include('stripeCustomer', customer => customer.select('customerId'))
+                .firstOrThrow()
 
             // Stripe customers have only a single name field.
             const name = `${user.firstname} ${user.lastname}`
@@ -51,19 +44,13 @@ export const stripeCustomerOperations = {
                 // We use upsert here since two simultaneous requests could try to
                 // create the customer record in our database at the same time.
                 // (This has actually happened during testing.)
-                return await prisma.stripeCustomer.upsert({
-                    where: {
-                        userId,
-                    },
+                return await StripeCustomer.select('customerId').upsert({
                     create: {
                         userId,
                         customerId: customer.id,
                     },
                     update: {
                         // Don't update anything. Let the first created account win.
-                    },
-                    select: {
-                        customerId: true,
                     },
                 })
             }
