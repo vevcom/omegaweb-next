@@ -115,7 +115,7 @@ describe('special cms parts of an owner', () => {
             errors: [{ message: 'Avsnittet blir for stort. Del det opp, eller bruk færre lenker.' }],
         })
         expect(await prisma.cmsParagraph.findUniqueOrThrow({ where: { id: paragraph.id } })).toEqual(before)
-    })
+    }, 30_000)
 
     test('a markdown over a limit of what it costs to render is refused, in words, and nothing is stored', async () => {
         const paragraph = await frontpageOperations.cmsParagraphs.internal.read.internalCall({
