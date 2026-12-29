@@ -3,6 +3,7 @@ import { CreateShopProductSubmitter, UpdateShopProductSubmitter } from '@/app/(o
 import { UpdateProductInShopSubmitter } from '@/app/(omegaweb)/shop/products/ProductSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import { amountInKroner } from '@/lib/currency/convert'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
@@ -41,7 +42,7 @@ export function EditProductForShopForm({
                 authorizerData: { visibility: shop.visibility },
             })}
             props={{ productName: product.name }}
-            defaultValues={{ price: product.price / 100, active: product.active }}
+            defaultValues={{ price: amountInKroner(product.price), active: product.active }}
             submitText="Oppdater"
             refreshOnSuccess
             closePopUpOnSuccess={closePopUpOnSuccess}
@@ -58,7 +59,7 @@ export function EditProductForShopForm({
                 name: product.name,
                 description: product.description,
                 barcode: product.barcode ?? '',
-                suggestedPrice: product.suggestedPrice === null ? null : product.suggestedPrice / 100,
+                suggestedPrice: product.suggestedPrice === null ? null : amountInKroner(product.suggestedPrice),
             }}
             submitText="Oppdater produkt"
             refreshOnSuccess

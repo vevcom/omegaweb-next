@@ -1,5 +1,6 @@
 import { sameSlots, slotScheduleSetupOf, slotsOrProblem } from './slots/schedule'
 import { changedFields } from '@/lib/changedFields'
+import { amountInKroner } from '@/lib/currency/convert'
 import type { FirstVariantSetup } from './firstSetup'
 import type { EventSetupChecked } from './setupChecks'
 import type { Slot, SlotBoard, SlotPlacingSetup, SlotSchedule, SlotScheduleSetup } from './slots/types'
@@ -191,7 +192,7 @@ function periodsAndPriceOf(variant: SavedPeriodsAndPrice) {
         registrationStart: variant.registrationStart,
         registrationEnd: variant.registrationEnd,
         takesPayment: variant.takesPayment,
-        price: variant.price === null ? undefined : variant.price / 100,
+        price: variant.price === null ? undefined : amountInKroner(variant.price),
         paymentStart: variant.paymentStart ?? (variant.takesPayment ? undefined : variant.registrationStart),
         paymentEnd: variant.paymentEnd ?? (variant.takesPayment ? undefined : variant.registrationEnd),
     }
