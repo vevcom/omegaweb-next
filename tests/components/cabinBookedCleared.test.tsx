@@ -1,4 +1,4 @@
-import { mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { isHandler, mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
 import { testSession } from 'tests/utils'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
 import PopUpProvider from '@/contexts/PopUp'
@@ -1336,8 +1336,4 @@ function inputWith(prop: string, value: string) {
     const found = page.all('INPUT').find(input => propsOf(input)[prop] === value)
     if (!found) throw new Error(`No input with ${prop} "${value}".`)
     return found
-}
-
-function isHandler(value: unknown): value is (event?: unknown) => unknown {
-    return typeof value === 'function'
 }

@@ -1,11 +1,10 @@
 import { createAdministrators } from 'tests/eventSetup'
-import { mountedInFakeDocument, textOf } from 'tests/fakeDocument'
+import { mountedInFakeDocument, textOf, until } from 'tests/fakeDocument'
 import { testSession } from 'tests/utils'
 import { DomainContext } from '@/lib/sites/context'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { afterEach, describe, expect, jest, test } from '@jest/globals'
-import { act } from 'react'
 import type { ReactNode } from 'react'
 
 const mockSession = {
@@ -115,13 +114,6 @@ test('an account whose name is emptied in the form is stored with none', async (
 
     expect(await storedName()).toBeNull()
 })
-
-/** Waits for what the server is asked to do, which the browser is not told of at once. */
-async function until(isDone: () => boolean | Promise<boolean>) {
-    for (let turn = 0; turn < 100 && !await isDone(); turn++) {
-        await act(() => new Promise(resolve => setTimeout(resolve, 20)))
-    }
-}
 
 function offered() {
     return page.all('OPTION').map(textOf)

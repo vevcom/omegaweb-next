@@ -1,4 +1,4 @@
-import { below, mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { below, isHandler, mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
 import CabinCalendar from '@/app/(omegaweb)/cabin/book/CabinCalendar'
 import { startsBeforeEndAndNotInThePast } from '@/services/cabin/booking/schemas'
 import { afterEach, describe, expect, jest, test } from '@jest/globals'
@@ -225,10 +225,6 @@ function press(day: Node) {
 
 function isDay(node: Node) {
     return isHandler(propsOf(node).onMouseDown)
-}
-
-function isHandler(value: unknown): value is () => void {
-    return typeof value === 'function'
 }
 
 function serverTakes({ start, end }: DateRange) {
