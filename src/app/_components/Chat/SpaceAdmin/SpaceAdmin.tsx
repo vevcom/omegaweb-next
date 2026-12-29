@@ -70,14 +70,17 @@ export function AddMembersPopUp({ capabilities, spaceId, buttonText, whoCanBeAdd
     )
     if (!readAddableUsers.authorized) return null
 
-    const popUpKey = `${buttonText} in chat space ${spaceId}`
-    return <AddUsersPopUp popUpKey={popUpKey} buttonText={buttonText} whoCanBeAdded={whoCanBeAdded}>
+    return <AddUsersPopUp
+        popUpKey={`${buttonText} in chat space ${spaceId}`}
+        buttonText={buttonText}
+        whoCanBeAdded={whoCanBeAdded}
+    >
         <Form.Form
             submitter={Submitter.bind(addMembers, { params: { spaceId } })}
             defaultValues={{ userIds: [] }}
             submitButton={false}
             refreshOnSuccess
-            closePopUpOnSuccess={popUpKey}
+            closePopUpOnSuccess
             props={{ readPage: { sessionLoading, read } }}
         />
     </AddUsersPopUp>

@@ -24,7 +24,7 @@ export default function DotSettings({ dot }: PropTypes) {
                 defaultValues={{ value: dot.value, reason: dot.reason }}
                 title="Endre prikk"
                 submitText="Endre"
-                closePopUpOnSuccess={`dotSettings ${dot.id}`}
+                closePopUpOnSuccess
                 refreshOnSuccess
             />
             <Form.Form
