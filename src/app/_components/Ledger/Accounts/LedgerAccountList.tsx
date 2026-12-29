@@ -5,7 +5,7 @@ import { Paging } from '@/components/Paging/Paging'
 import { displayAmount } from '@/lib/currency/convert'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
-import { ledgerAccountName } from '@/services/ledger/accounts/ledgerAccountName'
+import { ledgerAccountLib } from '@/services/ledger/accounts/lib'
 
 export default function LedgerAccountList() {
     return <Paging.Provider
@@ -19,7 +19,7 @@ export default function LedgerAccountList() {
             renderer={account =>
                 <tr key={account.id}>
                     <td>
-                        <SiteLink to={adminRoutes.accounts.account(account)}>{ledgerAccountName(account)}</SiteLink>
+                        <SiteLink to={adminRoutes.accounts.account(account)}>{ledgerAccountLib.nameOf(account)}</SiteLink>
                     </td>
                     <td>{displayAmount(account.balance.amount, false)}</td>
                 </tr>
