@@ -4,7 +4,7 @@ import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
 import { articleSectionAuthorizerData } from '@/components/Cms/ArticleSection/articleSectionAuthorizerData'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
+import { interestGroupRoutes } from '@/app/(omegaweb)/interest-groups/routes'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faGear } from '@fortawesome/free-solid-svg-icons'
 import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
@@ -51,7 +51,7 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
                 {administrates && (
                     <SiteLink
                         className={administrateClassName}
-                        href={appHref(`/interest-groups/${interestGroup.id}`)}
+                        to={interestGroupRoutes.interestGroup(interestGroup)}
                         aria-label={`Administrer ${interestGroup.name}`}
                     >
                         <FontAwesomeIcon icon={faGear} />

@@ -9,6 +9,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { interestGroupServerCapabilities } from '@/capabilities/groups/interestGroups/serverCapabilities'
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
+import { interestGroupRoutes } from '@/app/(omegaweb)/interest-groups/routes'
 import { serverPage } from '@/app/ServerPage'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import type { ExpandedInterestGroup } from '@/services/groups/interestGroups/types'
@@ -32,6 +33,7 @@ function allowedOnInterestGroup(session: SessionMaybeUser, interestGroup: Expand
 }
 
 const { page, generateMetadata } = serverPage({
+    route: interestGroupRoutes.list,
     operation: async () => interestGroupServerCapabilities.readMany({}),
     metadata: () => ({ title: 'Interessegrupper' }),
     render: ({ data: interestGroups, session }) => (

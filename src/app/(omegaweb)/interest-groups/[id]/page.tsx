@@ -2,6 +2,7 @@ import { interestGroupClientCapabilities } from '@/capabilities/groups/interestG
 import { interestGroupCapabilities } from '@/capabilities/groups/interestGroups/capabilities'
 import { interestGroupServerCapabilities } from '@/capabilities/groups/interestGroups/serverCapabilities'
 import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
+import { interestGroupRoutes } from '@/app/(omegaweb)/interest-groups/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -13,15 +14,11 @@ import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import UserCard from '@/components/User/UserCard'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
-import { notFound } from 'next/navigation'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ id: string }>) => {
-        const id = Number(params.id)
-        if (!Number.isInteger(id)) notFound()
-
-        const interestGroup = await interestGroupServerCapabilities.read({ params: { id } })
+    route: interestGroupRoutes.interestGroup,
+    operation: async ({ params }) => {
+        const interestGroup = await interestGroupServerCapabilities.read({ params })
         const [members, expandedGroups, currentOrder] = await Promise.all([
             interestGroupServerCapabilities.groupType.readMembers({ params: { groupId: interestGroup.groupId } }),
             interestGroupServerCapabilities.groupType.readExpanded({}),

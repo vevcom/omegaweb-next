@@ -2,7 +2,7 @@
 import LockerLocationFields from './LockerLocationFields'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
-import { appHref } from '@/lib/sites/href'
+import { lockerRoutes } from '@/app/(omegaweb)/lockers/routes'
 import type { ReactNode } from 'react'
 
 type LockerLocationProps = {
@@ -38,5 +38,5 @@ export const UpdateLockerSubmitter = Submitter.fromCapability(
 
 export const DestroyLockerSubmitter = Submitter.fromCapability({
     capability: lockerCapabilities.destroy,
-    navigateOnSuccess: () => appHref('/lockers'),
+    navigateOnSuccess: () => lockerRoutes.list.href,
 })
