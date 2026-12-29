@@ -31,14 +31,14 @@ export type PropTypes = {
 export default function Article({
     article,
     capabilities,
-    coverImageClass,
+    coverImageClass = '',
     fallbackCoverImage,
     hideCoverImage = false,
     noMargin = false,
     islands = false,
     sideBarContent,
-    sideBarClassName,
-    articleClassName,
+    sideBarClassName = '',
+    articleClassName = '',
     emptyTextOnlyInEditMode = false,
 }: PropTypes) {
     return (
@@ -85,8 +85,8 @@ export default function Article({
                         [&>*:last-child]:mb-0
                     `}
                     ${noMargin ? '[&>*]:m-0' : ''}
-                    ${hideCoverImage && 'rounded-t-round'}
-                    ${articleClassName ?? ''}
+                    ${hideCoverImage ? 'rounded-t-round' : ''}
+                    ${articleClassName}
                 `}
             >
                 {

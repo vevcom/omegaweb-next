@@ -8,10 +8,10 @@ type PropTypes = {
     popUpKey?: PopUpKeyType,
 }
 
-export default function CreateUserForm({ className, popUpKey }: PropTypes) {
+export default function CreateUserForm({ className = '', popUpKey }: PropTypes) {
     return (
         <div className={`
-            ${'w-full'}
+            w-full
             ${className}
         `}>
             <Form.Form
