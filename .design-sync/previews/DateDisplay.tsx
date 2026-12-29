@@ -1,7 +1,6 @@
 import { DateDisplay } from '@ohma/ui'
 
-// Fixed dates so the cards are reproducible. DateDisplay renders the UTC string
-// on the server pass and switches to the viewer's locale after hydration.
+// Fixed dates so the cards are reproducible. DateDisplay always writes Oslo's time.
 const BALL = new Date('2026-08-15T18:00:00Z')
 const DEADLINE = new Date('2026-09-01T23:59:00Z')
 

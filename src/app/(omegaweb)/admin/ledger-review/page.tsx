@@ -3,8 +3,8 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { manualReviewServerCapabilities } from '@/capabilities/ledger/transactions/manualReviews/serverCapabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { displayAmount } from '@/lib/currency/convert'
-import Date from '@/components/Date/Date'
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import { serverPage } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -45,7 +45,7 @@ const { page, generateMetadata } = serverPage({
 
                             return (
                                 <tr key={review.id}>
-                                    <td><Date date={review.createdAt} /></td>
+                                    <td><DateDisplay date={review.createdAt} /></td>
                                     <td>{review.problemDescription}</td>
                                     <td>{transactions || '-'}</td>
                                     <td>{payment ? `${payment.id} (${payment.provider}, ${payment.state})` : '-'}</td>

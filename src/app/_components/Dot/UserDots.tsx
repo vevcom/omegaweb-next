@@ -3,7 +3,7 @@ import DotExpieries from './DotExpieries'
 import DotSettings from './DotSettings'
 import { UpdateDotSubmitter } from './DotSubmitters'
 import { Form } from '@/components/Form/Form'
-import DateDisplay from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import type { DotExpanded } from '@/services/dots/types'
 import type { ReactNode } from 'react'
 

@@ -4,7 +4,7 @@ import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCa
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import Date from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 
 const { page, generateMetadata } = serverPage({
     route: adminRoutes.stateOfOmega,
@@ -43,7 +43,7 @@ const { page, generateMetadata } = serverPage({
                 </div>
                 <p className="m-0 text-base-content/80">
                     Ordenen til Omega ble sist inkrementert{' '}
-                    <Date date={data.currentOrder.createdAt} includeTime={false} />
+                    <DateDisplay date={data.currentOrder.createdAt} includeTime={false} />
                 </p>
                 <div className="rounded-round bg-base-200 p-6 w-full max-w-[700px] text-left">
                     <Requirements requirements={data.requirements} />

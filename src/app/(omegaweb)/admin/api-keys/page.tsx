@@ -6,7 +6,7 @@ import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { apiKeyServerCapabilities } from '@/capabilities/apiKeys/serverCapabilities'
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
-import Date from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import RowLink from '@/components/Table/RowLink'
 
@@ -54,9 +54,9 @@ const { page, generateMetadata } = serverPage({
                                         {apiKey.name}
                                     </RowLink>
                                 </td>
-                                <td><Date date={apiKey.createdAt} /></td>
-                                <td><Date date={apiKey.updatedAt} /></td>
-                                <td>{apiKey.expiresAt ? <Date date={apiKey.expiresAt} /> : 'Ikke satt'}</td>
+                                <td><DateDisplay date={apiKey.createdAt} /></td>
+                                <td><DateDisplay date={apiKey.updatedAt} /></td>
+                                <td>{apiKey.expiresAt ? <DateDisplay date={apiKey.expiresAt} /> : 'Ikke satt'}</td>
                                 <td>{apiKey.active ? 'AKTIV' : 'INAKTIV'}</td>
                             </tr>
                         ))}

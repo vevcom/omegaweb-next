@@ -2,7 +2,7 @@
 import { seatingKinds } from './SeatingKinds'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventSeatingCapabilities } from '@/capabilities/events/seating/capabilities'
-import DateDisplay from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import type { SeatingPlanProps } from './SeatingPlanInput'
 import type { OwnSeating } from '@/services/events/seating/types'
 
