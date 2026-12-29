@@ -2,6 +2,7 @@ import type {
     eventRegistrationAttendanceSelection,
     eventRegistrationNotAttendedSelection,
     eventRegistrationSelection,
+    eventRegistrationSelectionDetailed,
     registrantDotReasons,
     upcomingEventSelection,
 } from './constants'
@@ -17,6 +18,11 @@ export type EventRegistrationExpanded = Prisma.EventRegistrationGetPayload<{
 }> & {
     image: ExpandedImage
 }
+
+/** A registration as those who administrate the event see it. */
+export type EventRegistrationDetailed = Prisma.EventRegistrationGetPayload<{
+    select: typeof eventRegistrationSelectionDetailed
+}>
 
 /**
  * A user's own registration in a variant, with whether a payment is in effect for it, and whether they have asked to be
