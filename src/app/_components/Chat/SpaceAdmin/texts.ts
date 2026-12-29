@@ -29,7 +29,6 @@ export const texts = {
     },
     beingCreated: { nb: 'Opprettes', nn: 'Blir oppretta', en: 'Being created' },
     newRoom: { nb: 'Nytt rom', nn: 'Nytt rom', en: 'New room' },
-    create: { nb: 'Opprett', nn: 'Opprett', en: 'Create' },
     nobodyInRoom: {
         nb: 'Ingen er lagt til i rommet.',
         nn: 'Ingen er lagde til i rommet.',

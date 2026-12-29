@@ -77,7 +77,6 @@ export default function SpaceRooms({ capabilities, spaceId, rooms, spaceMembers 
             <Form.Form
                 submitter={Submitter.bind(createRoom, { params: { spaceId } })}
                 title={texts.newRoom}
-                submitText={texts.create}
                 refreshOnSuccess
             />
         </section>
