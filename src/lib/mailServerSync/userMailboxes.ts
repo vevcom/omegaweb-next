@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { creationId } from './client'
 import { prisma } from '@/prisma-pn-client-instance'
 import logger from '@/lib/logger'
+import { userLib } from '@/services/users/lib'
 import type { MailServerAccount, MailServerAccountAlias, MailServerClient } from './client'
 
 /**
@@ -152,7 +153,7 @@ export async function syncUserMailboxes(
                 name: placed.name,
                 domainId: placed.domainId,
                 // What the server writes there itself when the user signs in.
-                description: `${user.firstname} ${user.lastname}`,
+                description: userLib.fullName(user),
                 aliases: { 0: { name: username, domainId: accountDomainId, enable: true } },
             }
             mailboxOfCreation.set(id, { ...mailbox, memberGroupIds: [] })

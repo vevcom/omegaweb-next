@@ -5,6 +5,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import UserNavBar from '@/app/(omegaweb)/users/[username]/UserNavBar'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
+import { userLib } from '@/services/users/lib'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import type { SessionMaybeUser } from '@/auth/session/Session'
@@ -18,7 +19,7 @@ function userPagesTitle(
     user: { firstname: string, lastname: string, username: string },
     session: SessionMaybeUser,
 ): PageTitle {
-    const name = `${user.firstname} ${user.lastname}`
+    const name = userLib.fullName(user)
     if (session.user?.username === user.username) return { title: 'Min side', subtitle: name }
     return { title: /[sxz]$/i.test(name) ? `${name}' sider` : `${name}s sider` }
 }

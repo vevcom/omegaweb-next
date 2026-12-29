@@ -2,6 +2,7 @@ import { groupLib } from '@/services/groups/lib'
 import { displayDate } from '@/lib/dates/displayDate'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { lockerRoutes } from '@/app/(omegaweb)/lockers/routes'
+import { userLib } from '@/services/users/lib'
 import type { LockerWithReservation } from '@/services/lockers/types'
 
 export const lockerRowClassName = `
@@ -48,7 +49,7 @@ export default function LockerRow({ locker }: PropTypes) {
                 ${lockerColumnClassName.user}
                 ${reservation ? '' : 'text-base-content/80'}
             `} role="cell">
-                {reservation ? `${reservation.user.firstname} ${reservation.user.lastname}` : 'Ledig'}
+                {reservation ? userLib.fullName(reservation.user) : 'Ledig'}
             </span>
             <span className={lockerColumnClassName.group} role="cell">{groupName}</span>
             <span className={lockerColumnClassName.end} role="cell">{endDateText}</span>

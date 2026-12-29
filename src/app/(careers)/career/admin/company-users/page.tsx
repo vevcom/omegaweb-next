@@ -6,6 +6,7 @@ import { companyUserServerCapabilities } from '@/capabilities/careers/companies/
 import { companyUserSearchLimit, companyUserSearchMinLength } from '@/services/careers/companies/users/constants'
 import { careerAdminRoutes } from '@/app/(careers)/career/admin/routes'
 import { serverPage } from '@/app/ServerPage'
+import { companyUserLib } from '@/services/careers/companies/users/lib'
 
 /** The search for a company user when the company is not known. */
 const { page, generateMetadata } = serverPage({
@@ -41,7 +42,7 @@ const { page, generateMetadata } = serverPage({
                                     href={careerLinks.companyUser(companyUser.company, companyUser)}
                                     className="font-semibold text-careers-navy"
                                 >
-                                    {companyUser.firstname} {companyUser.lastname}
+                                    {companyUserLib.fullName(companyUser)}
                                 </SiteLink>
                                 <p className="m-0 text-s text-base-content/80 wrap-anywhere">{companyUser.email}</p>
                             </div>

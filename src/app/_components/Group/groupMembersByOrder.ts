@@ -1,3 +1,4 @@
+import { userLib } from '@/services/users/lib'
 import type { ManageGroupMembersOrder } from './ManageGroupMembers'
 
 type MembershipForManagement = {
@@ -30,7 +31,7 @@ export function groupMembersByOrder(
             ...(membersByOrder.get(membership.order) ?? []),
             {
                 userId: membership.userId,
-                name: `${membership.user.firstname} ${membership.user.lastname}`,
+                name: userLib.fullName(membership.user),
                 title: membership.title,
                 admin: membership.admin,
                 active: membership.active,

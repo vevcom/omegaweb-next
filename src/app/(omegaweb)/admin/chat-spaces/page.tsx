@@ -7,6 +7,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { userLib } from '@/services/users/lib'
 
 const { page, generateMetadata } = serverPage({
     route: adminRoutes.chatSpaces,
@@ -50,7 +51,7 @@ const { page, generateMetadata } = serverPage({
                             </th>
                             <td>
                                 {space.admins.length === 0 && 'Ingen ennå'}
-                                {space.admins.map(admin => `${admin.firstname} ${admin.lastname}`).join(', ')}
+                                {space.admins.map(userLib.fullName).join(', ')}
                             </td>
                             <td>{space.memberCount}</td>
                         </tr>

@@ -7,6 +7,7 @@ import { companyUserCapabilities } from '@/capabilities/careers/companies/users/
 import { Smorekopp } from '@/services/error'
 import { displayDate } from '@/lib/dates/displayDate'
 import { serverPage } from '@/app/ServerPage'
+import { companyUserLib } from '@/services/careers/companies/users/lib'
 
 const sectionClassName = `
     p-8 bg-base-200 border border-careers-line
@@ -32,7 +33,7 @@ const { page, generateMetadata } = serverPage({
             destroy: { capability: companyUserCapabilities.destroy, authorizerData: ownership },
         }
     },
-    metadata: ({ companyUser }) => ({ title: `${companyUser.firstname} ${companyUser.lastname}` }),
+    metadata: ({ companyUser }) => ({ title: companyUserLib.fullName(companyUser) }),
     render: ({ data: { company, companyUser }, allowed, session }) => (
         <>
             <section className={sectionClassName}>
@@ -40,7 +41,7 @@ const { page, generateMetadata } = serverPage({
                     Alle brukere
                 </SiteLink>
                 <h2 className="mt-2 mb-6 text-l text-careers-navy">
-                    {companyUser.firstname} {companyUser.lastname}
+                    {companyUserLib.fullName(companyUser)}
                 </h2>
                 <dl className="
                     grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-m

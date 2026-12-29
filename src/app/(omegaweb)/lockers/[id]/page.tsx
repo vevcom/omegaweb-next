@@ -23,6 +23,7 @@ import { Require } from '@/auth/authorizer/Require'
 import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { lockerRoutes } from '@/app/(omegaweb)/lockers/routes'
+import { userLib } from '@/services/users/lib'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const lockerClassName = 'flex flex-wrap items-start gap-4 my-4'
@@ -93,7 +94,7 @@ const { page, generateMetadata } = serverPage({
                                 [&>dd]:m-0
                             ">
                                 <dt>Reservert av</dt>
-                                <dd>{reservation.user.firstname} {reservation.user.lastname}</dd>
+                                <dd>{userLib.fullName(reservation.user)}</dd>
                                 {groupName && <>
                                     <dt>På vegne av</dt>
                                     <dd>{groupName}</dd>

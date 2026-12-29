@@ -14,6 +14,7 @@ import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import UserCard from '@/components/User/UserCard'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
+import { userLib } from '@/services/users/lib'
 
 const { page, generateMetadata } = serverPage({
     route: interestGroupRoutes.interestGroup,
@@ -98,7 +99,7 @@ const { page, generateMetadata } = serverPage({
                         currentOmegaOrder={currentOrder.order}
                         candidates={activeMembersOfGroupOrder.map(member => ({
                             userId: member.userId,
-                            name: `${member.user.firstname} ${member.user.lastname}`,
+                            name: userLib.fullName(member.user),
                             title: member.title,
                             admin: member.admin,
                         }))}
