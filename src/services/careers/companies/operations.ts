@@ -6,6 +6,7 @@ import {
     sponsorSelection,
 } from './constants'
 import { companyLogoCollection } from './companyLogoCollection'
+import { imageUploadTransaction } from '@/services/images/subservice/constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { invalidateCompanySessionData } from '@/services/auth/invalidateSession'
 import { takeAdvisoryLock } from '@/lib/advisoryLocks'
@@ -141,7 +142,7 @@ export const companyOperations = {
                     })
                 }
                 return uploadedImage
-            }, { timeout: 20000 }),
+            }, imageUploadTransaction),
     }),
     destroy: defineOperation(companyContract.destroy, {
         read: false,

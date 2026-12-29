@@ -15,7 +15,7 @@ import { implementSearchOperation } from '@/services/search/implement'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { Site } from '@/lib/sites/site'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
-import { expandedImageIncluder } from '@/services/images/subservice/constants'
+import { expandedImageIncluder, imageUploadTransaction } from '@/services/images/subservice/constants'
 import { classOperations } from '@/services/groups/classes/operations'
 import { feideEmailDomainsTrustedAsVerified } from '@/lib/feide/constants'
 import { sendVerifyEmail } from '@/lib/email/systemMail/verifyEmail'
@@ -632,9 +632,6 @@ export const userOperations = {
         read: false,
         authorizerData: ({ params }) => ({ userField: { username: params.username } }),
         transaction: 'OPENS',
-        // uploadImage resizes to 3 sizes, converts to avif and writes several files to store
-        // before any db write happens - comfortably slower than the default 5000ms interactive
-        // transaction timeout under load, hence the raised timeout below.
         operation: async ({ prisma, params, data }) => {
             const newImage = await prisma.$transaction(async tx => {
                 const existingUser = await tx.user.findUniqueOrThrow({
@@ -669,7 +666,7 @@ export const userOperations = {
                 }
 
                 return uploadedImage
-            }, { timeout: 20000 })
+            }, imageUploadTransaction)
             return newImage
         }
     }),
