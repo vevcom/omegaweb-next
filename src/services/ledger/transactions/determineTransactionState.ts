@@ -1,3 +1,4 @@
+import { ledgerTransactionFailures } from './constants'
 import { ServiceError } from '@/services/error'
 import type { ExpandedLedgerTransaction } from './types'
 import type { ServiceErrorCode } from '@/services/error'
@@ -8,27 +9,6 @@ type LedgerTransactionTransition = {
     state: LedgerTransactionState,
     reason?: string,
     errorCode?: ServiceErrorCode,
-}
-
-/**
- * Every reason a transaction fails for, with the error code a caller reports it under. Broken
- * invariants are SERVER ERROR since no input from a user can cause them.
- */
-export const ledgerTransactionFailures = {
-    frozenAccount: { reason: 'En eller flere kontoer er frossene.', errorCode: 'ACCOUNT FROZEN' },
-    failedPayment: { reason: 'Betaling mislyktes.', errorCode: 'BAD PARAMETERS' },
-    paymentAlreadyUsed: { reason: 'Betalingen er allerede brukt av en annen transaksjon.', errorCode: 'BAD PARAMETERS' },
-    mismatchedSigns: { reason: 'Ugyldige beløp og/eller gebyrer.', errorCode: 'SERVER ERROR' },
-    invalidAmountSum: { reason: 'Ugyldig totalbeløp.', errorCode: 'SERVER ERROR' },
-    insufficientFunds: { reason: 'Ikke nok midler for å utføre transaksjonen.', errorCode: 'INSUFFICIENT FUNDS' },
-    missingFees: { reason: 'Manglende gebyrer.', errorCode: 'SERVER ERROR' },
-    invalidFeesSum: { reason: 'Ugyldig sum av gebyrer.', errorCode: 'SERVER ERROR' },
-} as const satisfies Record<string, { reason: string, errorCode: ServiceErrorCode }>
-
-/** The error code for a failed transaction's stored reason, SERVER ERROR for an unknown one. */
-export function ledgerTransactionFailureErrorCode(reason: string | null): ServiceErrorCode {
-    const failure = Object.values(ledgerTransactionFailures).find(candidate => candidate.reason === reason)
-    return failure?.errorCode ?? 'SERVER ERROR'
 }
 
 type LedgerTransactionRuleContext = {

@@ -1,13 +1,9 @@
 import '@ow-server-only'
-import { calculateCreditFees, calculateDebitFees } from './calculateFees'
-import {
-    determineTransactionState,
-    ledgerTransactionFailureErrorCode,
-    ledgerTransactionFailures,
-} from './determineTransactionState'
+import { ledgerTransactionLib } from './lib'
+import { determineTransactionState } from './determineTransactionState'
 import { hasPaymentCompletionHook } from './paymentCompletionHooks'
 import { ledgerTransactionContract } from './contract'
-import { expandedLedgerTransactionIncluder, ledgerTransactionPageOrder } from './constants'
+import { expandedLedgerTransactionIncluder, ledgerTransactionFailures, ledgerTransactionPageOrder } from './constants'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { paymentOperations } from '@/services/ledger/payments/operations'
 import { paymentIncluder } from '@/services/ledger/payments/constants'
@@ -203,7 +199,7 @@ export const ledgerTransactionOperations = {
                 params: { id: params.id },
             })
 
-            const creditFees = calculateCreditFees(transaction.ledgerEntries, transaction.payment)
+            const creditFees = ledgerTransactionLib.calculateCreditFees(transaction.ledgerEntries, transaction.payment)
 
             // Update credit fees if they could be calculated. Credit fees are null while the payment
             // is pending, since the final fees are unknown until the payment is completed. Written
@@ -349,7 +345,7 @@ export const ledgerTransactionOperations = {
             }
 
             // Calculate and set fees for the debit entries
-            const fees = calculateDebitFees(params.ledgerEntries, balances)
+            const fees = ledgerTransactionLib.calculateDebitFees(params.ledgerEntries, balances)
             const entries = params.ledgerEntries.map(entry => ({
                 ...entry,
                 fees: entry.fees ?? fees[entry.ledgerAccountId] ?? null
@@ -383,7 +379,7 @@ export const ledgerTransactionOperations = {
             // message the caller needs, so the fallback is only a safety net.
             if (transaction.state === 'FAILED') {
                 throw new ServiceError(
-                    ledgerTransactionFailureErrorCode(transaction.reason),
+                    ledgerTransactionLib.failureErrorCode(transaction.reason),
                     transaction.reason ?? 'Transaksjonen feilet av ukjent årsak.',
                 )
             }

@@ -1,4 +1,4 @@
-import { feesFormula } from '@/services/ledger/transactions/calculateFees'
+import { ledgerTransactionLib } from '@/services/ledger/transactions/lib'
 import { describe, expect, test } from '@jest/globals'
 
 type FeeInputOutput = [
@@ -35,12 +35,12 @@ describe('ledger entry fees calculation', () => {
     // Since fees are always integers it has no effect on the precision.
 
     test.each(expectedInputOutput)('credit ledger entry fees', ({ entryAmount, totalAmount, totalFees }, expectedFees) => {
-        const fees = feesFormula(entryAmount, totalAmount, totalFees)
+        const fees = ledgerTransactionLib.feesFormula(entryAmount, totalAmount, totalFees)
         expect(fees).toBeCloseTo(expectedFees)
     })
 
     test.each(expectedInputOutput)('debit ledger entry fees', ({ entryAmount, totalAmount, totalFees }, expectedFees) => {
-        const fees = feesFormula(-entryAmount, totalAmount, totalFees)
+        const fees = ledgerTransactionLib.feesFormula(-entryAmount, totalAmount, totalFees)
         expect(fees).toBeCloseTo(-expectedFees)
     })
 })
