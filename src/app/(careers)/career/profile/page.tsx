@@ -21,7 +21,7 @@ import { serverPage } from '@/app/ServerPage'
 import { siteRedirect } from '@/app/domainContextOfRequest'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import ListInWords from '@/components/UI/ListInWords'
-import UpdateNotificationSubscription from '@/components/Notifications/UpdateNotificationSubscription'
+import NotificationSubscriptionTree from '@/components/Notifications/NotificationSubscriptionTree'
 import type { ReactNode } from 'react'
 
 function Section({ title, children }: { title: string, children: ReactNode }) {
@@ -141,20 +141,11 @@ const { page, generateMetadata } = serverPage({
             </Section>
 
             <Section title="Varslinger fra Contactor">
-                <div className="flex flex-col gap-6">
-                    {channels.map(channel => {
-                        const subscription = subscriptions.find(candidate => candidate.channelId === channel.id)
-                        return <UpdateNotificationSubscription
-                            key={channel.id}
-                            userId={user.id}
-                            channel={channel}
-                            subscription={subscription}
-                            inherited={!subscription?.explicit}
-                            hasChildren={channels.some(other => other.parentId === channel.id)}
-                            depth={channels.some(other => other.id === channel.parentId) ? 1 : 0}
-                        />
-                    })}
-                </div>
+                <NotificationSubscriptionTree
+                    userId={user.id}
+                    channels={channels}
+                    subscriptions={subscriptions}
+                />
             </Section>
 
             <Section title="Prikker">

@@ -24,7 +24,7 @@ Velg **Min side** i menyen. På datamaskin trykker du **Min side** én gang til 
 - **Varslinger fra Contactor**: kryss av for **E-post**, **Ukentlig e-post**, **Push-varsel** eller **Feed**.
   Valget lagres med en gang. [Feeden](../profilen/feed.md) er på profilen din på Omegas sider.
   Push-varsler må også [skrus på](../profilen/varsler.md#få-push-varsler) på telefonen eller datamaskinen din.
-  **Bedriftspresentasjoner** og **Speedintervjuer** har hver sin kanal under, om du vil velge noe annet for dem.
+  Trykk på pila ved **Contactor** for å velge noe annet for **Bedriftspresentasjoner** eller **Speedintervjuer**.
 - **Prikker**: de aktive [prikkene](../arrangementer/prikker.md) dine og når de går ut.
 
 ## Søk
