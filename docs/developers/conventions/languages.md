@@ -18,7 +18,8 @@ needs its own name in `languageNames` in the same file, which the compiler asks 
 ## Writing a text
 
 - The texts of a component or a page stand in a `texts.ts` beside what uses them, which exports them as `texts`, as a
-  service has its `constants.ts`. `src/app/_components/Form/texts.ts` is one.
+  service has its `constants.ts`. `src/app/_components/Form/texts.ts` is one. A config with an entry for each of
+  something, such as `permissionConfig`, holds its texts inline.
 - A text is plain data, so it can be stored, sent to the browser and carried by an error. A sentence with a value in it
   is a function that gives the object, and stands among the others: `filesPicked: (count: number) => ({ nb: … })`.
 - `texts` ends with `satisfies Texts`, which holds each to be a text or such a function.
