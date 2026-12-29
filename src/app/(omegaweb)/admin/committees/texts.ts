@@ -14,6 +14,4 @@ export const texts = {
     shortName: { nb: 'Kortnavn', nn: 'Kortnamn', en: 'Short name' },
     logo: { nb: 'Logo', nn: 'Logo', en: 'Logo' },
     logoAlt: { nb: 'Alternativ tekst for logo', nn: 'Alternativ tekst for logo', en: 'Alternative text for the logo' },
-    credit: { nb: 'Kreditert', nn: 'Kreditert', en: 'Credited to' },
-    license: { nb: 'Lisens', nn: 'Lisens', en: 'Licence' },
 } satisfies Texts
