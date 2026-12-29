@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import useDomainContext from '@/hooks/useDomainContext'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -10,11 +12,12 @@ type PropTypes = {
 }
 
 export default function CareerAdminSidebar({ links }: PropTypes) {
+    const pickText = usePickText()
     const { path } = useDomainContext()
     const isOnPage = (href: NavLink['href']) => path === href || path.startsWith(`${href}/`)
 
     return (
-        <nav className="flex flex-col gap-1" aria-label="Adminnavigasjon">
+        <nav className="flex flex-col gap-1" aria-label={pickText(texts.adminNavigation)}>
             {links.map(link => (
                 <SiteLink
                     key={link.key}

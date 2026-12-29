@@ -1,5 +1,6 @@
 'use client'
 import { DestroyHighlightSubmitter, UpdateHighlightSubmitter } from './HighlightSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { buttonClassName } from '@/components/UI/buttonClassName'
@@ -28,7 +29,7 @@ export default function EditHighlight({ highlight, targets, name }: PropTypes) {
                 className: 'bg-base-300! rounded-full!',
             })}
             showButtonContent={<FontAwesomeIcon icon={faPencil} />}
-            ariaLabel={`Rediger ${name}`}
+            ariaLabel={texts.edit(name)}
         >
             <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
                 <Form.Form
@@ -40,14 +41,14 @@ export default function EditHighlight({ highlight, targets, name }: PropTypes) {
                         start: highlight.start,
                         end: highlight.end,
                     }}
-                    title="Rediger fremheving"
-                    submitText="Lagre"
+                    title={texts.editHighlight}
+                    submitText={texts.save}
                     refreshOnSuccess
                     closePopUpOnSuccess={popUpKey}
                 />
                 <Form.Form
                     submitter={Submitter.bind(DestroyHighlightSubmitter, { params: { id: highlight.id } })}
-                    submitText="Fjern fremheving"
+                    submitText={texts.removeHighlight}
                     submitColor="error"
                     refreshOnSuccess
                     closePopUpOnSuccess={popUpKey}

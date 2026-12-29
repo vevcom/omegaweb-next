@@ -1,4 +1,6 @@
 import { careerFrontpageHighlightDataFieldSchemas, careerFrontpageHighlightParamsFieldSchemas } from './schemas'
+import { texts } from './texts'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import { Require } from '@/auth/authorizer/Require'
 import { eventsSeenBy } from '@/services/events/auth'
 import { defineContract } from '@/services/serviceContract'
@@ -9,7 +11,7 @@ const highlight = careerFrontpageHighlightDataFieldSchemas.pick({
     jobAdId: true,
     start: true,
     end: true,
-}).refine(data => data.start < data.end, { message: 'Fremhevingen må starte før den slutter', path: ['end'] })
+}).refine(data => data.start < data.end, { message: issueMessage(texts.mustStartBeforeEnd), path: ['end'] })
 
 const id = careerFrontpageHighlightParamsFieldSchemas.pick({
     id: true,

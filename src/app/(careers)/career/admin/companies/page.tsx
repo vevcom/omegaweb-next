@@ -1,4 +1,5 @@
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
+import { texts } from '@/app/(careers)/career/admin/texts'
 import CompanyBrowser, { readCompanyBrowser } from '@/app/(careers)/career/companies/CompanyBrowser'
 import { CreateCompanySubmitter } from '@/components/Company/CompanySubmitters'
 import { Form } from '@/components/Form/Form'
@@ -12,14 +13,14 @@ const { page, generateMetadata } = serverPage({
         await careerAdminNavDef.authorize('companies', session)
         return readCompanyBrowser(searchParams)
     },
-    metadata: () => ({ title: 'Bedrifter' }),
+    metadata: () => ({ title: texts.companies }),
     render: ({ data }) => (
         <PageWrapper headerItem={
             <AddHeaderItemPopUp popUpKey="CreateCompany">
                 <Form.Form
                     submitter={CreateCompanySubmitter}
-                    title="Ny bedrift"
-                    submitText="Lag"
+                    title={texts.newCompany}
+                    submitText={texts.create}
                     refreshOnSuccess
                     closePopUpOnSuccess="CreateCompany"
                 />

@@ -6,6 +6,8 @@ import {
     UpdateTeamPersonImageSubmitter,
     UpdateTeamPersonSubmitter,
 } from './TeamPersonSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
@@ -13,6 +15,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight, faPencil } from '@fortawesome/free-solid-svg-icons'
 import type { ExpandedCareerTeamPerson } from '@/services/careers/team/persons/types'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
+import type { LanguageText } from '@/lib/languages'
 
 type PropTypes = {
     person: ExpandedCareerTeamPerson
@@ -30,41 +33,41 @@ export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }
                 personId={person.id}
                 direction="UP"
                 disabled={!canMoveBack}
-                label="Flytt bakover"
+                label={texts.movePersonBack}
                 icon={faArrowLeft}
             />
             <MoveButton
                 personId={person.id}
                 direction="DOWN"
                 disabled={!canMoveForward}
-                label="Flytt fremover"
+                label={texts.movePersonForward}
                 icon={faArrowRight}
             />
             <PopUp
                 popUpKey={popUpKey}
                 showButtonClass={controlClassName}
                 showButtonContent={<FontAwesomeIcon icon={faPencil} />}
-                ariaLabel={`Rediger ${person.name}`}
+                ariaLabel={texts.edit(person.name)}
             >
                 <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
                     <Form.Form
                         submitter={Submitter.bind(UpdateTeamPersonSubmitter, { params })}
-                        title="Rediger person"
-                        submitText="Lagre"
+                        title={texts.editPerson}
+                        submitText={texts.save}
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
                         defaultValues={{ name: person.name, title: person.title, email: person.email ?? '' }}
                     />
                     <Form.Form
                         submitter={Submitter.bind(UpdateTeamPersonImageSubmitter, { params })}
-                        title="Bilde"
-                        submitText="Last opp bilde"
+                        title={texts.image}
+                        submitText={texts.uploadImage}
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
                     />
                     <Form.Form
                         submitter={Submitter.bind(DestroyTeamPersonSubmitter, { params })}
-                        submitText="Fjern person"
+                        submitText={texts.removePerson}
                         submitColor="error"
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
@@ -87,13 +90,15 @@ function MoveButton({ personId, direction, disabled, label, icon }: {
     personId: number,
     direction: 'UP' | 'DOWN',
     disabled: boolean,
-    label: string,
+    label: LanguageText,
     icon: IconDefinition,
 }) {
+    const pickText = usePickText()
+
     return (
         <Form.Form
             submitter={Submitter.bind(MoveTeamPersonSubmitter, { params: { personId } })}
-            props={{ label, icon }}
+            props={{ label: pickText(label), icon }}
             defaultValues={{ direction }}
             disabled={disabled}
             submitButton={false}

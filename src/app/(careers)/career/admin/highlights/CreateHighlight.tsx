@@ -1,5 +1,6 @@
 'use client'
 import { CreateHighlightSubmitter } from './HighlightSubmitters'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import type { CareerFrontpageHighlightTargets } from '@/services/careers/frontpage/highlights/types'
@@ -13,8 +14,8 @@ export default function CreateHighlight({ targets }: { targets: CareerFrontpageH
                 submitter={CreateHighlightSubmitter}
                 props={{ targets }}
                 defaultValues={{ eventId: null, jobAdId: null }}
-                title="Ny fremheving"
-                submitText="Lag"
+                title={texts.newHighlight}
+                submitText={texts.create}
                 refreshOnSuccess
                 closePopUpOnSuccess={popUpKey}
             />

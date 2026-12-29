@@ -1,8 +1,10 @@
 import { Session } from '@/auth/session/Session'
+import { issueMessage } from '@/lib/fields/issueMessage'
 import logger from '@/lib/logger'
 import { expect, jest } from '@jest/globals'
 import type Mail from 'nodemailer/lib/mailer'
 import type { AnySession, SessionMaybeUser } from '@/auth/session/Session'
+import type { LanguageText } from '@/lib/languages'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { MembershipFiltered } from '@/services/groups/types'
 import type { UserFiltered } from '@/services/users/types'
@@ -27,6 +29,11 @@ export function testSession(parts: {
 
 /** Matches a text in several languages by how it is written in bokmål, which may be a matcher too. */
 export const writtenAs = (nb: unknown) => expect.objectContaining({ nb })
+
+/** Matches a schema's refusal of one value, by where the value stands and the text it is refused with. */
+export const refusedAt = (path: (string | number)[], text: LanguageText) => ({
+    parseError: { error: { issues: [{ path, message: issueMessage(text) }] } },
+})
 
 /**
  * What `run` gives, and what the log of the Prisma client wrote of each statement it sent.

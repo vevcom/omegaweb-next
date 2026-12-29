@@ -3,6 +3,7 @@ import { careersTeamPersonContract } from './contract'
 import { careersTeamPersonIncluder } from './constants'
 import { careerTeamImageCollection } from './careerTeamImageCollection'
 import { destroyPersons } from './destroyPersons'
+import { texts } from '@/services/careers/team/texts'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 
@@ -83,7 +84,7 @@ export const careersTeamPersonOperations = {
                 orderBy: { order: data.direction === 'UP' ? 'desc' : 'asc' },
                 select: { id: true, order: true },
             })
-            if (!neighbour) throw new ServiceError('BAD PARAMETERS', 'Personen kan ikke flyttes dit')
+            if (!neighbour) throw new ServiceError('BAD PARAMETERS', texts.personCannotMove)
 
             // Swapped by way of -1, since the order is unique within the department.
             await prisma.careerTeamPerson.update({ where: { id: person.id }, data: { order: -1 } })

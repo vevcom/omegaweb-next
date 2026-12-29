@@ -22,6 +22,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | arkivert bruker | arkivert brukar | archived user |
 | arrangement | arrangement | event |
 | artikkel | artikkel | article |
+| avdeling | avdeling | department |
 | avgift | avgift | fee |
 | bankkort | bankkort | bank card |
 | bedrift | bedrift | company |
@@ -33,6 +34,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | butikk | butikk | shop |
 | chatområde | chatområde | chat space |
 | e-posttjener | e-posttenar | mail server |
+| fremheving | framheving | highlight |
 | frysperiode for prikker | frysperiode for prikkar | dot freeze period |
 | gebyr | gebyr | fee |
 | gruppe | gruppe | group |

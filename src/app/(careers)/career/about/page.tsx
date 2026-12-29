@@ -2,6 +2,7 @@ import AddTeamDepartment from './AddTeamDepartment'
 import AddTeamPerson from './AddTeamPerson'
 import TeamDepartmentEditor from './TeamDepartmentEditor'
 import TeamPerson from './TeamPerson'
+import { texts } from './texts'
 import { careersTeamClientCapabilities } from '@/capabilities/careers/team/clientCapabilities'
 import {
     badgeClassName,
@@ -24,11 +25,11 @@ const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
 const { page, generateMetadata } = serverPage({
     operation: () => careersTeamServerCapabilities.readDepartments({}),
     metadata: () => ({
-        title: 'Om oss',
+        title: texts.aboutUs,
         description: 'Møt teamet bak Contactor NTNU, studentene som jobber med bedriftskontakt, '
             + 'rekruttering og karrierearrangementer.',
     }),
-    render: ({ data: departments }) => (
+    render: ({ data: departments, pickText }) => (
         <div className="flex flex-col">
             <section className={`
                 ${bandClassName}
@@ -66,8 +67,10 @@ const { page, generateMetadata } = serverPage({
                     <span className={`
                         ${badgeClassName}
                         mb-3! text-white/70
-                    `}>Menneskene bak</span>
-                    <h1 className="text-[clamp(2rem,5vw,3.25rem)] leading-[1.1] text-white">Teamet vårt</h1>
+                    `}>{pickText(texts.thePeopleBehind)}</span>
+                    <h1 className="text-[clamp(2rem,5vw,3.25rem)] leading-[1.1] text-white">
+                        {pickText(texts.ourTeam)}
+                    </h1>
                 </div>
             </section>
 

@@ -5,12 +5,15 @@ import {
     MoveTeamDepartmentSubmitter,
     UpdateTeamDepartmentSubmitter,
 } from './TeamDepartmentSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowDown, faArrowUp, faPencil } from '@fortawesome/free-solid-svg-icons'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
+import type { LanguageText } from '@/lib/languages'
 
 type PropTypes = {
     department: { id: number, name: string, personCount: number }
@@ -28,34 +31,34 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
                 departmentId={department.id}
                 direction="UP"
                 disabled={!canMoveUp}
-                label="Flytt avdelingen opp"
+                label={texts.moveDepartmentUp}
                 icon={faArrowUp}
             />
             <MoveButton
                 departmentId={department.id}
                 direction="DOWN"
                 disabled={!canMoveDown}
-                label="Flytt avdelingen ned"
+                label={texts.moveDepartmentDown}
                 icon={faArrowDown}
             />
             <PopUp
                 popUpKey={popUpKey}
                 showButtonClass={controlClassName}
                 showButtonContent={<FontAwesomeIcon icon={faPencil} />}
-                ariaLabel={`Rediger ${department.name}`}
+                ariaLabel={texts.edit(department.name)}
             >
                 <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
                     <Form.Form
                         submitter={Submitter.bind(UpdateTeamDepartmentSubmitter, { params })}
-                        title="Rediger avdeling"
-                        submitText="Lagre"
+                        title={texts.editDepartment}
+                        submitText={texts.save}
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
                         defaultValues={{ name: department.name }}
                     />
                     <Form.Form
                         submitter={Submitter.bind(DestroyTeamDepartmentSubmitter, { params })}
-                        submitText="Slett avdeling"
+                        submitText={texts.deleteDepartment}
                         submitColor="error"
                         refreshOnSuccess
                         closePopUpOnSuccess={popUpKey}
@@ -80,13 +83,15 @@ function MoveButton({ departmentId, direction, disabled, label, icon }: {
     departmentId: number,
     direction: 'UP' | 'DOWN',
     disabled: boolean,
-    label: string,
+    label: LanguageText,
     icon: IconDefinition,
 }) {
+    const pickText = usePickText()
+
     return (
         <Form.Form
             submitter={Submitter.bind(MoveTeamDepartmentSubmitter, { params: { departmentId } })}
-            props={{ label, icon }}
+            props={{ label: pickText(label), icon }}
             defaultValues={{ direction }}
             disabled={disabled}
             submitButton={false}
