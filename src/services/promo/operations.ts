@@ -7,10 +7,10 @@ import { defineOperation } from '@/services/serviceOperation'
 export const promoOperations = {
     create: defineOperation(promoContract.create, {
         read: false,
-        transaction: 'RUNS_IN',
-        operation: async ({ prisma, data }) => {
-            const image = await promoImageCollection.internal.uploadImage.internalCall({ prisma, data })
-            return await prisma.promo.create({
+        transaction: 'OPENS',
+        operation: ({ prisma, data }) => prisma.$transaction(async tx => {
+            const image = await promoImageCollection.internal.uploadImage.internalCall({ prisma: tx, data })
+            return await tx.promo.create({
                 data: {
                     title: data.title,
                     text: data.text,
@@ -25,7 +25,7 @@ export const promoOperations = {
                 },
                 include: promoWithImageIncluder,
             })
-        }
+        }, { timeout: 20000 })
     }),
     update: defineOperation(promoContract.update, {
         read: false,
