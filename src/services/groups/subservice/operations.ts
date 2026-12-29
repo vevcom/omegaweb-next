@@ -7,7 +7,6 @@ import {
     groupTypeContract,
 } from './contract'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
-import { expandGroup } from '@/services/groups/expandGroup'
 import { isGroupPensioned } from '@/services/groups/groupChecks'
 import {
     groupMembershipIncluder,
@@ -47,7 +46,7 @@ export const groupTypeOperations = {
                 orderBy: { id: 'asc' },
             })
 
-            return groups.map(({ _count, ...group }) => expandGroup({ ...assertGroupValidity(group), _count }))
+            return groups.map(({ _count, ...group }) => groupLib.expand({ ...assertGroupValidity(group), _count }))
         }
     }),
 
