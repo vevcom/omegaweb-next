@@ -55,6 +55,8 @@ const pickText = usePickText()
 - **An async component cannot call it**, since React gives an async component no hooks. ESLint refuses it there
   (`react-hooks/rules-of-hooks`), and React would fail the whole render. It is handed `pickText`, or the picked text, by
   the `render` that places it.
+- `PickedText` from `@/components/UI/PickedText` shows a text where the markup itself can call no hook: in an async
+  component, in the body of a submitter and in that of `componentWithSkeleton`.
 - What takes a text or anything else React shows, as a button's children, is typed `LanguageNode`. `pickText` gives what
   is no text back as it is.
 - Pick before a text goes into a string, as in `` `${pickText(texts.remove)} ${name}` ``. ESLint refuses the object there
