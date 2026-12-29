@@ -11,7 +11,7 @@ import CompanySelectionProvider from '@/contexts/CompanySelection'
 import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
 import { Paging } from '@/components/Paging/Paging'
 import Company from '@/components/Company/Company'
-import Date from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import { jobAdServerCapabilities } from '@/capabilities/careers/jobAds/serverCapabilities'
 import { jobAdType, jobAdDeadlineKind } from '@/services/careers/jobAds/constants'
 import { jobAdPageKit } from '@/pageKits/jobAds/kit'
@@ -147,7 +147,7 @@ export const jobAdPage = jobAdPageKit.page({
                                     <FontAwesomeIcon icon={faNewspaper} />
                                     <h3>Publisert</h3>
                                     <p>
-                                        <Date date={jobAd.createdAt} />
+                                        <DateDisplay date={jobAd.createdAt} />
                                     </p>
                                 </li>
                                 <li>

@@ -20,7 +20,7 @@ import NotificationSubscriptionTree from '@/components/Notifications/Notificatio
 import EventLocationMap from '@/components/Event/EventLocationMap'
 import EventTag from '@/components/Event/EventTag'
 import CompanyLogoAndName from '@/components/Company/CompanyLogoAndName'
-import DateDisplay from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import CmsImage from '@/components/Cms/CmsImage/CmsImage'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'

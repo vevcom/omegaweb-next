@@ -7,7 +7,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SimpleTable from '@/components/Table/SimpleTable'
 import Image from '@/components/Image/Image'
-import DateDisplay from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 
 const { page, generateMetadata } = serverPage({

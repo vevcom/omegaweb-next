@@ -1,7 +1,7 @@
 'use client'
 import AdminSection from './AdminSection'
 import { ApproveDeregistrationSubmitter, DenyDeregistrationSubmitter } from './DeregistrationSubmitters'
-import DateDisplay from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { displaySlot } from '@/services/events/slots/display'

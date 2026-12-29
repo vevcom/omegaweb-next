@@ -44,10 +44,6 @@ forgotten `tsc` silently produced a 12-component bundle instead of the full set.
 
 ## Decisions taken (and why)
 
-- **`Date` → exported as `DateDisplay`.** The component's real name is `Date`, but
-  the converter's `.jsx` stub does `Object.assign(window, { <Name>: … })`, which
-  would clobber the global `Date` constructor on any page that loads it. Renamed in
-  the barrel only; the source is untouched.
 - **`Inter` is vendored from Google Fonts** (`.design-sync/vendor-inter.mjs`, SIL
   OFL). `src/styles/_fonts.scss` sets `$primary: 'Inter', sans-serif` — Inter is the
   body font for the whole site — but the app never `@font-face`s it and ships no

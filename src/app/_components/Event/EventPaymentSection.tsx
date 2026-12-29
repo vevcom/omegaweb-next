@@ -1,7 +1,7 @@
 import EventInfoRow from './EventInfoRow'
 import { EventSubSection } from './EventSection'
 import CountDown from '@/components/CountDown/CountDown'
-import DateDisplay from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import EventPaymentModal from '@/components/Ledger/Modals/EventPaymentModal'
 import { displayAmount } from '@/lib/currency/convert'
 import { paymentStatus } from '@/services/events/registration/paymentStatus'
