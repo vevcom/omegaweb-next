@@ -7,7 +7,7 @@ import { destroyMailboxes, syncMailboxes } from './mailboxes'
 import { revokeMemberships, syncMemberships } from './memberships'
 import { syncUserMailboxes } from './userMailboxes'
 import { forwardingAddressOf, syncForwardingScripts } from './forwarding'
-import { validMailAddressDomains } from '@/services/mail/domains'
+import { mailLib } from '@/services/mail/lib'
 import logger from '@/lib/logger'
 import type { MailServerWebmail } from './constants'
 import type { MailServerClient } from './client'
@@ -66,7 +66,7 @@ export async function syncMailServer(options: SyncMailServerOptions = {}): Promi
     const client = options.client ?? mailServerClientFromEnv()
     const webmail = options.webmail === undefined ? webmailFromEnv() : options.webmail
 
-    const domains = await syncDomains(client, validMailAddressDomains(), webmail)
+    const domains = await syncDomains(client, mailLib.validMailAddressDomains(), webmail)
     if (webmail && !domains.mailboxes) throw await aliasesLeftAsTheyWere(client, domains)
 
     // The lists first: the first run with mailboxes frees the aliases' addresses of the lists that
