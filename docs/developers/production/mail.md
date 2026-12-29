@@ -38,7 +38,7 @@ Senders may be on any domain in `sites.json`, so every domain mail is sent from 
 
 Of several mails sent at once, one the server refuses for good is logged and left out, and those it answers to try again later are tried again by the same call, a few at a time, for as long as it goes on taking some. The call begins no mail after the time `bulkMailRetry` gives it (`mail/send/constants.ts`), ends once the server is lost, which it also is when it has been silent for as long as `mailTimeouts` says, and answers with which are still not taken.
 
-When the server was not there for any of them (`isAway`), or took none, a notification is tried again whole. When it took some, or was lost with some on their way, which it may then have, the worker remembers in memory whose mails are left and tries those alone. `emailDispatch` (`notifications/methods/constants.ts`) says when they are given up, and `weeklyDigest` when a weekly digest is.
+When the server was not there for any of them (`isAway`), or took none, a notification is tried again whole, beginning with those it was not asked to take. When it took some, or was lost with some on their way, which it may then have, the worker remembers in memory whose mails are left and tries those alone. `emailDispatch` (`notifications/methods/constants.ts`) says when they are given up, and `weeklyDigest` when a weekly digest is.
 
 A system mail has connections of its own, so it does not wait for a notification to many. How many connections there are, how often one is opened, and how many mails go on each and in a second, keeps within what Stalwart takes (`transportOptions`, `MAX_CONNECTIONS`).
 

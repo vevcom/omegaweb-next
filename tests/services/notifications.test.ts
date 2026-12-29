@@ -522,6 +522,51 @@ describe('mails the mail server does not take', () => {
         expect(server.taken.toSorted()).toEqual(three.map(username => `${username}@test.test`))
     })
 
+    test('a notification none was taken of asks first those it did not ask, though the first are always lost', async () => {
+        // As many as are asked before the server counts as away: the last is on its way as that is found.
+        const lost = Array.from({ length: MAX_CONNECTIONS.bulk * 2 - 1 }, (_, index) => `test-lost-at-rcpt${index}`)
+        const { id, answer } = await dispatch([...lost, 'test-behind'])
+        expect(answer.status).toBe('rejected')
+        expect(server.tried.toSorted()).toEqual(lost.map(username => `${username}@test.test`))
+
+        await dispatchAgain(id)
+        expect(server.taken).toEqual(['test-behind@test.test'])
+    })
+
+    test('a notification none was taken of is tried again for one refused, and for a new subscriber', async () => {
+        const { id, answer } = await dispatch(['test-refused', 'test-later'])
+        expect(answer.status).toBe('rejected')
+        server.tried.length = 0
+
+        await subscribe((await createTestUser('test-new')).id, await readRootChannelId(), { email: true })
+        await dispatchAgain(id)
+        expect(new Set(server.tried))
+            .toEqual(new Set(['test-refused@test.test', 'test-later@test.test', 'test-new@test.test']))
+        expect(server.taken).toEqual(['test-new@test.test'])
+    })
+
+    test('nothing is remembered of a notification once it is done', async () => {
+        places = 1
+        const { id } = await dispatch(three)
+        places = Infinity
+        expect(await dispatchAgain(id)).toMatchObject({ dispatched: true })
+        server.taken.length = 0
+
+        await dispatchAgain(id)
+        expect(server.taken).toHaveLength(three.length)
+    })
+
+    test('a notification none was taken of twice is then taken for each, once', async () => {
+        places = 0
+        const { id, answer } = await dispatch(three)
+        expect(answer.status).toBe('rejected')
+        expect((await dispatchAgain(id)).answer.status).toBe('rejected')
+
+        places = Infinity
+        expect(await dispatchAgain(id)).toMatchObject({ dispatched: true })
+        expect(server.taken.toSorted()).toEqual(three.map(username => `${username}@test.test`))
+    })
+
     test.each([
         { username: 'test-refused', ageHours: 23, dispatched: false },
         { username: 'test-later', ageHours: 23, dispatched: false },
