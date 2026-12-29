@@ -6,6 +6,7 @@ import { moveFeideAccountToUser } from './feideAccounts/move'
 import { userAccountFlows } from './accountFlows'
 import { Site } from '@/lib/sites/site'
 import { userBasicSelection, userPartitions } from '@/services/users/constants'
+import { userLib } from '@/services/users/lib'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { verifyJWT } from '@/lib/jwt/jwt'
@@ -81,7 +82,7 @@ export const authOperations = {
                         feideIdentity: {
                             userId: feideUser.id,
                             feideAccountId: feideUser.feideAccount.id,
-                            name: `${feideUser.firstname} ${feideUser.lastname}`,
+                            name: userLib.fullName(feideUser),
                             email: feideUser.feideAccount.email,
                         },
                         site: Site.of(params.site),

@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { OIDC_CHAT_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES, isOidcScope } from './scopeNames'
 import { userOperations } from '@/services/users/operations'
+import { userLib } from '@/services/users/lib'
 import { chatUserOperations } from '@/services/chat/users/operations'
 import type { OidcScope } from './scopeNames'
 import type { UserFiltered } from '@/services/users/types'
@@ -39,7 +40,7 @@ export const oidcScopes = {
         clients: EVERY_CLIENT,
         claims: {
             preferred_username: user => user.username,
-            name: user => `${user.firstname} ${user.lastname}`,
+            name: user => userLib.fullName(user),
             given_name: user => user.firstname,
             family_name: user => user.lastname,
         },
