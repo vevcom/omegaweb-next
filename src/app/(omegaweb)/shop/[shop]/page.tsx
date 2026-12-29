@@ -69,7 +69,7 @@ const { page, generateMetadata } = serverPage({
                     >
                         <AddHeaderItemPopUp popUpKey="addProductToShop" label="Produkt">
                             <FindProductForm shop={shop} products={unconnectedProducts} />
-                            <EditProductForShopForm shop={shop} closePopUpOnSuccess="addProductToShop" />
+                            <EditProductForShopForm shop={shop} />
                         </AddHeaderItemPopUp>
                     </Form.Allowed>
                     {/* Every setting is the shop's admin level, and the ledger account asks for more. */}

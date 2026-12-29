@@ -101,7 +101,6 @@ const { page, generateMetadata } = serverPage({
                                 <UpdateCabinProductPriceForm
                                     price={priceObj}
                                     productType={data.product.type}
-                                    popUpKey={`UpdateCabinProductPrice${priceObj.id}`}
                                 />
                             </PopUp>
                         </Form.Allowed>,

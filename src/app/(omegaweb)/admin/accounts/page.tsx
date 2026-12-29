@@ -7,8 +7,6 @@ import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabi
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 
-const popUpKey = 'createGroupLedgerAccount'
-
 const { page, generateMetadata } = serverPage({
     route: adminRoutes.accounts,
     operation: ({ session }) => authorizeAdminPage('accounts', session),
@@ -19,8 +17,8 @@ const { page, generateMetadata } = serverPage({
     render: ({ allowed }) => (
         <PageWrapper headerItem={
             allowed.create.authorized &&
-            <AddHeaderItemPopUp popUpKey={popUpKey}>
-                <CreateGroupLedgerAccountForm popUpKey={popUpKey} />
+            <AddHeaderItemPopUp popUpKey="createGroupLedgerAccount">
+                <CreateGroupLedgerAccountForm />
             </AddHeaderItemPopUp>
         }>
             <LedgerAccountList />

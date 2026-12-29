@@ -6,17 +6,16 @@ import type { ExpandedCommittee } from '@/services/groups/committees/types'
 
 type PropTypes = {
     committees: (ExpandedCommittee & { group: { pensioned: boolean } })[]
-    closePopUpOnSuccess: string
 } & ({ period?: undefined } | {
     period: ExpandedApplicationPeriod
     participating: ParticipatingCommittee[]
 })
 
-export default function CreateUpdateApplicationPeriodForm({ committees, closePopUpOnSuccess, ...change }: PropTypes) {
+export default function CreateUpdateApplicationPeriodForm({ committees, ...change }: PropTypes) {
     const settings = {
         refreshOnSuccess: true,
         className: 'min-w-[50vw]',
-        closePopUpOnSuccess,
+        closePopUpOnSuccess: true,
     }
     const participatingCommitteeIds = change.period?.committeesParticipating.map(({ committee }) => committee.id) ?? []
     // A pensioned committee that takes part already stays among the options, since saving without it would delete

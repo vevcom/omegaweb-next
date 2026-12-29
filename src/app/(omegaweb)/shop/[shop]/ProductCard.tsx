@@ -69,11 +69,7 @@ export default function ProductCard({ shop, product, image, quantity, onAdd, onR
                                 [&_svg]:text-inherit
                             "
                         >
-                            <EditProductForShopForm
-                                shop={shop}
-                                product={product}
-                                closePopUpOnSuccess={`editProductForShop-${product.id}`}
-                            />
+                            <EditProductForShopForm shop={shop} product={product} />
                         </PopUp>
                     </Form.Allowed>
                 </div>

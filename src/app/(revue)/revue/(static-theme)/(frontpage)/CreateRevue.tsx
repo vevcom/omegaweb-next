@@ -7,12 +7,10 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import type { RevueGroupsForNewRevue } from '@/services/revue/groups/types'
 
-const popUpKey = 'CreateRevue'
-
 export default function CreateRevue({ groups }: { groups: RevueGroupsForNewRevue | null }) {
     return <Form.Editable submitter={CreateRevueSubmitter}>
         <PopUp
-            popUpKey={popUpKey}
+            popUpKey="CreateRevue"
             showButtonClass="
                 flex items-center justify-center gap-2 w-full p-4 border border-dashed border-base-300 bg-transparent
                 text-base-content/80 cursor-pointer transition-colors
@@ -23,7 +21,7 @@ export default function CreateRevue({ groups }: { groups: RevueGroupsForNewRevue
                 Legg til revy
             </>}
         >
-            <CreateRevueForm closePopUpOnSuccess={popUpKey} on="frontpage" groups={groups} />
+            <CreateRevueForm on="frontpage" groups={groups} />
         </PopUp>
     </Form.Editable>
 }

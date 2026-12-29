@@ -16,12 +16,10 @@ type PropTypes = {
 }
 
 export default function RevueGroupSettings({ group, pensioned, revue }: PropTypes) {
-    const popUpKey = `RevueGroupSettings${group.id}`
-
     return (
         <Form.Editable submitter={Submitter.bind(UpdateRevueGroupSubmitter, { authorizerData: { pensioned } })}>
             <PopUp
-                popUpKey={popUpKey}
+                popUpKey={`RevueGroupSettings${group.id}`}
                 showButtonClass="
                     p-2 text-base-content/80 bg-transparent border-none cursor-pointer
                     hover:text-base-content
@@ -32,7 +30,7 @@ export default function RevueGroupSettings({ group, pensioned, revue }: PropType
                 <RevueGroupMetaForms
                     group={group}
                     pensioned={pensioned}
-                    closePopUpOnSuccess={popUpKey}
+                    closePopUpOnSuccess
                     shownIn={{ year: revue.year }}
                     hrefAfterDestroy={revueYearRoutes.revue(revue).href}
                 />

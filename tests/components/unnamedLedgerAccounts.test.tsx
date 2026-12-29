@@ -104,7 +104,7 @@ test('an account whose name is emptied in the form is stored with none', async (
     const account = await prisma.ledgerAccount.create({ data: { type: 'GROUP', name: 'Baren' } })
     const { default: EditLedgerAccountDetailsForm } = await loadingDetails
     page = await mountedInFakeDocument(
-        <EditLedgerAccountDetailsForm ledgerAccount={{ ...account, groupIds: [], ownership }} popUpKey="details" />
+        <EditLedgerAccountDetailsForm ledgerAccount={{ ...account, groupIds: [], ownership }} />
     )
 
     await page.typeIn(page.all('INPUT')[0], '')

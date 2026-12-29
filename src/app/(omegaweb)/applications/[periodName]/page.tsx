@@ -208,7 +208,6 @@ const { page, generateMetadata } = serverPage({
                     >
                         <CreateUpdateApplicationPeriodForm
                             committees={committees}
-                            closePopUpOnSuccess={`period-${period.name}-settings`}
                             period={period}
                             participating={participating}
                         />
