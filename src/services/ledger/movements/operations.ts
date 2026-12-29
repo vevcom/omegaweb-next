@@ -1,21 +1,10 @@
 import '@ow-server-only'
 import { ledgerMovementContract } from './contract'
+import { ledgerMovementLib } from './lib'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { paymentOperations } from '@/services/ledger/payments/operations'
 import { resolveAccountOwnership } from '@/services/ledger/accounts/ownership'
 import { defineOperation } from '@/services/serviceOperation'
-import type { ExpandedPayment } from '@/services/ledger/payments/types'
-
-/**
- * `ledgerTransactionOperations.create` returns a payment without its clientSecret. The callers here
- * created the payment themselves, so swap in the full one for their modal to read.
- */
-function withFullPayment<Transaction extends { payment: unknown }>(
-    transaction: Transaction,
-    payment: ExpandedPayment
-): Omit<Transaction, 'payment'> & { payment: ExpandedPayment } {
-    return { ...transaction, payment }
-}
 
 // `ledgerMovementOperations` provides functions to orchestrate account related actions,
 // such as depositing funds or creating payouts. If the ledger is needed for
@@ -74,7 +63,7 @@ export const ledgerMovementOperations = {
                 params: { id: created.transaction.id, paidById: params.paidById },
             })
             // createDeposit always attaches a payment, so this can never come back null.
-            return withFullPayment(created.transaction, resolvedPayment!)
+            return ledgerMovementLib.withFullPayment(created.transaction, resolvedPayment!)
         }
     }),
 
@@ -123,7 +112,7 @@ export const ledgerMovementOperations = {
             })
 
             // The caller's own modal reads payment.stripePayment off this response directly.
-            return withFullPayment(transaction, payment)
+            return ledgerMovementLib.withFullPayment(transaction, payment)
         }
     }),
 } as const
