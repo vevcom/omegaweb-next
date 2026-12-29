@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import HorizontalSelector from '@/components/UI/HorizontalSelector'
@@ -16,10 +17,10 @@ const RegisterMemberSubmitter = Submitter.fromCapability(
         <Values of={['variantId']}>
             {([variantId]) => <PlacementFields Field={Field} variantId={variantId} {...placement} />}
         </Values>
-        <Field kind="user" name="userId" label="Bruker" />
+        <Field kind="user" name="userId" label={texts.user} />
         <Values of={['userId']}>
             {([userId]) => userId !== undefined && <div className="sticky -bottom-1 z-2 pt-3 pb-1 bg-base-100">
-                <Form.SubmitButton className="w-full!">Meld på</Form.SubmitButton>
+                <Form.SubmitButton className="w-full!">{texts.registerUser}</Form.SubmitButton>
             </div>}
         </Values>
     </>,
@@ -31,8 +32,8 @@ const RegisterGuestSubmitter = Submitter.fromCapability(
         <Values of={['variantId']}>
             {([variantId]) => <PlacementFields Field={Field} variantId={variantId} {...placement} />}
         </Values>
-        <Field kind="string" name="name" label="Navn" />
-        <Field kind="string" name="note" label="Notat" />
+        <Field kind="string" name="name" label={texts.name} />
+        <Field kind="string" name="note" label={texts.note} />
     </>,
 )
 
@@ -58,7 +59,7 @@ function RegisterOthers({ eventId, access, ...placement }: PropTypes) {
     const guestForm = <Form.Form
         submitter={guests}
         props={placement}
-        submitText="Meld på gjesten"
+        submitText={texts.registerGuest}
         refreshOnSuccess
     />
 
@@ -70,8 +71,8 @@ function RegisterOthers({ eventId, access, ...placement }: PropTypes) {
                     value={choice}
                     onChange={setChoice}
                     options={[
-                        { value: 'member', label: 'Medlem' },
-                        { value: 'guest', label: 'Gjest uten bruker' },
+                        { value: 'member', label: texts.member },
+                        { value: 'guest', label: texts.guestWithoutUser },
                     ]}
                     className="self-start"
                 />
@@ -104,24 +105,24 @@ function PlacementFields({ Field, variants, slotsOfVariants, variantId }:
         {variants.length > 1 && <Field
             kind="select"
             name="variantId"
-            label="Variant"
+            label={texts.variant}
             options={variants.map(candidate => ({ value: candidate.id, label: candidate.name }))}
         />}
         {variant.quotas.length > 1 && <Field
             kind="select"
             name="quotaId"
-            label="Kvote"
+            label={texts.quota}
             options={[
-                { value: null, label: 'Første kvote med ledig plass' },
+                { value: null, label: texts.firstQuotaWithRoom },
                 ...variant.quotas.map(quota => ({ value: quota.id, label: quota.name })),
             ]}
         />}
         {freeSlots && <Field
             kind="select"
             name="slotId"
-            label="Tidsluke"
+            label={texts.slot}
             options={[
-                { value: null, label: freeSlots.length > 0 ? 'Velg en ledig tidsluke' : 'Ingen ledige, venteliste' },
+                { value: null, label: freeSlots.length > 0 ? texts.chooseFreeSlot : texts.noFreeSlots },
                 ...freeSlots.map(slot => ({ value: slot.id, label: displaySlot(slot) })),
             ]}
         />}

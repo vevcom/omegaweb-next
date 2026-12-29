@@ -509,4 +509,109 @@ export const texts = {
     },
 
     you: { nb: 'Deg', nn: 'Deg', en: 'You' },
+
+    findByName: { nb: 'Søk etter navn', nn: 'Søk etter namn', en: 'Search by name' },
+    detailedView: { nb: 'Detaljert visning', nn: 'Detaljert vising', en: 'Detailed view' },
+    move: { nb: 'Flytt', nn: 'Flytt', en: 'Move' },
+    quota: { nb: 'Kvote', nn: 'Kvote', en: 'Quota' },
+    email: { nb: 'E-post', nn: 'E-post', en: 'Email' },
+    mobile: { nb: 'Mobil', nn: 'Mobil', en: 'Mobile' },
+    allergies: { nb: 'Allergier', nn: 'Allergiar', en: 'Allergies' },
+    dot: { nb: 'Prikk', nn: 'Prikk', en: 'Dot' },
+    delete: { nb: 'Slett', nn: 'Slett', en: 'Delete' },
+    unknown: { nb: 'Ukjent', nn: 'Ukjend', en: 'Unknown' },
+    noSuchRegistrants: { nb: 'Ingen treff.', nn: 'Ingen treff.', en: 'No results.' },
+    freeSlotFor: (name: string) => ({
+        nb: `Ledig tidsluke for ${name}`,
+        nn: `Ledig tidsluke for ${name}`,
+        en: `Free time slot for ${name}`,
+    }),
+
+    registerUser: { nb: 'Meld på', nn: 'Meld på', en: 'Register' },
+    registerGuest: { nb: 'Meld på gjesten', nn: 'Meld på gjesten', en: 'Register the guest' },
+    member: { nb: 'Medlem', nn: 'Medlem', en: 'Member' },
+    guestWithoutUser: { nb: 'Gjest uten bruker', nn: 'Gjest utan brukar', en: 'Guest without a user' },
+    firstQuotaWithRoom: {
+        nb: 'Første kvote med ledig plass',
+        nn: 'Første kvote med ledig plass',
+        en: 'First quota with a free place',
+    },
+    chooseFreeSlot: { nb: 'Velg en ledig tidsluke', nn: 'Vel ei ledig tidsluke', en: 'Choose a free time slot' },
+    noFreeSlots: { nb: 'Ingen ledige, venteliste', nn: 'Ingen ledige, venteliste', en: 'None free, waiting list' },
+
+    dotsForAbsentees: {
+        nb: 'Gi prikker til de som ikke møtte opp',
+        nn: 'Gi prikkar til dei som ikkje møtte opp',
+        en: 'Give dots to those who did not turn up',
+    },
+    dotsForAbsence: {
+        nb: 'Prikker for ikke å ha møtt opp',
+        nn: 'Prikkar for ikkje å ha møtt opp',
+        en: 'Dots for not having turned up',
+    },
+    noDotFor: (username: string) => ({
+        nb: `Ikke gi prikk til ${username}`,
+        nn: `Ikkje gi prikk til ${username}`,
+        en: `Do not give a dot to ${username}`,
+    }),
+    noOneForDots: {
+        nb: 'Ingen igjen å gi prikker til.',
+        nn: 'Ingen igjen å gi prikkar til.',
+        en: 'No one left to give dots to.',
+    },
+    dotsForEach: { nb: 'Antall prikker til hver', nn: 'Talet på prikkar til kvar', en: 'Number of dots for each' },
+    reason: { nb: 'Grunn', nn: 'Grunn', en: 'Reason' },
+    getsDots: { nb: 'Får prikker', nn: 'Får prikkar', en: 'Gets dots' },
+    giveDotsTo: (count: number) => ({
+        nb: `Gi prikker til ${count}`,
+        nn: `Gi prikkar til ${count}`,
+        en: `Give dots to ${count} ${count === 1 ? 'person' : 'people'}`,
+    }),
+
+    attended: { nb: 'Møtt', nn: 'Møtt', en: 'Attended' },
+    markAttended: { nb: 'Møtt', nn: 'Møtt', en: 'Mark' },
+    markAttendedOf: (name: string) => ({
+        nb: `Møtt, ${name}`,
+        nn: `Møtt, ${name}`,
+        en: `Mark as attended, ${name}`,
+    }),
+    unmarkAttended: { nb: 'Fjern møtt', nn: 'Fjern møtt', en: 'Unmark' },
+    unmarkAttendedOf: (name: string) => ({
+        nb: `Fjern møtt, ${name}`,
+        nn: `Fjern møtt, ${name}`,
+        en: `Unmark as attended, ${name}`,
+    }),
+    hasAttended: { nb: ' – møtt', nn: ' – møtt', en: ' – attended' },
+    hasNotAttended: { nb: ' – ikke møtt', nn: ' – ikkje møtt', en: ' – did not attend' },
+    finished: { nb: 'Fullført', nn: 'Fullført', en: 'Completed' },
+    attendanceFinished: (time: string) => ({
+        nb: `Oppmøtet ble fullført ${time}. De som ikke er markert som møtt, kom ikke.`,
+        nn: `Oppmøtet vart fullført ${time}. Dei som ikkje er markerte som møtt, kom ikkje.`,
+        en: `The attendance was completed ${time}. Those not marked as attended did not come.`,
+    }),
+    reopenAttendance: { nb: 'Åpne oppmøtet igjen', nn: 'Opne oppmøtet igjen', en: 'Reopen the attendance' },
+    finishAttendance: { nb: 'Fullfør oppmøtet', nn: 'Fullfør oppmøtet', en: 'Complete the attendance' },
+    alreadyScanned: (name: string) => ({
+        nb: `${name} var allerede registrert`,
+        nn: `${name} var allereie registrert`,
+        en: `${name} was already marked as attended`,
+    }),
+    scanned: (name: string) => ({
+        nb: `${name} er registrert`,
+        nn: `${name} er registrert`,
+        en: `${name} is marked as attended`,
+    }),
+    scanHint: {
+        nb: 'Skann Omega-ID-en til de som kommer. Gjester uten Omega-ID, og rettelser, tar du i listen over '
+            + 'påmeldte.',
+        nn: 'Skann Omega-ID-en til dei som kjem. Gjester utan Omega-ID, og rettingar, tek du i lista over '
+            + 'påmelde.',
+        en: 'Scan the Omega-ID of those who come. Guests without an Omega-ID, and corrections, are handled '
+            + 'in the list of those registered.',
+    },
+    fromWaitingList: (count: number) => ({
+        nb: `+ ${count} fra venteliste`,
+        nn: `+ ${count} frå venteliste`,
+        en: `+ ${count} from the waiting list`,
+    }),
 } satisfies Texts

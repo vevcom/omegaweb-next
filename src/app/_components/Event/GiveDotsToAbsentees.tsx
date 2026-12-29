@@ -1,5 +1,6 @@
 'use client'
 import { GiveDotsToAbsenteesSubmitter } from './EventDotSubmitters'
+import { texts } from './texts'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import PopUp from '@/components/PopUp/PopUp'
 import { Form } from '@/components/Form/Form'
@@ -29,7 +30,7 @@ export default function GiveDotsToAbsentees({ eventId, access, accuserId, notAtt
         <Form.Allowed submitter={giveDots}>
             <PopUp
                 popUpKey={popUpKey}
-                showButtonContent="Gi prikker til de som ikke møtte opp"
+                showButtonContent={texts.dotsForAbsentees}
                 showButtonClass={buttonClassName()}
             >
                 <div className="min-w-[min(28rem,85vw)]">
@@ -41,7 +42,7 @@ export default function GiveDotsToAbsentees({ eventId, access, accuserId, notAtt
                             reason: 'Møtte ikke opp',
                             userIds: notAttended.map(registration => registration.user.id),
                         }}
-                        title="Prikker for ikke å ha møtt opp"
+                        title={texts.dotsForAbsence}
                         submitButton={false}
                         closePopUpOnSuccess={popUpKey}
                         refreshOnSuccess

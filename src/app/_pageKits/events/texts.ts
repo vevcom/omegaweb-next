@@ -28,6 +28,16 @@ export const texts = {
         en: 'Publish it under Manage.',
     },
     registerAttendance: { nb: 'Registrer oppmøte', nn: 'Registrer oppmøte', en: 'Register attendance' },
+    attendanceOf: (event: string) => ({
+        nb: `Oppmøte for ${event}`,
+        nn: `Oppmøte for ${event}`,
+        en: `Attendance at ${event}`,
+    }),
+    slotsOf: (variant: string) => ({
+        nb: `Tidsluker, ${variant}`,
+        nn: `Tidsluker, ${variant}`,
+        en: `Time slots, ${variant}`,
+    }),
 
     timeAndPlace: { nb: 'Tid og sted', nn: 'Tid og stad', en: 'Time and place' },
     noTime: { nb: 'Tiden er ikke satt', nn: 'Tida er ikkje sett', en: 'The time is not set' },

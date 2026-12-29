@@ -1,8 +1,10 @@
 import { readEventPageAccess } from './readEventPageAccess'
 import { eventLinks } from '@/pageKits/events/links'
+import { texts } from '@/pageKits/events/texts'
 import AttendanceScanner from '@/components/Event/AttendanceScanner'
 import SlotAttendance from '@/components/Event/SlotAttendance'
 import AttendanceCountsPill from '@/components/Event/AttendanceCountsPill'
+import { texts as eventTexts } from '@/components/Event/texts'
 import { AttendanceCountsProvider } from '@/components/Event/AttendanceCounts'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import BackLink from '@/components/HeaderItems/BackLink'
@@ -45,7 +47,7 @@ export function eventAttendancePage(config: EventPagesConfig) {
 
             return { event, counts, access, slotAttendance, publicKey, registeredById: session.user.id }
         },
-        metadata: (data) => ({ title: `Oppmøte for ${data.event.name}` }),
+        metadata: (data) => ({ title: texts.attendanceOf(data.event.name) }),
         render: ({ data }) => (
             <AttendanceCountsProvider initialCounts={data.counts}>
                 <PageWrapper headerItem={
@@ -64,7 +66,7 @@ export function eventAttendancePage(config: EventPagesConfig) {
                         {data.slotAttendance.map(({ variant, attendance }) => <SlotAttendance
                             key={variant.id}
                             variantId={variant.id}
-                            title={data.event.variants.length > 1 ? `Tidsluker, ${variant.name}` : 'Tidsluker'}
+                            title={data.event.variants.length > 1 ? texts.slotsOf(variant.name) : eventTexts.slots}
                             attendance={attendance}
                             registeredById={data.registeredById}
                             access={data.access}

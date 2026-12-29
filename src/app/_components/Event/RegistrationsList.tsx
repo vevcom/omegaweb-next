@@ -11,6 +11,8 @@ import {
     SetAttendanceSubmitter,
     SetManuallyPaidSubmitter,
 } from './RegistrationListSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { EventRegistrationPaging } from '@/contexts/paging/EventRegistrationPaging'
 import { Paging } from '@/components/Paging/Paging'
 import { PagingContext } from '@/contexts/paging/PagingContext'
@@ -56,6 +58,7 @@ function DetailedTable({
     userId: number,
     slotBoards: Record<number, SlotBoard>,
 }) {
+    const pickText = usePickText()
     const onWaitingList = type === REGISTRATION_READER_TYPE.WAITING_LIST
     const severalVariants = event.variants.length > 1
     const severalQuotas = event.variants.some(variant => variant.quotas.length > 1)
@@ -93,19 +96,21 @@ function DetailedTable({
             ">
                 <thead>
                     <tr>
-                        <th>Flytt</th>
-                        {severalVariants && <th>Variant</th>}
-                        {severalQuotas && <th>Kvote</th>}
-                        {showsSlots && <th>Tidsluke</th>}
-                        <th>Navn</th>
-                        <th>E-post</th>
-                        <th>Mobil</th>
-                        <th>Allergier</th>
-                        <th>Notat</th>
-                        {event.takesPayment && <th>Betalt</th>}
-                        <DeclaredForm.Allowed submitter={setAttendance}><th>Møtt</th></DeclaredForm.Allowed>
-                        <DeclaredForm.Allowed submitter={giveDot}><th>Prikk</th></DeclaredForm.Allowed>
-                        <th className={deleteColumnClassName}>Slett</th>
+                        <th>{pickText(texts.move)}</th>
+                        {severalVariants && <th>{pickText(texts.variant)}</th>}
+                        {severalQuotas && <th>{pickText(texts.quota)}</th>}
+                        {showsSlots && <th>{pickText(texts.slot)}</th>}
+                        <th>{pickText(texts.name)}</th>
+                        <th>{pickText(texts.email)}</th>
+                        <th>{pickText(texts.mobile)}</th>
+                        <th>{pickText(texts.allergies)}</th>
+                        <th>{pickText(texts.note)}</th>
+                        {event.takesPayment && <th>{pickText(texts.paid)}</th>}
+                        <DeclaredForm.Allowed submitter={setAttendance}>
+                            <th>{pickText(texts.attended)}</th>
+                        </DeclaredForm.Allowed>
+                        <DeclaredForm.Allowed submitter={giveDot}><th>{pickText(texts.dot)}</th></DeclaredForm.Allowed>
+                        <th className={deleteColumnClassName}>{pickText(texts.delete)}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -153,7 +158,7 @@ function DetailedTable({
                                 <td>{name}</td>
                                 <td className="min-w-40 wrap-anywhere">{row.user ? row.user.email : row.contact?.email}</td>
                                 <td>{row.user ? row.user.mobile : row.contact?.mobile}</td>
-                                <td>{row.user ? row.user.allergies : 'Ukjent'}</td>
+                                <td>{row.user ? row.user.allergies : pickText(texts.unknown)}</td>
                                 <td>{row.note}</td>
                                 {event.takesPayment && <td>
                                     {row.ledgerTransactions.length > 0 ? 'Ja' : <DeclaredForm.Form
@@ -214,6 +219,8 @@ function RegistrationCards({ eventId, access, type, variantId, search }: {
     variantId?: number,
     search: string,
 }) {
+    const pickText = usePickText()
+
     return <Paging.Provider
         paging={PagingContext.bind(EventRegistrationPaging, { authorizerData: access })}
         key={search}
@@ -225,7 +232,7 @@ function RegistrationCards({ eventId, access, type, variantId, search }: {
         details={{ eventId, type, variantId, search }}
     >
         {search && <Paging.Empty paging={EventRegistrationPaging}>
-            <p className="m-0 text-base-content/80">Ingen treff.</p>
+            <p className="m-0 text-base-content/80">{pickText(texts.noSuchRegistrants)}</p>
         </Paging.Empty>}
         <div className="
             w-full grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-2
@@ -240,7 +247,7 @@ function RegistrationCards({ eventId, access, type, variantId, search }: {
                             image: row.image
                         }} />
                     }
-                    return <ContactCard key={row.id} name={row.contact?.name ?? 'Ukjent'} image={row.image} />
+                    return <ContactCard key={row.id} name={row.contact?.name ?? pickText(texts.unknown)} image={row.image} />
                 }}
             />
         </div>
@@ -300,12 +307,13 @@ export default function RegistrationsList({
 }) {
     const [detailedView, setDetailedView] = useState(false)
     const [search, setSearch] = useState('')
+    const pickText = usePickText()
     const changeSearch = useDebounce(setSearch, SEARCH_DEBOUNCE_MS)
 
     return <>
         <h4>Påmeldte</h4>
         <TextInput
-            label="Søk etter navn"
+            label={texts.findByName}
             name="registrationSearch"
             maxLength={searchMaxLength}
             onChange={changeEvent => changeSearch(changeEvent.target.value.trim())}
@@ -318,7 +326,7 @@ export default function RegistrationsList({
             notAttended={notAttended}
         />}
         {canReadDetailed && <Slider
-            label="Detaljert visning"
+            label={texts.detailedView}
             name="detailedView"
             onChange={e => setDetailedView(e.target.checked)}
             checked={detailedView}
@@ -338,7 +346,7 @@ export default function RegistrationsList({
         />}
 
         {event.waitingList && <>
-            <h4>Venteliste</h4>
+            <h4>{pickText(texts.waitingList)}</h4>
             {detailedView ? <DetailedTable
                 event={event}
                 access={access}

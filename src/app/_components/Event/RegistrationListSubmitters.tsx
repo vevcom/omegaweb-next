@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
@@ -33,7 +34,7 @@ export const MoveToSlotSubmitter = Submitter.fromCapability(
             <Field
                 kind="select"
                 name="slotId"
-                label={`Ledig tidsluke for ${registrantName}`}
+                label={texts.freeSlotFor(registrantName)}
                 options={free.map(slot => ({ value: slot.id, label: displaySlot(slot) }))}
                 errorRoom={false}
             />
@@ -53,5 +54,5 @@ export const DestroyRegistrationAsAdminSubmitter = Submitter.fromCapability({
 
 export const SetAttendanceSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.setAttendance },
-    ({ Field }) => <Field kind="hidden" name="attended" label="Møtt" />,
+    ({ Field }) => <Field kind="hidden" name="attended" label={texts.attended} />,
 )
