@@ -60,6 +60,7 @@ describe('ordering committees', () => {
 
         const ids = await readActiveCommitteeIdsInOrder()
         expect(ids.slice(-2)).toEqual([first.id, second.id])
+        expect(second.position).toBe(first.position + 1)
     })
 
     test('reordering sets the order committees are listed in', async () => {
@@ -80,6 +81,20 @@ describe('ordering committees', () => {
         const reorder = committeeOperations.reorder({ data: { committeeIds: ids.slice(1) }, session })
         await expect(reorder).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
         expect(await readActiveCommitteeIdsInOrder()).toEqual(ids)
+    })
+
+    test('a pensioned committee is left out of the reordering, and keeps its position', async () => {
+        const pensioned = await createCommittee('rekke-pensjonert')
+        await createCommittee('rekke-e')
+        await prisma.group.update({ where: { id: pensioned.groupId }, data: { pensioned: true } })
+
+        const reversed = (await readActiveCommitteeIdsInOrder()).reverse()
+        await committeeOperations.reorder({ data: { committeeIds: reversed }, session })
+
+        expect(await readActiveCommitteeIdsInOrder()).toEqual(reversed)
+        expect(await prisma.committee.findUniqueOrThrow({ where: { id: pensioned.id } }))
+            .toMatchObject({ position: pensioned.position })
+        await prisma.group.update({ where: { id: pensioned.groupId }, data: { pensioned: false } })
     })
 
     test('reordering needs COMMITTEE_ADMIN', async () => {

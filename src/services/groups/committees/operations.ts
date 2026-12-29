@@ -1,8 +1,11 @@
 import '@ow-server-only'
 import { committeeContract } from './contract'
-import { committeeExpandedIncluder, committeeLogoIncluder } from './constants'
 import { committeeLogoCollection } from './committeeLogoCollection'
 import { chatSpaceOfCommittee } from './chatSpace'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { prisma as root } from '@/prisma-pn-client-instance'
 import { groupOperations } from '@/services/groups/operations'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import { defineOperation } from '@/services/serviceOperation'
@@ -12,30 +15,32 @@ import {
     implementReorderMembersOperation,
     implementMemberManagement,
 } from '@/services/groups/implementGroupType'
-import { articleRelationsIncluder } from '@/cms/articles/constants'
 import { implementArticleOperations } from '@/cms/articles/implement'
+import { withArticleRelations } from '@/cms/articles/withArticleRelations'
+import { withOwnedParts } from '@/cms/articles/withOwnedParts'
+import { withLinkedImage } from '@/cms/images/withLinkedImage'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { applyReordering } from '@/lib/reordering'
 import { GroupType } from '@/prisma-generated-pn-types'
-import { expandedImageIncluder } from '@/services/images/subservice/constants'
+import { withProcessedFiles } from '@/services/images/subservice/withProcessedFiles'
 import { implementSearchOperation } from '@/services/search/implement'
 import { omegaLinks } from '@/app/(omegaweb)/links'
+import { or } from '@prisma/orm-postgres/orm-client'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
-import type { Prisma } from '@/prisma-generated-pn-types'
+
+const withLogo = prisma8Of(root).orm.public.Committee
+    .fragment(committees => committees.include('logoImage', logoImage => logoImage.with(withProcessedFiles)))
 
 const readAll = defineOperation(committeeContract.readAll, {
     read: true,
     operation: async ({ prisma }) => {
         const defaultCommitteeLogo = await readDefaultCommitteeLogo()
 
-        const committees = await prisma.committee.findMany({
-            include: committeeLogoIncluder,
-            orderBy: [{ position: 'asc' }, { id: 'asc' }],
-        })
+        const committees = await committeesInOrder(prisma).all()
 
         return committees.map(committee => ({
-            ...committee,
+            ...linked('Committee', committee),
             logoImage: committee.logoImage ?? defaultCommitteeLogo
         }))
     }
@@ -45,21 +50,13 @@ const search = implementSearchOperation(committeeContract.search, {
     find: async ({ prisma, query, take }) => {
         const defaultCommitteeLogo = await readDefaultCommitteeLogo()
 
-        const committees = await prisma.committee.findMany({
-            take,
-            where: {
-                OR: [
-                    { name: { contains: query, mode: 'insensitive' } },
-                    { shortName: { contains: query, mode: 'insensitive' } },
-                ],
-            },
-            include: committeeLogoIncluder,
-            // The order the admins set, which the committees page keeps and the global search shows.
-            orderBy: [{ position: 'asc' }, { id: 'asc' }],
-        })
+        const committees = await committeesInOrder(prisma)
+            .where(({ name, shortName }) => or(name.ilike(`%${query}%`), shortName.ilike(`%${query}%`)))
+            .with(found => take !== undefined && found.limit(take))
+            .all()
 
         return committees.map(committee => ({
-            ...committee,
+            ...linked('Committee', committee),
             logoImage: committee.logoImage ?? defaultCommitteeLogo
         }))
     },
@@ -77,10 +74,13 @@ const read = defineOperation(committeeContract.read, {
     operation: async ({ prisma, params }) => {
         const defaultCommitteeLogo = await readDefaultCommitteeLogo()
 
-        const result = await prisma.committee.findUniqueOrThrow({
-            where: params,
-            include: committeeExpandedIncluder,
-        })
+        const result = linked('Committee', await prisma8Of(prisma).orm.public.Committee
+            .with(withLogo)
+            .where(params)
+            .include('committeeArticle', committeeArticle => committeeArticle
+                .include('coverImage', coverImage => coverImage.with(withLinkedImage)))
+            .include('group')
+            .firstOrThrow())
 
         return {
             ...result,
@@ -92,14 +92,11 @@ const read = defineOperation(committeeContract.read, {
 
 const readArticle = defineOperation(committeeContract.readArticle, {
     read: true,
-    operation: async ({ prisma, params }) => (await prisma.committee.findUniqueOrThrow({
-        where: params,
-        select: {
-            committeeArticle: {
-                include: articleRelationsIncluder,
-            }
-        }
-    })).committeeArticle
+    operation: async ({ prisma, params }) => linked('Committee', await prisma8Of(prisma).orm.public.Committee
+        .where(params)
+        .select('id')
+        .include('committeeArticle', committeeArticle => committeeArticle.with(withArticleRelations))
+        .firstOrThrow()).committeeArticle
 })
 
 const article = implementArticleOperations(committeeContract.article, {
@@ -107,19 +104,23 @@ const article = implementArticleOperations(committeeContract.article, {
         prisma,
         { shortName: implementationParams.shortName },
     ),
-    ownedArticles: async ({ implementationParams }) => [
-        await readArticle.internalCall({ params: { shortName: implementationParams.shortName } }),
-    ],
+    ownedArticles: async ({ prisma, implementationParams }) => {
+        const committee = await prisma8Of(prisma).orm.public.Committee
+            .where({ shortName: implementationParams.shortName })
+            .select('id')
+            .include('committeeArticle', committeeArticle => committeeArticle.with(withOwnedParts))
+            .firstOrThrow()
+        return [linked('Committee', committee).committeeArticle]
+    },
 })
 
 const readParagraph = defineOperation(committeeContract.readParagraph, {
     read: true,
-    operation: async ({ prisma, params }) => (await prisma.committee.findUniqueOrThrow({
-        where: params,
-        select: {
-            paragraph: true,
-        }
-    })).paragraph
+    operation: async ({ prisma, params }) => (await prisma8Of(prisma).orm.public.Committee
+        .where(params)
+        .select('id')
+        .include('paragraph')
+        .firstOrThrow()).paragraph
 })
 
 const updateParagraphContent = cmsParagraphOperations.updateContent.implement(committeeContract.updateParagraphContent, {
@@ -139,21 +140,19 @@ const updateLogo = defineOperation(committeeContract.updateLogo, {
     transaction: 'OPENS',
     operation: async ({ prisma, params, data }) => {
         const newImage = await prisma.$transaction(async tx => {
-            const existingCommittee = await tx.committee.findUniqueOrThrow({
-                where: { shortName: params.shortName },
-            })
+            const { Committee } = prisma8Of(tx).orm.public
+            const existingCommittee = await Committee
+                .where({ shortName: params.shortName })
+                .select('id', 'logoImageId')
+                .firstOrThrow()
 
             const uploadedImage =
                 await committeeLogoCollection.internal.uploadImage.internalCall({ prisma: tx, data })
 
-            await tx.committee.update({
-                where: { id: existingCommittee.id },
-                data: {
-                    logoImage: {
-                        connect: { id: uploadedImage.id }
-                    }
-                }
-            })
+            await orNotFound(Committee
+                .whereUnique({ id: existingCommittee.id })
+                .select('id')
+                .updateFirst({ logoImageId: uploadedImage.id }))
 
             // A previous logoImageId is always an upload owned 1:1 by this committee (never the
             // shared default, since that's only ever resolved at read time) - safe to destroy.
@@ -173,18 +172,16 @@ const updateLogo = defineOperation(committeeContract.updateLogo, {
 const destroy = defineOperation(committeeContract.destroy, {
     read: false,
     authorizerData: async ({ params, prisma }) => ({
-        pensioned: await isCommitteePensioned(prisma, { id: params.id }),
+        pensioned: await isCommitteePensioned(prisma, params.id),
     }),
     transaction: 'OPENS',
     operation: async ({ prisma, params }) => {
         // Everything the committee owns goes in one transaction.
         const committee = await prisma.$transaction(async tx => {
             await chatSpaceOfCommittee.destroy(tx, (await readGroupOfCommittee(tx, { id: params.id })).groupId)
-            const deleted = await tx.committee.delete({
-                where: {
-                    id: params.id,
-                },
-            })
+            const deleted = await orNotFound(
+                prisma8Of(tx).orm.public.Committee.whereUnique({ id: params.id }).deleteFirst()
+            )
             await cmsParagraphOperations.destroy.internalCall({
                 prisma: tx,
                 params: { paragraphId: deleted.paragraphId },
@@ -235,38 +232,17 @@ const create = defineOperation(committeeContract.create, {
         })
 
         const order = (await omegaOrderOperations.readCurrent.internalCall({})).order
-        const { _max: { position: lastPosition } } = await prisma.committee.aggregate({ _max: { position: true } })
+        const { Committee } = prisma8Of(prisma).orm.public
+        const { lastPosition } = await Committee.aggregate(aggregate => ({ lastPosition: aggregate.max('position') }))
 
-        return await prisma.committee.create({
-            data: {
-                name: data.name,
-                shortName: data.shortName,
-                position: (lastPosition ?? -1) + 1,
-                logoImage: logoImage ? {
-                    connect: {
-                        id: logoImage.id,
-                    },
-                } : undefined,
-                paragraph: {
-                    connect: {
-                        id: paragraph.id,
-                    }
-                },
-                group: {
-                    create: {
-                        groupType: GroupType.COMMITTEE,
-                        order,
-                    }
-                },
-                committeeArticle: {
-                    connect: {
-                        id: createdArticle.id
-                    }
-                }
-            },
-            include: {
-                logoImage: { include: expandedImageIncluder },
-            },
+        return await Committee.with(withLogo).create({
+            name: data.name,
+            shortName: data.shortName,
+            position: (lastPosition ?? -1) + 1,
+            logoImageId: logoImage?.id,
+            paragraphId: paragraph.id,
+            group: group => group.create({ groupType: GroupType.COMMITTEE, order }),
+            committeeArticleId: createdArticle.id,
         })
     }
 })
@@ -274,20 +250,14 @@ const create = defineOperation(committeeContract.create, {
 const update = defineOperation(committeeContract.update, {
     read: false,
     authorizerData: async ({ params, prisma }) => ({
-        pensioned: await isCommitteePensioned(prisma, { id: params.id }),
+        pensioned: await isCommitteePensioned(prisma, params.id),
     }),
     operation: async ({ prisma, params, data }) => {
         const defaultCommitteeLogo = await readDefaultCommitteeLogo()
 
-        const committee = await prisma.committee.update({
-            where: {
-                id: params.id,
-            },
-            data,
-            include: {
-                logoImage: { include: expandedImageIncluder },
-            },
-        })
+        const committee = await orNotFound(
+            prisma8Of(prisma).orm.public.Committee.with(withLogo).whereUnique({ id: params.id }).updateFirst(data)
+        )
         await chatSpaceOfCommittee.rename(prisma, committee.groupId, committee.name)
 
         return {
@@ -305,14 +275,15 @@ const reorder = defineOperation(committeeContract.reorder, {
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, data }) => {
-        const committees = await prisma.committee.findMany({
-            where: { group: { pensioned: false } },
-            select: { id: true },
-        })
+        const { Committee } = prisma8Of(prisma).orm.public
+        const committees = await Committee
+            .where(({ group }) => group.some({ pensioned: false }))
+            .select('id')
+            .all()
         await applyReordering(
             data.committeeIds,
             committees.map(committee => committee.id),
-            (id, position) => prisma.committee.update({ where: { id }, data: { position } }),
+            (id, position) => orNotFound(Committee.whereUnique({ id }).select('id').updateFirst({ position })),
         )
     },
 })
@@ -358,22 +329,35 @@ async function readDefaultCommitteeLogo() {
     })
 }
 
+/** The committees with their logos, in the order the admins set. */
+function committeesInOrder(prisma: PrismaPossibleTransaction<false>) {
+    return prisma8Of(prisma).orm.public.Committee
+        .with(withLogo)
+        .include('group', group => group.select('pensioned'))
+        .orderBy([({ position }) => position.asc(), ({ id }) => id.asc()])
+}
+
 /** The group behind a committee, for its authorizers, without the rest of it. */
 async function readGroupOfCommittee(
     prisma: PrismaPossibleTransaction<false>,
-    where: Prisma.CommitteeWhereUniqueInput,
+    which: { id: number } | { shortName: string },
 ) {
-    const { group } = await prisma.committee.findUniqueOrThrow({
-        where,
-        select: { group: { select: { id: true, pensioned: true } } },
-    })
+    const { group } = linked('Committee', await prisma8Of(prisma).orm.public.Committee
+        .where(which)
+        .select('id')
+        .include('group', groupOfCommittee => groupOfCommittee.select('id', 'pensioned'))
+        .firstOrThrow())
     return { groupId: group.id, pensioned: group.pensioned }
 }
 
 /**
  * For an authorizer that needs no group: one that does not exist is not pensioned, so its operation says it is not found.
  */
-async function isCommitteePensioned(prisma: PrismaPossibleTransaction<false>, where: Prisma.CommitteeWhereUniqueInput) {
-    const committee = await prisma.committee.findUnique({ where, select: { group: { select: { pensioned: true } } } })
-    return committee?.group.pensioned ?? false
+async function isCommitteePensioned(prisma: PrismaPossibleTransaction<false>, id: number) {
+    const committee = await prisma8Of(prisma).orm.public.Committee
+        .whereUnique({ id })
+        .select('id')
+        .include('group', group => group.select('pensioned'))
+        .first()
+    return committee ? linked('Committee', committee).group.pensioned : false
 }
