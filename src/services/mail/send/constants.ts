@@ -34,8 +34,9 @@ export const mailTimeouts = {
     step: 30 * 1000,
     /**
      * From when the whole mail is sent until the server answers that it took it. The longest, since the server may look
-     * through the mail first, and one given up on may still be delivered and is sent again. With `maxMs` of
-     * `bulkMailRetry` it is within the `staleClaimMinutes` of a notification.
+     * through the mail first, and one given up on may still be delivered and is sent again. A server silent
+     * only here is given up within the `staleClaimMinutes` of a notification. See `maxMs` of `bulkMailRetry` for one
+     * that is slow at every step.
      */
     answerToMail: 2 * 60 * 1000,
 }
@@ -87,8 +88,10 @@ export const bulkMailRetry = {
     /** How many are tried in a round, doubled for as long as the server takes them all. */
     roundSize: 10,
     /**
-     * How long a call goes on beginning mails. Those begun last still take their time, and are to be done before the
-     * `staleClaimMinutes` of a notification have passed, after which another worker may send it too.
+     * How long a call goes on beginning mails. Those begun last still take their time. When the server is
+     * slow at every step, the call can outlast the `staleClaimMinutes` of a notification, after which another worker
+     * could send it too. That is safe because there is one worker (deploy/base/worker.yaml), which awaits the call
+     * before it claims anything again.
      */
     maxMs: 2 * 60 * 1000,
 }
