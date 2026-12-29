@@ -10,7 +10,6 @@ import {
 import { readChannelAccess } from '@/services/notifications/channels/access'
 import { bulkMailRetry, MAX_CONNECTIONS } from '@/services/mail/send/constants'
 import { buildWeeklyDigestText } from '@/services/notifications/methods/dispatchWeekly'
-import { userPrivateSelection } from '@/services/users/constants'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { permissionOperations } from '@/services/permissions/operations'
 import { eventOperations } from '@/services/events/operations'
@@ -20,6 +19,7 @@ import { manualNotificationChannelOperations } from '@/services/notifications/ch
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { activeMembersOf } from 'tests/utils'
 import { sendThrough, startFakeMailServer } from 'tests/fakeMailServer'
+import { insertTestUser } from 'tests/users'
 import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { NotificationMethods } from '@/services/notifications/types'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -43,19 +43,10 @@ afterEach(async () => {
 })
 
 async function createTestUser(username: string): Promise<UserFiltered> {
-    const user = await prisma.user.create({
-        data: {
-            username,
-            email: `${username}@test.test`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })
-    return await prisma.user.findUniqueOrThrow({
-        where: { id: user.id },
-        select: userPrivateSelection,
+    return await insertTestUser(username, {
+        email: `${username}@test.test`,
+        firstname: 'Test',
+        lastname: 'Testesen',
     })
 }
 

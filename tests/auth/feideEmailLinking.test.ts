@@ -1,3 +1,4 @@
+import { insertTestUser } from 'tests/users'
 import { feideLoginMayLinkByEmail } from '@/auth/nextAuth/feideEmailLinking'
 import { prisma } from '@/prisma-pn-client-instance'
 import { describe, expect, test } from '@jest/globals'
@@ -7,15 +8,7 @@ let userCounter = 0
 async function createUser({ withPassword = false, archived = false }: { withPassword?: boolean, archived?: boolean } = {}) {
     const username = `feide-link-${++userCounter}`
     const email = `${username}@stud.ntnu.no`
-    const user = await prisma.user.create({
-        data: {
-            username,
-            email,
-            archived,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })
+    const user = await insertTestUser(username, { email, archived })
     if (withPassword) {
         await prisma.credentials.create({
             data: { userId: user.id, username, email, passwordHash: 'not-a-real-hash' },

@@ -1,3 +1,4 @@
+import { insertTestUser } from 'tests/users'
 import { loginReachesArchivedUser } from '@/auth/nextAuth/archivedUsers'
 import { prisma } from '@/prisma-pn-client-instance'
 import { describe, expect, test } from '@jest/globals'
@@ -6,15 +7,7 @@ let userCounter = 0
 
 async function createUser({ archived }: { archived: boolean }) {
     const username = `archived-login-${++userCounter}`
-    return prisma.user.create({
-        data: {
-            username,
-            email: `${username}@stud.ntnu.no`,
-            archived,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })
+    return insertTestUser(username, { email: `${username}@stud.ntnu.no`, archived })
 }
 
 describe('a login that reaches an archived user', () => {

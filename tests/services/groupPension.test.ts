@@ -1,3 +1,4 @@
+import { insertTestUser } from 'tests/users'
 import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
@@ -24,14 +25,7 @@ async function createGroupBehindCurrentOrder(shortName: string) {
         session,
     })
 
-    const user = await prisma.user.create({
-        data: {
-            username: `pension-${shortName}`,
-            email: `pension-${shortName}@omega.ntnu.no`,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })
+    const user = await insertTestUser(`pension-${shortName}`)
 
     await prisma.group.update({
         where: { id: manualGroup.groupId },

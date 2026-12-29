@@ -9,8 +9,8 @@ import { mailingListOperations } from '@/services/mail/list/operations'
 import { mailOperations } from '@/services/mail/operations'
 import { mailAddressExternalOperations } from '@/services/mail/mailAddressExternal/operations'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { userPrivateSelection } from '@/services/users/constants'
 import { COMMITTEE_PERMISSIONS } from '@/seeder/src/permissions'
+import { insertTestUser } from 'tests/users'
 import { activeMembersOf } from 'tests/utils'
 import { afterEach, describe, expect, jest, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -38,15 +38,7 @@ const memberSession = (user: UserFiltered, memberships: MembershipFiltered[]) =>
 })
 
 async function createUser(name: string) {
-    return prisma.user.create({
-        data: {
-            username: `test-${name}`,
-            email: `test-${name}@test.test`,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
-    })
+    return insertTestUser(`test-${name}`, { email: `test-${name}@test.test` })
 }
 
 async function createGroup(name: string) {
@@ -219,14 +211,7 @@ describe('mail server permissions', () => {
 
     test('MAILSERVER_USE cannot attach a list to an alias or add to a list', async () => {
         const { alias, list } = await createAliasAndList('use-denied')
-        const user = await prisma.user.create({
-            data: {
-                username: 'test-use-denied',
-                email: 'test-use-denied@test.test',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-        })
+        const user = await insertTestUser('test-use-denied', { email: 'test-use-denied@test.test' })
         const session = sessionWith(['MAILSERVER_USE'])
 
         await expect(mailOperations.createAliasMailingListRelation({

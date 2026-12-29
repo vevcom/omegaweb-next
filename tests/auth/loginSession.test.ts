@@ -13,6 +13,7 @@ import { loginSessionExtendedEvery, loginSessionLifetime } from '@/services/auth
 import { permissionOperations } from '@/services/permissions/operations'
 import { userOperations } from '@/services/users/operations'
 import { workers } from '@/workers/definitions'
+import { insertTestUser } from 'tests/users'
 import { recordSentMail } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { Permission, User } from '@/prisma-generated-pn-types'
@@ -26,14 +27,9 @@ let companyId: number
 
 async function createUser() {
     const username = `innlogging-${++counter}`
-    return prisma.user.create({
-        data: {
-            username,
-            email: `${username}@example.com`,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-            credentials: { create: { passwordHash: 'x' } },
-        },
+    return insertTestUser(username, {
+        email: `${username}@example.com`,
+        credentials: { create: { passwordHash: 'x' } },
     })
 }
 

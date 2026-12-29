@@ -1,4 +1,5 @@
 import { testDomainConfig } from 'tests/testDomains'
+import { insertTestUser } from 'tests/users'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
@@ -208,14 +209,7 @@ describe('external mail address validation', () => {
     })
 
     test('the email of a user is rejected, whatever its case', async () => {
-        const user = await prisma.user.create({
-            data: {
-                username: 'test-ext-user',
-                email: 'test-ext-user@gmail.com',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-        })
+        const user = await insertTestUser('test-ext-user', { email: 'test-ext-user@gmail.com' })
         await expect(mailAddressExternalOperations.create.internalCall({
             data: { address: 'Test-Ext-User@gmail.com', description: '' },
         })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
@@ -327,14 +321,7 @@ describe('mail flow traversal', () => {
             },
         })
         testGroupIds.push(group.id)
-        const user = await prisma.user.create({
-            data: {
-                username: 'test-group-user',
-                email: 'test-group@test.test',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-        })
+        const user = await insertTestUser('test-group-user', { email: 'test-group@test.test' })
         await prisma.membership.create({
             data: { userId: user.id, groupId: group.id, admin: false, active: true, order },
         })
@@ -366,22 +353,8 @@ describe('mail flow traversal', () => {
             },
         })
         testGroupIds.push(group.id)
-        const activeUser = await prisma.user.create({
-            data: {
-                username: 'test-active-member',
-                email: 'test-active-member@test.test',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-        })
-        const inactiveUser = await prisma.user.create({
-            data: {
-                username: 'test-inactive-member',
-                email: 'test-inactive-member@test.test',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-        })
+        const activeUser = await insertTestUser('test-active-member', { email: 'test-active-member@test.test' })
+        const inactiveUser = await insertTestUser('test-inactive-member', { email: 'test-inactive-member@test.test' })
         await prisma.membership.create({
             data: { userId: activeUser.id, groupId: group.id, admin: false, active: true, order },
         })
@@ -458,14 +431,7 @@ describe('destroy mailing list user relation', () => {
             },
         })
         testGroupIds.push(group.id)
-        const user = await prisma.user.create({
-            data: {
-                username: 'test-destroy-user',
-                email: 'test-destroy@test.test',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-        })
+        const user = await insertTestUser('test-destroy-user', { email: 'test-destroy@test.test' })
         await prisma.membership.create({
             data: { userId: user.id, groupId: group.id, admin: false, active: true, order },
         })
@@ -485,14 +451,7 @@ describe('destroy mailing list user relation', () => {
     })
 
     test('can destroy direct user relation when one exists', async () => {
-        const user = await prisma.user.create({
-            data: {
-                username: 'test-direct-user',
-                email: 'test-direct@test.test',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-        })
+        const user = await insertTestUser('test-direct-user', { email: 'test-direct@test.test' })
         const list = await mailingListOperations.create.internalCall({
             data: { name: 'test-direct-list', description: '' },
         })

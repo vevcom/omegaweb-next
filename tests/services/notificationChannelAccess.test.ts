@@ -1,4 +1,5 @@
 import { createChatSpace } from 'tests/chatSpaces'
+import { insertTestUser } from 'tests/users'
 import { activeMembersOf, testSession } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
 import { canSeeEvent } from '@/services/events/auth'
@@ -21,7 +22,6 @@ import {
     recipientsWhere,
 } from '@/services/notifications/methods/recipients'
 import { permissionOperations } from '@/services/permissions/operations'
-import { userPrivateSelection } from '@/services/users/constants'
 import { Smorekopp } from '@/services/error'
 import { afterEach, beforeEach, describe, expect, test } from '@jest/globals'
 import type { EventCanView, Permission } from '@/prisma-generated-pn-types'
@@ -285,17 +285,7 @@ describe('a notification', () => {
 })
 
 async function createUser(username: string): Promise<UserFiltered> {
-    return await prisma.user.create({
-        data: {
-            username,
-            email: `${username}@test.test`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
-    })
+    return await insertTestUser(username, { email: `${username}@test.test`, firstname: 'Test', lastname: 'Testesen' })
 }
 
 async function createGroupOf(userId: number) {

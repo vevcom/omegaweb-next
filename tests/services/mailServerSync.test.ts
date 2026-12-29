@@ -1,3 +1,4 @@
+import { insertTestUser } from 'tests/users'
 import { prisma } from '@/prisma-pn-client-instance'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { aliasMailAddressOperations, aliasOperations } from '@/services/mail/alias/operations'
@@ -359,14 +360,7 @@ function recipientsOf(list: StoredObject | undefined): string[] {
 const testGroupIds: number[] = []
 
 async function createTestUser(username: string, email: string) {
-    return prisma.user.create({
-        data: {
-            username,
-            email,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })
+    return insertTestUser(username, { email })
 }
 
 async function createTestGroup(members: { userId: number, active: boolean }[]) {

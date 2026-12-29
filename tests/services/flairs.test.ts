@@ -1,7 +1,7 @@
+import { insertTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
 import { flairOperations } from '@/services/flairs/operations'
-import { userPrivateSelection } from '@/services/users/constants'
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -23,15 +23,7 @@ async function idsByRank() {
 }
 
 beforeAll(async () => {
-    user = await prisma.user.create({
-        data: {
-            username: 'flairs-test',
-            email: 'flairs-test@omega.ntnu.no',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
-    })
+    user = await insertTestUser('flairs-test')
 })
 
 afterAll(async () => {

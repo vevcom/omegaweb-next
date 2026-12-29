@@ -1,5 +1,6 @@
 import { checksOf } from 'tests/migrations/checks'
 import { createChatSpace } from 'tests/chatSpaces'
+import { insertTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
 import { chatDirectAndGroupNotificationChannel } from '@/services/chat/directAndGroupNotificationChannel'
@@ -11,7 +12,6 @@ import { dispatchNextFeedNotification } from '@/services/notifications/methods/d
 import { notificationMethodOperations } from '@/services/notifications/methods/operations'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { workers } from '@/workers/definitions'
-import { userPrivateSelection } from '@/services/users/constants'
 import { Smorekopp } from '@/services/error'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { readFileSync } from 'node:fs'
@@ -236,16 +236,10 @@ describe('a feed', () => {
 })
 
 async function createUser(username: string): Promise<UserFiltered> {
-    return await prisma.user.create({
-        data: {
-            username,
-            email: `${username}@test.test`,
-            firstname: 'Testine',
-            lastname: 'Testesen',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
+    return await insertTestUser(username, {
+        email: `${username}@test.test`,
+        firstname: 'Testine',
+        lastname: 'Testesen',
     })
 }
 

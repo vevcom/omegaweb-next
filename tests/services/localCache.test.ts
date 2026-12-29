@@ -1,11 +1,11 @@
 import { inRender } from 'tests/app/serverRender'
+import { insertTestUser } from 'tests/users'
 import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
 import { LocalCache } from '@/lib/localCache'
 import { prisma } from '@/prisma-pn-client-instance'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineForward, defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { userPrivateSelection } from '@/services/users/constants'
 import { afterAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { z } from 'zod'
 import type { SessionMaybeUser } from '@/auth/session/Session'
@@ -174,15 +174,7 @@ describe('an answer and whom it was read for', () => {
     }
 
     test('a session that differs in anything is never given it, and one that is equal is', async () => {
-        const [anne, berit] = await Promise.all(usernames.map(username => prisma.user.create({
-            data: {
-                username,
-                email: `${username}@omega.ntnu.no`,
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-            select: userPrivateSelection,
-        })))
+        const [anne, berit] = await Promise.all(usernames.map(username => insertTestUser(username)))
         const permissions: SessionMaybeUser['permissions'] = ['USERS_USE']
         const membership = { groupId: 1, order: 1, admin: false, active: true, title: 'Medlem', userId: anne.id }
         const sessions: SessionMaybeUser[] = [
