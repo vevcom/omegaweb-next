@@ -36,4 +36,5 @@ export const oidcRoleContract = defineContract('oidcRoles', {
 
 export const oidcRoleInternalContract = defineSubContract('oidcRolesInternal', {
     readNamesForService: { params: oidcRoleParamsFieldSchemas.pick({ serviceId: true, userId: true }) },
+    readNamesAmongSpecial: { params: oidcRoleParamsFieldSchemas.pick({ special: true, userId: true }) },
 })

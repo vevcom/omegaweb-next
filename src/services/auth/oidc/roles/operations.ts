@@ -11,8 +11,8 @@ import { SpecialOidcRole } from '@/prisma-generated-pn-types'
 const specialNames: string[] = Object.values(SpecialOidcRole)
 
 /**
- * The dynamic roles, which are made on the site, and the reads that take the special ones with them. A dynamic
- * service is told those of both that it reads, by the scope `roles`.
+ * The dynamic roles, which are made on the site, and the reads that take the special ones with them. A
+ * service is told those that it reads, by the scope `roles`.
  */
 export const oidcRoleOperations = {
     create: defineOperation(oidcRoleContract.create, {
@@ -63,10 +63,7 @@ export const oidcRoleOperations = {
     groups: implementOidcRoleOperations(oidcRoleContract.groups, { ownsRoles: { special: null } }),
 
     internal: {
-        /**
-         * The names of the roles the service reads that the user has: by an active membership of a group, or a special
-         * role by the permission that always has it.
-         */
+        /** The names of the roles a dynamic service reads that the user has. */
         readNamesForService: defineSubOperation(oidcRoleInternalContract.readNamesForService, {
             read: true,
             operation: async ({ prisma, params: { serviceId, userId } }) => {
@@ -76,27 +73,51 @@ export const oidcRoleOperations = {
                         // A dynamic role that had the name of a special one before the code did does not pass for it.
                         NOT: { special: null, name: { in: specialNames } },
                     },
-                    select: {
-                        name: true,
-                        special: true,
-                        groups: {
-                            where: { group: { memberships: { some: { userId, active: true } } } },
-                            select: { groupId: true },
-                            take: 1,
-                        },
-                    },
+                    select: { name: true, special: true, groups: groupsGivingTo(userId) },
                     orderBy: { name: 'asc' },
                 })
-                const asksForPermissions = roles.some(({ special, groups }) => special && groups.length === 0)
-                const permissions = asksForPermissions
-                    ? await permissionOperations.readPermissionsOfUser.internalCall({ params: { userId } })
-                    : []
-                return roles
-                    .filter(({ special, groups }) => (
-                        groups.length > 0 || (special && permissions.includes(specialOidcRoles[special].alwaysHas))
-                    ))
-                    .map(({ name }) => name)
+                return namesHadBy(userId, roles)
+            },
+        }),
+
+        /** The names of those of these special roles that the user has. A role no one has read yet has no row. */
+        readNamesAmongSpecial: defineSubOperation(oidcRoleInternalContract.readNamesAmongSpecial, {
+            read: true,
+            operation: async ({ prisma, params: { special: asked, userId } }) => {
+                const rows = await prisma.oidcRole.findMany({
+                    where: { special: { in: asked } },
+                    select: { special: true, groups: groupsGivingTo(userId) },
+                })
+                return namesHadBy(userId, asked.map(special => ({
+                    name: special,
+                    special,
+                    groups: rows.find(row => row.special === special)?.groups ?? [],
+                })))
             },
         }),
     },
 } as const
+
+/** One of the role's groups that the user is an active member of, if there is any. */
+function groupsGivingTo(userId: number) {
+    return {
+        where: { group: { memberships: { some: { userId, active: true } } } },
+        select: { groupId: true },
+        take: 1,
+    } as const
+}
+
+type RoleOfUser = { name: string, special: SpecialOidcRole | null, groups: { groupId: number }[] }
+
+/** The names of the roles the user has: by one of the groups, or a special role by the permission that always has it. */
+async function namesHadBy(userId: number, roles: RoleOfUser[]): Promise<string[]> {
+    const asksForPermissions = roles.some(({ special, groups }) => special && groups.length === 0)
+    const permissions = asksForPermissions
+        ? await permissionOperations.readPermissionsOfUser.internalCall({ params: { userId } })
+        : []
+    return roles
+        .filter(({ special, groups }) => (
+            groups.length > 0 || (special && permissions.includes(specialOidcRoles[special].alwaysHas))
+        ))
+        .map(({ name }) => name)
+}

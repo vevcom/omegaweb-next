@@ -1,8 +1,10 @@
 import '@ow-server-only'
+import { oidcRoleOperations } from './roles/operations'
 import type { OidcScope } from './scopeNames'
 import type { Site } from '@/lib/sites/site'
 import type { Caller } from '@/services/serviceOperation'
 import type { Awaitable } from '@/lib/awaitable'
+import type { SpecialOidcRole } from '@/prisma-generated-pn-types'
 
 /**
  * A service that signs its users in through the provider, declared in code by the service that owns
@@ -13,17 +15,26 @@ export function implementSpecialOidcService({
     name,
     listClients,
     findClient,
+    roles = [],
     takesLoggedOutTo = () => false,
     ...everyClient
 }: SpecialOidcServiceDeclaration): SpecialOidcService {
     return {
         name,
         scopes: everyClient.scopes,
+        roles,
         listClients,
         clientOf: clientId => {
             const client = findClient(clientId)
-            // It has no secret, so what it may send as one is not read. It reads no roles.
-            return client && { ...client, ...everyClient, authenticate: () => undefined, rolesOf: () => [] }
+            return client && {
+                ...client,
+                ...everyClient,
+                // It has no secret, so what it may send as one is not read.
+                authenticate: () => undefined,
+                rolesOf: userId => oidcRoleOperations.internal.readNamesAmongSpecial.internalCall({
+                    params: { special: [...roles], userId },
+                }),
+            }
         },
         takesLoggedOutTo,
     }
@@ -36,6 +47,8 @@ type SpecialOidcServiceDeclaration = OidcServiceTerms & {
     listClients: () => ListedOidcClient[],
     /** The client of the service that `clientId` names. Null for any other id, and for all while it is not set up. */
     findClient: (clientId: string) => FoundOidcClient | null,
+    /** The special roles it reads, which it is told of by the scope `roles`. None when left out. */
+    roles?: readonly SpecialOidcRole[],
     /** Whether a visitor who has logged out may be sent to `url`. To none when left out. */
     takesLoggedOutTo?: (url: URL) => boolean,
 }
@@ -43,6 +56,7 @@ type SpecialOidcServiceDeclaration = OidcServiceTerms & {
 export type SpecialOidcService = {
     name: string,
     scopes: readonly OidcScope[],
+    roles: readonly SpecialOidcRole[],
     listClients: () => ListedOidcClient[],
     clientOf: (clientId: string) => OidcClient | null,
     takesLoggedOutTo: (url: URL) => boolean,

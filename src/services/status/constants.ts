@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { originAndHostOf } from '@/lib/originAndHostOf'
 
 export const workerHeartbeat = {
     /** How often the workers say that they are alive. */
@@ -12,3 +13,9 @@ export const workerHeartbeat = {
 
 /** What asks every entry without signing in. Left unset, nothing does. */
 export const statusKey = process.env.STATUS_KEY || undefined
+
+/**
+ * The status page, as browsers reach it. It signs its visitors in through the provider, as a client named by its host,
+ * see oidcService.ts. Left unset, it cannot.
+ */
+export const statusPage = originAndHostOf('STATUS_PAGE_URL')

@@ -2,12 +2,14 @@ import '@ow-server-only'
 import { siteOidcService } from './siteService'
 import { chatOidcService } from '@/services/chat/oidcService'
 import { webmailOidcService } from '@/services/mail/oidcService'
+import { statusOidcService } from '@/services/status/oidcService'
 import type { OidcClient, SpecialOidcService } from './implementSpecialService'
 
 /** Every service the code declares. A client id is the first's that knows it. */
 export const specialOidcServices: readonly SpecialOidcService[] = [
     webmailOidcService,
     chatOidcService,
+    statusOidcService,
     siteOidcService,
 ]
 

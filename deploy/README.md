@@ -75,14 +75,16 @@ An overlay includes `base` and fills in what it leaves open:
     reaches them too, and `EMAIL_ADMIN_URL`, to say whether they answer.
     `CHAT_AS_TOKEN`, `CHAT_MAS_CLIENT_SECRET` and `CHAT_HS_TOKEN` are secrets.
   - `STORE_S3_`: the bucket, whose keys are secrets. See [The store](#the-store).
-- **The status key.** `STATUS_KEY` is a secret, and optional. The status service that watches the site asks
-  `/api/status` with it, and so may you when nobody can sign in, see
+- **The status service.** `STATUS_KEY`, a secret, and `STATUS_PAGE_URL` are optional. The service that watches the site asks
+  `/api/status` with the key, and so may you when nobody can sign in, see
   [The status of the site](../docs/developers/architecture/status.md). Production does not start with
-  one shorter than 32 characters.
-- **What must agree with the other services.** The mail server and the chat have settings for the
-  app too, documented in mail-infrastructure and chat-infrastructure:
-  - The webmail and the chat's sign in are clients of the app's provider. The client id of each is
-    the host of its address here, `EMAIL_WEBMAIL_URL` and `CHAT_AUTH_URL`.
+  one shorter than 32 characters. `STATUS_PAGE_URL` is where its page is, whose visitors sign in through the app.
+- **What must agree with the other services.** The mail server, the chat and the status service have
+  settings for the app too, documented in mail-infrastructure, chat-infrastructure and vevcom/status:
+  - The webmail, the chat's sign in and the status page are clients of the app's provider. The client
+    id of each is the host of its address here, `EMAIL_WEBMAIL_URL`, `CHAT_AUTH_URL` and `STATUS_PAGE_URL`.
+    So each has a host of its own: one on the host of a site would take the place of that
+    site's client, and nobody could sign in to the site.
   - The chat has the same three secrets, and its server name is `CHAT_SERVER_NAME`.
   - The homeserver is told where the app is, as the app's address inside the cluster followed by
     `/api/chat/appservice`. The app answers there for any host, as it does the healthcheck.
