@@ -139,7 +139,7 @@ const { page, generateMetadata } = serverPage({
                                                 params: { userId, committeeParticipationId: part.id },
                                                 authorizerData: { userId },
                                             })}
-                                            closePopUpOnSuccess={`committee-${part.committee.shortName}-apply`}
+                                            closePopUpOnSuccess
                                             refreshOnSuccess
                                             submitText="Send søknad"
                                         />
@@ -149,7 +149,7 @@ const { page, generateMetadata } = serverPage({
                                                 authorizerData: { userId },
                                             })}
                                             defaultValues={{ text: part.text }}
-                                            closePopUpOnSuccess={`committee-${part.committee.shortName}-apply`}
+                                            closePopUpOnSuccess
                                             refreshOnSuccess
                                             submitText="Endre søknad"
                                         />
@@ -162,9 +162,7 @@ const { page, generateMetadata } = serverPage({
                                                 authorizerData: { userId },
                                             })}
                                             refreshOnSuccess
-                                            closePopUpOnSuccess={
-                                                `committee-${part.committee.shortName}-apply`
-                                            }
+                                            closePopUpOnSuccess
                                             confirmation="Er du sikker på at du vil slette søknaden?"
                                             submitColor="error"
                                             submitText="Slett søknad"
@@ -231,7 +229,7 @@ const { page, generateMetadata } = serverPage({
                                 `}
                                 submitColor="error"
                                 submitText="Fjern alle søknadstekster"
-                                closePopUpOnSuccess={`period-${period.name}-settings`}
+                                closePopUpOnSuccess
                                 refreshOnSuccess
                             />
                         </Form.Allowed>
@@ -251,7 +249,7 @@ const { page, generateMetadata } = serverPage({
                                 `}
                                 submitColor="error"
                                 submitText="Slett søknadsperiode"
-                                closePopUpOnSuccess={`period-${period.name}-settings`}
+                                closePopUpOnSuccess
                                 refreshOnSuccess
                             />
                         </Form.Allowed>

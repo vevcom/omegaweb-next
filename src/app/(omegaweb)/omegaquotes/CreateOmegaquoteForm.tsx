@@ -14,7 +14,7 @@ export default function CreateOmegaquoteForm({ userId }: { userId: number }) {
                     title="Ny Omegaquote"
                     submitText="Legg til"
                     refreshOnSuccess
-                    closePopUpOnSuccess="new_omega_quote"
+                    closePopUpOnSuccess
                     className="w-[400px]"
                 />
             </AddHeaderItemPopUp>

@@ -31,7 +31,7 @@ export default function ConnectCabinToLedgerForm({
                     defaultValues={ledgerAccount === null ? {} : { ledgerAccountId: ledgerAccount.id }}
                     submitText="Knytt til konto"
                     refreshOnSuccess
-                    closePopUpOnSuccess="cabinSettings"
+                    closePopUpOnSuccess
                     props={{ ledgerAccounts }}
                 />}
         </SettingsHeaderItemPopUp>
