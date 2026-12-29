@@ -17,7 +17,10 @@ export const CreateImageCollectionSubmitter = Submitter.fromCapability({
     <Field kind="string" name="collectionDescription" label="Beskrivelse" />
     {/* The admin level is collected here rather than after the fact: a collection created with an
       * empty one would be administrable by anyone until it was narrowed. */}
-    <div className="flex flex-col gap-[0.5em] min-w-[350px] mt-[1em]">
+    <div className="
+        flex flex-col gap-[0.5em] mt-[1em]
+        mobile:min-w-[350px]
+    ">
         <h3>{imageCollectionVisibility.admin.heading}</h3>
         <Field kind="adminVisibility" name="visibilityAdminRequirements" />
     </div>
@@ -25,7 +28,10 @@ export const CreateImageCollectionSubmitter = Submitter.fromCapability({
 
 export default function MakeNewCollection({ popUpKey }: { popUpKey: PopUpKeyType }) {
     return (
-        <div className="py-[2em] px-[7em] grid">
+        <div className="
+            grid
+            mobile:py-[2em] mobile:px-[7em]
+        ">
             <Form.Form
                 submitter={CreateImageCollectionSubmitter}
                 closePopUpOnSuccess={popUpKey}

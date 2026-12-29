@@ -54,6 +54,7 @@ export default async function LedgerAccountOverview({
             buttons get the same room to keep them from stretching to its height. */}
         <div className="
             mt-6 flex flex-row
+            max-mobile:flex-wrap
             [&>button]:mb-[calc(var(--gap)+1.15em+3px)]
         ">
             {

@@ -7,6 +7,7 @@ import { flairServerCapabilities } from '@/capabilities/flairs/serverCapabilitie
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
+import { changedImageDefaults } from '@/components/Image/changedImageDefaults'
 import Flair from '@/components/Flair/Flair'
 import PopUp from '@/components/PopUp/PopUp'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
@@ -42,7 +43,7 @@ const { page, generateMetadata } = serverPage({
                             submitText="Last opp"
                             refreshOnSuccess
                             closePopUpOnSuccess={`EditFlairImage${flair.id}`}
-                            defaultValues={{ imageLicenseId: null }}
+                            defaultValues={changedImageDefaults(flair.image)}
                         />
                     </PopUp>
                 </Form.Allowed>

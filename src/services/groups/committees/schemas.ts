@@ -1,14 +1,15 @@
-import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
+import { committeeLogoExtensions } from './constants'
+import { imageDataFieldSchemas, imageFileSchemaOf } from '@/services/images/subservice/schemas'
 import { z } from 'zod'
 
 export const committeeDataFieldSchemas = z.object({
     name: z.string().max(32).trim().min(1),
     shortName: z.string().max(32).trim().min(1),
     committeeIds: z.number().array(),
+    imageFile: imageFileSchemaOf(committeeLogoExtensions),
 }).merge(imageDataFieldSchemas.pick({
     imageName: true,
     imageAlt: true,
-    imageFile: true,
     imageLicenseId: true,
     imageCredit: true,
 }))

@@ -4,7 +4,8 @@ import { SubmitterContext } from './submitterContext'
 import UISubmitButton from '@/components/UI/SubmitButton'
 import { useContext, useId, useSyncExternalStore } from 'react'
 import type { FormStore } from './formStore'
-import type { Colors, Confirmation } from '@/components/UI/SubmitButton'
+import type { Colors } from '@/components/UI/SubmitButton'
+import type { Confirmation } from '@/components/UI/ConfirmedSubmit'
 import type { Context, ReactNode } from 'react'
 
 /**

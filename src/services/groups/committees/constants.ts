@@ -1,5 +1,7 @@
-import { expandedImageIncluder } from '@/services/images/subservice/constants'
+import { expandedImageIncluder, svgExtensions } from '@/services/images/subservice/constants'
 import type { Prisma } from '@/prisma-generated-pn-types'
+
+export const committeeLogoExtensions = svgExtensions
 
 export const committeeLogoIncluder = {
     logoImage: { include: expandedImageIncluder },

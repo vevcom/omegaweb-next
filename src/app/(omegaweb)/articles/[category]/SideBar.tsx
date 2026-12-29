@@ -128,6 +128,7 @@ function MainListContent({ category }: { category: ExpandedArticleCategoryWithVi
                             submitButton={false}
                             className="w-auto!"
                             props={{
+                                articleName: article.name,
                                 afterSave: () => {
                                     push(categoryHref)
                                     refresh()

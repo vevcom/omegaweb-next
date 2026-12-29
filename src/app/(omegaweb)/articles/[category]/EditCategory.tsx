@@ -78,7 +78,9 @@ export default function EditCategory({ category }: PropTypes) {
                         submitColor="error"
                         confirmation={{
                             confirm: true,
-                            text: 'Er du sikker på at du vil slette denne kategorien?',
+                            text:
+                                'Er du sikker på at du vil slette denne kategorien? ' +
+                                'Dette sletter også alle artiklene i kategorien.',
                         }}
                     />
                 </li>

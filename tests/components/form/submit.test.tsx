@@ -1,5 +1,6 @@
 import { Session } from '@/auth/session/Session'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
+import { InsidePopUpContext } from '@/contexts/PopUp'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -95,15 +96,13 @@ describe('a form with several submit buttons', () => {
     })
 
     test('sends by the answer to a confirmation and not by the button that asks it', async () => {
-        const page = await mounted(<Form.Form
-            submitter={fixtures.ConfirmedSubmitter}
-            defaultValues={{ title: 'Fest' }}
-            submitButton={false}
-        />)
+        const page = await mounted(<InsidePopUpContext.Provider value>
+            <Form.Form submitter={fixtures.ConfirmedSubmitter} defaultValues={{ title: 'Fest' }} submitButton={false} />
+        </InsidePopUpContext.Provider>)
         await page.press('Varsle')
         expect(fixtures.server.calls).toEqual([])
 
-        await page.press('')
+        await page.press('Ja')
         expect(fixtures.server.calls).toEqual([{ title: 'Fest', notify: true }])
     })
 

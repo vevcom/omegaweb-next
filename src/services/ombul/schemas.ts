@@ -1,6 +1,6 @@
-import { maxOmbulFileSize, ombulFileExtensions, ombulFileSizeMb } from './constants'
+import { maxOmbulFileSize, ombulCoverExtensions, ombulFileExtensions, ombulFileSizeMb } from './constants'
 import { Zpn } from '@/lib/fields/zpn'
-import { imageDataFieldSchemas, imageFileSchema } from '@/services/images/subservice/schemas'
+import { imageDataFieldSchemas, imageFileSchemaOf } from '@/services/images/subservice/schemas'
 import { z } from 'zod'
 
 const yearMessage = 'Må være mellom 1919 og nåværende år'
@@ -10,7 +10,8 @@ export const ombulDataFieldSchemas = z.object({
     ombulFile: z.instanceof(File, { message: `Filtypen må være en av ${ombulFileExtensions.join(', ')}` }).refine(
         file => file.size < maxOmbulFileSize, `Filen må være mindre enn ${ombulFileSizeMb} MB`
     ),
-    ombulCoverImage: imageFileSchema,
+    ombulCoverImage: imageFileSchemaOf(ombulCoverExtensions),
+    imageFile: imageFileSchemaOf(ombulCoverExtensions),
     year: Zpn.requiredNumber(
         z.number({ required_error: yearMessage }).int()
             .refine(val => val >= 1919 && val <= (new Date()).getUTCFullYear(), yearMessage),
@@ -29,7 +30,6 @@ export const ombulDataFieldSchemas = z.object({
 }).merge(imageDataFieldSchemas.pick({
     imageName: true,
     imageAlt: true,
-    imageFile: true,
     imageLicenseId: true,
     imageCredit: true,
 }))
