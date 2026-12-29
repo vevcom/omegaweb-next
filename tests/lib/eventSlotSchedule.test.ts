@@ -6,7 +6,7 @@ import {
 } from '@/services/events/slots/schedule'
 import { osloDateTime } from '@/lib/dates/oslo'
 import { describe, expect, test } from '@jest/globals'
-import type { SlotSchedule } from '@/services/events/slots/types'
+import type { SlotSchedule, SlotScheduleSetup } from '@/services/events/slots/types'
 
 const MINUTE = 60 * 1000
 const start = new Date('2027-01-20T09:00:00Z')
@@ -140,6 +140,40 @@ describe('the fields a schedule is in the setup form', () => {
         expect(fieldOf({ breakMinutes: 61 })).toBe('breakMinutes')
         expect(fieldOf({ longBreakEveryMinutes: 9, longBreakMinutes: 10 })).toBe('longBreakEveryMinutes')
         expect(fieldOf({ slotMinutes: 120, totalMinutes: 119 })).toBe('totalMinutes')
+    })
+
+    test('name one at a time, from the start to the longer breaks, when several stand in the way', () => {
+        const wrong: SlotScheduleSetup = {
+            slotsStart: null,
+            slotMinutes: null,
+            breakMinutes: 61,
+            totalMinutes: 0,
+            longBreaks: true,
+            longBreakEveryMinutes: 9,
+            longBreakMinutes: 121,
+        }
+        const putRight: SlotScheduleSetup[] = [
+            {},
+            { slotsStart: start },
+            { slotMinutes: 10 },
+            { breakMinutes: 5 },
+            { totalMinutes: 120 },
+            { longBreakEveryMinutes: 60 },
+            { longBreakMinutes: 10 },
+        ]
+        const problems = putRight.map((_, index) => (
+            slotsOrProblem(putRight.slice(0, index + 1).reduce((setup, fields) => ({ ...setup, ...fields }), wrong)).problem
+        ))
+
+        expect(problems).toEqual([
+            { field: 'slotsStart', message: 'Sett når den første tidsluken starter.' },
+            { field: 'slotMinutes', message: 'En tidsluke må vare fra 3 til 120 minutter.' },
+            { field: 'breakMinutes', message: 'Pausen mellom tidslukene må være fra 0 til 60 minutter.' },
+            { field: 'totalMinutes', message: 'Timeplanen må vare fra 1 til 720 minutter.' },
+            { field: 'longBreakEveryMinutes', message: 'Det må gå fra 10 til 720 minutter mellom de lengre pausene.' },
+            { field: 'longBreakMinutes', message: 'En lengre pause må være lengre enn den vanlige, og maks 120 minutter.' },
+            null,
+        ])
     })
 })
 
