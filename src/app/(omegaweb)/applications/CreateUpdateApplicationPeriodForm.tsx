@@ -1,8 +1,7 @@
 import { CreateApplicationPeriodSubmitter, UpdateApplicationPeriodSubmitter } from './ApplicationSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import type { ParticipatingCommittee } from './ApplicationSubmitters'
-import type { ExpandedApplicationPeriod } from '@/services/applications/periods/types'
+import type { ExpandedApplicationPeriod, ParticipatingCommittee } from '@/services/applications/periods/types'
 import type { ExpandedCommittee } from '@/services/groups/committees/types'
 
 type PropTypes = {
