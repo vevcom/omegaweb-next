@@ -146,7 +146,13 @@ const noPagingInternals = [
             + 'Only the parts read what its provider holds.',
     },
 ]
-const restrictedImportsOfPagingParts = [noRelativeImports, noInternalSubContract]
+// Two files give it, and only #pickText leads to the one that works where it is imported.
+const noPickTextByFile = {
+    group: ['**/contexts/Language', './Language', '**/contexts/pickTextOfRender', './pickTextOfRender'],
+    importNames: ['usePickText'],
+    message: 'Import usePickText from #pickText, which is the right one in a server and in a client component.',
+}
+const restrictedImportsOfPagingParts = [noRelativeImports, noInternalSubContract, noPickTextByFile]
 // Every file's, so an override of no-restricted-imports, which replaces the whole rule, spreads them.
 const restrictedImportsEverywhere = [...restrictedImportsOfPagingParts, ...noPagingInternals]
 // authorizerOfRequest reads a capability's authorizer and checks no types, so only what opens a capability uses it.

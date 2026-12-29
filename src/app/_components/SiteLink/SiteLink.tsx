@@ -1,13 +1,15 @@
 'use client'
 import FollowedLinkBar from './FollowedLinkBar'
+import { usePickText } from '#pickText'
 import useDomainContext from '@/hooks/useDomainContext'
 import { isAppWidePath } from '@/lib/sites/context'
 import Link from 'next/link'
+import type { WithLanguageTexts } from '@/lib/languages'
 import type { AppHref, ExternalHref } from '@/lib/sites/href'
 import type { ServedOn } from '@/lib/sites/context'
 import type { ComponentProps } from 'react'
 
-type PropTypes = Omit<ComponentProps<typeof Link>, 'href'> & {
+type PropTypes = WithLanguageTexts<Omit<ComponentProps<typeof Link>, 'href'>> & {
     /** A page of the app, from a link object, or a url outside it. Never one already resolved for the domain. */
     href: AppHref | ExternalHref,
     /** Go by the main domain of the page's site even from a domain that serves it: the explicit way over to another site. */
@@ -32,16 +34,26 @@ const ROUTER_PROPS = ['prefetch', 'replace', 'scroll', 'shallow', 'passHref', 'l
  * A link the router follows shows a bar at the top of the page until the new page is there. The browser
  * says so itself for one it follows, to an app-wide path or another domain.
  */
-export default function SiteLink({ href, toMainDomainServingSite, servedOn, children, ...props }: PropTypes) {
+export default function SiteLink({
+    href,
+    toMainDomainServingSite,
+    servedOn,
+    children,
+    title,
+    'aria-label': ariaLabel,
+    ...props
+}: PropTypes) {
+    const pickText = usePickText()
+    const pickedTexts = { title: pickText(title), 'aria-label': pickText(ariaLabel) }
     const context = useDomainContext()
     const resolved = context.resolveHref(href, { toMainDomainServingSite, servedOn })
     if (isAppWidePath(resolved)) {
         const anchorProps = Object.fromEntries(Object.entries(props).filter(([name]) => !ROUTER_PROPS.includes(name)))
-        return <a href={resolved} {...anchorProps}>{children}</a>
+        return <a href={resolved} {...anchorProps} {...pickedTexts}>{pickText(children)}</a>
     }
     return (
-        <Link href={resolved} {...props}>
-            {children}
+        <Link href={resolved} {...props} {...pickedTexts}>
+            {pickText(children)}
             <FollowedLinkBar />
         </Link>
     )

@@ -48,7 +48,7 @@ export default function CompanyPicker({ label, picked, known, onPick }: CompanyP
         <SelectedCompany label={label} company={company} none="Ingen bedrift">
             {(allowed.readCompanies.authorized || company) && <PickInPopUp
                 mayPick={allowed.readCompanies.authorized}
-                pickText={company ? 'Bytt' : 'Velg bedrift'}
+                buttonText={company ? 'Bytt' : 'Velg bedrift'}
                 onRemove={company && (() => onPick(null))}
             >
                 {close => <Paging.Provider

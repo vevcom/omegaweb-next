@@ -1,9 +1,11 @@
+import { usePickText as mockUsePickText } from '#pickText'
 import { PopUpContext } from '@/contexts/PopUp'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { PropTypes as PopUpPropTypes } from '@/components/PopUp/PopUp'
 import type { LinkableEvent, LinkedEvent } from '@/services/events/types'
-import type { ReactElement, ReactNode } from 'react'
+import type { LanguageNode } from '@/lib/languages'
+import type { ReactElement } from 'react'
 
 let mockButtons = new Map<string, () => void>()
 
@@ -15,9 +17,10 @@ jest.mock('../../src/app/_components/PopUp/PopUp', () => ({
 }))
 jest.mock('../../src/app/_components/UI/Button', () => ({
     __esModule: true,
-    default: ({ children, onClick }: { children: ReactNode, onClick: () => void }) => {
-        mockButtons.set(mockTextOf(<>{children}</>), onClick)
-        return <button>{children}</button>
+    default: ({ children, onClick }: { children: LanguageNode, onClick: () => void }) => {
+        const shown = mockUsePickText()(children)
+        mockButtons.set(mockTextOf(<>{shown}</>), onClick)
+        return <button>{shown}</button>
     },
 }))
 const loading = import('@/components/Event/LinkedEventPicker')

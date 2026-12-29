@@ -1,17 +1,19 @@
 'use client'
+import { texts } from './texts'
 import TextInput from '@/UI/TextInput'
 import { useSearchQueryParam } from '@/hooks/useSearchQueryParam'
 import { searchMaxLength } from '@/services/search/constants'
+import type { LanguageText } from '@/lib/languages'
 
 type PropTypes = {
     defaultValue: string
-    label?: string
+    label?: LanguageText
 }
 
 /**
  * Writes the search to the `search` query param, so the page reads it from `searchParams` and filters on the server.
  */
-export default function SearchBar({ defaultValue, label = 'Søk' }: PropTypes) {
+export default function SearchBar({ defaultValue, label = texts.search }: PropTypes) {
     const setSearch = useSearchQueryParam()
 
     return (

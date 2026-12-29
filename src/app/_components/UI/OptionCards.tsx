@@ -1,12 +1,14 @@
 'use client'
+import { usePickText } from '#pickText'
+import type { LanguageText } from '@/lib/languages'
 
 type Option<Value extends string> = {
     value: Value,
-    title: string,
+    title: LanguageText,
     /** A line saying what choosing it means. */
-    hint: string,
+    hint: LanguageText,
     /** Why it cannot be chosen now, shown in place of the hint. */
-    blocked?: string | null,
+    blocked?: LanguageText | null,
 }
 
 /**
@@ -18,6 +20,8 @@ export default function OptionCards<Value extends string>({ options, value, onCh
     value: Value,
     onChange: (value: Value) => void,
 }) {
+    const pickText = usePickText()
+
     return <div className="
         grid grid-cols-4 gap-2
         max-mobile:grid-cols-2
@@ -37,8 +41,8 @@ export default function OptionCards<Value extends string>({ options, value, onCh
                 `}
             `}
         >
-            <span className="font-bold">{option.title}</span>
-            <span className="text-s text-base-content/80">{option.blocked ?? option.hint}</span>
+            <span className="font-bold">{pickText(option.title)}</span>
+            <span className="text-s text-base-content/80">{pickText(option.blocked ?? option.hint)}</span>
         </button>)}
     </div>
 }

@@ -8,10 +8,10 @@ import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { authLinks } from '@/pageKits/auth/links'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { domainContextOfRequest, redirectToServingDomain, siteRedirect } from '@/app/domainContextOfRequest'
-import { textPicker } from '@/lib/languages'
+import { isWrittenInLanguages, textPicker } from '@/lib/languages'
 import { notFound, unstable_rethrow as unstableRethrow } from 'next/navigation'
 import { cache } from 'react'
-import type { PickText } from '@/lib/languages'
+import type { LanguageText, PickText } from '@/lib/languages'
 import type { ErrorCode } from '@/services/error'
 import type { AllowedCapabilities, CapabilityAuthorizers } from '@/auth/authorizer/capabilities'
 import type { AnySession } from '@/auth/session/Session'
@@ -39,6 +39,9 @@ type PageProps<Params extends object> = {
     params: Promise<Params>,
     searchParams: Promise<SearchParams>,
 }
+
+/** Next's metadata, with a title that may be in several languages. */
+type PageMetadata = Omit<Metadata, 'title'> & { title?: Metadata['title'] | LanguageText }
 
 /** The capabilities a page or layout declares, built from its data and the session of the request. */
 export type CapabilitiesOf<Data, Authorizers> = (data: Data, session: ServerPageSession) => Authorizers
@@ -155,8 +158,8 @@ async function authPathWithCallback(page: 'login' | 'register') {
  * in `render` as `allowed`, the result of each under the same key. They do not guard the page - a
  * refused one only tells `render` to leave out what the user may not do (an edit button, a form).
  * Access to the page itself is decided in `operation`.
- * @param metadata - Optional Next.js metadata from the loaded data. Titles are plain -
- * the root layout's title template appends the site name.
+ * @param metadata - Optional Next.js metadata from the loaded data. A title is plain, since the root
+ * layout's title template appends the site name, and may be a text in several languages.
  * @param render - Renders the page from the loaded data, what is allowed and the session, with `pickText`, which
  * gives a text in the language the page is read in.
  *
@@ -192,7 +195,7 @@ export function serverPage<
     servedOn?: ServedOn,
     operation: (args: PageOperationArgs<Params>) => Awaitable<Data>,
     capabilities?: CapabilitiesOf<Data, Authorizers>,
-    metadata?: (data: Data) => Metadata,
+    metadata?: (data: Data) => PageMetadata,
     render: (args: {
         data: Data,
         allowed: AllowedOf<Authorizers>,
@@ -231,7 +234,7 @@ export function serverPage<
     const page = async (props: PageProps<Params>): Promise<ReactNode> => {
         try {
             const loaded = await load(await serializeProps(props))
-            const pageTitle = metadata ? metadata(loaded.data).title : undefined
+            const pageTitle = metadata ? withPickedTitle(metadata(loaded.data), loaded.pickText).title : undefined
             return (
                 <LanguageProvider language={loaded.session.uiPreferences.language}>
                     {typeof pageTitle === 'string' && <PageTitleSetter title={pageTitle} />}
@@ -247,7 +250,7 @@ export function serverPage<
         if (!metadata) return {}
         try {
             const loaded = await load(await serializeProps({ ...props, params: props.params.then(encodedAsPageParams) }))
-            return metadata(loaded.data)
+            return withPickedTitle(metadata(loaded.data), loaded.pickText)
         } catch (error) {
             await handleServiceError(error)
             return { title: 'Feil' }
@@ -401,4 +404,10 @@ export async function withPageSession<Result>(
     callback: (session: ServerPageSession) => Awaitable<Result>
 ): Promise<Result> {
     return callback(await RenderCacheServerSession.fromNextAuth())
+}
+
+function withPickedTitle({ title, ...metadata }: PageMetadata, pickText: PickText): Metadata {
+    // Left out and not undefined, which Next would read as no title and not as the layout's.
+    if (title === undefined) return metadata
+    return { ...metadata, title: isWrittenInLanguages(title) ? pickText(title) : title }
 }

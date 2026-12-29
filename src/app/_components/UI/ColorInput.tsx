@@ -1,8 +1,10 @@
 'use client'
 import { fieldPeerBackgroundClassNames, fieldWrapperClassName } from './fieldClassNames'
+import { usePickText } from '#pickText'
 import { rgbToHex } from '@/lib/colors'
 import { useId, useState } from 'react'
 import type { FieldBackground } from './fieldClassNames'
+import type { LanguageText } from '@/lib/languages'
 import type { InputHTMLAttributes, ChangeEvent } from 'react'
 
 export type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name'> & {
@@ -12,7 +14,7 @@ export type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'na
         green: number,
         blue: number
     }
-    label: string,
+    label: LanguageText,
     background?: FieldBackground,
 }
 
@@ -35,6 +37,7 @@ export default function ColorInput({
     onChange,
     ...props
 }: PropTypes) {
+    const pickText = usePickText()
     const domId = useId()
     const inputId = props.id ?? domId
 
@@ -95,7 +98,7 @@ export default function ColorInput({
                     transition-all duration-300 pointer-events-none z-1
                 "
             >
-                {label}
+                {pickText(label)}
             </label>
         </div>
     )

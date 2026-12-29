@@ -1,5 +1,7 @@
 'use client'
 import { drawRows } from './drawRows'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import Button from '@/components/UI/Button'
 import { usePagingData } from '@/contexts/paging/MakePaging'
@@ -34,6 +36,7 @@ export default function EndlessScroll<Data, Cursor, Details>({
     wrapper = children => <>{children}</>,
     loadingInfoWrapper
 }: PropTypes<Data, Cursor, Details>) {
+    const pickText = usePickText()
     const { loading, state, loadMore, startPage } = usePagingData(paging)
 
     const [ref, inView] = useInView({
@@ -67,14 +70,14 @@ export default function EndlessScroll<Data, Cursor, Details>({
     const showButton = !state.allLoaded && buttonReadyFor === state
 
     const loadingStatus = loading ? (
-        <i className="text-base-content">Laster inn flere...</i>
+        <i className="text-base-content">{pickText(texts.loadingMore)}</i>
     ) : (
         <>
             <i className="text-base-content" style={{ opacity: showButton ? 0 : 1 }}>
-                Ingen flere å laste inn
+                {pickText(texts.noMore)}
             </i>
             <Button type="button" style={{ opacity: showButton ? 1 : 0 }} onClick={loadMoreCallback}>
-                Last inn flere
+                {texts.loadMore}
             </Button>
         </>
     )

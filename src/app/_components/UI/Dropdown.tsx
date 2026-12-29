@@ -1,22 +1,27 @@
 'use client'
+import { texts } from './texts'
 import { fieldBackgroundClassNames, fieldWrapperClassName } from './fieldClassNames'
+import { usePickText } from '#pickText'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
 import useKeyPress from '@/hooks/useKeyPress'
 import { useEffect, useId, useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCheck, faChevronDown } from '@fortawesome/free-solid-svg-icons'
+import type { LanguageText } from '@/lib/languages'
 import type { ChangeEvent, KeyboardEvent } from 'react'
 
 export type DropdownOption<ValueType> = {
     value: ValueType,
-    label?: string,
+    label?: LanguageText,
     key?: string,
     /** A heading over this option and the ones after it, for options kept in sections. */
-    section?: string,
+    section?: LanguageText,
 }
 
+type PickedOption<ValueType> = Omit<DropdownOption<ValueType>, 'label' | 'section'> & { label: string, section?: string }
+
 export type PropTypes<ValueType> = {
-    label: string,
+    label: LanguageText,
     options: DropdownOption<ValueType>[],
     /** Makes the field that opens the options a text field, which narrows them to those whose label holds what is typed. */
     searchable?: boolean,
@@ -70,13 +75,18 @@ const triggerBackgroundClassNames = {
 export default function Dropdown<ValueType extends string | number>(props: PropTypes<ValueType>) {
     const {
         label,
-        options,
         searchable = false,
         color = 'base',
         background = 'base200',
         className,
         disabled,
     } = props
+    const pickText = usePickText()
+    const options = props.options.map(option => ({
+        ...option,
+        label: pickText(option.label) ?? String(option.value),
+        section: pickText(option.section),
+    }))
     const [uncontrolledPicks, setUncontrolledPicks] = useState(() => picksOf(props.defaultValue))
     const picks = props.value === undefined ? uncontrolledPicks : picksOf(props.value)
     const [lastPicked, setLastPicked] = useState<ValueType>()
@@ -87,7 +97,7 @@ export default function Dropdown<ValueType extends string | number>(props: PropT
     const listboxId = `${domId}-listbox`
 
     const listedOptions = searchable
-        ? options.filter(option => labelOf(option).toLowerCase().includes(searchTerm.toLowerCase()))
+        ? options.filter(option => option.label.toLowerCase().includes(searchTerm.toLowerCase()))
         : options
     const shownOption = props.multiple ? undefined : options.find(option => option.value === picks[0])
 
@@ -98,7 +108,7 @@ export default function Dropdown<ValueType extends string | number>(props: PropT
     const ref = useClickOutsideRef(close)
     useKeyPress('Escape', close)
 
-    const pick = (option: DropdownOption<ValueType>) => {
+    const pick = (option: PickedOption<ValueType>) => {
         setLastPicked(option.value)
         if (props.multiple) {
             const toggled = picks.includes(option.value)
@@ -144,7 +154,7 @@ export default function Dropdown<ValueType extends string | number>(props: PropT
         if (!open) setOpen(true)
     }
 
-    const shownLabel = shownOption ? labelOf(shownOption) : ''
+    const shownLabel = shownOption?.label ?? ''
 
     return (
         <div
@@ -173,7 +183,7 @@ export default function Dropdown<ValueType extends string | number>(props: PropT
                         autoComplete="off"
                         disabled={disabled}
                         value={open ? searchTerm : shownLabel}
-                        placeholder={open && props.multiple ? 'Søk' : undefined}
+                        placeholder={open && props.multiple ? pickText(texts.search) : undefined}
                         onFocus={openWithActive}
                         onChange={handleSearchChange}
                         onKeyDown={handleKeyDown}
@@ -212,7 +222,7 @@ export default function Dropdown<ValueType extends string | number>(props: PropT
                 )
             }
             <label htmlFor={domId} className={labelClassName(open || Boolean(shownOption))}>
-                {label}
+                {pickText(label)}
             </label>
             {
                 searchable && <FontAwesomeIcon icon={faChevronDown} className={`
@@ -228,7 +238,7 @@ export default function Dropdown<ValueType extends string | number>(props: PropT
                         activeIndex={activeIndex}
                         onPick={pick}
                         onActivate={setActiveIndex}
-                        emptyText={searchable ? 'Ingen treff' : undefined}
+                        emptyText={searchable ? pickText(texts.noHits) : undefined}
                         id={listboxId}
                     />
                 )
@@ -246,10 +256,10 @@ function DropdownPanel<ValueType extends string | number>({
     emptyText,
     id,
 }: {
-    options: DropdownOption<ValueType>[],
+    options: PickedOption<ValueType>[],
     picks: ValueType[],
     activeIndex: number,
-    onPick: (option: DropdownOption<ValueType>) => void,
+    onPick: (option: PickedOption<ValueType>) => void,
     onActivate: (index: number) => void,
     emptyText?: string,
     id: string,
@@ -293,7 +303,7 @@ function DropdownPanel<ValueType extends string | number>({
                             onMouseEnter={() => onActivate(index)}
                             data-active={index === activeIndex}
                         >
-                            <span className="text-inherit">{labelOf(option)}</span>
+                            <span className="text-inherit">{option.label}</span>
                             {picks.includes(option.value) && <FontAwesomeIcon icon={faCheck} className="text-inherit" />}
                         </button>
                     </li>
@@ -306,10 +316,6 @@ function DropdownPanel<ValueType extends string | number>({
 function picksOf<ValueType extends string | number>(value: ValueType | ValueType[] | undefined): ValueType[] {
     if (value === undefined) return []
     return Array.isArray(value) ? value : [value]
-}
-
-function labelOf(option: DropdownOption<string | number>) {
-    return option.label ?? String(option.value)
 }
 
 function labelClassName(floated: boolean) {

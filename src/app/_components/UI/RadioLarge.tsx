@@ -1,3 +1,5 @@
+import { usePickText } from '#pickText'
+import type { LanguageText } from '@/lib/languages'
 
 export default function RadioLarge<ValueType extends number | string>({
     name,
@@ -12,9 +14,11 @@ export default function RadioLarge<ValueType extends number | string>({
     onChange?: (newValue: ValueType) => unknown,
     options: {
         value: ValueType,
-        label: string,
+        label: LanguageText,
     }[]
 }) {
+    const pickText = usePickText()
+
     return <div className="
         flex flex-row m-[1rem] text-l
         [&>div>label]:p-[5px] [&>div>label]:border-3 [&>div>label]:border-[#ccc]
@@ -40,7 +44,7 @@ export default function RadioLarge<ValueType extends number | string>({
                     }}
                 />
                 <label htmlFor={id} >
-                    {option.label}
+                    {pickText(option.label)}
                 </label>
             </div>
         })}

@@ -1,7 +1,7 @@
 'use client'
 import { defineKind } from './kind'
 import Checkbox from '@/components/UI/Checkbox'
-import type { ReactNode } from 'react'
+import type { LanguageNode } from '@/lib/languages'
 
 type Choosable = string | number
 
@@ -47,7 +47,7 @@ interface ChoicesSpec {
 
 type ListOf<Value> = [Value] extends [never] ? never : Value[]
 
-type ChoicesProps<Value> = { options: { value: Value, label: ReactNode, disabled?: boolean }[] }
+type ChoicesProps<Value> = { options: { value: Value, label: LanguageNode, disabled?: boolean }[] }
 
 function isChoosable(value: unknown): value is Choosable {
     return typeof value === 'string' || typeof value === 'number'

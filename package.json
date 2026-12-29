@@ -3,6 +3,12 @@
   "author": "vevcom",
   "version": "0.1.0",
   "private": true,
+  "imports": {
+    "#pickText": {
+      "react-server": "./src/contexts/pickTextOfRender.ts",
+      "default": "./src/contexts/Language.tsx"
+    }
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

@@ -1,6 +1,7 @@
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import HeaderSearch from '@/components/HeaderItems/HeaderSearch'
 import React from 'react'
+import type { LanguageText } from '@/lib/languages'
 
 export default function PageWrapper({
     children,
@@ -14,7 +15,7 @@ export default function PageWrapper({
     children: React.ReactNode,
     headerItem?: React.ReactNode,
     /** Shows a search in the header, written to the `search` query param for the page to filter on. */
-    search?: { value: string, label?: string },
+    search?: { value: string, label?: LanguageText },
     fillHeight?: boolean,
     hideTitle?: boolean,
     /** For pages laid out as islands: drops the wrapper's base-100 panel so the page background shows through. */

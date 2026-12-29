@@ -1,3 +1,4 @@
+import { usePickText as mockUsePickText } from '#pickText'
 import { CompanySelectionContext } from '@/contexts/CompanySelection'
 import { PopUpContext } from '@/contexts/PopUp'
 import { testSession } from 'tests/utils'
@@ -6,6 +7,7 @@ import { useContext } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { AnySession } from '@/auth/session/Session'
 import type { PropTypes as PopUpPropTypes } from '@/components/PopUp/PopUp'
+import type { LanguageNode } from '@/lib/languages'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type React from 'react'
 import type { ReactNode } from 'react'
@@ -46,9 +48,10 @@ jest.mock('../../src/app/_components/Company/CompanyChooser', () => ({
 }))
 jest.mock('../../src/app/_components/UI/Button', () => ({
     __esModule: true,
-    default: ({ children, onClick }: { children: ReactNode, onClick: () => void }) => {
-        mockButtons.set(children, onClick)
-        return <button>{children}</button>
+    default: ({ children, onClick }: { children: LanguageNode, onClick: () => void }) => {
+        const shown = mockUsePickText()(children)
+        mockButtons.set(shown, onClick)
+        return <button>{shown}</button>
     },
 }))
 const loading = import('@/components/Company/CompanyPicker')

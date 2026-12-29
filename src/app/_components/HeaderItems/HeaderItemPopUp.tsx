@@ -1,6 +1,6 @@
-
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import PopUp from '@/components/PopUp/PopUp'
-import React from 'react'
 import { FontAwesomeIcon, type FontAwesomeIconProps } from '@fortawesome/react-fontawesome'
 import {
     faArchive,
@@ -13,13 +13,15 @@ import {
     faUpload,
     faUsers,
 } from '@fortawesome/free-solid-svg-icons'
+import type { LanguageNode, LanguageText } from '@/lib/languages'
 import type { PropTypes as PopUpProps } from '@/components/PopUp/PopUp'
 
-type PropTypes = Omit<PopUpProps, 'showButtonContent'> & { scale?: number, label?: React.ReactNode }
+type PropTypes = Omit<PopUpProps, 'showButtonContent'> & { scale?: number, label?: LanguageNode }
 
-function createHeaderItemPopUp(icon: FontAwesomeIconProps['icon'] | null, scale = 40, defaultLabel?: string) {
+function createHeaderItemPopUp(icon: FontAwesomeIconProps['icon'] | null, scale = 40, defaultLabel?: LanguageText) {
     return function HeadItemPopUp({ showButtonClass, children, scale: overrideScale, label = defaultLabel, ...props }:
                                   PropTypes) {
+        const pickText = usePickText()
         const buttonScale = overrideScale ?? scale
         const iconScale = Math.round(buttonScale * (label ? 0.4 : 0.55))
         const iconStyle = { width: `${iconScale}px`, height: `${iconScale}px` }
@@ -29,7 +31,7 @@ function createHeaderItemPopUp(icon: FontAwesomeIconProps['icon'] | null, scale 
             showButtonContent = {
                 label ? (
                     <>
-                        <span className="text-m font-medium whitespace-nowrap">{label}</span>
+                        <span className="text-m font-medium whitespace-nowrap">{pickText(label)}</span>
                         {icon && <FontAwesomeIcon style={iconStyle} icon={icon} />}
                     </>
                 ) : icon && (
@@ -61,7 +63,7 @@ function createHeaderItemPopUp(icon: FontAwesomeIconProps['icon'] | null, scale 
  * f.ex add users or create new ombul, image, ...
  * Often a Form will be rendered as children
  */
-export const AddHeaderItemPopUp = createHeaderItemPopUp(faPlus, 40, 'Ny')
+export const AddHeaderItemPopUp = createHeaderItemPopUp(faPlus, 40, texts.newOne)
 
 /**
  * Component that can be used to show a help pop up for a page
@@ -97,14 +99,14 @@ export const TagHeasderItemPopUp = createHeaderItemPopUp(faTag)
 /**
  * Component that can be used to show a archive pop up for a page
  */
-export const ArchiveHeaderItemPopUp = createHeaderItemPopUp(faArchive, 40, 'Arkiv')
+export const ArchiveHeaderItemPopUp = createHeaderItemPopUp(faArchive, 40, texts.archive)
 
 /**
  * Component that can be used to open a QR code scanner in a pop up
  */
-export const ScanHeaderItemPopUp = createHeaderItemPopUp(faQrcode, 40, 'Skann')
+export const ScanHeaderItemPopUp = createHeaderItemPopUp(faQrcode, 40, texts.scan)
 
 /**
  * Component that can be used to open everything there is to administrate on a page, by name
  */
-export const AdminHeaderItemPopUp = createHeaderItemPopUp(null, 40, 'Administrer')
+export const AdminHeaderItemPopUp = createHeaderItemPopUp(null, 40, texts.administrate)

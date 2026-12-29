@@ -1,6 +1,7 @@
 'use client'
 import { useGeneration, useOwnStore } from './Field'
 import { RowContext, useResolvedPath } from './rowContext'
+import { usePickText } from '#pickText'
 import Button from '@/components/UI/Button'
 import ReorderableList from '@/components/UI/ReorderableList'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -8,6 +9,7 @@ import { faPlus } from '@fortawesome/free-solid-svg-icons'
 import { useCallback, useContext, useLayoutEffect, useSyncExternalStore } from 'react'
 import type { FormStore } from './formStore'
 import type { ListPathsOf, RowOf, ValueAt } from './pathTypes'
+import type { LanguageText } from '@/lib/languages'
 import type { Context, ReactNode } from 'react'
 
 /**
@@ -20,6 +22,7 @@ import type { Context, ReactNode } from 'react'
  */
 export function makeList(OwnStoreContext: Context<FormStore | null>) {
     return function List({ name, newRow, addText, reorderable, namedBy, className, after, children }: AnyListProps) {
+        const pickText = usePickText()
         const store = useOwnStore(OwnStoreContext, `The list "${name}"`)
         const path = useResolvedPath(name)
         const outer = useContext(RowContext)?.rows ?? []
@@ -56,7 +59,7 @@ export function makeList(OwnStoreContext: Context<FormStore | null>) {
                 onClick={() => store.addRow(path, newRow)}
                 className="self-start w-auto! m-0!"
             >
-                <FontAwesomeIcon icon={faPlus} /> {addText}
+                <FontAwesomeIcon icon={faPlus} /> {pickText(addText)}
             </Button>}
         </>
     }
@@ -74,7 +77,7 @@ export type ListOf<Input> = <Name extends ListPathsOf<Input>>(props: {
 
 type ListLayout = {
     /** The text of the button that adds a row. Without it the list offers none. */
-    addText?: string,
+    addText?: LanguageText,
     reorderable?: boolean,
     className?: string,
     /** What is shown after the rows and before the button that adds one. */

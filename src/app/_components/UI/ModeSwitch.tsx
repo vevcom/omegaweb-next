@@ -1,11 +1,13 @@
 'use client'
+import { usePickText } from '#pickText'
 import { motion } from 'framer-motion'
 import { useId } from 'react'
+import type { LanguageText } from '@/lib/languages'
 
 type PropTypes<ValueType extends string> = {
     options: {
         value: ValueType,
-        label: string,
+        label: LanguageText,
     }[],
     value: ValueType,
     onChange: (newValue: ValueType) => void,
@@ -24,6 +26,7 @@ export default function ModeSwitch<ValueType extends string>({
     onChange,
     compact = false,
 }: PropTypes<ValueType>) {
+    const pickText = usePickText()
     const layoutId = useId()
 
     return (
@@ -61,7 +64,7 @@ export default function ModeSwitch<ValueType extends string>({
                                 transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }}
                             />
                         )}
-                        <span className="relative z-1">{option.label}</span>
+                        <span className="relative z-1">{pickText(option.label)}</span>
                     </button>
                 )
             })}

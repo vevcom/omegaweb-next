@@ -3,6 +3,7 @@ import { defineKind } from './kind'
 import { SelectString } from '@/components/UI/Select'
 import { useLayoutEffect } from 'react'
 import type { ControlledBinding } from './kind'
+import type { LanguageText } from '@/lib/languages'
 
 type Selectable = string | number | null
 
@@ -16,7 +17,7 @@ interface SelectSpec {
     props: SelectProps<Exclude<this['value'], object>>,
 }
 
-type SelectProps<Value> = { options: { value: Value, label: string }[] }
+type SelectProps<Value> = { options: { value: Value, label: LanguageText }[] }
 
 type SelectInputProps<Value> = { label: string, field: ControlledBinding<Value> } & SelectProps<Value>
 

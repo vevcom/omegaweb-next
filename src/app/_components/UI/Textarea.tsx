@@ -1,15 +1,18 @@
 import { fieldBackgroundClassNames } from './fieldClassNames'
+import { usePickText } from '#pickText'
 import { useId } from 'react'
 import type { FieldBackground } from './fieldClassNames'
+import type { LanguageText } from '@/lib/languages'
 import type { TextareaHTMLAttributes } from 'react'
 
 type PropTypes = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'name'> & {
     name: string,
-    label?: string,
+    label?: LanguageText,
     background?: FieldBackground,
 }
 
 export default function Textarea({ label, background = 'base200', className, id, ...props }: PropTypes) {
+    const pickText = usePickText()
     const domId = useId()
     const inputId = id ?? domId
 
@@ -18,7 +21,7 @@ export default function Textarea({ label, background = 'base200', className, id,
             flex flex-col gap-1 mt-2 w-full
             ${className ?? ''}
         `}>
-            <label htmlFor={inputId} className="text-s text-base-content/80">{ label }</label>
+            <label htmlFor={inputId} className="text-s text-base-content/80">{pickText(label)}</label>
             <textarea
                 {...props}
                 id={inputId}

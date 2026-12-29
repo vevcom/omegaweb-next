@@ -1,11 +1,13 @@
 import { fieldBackgroundClassNames, fieldColorClassNames, fieldWrapperClassName } from './fieldClassNames'
+import { usePickText } from '#pickText'
 import { useId } from 'react'
 import type { FieldBackground, FieldColor } from './fieldClassNames'
+import type { LanguageText } from '@/lib/languages'
 import type { InputHTMLAttributes } from 'react'
 
 export type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name'> & {
     name?: string,
-    label: string,
+    label: LanguageText,
     type?: 'text' | 'password' | 'number',
     color?: FieldColor,
     background?: FieldBackground,
@@ -23,6 +25,7 @@ export default function TextInput({
     id,
     ...props
 }: PropTypes) {
+    const shownLabel = usePickText()(label)
     const domId = useId()
     const inputId = id ?? domId
 
@@ -53,7 +56,7 @@ export default function TextInput({
                     ${fieldColorClassNames[color].field}
                     ${fieldBackgroundClassNames[background]}
                 `}
-                placeholder={label}
+                placeholder={shownLabel}
             />
             <label htmlFor={inputId} className={`
                 absolute left-4 block text-base-content/80 transition-all duration-300 pointer-events-none z-2
@@ -68,7 +71,7 @@ export default function TextInput({
                     peer-focus:top-2 peer-focus:translate-y-0 peer-focus:text-[length:calc(var(--text-s)*0.85)]
                 `}
                 ${fieldColorClassNames[color].label}
-            `}>{label}</label>
+            `}>{shownLabel}</label>
         </div>
     )
 }

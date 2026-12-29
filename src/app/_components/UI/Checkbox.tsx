@@ -1,5 +1,7 @@
+import { usePickText } from '#pickText'
 import { useId } from 'react'
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import type { LanguageNode, LanguageText } from '@/lib/languages'
+import type { InputHTMLAttributes } from 'react'
 
 const inputClassName = `
     appearance-none inline-grid place-content-center shrink-0 size-5 mr-2 border-2 border-base-content/80
@@ -14,9 +16,9 @@ const inputClassName = `
     disabled:cursor-not-allowed disabled:opacity-50
 `
 
-type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name' | 'id'> & {
-    label?: string,
-    children?: ReactNode
+type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name' | 'id' | 'children'> & {
+    label?: LanguageText,
+    children?: LanguageNode
     name?: string
     id?: string
 }
@@ -26,6 +28,7 @@ type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name' | '
  * @param children - If given, the children will be clickable as part of checkbox
  */
 function Checkbox({ label, children, id, ...props }: PropTypes) {
+    const pickText = usePickText()
     const domId = useId()
     const inputId = id ?? domId
 
@@ -38,13 +41,13 @@ function Checkbox({ label, children, id, ...props }: PropTypes) {
                 children ? (
                     <label className="flex items-center">
                         <input id={inputId} {...props} type="checkbox" className={inputClassName} />
-                        {children}
-                        {label ? label : <></>}
+                        {pickText(children)}
+                        {pickText(label)}
                     </label>
                 ) : (
                     <>
                         <input id={inputId} {...props} type="checkbox" className={inputClassName} />
-                        {label && <label htmlFor={inputId}>{ label }</label>}
+                        {label && <label htmlFor={inputId}>{pickText(label)}</label>}
                     </>
                 )
             }

@@ -1,5 +1,7 @@
 'use client'
 import Button from './Button'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { htmlContentClassName } from '@/components/Cms/CmsParagraph/htmlContentClassName'
 import { editorContentToMarkdown, paragraphEditorContent } from '@/lib/markdown/editorMarkdown'
 import { useEffect, useRef, useState } from 'react'
@@ -16,6 +18,7 @@ import {
     faListUl,
     faQuoteRight,
 } from '@fortawesome/free-solid-svg-icons'
+import type { LanguageText, PickText } from '@/lib/languages'
 import type { Editor } from '@tiptap/react'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 
@@ -24,68 +27,68 @@ import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 const BubbleMenu = dynamic(() => import('@tiptap/react/menus').then(menus => menus.BubbleMenu), { ssr: false })
 
 type Tool = {
-    label: string,
+    label: LanguageText,
     icon: IconDefinition,
     isActive: (editor: Editor) => boolean,
-    run: (editor: Editor) => void,
+    run: (editor: Editor, pickText: PickText) => void,
 }
 
 const tools: Tool[] = [
     {
-        label: 'Fet',
+        label: texts.bold,
         icon: faBold,
         isActive: editor => editor.isActive('bold'),
         run: editor => editor.chain().focus().toggleBold().run(),
     },
     {
-        label: 'Kursiv',
+        label: texts.italic,
         icon: faItalic,
         isActive: editor => editor.isActive('italic'),
         run: editor => editor.chain().focus().toggleItalic().run(),
     },
     {
-        label: 'Overskrift',
+        label: texts.heading,
         icon: faHeading,
         isActive: editor => editor.isActive('heading', { level: 2 }),
         run: editor => editor.chain().focus().toggleHeading({ level: 2 }).run(),
     },
     {
-        label: 'Punktliste',
+        label: texts.bulletList,
         icon: faListUl,
         isActive: editor => editor.isActive('bulletList'),
         run: editor => editor.chain().focus().toggleBulletList().run(),
     },
     {
-        label: 'Nummerert liste',
+        label: texts.numberedList,
         icon: faListOl,
         isActive: editor => editor.isActive('orderedList'),
         run: editor => editor.chain().focus().toggleOrderedList().run(),
     },
     {
-        label: 'Sitat',
+        label: texts.quote,
         icon: faQuoteRight,
         isActive: editor => editor.isActive('blockquote'),
         run: editor => editor.chain().focus().toggleBlockquote().run(),
     },
     {
-        label: 'Lenke',
+        label: texts.link,
         icon: faLink,
         isActive: editor => editor.isActive('link'),
-        run: editor => {
+        run: (editor, pickText) => {
             if (editor.isActive('link')) {
                 editor.chain().focus().unsetLink().run()
                 return
             }
             // ponytail: the browser's own prompt asks for the address. Give it a pop-up of its own
             // when the editor gets its other dialogs, for images and the carousel.
-            const href = window.prompt('Adressen lenken går til')
+            const href = window.prompt(pickText(texts.linkAddress))
             if (href) editor.chain().focus().setLink({ href }).run()
         },
     },
 ]
 
 type PropTypes = {
-    label: string,
+    label: LanguageText,
     /** The markdown it starts from. It is read once, when the input is first rendered. */
     defaultValue: string,
     /** What it starts from when the markdown is empty, such as a paragraph imported as html. */
@@ -102,6 +105,7 @@ type PropTypes = {
  * feature markdown cannot say. It places nothing around itself, so whatever renders it gives it its place.
  */
 export default function RichTextInput({ label, defaultValue, defaultHtml, onChange, onStartFromHtml, onBlur }: PropTypes) {
+    const pickText = usePickText()
     const [startingContent] = useState(() => paragraphEditorContent({
         contentMd: defaultValue,
         contentHtml: defaultHtml ?? '',
@@ -129,7 +133,7 @@ export default function RichTextInput({ label, defaultValue, defaultHtml, onChan
                     outline-offset-8
                     focus:outline-1
                 `.split(/\s+/).filter(Boolean).join(' '),
-                'aria-label': label,
+                'aria-label': pickText(label),
             },
         },
         onCreate: ({ editor: created }) => {
@@ -141,19 +145,19 @@ export default function RichTextInput({ label, defaultValue, defaultHtml, onChan
 
     return <>
         {editor && <BubbleMenu editor={editor}>
-            <div role="toolbar" aria-label="Formatering" className="
+            <div role="toolbar" aria-label={pickText(texts.formatting)} className="
                 flex gap-1 p-1 rounded-round bg-base-300 border border-base-content/20 shadow-md
             ">
                 {tools.map(tool => (
                     <Button
-                        key={tool.label}
+                        key={tool.icon.iconName}
                         variant="icon"
                         color="neutral"
                         type="button"
                         title={tool.label}
                         aria-label={tool.label}
                         aria-pressed={tool.isActive(editor)}
-                        onClick={() => tool.run(editor)}
+                        onClick={() => tool.run(editor, pickText)}
                     >
                         <FontAwesomeIcon icon={tool.icon} />
                     </Button>

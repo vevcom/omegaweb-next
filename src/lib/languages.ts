@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 /** The languages a text can be written in, by the codes browsers and `<html lang>` use. The first is the default. */
 export const languages = ['nb', 'nn', 'en'] as const
 
@@ -8,15 +10,42 @@ export const defaultLanguage = languages[0]
 /** The cookie that holds the language chosen in a browser, by its code alone. */
 export const languageCookie = 'language'
 
-/** A text in the default language, and in those of the others it is written in. A plain string is in the default alone. */
-export type LanguageText = string | (Record<typeof defaultLanguage, string> & Partial<Record<Language, string>>)
+type WrittenText = Record<typeof defaultLanguage, string> & Partial<Record<Language, string>>
 
-/** Gives a text in the language of the one who reads. */
-export type PickText = (text: LanguageText) => string
+/** A text in the default language, and in those of the others it is written in. A plain string is in the default alone. */
+export type LanguageText = string | WrittenText
+
+/** What a button and the like show: a text, or anything else React shows. */
+export type LanguageNode = LanguageText | ReactNode
+
+/** The props of an element, where the texts it shows may be in several languages. */
+export type WithLanguageTexts<Props> = Omit<Props, 'children' | 'title' | 'aria-label'> & {
+    children?: LanguageNode,
+    title?: LanguageText,
+    'aria-label'?: LanguageText,
+}
+
+/** The texts of a component or a page, where one with a value in it is a function that gives the text. */
+export type Texts = Record<string, LanguageText | ((...values: never[]) => LanguageText)>
+
+/** Gives a text in the language of the one who reads, and what is no text as it is. */
+export type PickText = ReturnType<typeof textPicker>
 
 /** Picks the text in the language, or in the default one where it is not written in that. */
-export function textPicker(language: Language): PickText {
-    return text => (typeof text === 'string' ? text : text[language] ?? text[defaultLanguage])
+export function textPicker(language: Language) {
+    return pickText
+
+    function pickText(text: LanguageText): string
+    function pickText(text: LanguageText | undefined): string | undefined
+    function pickText(node: LanguageNode): ReactNode
+    function pickText(node: LanguageNode) {
+        return isWrittenInLanguages(node) ? node[language] ?? node[defaultLanguage] : node
+    }
+}
+
+/** Whether a value is a text written as an object, and not a plain string or anything else. */
+export function isWrittenInLanguages(value: unknown): value is WrittenText {
+    return typeof value === 'object' && value !== null && defaultLanguage in value
 }
 
 /** Whether a value from outside the code, such as a cookie or a column, is one of the languages. */
