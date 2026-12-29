@@ -1,25 +1,23 @@
 import type {
     userBasicSelection,
     userCardSelection,
-    userProfileSelection,
     userPrivateSelection
 } from './constants'
 import type { userReadPageParamsSchema } from './schemas'
 import type { InferPagingCursor, InferPagingDetails } from '@/lib/paging/schema'
-import type { ClassLevel, OmegaMembershipLevel } from '@/prisma-generated-pn-types'
+import type { ClassLevel, OmegaMembershipLevel, User } from '@/prisma-generated-pn-types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
 /**
- * Who a read of users covers. See userPartitions.
+ * Who a list of users covers.
  */
 export type UserPartition = 'activeOmegaStudents' | 'unarchived' | 'archived'
 
 export type UserBasic = Prisma.UserGetPayload<{ select: typeof userBasicSelection }>
 export type UserCard = Prisma.UserGetPayload<{ select: typeof userCardSelection }>
-export type UserProfile = Prisma.UserGetPayload<{ select: typeof userProfileSelection }>
 export type UserFiltered = Prisma.UserGetPayload<{ select: typeof userPrivateSelection }>
-export type UserBasicWithEmail = UserBasic & Pick<UserProfile, 'email'>
+export type UserBasicWithEmail = UserBasic & Pick<User, 'email'>
 
 export type StandardMembeships = {
     class?: ClassLevel
