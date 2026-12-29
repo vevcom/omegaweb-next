@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { userBasicSelection, userPartitions } from '@/services/users/constants'
 import { groupsWithRelationsIncluder } from '@/services/groups/constants'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
-import { inferGroupName } from '@/lib/groups/inferGroupName'
+import { groupLib } from '@/services/groups/lib'
 import { administrates, markOwned, ownerVisibilityIncluder } from '@/services/mail/owned'
 import type { Prisma } from '@/prisma-generated-pn-client'
 import type { GroupWithDumbRelations, MembershipFiltered } from '@/services/groups/types'
@@ -130,7 +130,7 @@ function toFlowGroup<Group extends GroupWithNameRelations>(
     group: Group,
     memberships: MembershipFiltered[],
 ): MailFlowGroup & Omit<Group, typeof groupTypeRelations[number]> {
-    const name = inferGroupName(assertGroupValidity(group))
+    const name = groupLib.inferGroupName(assertGroupValidity(group))
     // On a copy, since the same group is named once per path that reaches it.
     return { ...withoutRelations({ ...group }, ...groupTypeRelations), name, admin: administrates(group.id, memberships) }
 }

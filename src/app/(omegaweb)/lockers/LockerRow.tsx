@@ -1,4 +1,4 @@
-import { inferGroupNameIfValid } from '@/lib/groups/inferGroupName'
+import { groupLib } from '@/services/groups/lib'
 import { displayDate } from '@/lib/dates/displayDate'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { lockerRoutes } from '@/app/(omegaweb)/lockers/routes'
@@ -29,7 +29,7 @@ type PropTypes = {
 
 export default function LockerRow({ locker }: PropTypes) {
     const reservation = locker.LockerReservation[0]
-    const groupName = reservation?.group ? inferGroupNameIfValid(reservation.group) ?? '' : ''
+    const groupName = reservation?.group ? groupLib.inferGroupNameIfValid(reservation.group) ?? '' : ''
     const endDateText = reservation ? endDateOf(reservation.endDate) : ''
 
     return (
