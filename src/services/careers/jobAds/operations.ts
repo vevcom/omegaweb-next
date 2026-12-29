@@ -1,43 +1,45 @@
 import '@ow-server-only'
 import { jobAdContract } from './contract'
-import { activeJobAdOrdering, articleAndCompanyIncluder, simpleArticleAndCompanyIncluder } from './constants'
+import { bestSponsorThenNewest } from './constants'
 import { newJobAdNotificationChannel } from './newJobAdNotificationChannel'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { omegaJobAdLinks } from '@/app/(omegaweb)/job-ads/links'
-import { logoIncluder } from '@/services/careers/companies/constants'
+import { withLogo } from '@/services/careers/companies/withLogo'
 import { jobAdLinks } from '@/pageKits/jobAds/links'
 import { defineOperation } from '@/services/serviceOperation'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { implementArticleOperations } from '@/cms/articles/implement'
+import { withArticleRelations } from '@/cms/articles/withArticleRelations'
+import { withOwnedParts } from '@/cms/articles/withOwnedParts'
+import { withLinkedImage } from '@/cms/images/withLinkedImage'
 import { implementSearchOperation } from '@/services/search/implement'
+import { optionalFilters, or } from '@prisma/orm-postgres/orm-client'
 import type { ExpandedJobAd, SimpleJobAd } from './types'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { FieldsOf, RowOf } from '@/prisma/types'
+import type { Contract } from '@/prisma8-generated/contract.d'
+import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { SearchFindArgs } from '@/services/search/implement'
+import type { ModelCallbackTools } from '@prisma/orm-postgres/orm-client'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
-const read = defineOperation(jobAdContract.read, {
-    read: true,
-    authorizerData: ({ prisma, params }) => prisma.jobAd.findUniqueOrThrow({
-        where: { id: params.id },
-        select: { companyId: true },
-    }),
-    operation: async ({ prisma, params }): Promise<ExpandedJobAd> => await prisma.jobAd.findUniqueOrThrow({
-        where: {
-            id: params.id,
-        },
-        include: {
-            ...articleAndCompanyIncluder,
-            company: {
-                include: logoIncluder,
-            }
-        }
-    })
-})
+const activeFirst = [
+    ({ active }: FieldsOf<'JobAd'>, { fns }: ModelCallbackTools<Contract, 'JobAd', 'public'>) => (
+        // Prisma 8 orders by no boolean.
+        fns.raw`${active}::int`.returns('pg/int4@1').desc()
+    ),
+    ...bestSponsorThenNewest,
+]
 
 const article = implementArticleOperations(jobAdContract.article, {
     authorizerData: () => ({}),
-    ownedArticles: async ({ implementationParams }) => {
-        const jobAd = await read.internalCall({ params: { id: implementationParams.jobAdId } })
-        return [jobAd.article]
+    ownedArticles: async ({ prisma, implementationParams }) => {
+        const jobAd = await prisma8Of(prisma).orm.public.JobAd
+            .whereUnique({ id: implementationParams.jobAdId })
+            .select('id')
+            .include('article', owned => owned.with(withOwnedParts))
+            .firstOrThrow()
+        return [linked('JobAd', jobAd).article]
     }
 })
 
@@ -52,28 +54,14 @@ export const jobAdOperations = {
                     data: { name: articleName },
                 })
 
-                return tx.jobAd.create({
-                    data: {
-                        article: {
-                            connect: {
-                                id: createdArticle.id
-                            }
-                        },
-                        company: {
-                            connect: {
-                                id: companyId
-                            }
-                        },
+                return linked('JobAd', await prisma8Of(tx).orm.public.JobAd
+                    .include('company', company => company.select('name'))
+                    .create({
                         ...data,
-                    },
-                    include: {
-                        company: {
-                            select: {
-                                name: true,
-                            },
-                        },
-                    },
-                })
+                        articleId: createdArticle.id,
+                        articleName: createdArticle.name,
+                        company: company => company.connect({ id: companyId }),
+                    }))
             })
 
             await newJobAdNotificationChannel.internal.createNotification.internalCall({
@@ -93,19 +81,30 @@ export const jobAdOperations = {
      * @param idOrName - id or articleName and order of jobAd to read (id or {articleName: string, order: number})
      * @returns ExpandedJobAd - the jobAd and its article
      */
-    read,
+    read: defineOperation(jobAdContract.read, {
+        read: true,
+        authorizerData: ({ prisma, params }) => prisma8Of(prisma).orm.public.JobAd
+            .whereUnique({ id: params.id })
+            .select('companyId')
+            .firstOrThrow(),
+        operation: async ({ prisma, params }): Promise<ExpandedJobAd> => {
+            const jobAd = await prisma8Of(prisma).orm.public.JobAd
+                .whereUnique({ id: params.id })
+                .include('article', articleOfJobAd => articleOfJobAd.with(withArticleRelations))
+                .include('company', company => company.with(withLogo))
+                .firstOrThrow()
+            return linked('JobAd', jobAd)
+        }
+    }),
     /** Every job ad of the company, the active ones first. */
     readOfCompany: defineOperation(jobAdContract.readOfCompany, {
         read: true,
         authorizerData: ({ params }) => ({ companyId: params.companyId }),
         operation: async ({ prisma, params }): Promise<SimpleJobAd[]> => {
-            const jobAds = await prisma.jobAd.findMany({
-                orderBy: [{ active: 'desc' }, ...activeJobAdOrdering],
-                where: {
-                    companyId: params.companyId,
-                },
-                include: simpleArticleAndCompanyIncluder,
-            })
+            const jobAds = await jobAdsWithCover(prisma)
+                .where({ companyId: params.companyId })
+                .orderBy(activeFirst)
+                .all()
             return jobAds.map(toSimpleJobAd)
         }
     }),
@@ -116,34 +115,26 @@ export const jobAdOperations = {
     readActive: defineOperation(jobAdContract.readActive, {
         read: true,
         operation: async ({ prisma }): Promise<SimpleJobAd[]> => {
-            const jobAds = await prisma.jobAd.findMany({
-                orderBy: activeJobAdOrdering,
-                where: {
-                    active: true,
-                },
-                include: simpleArticleAndCompanyIncluder,
-            })
+            const jobAds = await jobAdsWithCover(prisma).where({ active: true }).orderBy(bestSponsorThenNewest).all()
             return jobAds.map(toSimpleJobAd)
         }
     }),
     /** The search for a site's job ad pages: the same matches on both sites, linking to the site's own. */
     search: implementSearchOperation(jobAdContract.search, {
-        find: ({ prisma, query, take }: SearchFindArgs<undefined, JobAdPagesConfig>) => prisma.jobAd.findMany({
-            take,
-            where: {
-                OR: [
-                    { article: { name: { contains: query, mode: 'insensitive' } } },
-                    { company: { name: { contains: query, mode: 'insensitive' } } },
-                ],
-            },
-            orderBy: [{ active: 'desc' }, ...activeJobAdOrdering],
-            select: {
-                id: true,
-                active: true,
-                article: { select: { name: true } },
-                company: { select: { name: true } },
-            },
-        }),
+        find: async ({ prisma, query, take }: SearchFindArgs<undefined, JobAdPagesConfig>) => {
+            const jobAds = await prisma8Of(prisma).orm.public.JobAd
+                .select('id', 'active')
+                .include('article', articleOfJobAd => articleOfJobAd.select('name'))
+                .include('company', company => company.select('name'))
+                .where(({ articleName, company }) => or(
+                    articleName.ilike(`%${query}%`),
+                    company.some(({ name }) => name.ilike(`%${query}%`)),
+                ))
+                .orderBy(activeFirst)
+                .with(found => take !== undefined && found.limit(take))
+                .all()
+            return jobAds.map(jobAd => linked('JobAd', jobAd))
+        },
         toSearchResult: (jobAd, config) => ({
             key: `job-ad-${jobAd.id}`,
             href: jobAdLinks(config).jobAd({ articleName: jobAd.article.name, id: jobAd.id }),
@@ -158,45 +149,49 @@ export const jobAdOperations = {
      */
     readInactivePage: defineOperation(jobAdContract.readInactivePage, {
         read: true,
-        operation: async ({ prisma, params }): Promise<SimpleJobAd[]> => {
-            const jobAds = await prisma.jobAd.findMany({
-                ...cursorPagingSelection(params.paging.page),
-                where: {
-                    active: false,
-                    article: {
-                        name: {
-                            contains: params.paging.details.name || '',
-                            mode: 'insensitive',
-                        }
-                    },
-                    type: params.paging.details.type || undefined,
-                },
-                include: simpleArticleAndCompanyIncluder,
-            })
+        operation: async ({
+            prisma, params: { paging: { page: { cursor, pageSize }, details: { name, type } } },
+        }): Promise<SimpleJobAd[]> => {
+            const jobAds = await jobAdsWithCover(prisma)
+                .where({ active: false })
+                .where(({ articleName }) => articleName.ilike(`%${name ?? ''}%`))
+                .with(optionalFilters({ type: type ?? undefined }))
+                .orderBy(({ id }) => id.asc())
+                .with(inactive => cursor && inactive.cursor(cursor))
+                .limit(pageSize)
+                .all()
             return jobAds.map(toSimpleJobAd)
         }
     }),
     update: defineOperation(jobAdContract.update, {
         read: false,
-        operation: async ({ prisma, params: { id }, data }) => await prisma.jobAd.update({
-            where: { id },
-            data,
-        })
+        operation: ({ prisma, params: { id }, data }) => orNotFound(
+            prisma8Of(prisma).orm.public.JobAd.whereUnique({ id }).updateFirst(data)
+        )
     }),
     article,
     /** Destroys the job ad with its article and the article's cover image, so no article is left without an owner. */
     destroy: defineOperation(jobAdContract.destroy, {
         read: false,
         operation: async ({ prisma, params: { id } }) => {
-            const jobAd = await prisma.jobAd.delete({
-                where: { id },
-            })
-            await article.internal.destroy.internalCall({ params: { articleId: jobAd.articleId } })
+            const { articleId } = await orNotFound(
+                prisma8Of(prisma).orm.public.JobAd.whereUnique({ id }).select('articleId').deleteFirst()
+            )
+            await article.internal.destroy.internalCall({ params: { articleId } })
         }
     }),
 } as const
 
-function toSimpleJobAd(jobAd: Prisma.JobAdGetPayload<{ include: typeof simpleArticleAndCompanyIncluder }>): SimpleJobAd {
+/** The job ads as the lists show them. */
+function jobAdsWithCover(prisma: PrismaPossibleTransaction<false>) {
+    return prisma8Of(prisma).orm.public.JobAd
+        .include('company', company => company.select('name', 'sponsorTier'))
+        .include('article', articleOfJobAd => articleOfJobAd
+            .include('coverImage', coverImage => coverImage.with(withLinkedImage)))
+}
+
+function toSimpleJobAd(row: RowOf<typeof jobAdsWithCover>): SimpleJobAd {
+    const jobAd = linked('JobAd', row)
     return {
         ...jobAd,
         coverImage: jobAd.article.coverImage.image,

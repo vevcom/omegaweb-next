@@ -3,9 +3,12 @@ import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
+import { careerJobAdPages } from '@/app/(careers)/career/job-ads/config'
+import { expectNotFound } from 'tests/expectNotFound'
 import { testSession } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
+import type { JobType } from '@/prisma-generated-pn-types'
 
 const jobAdReader = testSession({ permissions: ['JOBAD_USE'] })
 const visitor = Session.empty()
@@ -69,6 +72,95 @@ describe('reading the job ads of a company', () => {
     })
 })
 
+describe('the lists of job ads', () => {
+    const name = 'Listetest'
+    let mainId: number
+    let sponsorNewId: number
+    let sponsorOldId: number
+    const inactiveIds: number[] = []
+
+    beforeAll(async () => {
+        const sponsor = await prisma.company.create({
+            data: { name: 'Annonsetest Sponsor AS', description: '', sponsorTier: 'SPONSOR' },
+        })
+        const main = await prisma.company.create({
+            data: { name: 'Annonsetest Hoved AS', description: '', sponsorTier: 'MAIN' },
+        })
+        sponsorOldId = await createJobAd(sponsor.id, `${name} gammel`, { active: true, createdAt: '2026-01-01T00:00:00Z' })
+        sponsorNewId = await createJobAd(sponsor.id, `${name} ny`, { active: true, createdAt: '2026-05-01T00:00:00Z' })
+        mainId = await createJobAd(main.id, `${name} hoved`, { active: true, createdAt: '2025-01-01T00:00:00Z' })
+        for (const type of ['OTHER', 'CONTRACT', 'OTHER', 'OTHER'] as const) {
+            inactiveIds.push(await createJobAd(main.id, `${name} utløpt`, {
+                active: false,
+                createdAt: '2026-06-01T00:00:00Z',
+                type,
+            }))
+        }
+    })
+
+    test('the active ones are read by the tier of their company, then the newest first', async () => {
+        const jobAds = await jobAdOperations.readActive({ session: jobAdReader })
+        const ids = jobAds.map(jobAd => jobAd.id)
+        expect(ids.slice(0, 3)).toEqual([mainId, sponsorNewId, sponsorOldId])
+        expect(ids).toEqual(expect.arrayContaining([newestActiveId, olderActiveId]))
+        expect(ids).not.toContain(inactiveId)
+    })
+
+    test('a search with a limit keeps the active ones', async () => {
+        const { rows } = await jobAdOperations.search(careerJobAdPages)({
+            params: { query: 'listeTEST', limit: 4 },
+            session: jobAdReader,
+        })
+        expect(rows.map(({ id, active }) => [id, active])).toEqual([
+            [mainId, true],
+            [sponsorNewId, true],
+            [sponsorOldId, true],
+            [expect.any(Number), false],
+        ])
+    })
+
+    test('a search finds a job ad by the name of its company', async () => {
+        const { rows } = await jobAdOperations.search(careerJobAdPages)({
+            params: { query: 'annonsetest sponsor' },
+            session: jobAdReader,
+        })
+        expect(rows.map(({ id }) => id)).toEqual([sponsorNewId, sponsorOldId])
+    })
+
+    test('a page of the inactive ones goes on after the last of the page before, also once that is deleted', async () => {
+        const [first, second, third, fourth] = inactiveIds
+        const readPage = async (cursor: { id: number } | null, details: { name: string | null, type: JobType | null }) => (
+            await jobAdOperations.readInactivePage.internalCall({
+                params: {
+                    paging: {
+                        page: cursor ? { page: 1, pageSize: 2, cursor } : { page: 0, pageSize: 2, cursor: null },
+                        details,
+                    },
+                },
+            })
+        ).map(({ id }) => id)
+
+        const all = { name, type: null }
+        expect(await readPage(null, all)).toEqual([first, second])
+        expect(await readPage({ id: second }, all)).toEqual([third, fourth])
+        const ofType = { name, type: 'OTHER' } as const
+        expect(await readPage(null, ofType)).toEqual([first, third])
+        await jobAdOperations.destroy.internalCall({ params: { id: third } })
+        expect(await readPage({ id: third }, ofType)).toEqual([fourth])
+    })
+})
+
+test('a job ad or a company that does not exist is not found', async () => {
+    const params = { id: -1 }
+    await expectNotFound(
+        () => jobAdOperations.read.internalCall({ params }),
+        () => jobAdOperations.update.internalCall({ params, data: { active: false } }),
+        () => jobAdOperations.destroy.internalCall({ params }),
+        () => createJobAd(1_000_000, 'Uten bedrift', { active: true, createdAt: '2026-01-01T00:00:00Z' }),
+    )
+    expect(await prisma.article.count({ where: { name: 'Uten bedrift' } })).toBe(0)
+})
+
 async function companyUserSessionOf(ofCompanyId: number, email: string) {
     const companyUser = await prisma.companyUser.create({
         data: {
@@ -82,16 +174,17 @@ async function companyUserSessionOf(ofCompanyId: number, email: string) {
     return Session.fromToken(await companySessionTokenOf(companyUser.id))
 }
 
-async function createJobAd(ofCompanyId: number, articleName: string, { active, createdAt }: {
+async function createJobAd(ofCompanyId: number, articleName: string, { active, createdAt, type = 'FULL_TIME' }: {
     active: boolean,
     createdAt: string,
+    type?: JobType,
 }) {
     const jobAd = await jobAdOperations.create.internalCall({
         data: {
             articleName,
             companyId: ofCompanyId,
             description: 'Vevcom søker en kakebaker',
-            type: 'FULL_TIME',
+            type,
             applicationDeadline: new Date('2027-01-01T00:00:00Z'),
             rollingDueDate: false,
         },

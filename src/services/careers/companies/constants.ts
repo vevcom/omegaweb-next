@@ -1,10 +1,4 @@
-import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { CompanySponsorTier } from '@/prisma-generated-pn-types'
-import type { Prisma } from '@/prisma-generated-pn-types'
-
-export const logoIncluder = {
-    logoImage: { include: expandedImageIncluder },
-} as const satisfies Prisma.CompanyInclude
 
 export const companySponsorTierDetails = {
     MAIN: {
