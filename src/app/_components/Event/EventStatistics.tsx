@@ -1,9 +1,12 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import StatTile from '@/components/UI/StatTile'
 import { osloDateTime } from '@/lib/dates/oslo'
 import { displayDuration, filledAt, registrationBuckets, timeToFillMs } from '@/services/events/statistics'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import type { LanguageText } from '@/lib/languages'
 import type { BucketUnit, VariantStatistics } from '@/services/events/statistics'
 
 const CHART_HEIGHT = 220
@@ -15,7 +18,16 @@ const MIN_TIME_SPAN_MS = 60 * 1000
 const TOOLTIP_INSET = 70
 
 const bucketFormats: Record<BucketUnit, string> = { hour: 'd. LLL HH:mm', day: 'd. LLL', week: "'uke' W" }
-const bucketNames: Record<BucketUnit, string> = { hour: 'time', day: 'dag', week: 'uke' }
+const bucketTitles: Record<BucketUnit, LanguageText> = {
+    hour: texts.registrationsPerHour,
+    day: texts.registrationsPerDay,
+    week: texts.registrationsPerWeek,
+}
+const highestLabels: Record<BucketUnit, (highest: number) => LanguageText> = {
+    hour: texts.mostInOneHour,
+    day: texts.mostInOneDay,
+    week: texts.mostInOneWeek,
+}
 
 function displayMoment(date: Date, format = 'd. LLL HH:mm') {
     return osloDateTime(date).setLocale('nb').toFormat(format)
@@ -33,8 +45,8 @@ function roundTicks(highest: number) {
 
 /** A chart that fits its width, which only exists once its tab is shown, with the gridlines of its y axis. */
 function Chart({ title, label, ticks, tooltip, children, onPointerMove, onPointerLeave }: {
-    title: string,
-    label: string,
+    title: LanguageText,
+    label: LanguageText,
     ticks: number[],
     /** Where to point, as a fraction of the plot width. */
     tooltip: { at: number, content: ReactNode } | null,
@@ -42,6 +54,7 @@ function Chart({ title, label, ticks, tooltip, children, onPointerMove, onPointe
     onPointerMove?: (x: number, plotWidth: number) => void,
     onPointerLeave?: () => void,
 }) {
+    const pickText = usePickText()
     const containerRef = useRef<HTMLDivElement>(null)
     const [containerWidth, setContainerWidth] = useState(0)
 
@@ -58,11 +71,11 @@ function Chart({ title, label, ticks, tooltip, children, onPointerMove, onPointe
     const y = (value: number) => height - value / ticks[ticks.length - 1] * height
 
     return <figure className="m-0 flex flex-col gap-2">
-        <figcaption className="font-medium">{title}</figcaption>
+        <figcaption className="font-medium">{pickText(title)}</figcaption>
         <div ref={containerRef} className="relative">
             <svg
                 role="img"
-                aria-label={label}
+                aria-label={pickText(label)}
                 width={containerWidth}
                 height={CHART_HEIGHT}
                 className="block touch-pan-y"
@@ -101,6 +114,7 @@ function Chart({ title, label, ticks, tooltip, children, onPointerMove, onPointe
 }
 
 function CumulativeChart({ statistics }: { statistics: VariantStatistics }) {
+    const pickText = usePickText()
     const { registeredAt, registrationStart, places, waiting } = statistics
     const [hovered, setHovered] = useState<number | null>(null)
     const total = registeredAt.length
@@ -113,15 +127,19 @@ function CumulativeChart({ statistics }: { statistics: VariantStatistics }) {
     const hoveredAt = hovered === null ? null : registeredAt[hovered]
     return <Chart
         // Those waiting are counted too, so the curve can pass the places while one is still free.
-        title={waiting > 0 ? 'Påmeldinger over tid, venteliste medregnet' : 'Påmeldinger over tid'}
-        label={`${waiting > 0 ? 'Påmeldte og ventende' : 'Påmeldte'}: ${total} fra ${displayMoment(new Date(first))} til ${
-            displayMoment(registeredAt[total - 1])
-        }, med ${places} plasser`}
+        title={waiting > 0 ? texts.registrationsAndWaitingOverTime : texts.registrationsOverTime}
+        label={texts.registeredFromTo({
+            waiting: waiting > 0,
+            total,
+            from: displayMoment(new Date(first)),
+            to: displayMoment(registeredAt[total - 1]),
+            places,
+        })}
         ticks={ticks}
         tooltip={hoveredAt && hovered !== null ? {
             at: fraction(hoveredAt),
             content: <>
-                <strong>{hovered + 1} påmeldt</strong>
+                <strong>{pickText(texts.countRegistered(hovered + 1))}</strong>
                 <span className="text-s text-base-content/80">{displayMoment(hoveredAt)}</span>
             </>,
         } : null}
@@ -144,7 +162,9 @@ function CumulativeChart({ statistics }: { statistics: VariantStatistics }) {
                 <path d={`${line}V${height}Z`} className="fill-primary/10" />
                 {places > 0 && <>
                     <line x1={0} x2={width} y1={y(places)} y2={y(places)} className="stroke-base-content/80" />
-                    <text x={4} y={y(places) - 4} className="fill-base-content/80 text-s">{places} plasser</text>
+                    <text x={4} y={y(places) - 4} className="fill-base-content/80 text-s">
+                        {pickText(texts.placeCount(places))}
+                    </text>
                 </>}
                 <path d={line} fill="none" strokeWidth={2} strokeLinejoin="round" className="stroke-primary" />
                 {filled && <circle
@@ -174,19 +194,20 @@ function CumulativeChart({ statistics }: { statistics: VariantStatistics }) {
 }
 
 function BucketChart({ statistics }: { statistics: VariantStatistics }) {
+    const pickText = usePickText()
     const { unit, buckets } = registrationBuckets(statistics)
     const [hovered, setHovered] = useState<number | null>(null)
     const highest = Math.max(...buckets.map(bucket => bucket.count))
     const hoveredBucket = hovered === null ? undefined : buckets[hovered]
 
     return <Chart
-        title={`Påmeldinger per ${bucketNames[unit]}`}
-        label={`Flest påmeldinger på én ${bucketNames[unit]} var ${highest}`}
+        title={bucketTitles[unit]}
+        label={highestLabels[unit](highest)}
         ticks={roundTicks(highest)}
         tooltip={hoveredBucket && hovered !== null ? {
             at: (hovered + 0.5) / buckets.length,
             content: <>
-                <strong>{hoveredBucket.count} påmeldt</strong>
+                <strong>{pickText(texts.countRegistered(hoveredBucket.count))}</strong>
                 <span className="text-s text-base-content/80">
                     {displayMoment(hoveredBucket.start, bucketFormats[unit])}
                 </span>
@@ -242,6 +263,7 @@ function VariantSection({ statistics, showName, eventHasStarted }: {
     showName: boolean,
     eventHasStarted: boolean,
 }) {
+    const pickText = usePickText()
     const { registeredAt, places, inQuota, waiting, paid, attended } = statistics
     const fillTime = timeToFillMs(statistics)
     const { unit, buckets } = registrationBuckets(statistics)
@@ -250,26 +272,29 @@ function VariantSection({ statistics, showName, eventHasStarted }: {
         {showName && <h3 className="m-0">{statistics.name}</h3>}
         <div className="grid gap-2 grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
             {places > 0 && <StatTile
-                label="Fylt på"
-                value={fillTime === null ? 'Ikke fullt' : displayDuration(fillTime)}
-                detail={fillTime === null ? undefined : 'fra påmeldingen åpnet'}
+                label={texts.filledIn}
+                value={pickText(fillTime === null ? texts.notFull : displayDuration(fillTime))}
+                detail={fillTime === null ? undefined : texts.sinceRegistrationOpened}
             />}
-            <StatTile label="Påmeldte" value={`${inQuota} av ${places}`} />
-            <StatTile label="Venteliste" value={waiting} />
-            {paid !== null && <StatTile label="Betalt" value={`${paid} av ${inQuota}`} />}
+            <StatTile label={texts.registrants} value={pickText(texts.countOf(inQuota, places))} />
+            <StatTile label={texts.waitingList} value={waiting} />
+            {paid !== null && <StatTile label={texts.paid} value={pickText(texts.countOf(paid, inQuota))} />}
             {/* No one has come before the event, which says nothing. After it starts, it does. */}
-            {(attended > 0 || eventHasStarted) && <StatTile label="Oppmøte" value={`${attended} av ${inQuota}`} />}
+            {(attended > 0 || eventHasStarted) && <StatTile
+                label={texts.attendance}
+                value={pickText(texts.countOf(attended, inQuota))}
+            />}
         </div>
-        {registeredAt.length === 0 ? <p className="m-0 text-base-content/80">Ingen er påmeldt ennå.</p> : <>
+        {registeredAt.length === 0 ? <p className="m-0 text-base-content/80">{pickText(texts.noOneRegistered)}</p> : <>
             <CumulativeChart statistics={statistics} />
             <BucketChart statistics={statistics} />
             <details>
-                <summary className="cursor-pointer">Vis som tabell</summary>
+                <summary className="cursor-pointer">{pickText(texts.showAsTable)}</summary>
                 <table className="w-full mt-2 tabular-nums">
                     <thead>
                         <tr>
-                            <th className="text-left font-medium">Tidspunkt</th>
-                            <th className="text-right font-medium">Påmeldt</th>
+                            <th className="text-left font-medium">{pickText(texts.timeOfRegistration)}</th>
+                            <th className="text-right font-medium">{pickText(texts.registered)}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -289,6 +314,7 @@ export default function EventStatistics({ variants, eventStart }: {
     variants: VariantStatistics[],
     eventStart: Date,
 }) {
+    const pickText = usePickText()
     const eventHasStarted = eventStart <= new Date()
     return <div className="flex flex-col gap-6 pb-4">
         {variants.map(variant => <VariantSection
@@ -298,8 +324,7 @@ export default function EventStatistics({ variants, eventStart }: {
             eventHasStarted={eventHasStarted}
         />)}
         <p className="m-0 text-s text-base-content/80">
-            Regnet ut fra dem som fortsatt er påmeldt. De som har meldt seg av telles ikke, så plassene kan ha gått
-            raskere enn det ser ut.
+            {pickText(texts.statisticsExplained)}
         </p>
     </div>
 }

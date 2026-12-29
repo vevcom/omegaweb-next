@@ -1,4 +1,6 @@
+import { texts } from './texts'
 import { osloDateTime } from '@/lib/dates/oslo'
+import type { LanguageText } from '@/lib/languages'
 
 /** What is known about the registrations of a variant. It holds no names, so it can go to the client. */
 export type VariantStatistics = {
@@ -65,12 +67,12 @@ export function registrationBuckets(
     return { unit, buckets }
 }
 
-export function displayDuration(ms: number): string {
+export function displayDuration(ms: number): LanguageText {
     const minutes = Math.floor(ms / (60 * 1000))
     const hours = Math.floor(minutes / 60)
     const days = Math.floor(hours / 24)
-    if (minutes === 0) return 'Under ett minutt'
+    if (minutes === 0) return texts.underAMinute
     if (hours === 0) return `${minutes} min`
-    if (days === 0) return `${hours} t ${minutes % 60} min`
-    return `${days} d ${hours % 24} t`
+    if (days === 0) return texts.hoursAndMinutes({ hours, minutes: minutes % 60 })
+    return texts.daysAndHours({ days, hours: hours % 24 })
 }

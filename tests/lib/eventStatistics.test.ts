@@ -1,4 +1,5 @@
 import { displayDuration, filledAt, registrationBuckets, timeToFillMs } from '@/services/events/statistics'
+import { pickDefaultText } from '@/lib/languages'
 import { describe, expect, test } from '@jest/globals'
 
 const MINUTE = 60 * 1000
@@ -78,6 +79,6 @@ describe('displayDuration', () => {
         [2 * HOUR + 5 * MINUTE, '2 t 5 min'],
         [3 * DAY + 4 * HOUR, '3 d 4 t'],
     ])('shows %d ms as %s', (ms, shown) => {
-        expect(displayDuration(ms)).toBe(shown)
+        expect(pickDefaultText(displayDuration(ms))).toBe(shown)
     })
 })

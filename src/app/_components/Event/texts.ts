@@ -614,4 +614,75 @@ export const texts = {
         nn: `+ ${count} frå venteliste`,
         en: `+ ${count} from the waiting list`,
     }),
+
+    countOf: (count: number, total: number) => ({
+        nb: `${count} av ${total}`,
+        nn: `${count} av ${total}`,
+        en: `${count} of ${total}`,
+    }),
+    registrationsOverTime: { nb: 'Påmeldinger over tid', nn: 'Påmeldingar over tid', en: 'Registrations over time' },
+    registrationsAndWaitingOverTime: {
+        nb: 'Påmeldinger over tid, venteliste medregnet',
+        nn: 'Påmeldingar over tid, venteliste medrekna',
+        en: 'Registrations over time, waiting list included',
+    },
+    registeredFromTo: ({ waiting, total, from, to, places }: {
+        waiting: boolean,
+        total: number,
+        from: string,
+        to: string,
+        places: number,
+    }) => ({
+        nb: `${waiting ? 'Påmeldte og ventende' : 'Påmeldte'}: ${total} fra ${from} til ${to}, med ${placeCount(places).nb}`,
+        nn: `${waiting ? 'Påmelde og ventande' : 'Påmelde'}: ${total} frå ${from} til ${to}, med ${placeCount(places).nn}`,
+        en: `${waiting ? 'Registered and waiting' : 'Registered'}: ${total} from ${from} to ${to}, `
+            + `with ${placeCount(places).en}`,
+    }),
+    registrants: { nb: 'Påmeldte', nn: 'Påmelde', en: 'Registered' },
+    registrationsPerHour: { nb: 'Påmeldinger per time', nn: 'Påmeldingar per time', en: 'Registrations per hour' },
+    mostInOneHour: (highest: number) => ({
+        nb: `Flest påmeldinger på én time var ${highest}`,
+        nn: `Flest påmeldingar på éin time var ${highest}`,
+        en: `The most registrations in one hour was ${highest}`,
+    }),
+    registrationsPerDay: { nb: 'Påmeldinger per dag', nn: 'Påmeldingar per dag', en: 'Registrations per day' },
+    mostInOneDay: (highest: number) => ({
+        nb: `Flest påmeldinger på én dag var ${highest}`,
+        nn: `Flest påmeldingar på éin dag var ${highest}`,
+        en: `The most registrations in one day was ${highest}`,
+    }),
+    registrationsPerWeek: { nb: 'Påmeldinger per uke', nn: 'Påmeldingar per veke', en: 'Registrations per week' },
+    mostInOneWeek: (highest: number) => ({
+        nb: `Flest påmeldinger på én uke var ${highest}`,
+        nn: `Flest påmeldingar på éi veke var ${highest}`,
+        en: `The most registrations in one week was ${highest}`,
+    }),
+    filledIn: { nb: 'Fylt på', nn: 'Fylt på', en: 'Full after' },
+    notFull: { nb: 'Ikke fullt', nn: 'Ikkje fullt', en: 'Not full' },
+    sinceRegistrationOpened: {
+        nb: 'fra påmeldingen åpnet',
+        nn: 'frå påmeldinga opna',
+        en: 'from when registration opened',
+    },
+    noOneRegistered: { nb: 'Ingen er påmeldt ennå.', nn: 'Ingen er påmelde enno.', en: 'No one is registered yet.' },
+    placeCount,
+    attendance: { nb: 'Oppmøte', nn: 'Oppmøte', en: 'Attendance' },
+    showAsTable: { nb: 'Vis som tabell', nn: 'Vis som tabell', en: 'Show as a table' },
+    timeOfRegistration: { nb: 'Tidspunkt', nn: 'Tidspunkt', en: 'Time' },
+    statisticsExplained: {
+        nb: 'Regnet ut fra dem som fortsatt er påmeldt. De som har meldt seg av telles ikke, så plassene '
+            + 'kan ha gått raskere enn det ser ut.',
+        nn: 'Rekna ut frå dei som framleis er påmelde. Dei som har meldt seg av, blir ikkje talde, så '
+            + 'plassane kan ha gått raskare enn det ser ut til.',
+        en: 'Worked out from those who are still registered. Those who have deregistered are not counted, '
+            + 'so the places may have gone faster than it seems.',
+    },
 } satisfies Texts
+
+function placeCount(places: number) {
+    return {
+        nb: `${places} ${places === 1 ? 'plass' : 'plasser'}`,
+        nn: `${places} ${places === 1 ? 'plass' : 'plassar'}`,
+        en: `${places} ${places === 1 ? 'place' : 'places'}`,
+    }
+}
