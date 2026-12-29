@@ -1,4 +1,4 @@
-import { slotsInWords } from '@/services/events/slots/display'
+import { placesInWords, slotsInWords } from '@/services/events/slots/display'
 import type { Texts } from '@/lib/languages'
 
 export const texts = {
@@ -411,9 +411,9 @@ export const texts = {
     onceFull: { nb: '↓ Når alt er fullt', nn: '↓ Når alt er fullt', en: '↓ When everything is full' },
     waiting: (count: number) => ({ nb: `${count} venter`, nn: `${count} ventar`, en: `${count} waiting` }),
     fewerSlotsThanPlaces: ({ places, slots }: { places: number, slots: number }) => ({
-        nb: `Kvotene har ${places} plasser, men det er bare ${slotsInWords(slots).nb}.`,
-        nn: `Kvotane har ${places} plassar, men det er berre ${slotsInWords(slots).nn}.`,
-        en: `The quotas have ${places} places, but the number of time slots is only ${slots}.`,
+        nb: `Kvotene har ${placesInWords(places).nb}, men det er bare ${slotsInWords(slots).nb}.`,
+        nn: `Kvotane har ${placesInWords(places).nn}, men det er berre ${slotsInWords(slots).nn}.`,
+        en: `The quotas have ${placesInWords(places).en}, but the number of time slots is only ${slots}.`,
     }),
     slotsSharedOut: ({ places, slots }: { places: number, slots: number }) => ({
         nb: `${places} av ${slotsInWords(slots).nb} er delt ut på kvotene.`,
@@ -633,10 +633,12 @@ export const texts = {
         to: string,
         places: number,
     }) => ({
-        nb: `${waiting ? 'Påmeldte og ventende' : 'Påmeldte'}: ${total} fra ${from} til ${to}, med ${placeCount(places).nb}`,
-        nn: `${waiting ? 'Påmelde og ventande' : 'Påmelde'}: ${total} frå ${from} til ${to}, med ${placeCount(places).nn}`,
+        nb: `${waiting ? 'Påmeldte og ventende' : 'Påmeldte'}: ${total} fra ${from} til ${to}, `
+            + `med ${placesInWords(places).nb}`,
+        nn: `${waiting ? 'Påmelde og ventande' : 'Påmelde'}: ${total} frå ${from} til ${to}, `
+            + `med ${placesInWords(places).nn}`,
         en: `${waiting ? 'Registered and waiting' : 'Registered'}: ${total} from ${from} to ${to}, `
-            + `with ${placeCount(places).en}`,
+            + `with ${placesInWords(places).en}`,
     }),
     registrants: { nb: 'Påmeldte', nn: 'Påmelde', en: 'Registered' },
     registrationsPerHour: { nb: 'Påmeldinger per time', nn: 'Påmeldingar per time', en: 'Registrations per hour' },
@@ -665,7 +667,7 @@ export const texts = {
         en: 'from when registration opened',
     },
     noOneRegistered: { nb: 'Ingen er påmeldt ennå.', nn: 'Ingen er påmelde enno.', en: 'No one is registered yet.' },
-    placeCount,
+    placeCount: placesInWords,
     attendance: { nb: 'Oppmøte', nn: 'Oppmøte', en: 'Attendance' },
     showAsTable: { nb: 'Vis som tabell', nn: 'Vis som tabell', en: 'Show as a table' },
     timeOfRegistration: { nb: 'Tidspunkt', nn: 'Tidspunkt', en: 'Time' },
@@ -706,11 +708,3 @@ export const texts = {
     },
     thoseRegistered: { nb: 'De som er meldt på', nn: 'Dei som er melde på', en: 'Those who are registered' },
 } satisfies Texts
-
-function placeCount(places: number) {
-    return {
-        nb: `${places} ${places === 1 ? 'plass' : 'plasser'}`,
-        nn: `${places} ${places === 1 ? 'plass' : 'plassar'}`,
-        en: `${places} ${places === 1 ? 'place' : 'places'}`,
-    }
-}

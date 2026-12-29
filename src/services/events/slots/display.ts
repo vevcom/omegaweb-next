@@ -30,3 +30,11 @@ export function slotsInWords(count: number) {
         en: count === 1 ? '1 time slot' : `${count} time slots`,
     }
 }
+
+export function placesInWords(count: number) {
+    return {
+        nb: count === 1 ? '1 plass' : `${count} plasser`,
+        nn: count === 1 ? '1 plass' : `${count} plassar`,
+        en: count === 1 ? '1 place' : `${count} places`,
+    }
+}

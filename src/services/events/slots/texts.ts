@@ -1,4 +1,4 @@
-import { slotsInWords } from './display'
+import { placesInWords, slotsInWords } from './display'
 import type { Texts } from '@/lib/languages'
 
 export const texts = {
@@ -19,14 +19,17 @@ export const texts = {
         en: 'Only a variant with time slots has a schedule.',
     },
     placesNotSlots: ({ places, slots }: { places: number, slots: number }) => ({
-        nb: `Kvotene har ${places} plasser til sammen, men det er ${slotsInWords(slots).nb}.`,
-        nn: `Kvotane har ${places} plassar til saman, men det er ${slotsInWords(slots).nn}.`,
-        en: `The quotas have ${places} places in all, but the number of time slots is ${slots}.`,
+        nb: `Kvotene har ${placesInWords(places).nb} til sammen, men det er ${slotsInWords(slots).nb}.`,
+        nn: `Kvotane har ${placesInWords(places).nn} til saman, men det er ${slotsInWords(slots).nn}.`,
+        en: `The quotas have ${placesInWords(places).en} in all, but the number of time slots is ${slots}.`,
     }),
     placesMustBeSlots: ({ places, slots }: { places: number, slots: number }) => ({
-        nb: `Kvotene har ${places} plasser til sammen, men det er ${slotsInWords(slots).nb}. De må være like mange.`,
-        nn: `Kvotane har ${places} plassar til saman, men det er ${slotsInWords(slots).nn}. Dei må vere like mange.`,
-        en: `The quotas have ${places} places in all, but the number of time slots is ${slots}. They must be the same.`,
+        nb: `Kvotene har ${placesInWords(places).nb} til sammen, men det er ${slotsInWords(slots).nb}. `
+            + 'De må være like mange.',
+        nn: `Kvotane har ${placesInWords(places).nn} til saman, men det er ${slotsInWords(slots).nn}. `
+            + 'Dei må vere like mange.',
+        en: `The quotas have ${placesInWords(places).en} in all, but the number of time slots is ${slots}. `
+            + 'They must be the same.',
     }),
     slotsOutsideEvent: {
         nb: 'Tidslukene ligger utenfor tiden arrangementet varer.',
