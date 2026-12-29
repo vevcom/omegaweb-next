@@ -320,6 +320,109 @@ describe('wiring the mail server as an owner', () => {
         expect(await prisma.mailingListGroup.count({ where: { mailingListId: foreignList.id } })).toBe(0)
     })
 
+    /** An alias and a list of different owners, joined, with a user, a group and an external address on the list. */
+    async function createWiredList(name: string) {
+        const aliasOwners = await createGroup(`${name}-alias-owners`)
+        const listOwners = await createGroup(`${name}-list-owners`)
+        const led = await createGroup(`${name}-led`)
+        const owner = await createUser(`${name}-owner`)
+        const listed = await createUser(`${name}-listed`)
+        const external = await mailAddressExternalOperations.create.internalCall({
+            data: { address: `test-${name}@example.com`, description: '' },
+        })
+        const foreignList = await mailingListOperations.create.internalCall({
+            data: { name: `test-${name}-foreign`, description: '' },
+        })
+        const list = await mailingListOperations.create.internalCall({
+            data: { name: `test-${name}`, description: '', ownerRequirements: activeIn(listOwners.id) },
+        })
+        const alias = await aliasOperations.create.internalCall({
+            data: {
+                localPart: `test-${name}`,
+                domain: 'omega.ntnu.no',
+                description: '',
+                ownerRequirements: activeIn(aliasOwners.id),
+            },
+        })
+        const mailingListId = list.id
+        const relations = {
+            alias: { mailingListId, mailAliasId: alias.id },
+            user: { mailingListId, userId: listed.id },
+            group: { mailingListId, groupId: led.id },
+            external: { mailingListId, mailAddressExternalId: external.id },
+        }
+        await mailOperations.createAliasMailingListRelation.internalCall({ data: relations.alias })
+        await mailOperations.createMailingListUserRelation.internalCall({ data: relations.user })
+        await mailOperations.createMailingListGroupRelation.internalCall({ data: relations.group })
+        await mailOperations.createMailingListExternalRelation.internalCall({ data: relations.external })
+        return {
+            relations,
+            foreignList,
+            owner,
+            asAliasOwner: memberSession(owner, [aliasOwners.membership]),
+            asListOwner: memberSession(owner, [listOwners.membership]),
+            asListOwnerLeadingGroup: memberSession(owner, [listOwners.membership, { ...led.membership, admin: true }]),
+            asListed: memberSession(listed, []),
+        }
+    }
+
+    test('a list takes no user, group or external address from one who owns only another list', async () => {
+        const { relations, foreignList, owner, asListOwnerLeadingGroup: session } = await createWiredList('foreign')
+        const mailingListId = foreignList.id
+        const refusal = 'Du kan bare koble til en e-postliste du eier'
+
+        await rejectsSaying(mailOperations.createMailingListUserRelation({
+            data: { mailingListId, userId: owner.id }, session,
+        }), refusal)
+        await rejectsSaying(mailOperations.createMailingListGroupRelation({
+            data: { ...relations.group, mailingListId }, session,
+        }), refusal)
+        await rejectsSaying(mailOperations.createMailingListExternalRelation({
+            data: { ...relations.external, mailingListId }, session,
+        }), refusal)
+    })
+
+    test('an alias and a list are cut apart by the owners of either, and by no one else', async () => {
+        const { relations: { alias: data }, asAliasOwner, asListOwner, asListed } = await createWiredList('cut-alias')
+
+        await rejectsSaying(
+            mailOperations.destroyAliasMailingListRelation({ data, session: asListed }),
+            'Bare eierne av aliaset eller listen kan koble dem fra',
+        )
+        await mailOperations.destroyAliasMailingListRelation({ data, session: asAliasOwner })
+        await mailOperations.createAliasMailingListRelation.internalCall({ data })
+        await mailOperations.destroyAliasMailingListRelation({ data, session: asListOwner })
+        expect(await prisma.mailAliasMailingList.count({ where: data })).toBe(0)
+    })
+
+    test('the owners of a list take anyone off it, and a user on it only themself', async () => {
+        const { relations, asAliasOwner, asListOwner, asListed } = await createWiredList('cut-list')
+        const { user, group, external } = relations
+
+        await rejectsSaying(
+            mailOperations.destroyMailingListUserRelation({ data: user, session: asAliasOwner }),
+            'Bare eierne av listen og brukeren selv kan ta brukeren av den',
+        )
+        await rejectsSaying(
+            mailOperations.destroyMailingListGroupRelation({ data: group, session: asListed }),
+            'Bare eierne av listen og gruppens ledere kan ta gruppen av den',
+        )
+        await rejectsSaying(
+            mailOperations.destroyMailingListExternalRelation({ data: external, session: asListed }),
+            'Bare eierne av listen kan ta adressen av den',
+        )
+
+        await mailOperations.destroyMailingListUserRelation({ data: user, session: asListOwner })
+        await mailOperations.destroyMailingListGroupRelation({ data: group, session: asListOwner })
+        await mailOperations.destroyMailingListExternalRelation({ data: external, session: asListOwner })
+        await mailOperations.createMailingListUserRelation.internalCall({ data: user })
+        await mailOperations.destroyMailingListUserRelation({ data: user, session: asListed })
+        expect(await prisma.mailingList.findUniqueOrThrow({
+            where: { id: user.mailingListId },
+            select: { users: true, groups: true, mailAddressExternal: true },
+        })).toEqual({ users: [], groups: [], mailAddressExternal: [] })
+    })
+
     test('MAILSERVER_ADMIN alone sets the users directly on a list, leaving its groups and archived users', async () => {
         const owners = await createGroup('set-owners')
         const owner = await createUser('set-owner')
