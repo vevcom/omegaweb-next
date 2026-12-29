@@ -7,6 +7,7 @@ What you need before the first start. The pages after it:
 - [Mail in development](mail.md): running the real mail server beside the app.
 - [Chat in development](chat.md): running the chat beside the app.
 - [Stripe in development](stripe.md): paying by card with test keys.
+- [Building a site's app](native-app.md): the native projects, in Xcode and Android Studio.
 - [A new feature from schema to page](new-feature.md): a small feature built one file at a time.
 
 ## What to install

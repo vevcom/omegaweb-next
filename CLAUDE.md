@@ -93,7 +93,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 | Groups, memberships or the revue's groups | [Groups](docs/developers/architecture/groups.md) |
 | Events, their slots or registrations | [Events](docs/developers/architecture/events/index.md), [Slots](docs/developers/architecture/events/slots.md), [Linked events](docs/developers/architecture/events/linked-events.md) |
 | Signing in, sessions, passwords or company users | [Authentication](docs/developers/architecture/authentication.md), [Account flows](docs/developers/architecture/account-flows.md), [Company users](docs/developers/architecture/company-users.md), [Signing in in production](docs/developers/production/signing-in.md) |
-| A site as an app on a phone | [Native apps](docs/developers/architecture/native-app.md) |
+| A site as an app on a phone, or `native/` | [Native apps](docs/developers/architecture/native-app.md), [Building a site's app](docs/developers/getting-started/native-app.md) |
 | Aliases, addresses, mailboxes or sending mail | [Mail addresses](docs/developers/architecture/mail-addresses.md), [Mail server sync](docs/developers/architecture/mail-server-sync.md), [Mail in development](docs/developers/getting-started/mail.md), [Mail in production](docs/developers/production/mail.md) |
 | The chat | [Chat](docs/developers/architecture/chat.md), [Chat in development](docs/developers/getting-started/chat.md) |
 | Uploaded files | [The store](docs/developers/architecture/store.md) |

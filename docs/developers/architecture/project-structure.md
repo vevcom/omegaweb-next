@@ -13,6 +13,8 @@ src/
 ├── typings/      # Type definitions
 └── workers/      # Work that runs outside requests
 
+native/           # The iOS and Android projects of the sites' apps
+
 generated/        # Made by `npx prisma generate` and not in git
 ├── pn-prisma/    # The Prisma client
 └── table-map/    # The table map, by which the local cache forgets
