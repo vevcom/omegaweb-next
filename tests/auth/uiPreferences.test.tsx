@@ -3,14 +3,16 @@ import { mockBrowser } from 'tests/app/requestHeaders'
 import { serverLayout, serverPage } from '@/app/ServerPage'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { ServerSession } from '@/auth/session/ServerSession'
-import LanguageProvider, { usePickText } from '@/contexts/Language'
+import { usePickText } from '#pickText'
+import LanguageProvider from '@/contexts/Language'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userPrivateSelection } from '@/services/users/constants'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { PickText } from '@/lib/languages'
+import type { LanguageText, PickText } from '@/lib/languages'
 import type { UserFiltered } from '@/services/users/types'
 import type { Session as NextAuthSession } from 'next-auth'
+import type { Metadata } from 'next'
 
 const companyUser = {
     id: 1,
@@ -100,6 +102,16 @@ describe('a page and a layout', () => {
         expect(await shown()).toEqual(['Save, Save', 'Save, Save'])
         nextAuthSession = nextAuthSessionOf({ user: { ...user, acceptedTerms: new Date() } })
         expect(await shown()).toEqual(['Lagre det, Lagre det', 'Lagre det, Lagre det'])
+    })
+
+    test('is named in the language of the reader, and by its layout where it has no title', async () => {
+        const props = { params: Promise.resolve({}), searchParams: Promise.resolve({}) }
+        const metadataOf = (metadata: Metadata | { title: LanguageText }) =>
+            serverPage({ operation: () => null, metadata: () => metadata, render: () => null }).generateMetadata(props)
+
+        expect(await metadataOf({ title: text })).toEqual({ title: 'Save' })
+        expect(await metadataOf({ title: { absolute: 'Omega' } })).toEqual({ title: { absolute: 'Omega' } })
+        expect(Object.keys(await metadataOf({ description: 'Om siden' }))).toEqual(['description'])
     })
 })
 

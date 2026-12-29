@@ -3,6 +3,7 @@ import { defineKind } from './kind'
 import Dropdown from '@/components/UI/Dropdown'
 import { useLayoutEffect } from 'react'
 import type { ControlledBinding } from './kind'
+import type { LanguageText } from '@/lib/languages'
 
 type Selectable = string | number | null
 
@@ -17,7 +18,7 @@ interface DropdownSpec {
 }
 
 type DropdownProps<Value> = {
-    options: { value: Value, label: string, section?: string }[],
+    options: { value: Value, label: LanguageText, section?: LanguageText }[],
     searchable?: boolean,
 }
 

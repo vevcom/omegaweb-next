@@ -4,11 +4,12 @@ import { SelectString } from '@/components/UI/Select'
 import { hasShapeOf } from '@/lib/fields/hasShapeOf'
 import { useLayoutEffect } from 'react'
 import { z } from 'zod'
+import type { LanguageText } from '@/lib/languages'
 import type { ComponentProps } from 'react'
 
 const pickedSchema = z.number().array()
 
-type OnePickedSpec = { writes: number[], props: { options: { value: number, label: string }[] } }
+type OnePickedSpec = { writes: number[], props: { options: { value: number, label: LanguageText }[] } }
 
 type OnePickedProps = ComponentProps<Parameters<typeof Form.defineKind.controlled<OnePickedSpec>>[1]>
 

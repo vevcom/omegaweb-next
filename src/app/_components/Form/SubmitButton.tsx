@@ -5,6 +5,7 @@ import UISubmitButton from '@/components/UI/SubmitButton'
 import { useContext, useId, useSyncExternalStore } from 'react'
 import type { FormStore } from './formStore'
 import type { Colors, Confirmation } from '@/components/UI/SubmitButton'
+import type { LanguageNode } from '@/lib/languages'
 import type { Context, ReactNode } from 'react'
 
 /**
@@ -41,7 +42,7 @@ export function makeSubmit(OwnStoreContext: Context<FormStore | null>) {
 export type SubmitOf<Input> = <Name extends keyof Input>(props: ButtonLook & { sends: Pick<Input, Name> }) => ReactNode
 
 type ButtonLook = {
-    children: ReactNode,
+    children: LanguageNode,
     color?: Colors,
     className?: string,
     confirmation?: Confirmation,

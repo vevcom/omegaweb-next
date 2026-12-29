@@ -3,11 +3,13 @@ import { useResolvedPath } from './rowContext'
 import { SubmitterContext } from './submitterContext'
 import { TabContext } from './tabContext'
 import { hiddenKind } from './Kinds/HiddenKind'
+import { usePickText } from '#pickText'
 import { FormInputSlot } from '@/components/Form/FormContext'
 import { useCallback, useContext, useEffect, useLayoutEffect, useSyncExternalStore } from 'react'
 import type { FormStore } from './formStore'
 import type { KindSpec, Kinds, LabelOf, SpecFor } from './Kinds/kind'
 import type { PathsOf, ValueAt } from './pathTypes'
+import type { LanguageText } from '@/lib/languages'
 import type { Context, ReactNode } from 'react'
 
 /**
@@ -29,7 +31,7 @@ export function makeField<Specs extends Record<string, KindSpec>>(
         const store = useOwnStore(OwnStoreContext, `The field "${props.name}"`)
         const path = useResolvedPath(props.name)
         const kind = kinds[props.kind]
-        const label = props.label ?? kind.label
+        const label = usePickText()(props.label ?? kind.label)
         if (label === undefined) throw new Error(`The field "${props.name}" has no label, and its kind carries none.`)
         const generation = useGeneration(store)
         const { errors, softIssues, ...stored } = useStoredValue(store, path, kind.emptyValue, generation)
@@ -85,7 +87,7 @@ type NamesFor<Input, Spec extends KindSpec> = {
 type Fits<Writes, Value> = [Writes] extends [never] ? false : [Writes] extends [Value] ? true : false
 
 type AnyFieldProps<Specs extends Record<string, KindSpec>, KindName extends keyof Specs> =
-    { kind: KindName, name: string, label?: string, errorRoom?: boolean } & Specs[KindName]['props']
+    { kind: KindName, name: string, label?: LanguageText, errorRoom?: boolean } & Specs[KindName]['props']
 
 /** The store of the submitter that `OwnStoreContext` was made for, and an error that says why when it is not around. */
 export function useOwnStore(OwnStoreContext: Context<FormStore | null>, what: string) {

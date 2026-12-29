@@ -1,19 +1,21 @@
 'use client'
 import { fieldBackgroundClassNames, fieldColorClassNames, fieldWrapperClassName } from './fieldClassNames'
+import { usePickText } from '#pickText'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons'
 import { useId, type SelectHTMLAttributes } from 'react'
 import type { FieldBackground, FieldColor } from './fieldClassNames'
+import type { LanguageText } from '@/lib/languages'
 
 export type PropTypes<ValueType> = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange'> & {
     name?: string,
-    label?: string,
+    label?: LanguageText,
     color?: FieldColor,
     background?: FieldBackground,
     onChange?: (value: ValueType) => void,
     options: {
         value: ValueType,
-        label?: string,
+        label?: LanguageText,
         key?: string,
     }[],
 } & ({
@@ -36,6 +38,7 @@ export function SelectConstructor<ValueType extends string | number>(valueConver
         id,
         ...props
     }: PropTypes<ValueType>) {
+        const pickText = usePickText()
         const domId = useId()
         const selectId = id ?? domId
 
@@ -78,7 +81,7 @@ export function SelectConstructor<ValueType extends string | number>(valueConver
                                 key={option.key ?? option.value}
                                 value={option.value}
                             >
-                                {option.label ?? option.value}
+                                {pickText(option.label) ?? option.value}
                             </option>
                         )
                     }
@@ -98,7 +101,7 @@ export function SelectConstructor<ValueType extends string | number>(valueConver
                         transition-all duration-300 pointer-events-none z-1
                         ${fieldColorClassNames[color].label}
                     `}
-                >{label ?? name}</label>
+                >{pickText(label) ?? name}</label>
             </div>
         )
     }

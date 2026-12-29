@@ -1,4 +1,6 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Reorder, useDragControls } from 'framer-motion'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faGripVertical } from '@fortawesome/free-solid-svg-icons'
@@ -20,6 +22,7 @@ function ReorderableItem<Item>({
     onDragEnd,
     renderItem,
 }: ItemPropTypes<Item>) {
+    const pickText = usePickText()
     const dragControls = useDragControls()
 
     const handle = (
@@ -30,7 +33,7 @@ function ReorderableItem<Item>({
                 hover:bg-base-300 hover:text-base-content
                 active:cursor-grabbing
             "
-            aria-label="Dra for å flytte"
+            aria-label={pickText(texts.dragToMove)}
             onPointerDown={(event: PointerEvent) => dragControls.start(event)}
         >
             <FontAwesomeIcon icon={faGripVertical} />

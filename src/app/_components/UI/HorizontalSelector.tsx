@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { usePickText } from '#pickText'
+import type { LanguageNode } from '@/lib/languages'
 
 export type PropTypes<ValueType extends string | number> = {
     name: string,
@@ -6,7 +7,7 @@ export type PropTypes<ValueType extends string | number> = {
     onChange: (newValue: ValueType) => void,
     options: {
         value: ValueType,
-        label: ReactNode,
+        label: LanguageNode,
     }[],
     className?: string,
 }
@@ -24,6 +25,8 @@ export default function HorizontalSelector<ValueType extends string | number>({
     options,
     className,
 }: PropTypes<ValueType>) {
+    const pickText = usePickText()
+
     return <div className={`
         inline-flex rounded-inner overflow-hidden
         [&_input[type=radio]]:sr-only
@@ -49,7 +52,7 @@ export default function HorizontalSelector<ValueType extends string | number>({
                     checked={value === option.value}
                     onChange={() => onChange(option.value)}
                 />
-                {option.label}
+                {pickText(option.label)}
             </label>
         })}
     </div>

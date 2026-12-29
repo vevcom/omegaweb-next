@@ -1,14 +1,17 @@
 'use client'
+import { texts } from './texts'
 import { fieldPeerBackgroundClassNames, fieldWrapperClassName } from './fieldClassNames'
+import { usePickText } from '#pickText'
 import { useId, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPaperclip } from '@fortawesome/free-solid-svg-icons'
 import type { FieldBackground } from './fieldClassNames'
+import type { LanguageText } from '@/lib/languages'
 import type { InputHTMLAttributes, ChangeEvent } from 'react'
 
 export type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name'> & {
     name: string,
-    label: string,
+    label: LanguageText,
     color?: 'base' | 'primary' | 'error',
     background?: FieldBackground,
 }
@@ -53,6 +56,7 @@ export default function FileInput({
     onChange,
     ...props
 }: PropTypes) {
+    const pickText = usePickText()
     const domId = useId()
     const inputId = props.id ?? domId
     const [fileNames, setFileNames] = useState<string[]>([])
@@ -63,7 +67,7 @@ export default function FileInput({
     }
 
     const value = fileNames.length > 1
-        ? `${fileNames.length} filer valgt`
+        ? pickText(texts.filesPicked(fileNames.length))
         : fileNames[0] ?? ''
 
     const focus = focusClassNames[color === 'error' ? 'error' : 'primary']
@@ -118,7 +122,7 @@ export default function FileInput({
                     ${focus.label}
                 `}
             >
-                {label}
+                {pickText(label)}
             </label>
         </div>
     )

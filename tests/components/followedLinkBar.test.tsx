@@ -1,3 +1,4 @@
+import LanguageProvider from '@/contexts/Language'
 import { DomainContext } from '@/lib/sites/context'
 import { appHref } from '@/lib/sites/href'
 import { describe, expect, jest, test } from '@jest/globals'
@@ -61,6 +62,19 @@ test('a link the browser follows, to an app-wide path, is the plain anchor it wa
     const { link } = await rendered('/api/sso/start', { pending: false })
 
     expect(link).toBe('<a href="/api/sso/start" class="link">Lenke</a>')
+})
+
+test.each(['/events', '/api/sso/start'])('a link to %s shows its texts in the language', async path => {
+    const { default: SiteLink } = await loading
+    const text = { nb: 'Lukk', en: 'Close' }
+    const link = renderToStaticMarkup(
+        <LanguageProvider language="en">
+            <SiteLink href={appHref(path)} title={text} aria-label={text}>{text}</SiteLink>
+        </LanguageProvider>
+    )
+
+    expect(link).toContain('title="Close" aria-label="Close"')
+    expect(link).toContain('>Close</a>')
 })
 
 async function rendered(path: string, { pending }: { pending: boolean }) {

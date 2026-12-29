@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import type { LanguageText } from '@/lib/languages'
 import type { ComponentType, FunctionComponent } from 'react'
 
 // Only the definers set it, so a kind cannot be written as an object by hand.
@@ -87,7 +88,7 @@ type ControlledComponent<Spec extends KindSpec> =
 type UncontrolledComponent<Spec extends KindSpec> =
     FunctionComponent<{ label: string, field: UncontrolledBinding<Spec['writes']> } & Spec['props']>
 
-type CarriedLabel = { label: string }
+type CarriedLabel = { label: LanguageText }
 
 declare const carriesLabel: unique symbol
 
@@ -98,7 +99,9 @@ type CarriesLabel = { [carriesLabel]: true }
  * The label a field takes: one it may leave out only when its kind carries one, also where `kind` is a
  * union, which leaves it out only when every kind of the union carries one.
  */
-export type LabelOf<Spec extends KindSpec> = [Spec] extends [CarriesLabel] ? { label?: string } : { label: string }
+export type LabelOf<Spec extends KindSpec> = [Spec] extends [CarriesLabel]
+    ? { label?: LanguageText }
+    : { label: LanguageText }
 
 /**
  * What the component of a controlled kind binds its input with: its one value, and nothing else of
@@ -146,7 +149,7 @@ type Kind<Spec extends KindSpec> = {
     Component: ComponentType<{ label: string, field: FieldBinding<Spec['writes']> } & Spec['props']>,
     uncontrolled: boolean,
     /** The label the kind carries, which its field is given when it gives none. */
-    label: string | undefined,
+    label: LanguageText | undefined,
     [madeByADefiner]: true,
     /** In the types alone and never set, so that a table of kinds says what each of them writes and takes. */
     spec?: Spec,

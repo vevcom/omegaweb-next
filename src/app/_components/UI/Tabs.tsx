@@ -1,9 +1,12 @@
 'use client'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { createContext, useCallback, useContext, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import type { LanguageNode, LanguageText } from '@/lib/languages'
 import type { ReactNode } from 'react'
 
-export type TabDot = { level: 'ok' | 'warning' | 'missing', label: string }
+export type TabDot = { level: 'ok' | 'warning' | 'missing', label: LanguageText }
 
 export const dotClassNames: Record<TabDot['level'], string> = {
     ok: 'bg-success',
@@ -31,7 +34,7 @@ export function useTabs() {
     return tabs
 }
 
-export type Tab = { key: string, label: ReactNode, dot?: TabDot }
+export type Tab = { key: string, label: LanguageNode, dot?: TabDot }
 
 /**
  * A list of tabs with their panels as children. Panels stay mounted when hidden, so what is typed
@@ -41,9 +44,10 @@ export type Tab = { key: string, label: ReactNode, dot?: TabDot }
  */
 export default function Tabs({ tabs, label, children }: {
     tabs: Tab[],
-    label: string,
+    label: LanguageText,
     children: ReactNode,
 }) {
+    const pickText = usePickText()
     const [selected, setSelected] = useState(tabs[0]?.key)
     const [erroredTabs, setErroredTabs] = useState<string[]>([])
     const [hadErrors, setHadErrors] = useState(false)
@@ -88,7 +92,7 @@ export default function Tabs({ tabs, label, children }: {
         mobile:grid-cols-[12rem_minmax(0,1fr)] mobile:grid-rows-[minmax(0,1fr)]
         max-mobile:grid-cols-[minmax(0,1fr)] max-mobile:grid-rows-[auto_minmax(0,1fr)]
     ">
-        <div role="tablist" aria-label={label} aria-orientation="vertical" className="
+        <div role="tablist" aria-label={pickText(label)} aria-orientation="vertical" className="
             flex gap-1 min-w-0 p-2 rounded-inner bg-base-200
             mobile:flex-col
             max-mobile:overflow-x-auto
@@ -96,7 +100,7 @@ export default function Tabs({ tabs, label, children }: {
             {tabs.map(tab => {
                 const isActive = tab.key === active
                 const dot = erroredTabs.includes(tab.key)
-                    ? { level: 'missing' as const, label: 'Noe her ble ikke godtatt' }
+                    ? { level: 'missing' as const, label: texts.notAccepted }
                     : reportedDots[tab.key] ?? tab.dot
                 return <button
                     key={tab.key}
@@ -114,11 +118,11 @@ export default function Tabs({ tabs, label, children }: {
                         `}
                     `}
                 >
-                    {tab.label}
+                    {pickText(tab.label)}
                     {dot && <span
                         role="img"
-                        aria-label={dot.label}
-                        title={dot.label}
+                        aria-label={pickText(dot.label)}
+                        title={pickText(dot.label)}
                         className={`
                             size-2.5 shrink-0 rounded-full
                             ${dotClassNames[dot.level]}

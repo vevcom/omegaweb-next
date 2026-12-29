@@ -1,6 +1,8 @@
 'use client'
 
+import { texts } from './texts'
 import { popUpClassNames } from './popUpClassNames'
+import { usePickText } from '#pickText'
 import useKeyPress from '@/hooks/useKeyPress'
 import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
 import useClickOutsideRef from '@/hooks/useClickOutsideRef'
@@ -13,6 +15,7 @@ import { useSearchParams } from 'next/navigation'
 import { createPortal } from 'react-dom'
 import { Suspense, useContext, useEffect, useState, useRef, useCallback, useEffectEvent } from 'react'
 import type { ReactNode, CSSProperties, RefObject } from 'react'
+import type { LanguageNode, LanguageText } from '@/lib/languages'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 type DialogPropTypes = {
@@ -28,6 +31,7 @@ type DialogPropTypes = {
  * whatever opened it.
  */
 export function PopUpDialog({ children, triggerRef, close, ariaLabelledBy }: DialogPropTypes) {
+    const pickText = usePickText()
     const closeButtonRef = useRef<HTMLButtonElement>(null)
     const mainRef = useClickOutsideRef(close)
     useKeyPress('Escape', close)
@@ -66,7 +70,7 @@ export function PopUpDialog({ children, triggerRef, close, ariaLabelledBy }: Dia
                         type="button"
                         className={popUpClassNames.closeBtn}
                         onClick={close}
-                        aria-label="Lukk"
+                        aria-label={pickText(texts.close)}
                     >
                         <FontAwesomeIcon icon={faXmark} />
                     </button>
@@ -84,11 +88,11 @@ export function PopUpDialog({ children, triggerRef, close, ariaLabelledBy }: Dia
 export type PropTypes = {
     children: ReactNode,
     customShowButton?: (open: () => void) => ReactNode,
-    showButtonContent?: ReactNode,
+    showButtonContent?: LanguageNode,
     showButtonClass?: string,
     showButtonStyle?: CSSProperties,
     /** The accessible name of the button that opens the pop-up, for one that shows only an icon. */
-    ariaLabel?: string,
+    ariaLabel?: LanguageText,
     storeInUrl?: boolean,
     popUpKey: PopUpKeyType
 }
@@ -103,6 +107,7 @@ export default function PopUp({
     ariaLabel,
     storeInUrl = false,
 }: PropTypes) {
+    const pickText = usePickText()
     const router = useSiteRouter()
     const searchParams = useSearchParams()
     // The page as the app routes it, which the router resolves for the domain the visitor is on.
@@ -192,11 +197,11 @@ export default function PopUp({
                     ${showButtonClass}
                 `}
                 style={showButtonStyle}
-                aria-label={ariaLabel}
-                title={ariaLabel}
+                aria-label={pickText(ariaLabel)}
+                title={pickText(ariaLabel)}
                 onClick={handleOpening}
             >
-                {showButtonContent}
+                {pickText(showButtonContent)}
             </button>
         )
     }{

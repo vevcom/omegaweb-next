@@ -1,5 +1,6 @@
 'use client'
 import { fieldBackgroundClassNames, fieldWrapperClassName } from './fieldClassNames'
+import { usePickText } from '#pickText'
 import { displayDefaultInputValue } from '@/lib/dates/displayDefaultInputValue'
 import { useId } from 'react'
 import type { PropTypes as PropTypesInput } from './TextInput'
@@ -27,6 +28,7 @@ export default function DateInput({
     id,
     ...props
 }: Omit<PropTypes, 'type'>) {
+    const pickText = usePickText()
     const domId = useId()
     const inputId = id ?? domId
     const defaultValueTransformedLocal = defaultValue instanceof Date
@@ -63,7 +65,7 @@ export default function DateInput({
             />
             <label htmlFor={inputId} className="
                 absolute left-4 top-2 text-[length:calc(var(--text-s)*0.85)] text-base-content/80 pointer-events-none
-            ">{label}</label>
+            ">{pickText(label)}</label>
         </div>
     )
 }

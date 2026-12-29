@@ -17,23 +17,51 @@ from it, and so does everything else that depends on the languages, so nothing e
 ## Writing a text
 
 - The texts of a component or a page stand in a `texts.ts` beside what uses them, which exports them as `texts`, as a
-  service has its `constants.ts`.
+  service has its `constants.ts`. `src/app/_components/Form/texts.ts` is one.
 - A text is plain data, so it can be stored, sent to the browser and carried by an error. A sentence with a value in it
-  is a function that gives the object.
+  is a function that gives the object, and stands among the others: `filesPicked: (count: number) => ({ nb: … })`.
+- `texts` ends with `satisfies Texts`, which holds each to be a text or such a function.
 - The words of our own, such as verv and prikker, are said as [Our words in three languages](language-terms.md) says
   them.
 - Leave a language out rather than guess, since bokmål is shown in its place.
 
 ## In a component
 
-**A component picks with `pickText(text)`**, which knows the language of the one who reads:
+**Hand a shared component the whole text.** Fields and their options, a form's `title` and `submitText`, the `legend` of
+a `Form.Section`, the buttons of pop-ups, the headers of a table and the `title` in a page's `metadata` take a
+`LanguageText` and pick themselves, so most texts need no function called. `Button`, `ButtonLink` and `SiteLink` take
+one as their children, their `title` and their `aria-label`:
 
-- A server component is given it by `serverPage` or `serverLayout`, whose `render` receives `pickText`.
-- A client component takes it from `usePickText()` in `src/contexts/Language.tsx`. A function cannot be handed to it
-  from the server.
+```tsx
+<Field kind="string" name="name" label={texts.name} />
+<Button>{texts.save}</Button>
+<SiteLink href={href} aria-label={texts.close}><FontAwesomeIcon icon={faXmark} /></SiteLink>
+```
+
+**Where a component shows a text itself, it picks with `pickText(text)`**, which knows the language of the one who reads:
+
+```tsx
+import { usePickText } from '#pickText'
+
+const pickText = usePickText()
+```
+
+- It is the same line in a server component and a client component, so a component used from both sides needs nothing
+  more. `#pickText` is one of the `imports` in `package.json`, which leads to `src/contexts/pickTextOfRender.ts` where
+  server components are built, by the condition `react-server`, and to `src/contexts/Language.tsx` everywhere else, the
+  tests too. The first asks the session of the render, and the second the `LanguageProvider`. ESLint refuses an import
+  of `usePickText` from either file.
+- The `render` of `serverPage` and `serverLayout` is no component, so it is given `pickText`.
+- **An async component cannot call it**, since React gives an async component no hooks. ESLint refuses it there
+  (`react-hooks/rules-of-hooks`), and React would fail the whole render. It is handed `pickText`, or the picked text, by
+  the `render` that places it.
+- What takes a text or anything else React shows, as a button's children, is typed `LanguageNode`. `pickText` gives what
+  is no text back as it is.
+- Pick before a text goes into a string, as in `` `${pickText(texts.remove)} ${name}` ``. ESLint refuses the object there
+  (`@typescript-eslint/no-base-to-string`).
 
 No component reads the session for the language. `serverPage` and `serverLayout` also place the `LanguageProvider` that
-`usePickText` reads, so a page is in one language throughout.
+client components read, so a page is in one language throughout.
 
 ## Whose language it is
 

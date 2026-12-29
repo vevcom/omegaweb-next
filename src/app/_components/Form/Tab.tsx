@@ -1,4 +1,5 @@
 'use client'
+import { texts } from './texts'
 import { SubmitterContext } from './submitterContext'
 import { TabContext } from './tabContext'
 import { TabPanel, useTabs } from '@/components/UI/Tabs'
@@ -62,7 +63,7 @@ export default function Tab({ tab, children }: { tab: string, children: ReactNod
 function dotOf(checked: Map<string, PlacedSoftIssue[]>): TabDot | undefined {
     if (checked.size === 0) return undefined
     const found = Array.from(checked.values()).flat().sort((one, other) => one.order - other.order)
-    if (found.length === 0) return { level: 'ok', label: 'I orden' }
+    if (found.length === 0) return { level: 'ok', label: texts.inOrder }
     return {
         level: found.some(issue => issue.level === 'missing') ? 'missing' : 'warning',
         label: found.map(issue => issue.message).join(' '),

@@ -1,8 +1,10 @@
 import RowLink from './RowLink'
+import { usePickText } from '#pickText'
+import type { LanguageText } from '@/lib/languages'
 import type { ReactNode } from 'react'
 import type { AppHref } from '@/lib/sites/href'
 
-export default function SimpleTable<T extends string[]>({
+export default function SimpleTable<T extends LanguageText[]>({
     header,
     body,
     links,
@@ -11,10 +13,12 @@ export default function SimpleTable<T extends string[]>({
     body: { [K in keyof T]: ReactNode }[],
     links?: AppHref[],
 }) {
+    const pickText = usePickText()
+
     return <table className="ohma-table">
         <thead>
             <tr>
-                {header.map((item, i) => <th key={i}>{item}</th>)}
+                {header.map((item, i) => <th key={i}>{pickText(item)}</th>)}
             </tr>
         </thead>
         <tbody>

@@ -1,5 +1,6 @@
 import { Session } from '@/auth/session/Session'
 import { createFormStore } from '@/components/Form/formStore'
+import { textPicker } from '@/lib/languages'
 import { createActionError } from '@/services/actionError'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act, createContext } from 'react'
@@ -129,11 +130,12 @@ function answeredLater() {
 
 /** What the select shows, as its options' labels and that of the one selected. */
 function shown() {
+    const pickText = textPicker('nb')
     const options = mockSelect?.options ?? []
     const value = mockSelect && 'value' in mockSelect ? mockSelect.value : undefined
     return {
-        options: options.map(option => option.label),
-        selected: options.find(option => option.value === value)?.label,
+        options: options.map(option => pickText(option.label)),
+        selected: pickText(options.find(option => option.value === value)?.label),
     }
 }
 

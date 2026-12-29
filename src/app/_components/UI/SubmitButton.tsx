@@ -1,4 +1,6 @@
 import styles from './SubmitButton.module.scss'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { PopUpDialog } from '@/components/PopUp/PopUp'
 import Button from '@/components/UI/Button'
 import { errorRoomClassName } from '@/components/Form/constants'
@@ -7,6 +9,7 @@ import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCircleCheck } from '@fortawesome/free-solid-svg-icons'
 import { createPortal, useFormStatus } from 'react-dom'
+import type { LanguageNode, LanguageText } from '@/lib/languages'
 import type { ErrorMessage } from '@/services/error'
 import type { ReactNode } from 'react'
 import type { PropTypes as ButtonPropTypes } from '@/components/UI/Button'
@@ -20,7 +23,7 @@ const CONFIRMATION_CLOSE_DELAY = 2000
 export type Colors = ButtonPropTypes['color']
 export type Confirmation = {
     confirm: boolean,
-    text?: string,
+    text?: LanguageText,
 }
 
 const submitButtonClassName = 'w-40 m-0 transition-colors duration-300 ease-in-out'
@@ -39,7 +42,7 @@ export default function SubmitButton({
     disabled,
     onSubmitClick,
 }: {
-    children: ReactNode,
+    children: LanguageNode,
     generalErrors?: ErrorMessage[],
     success: boolean,
     color: Colors,
@@ -50,6 +53,7 @@ export default function SubmitButton({
     /** Run by the click that submits, before the form does, and not by the one that opens the confirmation. */
     onSubmitClick?: () => void,
 }) {
+    const pickText = usePickText()
     const formStatus = useFormStatus()
     pending ??= formStatus.pending
 
@@ -66,12 +70,12 @@ export default function SubmitButton({
     const realSubmitRef = useRef<HTMLButtonElement>(null)
     const confirmationTriggerRef = useRef<HTMLButtonElement>(null)
 
-    const renderButtonContent = (label: ReactNode) => {
+    const renderButtonContent = (label: LanguageNode) => {
         if (pending) return <SubmitPending />
         if (success) return <SubmitSucceeded />
         return label
     }
-    const submitButton = (label: ReactNode, isConfirmation = false) => {
+    const submitButton = (label: LanguageNode, isConfirmation = false) => {
         const idleColor = isConfirmation ? 'error' : color
         return (
             <Button
@@ -92,7 +96,7 @@ export default function SubmitButton({
 
     const confirmationQuestion = (confirmButton: ReactNode) => (
         <div>
-            <p id={questionId}>{confirmation?.text || 'Er du sikker?'}</p>
+            <p id={questionId}>{pickText(confirmation?.text || texts.areYouSure)}</p>
             <div className="flex justify-center gap-2 mt-4">
                 <Button
                     className={confirmationButtonClassName}
@@ -100,7 +104,7 @@ export default function SubmitButton({
                     color="neutral"
                     onClick={() => setConfirmedOpen(false)}
                 >
-                    Nei
+                    {texts.no}
                 </Button>
                 {confirmButton}
             </div>
@@ -156,7 +160,7 @@ export default function SubmitButton({
                     disabled={disabled || pending || success}
                     onClick={() => realSubmitRef.current?.click()}
                 >
-                    {renderButtonContent('Ja')}
+                    {renderButtonContent(texts.yes)}
                 </Button>
             )}
         </PopUpDialog>,
@@ -165,7 +169,7 @@ export default function SubmitButton({
 
     const renderButtons = () => {
         if (!confirmation?.confirm) return submitButton(children)
-        if (insidePopUp) return confirmedOpen ? confirmationQuestion(submitButton('Ja', true)) : confirmationTrigger
+        if (insidePopUp) return confirmedOpen ? confirmationQuestion(submitButton(texts.yes, true)) : confirmationTrigger
         return (
             <>
                 {confirmationTrigger}

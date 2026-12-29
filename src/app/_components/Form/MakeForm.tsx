@@ -8,6 +8,8 @@ import { makeList } from './List'
 import { makeShow, makeValues } from './Show'
 import { makeSubmit } from './SubmitButton'
 import { SubmitterContext, submitterStateOf } from './submitterContext'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
 import { ErrorLaidOverHere } from '@/components/Form/FormContext'
 import Button from '@/components/UI/Button'
@@ -47,6 +49,7 @@ import type { AppHref } from '@/lib/sites/href'
 import type { Awaitable } from '@/lib/awaitable'
 import type { AnyEntryAuthorizer } from '@/services/serviceContract'
 import type { AnySoftCheck } from '@/services/softCheck'
+import type { LanguageNode, LanguageText } from '@/lib/languages'
 import type { FormEvent, MouseEvent, ReactNode } from 'react'
 import type { z } from 'zod'
 
@@ -111,7 +114,7 @@ export function makeForm<
     function DecidedForm(props: DecidedFormProps<Data, NavigateWith, Result, Sent>) {
         const {
             title,
-            submitText = 'Opprett',
+            submitText = texts.create,
             submitColor = 'primary',
             confirmation,
             refreshOnSuccess,
@@ -127,6 +130,7 @@ export function makeForm<
             children,
         } = props
         const { decided } = props
+        const pickText = usePickText()
         const defaultValues = useMemo(
             () => (member ? { ...props.defaultValues, ...member } : props.defaultValues),
             [props.defaultValues],
@@ -258,7 +262,7 @@ export function makeForm<
             ${className ?? ''}
         `
         const content = <>
-            {title && <h2 className="text-base-content">{title}</h2>}
+            {title && <h2 className="text-base-content">{pickText(title)}</h2>}
             <OwnResultContext.Provider value={kept}>
                 <OwnStepsContext.Provider value={autosave ? null : steps}>{children}</OwnStepsContext.Provider>
             </OwnResultContext.Provider>
@@ -300,11 +304,11 @@ export function makeForm<
                         border-base-300 bg-base-100
                     ">
                         <p className="m-0 py-2 text-base-content/80">
-                            {unsaved ? 'Du har ulagrede endringer.' : 'Alt er lagret.'}
+                            {pickText(unsaved ? texts.unsavedChanges : texts.allSaved)}
                         </p>
                         <div className="flex items-start gap-2">
                             {unsaved && <Button type="button" color="neutral" className="m-0" onClick={store.discard}>
-                                Forkast
+                                {texts.discard}
                             </Button>}
                             {submitButton && ownButton}
                         </div>
@@ -483,8 +487,8 @@ type Kept<Result> = { result?: Result }
 
 /** What a submitter takes of the form itself, and how it presents itself, beside its body. */
 type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy & PresentedProps & {
-    title?: string,
-    submitText?: ReactNode,
+    title?: LanguageText,
+    submitText?: LanguageNode,
     submitColor?: Colors,
     /** The class of the form's own button. */
     buttonClassName?: string,

@@ -1,3 +1,4 @@
+import { usePickText } from '#pickText'
 import { useId } from 'react'
 import type { PropTypes as TextInputPropTypes } from './TextInput'
 
@@ -17,6 +18,7 @@ const checkedColorClassNames = {
  * @returns
  */
 export default function Slider({ label, name, color = 'primary', ...props }: PropTypes) {
+    const pickText = usePickText()
     const domId = useId()
 
     return (
@@ -26,7 +28,7 @@ export default function Slider({ label, name, color = 'primary', ...props }: Pro
                 [&_input]:opacity-0 [&_input]:w-0 [&_input]:h-0
             "
         >
-            <p className="whitespace-nowrap text-m absolute top-[calc(-1*var(--text-m)-.2em)]">{label}</p>
+            <p className="whitespace-nowrap text-m absolute top-[calc(-1*var(--text-m)-.2em)]">{pickText(label)}</p>
             <input
                 type="checkbox"
                 name={name}

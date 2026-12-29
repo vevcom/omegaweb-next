@@ -1,5 +1,6 @@
 import { textPicker } from '@/lib/languages'
 import { describe, expect, test } from '@jest/globals'
+import { createElement } from 'react'
 import type { LanguageText } from '@/lib/languages'
 
 describe('a text in a language', () => {
@@ -11,12 +12,23 @@ describe('a text in a language', () => {
         expect(textPicker('en')('Lagre')).toBe('Lagre')
     })
 
+    test('is told from what else React shows, which is given back as it is', () => {
+        const pickText = textPicker('en')
+        const element = createElement('i')
+
+        for (const node of [element, [element], null, undefined, 3]) expect(pickText(node)).toBe(node)
+        expect(pickText({ nb: 'Lagre', en: 'Save' })).toBe('Save')
+    })
+
     test('cannot be written without bokmål, nor in a language the site does not have', () => {
         // @ts-expect-error -- bokmål is required
         const withoutBokmal: LanguageText = { en: 'Save' }
         // @ts-expect-error -- Danish is none of the languages
         const inDanish: LanguageText = { nb: 'Lagre', da: 'Gem' }
 
-        expect([withoutBokmal, inDanish]).toHaveLength(2)
+        // @ts-expect-error -- it is not taken for something else React shows either
+        const pickedWithoutBokmal = textPicker('en')({ en: 'Save' })
+
+        expect([withoutBokmal, inDanish, pickedWithoutBokmal]).toHaveLength(3)
     })
 })

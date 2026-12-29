@@ -27,7 +27,7 @@ export default function LinkedEventPicker({ label, picked, saved, linkable, onPi
     const pick = (eventId: number | null) => onPick(eventId === (saved?.id ?? null) ? undefined : eventId)
 
     return <PickedValue label={label} value={shown?.name ?? null} empty="Ingen">
-        <PickInPopUp pickText={shown ? 'Bytt' : 'Velg'} onRemove={shown && (() => pick(null))}>
+        <PickInPopUp buttonText={shown ? 'Bytt' : 'Velg'} onRemove={shown && (() => pick(null))}>
             {close => <div className="flex flex-col gap-2 w-[min(80vw,40rem)] max-h-[70svh] overflow-y-auto">
                 <h3 className="m-0">Velg {label.toLowerCase()}</h3>
                 {linkable.length === 0 && <p className="m-0 text-base-content/80">

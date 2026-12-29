@@ -1,6 +1,8 @@
 'use client'
 
 import styles from './Dropzone.module.scss'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import React, {
     useCallback,
     useRef,
@@ -8,6 +10,7 @@ import React, {
 } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faUpload, faTrash } from '@fortawesome/free-solid-svg-icons'
+import type { LanguageText } from '@/lib/languages'
 import type {
     InputHTMLAttributes,
     ChangeEvent,
@@ -15,7 +18,7 @@ import type {
 } from 'react'
 
 type PropTypes = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'name' | 'multiple' | 'onChange'> & {
-    label: string,
+    label: LanguageText,
     name: string,
     files: File[],
     onChange: (files: File[]) => void,
@@ -38,6 +41,7 @@ const byteToUnderstandable = (bytes: number): string => {
 }
 
 export default function Dropzone({ label, name, files, onChange, ...props }: PropTypes) {
+    const pickText = usePickText()
     const input = useRef<HTMLInputElement>(null)
 
     //Databindes the file state to the input value
@@ -97,7 +101,7 @@ export default function Dropzone({ label, name, files, onChange, ...props }: Pro
                     onChange={filesUpdated}
                     type="file"
                     multiple
-                    aria-label={label}
+                    aria-label={pickText(label)}
                     {...props}
                     className={`
                         peer absolute inset-0 w-full h-full opacity-0
@@ -108,7 +112,7 @@ export default function Dropzone({ label, name, files, onChange, ...props }: Pro
                 <p className="
                     -z-1 transition-[scale] duration-300
                     peer-hover:scale-105
-                ">{label}</p>
+                ">{pickText(label)}</p>
                 <FontAwesomeIcon
                     icon={faUpload}
                     className="
@@ -127,8 +131,8 @@ export default function Dropzone({ label, name, files, onChange, ...props }: Pro
                         [&>p:last-child]:text-right
                     "
                 >
-                    <p>Til opplasting: {files.length} {files.length === 1 ? 'fil' : 'filer'}</p>
-                    <p>Total størrelse: {byteToUnderstandable(files.reduce((acc, file) => acc + file.size, 0))}</p>
+                    <p>{pickText(texts.toUpload(files.length))}</p>
+                    <p>{pickText(texts.totalSize(byteToUnderstandable(files.reduce((acc, file) => acc + file.size, 0))))}</p>
                     <p>
                         <button type="button" className={trashClassName} onClick={handleRemoveAll}>
                             <FontAwesomeIcon icon={faTrash} />
