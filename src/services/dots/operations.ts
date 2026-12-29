@@ -101,7 +101,7 @@ async function readExpandedDotsOfUser(prisma: PrismaPossibleTransaction<false>, 
             .all(),
         orm.public.DotFreezePeriod.all(),
     ])
-    return expandDots(dots.map(dot => linked('Dot', dot, 'user', 'accuser')), freezePeriods)
+    return expandDots(dots.map(dot => linked('Dot', dot)), freezePeriods)
 }
 
 function reasonWithContext(reason: string, context: string | null): string {

@@ -6,15 +6,17 @@ import { linked } from '@/prisma/linked'
 type Row = { id: number }
 
 export function requiredRelations(
-    dot: { user: Row | null, accuser: Row | null, dots: Row | null },
+    dot: { user: Row | null, accuser: Row | null },
     trial: { registeredBy: Row | null },
+    revue: { article: { coverImage: Row | null, articleSections: { cmsImage: Row | null }[] } | null },
 ): Row[] {
-    const { user, accuser } = linked('Dot', dot, 'user', 'accuser')
-    // @ts-expect-error The accuser was not named, so it may still be missing.
-    const unnamed: Row = linked('Dot', dot, 'user').accuser
+    const { user, accuser } = linked('Dot', dot)
+    const { article } = linked('Revue', revue)
     // @ts-expect-error The one who registered a trial may have been deleted.
-    linked('AdmissionTrial', trial, 'registeredBy')
-    // @ts-expect-error The dots have no such relation.
-    linked('Dot', dot, 'dots')
-    return [user, accuser, unnamed]
+    const registeredBy: Row = linked('AdmissionTrial', trial).registeredBy
+    // @ts-expect-error A section need not have an image, here two levels down.
+    const sectionImage: Row = article.articleSections[0].cmsImage
+    // @ts-expect-error There is no such model.
+    linked('Prikk', dot)
+    return [user, accuser, article.coverImage, registeredBy, sectionImage]
 }
