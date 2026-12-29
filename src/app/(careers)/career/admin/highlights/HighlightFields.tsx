@@ -1,5 +1,6 @@
 'use client'
 import { texts } from './texts'
+import { changedInEachLanguage } from '@/lib/languages'
 import { displayDate } from '@/lib/dates/displayDate'
 import { eventKinds } from '@/services/events/kinds'
 import type { HighlightBody } from './HighlightSubmitters'
@@ -27,7 +28,9 @@ export default function HighlightFields({ members: { Field }, props: { targets, 
                     { value: null, label: texts.none },
                     ...events.map(event => ({
                         value: event.id,
-                        label: `${eventKinds[event.kind].name}: ${event.name} (${displayDate(event.eventStart, false)})`,
+                        label: changedInEachLanguage(eventKinds[event.kind].nameText, kind => (
+                            `${kind}: ${event.name} (${displayDate(event.eventStart, false)})`
+                        )),
                     })),
                 ]}
             />
