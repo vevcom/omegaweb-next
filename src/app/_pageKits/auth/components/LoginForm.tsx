@@ -5,12 +5,14 @@ import SubmitButton from '@/UI/SubmitButton'
 import { useSession } from '@/auth/session/useSession'
 import useDomainContext from '@/hooks/useDomainContext'
 import { authLinks, secondLoginHref } from '@/pageKits/auth/links'
+import { consentToApp } from '@/auth/sso/appConsent'
 import { ssoStartHref } from '@/auth/sso/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import LoginSwitch from '@/components/LoginSwitch/LoginSwitch'
 import { signIn } from 'next-auth/react'
 import { useState } from 'react'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
+import type { AppSignIn } from '@/auth/sso/appSignIn'
 import type { FormEvent } from 'react'
 import type { AppHref } from '@/lib/sites/href'
 
@@ -19,6 +21,8 @@ type PropTypes = {
     callbackUrl: AppHref,
     /** The page the visitor was going to, which the switch to the site's second login carries. */
     destination: AppHref | null,
+    /** The app that asks to be signed in, or null for a browser. */
+    appSignIn: AppSignIn | null,
     initialError: string | null,
 }
 
@@ -36,7 +40,13 @@ const errorMessages: Record<string, string> = {
     UserArchived: 'Brukeren er arkivert. Ta kontakt med en administrator dersom dette er feil.',
 }
 
-export default function LoginForm({ config, callbackUrl: callbackAppPath, destination, initialError }: PropTypes) {
+export default function LoginForm({
+    config,
+    callbackUrl: callbackAppPath,
+    destination,
+    appSignIn,
+    initialError,
+}: PropTypes) {
     const session = useSession()
     // NextAuth sends the browser there once signed in here: the start route, which takes the session
     // to the domain the page is on. It must be a url of the domain the visitor is on.
@@ -70,6 +80,7 @@ export default function LoginForm({ config, callbackUrl: callbackAppPath, destin
             }
 
             setSignedIn(true)
+            giveConsent()
             // A full load, so every server component renders with the new session.
             window.location.href = result.url ?? callbackUrl
         } catch {
@@ -80,18 +91,30 @@ export default function LoginForm({ config, callbackUrl: callbackAppPath, destin
         }
     }
 
+    // Only by a press here, after the notice: the authorize endpoint asks again without it.
+    function giveConsent() {
+        if (appSignIn) consentToApp(appSignIn)
+    }
+
+    const appNotice = appSignIn && <p className="mb-4 rounded-inner bg-base-200 p-4 text-base-content">
+        Appen {appSignIn.appName} på denne telefonen ber om å bli logget inn.
+        Gå bare videre hvis du nettopp skulle logge inn i appen.
+    </p>
+
     // signIn loads the new session before it returns, which must not flash this view.
     const { user, companyUser } = session.loading ? { user: null, companyUser: null } : session.session
     const signedInAs = user?.username ?? (companyUser && `${companyUser.firstname} ${companyUser.lastname}`)
     if (signedInAs && !pending && !signedIn) {
         return <>
+            {appNotice}
             <p>Du er allerede logget inn som {signedInAs}.</p>
-            <SiteLink href={ssoStartHref(callbackAppPath)}>Fortsett</SiteLink>
+            <SiteLink href={ssoStartHref(callbackAppPath)} onClick={giveConsent}>Fortsett</SiteLink>
             <SiteLink href={authLinks(config).logout()}>Logg ut</SiteLink>
         </>
     }
 
     return <>
+        {appNotice}
         {config.secondLogin && <LoginSwitch
             names={config.secondLogin.names}
             current="user"

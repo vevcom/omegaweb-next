@@ -79,8 +79,9 @@ describe('the auth page kit', () => {
         const onAuthDomain = readdirSync(kitPagesDir)
             .filter(file => readFileSync(join(kitPagesDir, file), 'utf8').includes('servedOn: \'auth-domain\''))
             .sort()
-        // Every page but the logout, which clears the cookie of the domain the visitor is on.
-        expect(onAuthDomain).toEqual(readdirSync(kitPagesDir).filter(file => file !== 'LogoutPage.tsx').sort())
+        // Every page but two, which go by a cookie of the domain the visitor is on: the logout and the app's sign in.
+        const onSites = ['AppLoginPage.tsx', 'LogoutPage.tsx']
+        expect(onAuthDomain).toEqual(readdirSync(kitPagesDir).filter(file => !onSites.includes(file)).sort())
 
         const mountPages = authMounts().flatMap(mount => routeFolders(mount).map(folder => join(mount, folder, 'page.tsx')))
         mountPages.forEach(page => expect(readFileSync(page, 'utf8')).not.toContain('servedOn'))

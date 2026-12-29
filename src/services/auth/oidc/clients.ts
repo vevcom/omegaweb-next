@@ -1,5 +1,6 @@
-import { SSO_CALLBACK_PATH, oidcIssuer } from './constants'
+import { oidcIssuer } from './constants'
 import { scopesFor } from './scopes'
+import { appRedirectUri, siteRedirectUri } from '@/auth/sso/authorize'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
 import { mailServerWebmail } from '@/lib/mailServerSync/constants'
@@ -15,6 +16,8 @@ export type OidcClient = {
     kind: OidcClientKind,
     /** Whether the provider may send a code to `uri`: only to one the client registered, see RFC 6749 section 3.1.2. */
     acceptsRedirectUri: (uri: string) => boolean,
+    /** The one of them that is an app's, for a site that ships as one. */
+    appRedirectUri: string | null,
     /** The scopes the client may be given, which the scopes say (scopes.ts). Others it asks for are left out. */
     scopes: readonly OidcScope[],
     /** The site whose layout the sign in renders in, when the request names none. */
@@ -58,9 +61,9 @@ const isCallbackOf = (origin: string, path: RegExp) => (uri: string) => {
 
 /**
  * The clients of the provider: every domain of a site in sites.json, which signs its visitors in
- * through the provider and takes the code back at its SSO callback, and the webmail and the chat's
- * sign in, which do the same at their callbacks. They are public clients, which prove themselves
- * with PKCE rather than a secret.
+ * through the provider and takes the code back at its SSO callback, or in the site's app, and the
+ * webmail and the chat's sign in, which do the same at their callbacks. They are public clients,
+ * which prove themselves with PKCE rather than a secret.
  */
 export function oidcClientOf(clientId: string): OidcClient | null {
     const webmail = webmailClient()
@@ -71,11 +74,13 @@ export function oidcClientOf(clientId: string): OidcClient | null {
     const domain = DomainContext.domainOfHost(clientId)
     if (!domain) return null
     const site = Site.of(domain.site)
-    const redirectUri = `${domain.origin}${SSO_CALLBACK_PATH}`
+    const redirectUri = siteRedirectUri(domain)
+    const appUri = domain.app ? appRedirectUri(domain.app) : null
     return {
         id: domain.host,
         kind: 'site',
-        acceptsRedirectUri: uri => uri === redirectUri,
+        acceptsRedirectUri: uri => uri === redirectUri || uri === appUri,
+        appRedirectUri: appUri,
         scopes: scopesFor('site'),
         site,
         rendersSite: other => site.isRoot || other === site,
@@ -91,6 +96,7 @@ function webmailClient(): OidcClient | null {
         id: domain,
         kind: 'webmail',
         acceptsRedirectUri: isCallbackOf(origin, WEBMAIL_CALLBACK_PATH),
+        appRedirectUri: null,
         scopes: scopesFor('webmail'),
         site: Site.root,
         rendersSite: site => site.isRoot,
@@ -109,6 +115,7 @@ function chatClient(): OidcClient | null {
         id: chatAuth.host,
         kind: 'chat',
         acceptsRedirectUri: isCallbackOf(chatAuth.origin, CHAT_CALLBACK_PATH),
+        appRedirectUri: null,
         scopes: scopesFor('chat'),
         site: Site.root,
         rendersSite: site => site.isRoot,

@@ -17,7 +17,7 @@ At each request the `decode` of `authOptions.ts` hands the token to `standingSes
 
 ### Logging out and signing in again
 
-**A logout ends the row**, so no token of that login is good any more, on any site, and no other login of the user is touched. NextAuth's route (`src/app/api/auth/[...nextauth]/route.ts`) does it for the session of the domain the visitor is on, at a sign-out NextAuth has accepted, and the provider's end session endpoint, where the logout page goes on to, for the one on the auth domain.
+**A logout ends the row**, so no token of that login is good any more, on any site, and no other login of the user is touched. NextAuth's route (`src/app/api/auth/[...nextauth]/route.ts`) does it for the session of the domain the visitor is on, at a sign-out NextAuth has accepted, and the provider's end session endpoint, where the logout page goes on to, for the one on the auth domain. In a site's app the logout page leaves that endpoint out, see [Logging out in the app](native-app.md#logging-out-in-the-app).
 
 Both learn the `sid` from the cookie alone (`sidOfCookie` in `src/auth/sso/session.ts`), and where the row cannot be ended they answer an error and leave the cookie, so the visitor is told and can try again. NextAuth's route answers the same to a sign-out NextAuth refuses for its csrf token, when the cookie is of a login.
 
@@ -41,7 +41,7 @@ The start route keeps the page the visitor was going to in its state cookie, and
 
 ## The pages on the auth domain
 
-The pages of the auth kit (`src/app/_pageKits/auth/pages/`) say themselves that they are served there, with `servedOn: 'auth-domain'` on `serverPage`, set in the kit and never in a site's mount, and so do the pages of the company login; the logout page does not, since it clears the cookie of the domain the visitor is on. `serverPage` sends a request for a page on a domain that does not serve it on to the one that does, with its path and query: such a page to the auth domain, and any other page away from a domain set apart to sign in.
+The pages of the auth kit (`src/app/_pageKits/auth/pages/`) say themselves that they are served there, with `servedOn: 'auth-domain'` on `serverPage`, set in the kit and never in a site's mount, and so do the pages of the company login; the logout page and the page a site's app signs in on do not, since each goes by a cookie of the domain the visitor is on. `serverPage` sends a request for a page on a domain that does not serve it on to the one that does, with its path and query: such a page to the auth domain, and any other page away from a domain set apart to sign in.
 
 Neither the proxy nor `DomainContext.resolveHref` knows an auth page from its path, so a link to one resolves as a page of its site and reaches the auth domain by that redirect. A link that knows its page is served there says so, with `servedOn="auth-domain"` on `SiteLink` or `{ servedOn: 'auth-domain' }` to `siteRedirect` and the site router's `push`, and then goes straight there: the links between the kit's pages do, so a visitor on a domain set apart to sign in stays on it. What must go straight there, the redirects to the login form and the links in the sign up and password emails, uses `DomainContext.authDomainUrl`.
 
@@ -52,5 +52,7 @@ Neither the proxy nor `DomainContext.resolveHref` knows an auth page from its pa
 The clients are in `src/services/auth/oidc/clients.ts`: the site domains, the webmail of `EMAIL_WEBMAIL_URL`, and the chat's sign in of `CHAT_AUTH_URL`, see [Chat](chat.md). The provider's endpoints are service operations behind `apiHandler` (`src/app/api/oidc/`).
 
 `OIDC_SCOPES` in `scopeNames.ts` names the scopes apart from the server, so the schemas can read them, and `oidcScopes` in `scopes.ts` is the one table of them, which the compiler holds to the same names: which clients may have each, its claims and how each claim is read, so the mail scope `urn:ietf:params:oauth:scope:mail`, which the mail server refuses a token without and which brings no claim, is one entry given to the webmail alone. `oidcProtocol` in `constants.ts` names the protocol's fixed values once and `oidcWireNames` in `wire.ts` the parameters' spelling.
+
+A site's client also takes its code in the site's app, when the site has one. How that sign in goes, and why the visitor is asked first, is under [Signing in in the app](native-app.md#signing-in-in-the-app).
 
 What this asks of the deployment is under [Signing in](../production/signing-in.md).
