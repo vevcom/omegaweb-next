@@ -850,6 +850,19 @@ describe('the reservation the booking page holds', () => {
         expect(page.text()).toContain(waitsForPayment)
     })
 
+    test.each([
+        ['is cut off', '{"bookingId":1,"secr', true],
+        ['has no secret and no time', '{"bookingId":1}', false],
+    ])('is none when what is stored %s', async (_, value, isLeft) => {
+        stored.set(`cabinBookingReservation:${userId}`, value)
+
+        await reloadPage()
+
+        expect(page.text()).not.toContain(waitsForPayment)
+        expect(days()).not.toEqual([])
+        expect(stored.size).toBe(isLeft ? 1 : 0)
+    })
+
     describe('of a second booking, reserved while the first is paid for,', () => {
         beforeEach(async () => {
             await reloadPage({ availableBalance: 0 })
