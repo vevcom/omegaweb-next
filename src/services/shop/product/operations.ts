@@ -5,7 +5,7 @@ import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { shopOperations } from '@/services/shop/shop/operations'
 import { cmsImageOperations } from '@/cms/images/operations'
-import { linkedImageAuthorizerData } from '@/cms/images/implement'
+import { implementCmsImageUpdate } from '@/cms/images/implement'
 import type { ExtendedProduct } from './types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
@@ -105,11 +105,8 @@ export const productOperations = {
     }),
 
     /** Changes the product's photo, for those who may change the product. */
-    updateCmsImage: cmsImageOperations.update.implement(productContract.updateCmsImage, {
-        authorizerData: async args => ({
-            ...await productAuthorizerData(args.prisma, args.implementationParams.productId),
-            ...await linkedImageAuthorizerData(args, () => isPhotoOfProduct(args)),
-        }),
+    updateCmsImage: implementCmsImageUpdate(productContract.updateCmsImage, {
+        authorizerData: ({ prisma, implementationParams }) => productAuthorizerData(prisma, implementationParams.productId),
         ownershipCheck: isPhotoOfProduct,
     }),
 } as const

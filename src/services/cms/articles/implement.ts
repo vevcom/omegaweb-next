@@ -2,8 +2,7 @@ import { articleOperations } from './operations'
 import { articleInternalContract } from './contract'
 import { articleSectionOperations } from '@/cms/articleSections/operations'
 import { implementSections } from '@/cms/articleSections/implement'
-import { linkedImageAuthorizerData } from '@/cms/images/implement'
-import { cmsImageOperations } from '@/cms/images/operations'
+import { implementCmsImageUpdate } from '@/cms/images/implement'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { z } from 'zod'
 import type { SpecialCmsArticle } from '@/prisma-generated-pn-types'
@@ -107,13 +106,7 @@ function implementArticles<
         update: articleOperations.update.implement(article.update, entry),
         addSection: articleOperations.addSection.implement(article.addSection, entry),
         reorderSections: articleOperations.reorderSections.implement(article.reorderSections, entry),
-        coverImage: cmsImageOperations.update.implement(article.coverImage, {
-            authorizerData: async args => ({
-                ...await authorizerData(args),
-                ...await linkedImageAuthorizerData(args, () => ownsCoverImage(args)),
-            }),
-            ownershipCheck: ownsCoverImage,
-        }),
+        coverImage: implementCmsImageUpdate(article.coverImage, { authorizerData, ownershipCheck: ownsCoverImage }),
         sections: implementSections(article.sections, {
             ownedSections: async args => (await ownedArticles(args)).flatMap(owned => owned.articleSections),
             authorizerData,

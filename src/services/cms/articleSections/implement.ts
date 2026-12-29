@@ -1,8 +1,7 @@
 import '@ow-server-only'
 import { articleSectionOperations } from './operations'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
-import { linkedImageAuthorizerData } from '@/cms/images/implement'
-import { cmsImageOperations } from '@/cms/images/operations'
+import { implementCmsImageUpdate } from '@/cms/images/implement'
 import { cmsLinkOperations } from '@/cms/links/operations'
 import type { articleSectionContract } from './contract'
 import type { articleSectionAddressSchema } from './schemas'
@@ -59,7 +58,6 @@ export function implementSections<
     const ownsPart = async (part: ArticleSectionPart, id: number, args: Args) => (await ownedSections(args))
         .some(owned => owned[part]?.id === id)
     const entry = { authorizerData }
-    const ownsImage = (args: Args & { params: { cmsImageId: number } }) => ownsPart('cmsImage', args.params.cmsImageId, args)
 
     return {
         update: articleSectionOperations.update.implement(section.update, { ...entry, ownershipCheck: ownsSection }),
@@ -69,12 +67,9 @@ export function implementSections<
             ...entry,
             ownershipCheck: args => ownsPart('cmsParagraph', args.params.paragraphId, args),
         }),
-        cmsImage: cmsImageOperations.update.implement(section.cmsImage, {
-            authorizerData: async args => ({
-                ...await authorizerData(args),
-                ...await linkedImageAuthorizerData(args, () => ownsImage(args)),
-            }),
-            ownershipCheck: ownsImage,
+        cmsImage: implementCmsImageUpdate(section.cmsImage, {
+            ...entry,
+            ownershipCheck: args => ownsPart('cmsImage', args.params.cmsImageId, args),
         }),
         cmsLink: cmsLinkOperations.update.implement(section.cmsLink, {
             ...entry,

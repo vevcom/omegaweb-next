@@ -8,9 +8,11 @@ import type { LinkedImageAuthorizerData } from './auth'
 import type { SpecialCmsAuthorizer } from '@/services/cms/types'
 import type { RequireBuilder } from '@/auth/authorizer/Require'
 import type { UserGuaranteeOption } from '@/auth/session/Session'
-import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
-import type { ImplementedEntry } from '@/services/serviceContract'
+import type { ArgsAuthGetterAndOwnershipCheck, PrismaPossibleTransaction } from '@/services/serviceOperation'
+import type { AnyEntryAuthorizer, EntryAuthorizerData, ImplementedEntry } from '@/services/serviceContract'
 import type { SpecialCmsImage } from '@/prisma-generated-pn-types'
+import type { Awaitable } from '@/lib/awaitable'
+import type { z } from 'zod'
 
 /**
  * The operations of the special cms images one service owns, from its implementation of
@@ -47,11 +49,38 @@ export function implementSpecialCmsImages<ReadMark, UpdateMark, UpdateAuthorizer
             ownershipCheck: ({ params }) => specials.includes(params.special),
         }),
 
-        update: cmsImageOperations.update.implement(update, {
-            authorizerData: args => linkedImageAuthorizerData(args, () => isOneOfSpecials(args)),
-            ownershipCheck: isOneOfSpecials,
-        }),
+        update: implementCmsImageUpdate(update, { authorizerData: () => ({}), ownershipCheck: isOneOfSpecials }),
     } as const
+}
+
+/**
+ * The update of the cms images a service owns, from its implementation of `cmsImageContract.update`, whose authorizer
+ * is made with `cmsImageAuth.updateAuthorizer`. `authorizerData` is the data of the owner's own authorizer alone. The
+ * linked image's collection is read here.
+ */
+export function implementCmsImageUpdate<
+    Mark,
+    UpdateAuthorizer extends AnyEntryAuthorizer,
+    ImplementationParamsSchema extends z.ZodTypeAny | undefined,
+>(
+    entry: ImplementedEntry<typeof cmsImageContract.update, Mark, UpdateAuthorizer, ImplementationParamsSchema>,
+    { authorizerData, ownershipCheck }: {
+        authorizerData: (
+            args: UpdateArgs<ImplementationParamsSchema>
+        ) => Awaitable<OwnersOwnData<UpdateAuthorizer> & { session?: never }>,
+        ownershipCheck: (args: UpdateArgs<ImplementationParamsSchema>) => Awaitable<boolean>,
+    },
+) {
+    const entryOfAny: ImplementedEntry<
+        typeof cmsImageContract.update, Mark, AnyEntryAuthorizer, ImplementationParamsSchema
+    > = entry
+    return cmsImageOperations.update.implement(entryOfAny, {
+        authorizerData: async args => ({
+            ...await authorizerData(args),
+            ...await linkedImageAuthorizerData(args, () => ownershipCheck(args)),
+        }),
+        ownershipCheck,
+    })
 }
 
 /**
@@ -60,9 +89,9 @@ export function implementSpecialCmsImages<ReadMark, UpdateMark, UpdateAuthorizer
  * owner's own. The update's `ownershipCheck` is given here too, for the refusal to speak of the cms image before the
  * linked one. It decides the words alone: whether the image may be linked is the authorizer's to say either way.
  */
-export async function linkedImageAuthorizerData(
+async function linkedImageAuthorizerData(
     { prisma, data: { imageId } }: { prisma: PrismaPossibleTransaction<false>, data: { imageId?: number } },
-    ownershipCheck: () => Promise<boolean>,
+    ownershipCheck: () => Awaitable<boolean>,
 ): Promise<LinkedImageAuthorizerData> {
     if (imageId === undefined) return { linkedImageCollection: null }
 
@@ -77,7 +106,7 @@ export async function linkedImageAuthorizerData(
 }
 
 /** Whether the check lets the update through. Some refuse what is not there by not finding it. */
-async function passes(ownershipCheck: () => Promise<boolean>) {
+async function passes(ownershipCheck: () => Awaitable<boolean>) {
     try {
         return await ownershipCheck()
     } catch (error) {
@@ -88,6 +117,17 @@ async function passes(ownershipCheck: () => Promise<boolean>) {
         throw error
     }
 }
+
+type UpdateArgs<ImplementationParamsSchema extends z.ZodTypeAny | undefined> = ArgsAuthGetterAndOwnershipCheck<
+    false,
+    typeof cmsImageContract.update.params,
+    typeof cmsImageContract.update.data,
+    ImplementationParamsSchema
+>
+
+/** What the owner's own authorizer needs, which `cmsImageAuth.updateAuthorizer` wrapped. */
+type OwnersOwnData<UpdateAuthorizer extends AnyEntryAuthorizer> =
+    Omit<EntryAuthorizerData<UpdateAuthorizer>, keyof LinkedImageAuthorizerData>
 
 /** An owner's implementation of `cmsImageContract`, on a key of its contract. */
 type ImplementedSpecialCmsImages<ReadMark, UpdateMark, UpdateAuthorizer extends LinkedImageAuthorizer> = {
