@@ -1,4 +1,4 @@
-import { inferGroupName } from '@/lib/groups/inferGroupName'
+import { groupLib } from './lib'
 import type { ExpandedGroup, GroupWithRelationsNameInferencer } from './types'
 
 /**
@@ -16,6 +16,6 @@ export function expandGroup(
         ...group,
         members: _count.memberships,
         firstOrder: group.memberships[0]?.order ?? group.order,
-        name: inferGroupName(group),
+        name: groupLib.inferGroupName(group),
     }
 }

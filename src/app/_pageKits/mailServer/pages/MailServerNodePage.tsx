@@ -14,7 +14,7 @@ import { mailAddressExternalServerCapabilities } from '@/capabilities/mail/mailA
 import { mailLib } from '@/services/mail/lib'
 import { mailboxesAreAvailable } from '@/lib/mailServerSync/constants'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
-import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
+import { groupLib } from '@/services/groups/lib'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { withFallback } from '@/app/ServerPage'
 import { runCapability } from '@/auth/authorizer/capabilities'
@@ -129,7 +129,7 @@ export const mailServerNodePage = mailServerPageKit.page({
                             data={results}
                             mailaliases={aliases}
                             mailAddressExternal={externalAddresses}
-                            groups={flattenExpandedGroups(allGroupTypes)}
+                            groups={groupLib.flattenExpandedGroups(allGroupTypes)}
                             owners={owners}
                             viewerId={viewerId}
                             ledGroupIds={ledGroupIds}

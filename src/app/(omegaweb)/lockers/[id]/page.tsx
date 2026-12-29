@@ -17,7 +17,7 @@ import { lockerLocationServerCapabilities } from '@/capabilities/lockers/locatio
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { lockerReservationCapabilities } from '@/capabilities/lockers/reservations/capabilities'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
-import { inferGroupName } from '@/lib/groups/inferGroupName'
+import { groupLib } from '@/services/groups/lib'
 import { displayDate } from '@/lib/dates/displayDate'
 import { Require } from '@/auth/authorizer/Require'
 import { runCapability } from '@/auth/authorizer/capabilities'
@@ -59,7 +59,7 @@ const { page, generateMetadata } = serverPage({
         const groupOptions = groups.filter(group => runCapability(session, {
             capability: lockerReservationCapabilities.create,
             authorizerData: { userId: user.id, groupId: group.id },
-        }).authorized).map(group => ({ value: group.id, label: inferGroupName(group) }))
+        }).authorized).map(group => ({ value: group.id, label: groupLib.inferGroupName(group) }))
 
         return { lockerId, locker, groupOptions, user, locations } as const
     },
@@ -78,7 +78,7 @@ const { page, generateMetadata } = serverPage({
         }
         const { lockerId, locker, groupOptions, user, locations } = data
         const reservation = locker.LockerReservation.at(0)
-        const groupName = reservation?.group ? inferGroupName(assertGroupValidity(reservation.group)) : null
+        const groupName = reservation?.group ? groupLib.inferGroupName(assertGroupValidity(reservation.group)) : null
 
         return (
             <PageWrapper headerItem={header}>

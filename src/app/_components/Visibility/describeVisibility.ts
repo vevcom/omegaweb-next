@@ -1,4 +1,4 @@
-import { findGroup } from '@/lib/groups/groupOptions'
+import { groupLib } from '@/services/groups/lib'
 import { MigratedStraightAwayOnIncrement } from '@/services/omegaOrder/constants'
 import type { VisibilityCondition, VisibilityMatrix } from '@/services/visibility/types'
 import type { ExpandedGroup } from '@/services/groups/types'
@@ -52,7 +52,7 @@ export function describeMemberships({ order, onlyActive, onlyAdmins }: Visibilit
 }
 
 export function groupNameOf(condition: VisibilityCondition, groups: ExpandedGroup[]) {
-    return findGroup(groups, condition.groupId)?.name ?? `gruppe #${condition.groupId}`
+    return groupLib.findGroup(groups, condition.groupId)?.name ?? `gruppe #${condition.groupId}`
 }
 
 /** What the editor warns of a visibility that lets no one in, though it can still be saved. */
@@ -88,7 +88,7 @@ function contradictingListsWarnings(visibility: VisibilityMatrix, groups: Expand
 
 /** The one group of a type someone can be in at a time that a condition asks for, if it asks for one. */
 function slotOf(condition: VisibilityCondition, groups: ExpandedGroup[]) {
-    const groupType = findGroup(groups, condition.groupId)?.groupType
+    const groupType = groupLib.findGroup(groups, condition.groupId)?.groupType
     const rule = groupType && heldOneAtATime[groupType]
     if (!rule) return null
     if (condition.onlyActive) return { key: `${groupType}-active`, warning: rule.warning }
@@ -99,7 +99,7 @@ function slotOf(condition: VisibilityCondition, groups: ExpandedGroup[]) {
 /** A group migrated by hand holds active memberships only of its own current order. */
 function noActiveMembersWarnings(visibility: VisibilityMatrix, groups: ExpandedGroup[]) {
     return visibility.requirements.flatMap(({ conditions }) => conditions).flatMap(condition => {
-        const group = findGroup(groups, condition.groupId)
+        const group = groupLib.findGroup(groups, condition.groupId)
         if (
             !group || !condition.onlyActive || condition.order === null || condition.order === group.order
             || MigratedStraightAwayOnIncrement[group.groupType]
