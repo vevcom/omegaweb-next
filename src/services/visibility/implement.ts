@@ -24,16 +24,19 @@ export const visibilityIncluder = {
     },
 } as const
 
+/** The two visibilities of an owner's row, under the names every owner gives them. */
+type TwoVisibilities = {
+    visibilityRegular: Prisma.VisibilityGetPayload<{ include: typeof visibilityIncluder }>,
+    visibilityAdmin: Prisma.VisibilityGetPayload<{ include: typeof visibilityIncluder }>,
+}
+
 type ReadVisibilityDoubleLevel<ImplementationParamsSchema extends z.ZodType<unknown>> = (
     args: {
         include: typeof visibilityIncluder,
         prisma: PrismaPossibleTransaction<false>,
         implementationParams: z.infer<ImplementationParamsSchema>
     }
-) => Promise<{
-    regularLevel: Prisma.VisibilityGetPayload<{ include: typeof visibilityIncluder }>,
-    adminLevel: Prisma.VisibilityGetPayload<{ include: typeof visibilityIncluder }>
-}>
+) => Promise<TwoVisibilities>
 
 type ReadVisibility<ImplementationParamsSchema extends z.ZodType<unknown>> = (args: {
     include: typeof visibilityIncluder,
@@ -215,15 +218,14 @@ export function implementDoubleLevelVisibilityOperations<
     const doubleLevelMatrixOf = async (
         prisma: PrismaPossibleTransaction<false>,
         implementationParams: z.infer<ImplementationParamsSchema>,
-    ): Promise<DoubleLevelVisibilityMatrix> => {
-        const visibilities = await readDoubleLevel({ prisma, implementationParams, include: visibilityIncluder })
-        return { regularLevel: toMatrix(visibilities.regularLevel), adminLevel: toMatrix(visibilities.adminLevel) }
-    }
+    ): Promise<DoubleLevelVisibilityMatrix> => toDoubleLevelMatrix(
+        await readDoubleLevel({ prisma, implementationParams, include: visibilityIncluder })
+    )
     const readMatrix = defineSubOperation(
         visibilityOwnerInternalContract(implementationParamsSchema).readDoubleLevelMatrix,
         { read: true, operation: ({ prisma, params }) => doubleLevelMatrixOf(prisma, params) },
     )
-    const ownsLevel = (level: 'regularLevel' | 'adminLevel') => async (
+    const ownsLevel = (level: keyof TwoVisibilities) => async (
         { params, prisma, implementationParams }: UpdateArgs<ImplementationParamsSchema>,
     ) => {
         const visibilities = await readDoubleLevel({ include: visibilityIncluder, prisma, implementationParams })
@@ -250,15 +252,19 @@ export function implementDoubleLevelVisibilityOperations<
             authorizerData: async ({ prisma, implementationParams }) => ({
                 visibility: await doubleLevelMatrixOf(prisma, implementationParams),
             }),
-            ownershipCheck: ownsLevel('regularLevel'),
+            ownershipCheck: ownsLevel('visibilityRegular'),
         }),
         updateAdminLevel: doubleLevelVisibilityOperations.updateAdminLevel.implement(visibility.updateAdminLevel, {
             authorizerData: async ({ prisma, implementationParams }) => ({
                 visibility: await doubleLevelMatrixOf(prisma, implementationParams),
             }),
-            ownershipCheck: ownsLevel('adminLevel'),
+            ownershipCheck: ownsLevel('visibilityAdmin'),
         }),
     } as const
+}
+
+export function toDoubleLevelMatrix({ visibilityRegular, visibilityAdmin }: TwoVisibilities): DoubleLevelVisibilityMatrix {
+    return { regularLevel: toMatrix(visibilityRegular), adminLevel: toMatrix(visibilityAdmin) }
 }
 
 export function toMatrix(visibility: Prisma.VisibilityGetPayload<{ include: typeof visibilityIncluder }>): VisibilityMatrix {

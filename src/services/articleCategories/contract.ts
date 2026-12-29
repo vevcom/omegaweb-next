@@ -1,5 +1,6 @@
 import { articleCategoryDataFieldSchemas, articleCategoryParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
+import { visibleTo } from '@/auth/visibility/visibleTo'
 import { articleByIdContract, articleContract } from '@/services/cms/articles/contract'
 import { articleAuthorizers } from '@/services/cms/articles/auth'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
@@ -14,6 +15,10 @@ import { defineContract } from '@/services/serviceContract'
  */
 const regularLevel = Require.permission('ARTICLE_CATEGORY_ADMIN').or().levelOfDoubleVisibility({ level: 'REGULAR' })
 const adminLevel = Require.permission('ARTICLE_CATEGORY_ADMIN').or().levelOfDoubleVisibility({ level: 'ADMIN' })
+
+/** The regular level for a list, which reads the categories these memberships may see. ARTICLE_CATEGORY_ADMIN sees all. */
+const visibleCategories = Require.permission('ARTICLE_CATEGORY_ADMIN').or().filter(visibleTo)
+
 const categoryId = articleCategoryParamsFieldSchemas.pick({ id: true })
 const articleCategoryId = articleCategoryParamsFieldSchemas.pick({ articleCategoryId: true })
 
@@ -45,7 +50,7 @@ export const articleCategoryContract = defineContract('articleCategories', {
         authorizer: adminLevel,
     }),
     readAll: {
-        authorizer: Require.doubleLevelFilter({ level: 'REGULAR', bypassPermission: 'ARTICLE_CATEGORY_ADMIN' }),
+        authorizer: visibleCategories,
     },
     read: {
         params: articleCategoryParamsFieldSchemas.pick({ name: true }),

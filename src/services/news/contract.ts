@@ -2,13 +2,13 @@ import { newsDataFieldSchemas, newsParamsFieldSchemas } from './schemas'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import { Require } from '@/auth/authorizer/Require'
+import { visibleTo } from '@/auth/visibility/visibleTo'
 import { articleContract } from '@/services/cms/articles/contract'
 import { articleAuthorizers } from '@/services/cms/articles/auth'
 import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { categorySearchContract } from '@/services/search/contract'
 import { defineContract } from '@/services/serviceContract'
 import { z } from 'zod'
-import type { NewsFilter } from './types'
 
 /**
  * A news article's admin level decides who may edit, destroy, (un)publish or see it in draft, its
@@ -28,9 +28,7 @@ const isPublished = (expected: boolean) => Require.custom<{ published: boolean }
 )
 
 /** The same authorizer as `read`, for a list, which reads the articles these memberships may see. NEWS_ADMIN sees all. */
-const visibleNews = Require.permission('NEWS_ADMIN').or().filter(({ session }): NewsFilter => ({
-    visibleTo: session.memberships,
-}))
+const visibleNews = Require.permission('NEWS_ADMIN').or().filter(visibleTo)
 
 const newsId = newsParamsFieldSchemas.pick({ id: true })
 const articleOfNews = newsParamsFieldSchemas.pick({ newsId: true })

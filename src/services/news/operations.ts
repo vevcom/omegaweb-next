@@ -11,11 +11,13 @@ import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/
 import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { withRequirements } from '@/services/visibility/withRequirements'
 import { withArticleRelations } from '@/cms/articles/withArticleRelations'
+import { withOwnedParts } from '@/cms/articles/withOwnedParts'
 import { implementArticleOperations } from '@/cms/articles/implement'
 import { withLinkedImage } from '@/cms/images/withLinkedImage'
 import { implementSearchOperation } from '@/services/search/implement'
 import { and, or } from '@prisma/orm-postgres/orm-client'
-import type { ExpandedNewsArticle, NewsFilter } from './types'
+import type { ExpandedNewsArticle } from './types'
+import type { VisibleTo } from '@/auth/visibility/visibleTo'
 import type { SearchFindArgs } from '@/services/search/implement'
 import type { RowOf } from '@/prisma/types'
 
@@ -27,8 +29,7 @@ const visibility = implementDoubleLevelVisibilityOperations(newsContract.visibil
             .include('visibilityRegular', regularLevel => regularLevel.with(withRequirements))
             .include('visibilityAdmin', adminLevel => adminLevel.with(withRequirements))
             .firstOrThrow()
-        const { visibilityRegular, visibilityAdmin } = linked('NewsArticle', news)
-        return { regularLevel: visibilityRegular, adminLevel: visibilityAdmin }
+        return linked('NewsArticle', news)
     }
 })
 
@@ -43,14 +44,7 @@ const article = implementArticleOperations(newsContract.article, {
         const news = await prisma8Of(prisma).orm.public.NewsArticle
             .whereUnique({ id: implementationParams.newsId })
             .select('id')
-            .include('article', owned => owned
-                .select('id')
-                .include('coverImage', coverImage => coverImage.select('id'))
-                .include('articleSections', sections => sections
-                    .select('id', 'name')
-                    .include('cmsImage', cmsImage => cmsImage.select('id'))
-                    .include('cmsParagraph', cmsParagraph => cmsParagraph.select('id'))
-                    .include('cmsLink', cmsLink => cmsLink.select('id'))))
+            .include('article', owned => owned.with(withOwnedParts))
             .firstOrThrow()
         return [linked('NewsArticle', news).article]
     }
@@ -137,7 +131,7 @@ export const newsOperations = {
         }
     }),
     search: implementSearchOperation(newsContract.search, {
-        find: async ({ prisma, query, take, prismaWhereFilter }: SearchFindArgs<NewsFilter>) => {
+        find: async ({ prisma, query, take, prismaWhereFilter }: SearchFindArgs<VisibleTo>) => {
             const news = await newestNews(prisma, prismaWhereFilter)
                 .where(({ articleName }) => articleName.ilike(`%${query}%`))
                 .with(found => take !== undefined && found.limit(take))
@@ -233,7 +227,7 @@ function newsWithCover(prisma: PrismaPossibleTransaction<false>) {
 }
 
 /** The news the filter lets through, newest first: the published at the regular level, the drafts at the admin level. */
-function newestNews(prisma: PrismaPossibleTransaction<false>, filter: NewsFilter | undefined) {
+function newestNews(prisma: PrismaPossibleTransaction<false>, filter: VisibleTo | undefined) {
     return newsWithCover(prisma)
         .with(news => filter && news.where(row => or(
             and(row.published.eq(true), levelPassedBy(filter.visibleTo, 'REGULAR')(row)),

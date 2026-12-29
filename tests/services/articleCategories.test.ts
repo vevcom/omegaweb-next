@@ -5,6 +5,7 @@ import { articleCategoryOperations } from '@/services/articleCategories/operatio
 import { seedDevArticleCategories } from '@/prisma/seeder/src/development/seedDevArticleCategories'
 import { testSession, activeMembersOf } from 'tests/utils'
 import { createImageInCollectionAdministratedBy } from 'tests/imageCollections'
+import { expectNotFound } from 'tests/expectNotFound'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { MembershipFiltered } from '@/services/groups/types'
@@ -243,6 +244,23 @@ describe('reading', () => {
         expect(all.find(candidate => candidate.id === category.id)?.coverImage).toBeNull()
     })
 
+    test('the articles come newest first, and the newest gives the category its cover', async () => {
+        const category = await createCategory()
+        const [oldest, newest] = [await addArticle(category.id), await addArticle(category.id)]
+        const imageId = await createImageInCollectionAdministratedBy('kategoriomslag')
+        await prisma.cmsImage.update({ where: { id: newest.coverImageId }, data: { imageId } })
+
+        const read = await articleCategoryOperations.read({
+            params: { name: category.name },
+            session: Session.empty(),
+        })
+        expect(read.articles.map(({ id }) => id)).toEqual([newest.id, oldest.id])
+        expect(read.coverImage).toMatchObject({ id: imageId, processedFiles: null })
+
+        const all = await articleCategoryOperations.readAll({ session: Session.empty() })
+        expect(all.find(({ id }) => id === category.id)?.coverImage).toEqual(read.coverImage)
+    })
+
     test('ARTICLE_CATEGORY_ADMIN bypasses the regular level', async () => {
         const category = await createCategory({ regularLevel: activeIn(groupOne) })
 
@@ -478,6 +496,21 @@ describe('changing a category and its articles', () => {
             where: { id: { in: [category.visibilityRegularId, category.visibilityAdminId] } },
         })).toBe(0)
     })
+})
+
+test('a category that is gone is not found, and a name that is taken is refused', async () => {
+    const [category, { name }] = [await createCategory(), await createCategory()]
+    const params = { id: category.id }
+    await expect(articleCategoryOperations.update.internalCall({ params, data: { name } }))
+        .rejects.toMatchObject({ errorCode: 'DUPLICATE' })
+    await articleCategoryOperations.destroy.internalCall({ params })
+
+    await expectNotFound(
+        () => articleCategoryOperations.update.internalCall({ params, data: { description: 'Endret' } }),
+        () => articleCategoryOperations.addArticleToCategory.internalCall({ params }),
+        () => articleCategoryOperations.destroy.internalCall({ params }),
+        () => articleCategoryOperations.read.internalCall({ params: { name: category.name } }),
+    )
 })
 
 describe('development seeded categories', () => {

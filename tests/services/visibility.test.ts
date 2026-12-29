@@ -12,6 +12,7 @@ import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import { isPrismaClient } from '@/services/serviceOperation'
 import { testSession } from 'tests/utils'
+import { expectNotFound } from 'tests/expectNotFound'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { z } from 'zod'
 import type { MembershipFiltered } from '@/services/groups/types'
@@ -413,6 +414,26 @@ describe('visibility operations', () => {
         expect(await prisma.visibility.findUnique({ where: { id: visibility.id } })).toBeNull()
         expect(await prisma.visibilityRequirement.count({ where: { visibilityId: visibility.id } })).toBe(0)
     })
+
+    test('a requirement with no conditions is kept, since it lets no one in', async () => {
+        const requirements = [{ conditions: [] }, ...activeIn(groupOne).requirements]
+        const created = await visibilityOperations.createWithRequirements.internalCall({ data: { requirements } })
+        const updated = await visibilityOperations.create.internalCall({})
+        await visibilityOperations.update.internalCall({ params: { visibilityId: updated.id }, data: { requirements } })
+
+        expect(await readStoredMatrix(created.id)).toEqual({ requirements })
+        expect(await readStoredMatrix(updated.id)).toEqual({ requirements })
+    })
+
+    test('a visibility that is gone is not found', async () => {
+        const { id: visibilityId } = await visibilityOperations.create.internalCall({})
+        await visibilityOperations.destroy.internalCall({ params: { visibilityId } })
+
+        await expectNotFound(
+            () => visibilityOperations.update.internalCall({ params: { visibilityId }, data: activeIn(groupOne) }),
+            () => visibilityOperations.destroy.internalCall({ params: { visibilityId } }),
+        )
+    })
 })
 
 describe('double level visibility implementation', () => {
@@ -682,9 +703,9 @@ async function readPair({ prisma: client, implementationParams, include }: {
     include: typeof visibilityIncluder,
 }) {
     clientsReadWith.push(client)
-    const [regularLevel, adminLevel] = await Promise.all([
+    const [visibilityRegular, visibilityAdmin] = await Promise.all([
         client.visibility.findUniqueOrThrow({ where: { id: implementationParams.regularId }, include }),
         client.visibility.findUniqueOrThrow({ where: { id: implementationParams.adminId }, include }),
     ])
-    return { regularLevel, adminLevel }
+    return { visibilityRegular, visibilityAdmin }
 }

@@ -82,6 +82,10 @@ app's own client and those of the transactions it opens, and throws for any othe
   takes its default. One difference: when every value is `undefined`, `updateAndCount` sends nothing and counts zero.
 - **A list of values may be read as null,** where no one has written it, as `ApiKey.permissions`. Prisma 7 gave an empty one.
 - **It orders by no boolean.** Sort by it in code once the rows are read, or by another field.
+- **`connect` leaves the `updatedAt` of the row it connects as it was,** where Prisma 7 set it when the key is in that row. Write the
+  foreign key instead. `create([])` in a relation throws: return an empty array from the callback.
+- **`whereUnique` takes only the primary key,** also where another field is unique, and throws only when run. Use
+  `where({ name })` with `first`.
 - **The types of a service** are made of `Models`, `Shape` and `Only` from `src/prisma/types.ts`. A function of a row takes
   `RowOf<typeof withExpansion>`, what that fragment, or function of the client, reads,
   and one of the fields in a condition `FieldsOf<'Membership'>`.
