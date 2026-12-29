@@ -42,6 +42,14 @@ export const SaveSubmitter = Submitter.fromCapability({ capability: capabilities
     <Submit sends={{ places: 3 }} pressed>Lagre</Submit>
 </>)
 
+export const SaveWithSubmitter = Submitter.fromCapability({ capability: capabilities.save }, ({ SaveWith }) => <>
+    <SaveWith sends={{ includeChildren: true }} aria-label="Lagre for alle">Alle</SaveWith>
+    {/* @ts-expect-error A misspelt name. */}
+    <SaveWith sends={{ includeChildern: true }}>Alle</SaveWith>
+    {/* @ts-expect-error A value of another type than the schema takes. */}
+    <SaveWith sends={{ includeChildren: 'true' }}>Alle</SaveWith>
+</>)
+
 export const EmptySubmitter = Submitter.fromCapability({ capability: capabilities.empty }, ({ Submit }) => (
     // @ts-expect-error A name of a form whose schema has none.
     <Submit sends={{ name: 'Fest' }}>Lagre</Submit>

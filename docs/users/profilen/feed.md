@@ -5,7 +5,7 @@ Feeden er ei liste over varsler på profilen din, så du kan lese dem når det p
 ## Få varsler i feeden
 
 1. Åpne profilen din, og trykk **Innstillinger** og så **Varslinger**.
-2. Kryss av for **Feed** ved en kanal du vil ha der, og trykk **Lagre** ved den. Gjør det samme for hver kanal.
+2. Kryss av for **Feed** ved hver kanal du vil ha der. Valget lagres med en gang.
 
 Varsler som kom før du krysset av, blir ikke med. Når du melder deg på et arrangement, kommer viktig informasjon om det i
 feeden uten at du krysser av selv.

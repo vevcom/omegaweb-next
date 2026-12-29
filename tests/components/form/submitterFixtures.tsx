@@ -137,6 +137,10 @@ export const PlaceSubmitter = Submitter.fromCapability(
 
 export const StepInAutosaveSubmitter = Submitter.fromCapability({ capability: capabilities.create }, ({ Step }) => <Step />)
 
+export const SaveWithSubmitter = Submitter.fromCapability({ capability: capabilities.create }, ({ SaveWith }) => (
+    <SaveWith sends={{ location: 'Lerkendal' }}>På Lerkendal</SaveWith>
+))
+
 export const UpdateNoteSubmitter = Submitter.fromContract({ entry: noteContract.update }, ({ Field }) => (
     <Field kind="string" name="text" label="Tekst" />
 ))

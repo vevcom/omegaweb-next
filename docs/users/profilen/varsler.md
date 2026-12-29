@@ -8,10 +8,11 @@ Du velger selv hva du får varsler om, og om de kommer på e-post, som push-vars
 1. Åpne profilen din, og trykk **Innstillinger** og så **Varslinger**.
 2. Finn kanalen du vil endre. Kanaler som hører til en annen, står under den.
 3. Kryss av for **E-post**, **Ukentlig e-post**, **Push-varsel** eller **Feed**. Et grått valg finnes ikke for den
+   kanalen. Valget lagres med en gang.
+4. Trykk på ikonet **Bruk også for underkanalene** til høyre for valgene hvis de også skal gjelde alt som står under
    kanalen.
-4. Trykk **Lagre**. Trykk **Med underkanaler** hvis valget også skal gjelde alt som står under kanalen.
 
-Står det «Følger kanalen over til du lagrer her.», har du ikke valgt noe eget for den kanalen ennå.
+Står det «Følger kanalen over til du velger noe her.», har du ikke valgt noe eget for den kanalen ennå.
 
 ## Få push-varsler
 
