@@ -1,9 +1,10 @@
 import ContactInfoForm from './ContactInfoForm'
-import { careersAuthLinks } from '@/app/(careers)/career/(auth)/links'
-import { careerLinks } from '@/app/(careers)/links'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
+import { careersAuthRoutes } from '@/app/(careers)/career/(auth)/routes'
 import { careerEventKinds } from '@/app/(careers)/eventKinds'
 import { eventKinds } from '@/services/events/kinds'
-import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
+import { eventHomeLinks } from '@/pageKits/events/links'
+import { eventRoutes } from '@/pageKits/events/routes'
 import { eventHomePages } from '@/pageKits/events/homePages'
 import { badgeClassName, sectionHeadingClassName } from '@/app/(careers)/_lib/careersClassNames'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
@@ -17,6 +18,7 @@ import {
 import { allNotificationMethodsOff } from '@/services/notifications/constants'
 import { Smorekopp } from '@/services/error'
 import { displayDate } from '@/lib/dates/displayDate'
+import { careerProfileRoutes } from '@/app/(careers)/career/profile/routes'
 import { serverPage } from '@/app/ServerPage'
 import { siteRedirect } from '@/app/domainContextOfRequest'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -38,9 +40,10 @@ function Section({ title, children }: { title: string, children: ReactNode }) {
 
 /** The career site's page for the logged in user: their details, their registrations and their dots. */
 const { page, generateMetadata } = serverPage({
+    route: careerProfileRoutes.page,
     operation: async ({ session }) => {
         const { companyUser } = session
-        if (companyUser) await siteRedirect(careerLinks.companyUser(companyUser.company, companyUser))
+        if (companyUser) await siteRedirect(companyRoutes.company(companyUser.company).users.user(companyUser))
         if (!session.user) throw new Smorekopp('UNAUTHENTICATED')
         const userId = session.user.id
 
@@ -83,7 +86,7 @@ const { page, generateMetadata } = serverPage({
                         Du er ikke påmeldt noen kommende arrangementer. Se{' '}
                         {careerEventKinds.map((kind, index) => <Fragment key={kind}>
                             {index > 0 && (index === careerEventKinds.length - 1 ? ' og ' : ', ')}
-                            <SiteLink href={eventLinks(eventHomePages[kind]).list()}>
+                            <SiteLink to={eventRoutes(eventHomePages[kind]).list}>
                                 {eventHomePages[kind].titles.current.toLowerCase()}
                             </SiteLink>
                         </Fragment>)}.
@@ -171,7 +174,7 @@ const { page, generateMetadata } = serverPage({
                 )}
             </Section>
 
-            <SiteLink href={careersAuthLinks.logout()} className="self-start text-m text-base-content/80">Logg ut</SiteLink>
+            <SiteLink to={careersAuthRoutes.logout} className="self-start text-m text-base-content/80">Logg ut</SiteLink>
         </div>
     ),
 })

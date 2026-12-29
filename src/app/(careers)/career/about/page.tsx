@@ -16,12 +16,14 @@ import { careersTeamServerCapabilities } from '@/capabilities/careers/team/serve
 import { careersFrontpageServerCapabilities } from '@/capabilities/careers/frontpage/serverCapabilities'
 import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { careerAboutRoutes } from '@/app/(careers)/career/about/routes'
 import { serverPage } from '@/app/ServerPage'
 
 const departmentAnchor = (departmentId: number) => `avdeling-${departmentId}`
 
 /** The career site's "about us" page: the team, grouped into departments. */
 const { page, generateMetadata } = serverPage({
+    route: careerAboutRoutes.page,
     operation: () => careersTeamServerCapabilities.readDepartments({}),
     metadata: () => ({
         title: 'Om oss',

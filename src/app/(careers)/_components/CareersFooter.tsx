@@ -1,8 +1,8 @@
 import CareersWordmark from './CareersWordmark'
 import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
-import { careerLinks } from '@/app/(careers)/links'
+import { companyLoginRoutes } from '@/app/(careers)/career/(company-auth)/company-login/routes'
+import { omegaRoutes } from '@/app/(omegaweb)/routes'
 import { CAREERS_SOCIALS } from '@/app/(careers)/_lib/careersSite'
-import { omegaLinks } from '@/app/(omegaweb)/links'
 import { cmsLinkTextClassName, innerClassName } from '@/app/(careers)/_lib/careersClassNames'
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
 import { careersFrontpageServerCapabilities } from '@/capabilities/careers/frontpage/serverCapabilities'
@@ -84,13 +84,13 @@ export default function CareersFooter({ showOmegaLink, showCompanyLogin }: PropT
                 `}>
                     <span className="text-s text-white/80">© Contactor NTNU</span>
                     {showCompanyLogin && (
-                        <SiteLink href={careerLinks.companyLogin()} servedOn="auth-domain" className="
+                        <SiteLink to={companyLoginRoutes.page} servedOn="auth-domain" className="
                             text-s text-white/80
                             hover:text-white
                         ">Bedriftsinnlogging</SiteLink>
                     )}
                     {showOmegaLink && (
-                        <SiteLink href={omegaLinks.frontpage()} toMainDomainServingSite className="
+                        <SiteLink to={omegaRoutes.frontpage} toMainDomainServingSite className="
                             text-s text-white/80
                             hover:text-white
                         ">Til Omegaveven</SiteLink>

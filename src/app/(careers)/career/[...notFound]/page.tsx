@@ -1,3 +1,4 @@
+import { careerNotFoundRoutes } from '@/app/(careers)/career/[...notFound]/routes'
 import { serverPage } from '@/app/ServerPage'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 
 /** Catches the urls under /career no route matches, so that the 404 page renders inside the career layout. */
 const { page } = serverPage({
+    route: careerNotFoundRoutes.notFound,
     allowUnregistered: true,
     operation: () => notFound(),
     render: () => null,

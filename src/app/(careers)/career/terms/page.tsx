@@ -1,7 +1,9 @@
 import TermsArticle from '@/components/Terms/TermsArticle'
+import { careerTermsRoutes } from '@/app/(careers)/career/terms/routes'
 import { serverPage } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
+    route: careerTermsRoutes.page,
     // The terms are read before they are accepted.
     allowUnregistered: true,
     operation: () => ({}),

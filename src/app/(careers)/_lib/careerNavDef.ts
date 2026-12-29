@@ -1,8 +1,10 @@
 import { careerJobAdRoutes } from '@/app/(careers)/career/job-ads/routes'
-import { careerLinks } from '@/app/(careers)/links'
-import { companyPresentationLinks } from '@/app/(careers)/career/company-presentations/links'
-import { speedInterviewLinks } from '@/app/(careers)/career/speed-interviews/links'
-import { careerAdminLinks } from '@/app/(careers)/career/admin/links'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
+import { careerAboutRoutes } from '@/app/(careers)/career/about/routes'
+import { careerProfileRoutes } from '@/app/(careers)/career/profile/routes'
+import { careerAdminRoutes } from '@/app/(careers)/career/admin/routes'
+import { companyPresentationRoutes } from '@/app/(careers)/career/company-presentations/routes'
+import { speedInterviewRoutes } from '@/app/(careers)/career/speed-interviews/routes'
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
@@ -32,28 +34,28 @@ export const careerNavDef = defineNavDef([
     {
         key: 'companyPresentations',
         name: 'Bedriftspresentasjoner',
-        href: companyPresentationLinks.list(),
+        href: companyPresentationRoutes.list.href,
         icon: faCalendar,
         needsCapabilities: () => [{ capability: eventCapabilities.readManyCurrent }],
     },
     {
         key: 'speedInterviews',
         name: 'Speedintervjuer',
-        href: speedInterviewLinks.list(),
+        href: speedInterviewRoutes.list.href,
         icon: faStopwatch,
         needsCapabilities: () => [{ capability: eventCapabilities.readManyCurrent }],
     },
     {
         key: 'companies',
         name: 'Bedrifter',
-        href: careerLinks.companies(),
+        href: companyRoutes.list.href,
         icon: faBuilding,
         needsCapabilities: () => [{ capability: companyCapabilities.readPage }],
     },
     {
         key: 'about',
         name: 'Om oss',
-        href: careerLinks.about(),
+        href: careerAboutRoutes.page.href,
         icon: faPeopleGroup,
         needsCapabilities: () => [{ capability: careersTeamCapabilities.readDepartments }],
     },
@@ -64,7 +66,7 @@ export const careerAccountNavDef = defineNavDef([
     {
         key: 'profile',
         name: 'Min side',
-        href: careerLinks.profile(),
+        href: careerProfileRoutes.page.href,
         icon: faUser,
         needsCapabilities: ({ session }) => [{
             capability: userCapabilities.read,
@@ -74,7 +76,7 @@ export const careerAccountNavDef = defineNavDef([
     {
         key: 'admin',
         name: 'Administrasjon',
-        href: careerAdminLinks.frontpage(),
+        href: careerAdminRoutes.frontpage.href,
         icon: faTools,
         needsCapabilities: ({ session }) => careerAdminNavDef.needsCapabilities(session),
     },

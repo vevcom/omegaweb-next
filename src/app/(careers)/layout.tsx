@@ -4,7 +4,7 @@ import { karla, sora } from './_lib/careersFonts'
 import { careersTheme } from './_lib/careersTheme'
 import { careerAccountNavDef, careerNavDef } from './_lib/careerNavDef'
 import { innerClassName } from './_lib/careersClassNames'
-import { careerLinks } from './links'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import SiteTheme from '@/components/SiteTheme/SiteTheme'
 import StatusBarStrip from '@/components/StatusBarStrip/StatusBarStrip'
 import { CareersGlobalSearch, CareersGlobalSearchProvider } from '@/app/(careers)/GlobalSearch'
@@ -14,8 +14,8 @@ import { externalHref } from '@/lib/sites/href'
 import { searchableCategories } from '@/components/GlobalSearch/searchableCategories'
 import { careersSearchCategories } from '@/services/careers/search/constants'
 import { omegaMembershipGroupServerCapabilities } from '@/capabilities/groups/omegaMembershipGroups/serverCapabilities'
+import { careerRoutes } from '@/app/(careers)/routes'
 import { serverLayout, withFallback } from '@/app/ServerPage'
-import type { LayoutOperationArgs } from '@/app/ServerPage'
 import type { Metadata } from 'next'
 
 // The career pages carry Contactor's name, not Omega's, in the tab.
@@ -34,8 +34,9 @@ export const metadata: Metadata = {
  * as the rest of the site.
  */
 export default serverLayout({
+    route: careerRoutes.frontpage,
     allowUnregistered: true,
-    operation: async ({ session }: LayoutOperationArgs) => {
+    operation: async ({ session }) => {
         const level = session.user
             ? await withFallback(
                 omegaMembershipGroupServerCapabilities.readUserLevel({ params: { userId: session.user.id } }),
@@ -46,7 +47,7 @@ export default serverLayout({
             loggedIn: session.user !== null || session.companyUser !== null,
             // A company user's own place on the site is the page of their company.
             companyLink: session.companyUser
-                ? { name: session.companyUser.company.name, href: careerLinks.company(session.companyUser.company) }
+                ? { name: session.companyUser.company.name, href: companyRoutes.company(session.companyUser.company).href }
                 : null,
             omegaMember: level !== null && level.level !== 'DEN_GEMENE_HOB',
             navLinks: await careerNavDef.visible(session),
