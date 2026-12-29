@@ -22,6 +22,8 @@ export default function UnarchiveUserForm({ userId }: { userId: number }) {
             submitter={Submitter.bind(UnarchiveUserSubmitter, { params: { id: userId } })}
             submitText={texts.reopen}
             submitColor="neutral"
+            // The list makes every button in its rows a small square, for an icon.
+            buttonClassName="w-fit! px-0! whitespace-nowrap"
             confirmation={{ confirm: true, text: 'Brukeren kan da logge inn igjen.' }}
         />
     )
