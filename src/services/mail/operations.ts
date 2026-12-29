@@ -4,7 +4,7 @@ import { aliasOperations } from './alias/operations'
 import { mailingListOperations } from './list/operations'
 import { readAliasOwnerMatrices, readMailingListOwnerMatrices } from './owned'
 import { mailTraversalOperations } from './traversal/operations'
-import { defineOperation } from '@/services/serviceOperation'
+import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { userPartitions } from '@/services/users/constants'
 import type {
     MailAliasMailingList,
@@ -16,16 +16,7 @@ import type {
 export const mailOperations = {
     createAliasMailingListRelation: defineOperation(mailContract.createAliasMailingListRelation, {
         read: false,
-        authorizerData: async ({ data, prisma }) => ({
-            aliasVisibility: await aliasOperations.visibility.internal.readMatrix.internalCall({
-                prisma,
-                params: { id: data.mailAliasId },
-            }),
-            listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
-                prisma,
-                params: { id: data.mailingListId },
-            }),
-        }),
+        authorizerData: ownersOfAliasAndList,
         operation: async ({ prisma, data }): Promise<MailAliasMailingList> =>
             prisma.mailAliasMailingList.create({
                 data: {
@@ -37,12 +28,7 @@ export const mailOperations = {
 
     createMailingListExternalRelation: defineOperation(mailContract.createMailingListExternalRelation, {
         read: false,
-        authorizerData: async ({ data, prisma }) => ({
-            listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
-                prisma,
-                params: { id: data.mailingListId },
-            }),
-        }),
+        authorizerData: ownersOfList,
         operation: async ({ prisma, data }): Promise<MailingListMailAddressExternal> =>
             prisma.mailingListMailAddressExternal.create({
                 data: {
@@ -54,13 +40,7 @@ export const mailOperations = {
 
     createMailingListUserRelation: defineOperation(mailContract.createMailingListUserRelation, {
         read: false,
-        authorizerData: async ({ data, prisma }) => ({
-            listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
-                prisma,
-                params: { id: data.mailingListId },
-            }),
-            userId: data.userId,
-        }),
+        authorizerData: async args => ({ ...await ownersOfList(args), userId: args.data.userId }),
         operation: async ({ prisma, data }): Promise<MailingListUser> =>
             prisma.mailingListUser.create({
                 data: {
@@ -72,13 +52,7 @@ export const mailOperations = {
 
     createMailingListGroupRelation: defineOperation(mailContract.createMailingListGroupRelation, {
         read: false,
-        authorizerData: async ({ data, prisma }) => ({
-            listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
-                prisma,
-                params: { id: data.mailingListId },
-            }),
-            groupId: data.groupId,
-        }),
+        authorizerData: async args => ({ ...await ownersOfList(args), groupId: args.data.groupId }),
         operation: async ({ prisma, data }): Promise<MailingListGroup> =>
             prisma.mailingListGroup.create({
                 data: {
@@ -90,16 +64,7 @@ export const mailOperations = {
 
     destroyAliasMailingListRelation: defineOperation(mailContract.destroyAliasMailingListRelation, {
         read: false,
-        authorizerData: async ({ data, prisma }) => ({
-            aliasVisibility: await aliasOperations.visibility.internal.readMatrix.internalCall({
-                prisma,
-                params: { id: data.mailAliasId },
-            }),
-            listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
-                prisma,
-                params: { id: data.mailingListId },
-            }),
-        }),
+        authorizerData: ownersOfAliasAndList,
         operation: async ({ prisma, data }): Promise<MailAliasMailingList> =>
             prisma.mailAliasMailingList.delete({
                 where: {
@@ -110,12 +75,7 @@ export const mailOperations = {
 
     destroyMailingListExternalRelation: defineOperation(mailContract.destroyMailingListExternalRelation, {
         read: false,
-        authorizerData: async ({ data, prisma }) => ({
-            listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
-                prisma,
-                params: { id: data.mailingListId },
-            }),
-        }),
+        authorizerData: ownersOfList,
         operation: async ({ prisma, data }): Promise<MailingListMailAddressExternal> =>
             prisma.mailingListMailAddressExternal.delete({
                 where: {
@@ -126,13 +86,7 @@ export const mailOperations = {
 
     destroyMailingListUserRelation: defineOperation(mailContract.destroyMailingListUserRelation, {
         read: false,
-        authorizerData: async ({ data, prisma }) => ({
-            listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
-                prisma,
-                params: { id: data.mailingListId },
-            }),
-            userId: data.userId,
-        }),
+        authorizerData: async args => ({ ...await ownersOfList(args), userId: args.data.userId }),
         operation: async ({ prisma, data }): Promise<MailingListUser> =>
             prisma.mailingListUser.delete({
                 where: {
@@ -143,13 +97,7 @@ export const mailOperations = {
 
     destroyMailingListGroupRelation: defineOperation(mailContract.destroyMailingListGroupRelation, {
         read: false,
-        authorizerData: async ({ data, prisma }) => ({
-            listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
-                prisma,
-                params: { id: data.mailingListId },
-            }),
-            groupId: data.groupId,
-        }),
+        authorizerData: async args => ({ ...await ownersOfList(args), groupId: args.data.groupId }),
         operation: async ({ prisma, data }): Promise<MailingListGroup> =>
             prisma.mailingListGroup.delete({
                 where: {
@@ -202,3 +150,28 @@ export const mailOperations = {
         ownershipCheck: () => true,
     }),
 } as const
+
+async function ownersOfAliasAndList({ prisma, data }: {
+    prisma: PrismaPossibleTransaction<false>,
+    data: { mailAliasId: number, mailingListId: number },
+}) {
+    return {
+        aliasVisibility: await aliasOperations.visibility.internal.readMatrix.internalCall({
+            prisma,
+            params: { id: data.mailAliasId },
+        }),
+        ...await ownersOfList({ prisma, data }),
+    }
+}
+
+async function ownersOfList({ prisma, data }: {
+    prisma: PrismaPossibleTransaction<false>,
+    data: { mailingListId: number },
+}) {
+    return {
+        listVisibility: await mailingListOperations.visibility.internal.readMatrix.internalCall({
+            prisma,
+            params: { id: data.mailingListId },
+        }),
+    }
+}
