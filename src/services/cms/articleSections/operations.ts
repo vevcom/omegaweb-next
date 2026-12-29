@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { articleSectionContract, articleSectionInternalContract } from './contract'
 import { articleSectionParts, articleSectionsRelationsIncluder } from './constants'
+import { articleSectionLib } from './lib'
 import { createArticleSectionPart } from './createPart'
 import { ServiceError } from '@/services/error'
 import { cmsImageOperations } from '@/cms/images/operations'
@@ -9,14 +10,7 @@ import { cmsLinkOperations } from '@/cms/links/operations'
 import {
     defineSubOperation,
 } from '@/services/serviceOperation'
-import type { articleSectionAddressSchema } from './schemas'
 import type { ArticleSectionPart } from './types'
-import type { z } from 'zod'
-
-/** An article section is addressed by id or by name. */
-const articleSectionWhere = (params: z.infer<typeof articleSectionAddressSchema>) => (
-    params.articleSectionId !== undefined ? { id: params.articleSectionId } : { name: params.articleSectionName }
-)
 
 const destroyPart = {
     cmsImage: (id: number) => cmsImageOperations.destroy.internalCall({ params: { cmsImageId: id } }),
@@ -37,7 +31,7 @@ const destroy = defineSubOperation(articleSectionInternalContract.destroy, {
     read: false,
     operation: ({ prisma, params }) =>
         prisma.articleSection.delete({
-            where: articleSectionWhere(params),
+            where: articleSectionLib.where(params),
             include: articleSectionsRelationsIncluder
         })
 })
@@ -56,7 +50,7 @@ export const articleSectionOperations = {
         read: false,
         operation: ({ prisma, params, data }) =>
             prisma.articleSection.update({
-                where: articleSectionWhere(params),
+                where: articleSectionLib.where(params),
                 data: {
                     imageSize: data.imageSize,
                     imagePosition: data.position,
@@ -78,7 +72,7 @@ export const articleSectionOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
-            const where = articleSectionWhere(params)
+            const where = articleSectionLib.where(params)
 
             const articleSection = await prisma.articleSection.findUnique({
                 where,
@@ -116,7 +110,7 @@ function removePart({ destroyOnEmpty }: { destroyOnEmpty: boolean }) {
     return defineSubOperation(articleSectionContract.removePart, {
         read: false,
         operation: async ({ prisma, params, data }) => {
-            const where = articleSectionWhere(params)
+            const where = articleSectionLib.where(params)
             const articleSection = await prisma.articleSection.findUnique({
                 where,
                 select: { id: true, cmsLink: true, cmsParagraph: true, cmsImage: true },
