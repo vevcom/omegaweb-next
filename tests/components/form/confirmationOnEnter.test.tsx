@@ -7,6 +7,8 @@ import { describe, expect, jest, test } from '@jest/globals'
 import { act, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { ReactNode } from 'react'
+import type { FormStore } from '@/components/Form/formStore'
+import type { ErrorMessage } from '@/services/error'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 // The router is read by a pop-up that keeps itself in the url, which none here does.
@@ -15,13 +17,7 @@ jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, defa
 
 const confirmation = { confirm: true, text: 'Sikker?' }
 const shared = <SubmitButton color="error" success={false} confirmation={confirmation}>Slett</SubmitButton>
-const unstyled = <SubmitterContext.Provider value={submitterStateOf(createFormStore(() => []), {
-    disabled: false,
-    submitColor: 'primary',
-    rendersForm: true,
-})}>
-    <UnstyledSubmitButton confirmation={confirmation}>Slett</UnstyledSubmitButton>
-</SubmitterContext.Provider>
+const unstyled = unstyledOf(createFormStore(() => []))
 
 describe.each([
     ['the shared button', 'inside a pop-up', shared, true],
@@ -50,13 +46,53 @@ describe.each([
     })
 })
 
+describe('a question outside a pop-up, answered with yes', () => {
+    test('is closed when the form refuses its values, which are never sent', async () => {
+        const { page } = await mountedWithStore([{ message: 'For kort' }])
+
+        await page.enterInField()
+        await page.press('Ja')
+        expect(page.asked()).toBe(false)
+    })
+
+    test('stands while the submit is under way, and is closed when the server refuses it', async () => {
+        const { page, store } = await mountedWithStore([])
+
+        await page.enterInField()
+        await page.press('Ja')
+        expect([page.asked(), store.submitState()]).toEqual([true, 'pending'])
+
+        await act(() => Promise.resolve(store.refuse([{ message: 'Fant ikke ressursen.' }])))
+        expect(page.asked()).toBe(false)
+    })
+
+    test('stands with its check mark when the submit succeeds, and is closed a moment after', async () => {
+        jest.useFakeTimers()
+        const { page, store } = await mountedWithStore([])
+
+        await page.enterInField()
+        await page.press('Ja')
+        await act(() => Promise.resolve(store.succeed()))
+        expect(page.asked()).toBe(true)
+        await act(() => Promise.resolve(jest.runAllTimers()))
+        expect(page.asked()).toBe(false)
+        jest.useRealTimers()
+    })
+})
+
+/** The unstyled button in a form whose check finds `issues`, and what holds the form's submit. */
+async function mountedWithStore(issues: ErrorMessage[]) {
+    const store = createFormStore(() => issues)
+    const page = await mounted(unstyledOf(store), false, jest.fn(() => void store.startSubmit()))
+    return { page, store }
+}
+
 /** A form with a button that asks, in a document that knows of a press only what a browser does with a button. */
-async function mounted(button: ReactNode, insidePopUp: boolean) {
+async function mounted(button: ReactNode, insidePopUp: boolean, onSubmit = jest.fn()) {
     const document = pressableDocument()
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, window: document.defaultView, document })
     const [body, popUps] = [document.body, document.createElement('div')]
     if (!isElement(body) || !isElement(popUps)) throw new Error('What a form is rendered into is no element.')
-    const onSubmit = jest.fn()
     await act(() => Promise.resolve(createRoot(body).render(
         <Page insidePopUp={insidePopUp} container={popUps}><form onSubmit={onSubmit}>{button}</form></Page>
     )))
@@ -76,6 +112,16 @@ async function mounted(button: ReactNode, insidePopUp: boolean) {
         asked: () => [body, popUps].some(node => textOf(node).includes('Sikker?')),
         submits: () => onSubmit.mock.calls.length,
     }
+}
+
+function unstyledOf(store: FormStore) {
+    return <SubmitterContext.Provider value={submitterStateOf(store, {
+        disabled: false,
+        submitColor: 'primary',
+        rendersForm: true,
+    })}>
+        <UnstyledSubmitButton confirmation={confirmation}>Slett</UnstyledSubmitButton>
+    </SubmitterContext.Provider>
 }
 
 function Page({ insidePopUp, container, children }: { insidePopUp: boolean, container: HTMLElement, children: ReactNode }) {

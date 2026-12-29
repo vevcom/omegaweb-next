@@ -43,6 +43,7 @@ export default function ConfirmedSubmit({ text, pending, success, disabled, onSu
     askingButton: RenderAskingButton,
 }) {
     const [confirmedOpen, setConfirmedOpen] = useState(false)
+    const [submitted, setSubmitted] = useState(false)
     const popUpKey = useId()
     const questionId = useId()
     const popUpContext = useContext(PopUpContext)
@@ -84,6 +85,12 @@ export default function ConfirmedSubmit({ text, pending, success, disabled, onSu
             data-confirms-submit
         />
     )
+
+    // A refusal is shown in the form, which the dialog stands in front of.
+    if (submitted && !pending) {
+        setSubmitted(false)
+        if (!success) setConfirmedOpen(false)
+    }
 
     // The confirmation asks a question that a successful submit has now answered - leaving it up
     // means the user has to dismiss a dialog for something that already happened.
@@ -162,6 +169,7 @@ export default function ConfirmedSubmit({ text, pending, success, disabled, onSu
                             onClick={() => {
                                 answered.current = true
                                 realSubmitRef.current?.click()
+                                setSubmitted(true)
                             }}
                         >
                             {yes}

@@ -57,6 +57,19 @@ describe('api keys', () => {
         })
     })
 
+    test('an expiry date is cleared by none, and kept when it is left out', async () => {
+        const session = Session.fromJsObject({ memberships: [], permissions: ['APIKEY_ADMIN'], user: null })
+        const { id } = await apiKeyOperations.create({ data: { name: 'Nøkkel som utløper' }, session })
+        const expiresAt = new Date(Date.now() + 60 * 60 * 1000)
+
+        await apiKeyOperations.update({ params: { id }, data: { expiresAt }, session })
+        await apiKeyOperations.update({ params: { id }, data: { active: true }, session })
+        expect(await apiKeyOperations.read({ params: { id }, session })).toMatchObject({ expiresAt })
+
+        await apiKeyOperations.update({ params: { id }, data: { expiresAt: null }, session })
+        expect(await apiKeyOperations.read({ params: { id }, session })).toMatchObject({ expiresAt: null, active: true })
+    })
+
     // TODO: Tests for authorized and unauthenticated users are quite similar,
     // so there should probably be a system in place to run the same test
     // with different session objects.

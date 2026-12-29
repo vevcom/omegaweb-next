@@ -16,6 +16,8 @@ So a number field fits only a key that takes `null`: one where emptied means non
 
 A date field has no empty value either, and sets the date the browser reads in its input, a date alone as midnight in UTC and a date with a time in the browser's zone. It shows the date it is given in the browser's zone when it is first rendered, as `DateInput` does. A required one that is emptied sets a date that is no instant, which `z.date()` refuses, since a schema that may leave the date out, such as a partial one, takes no date as no change. A form's schema takes it as `Zpn.date({ label })` from `@/lib/fields/zpn`, which tells one left out, one emptied and what is no date with the one message, or as `z.date()` with a `required_error` of its own, and not as `z.coerce.date()`, and a boolean as `z.boolean()`.
 
+A date that may be none is a `clearableDate`. Emptied it sets `null`, by which an update clears a nullable column, as the API key's expiry date, so it fits only a key that takes `null`.
+
 A select's "none" is the option whose value is `null`, and its key `.nullable()`, not `'NULL'`.
 
 ## A form's own kinds

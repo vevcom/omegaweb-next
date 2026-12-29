@@ -1,4 +1,5 @@
 import Image from '@/components/Image/Image'
+import { displayDate } from '@/lib/dates/displayDate'
 import type { ExpandedImageCollection } from '@/services/images/subservice/types'
 
 type PropTypes = {
@@ -41,7 +42,7 @@ export default function CollectionCard({ collection, className }: PropTypes) {
             ">
                 <h2>{collection.name}</h2>
                 <i>{collection.description}</i>
-                <p>{collection.createdAt.toUTCString().split(' ').slice(0, 4).join(' ')}</p>
+                <p>{displayDate(collection.createdAt, false)}</p>
             </div>
             <p className="
                 absolute top-0 right-0 z-1 p-[0.3em] min-w-[30px] text-center text-base-content bg-base-200

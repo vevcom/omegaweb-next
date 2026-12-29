@@ -20,8 +20,8 @@ export const imageFileSchema = imageFileSchemaOf(allowedExtensions)
  * collections) can validate collection fields the way the subservice does.
  */
 export const imageDataFieldSchemas = z.object({
-    collectionName: z.string().max(40).min(2).trim(),
-    collectionDescription: z.string().max(500).min(2).trim(),
+    collectionName: z.string().max(40, 'Maks lengde er 40 tegn').min(2, 'Minimum lengde er 2 tegn').trim(),
+    collectionDescription: z.string().max(500, 'Maks lengde er 500 tegn').min(2, 'Minimum lengde er 2 tegn').trim(),
     coverImageId: z.number().optional(),
 
     imageFile: imageFileSchema,

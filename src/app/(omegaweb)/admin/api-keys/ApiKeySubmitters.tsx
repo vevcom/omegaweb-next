@@ -23,7 +23,7 @@ export const UpdateApiKeySubmitter = Submitter.fromCapability({
 }, ({ Field }) => <>
     <Field kind="string" name="name" label="Navn" />
     <Field kind="boolean" slider name="active" label="Aktiv" />
-    <Field kind="date" includeTime name="expiresAt" label="Utløpsdato" />
+    <Field kind="clearableDate" includeTime name="expiresAt" label="Utløpsdato" />
     <Field kind="permissions" name="permissions" label="Tillatelser" />
 </>)
 

@@ -1,6 +1,9 @@
 import '@ow-server-only'
+import { eventsNamedByTagInUse } from './constants'
 import { eventTagContract } from './contract'
 import { defineOperation } from '@/services/serviceOperation'
+import { ServiceError } from '@/services/error'
+import type { Prisma } from '@/prisma-generated-pn-types'
 
 export const eventTagOperations = {
     read: defineOperation(eventTagContract.read, {
@@ -49,9 +52,30 @@ export const eventTagOperations = {
     destroy: defineOperation(eventTagContract.destroy, {
         read: false,
         operation: async ({ prisma, params }) => {
+            const tagged = { eventTagEvents: { some: { tagId: params.id } } } as const satisfies Prisma.EventWhereInput
+            const count = await prisma.event.count({ where: tagged })
+            if (count > 0) {
+                const startingLast = await prisma.event.findMany({
+                    where: tagged,
+                    orderBy: [{ eventStart: 'desc' }, { id: 'desc' }],
+                    take: eventsNamedByTagInUse,
+                    select: { name: true },
+                })
+                throw new ServiceError('UNPERMITTED CASCADE', tagInUseMessage(count, startingLast))
+            }
+
             await prisma.eventTag.delete({
                 where: { id: params.id }
             })
         }
     }),
 } as const
+
+function tagInUseMessage(count: number, named: { name: string }[]) {
+    const names = named.map(event => `«${event.name}»`)
+    if (count === 1) return `Taggen brukes av arrangementet ${names[0]}. Ta den bort derfra før du sletter den.`
+
+    const unnamed = count > named.length ? [`${count - named.length} til`] : []
+    const events = new Intl.ListFormat('nb').format([...names, ...unnamed])
+    return `Taggen brukes av ${count} arrangementer: ${events}. Ta den bort fra dem før du sletter den.`
+}

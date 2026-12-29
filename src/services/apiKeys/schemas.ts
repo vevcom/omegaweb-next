@@ -3,7 +3,8 @@ import { z } from 'zod'
 
 export const apiKeyDataFieldSchemas = z.object({
     name: z.string().min(10, 'Minimum lengde er 10 tegn').max(100, 'Maks lengde er 100 tegn'),
-    expiresAt: z.date().optional(),
+    // A key with none never expires.
+    expiresAt: z.date().nullable(),
     active: z.boolean(),
     permissions: z.nativeEnum(Permission).array(),
 })

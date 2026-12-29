@@ -32,7 +32,9 @@ const { page, generateMetadata } = serverPage({
             await siteRedirect(session.user ? omegaLinks.user(session.user) : omegaAuthLinks.login())
         }
 
-        const profile = await userServerCapabilities.readProfile({ params: { username: params.username } })
+        const profile = await userServerCapabilities.readProfile({
+            params: { username: decodeURIComponent(params.username) },
+        })
         const flairs = await flairServerCapabilities.readUserFlairs({ params: { userId: profile.user.id } })
         const isOwnProfile = profile.user.id === session.user?.id
         const directMessage = isOwnProfile

@@ -12,7 +12,9 @@ import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
-        const profile = await userServerCapabilities.readProfile({ params: { username: params.username } })
+        const profile = await userServerCapabilities.readProfile({
+            params: { username: decodeURIComponent(params.username) },
+        })
         const revueGroups = await revueGroupServerCapabilities.readManyOfUser({ params: { userId: profile.user.id } })
         return { profile, revueGroups, isOwnProfile: profile.user.id === session.user?.id }
     },

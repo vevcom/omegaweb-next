@@ -14,8 +14,10 @@ type SubPageNavBarProps = {
 
 export function SubPageNavBarItem({ children, icon, href }:SubPageNavBarProps) {
     const pathname = usePathname()
-    const page = pathname.split('/').pop()
+    // A link is made from a name as it is stored, or from a param, which is as the address holds it.
+    const pageInAddress = pathname.split('/').pop() ?? ''
     const thisPage = href?.split('/').pop()
+    const isOpen = thisPage === pageInAddress || thisPage === decodeURIComponent(pageInAddress)
 
     return (
         <div className="
@@ -30,7 +32,7 @@ export function SubPageNavBarItem({ children, icon, href }:SubPageNavBarProps) {
                     bg-transparent text-base-content
                     [&_*]:transition-colors [&_*]:duration-200 [&_*]:ease-[ease]
                     hover:[&_*]:text-primary
-                    ${page === thisPage ? '[&_*]:text-primary' : ''}
+                    ${isOpen ? '[&_*]:text-primary' : ''}
                 `}>
                     {icon && <FontAwesomeIcon icon={icon} className="w-[24px]! h-[24px]!" />}
                     <p className="
