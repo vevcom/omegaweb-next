@@ -2,11 +2,9 @@ import '@ow-server-only'
 
 import { cabinProductContract } from './contract'
 import { cabinProductPriceIncluder } from './constants'
-import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/operations'
 import { defineOperation } from '@/services/serviceOperation'
-import { ServiceError } from '@/services/error'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
-import { isPricePeriodReleased } from '@/services/cabin/pricePeriod/isPricePeriodReleased'
+import { refuseReleased } from '@/services/cabin/pricePeriod/refuseReleased'
 import type { PricePeriod, Prisma } from '@/prisma-generated-pn-types'
 
 export const cabinProductOperations = {
@@ -29,7 +27,7 @@ export const cabinProductOperations = {
     createPrice: defineOperation(cabinProductContract.createPrice, {
         read: false,
         operation: async ({ prisma, params, data }) => {
-            await refuseReleased(await prisma.pricePeriod.findUniqueOrThrow({
+            await refuseReleasedPrices(prisma, await prisma.pricePeriod.findUniqueOrThrow({
                 where: {
                     id: data.pricePeriodId,
                 }
@@ -110,12 +108,9 @@ async function refuseReleasedPrice(prisma: Prisma.TransactionClient, where: { id
         where,
         select: { PricePeriod: true },
     })
-    await refuseReleased(PricePeriod)
+    await refuseReleasedPrices(prisma, PricePeriod)
 }
 
-async function refuseReleased(pricePeriod: PricePeriod) {
-    const releasePeriod = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
-    if (isPricePeriodReleased(pricePeriod, releasePeriod)) {
-        throw new ServiceError('BAD PARAMETERS', 'Kan ikke endre prisene på et produkt som er sluppet')
-    }
+function refuseReleasedPrices(prisma: Prisma.TransactionClient, pricePeriod: PricePeriod) {
+    return refuseReleased(prisma, pricePeriod, 'BAD PARAMETERS', 'Kan ikke endre prisene på et produkt som er sluppet')
 }
