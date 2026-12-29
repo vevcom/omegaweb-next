@@ -1,7 +1,7 @@
 'use client'
-import FormHeading from '@/app/(omegaweb)/shop/FormHeading'
 import { texts } from '@/app/(omegaweb)/shop/texts'
 import { Submitter } from '@/components/Submitter/Submitter'
+import PickedText from '@/components/UI/PickedText'
 import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import type { LanguageText } from '@/lib/languages'
 import type { ReactNode } from 'react'
@@ -20,7 +20,7 @@ export const UpdateProductSubmitter = Submitter.fromCapability(
 
 /** The product as a shop shows it beside how the shop sells it, which other shops' suggested price is for. */
 export const UpdateProductInShopSubmitter = Submitter.fromCapability(updateProductConfig, ({ Field }) => <>
-    <FormHeading>{texts.theProduct}</FormHeading>
+    <h3><PickedText>{texts.theProduct}</PickedText></h3>
     <Field kind="string" name="name" label={texts.name} />
     <Field kind="string" name="description" label={texts.description} />
     <Field kind="string" name="barcode" label={texts.barcode} />

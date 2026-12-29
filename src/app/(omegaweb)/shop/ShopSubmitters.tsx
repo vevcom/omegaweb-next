@@ -1,9 +1,9 @@
 'use client'
-import FormHeading from './FormHeading'
 import { shopVisibility } from './shopVisibility'
 import { texts } from './texts'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import PickedText from '@/components/UI/PickedText'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { appHref } from '@/lib/sites/href'
 import type { LedgerAccount, Product } from '@/prisma-generated-pn-types'
@@ -51,7 +51,7 @@ export const ConnectShopToLedgerSubmitter = Submitter.fromCapability(
 export const CreateShopProductSubmitter = Submitter.fromCapability({
     capability: shopCapabilities.createProduct,
 }, ({ Field }) => <>
-    <FormHeading>{texts.newProduct}</FormHeading>
+    <h3><PickedText>{texts.newProduct}</PickedText></h3>
     <Field kind="string" name="name" label={texts.name} />
     <Field kind="string" name="description" label={texts.description} />
     <Field kind="string" name="barcode" label={texts.barcode} />
@@ -62,7 +62,7 @@ export const CreateShopProductSubmitter = Submitter.fromCapability({
 export const ConnectShopProductSubmitter = Submitter.fromCapability(
     { capability: shopCapabilities.connectProduct },
     ({ Field }) => ({ products }: { products: Pick<Product, 'id' | 'name'>[] }) => <>
-        <FormHeading>{texts.existingProduct}</FormHeading>
+        <h3><PickedText>{texts.existingProduct}</PickedText></h3>
         <Field kind="select" name="productId" label={texts.product} options={products.map(product => ({
             label: product.name,
             value: product.id,
@@ -80,7 +80,7 @@ export const ConnectShopProductSubmitter = Submitter.fromCapability(
 export const UpdateShopProductSubmitter = Submitter.fromCapability(
     { capability: shopCapabilities.updateProduct },
     ({ Field }) => ({ productName }: { productName: string }) => <>
-        <FormHeading>{texts.inTheShop(productName)}</FormHeading>
+        <h3><PickedText>{texts.inTheShop(productName)}</PickedText></h3>
         <Field kind="number" name="price" label={texts.price} step={0.01} min={1} />
         <Field kind="boolean" name="active" label={texts.active} />
     </>,
