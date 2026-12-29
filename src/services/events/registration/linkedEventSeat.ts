@@ -1,7 +1,8 @@
 import '@ow-server-only'
-import { linkedEventSeatRefusal } from './constants'
 import { lockEvent, seatedInEvent } from './queue'
+import { texts } from './texts'
 import { Smorekopp } from '@/services/error'
+import type { LanguageText } from '@/lib/languages'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
@@ -67,7 +68,7 @@ export async function assertHoldsRequiredSeat(tx: Prisma.TransactionClient, even
     const holders = await holdingSeatOn(tx, linkedEventId, [asked.userId])
     if (!holders.has(asked.userId)) {
         const refusal = await refusalNaming(tx, linkedEventId, asked.seenLinkedEventId)
-        throw new Smorekopp('BAD PARAMETERS', refusal ?? linkedEventSeatRefusal(null))
+        throw new Smorekopp('BAD PARAMETERS', refusal ?? texts.mayNotRegister)
     }
 }
 
@@ -76,7 +77,7 @@ export async function seatRefusalOf(
     prisma: PrismaPossibleTransaction<false>,
     eventId: number,
     { userId, seenLinkedEventId }: SeatAsked,
-): Promise<string | null> {
+): Promise<LanguageText | null> {
     const linkedEventId = requiredLinkedEventIdOf(await prisma.event.findUniqueOrThrow({
         where: { id: eventId },
         select: requiredLinkedEventSelection,
@@ -112,15 +113,15 @@ async function seatHoldersAmong(
 }
 
 /**
- * `linkedEventSeatRefusal` of the linked event, which names it only when it is the one that was seen. Null when
- * that one is deleted since the requirement was read, which is then not in force.
+ * Why a user without a seat on the linked event may not register, which names it only when it is the one that was
+ * seen. Null when that one is deleted since the requirement was read, which is then not in force.
  */
 async function refusalNaming(
     prisma: PrismaPossibleTransaction<false>,
     linkedEventId: number,
     seenLinkedEventId: number | null,
-) {
-    if (linkedEventId !== seenLinkedEventId) return linkedEventSeatRefusal(null)
+): Promise<LanguageText | null> {
+    if (linkedEventId !== seenLinkedEventId) return texts.mayNotRegister
     const linkedEvent = await prisma.event.findUnique({ where: { id: linkedEventId }, select: { name: true } })
-    return linkedEvent && linkedEventSeatRefusal(linkedEvent)
+    return linkedEvent && texts.seatRequired(linkedEvent.name)
 }

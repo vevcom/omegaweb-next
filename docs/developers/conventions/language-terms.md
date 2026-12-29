@@ -22,6 +22,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | alias | alias | alias |
 | arkivert bruker | arkivert brukar | archived user |
 | arrangement | arrangement | event |
+| arrangør | arrangør | organiser |
 | artikkel | artikkel | article |
 | avdeling | avdeling | department |
 | avgift | avgift | fee |
@@ -71,6 +72,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | produkt | produkt | product |
 | produktkatalog | produktkatalog | product catalogue |
 | påmelding | påmelding | registration |
+| påmeldingsfrist | påmeldingsfrist | registration deadline |
 | prikk | prikk | dot |
 | redigeringsmodus | redigeringsmodus | edit mode |
 | refusjon | refusjon | refund |

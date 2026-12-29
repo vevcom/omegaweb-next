@@ -25,6 +25,7 @@ import type { DotPunishment } from '@/services/events/registration/types'
 import type { SlotOfVariant } from '@/services/events/slots/types'
 import type { EventRegistration } from '@/prisma-generated-pn-types'
 import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { LanguageText } from '@/lib/languages'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 
 /**
@@ -32,7 +33,7 @@ import type { VisibilityMatrix } from '@/services/visibility/types'
  * not register for want of a seat on the linked event the event requires.
  */
 export type RegistrationEligibility = {
-    seatRefusal: string | null,
+    seatRefusal: LanguageText | null,
     placeAvailable: boolean,
 }
 

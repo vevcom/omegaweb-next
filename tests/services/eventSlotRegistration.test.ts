@@ -5,12 +5,14 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
+import { texts as registrationTexts } from '@/services/events/registration/texts'
 import { requeueNextUnpaidRegistration } from '@/services/events/registration/requeueUnpaid'
 import { displaySlot } from '@/services/events/slots/display'
 import { eventSlotOperations } from '@/services/events/slots/operations'
 import { userPrivateSelection } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
+import type { LanguageText } from '@/lib/languages'
 import type { VisibilityRequirement } from '@/services/visibility/types'
 
 const MINUTE = 60 * 1000
@@ -26,7 +28,7 @@ const period = {
 }
 const open: VisibilityRequirement[] = []
 
-const refusedWith = (message: string) => ({ errors: [expect.objectContaining({ message })] })
+const refusedWith = (message: LanguageText) => ({ errors: [expect.objectContaining({ message })] })
 
 const notifySpy = jest.spyOn(eventNotificationOperations.internal.createInfoNotification, 'internalCall')
 let userIds: number[]
@@ -153,7 +155,7 @@ describe('registering on a slotted variant', () => {
             const rejected = picks.filter(pick => pick.status === 'rejected')
             expect(fulfilled).toHaveLength(1)
             expect(rejected).toHaveLength(1)
-            expect(rejected[0].reason).toMatchObject(refusedWith('Tidsluken er tatt. Velg en annen.'))
+            expect(rejected[0].reason).toMatchObject(refusedWith(registrationTexts.slotTaken))
 
             const winners = await prisma.eventRegistration.findMany({ where: inVariant })
             expect(winners).toEqual([expect.objectContaining({ slotId: slot.id, state: 'IN_QUOTA' })])
@@ -167,10 +169,10 @@ describe('registering on a slotted variant', () => {
 
         await register(eventId, first, slots[0].id)
         await expect(register(eventId, second))
-            .rejects.toMatchObject(refusedWith('Det er ledige tidsluker. Velg en av dem.'))
+            .rejects.toMatchObject(refusedWith(registrationTexts.mustPickSlot))
         await register(eventId, second, slots[1].id)
         await expect(register(eventId, third, slots[0].id))
-            .rejects.toMatchObject(refusedWith('Tidsluken er tatt. Velg en annen.'))
+            .rejects.toMatchObject(refusedWith(registrationTexts.slotTaken))
 
         expect(await register(eventId, third)).toMatchObject({ state: 'WAITING_LIST', slotId: null })
         expect(await registrationOf(first, variant.id)).toMatchObject({ state: 'IN_QUOTA', slotId: slots[0].id })
@@ -186,9 +188,8 @@ describe('registering on a slotted variant', () => {
 
         await register(eventId, userIds[1], slots[1].id)
 
-        await expect(register(eventId, userIds[2], slots[0].id)).rejects.toMatchObject(refusedWith(
-            'Ingen av kvotene med ledig plass er åpne for deg, så du kan bare stå på venteliste.'
-        ))
+        await expect(register(eventId, userIds[2], slots[0].id))
+            .rejects.toMatchObject(refusedWith(registrationTexts.waitingListOnly))
         expect(await register(eventId, userIds[2])).toMatchObject({ state: 'WAITING_LIST', slotId: null })
     })
 
@@ -197,7 +198,7 @@ describe('registering on a slotted variant', () => {
         await register(eventId, userIds[0], slots[0].id)
         await register(eventId, userIds[1], slots[1].id)
 
-        await expect(register(eventId, userIds[2])).rejects.toMatchObject(refusedWith('Arrangementet er fullt.'))
+        await expect(register(eventId, userIds[2])).rejects.toMatchObject(refusedWith(registrationTexts.eventFull))
     })
 
     test('refuses a slot of another variant, and a slot on a list variant', async () => {
@@ -217,9 +218,9 @@ describe('registering on a slotted variant', () => {
         })
 
         await expect(register(eventId, userIds[0], other.slots[0].id))
-            .rejects.toMatchObject(refusedWith('Tidsluken hører ikke til varianten.'))
+            .rejects.toMatchObject(refusedWith(registrationTexts.slotOfOtherVariant))
         await expect(register(list.id, userIds[0], other.slots[0].id))
-            .rejects.toMatchObject(refusedWith('Varianten har ikke tidsluker.'))
+            .rejects.toMatchObject(refusedWith(registrationTexts.noSlots))
     })
 
     test('gives an administrator and a guest the slot picked for them', async () => {
@@ -228,7 +229,7 @@ describe('registering on a slotted variant', () => {
         ])
 
         await expect(registerAsAdmin(eventId, userIds[0])).rejects.toMatchObject(
-            refusedWith('Det er ledige tidsluker. Velg en av dem.')
+            refusedWith(registrationTexts.mustPickSlot)
         )
         expect(await registerAsAdmin(eventId, userIds[0], slots[2].id)).toMatchObject({
             state: 'IN_QUOTA',
@@ -241,7 +242,7 @@ describe('registering on a slotted variant', () => {
         await expect(eventRegistrationOperations.createGuest.internalCall({
             params: { eventId },
             data: { name: 'Gjest to', note: '', slotId: slots[0].id },
-        })).rejects.toMatchObject(refusedWith('Tidsluken er tatt. Velg en annen.'))
+        })).rejects.toMatchObject(refusedWith(registrationTexts.slotTaken))
         expect(await registrationOf(userIds[0], variant.id)).toMatchObject({ slotId: slots[2].id })
     })
 
@@ -355,7 +356,7 @@ describe('leaving a slotted variant', () => {
         const registration = await register(eventId, userIds[0], slots[0].id)
 
         await expect(eventRegistrationOperations.destroy.internalCall({ params: { registrationId: registration.id } }))
-            .rejects.toMatchObject(refusedWith('Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.'))
+            .rejects.toMatchObject(refusedWith(registrationTexts.binding))
         expect(await holderOf(slots[0].id)).toBe(userIds[0])
 
         await removeAsAdmin(registration.id)
@@ -385,9 +386,7 @@ describe('leaving a slotted variant', () => {
         })
 
         expect((await removing).ok).toBe(true)
-        expect(await leaving).toMatchObject({ ok: false, error: refusedWith(
-            'Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.'
-        ) })
+        expect(await leaving).toMatchObject({ ok: false, error: refusedWith(registrationTexts.binding) })
         expect(await registrationOf(userIds[2], variant.id)).toMatchObject({ state: 'IN_QUOTA', slotId: slots[0].id })
     })
 })
@@ -450,7 +449,7 @@ describe('switching slot', () => {
         expect(notifySpy).not.toHaveBeenCalled()
 
         await expect(moveToSlot(registration.id, slots[1].id))
-            .rejects.toMatchObject(refusedWith('Tidsluken er tatt. Velg en annen.'))
+            .rejects.toMatchObject(refusedWith(registrationTexts.slotTaken))
         expect(await registrationOf(userIds[0], variant.id)).toMatchObject({ state: 'IN_QUOTA', slotId: slots[2].id })
         expect(await register(eventId, userIds[2], slots[0].id)).toMatchObject({ slotId: slots[0].id })
     })
@@ -461,7 +460,7 @@ describe('switching slot', () => {
         const waiting = await register(eventId, userIds[1])
 
         await expect(moveToSlot(waiting.id, slots[0].id))
-            .rejects.toMatchObject(refusedWith('Påmeldingen har ingen tidsluke å bytte.'))
+            .rejects.toMatchObject(refusedWith(registrationTexts.noSlotToSwitch))
 
         await removeAsAdmin(registration.id)
         const promoted = await registrationOf(userIds[1], variant.id)
@@ -472,7 +471,7 @@ describe('switching slot', () => {
             data: { registrationEnd: new Date(Date.now() - MINUTE) },
         })
         await expect(moveToSlot(promoted.id, slots[0].id))
-            .rejects.toMatchObject(refusedWith('Tidsluken kan bare byttes mens påmeldingen er åpen.'))
+            .rejects.toMatchObject(refusedWith(registrationTexts.slotSwitchClosed))
     })
 
     test('is for the user alone, and refused for a guest with words of its own', async () => {
@@ -522,7 +521,7 @@ describe('switching slot at the same instant', () => {
             expect(switches.filter(attempt => attempt.status === 'fulfilled')).toHaveLength(1)
             const refused = switches.filter(attempt => attempt.status === 'rejected')
             expect(refused).toHaveLength(1)
-            expect(refused[0].reason).toMatchObject(refusedWith('Tidsluken er tatt. Velg en annen.'))
+            expect(refused[0].reason).toMatchObject(refusedWith(registrationTexts.slotTaken))
             expect(await prisma.eventRegistration.count({
                 where: { slotId: { not: null }, quota: { variantId: variant.id } },
             })).toBe(2)
@@ -550,7 +549,7 @@ describe('switching slot at the same instant', () => {
             expect(attempts.filter(attempt => attempt.status === 'fulfilled')).toHaveLength(1)
             const refused = attempts.filter(attempt => attempt.status === 'rejected')
             expect(refused).toHaveLength(1)
-            expect(refused[0].reason).toMatchObject(refusedWith('Tidsluken er tatt. Velg en annen.'))
+            expect(refused[0].reason).toMatchObject(refusedWith(registrationTexts.slotTaken))
             const picked = await prisma.eventRegistration.findFirst({
                 where: { userId: picking, quota: { variantId: variant.id } },
             })
@@ -605,7 +604,7 @@ describe('what a server of the release before slots has left on a slotted varian
         await expect(eventRegistrationOperations.moveToQuota.internalCall({
             params: { registrationId: waiting.id },
             data: { quotaId: quotas[0].id },
-        })).rejects.toMatchObject(refusedWith('Ingen tidsluke er ledig.'))
+        })).rejects.toMatchObject(refusedWith(registrationTexts.noSlotFree))
         expect(await registrationOf(userIds[2], variant.id)).toMatchObject({ state: 'WAITING_LIST', slotId: null })
         expect(notifySpy).not.toHaveBeenCalled()
     })
@@ -622,7 +621,7 @@ describe('what a server of the release before slots has left on a slotted varian
         await expect(eventRegistrationOperations.moveToQuota.internalCall({
             params: { registrationId: waiting.id },
             data: { quotaId: quotas[0].id },
-        })).rejects.toMatchObject(refusedWith('Ingen tidsluke er ledig.'))
+        })).rejects.toMatchObject(refusedWith(registrationTexts.noSlotFree))
         expect(await registrationOf(userIds[1], variant.id)).toMatchObject({ state: 'WAITING_LIST', slotId: null })
         expect(notifySpy).not.toHaveBeenCalled()
     })

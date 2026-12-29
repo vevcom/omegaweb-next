@@ -4,12 +4,14 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
+import { texts as registrationTexts } from '@/services/events/registration/texts'
 import { displaySlot } from '@/services/events/slots/display'
 import { slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { eventSlotOperations } from '@/services/events/slots/operations'
 import { userPrivateSelection } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
+import type { LanguageText } from '@/lib/languages'
 import type { SavedSlots, VariantSetup } from '@/services/events/setupDraft'
 import type { SlotPlacing, SlotPlacingSetup, SlotSchedule } from '@/services/events/slots/types'
 import type { VisibilityRequirement } from '@/services/visibility/types'
@@ -39,7 +41,7 @@ const scheduleOf = (slotCount: number, changes: Partial<SlotSchedule> = {}): Slo
 })
 const at = (minutes: number) => new Date(time.eventStart.getTime() + minutes * MINUTE)
 
-const refusedWith = (message: string) => ({ errors: [expect.objectContaining({ message })] })
+const refusedWith = (message: LanguageText) => ({ errors: [expect.objectContaining({ message })] })
 
 const notifySpy = jest.spyOn(eventNotificationOperations.internal.createInfoNotification, 'internalCall')
 let userIds: number[]
@@ -632,7 +634,7 @@ describe('a schedule changed with people in it', () => {
             prisma: tx,
             params: { variantId: variant.id },
             data: { placements: [{ registrationId: elsewhere.id, slotId: slots[0].id }] },
-        }))).rejects.toMatchObject(refusedWith('Påmeldingen har ikke plass i varianten.'))
+        }))).rejects.toMatchObject(refusedWith(registrationTexts.noPlaceInVariant))
         expect(await holderOf(other.slots[0].id)).toBe(userIds[0])
     })
 
@@ -765,11 +767,11 @@ describe('an administrator moving someone to another slot', () => {
         const onList = await registerAsAdmin(list.id, userIds[0])
 
         await expect(moveAsAdmin(first.id, slots[1].id))
-            .rejects.toMatchObject(refusedWith('Tidsluken er tatt. Velg en annen.'))
+            .rejects.toMatchObject(refusedWith(registrationTexts.slotTaken))
         await expect(moveAsAdmin(first.id, other.slots[0].id))
-            .rejects.toMatchObject(refusedWith('Tidsluken hører ikke til varianten.'))
+            .rejects.toMatchObject(refusedWith(registrationTexts.slotOfOtherVariant))
         await expect(moveAsAdmin(onList.id, slots[2].id))
-            .rejects.toMatchObject(refusedWith('Påmeldingen har ingen tidsluke å bytte.'))
+            .rejects.toMatchObject(refusedWith(registrationTexts.noSlotToSwitch))
         expect(await holderOf(slots[0].id)).toBe(userIds[0])
         expect(notifySpy).not.toHaveBeenCalled()
     })
@@ -815,7 +817,7 @@ describe('at the same instant', () => {
 
             expect(attempts.filter(attempt => attempt.status === 'fulfilled')).toHaveLength(1)
             expect(attempts.flatMap((attempt): unknown[] => (attempt.status === 'rejected' ? [attempt.reason] : [])))
-                .toEqual([expect.objectContaining(refusedWith('Tidsluken er tatt. Velg en annen.'))])
+                .toEqual([expect.objectContaining(refusedWith(registrationTexts.slotTaken))])
             await expectSlotsInStep(variant.id)
             const picked = await prisma.eventRegistration.findFirst({
                 where: { userId: picking, quota: { variantId: variant.id } },
@@ -847,7 +849,7 @@ describe('at the same instant', () => {
             if (change.status === 'fulfilled') {
                 expect(pick).toMatchObject({
                     status: 'rejected',
-                    reason: refusedWith('Tidsluken hører ikke til varianten.'),
+                    reason: refusedWith(registrationTexts.slotOfOtherVariant),
                 })
             } else {
                 expect(change.reason).toMatchObject(refusedWith(
