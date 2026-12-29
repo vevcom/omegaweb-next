@@ -201,11 +201,9 @@ export const ledgerAccountOperations = {
     readPage: defineOperation(ledgerAccountContract.readPage, {
         read: true,
         operation: async ({ params: { paging }, prisma }): Promise<(LedgerAccount & { balance: Balance })[]> => {
-            const { where, ...selection } = sortedPageSelection(paging.page, accountPageOrder)
-            const accounts = await prisma.ledgerAccount.findMany({
-                ...selection,
-                where: { AND: [{ type: paging.details.accountType }, where] },
-            })
+            const accounts = await prisma.ledgerAccount.findMany(
+                sortedPageSelection(paging.page, accountPageOrder, { type: paging.details.accountType })
+            )
 
             const balances = accounts.length > 0
                 ? await ledgerAccountOperations.calculateBalances.internalCall({

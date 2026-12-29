@@ -121,10 +121,11 @@ export const newsOperations = {
     readOldPage: defineOperation(newsContract.readOldPage, {
         read: true,
         operation: async ({ prisma, params }, prismaWhereFilter) => {
-            const { where, ...selection } = sortedPageSelection(params.paging.page, oldNewsPageOrder)
             const news = await prisma.newsArticle.findMany({
-                ...selection,
-                where: { AND: [{ endDateTime: { lt: new Date() }, ...prismaWhereFilter }, where] },
+                ...sortedPageSelection(params.paging.page, oldNewsPageOrder, {
+                    endDateTime: { lt: new Date() },
+                    ...prismaWhereFilter,
+                }),
                 include: simpleNewsArticleRelationsIncluder,
             })
             return news.map(withCoverImage)
