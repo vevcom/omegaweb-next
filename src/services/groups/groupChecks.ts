@@ -1,6 +1,10 @@
 import '@ow-server-only'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { GroupType } from '@/prisma-generated-pn-types'
+import type { FieldsOf } from '@/prisma/types'
+import type { Contract } from '@/prisma8-generated/contract.d'
+import type { Condition } from '@prisma/orm-postgres/orm-client'
 
 /**
  * Whether the group is of the given type. Used as the ownership check of every common operation:
@@ -30,3 +34,23 @@ export async function isGroupPensioned(
     const group = await prisma.group.findUnique({ where: { id: groupId }, select: { pensioned: true } })
     return group?.pensioned ?? false
 }
+
+/**
+ * As {@link isGroupPensioned}, for a group known by what it is the group of. The one behind an interest group is
+ * `({ interestGroup }) => interestGroup.some({ id })`.
+ */
+export async function isPensioned(prisma: PrismaPossibleTransaction<false>, isTheOne: GroupCondition): Promise<boolean> {
+    const group = await prisma8Of(prisma).orm.public.Group.where(isTheOne).select('pensioned').first()
+    return group?.pensioned ?? false
+}
+
+/** What the authorizers of groups take of a group known as {@link isPensioned} knows it. Not found when there is none. */
+export async function readGroupOfAuthorizer(prisma: PrismaPossibleTransaction<false>, isTheOne: GroupCondition) {
+    const { id, pensioned } = await prisma8Of(prisma).orm.public.Group
+        .where(isTheOne)
+        .select('id', 'pensioned')
+        .firstOrThrow()
+    return { groupId: id, pensioned }
+}
+
+type GroupCondition = (group: FieldsOf<'Group'>) => Condition<Contract>
