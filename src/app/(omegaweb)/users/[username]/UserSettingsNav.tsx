@@ -1,4 +1,6 @@
+import { texts } from './texts'
 import Button from '@/components/UI/Button'
+import PickedText from '@/components/UI/PickedText'
 import { userNavDef } from '@/app/(omegaweb)/users/[username]/userNavDef'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -24,7 +26,7 @@ export default async function UserSettingsNav({ username, userId }: UserNavSubje
             ">
                 <FontAwesomeIcon icon={faCog} />
                 <p className="w-[8em] flex items-center justify-center gap-[0.5em]">
-                    Innstillinger
+                    <PickedText>{texts.settings}</PickedText>
                     <FontAwesomeIcon icon={faChevronDown} className="
                         transition-transform duration-300
                         group-open:rotate-180

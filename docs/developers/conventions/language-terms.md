@@ -9,7 +9,7 @@ before it is relied on. Correct a word here first, and then where it is used.
 
 Omega's own names are the same in every language, also those in the old spelling: Sanctus Omega Broderskab, Contactor, Ombul,
 Omegaquotes, Bulshit, Omega-ID, Hvad der hender, Broedre iitem Systre, Phinans, Klinguende Meunt, soelle, sysken and den gemene
-hob. So are the names of the committees.
+hob. So are the names of the committees, and the way an order is said in the old spelling, as in «uudaf den 47´dis orden».
 
 An English text may explain such a name the first time it is used, as in "a soelle (a new member)".
 
@@ -74,6 +74,7 @@ An English text may explain such a name the first time it is used, as in "a soel
 | revy | revy | revue |
 | revyundergruppe | revyundergruppe | revue subgroup |
 | saldo | saldo | balance |
+| sivilstatus | sivilstatus | relationship status |
 | skap | skap | locker |
 | skaplokasjon | skaplokasjon | locker location |
 | standardtilgang | standardtilgang | default permission |
