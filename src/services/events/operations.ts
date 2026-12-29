@@ -524,22 +524,18 @@ export const eventOperations = {
         read: true,
         operation: async ({ prisma, params }, prismaWhereFilter): Promise<EventExpanded[]> => {
             const { page, details } = params.paging
-            const { where, ...selection } = sortedPageSelection(page, eventArchivePageOrder)
             const events = await prisma.event.findMany({
-                ...selection,
-                where: {
-                    AND: [{
-                        ...archivedEvents(),
-                        name: {
-                            contains: details.name,
-                            mode: 'insensitive'
-                        },
-                        eventTagEvents: eventTagSelector(details.tags),
-                        kind: { in: details.kinds },
-                        companyId: details.companyId,
-                        ...prismaWhereFilter
-                    }, where],
-                },
+                ...sortedPageSelection(page, eventArchivePageOrder, {
+                    ...archivedEvents(),
+                    name: {
+                        contains: details.name,
+                        mode: 'insensitive'
+                    },
+                    eventTagEvents: eventTagSelector(details.tags),
+                    kind: { in: details.kinds },
+                    companyId: details.companyId,
+                    ...prismaWhereFilter
+                }),
                 select: eventListSelection,
             })
             return events.map(withTagsAndVariantSummary)

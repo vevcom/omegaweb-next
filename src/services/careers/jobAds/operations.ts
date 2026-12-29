@@ -165,21 +165,17 @@ export const jobAdOperations = {
         read: true,
         operation: async ({ prisma, params }): Promise<SimpleJobAd[]> => {
             const { page, details } = params.paging
-            const { where, ...selection } = sortedPageSelection(page, inactiveJobAdPageOrder)
             const jobAds = await prisma.jobAd.findMany({
-                ...selection,
-                where: {
-                    AND: [{
-                        active: false,
-                        article: {
-                            name: {
-                                contains: details.name || '',
-                                mode: 'insensitive',
-                            }
-                        },
-                        type: details.type || undefined,
-                    }, where],
-                },
+                ...sortedPageSelection(page, inactiveJobAdPageOrder, {
+                    active: false,
+                    article: {
+                        name: {
+                            contains: details.name || '',
+                            mode: 'insensitive',
+                        }
+                    },
+                    type: details.type || undefined,
+                }),
                 include: simpleArticleAndCompanyIncluder,
             })
             return jobAds.map(toSimpleJobAd)

@@ -36,14 +36,12 @@ export const companyOperations = {
     }),
     readPage: defineOperation(companyContract.readPage, {
         read: true,
-        operation: async ({ prisma, params: { paging } }) => {
-            const { where, ...selection } = sortedPageSelection(paging.page, companyPageOrder)
-            return await prisma.company.findMany({
-                ...selection,
-                where: { AND: [{ name: { contains: paging.details.name, mode: 'insensitive' } }, where] },
-                include: logoIncluder,
-            })
-        }
+        operation: async ({ prisma, params: { paging } }) => await prisma.company.findMany({
+            ...sortedPageSelection(paging.page, companyPageOrder, {
+                name: { contains: paging.details.name, mode: 'insensitive' },
+            }),
+            include: logoIncluder,
+        }),
     }),
     search: implementSearchOperation(companyContract.search, {
         find: ({ prisma, query, take }) => prisma.company.findMany({

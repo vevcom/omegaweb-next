@@ -99,8 +99,7 @@ export function queueSegmentPage({ page, details }: {
     page: Page<number, EventRegistrationPageCursor>,
     details: EventRegistrationPageDetails,
 }) {
-    const { where, ...selection } = sortedPageSelection(page, queueSegmentOrder(details.type))
-    return { ...selection, where: { AND: [queueSegmentFilter(details), where] } }
+    return sortedPageSelection(page, queueSegmentOrder(details.type), queueSegmentFilter(details))
 }
 
 /** A segment of the queue, optionally of one variant, and narrowed to those matching every word of a search. */
