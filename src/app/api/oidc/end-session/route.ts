@@ -1,7 +1,7 @@
 import { NO_STORE, asNextRequest, providerRoute } from '@/app/api/oidc/provider'
 import { apiHandler } from '@/api/apiHandler'
 import { oidcOperations } from '@/services/auth/oidc/operations'
-import { fromWire } from '@/services/auth/oidc/wire'
+import { oidcLib } from '@/services/auth/oidc/lib'
 import { endSession, logoutSession, sidOfCookie } from '@/auth/sso/session'
 import { getHttpErrorCode } from '@/services/error'
 import { NextResponse } from 'next/server'
@@ -17,7 +17,7 @@ export const GET = providerRoute(apiHandler({
     serviceOperation: oidcOperations.endSession,
     session: request => logoutSession(asNextRequest(request)),
     query: async (query, request) => ({
-        ...fromWire(name => query.get(name), ['postLogoutRedirectUri']),
+        ...oidcLib.fromWire(name => query.get(name), ['postLogoutRedirectUri']),
         sid: await sidOfCookie(asNextRequest(request)),
     }),
     respond: ({ redirectTo }, request) => {

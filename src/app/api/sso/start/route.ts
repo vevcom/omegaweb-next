@@ -5,9 +5,9 @@ import { readSessionToken } from '@/auth/sso/session'
 import { codeChallengeOf, newSsoState, setSsoStateCookie } from '@/auth/sso/stateCookie'
 import { sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
 import { SSO_CALLBACK_PATH, oidcPaths, oidcProtocol } from '@/services/auth/oidc/constants'
-import { toWire } from '@/services/auth/oidc/wire'
 import { omegaRoutes } from '@/app/(omegaweb)/routes'
 import { authPageKit } from '@/pageKits/auth/kit'
+import { oidcLib } from '@/services/auth/oidc/lib'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { DomainContext, isAppWidePath } from '@/lib/sites/context'
@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     const state = newSsoState(callbackUrl)
     const authorize = new URL(oidcPaths.authorize, DomainContext.authOrigin())
     authorize.search = new URLSearchParams({
-        ...toWire({
+        ...oidcLib.toWire({
             responseType: oidcProtocol.responseType,
             clientId: domain.host,
             redirectUri: `${domain.origin}${SSO_CALLBACK_PATH}`,

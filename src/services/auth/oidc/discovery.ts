@@ -1,5 +1,4 @@
-import { oidcIssuer, oidcPaths, oidcProtocol } from './constants'
-import { OIDC_SCOPES } from './scopeNames'
+import { OIDC_SCOPES, oidcIssuer, oidcPaths, oidcProtocol } from './constants'
 import { OIDC_CLAIMS } from './scopes'
 
 /**

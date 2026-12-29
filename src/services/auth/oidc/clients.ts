@@ -5,7 +5,7 @@ import { Site } from '@/lib/sites/site'
 import { mailServerWebmail } from '@/lib/mailServerSync/constants'
 import { chatAuth } from '@/services/chat/constants'
 import { chatUserOperations } from '@/services/chat/users/operations'
-import type { OidcScope } from './scopeNames'
+import type { OidcScope } from './types'
 import type { OidcClientKind } from './scopes'
 import type { Caller } from '@/services/serviceOperation'
 
