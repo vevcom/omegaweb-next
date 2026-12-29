@@ -18,24 +18,28 @@ type SortKey<Cursor, Where, OrderBy, Name extends keyof Cursor = keyof Cursor> =
     }
 }[Name]
 
+type AfterCursor<Where> = { OR?: { AND: Where[] }[] }
+
 /** The keys a list is sorted by, first to last. The last is unique, such as the id, so that no two rows tie. */
 export type SortKeys<Cursor, Where, OrderBy> = SortKey<Cursor, Where, OrderBy>[]
 
 /**
- * The selection of a page of a sorted list, whose `where` is ANDed with the list's own. The cursor holds the values the
- * last row shown was sorted by, and the page is the rows that come after those values, so it is the same when that row
- * has been deleted or has left the list.
+ * The selection of a page of a sorted list, of the rows `ownWhere` lets in when it is given. The cursor holds the values
+ * the last row shown was sorted by, and the page is the rows that come after those values, so it is the same when that
+ * row has been deleted or has left the list.
  */
 export function sortedPageSelection<Cursor, Where, OrderBy>(
     { cursor, pageSize }: Page<number, NoInfer<Cursor>>,
     keys: SortKeys<Cursor, Where, OrderBy>,
-): { where: { OR?: { AND: Where[] }[] }, orderBy: OrderBy[], take: number } {
+    ownWhere?: NoInfer<Where>,
+): { where: { AND: (Where | AfterCursor<Where>)[] }, orderBy: OrderBy[], take: number } {
+    const afterCursor = cursor === null ? {} : {
+        OR: keys.map((key, index) => ({
+            AND: [...keys.slice(0, index).map(earlier => equalTo(earlier, cursor)), after(key, cursor)],
+        })),
+    }
     return {
-        where: cursor === null ? {} : {
-            OR: keys.map((key, index) => ({
-                AND: [...keys.slice(0, index).map(earlier => equalTo(earlier, cursor)), after(key, cursor)],
-            })),
-        },
+        where: { AND: ownWhere === undefined ? [afterCursor] : [ownWhere, afterCursor] },
         orderBy: orderByOf(keys),
         take: pageSize,
     }

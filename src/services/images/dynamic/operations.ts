@@ -71,10 +71,11 @@ export const dynamicImageOperations = {
             onlyAdministrated: params.paging.details.showOnlyCollectionsSessionAdministrates,
         }),
         operation: async ({ prisma, params }, prismaWhereFilter) => {
-            const { where, ...selection } = sortedPageSelection(params.paging.page, collectionPageOrder)
             const collections = await prisma.imageCollection.findMany({
-                ...selection,
-                where: { AND: [{ ...ownershipCheckWhereCondition(), ...prismaWhereFilter }, where] },
+                ...sortedPageSelection(params.paging.page, collectionPageOrder, {
+                    ...ownershipCheckWhereCondition(),
+                    ...prismaWhereFilter,
+                }),
                 include: expandedImageCollectionIncluder,
             })
 

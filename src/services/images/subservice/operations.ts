@@ -246,14 +246,10 @@ export const imageOperations = {
 
     readPageOfImagesInCollection: defineSubOperation(imageCollectionContract.readPageOfImagesInCollection, {
         read: true,
-        operation: async ({ prisma, params }) => {
-            const { where, ...selection } = sortedPageSelection(params.paging.page, imagePageOrder)
-            return await prisma.image.findMany({
-                ...selection,
-                where: { AND: [{ collectionId: params.collectionId }, where] },
-                include: expandedImageIncluder,
-            })
-        },
+        operation: async ({ prisma, params }) => await prisma.image.findMany({
+            ...sortedPageSelection(params.paging.page, imagePageOrder, { collectionId: params.collectionId }),
+            include: expandedImageIncluder,
+        }),
     }),
 
     updateImageMeta: defineSubOperation(imageCollectionContract.updateImageMeta, {
