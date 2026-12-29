@@ -1,4 +1,5 @@
 import { createEventWithSlots } from 'tests/eventSetup'
+import { createTestUser } from 'tests/users'
 import { refusedWith, testSession } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
@@ -7,7 +8,6 @@ import { eventRegistrationOperations } from '@/services/events/registration/oper
 import { slotPlacingSetupOf, slotsToPlaceIn, variantSetupsOf, withPlacesOfSlots } from '@/services/events/setupDraft'
 import { eventSlotOperations } from '@/services/events/slots/operations'
 import { userPrivateSelection } from '@/services/users/constants'
-import { userOperations } from '@/services/users/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { VariantSetup } from '@/services/events/setupDraft'
 
@@ -23,14 +23,8 @@ let doorSession: ReturnType<typeof Session.fromJsObject>
 let doorUserId: number
 
 beforeAll(async () => {
-    const users = await Promise.all(Array.from({ length: 4 }, (_, index) => userOperations.create.internalCall({
-        data: {
-            email: `slot-attendance-${index}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: `Testesen ${index}`,
-            username: `slot-attendance-${index}`,
-            emailVerified: new Date().toISOString(),
-        },
+    const users = await Promise.all(Array.from({ length: 4 }, (_, index) => createTestUser(`slot-attendance-${index}`, {
+        lastname: `Testesen ${index}`,
     })))
     userIds = users.map(user => user.id)
     doorUserId = userIds[3]

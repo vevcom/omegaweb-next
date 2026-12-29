@@ -2,7 +2,7 @@ import { lockerLocationCapabilities } from '@/capabilities/lockers/locations/cap
 import { prisma } from '@/prisma-pn-client-instance'
 import { lockerLocationOperations } from '@/services/lockers/locations/operations'
 import { parseData } from '@/services/parseData'
-import { userOperations } from '@/services/users/operations'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
@@ -14,15 +14,7 @@ let lockerUser: AnySession
 const visitor = testSession({})
 
 beforeAll(async () => {
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: 'lockerlocations@omega.ntnu.no',
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username: 'lockerlocations',
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser('lockerlocations')
     admin = testSession({ user, permissions: ['LOCKER_ADMIN'] })
     lockerUser = testSession({ user, permissions: ['LOCKER_USE'] })
 })

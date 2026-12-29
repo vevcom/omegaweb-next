@@ -1,4 +1,5 @@
 import { changeEventSetup, createAdministrators } from 'tests/eventSetup'
+import { createTestUser } from 'tests/users'
 import { refusedWith } from 'tests/utils'
 import { withPlacesOfSlots } from '@/services/events/setupDraft'
 import { defaultSlotSchedule, slotScheduleSetupOf } from '@/services/events/slots/schedule'
@@ -6,7 +7,6 @@ import { eventSlotOperations } from '@/services/events/slots/operations'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { userOperations } from '@/services/users/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { VariantSetup } from '@/services/events/setupDraft'
 import type { Data } from '@/services/serviceOperation'
@@ -36,15 +36,7 @@ const typeKept = 'Varianten har påmeldte, så påmeldingstypen kan ikke endres.
     + 'Meld dem av først, eller legg til en ny variant med den andre typen.'
 
 beforeAll(async () => {
-    const users = await Promise.all(['first', 'second'].map(name => userOperations.create.internalCall({
-        data: {
-            email: `event-slots-${name}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username: `event-slots-${name}`,
-            emailVerified: new Date().toISOString(),
-        },
-    })))
+    const users = await Promise.all(['first', 'second'].map(name => createTestUser(`event-slots-${name}`)))
     userIds = users.map(user => user.id)
     administrators = await createAdministrators('event-slots')
 })

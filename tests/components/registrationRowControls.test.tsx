@@ -1,12 +1,12 @@
 import { changeEventSetup, createAdministrators } from 'tests/eventSetup'
 import { below, mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import PopUpProvider from '@/contexts/PopUp'
 import { DomainContext } from '@/lib/sites/context'
 import { eventOperations } from '@/services/events/operations'
 import { REGISTRATION_READER_TYPE } from '@/services/events/registration/constants'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { userOperations } from '@/services/users/operations'
 import { afterAll, beforeAll, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import type * as RegistrationActions from '@/capabilities/events/registration/actions'
@@ -154,15 +154,7 @@ async function eventWithTwoQuotasOfOne() {
 
 async function registered(eventId: number, firstname: string) {
     const username = `row-controls-${firstname.toLowerCase()}`
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname,
-            lastname: 'Nordmann',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser(username, { firstname, lastname: 'Nordmann' })
     await eventRegistrationOperations.createAsAdmin.internalCall({ params: { eventId }, data: { userId: user.id } })
     return user
 }

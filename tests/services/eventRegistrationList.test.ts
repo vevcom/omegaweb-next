@@ -2,7 +2,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { REGISTRATION_READER_TYPE } from '@/services/events/registration/constants'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { userOperations } from '@/services/users/operations'
+import { createTestUser } from 'tests/users'
 import { activeMembersOf } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 
@@ -42,14 +42,9 @@ async function setUp(key: string) {
         orderBy: { order: 'asc' },
         select: { id: true, quotas: { select: { id: true } } },
     })
-    const user = (firstname: string, lastname: string) => userOperations.create.internalCall({
-        data: {
-            email: `${key}-${firstname}@omega.ntnu.no`,
-            firstname,
-            lastname,
-            username: `${key}-${firstname}`,
-            emailVerified: new Date().toISOString(),
-        },
+    const user = (firstname: string, lastname: string) => createTestUser(`${key}-${firstname}`, {
+        firstname,
+        lastname,
     })
     const [kari, ola, per] = await Promise.all([user('Kari', 'Nordmann'), user('Ola', 'Nordmann'), user('Per', 'Hansen')])
     await prisma.eventRegistration.createMany({

@@ -1,4 +1,5 @@
 import { below, mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { EventKind } from '@/prisma-generated-pn-types'
 import { DomainContext } from '@/lib/sites/context'
@@ -7,7 +8,6 @@ import { readEventAccess } from '@/services/events/access'
 import { eventDotRules } from '@/services/events/dotRules'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
-import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
 import type { DotEventReason } from '@/prisma-generated-pn-types'
@@ -62,7 +62,7 @@ const access: EventAccess = {
 
 beforeAll(async () => {
     components = await loading
-    const administrator = await createTestUser('administrator')
+    const administrator = await createNamed('administrator')
     accuserId = administrator.id
     mockSession.session = testSession({ user: administrator, permissions: ['EVENT_ADMIN'] })
 })
@@ -179,16 +179,8 @@ test('giving those who did not show up dots starts at what the kind suggests, wi
     }
 })
 
-async function createTestUser(username: string) {
-    return await userOperations.create.internalCall({
-        data: {
-            email: `dots-for-event-${username.toLowerCase()}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: username,
-            username: `dots-for-event-${username.toLowerCase()}`,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+async function createNamed(lastname: string) {
+    return await createTestUser(`dots-for-event-${lastname.toLowerCase()}`, { lastname })
 }
 
 /** An event with three places, held by one who stays away, one who came and one with a dot, and one who waits. */
@@ -213,7 +205,7 @@ async function eventWithRegistrants() {
     })
     const ids: Record<string, number> = {}
     for (const name of ['Absent', 'Came', 'Dotted', 'Waiting']) {
-        const { id: userId } = await createTestUser(name)
+        const { id: userId } = await createNamed(name)
         await eventRegistrationOperations.create.internalCall({ params: { eventId, userId } })
         ids[name] = userId
     }

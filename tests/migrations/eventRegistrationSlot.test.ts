@@ -1,7 +1,7 @@
 import { checksOf } from './checks'
+import { createTestUser } from 'tests/users'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
-import { userOperations } from '@/services/users/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import { readFileSync } from 'node:fs'
 
@@ -32,15 +32,7 @@ beforeAll(async () => {
     variantId = variant.id
     quotaId = variant.quotas[0].id
     slotIds = variant.slots.map(slot => slot.id)
-    userIds = (await Promise.all(['first', 'second'].map(name => userOperations.create.internalCall({
-        data: {
-            email: `slot-check-${name}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username: `slot-check-${name}`,
-            emailVerified: new Date().toISOString(),
-        },
-    })))).map(user => user.id)
+    userIds = (await Promise.all(['first', 'second'].map(name => createTestUser(`slot-check-${name}`)))).map(user => user.id)
 })
 
 describe('the check of the registration slot migration', () => {

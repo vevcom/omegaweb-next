@@ -1,8 +1,8 @@
+import { createTestUser } from 'tests/users'
 import { testSession, activeMembersOf } from 'tests/utils'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
-import { userOperations } from '@/services/users/operations'
 import { describe, expect, test } from '@jest/globals'
 
 const HOUR = 60 * 60 * 1000
@@ -41,15 +41,7 @@ async function setUp() {
         where: { eventId: event.id },
         select: { id: true, quotas: { select: { id: true } } },
     })
-    const users = await Promise.all(['first', 'second', 'third'].map(name => userOperations.create.internalCall({
-        data: {
-            email: `event-stats-${name}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username: `event-stats-${name}`,
-            emailVerified: new Date().toISOString(),
-        },
-    })))
+    const users = await Promise.all(['first', 'second', 'third'].map(name => createTestUser(`event-stats-${name}`)))
     const quotaId = variant.quotas[0].id
     await prisma.eventRegistration.createMany({
         data: [

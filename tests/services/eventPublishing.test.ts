@@ -1,10 +1,10 @@
+import { createTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventVariantOperations } from '@/services/events/variants/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { userOperations } from '@/services/users/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { Data } from '@/services/serviceOperation'
 
@@ -115,15 +115,7 @@ describe('creating an event from a name', () => {
 
 describe('a draft with no host', () => {
     async function createByUser(username: string) {
-        const user = await userOperations.create.internalCall({
-            data: {
-                email: `${username}@omega.ntnu.no`,
-                firstname: 'Test',
-                lastname: 'Testesen',
-                username,
-                emailVerified: new Date().toISOString(),
-            },
-        })
+        const user = await createTestUser(username)
         const session = Session.fromJsObject({ user, permissions: ['EVENT_CREATE'], memberships: [] })
         const event = await eventOperations.create({
             params: { createdById: user.id },
