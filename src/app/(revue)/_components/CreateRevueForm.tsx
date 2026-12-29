@@ -20,7 +20,7 @@ const tabs = [{ key: 'revue', label: 'Revyen' }, { key: 'groups', label: 'Gruppe
 export default function CreateRevueForm({ closePopUpOnSuccess, on, groups }: PropTypes) {
     const previousRevue = groups?.previousRevue ?? null
 
-    const form = (className: string) => <Form.Form
+    const form = (className?: string) => <Form.Form
         submitter={CreateRevueSubmitter}
         title="Ny revy"
         className={className}
@@ -35,7 +35,7 @@ export default function CreateRevueForm({ closePopUpOnSuccess, on, groups }: Pro
         props={{ groups }}
     />
 
-    if (!groups?.groups.length) return form('min-w-[min(24rem,80vw)]')
+    if (!groups?.groups.length) return form()
 
     return <div className="min-w-[min(90vw,62rem)] h-[calc(100svh-10rem)]">
         <Tabs label="Ny revy" tabs={tabs}>

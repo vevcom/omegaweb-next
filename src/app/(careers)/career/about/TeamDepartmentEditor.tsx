@@ -44,7 +44,7 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
                 showButtonContent={<FontAwesomeIcon icon={faPencil} />}
                 ariaLabel={`Rediger ${department.name}`}
             >
-                <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
+                <div className="flex flex-col gap-8">
                     <Form.Form
                         submitter={Submitter.bind(UpdateTeamDepartmentSubmitter, { params })}
                         title="Rediger avdeling"

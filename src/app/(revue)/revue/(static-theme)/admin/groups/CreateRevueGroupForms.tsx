@@ -17,7 +17,6 @@ type PropTypes = {
 export default function CreateRevueGroupForms({ committees, closePopUpOnSuccess }: PropTypes) {
     const navigateWith: RevueGroupShownIn = 'admin'
     const formProps = {
-        className: 'min-w-[min(24rem,80vw)]',
         submitText: 'Legg til',
         refreshOnSuccess: true,
         closePopUpOnSuccess,
