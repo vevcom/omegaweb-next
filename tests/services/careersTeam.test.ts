@@ -3,6 +3,7 @@ import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { careersTeamOperations } from '@/services/careers/team/operations'
 import { careersTeamPersonOperations } from '@/services/careers/team/persons/operations'
+import { texts } from '@/services/careers/team/texts'
 import { frontpageOperations } from '@/services/frontpage/operations'
 import { userOperations } from '@/services/users/operations'
 import { withServiceContext } from '@/services/serviceOperation'
@@ -91,6 +92,12 @@ describe('careers team', () => {
             session: teamEditor,
         })
         expect(await readPersonNames()).toEqual(['Kari', 'Lise', 'Per', 'Ola'])
+
+        await expect(careersTeamPersonOperations.move({
+            params: { personId: first.id },
+            data: { direction: 'DOWN' },
+            session: teamEditor,
+        })).rejects.toMatchObject({ errorCode: 'BAD PARAMETERS', errors: [{ message: texts.personCannotMove }] })
     })
 
     test('deleting a department removes its persons, their portraits and its paragraph', async () => {

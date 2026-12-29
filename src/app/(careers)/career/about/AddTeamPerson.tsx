@@ -1,5 +1,7 @@
 'use client'
 import { CreateTeamPersonSubmitter } from './TeamPersonSubmitters'
+import { texts } from './texts'
+import { usePickText } from '#pickText'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PopUp from '@/components/PopUp/PopUp'
@@ -7,6 +9,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
 
 export default function AddTeamPerson({ departmentId }: { departmentId: number }) {
+    const pickText = usePickText()
     const popUpKey = `AddCareersTeamPerson${departmentId}`
 
     return <Form.Editable submitter={CreateTeamPersonSubmitter}>
@@ -19,13 +22,13 @@ export default function AddTeamPerson({ departmentId }: { departmentId: number }
             "
             showButtonContent={<>
                 <FontAwesomeIcon icon={faPlus} />
-                Legg til person
+                {pickText(texts.addPerson)}
             </>}
         >
             <Form.Form
                 submitter={Submitter.bind(CreateTeamPersonSubmitter, { params: { departmentId } })}
-                title="Ny person"
-                submitText="Legg til"
+                title={texts.newPerson}
+                submitText={texts.add}
                 refreshOnSuccess
                 closePopUpOnSuccess={popUpKey}
             />

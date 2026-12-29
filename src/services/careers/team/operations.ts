@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { careersTeamContract } from './contract'
 import { careersTeamDepartmentIncluder } from './constants'
+import { texts } from './texts'
 import { destroyPersons } from './persons/destroyPersons'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -53,7 +54,7 @@ export const careersTeamOperations = {
                 orderBy: { order: data.direction === 'UP' ? 'desc' : 'asc' },
                 select: { id: true, order: true },
             })
-            if (!neighbour) throw new ServiceError('BAD PARAMETERS', 'Avdelingen kan ikke flyttes dit')
+            if (!neighbour) throw new ServiceError('BAD PARAMETERS', texts.departmentCannotMove)
 
             // Swapped by way of -1, since the order is unique.
             await prisma.careerTeamDepartment.update({ where: { id: department.id }, data: { order: -1 } })
