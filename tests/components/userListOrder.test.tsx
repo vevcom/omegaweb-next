@@ -1,11 +1,13 @@
-import { mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { isHandler, mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
 import { testSession } from 'tests/utils'
 import { DomainContext } from '@/lib/sites/context'
 import { Permission } from '@/prisma-generated-pn-types'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
 import { userParamsFieldSchemas } from '@/services/users/schemas'
-import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
+import { act } from 'react'
 import type { UserPageReader } from '@/contexts/paging/UserPaging'
+import type { ExpandedGroup } from '@/services/groups/types'
 
 // The end of a list is always in view.
 Object.assign(globalThis, {
@@ -29,10 +31,18 @@ jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default
 jest.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
 const loading = import('@/components/User/UserList/UserList')
 
+const filters = [
+    { type: 'COMMITTEE', label: 'Komité', field: 'INPUT', firstOrder: 101 },
+    { type: 'CLASS', label: 'Klasse', field: 'BUTTON', firstOrder: 104 },
+    { type: 'STUDY_PROGRAMME', label: 'Studieprogram', field: 'BUTTON', firstOrder: 107 },
+    { type: 'OMEGA_MEMBERSHIP_GROUP', label: 'Medlemskap', field: 'BUTTON', firstOrder: 110 },
+] as const
+
 const read = jest.fn<UserPageReader['read']>(() => Promise.resolve({ success: true, data: [] }))
 let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
 let early: { id: number, name: string }
 let late: { id: number, name: string }
+let shown: Record<typeof filters[number]['type'], ExpandedGroup[]>
 
 beforeEach(async () => {
     const { default: UserList } = await loading
@@ -41,11 +51,18 @@ beforeEach(async () => {
     if (!one || !other) throw new Error('Too few classes to pick from.')
     early = one
     late = other
+    const of = (type: keyof typeof groups, firstOrder: number) =>
+        (groups[type] ?? []).map(group => ({ ...group, firstOrder, order: firstOrder + 1 }))
+    shown = {
+        COMMITTEE: ['Vevcom', 'Contactor'].map((name, index) => (
+            { ...one, id: -1 - index, groupType: 'COMMITTEE', name, firstOrder: 101, order: 102 }
+        )),
+        CLASS: [{ ...one, firstOrder: 104, order: 105 }, { ...other, firstOrder: 105, order: 106 }],
+        STUDY_PROGRAMME: of('STUDY_PROGRAMME', 107),
+        OMEGA_MEMBERSHIP_GROUP: of('OMEGA_MEMBERSHIP_GROUP', 110),
+    }
     page = await mountedInFakeDocument(<UserList
-        groups={{
-            ...groups,
-            CLASS: [{ ...one, firstOrder: 104, order: 105 }, { ...other, firstOrder: 105, order: 106 }],
-        }}
+        groups={{ ...groups, ...shown }}
         readPage={{ sessionLoading: false, read }}
     />)
 })
@@ -88,18 +105,97 @@ test('another class keeps an order it has, and is asked for without one it does 
     expect(textOf(fieldOf('Orden'))).toBe('Alle aktive')
 })
 
+describe.each(filters)('the filter «$label»', ({ type, label, field, firstOrder }) => {
+    test('offers every group of its type and then «Alle», and asks for the one picked', async () => {
+        expect(fieldOf(label).nodeName).toBe(field)
+        await open(fieldOf(label))
+        expect(offered()).toEqual([...shown[type].map(({ name }) => name), 'Alle'])
+
+        await choose(firstOf(type).name)
+        expect(lastAsked()).toEqual([{ groupId: firstOf(type).id, groupOrder: 'ACTIVE' }])
+
+        await pick(label, 'Alle')
+        expect(lastAsked()).toEqual([])
+        expect(labels()).not.toContain('Orden')
+    })
+
+    test('has the orders of the group picked beside it, and asks for the one picked', async () => {
+        expect(labels()).not.toContain('Orden')
+        await pick(label, firstOf(type).name)
+        expect(labels()[labels().indexOf(label) + 1]).toBe('Orden')
+
+        await open(fieldOf('Orden'))
+        expect(offered()).toEqual([`${firstOrder}`, `${firstOrder + 1}`, 'Alle aktive'])
+        await choose(`${firstOrder}`)
+        expect(lastAsked()).toEqual([{ groupId: firstOf(type).id, groupOrder: firstOrder }])
+    })
+})
+
+test('the filters stand in their order, and are asked for together, each with its own order', async () => {
+    expect(labels()).toEqual(['Navn', ...filters.map(({ label }) => label)])
+    for (const { type, label } of filters) await pick(label, firstOf(type).name)
+    expect(labels()).toEqual(['Navn', ...filters.flatMap(({ label }) => [label, 'Orden'])])
+
+    let asked: ReturnType<typeof lastAsked> = filters.map(({ type }) => (
+        { groupId: firstOf(type).id, groupOrder: 'ACTIVE' }
+    ))
+    expect(lastAsked()).toEqual(asked)
+    for (const { type, label, firstOrder } of filters) {
+        await open(fieldOf('Orden', label))
+        await choose(`${firstOrder + 1}`)
+        asked = asked?.map(group => (
+            group.groupId === firstOf(type).id ? { ...group, groupOrder: firstOrder + 1 } : group
+        ))
+        expect(lastAsked()).toEqual(asked)
+    }
+})
+
+function firstOf(type: keyof typeof shown) {
+    const [group] = shown[type]
+    if (!group) throw new Error(`No group of the type ${type}.`)
+    return group
+}
+
 function lastAsked() {
     return read.mock.lastCall?.[0].details.groups
 }
 
+function labels() {
+    return page.all('LABEL').map(textOf)
+}
+
 async function pick(field: string, option: string) {
-    await page.press(fieldOf(field))
+    await open(fieldOf(field))
+    await choose(option)
+}
+
+/** A field that is searched in opens when it is focused, and any other when it is pressed. */
+async function open(field: ReturnType<typeof fieldOf>) {
+    const { onFocus } = propsOf(field)
+    if (isHandler(onFocus)) await act(() => Promise.resolve(onFocus()))
+    else await page.press(field)
+}
+
+function options() {
+    return page.all('BUTTON').filter(button => propsOf(button).role === 'option')
+}
+
+function offered() {
+    return options().map(textOf)
+}
+
+async function choose(name: string) {
+    const option = options().find(button => textOf(button) === name)
+    if (!option) throw new Error(`No option "${name}".`)
     await page.press(option)
 }
 
-function fieldOf(name: string) {
-    const label = page.labelled('LABEL', name)
-    const field = page.all('BUTTON').find(button => propsOf(button).id === propsOf(label).htmlFor)
+/** The field with that label, or the first of them after the field labelled `after`. */
+function fieldOf(name: string, after?: string) {
+    const start = after === undefined ? 0 : labels().indexOf(after)
+    const label = page.all('LABEL').slice(start).find(node => textOf(node) === name)
+    const field = [...page.all('BUTTON'), ...page.all('INPUT')]
+        .find(node => label && propsOf(node).id === propsOf(label).htmlFor)
     if (!field) throw new Error(`No field "${name}".`)
     return field
 }
