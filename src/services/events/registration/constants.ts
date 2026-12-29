@@ -29,12 +29,6 @@ export const eventRegistrationSelection = {
     }
 } satisfies Prisma.EventRegistrationSelect
 
-/** Queue order within a quota and on a waiting list. Ties on `queuedAt` fall back to the id. */
-export const eventRegistrationQueueOrder = [
-    { queuedAt: 'asc' },
-    { id: 'asc' },
-] satisfies Prisma.EventRegistrationOrderByWithRelationInput[]
-
 export const eventRegistrationSelectionDetailed = {
     id: true,
     state: true,
