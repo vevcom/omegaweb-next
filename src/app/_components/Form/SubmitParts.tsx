@@ -4,7 +4,7 @@ import { ErrorLaidOverForm } from '@/components/Form/FormContext'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import ConfirmedSubmit from '@/components/UI/ConfirmedSubmit'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faTrash, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faEyeSlash, faTrash, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { useContext, useSyncExternalStore } from 'react'
 import type { SubmitterState } from './submitterContext'
 import type { ButtonLooks } from '@/components/UI/buttonClassName'
@@ -50,6 +50,9 @@ export function UnstyledSubmitButton({
 
 /** The button that deletes what its row or its form is about. */
 export const DeleteIconSubmitButton = createIconSubmitButton(faTrash, 'error')
+
+/** The button that sets inactive what stays on record, as a membership. */
+export const DeactivateIconSubmitButton = createIconSubmitButton(faEyeSlash, 'neutral')
 
 /** The cross that submits a form which deletes. It always asks first, and has a name since it shows only an icon. */
 export function DeleteCross({ label, confirmation, className, icon = faXmark }: {
