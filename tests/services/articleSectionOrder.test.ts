@@ -1,5 +1,6 @@
 import { prisma } from '@/prisma-pn-client-instance'
 import { articleOperations } from '@/cms/articles/operations'
+import { expectNotFound } from 'tests/expectNotFound'
 import { describe, expect, test } from '@jest/globals'
 
 describe('reordering the sections of an article', () => {
@@ -57,4 +58,24 @@ describe('reordering the sections of an article', () => {
 
         await expect(add(-1)).rejects.toMatchObject({ errorCode: 'BAD PARAMETERS' })
     })
+})
+
+test('an article is made with a cover and a name not taken, and takes its cover along when it goes', async () => {
+    const [one, other] = [
+        await articleOperations.create.internalCall({ data: {} }),
+        await articleOperations.create.internalCall({ data: {} }),
+    ]
+    expect(other.name).not.toBe(one.name)
+    expect(one).toMatchObject({ coverImage: { id: one.coverImageId, image: null }, articleSections: [] })
+
+    await articleOperations.destroy.internalCall({ params: { articleId: one.id } })
+    expect(await prisma.cmsImage.findUnique({ where: { id: one.coverImageId } })).toBeNull()
+
+    const params = { articleId: one.id }
+    await expectNotFound(
+        () => articleOperations.read.internalCall({ params }),
+        () => articleOperations.update.internalCall({ params, data: { name: 'Borte' } }),
+        () => articleOperations.addSection.internalCall({ params, data: { includeParts: { cmsLink: true } } }),
+        () => articleOperations.destroy.internalCall({ params }),
+    )
 })

@@ -1,14 +1,17 @@
 import '@ow-server-only'
 import { dynamicImageContract } from './contract'
+import { levelPassedBy } from '@/auth/visibility/passedBy'
+import { linked } from '@/prisma/linked'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { implementDoubleLevelVisibilityOperations } from '@/services/visibility/implement'
+import { withRequirements } from '@/services/visibility/withRequirements'
 import { defineOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { implementImageCollectionOperations } from '@/services/images/subservice/implement'
-import { expandImageCollection, uniqueCollectionWhere } from '@/services/images/subservice/collections'
-import { allowedExtensions, expandedImageCollectionIncluder } from '@/services/images/subservice/constants'
+import { uniqueCollectionWhere } from '@/services/images/subservice/collections'
+import { expandImageCollection, withCover } from '@/services/images/subservice/withCover'
+import { allowedExtensions } from '@/services/images/subservice/constants'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import type { imageCollectionIdOrNameSchema } from '@/services/images/subservice/schemas'
-import type { Prisma } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
 
 async function readDefaultCollectionCover() {
@@ -18,13 +21,15 @@ async function readDefaultCollectionCover() {
 }
 
 const visibility = implementDoubleLevelVisibilityOperations(dynamicImageContract.visibility, {
-    readDoubleLevel: ({ prisma, implementationParams, include }) => prisma.imageCollection.findFirstOrThrow({
-        where: whereConditionWithOwnershipCheck(implementationParams),
-        include: {
-            visibilityRegular: { include },
-            visibilityAdmin: { include },
-        },
-    })
+    readDoubleLevel: async ({ prisma, implementationParams }) => {
+        const collection = await prisma8Of(prisma).orm.public.ImageCollection
+            .where(whereConditionWithOwnershipCheck(implementationParams))
+            .select('id')
+            .include('visibilityRegular', regularLevel => regularLevel.with(withRequirements))
+            .include('visibilityAdmin', adminLevel => adminLevel.with(withRequirements))
+            .firstOrThrow()
+        return linked('ImageCollection', collection)
+    }
 })
 
 export const dynamicImageOperations = {
@@ -36,10 +41,10 @@ export const dynamicImageOperations = {
             visibility: await readDoubleLevelMatrixOfCollection({ params, prisma }),
         }),
         operation: async ({ prisma, params }) => {
-            const collection = await prisma.imageCollection.findFirstOrThrow({
-                where: whereConditionWithOwnershipCheck(params),
-                include: expandedImageCollectionIncluder,
-            })
+            const collection = await prisma8Of(prisma).orm.public.ImageCollection
+                .with(withCover)
+                .where(whereConditionWithOwnershipCheck(params))
+                .firstOrThrow()
             return expandImageCollection(collection, await readDefaultCollectionCover())
         }
     }),
@@ -49,19 +54,15 @@ export const dynamicImageOperations = {
         authorizerData: ({ params }) => ({
             onlyAdministrated: params.paging.details.showOnlyCollectionsSessionAdministrates,
         }),
-        operation: async ({ prisma, params }, prismaWhereFilter) => {
-            const collections = await prisma.imageCollection.findMany({
-                ...cursorPagingSelection(params.paging.page),
-                where: {
-                    ...ownershipCheckWhereCondition(),
-                    ...prismaWhereFilter,
-                },
-                include: expandedImageCollectionIncluder,
-                orderBy: [
-                    { createdAt: 'desc' },
-                    { name: 'asc' }
-                ],
-            })
+        operation: async ({ prisma, params: { paging: { page: { cursor, pageSize } } } }, filter) => {
+            const collections = await prisma8Of(prisma).orm.public.ImageCollection
+                .with(withCover)
+                .where(ownershipCheckWhereCondition())
+                .with(owned => filter && owned.where(levelPassedBy(filter.visibleTo, filter.level)))
+                .orderBy([({ createdAt }) => createdAt.desc(), ({ name }) => name.asc()])
+                .with(sorted => cursor && sorted.cursor(cursor))
+                .limit(pageSize)
+                .all()
 
             const defaultCover = await readDefaultCollectionCover()
 
@@ -79,21 +80,11 @@ export const dynamicImageOperations = {
                 data: { requirements: data.visibilityAdminRequirements },
             })
 
-            return await prisma.imageCollection.create({
-                data: {
-                    name: data.collectionName,
-                    description: data.collectionDescription,
-                    visibilityRegular: {
-                        connect: {
-                            id: visibilityRegular.id
-                        }
-                    },
-                    visibilityAdmin: {
-                        connect: {
-                            id: visibilityAdmin.id
-                        }
-                    }
-                }
+            return await prisma8Of(prisma).orm.public.ImageCollection.create({
+                name: data.collectionName,
+                description: data.collectionDescription,
+                visibilityRegularId: visibilityRegular.id,
+                visibilityAdminId: visibilityAdmin.id,
             })
         }
     }),
@@ -111,7 +102,7 @@ function whereConditionWithOwnershipCheck(params: z.infer<typeof imageCollection
     return {
         ...uniqueCollectionWhere(params),
         ...ownershipCheckWhereCondition()
-    } satisfies Prisma.ImageCollectionWhereInput
+    }
 }
 
 /**
@@ -125,7 +116,7 @@ function whereConditionWithOwnershipCheck(params: z.infer<typeof imageCollection
 function ownershipCheckWhereCondition() {
     return {
         special: null
-    } satisfies Prisma.ImageCollectionWhereInput
+    }
 }
 
 /**
@@ -138,10 +129,10 @@ async function ownershipCheck({ collectionId, prisma }: {
     collectionId: number,
     prisma: PrismaPossibleTransaction<false>,
 }): Promise<boolean> {
-    const collection = await prisma.imageCollection.findUnique({
-        where: { id: collectionId },
-        select: { special: true }
-    })
+    const collection = await prisma8Of(prisma).orm.public.ImageCollection
+        .whereUnique({ id: collectionId })
+        .select('special')
+        .first()
     return collection !== null && collection.special === null
 }
 
@@ -154,10 +145,10 @@ async function readDoubleLevelMatrixOfCollection({
     prisma: PrismaPossibleTransaction<false>
 }) {
     const collectionId = 'collectionId' in params ? params.collectionId : (
-        await prisma.imageCollection.findFirstOrThrow({
-            where: whereConditionWithOwnershipCheck(params),
-            select: { id: true },
-        })
+        await prisma8Of(prisma).orm.public.ImageCollection
+            .where(whereConditionWithOwnershipCheck(params))
+            .select('id')
+            .firstOrThrow()
     ).id
     return visibility.internal.readDoubleLevelMatrix.internalCall({ params: { collectionId }, prisma })
 }

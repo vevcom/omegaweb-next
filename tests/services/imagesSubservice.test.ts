@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { prisma } from '@/prisma-pn-client-instance'
 import { imageOperations } from '@/services/images/subservice/operations'
+import { processNextImage } from '@/services/images/subservice/processingQueue'
 import { cacheImageStore, originalImageStore } from '@/services/images/subservice/imageFiles'
 import { fileSystemBackend } from '@/services/store/backends/fileSystem'
 import { storeUpkeep } from '@/services/store/constants'
@@ -10,6 +11,8 @@ import { committeeLogoCollection } from '@/services/groups/committees/committeeL
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { imageSourceForResolution, srcSetForImage } from '@/lib/images/imageSource'
 import { testSession } from 'tests/utils'
+import { queriesWaitForALock } from 'tests/eventLock'
+import { expectNotFound } from 'tests/expectNotFound'
 import { beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { access, unlink } from 'fs/promises'
 import { join } from 'path'
@@ -197,6 +200,50 @@ describe('processImageVariants', () => {
         read.mockRestore()
         write.mockRestore()
     })
+})
+
+test('an image two workers go for at once is processed by one of them', async () => {
+    const { id } = await uploadAndProcessImage('Wanted by two')
+    await prisma.processedImageFiles.delete({ where: { imageId: id } })
+    await prisma.image.updateMany({ where: { processedFiles: null, id: { not: id } }, data: { processingAttempts: 1000 } })
+
+    const workers = await prisma.$transaction(async tx => {
+        await tx.$queryRaw`SELECT id FROM "Image" WHERE id = ${id} FOR UPDATE`
+        const both = [processNextImage(), processNextImage()]
+        await queriesWaitForALock(2)
+        return { both }
+    })
+
+    expect((await Promise.all(workers.both)).sort()).toEqual([false, true])
+    expect(await prisma.image.findUniqueOrThrow({ where: { id }, include: { processedFiles: true } })).toMatchObject({
+        processingAttempts: 1,
+        processingError: null,
+        processedFiles: { imageId: id },
+    })
+})
+
+test('a collection or an image that is not there is not found', async () => {
+    const collection = { collectionId: -1 }
+    const image = { imageId: -1 }
+    await expectNotFound(
+        () => imageOperations.updateCollection.internalCall({ params: collection, data: { collectionName: 'Borte' } }),
+        () => imageOperations.destroyCollection.internalCall({ params: collection }),
+        () => imageOperations.updateImageMeta.internalCall({ params: image, data: { imageName: 'Borte' } }),
+        () => imageOperations.destroyImage.internalCall({ params: image }),
+    )
+})
+
+test('the license of an image is set, kept when nothing is said of it, and taken away', async () => {
+    const { id } = await uploadAndProcessImage('Licensed Image')
+    const license = await prisma.license.create({ data: { name: `Lisens ${id}`, link: 'https://example.com' } })
+    const update = async (data: { imageName?: string, imageLicenseId?: number | null }) => {
+        await imageOperations.updateImageMeta.internalCall({ params: { imageId: id }, data })
+        return await prisma.image.findUniqueOrThrow({ where: { id }, select: { name: true, license: true } })
+    }
+
+    expect(await update({ imageLicenseId: license.id })).toEqual({ name: 'Licensed Image', license })
+    expect(await update({ imageName: 'Nytt navn' })).toEqual({ name: 'Nytt navn', license })
+    expect(await update({ imageLicenseId: null })).toEqual({ name: 'Nytt navn', license: null })
 })
 
 describe('srcSetForImage', () => {

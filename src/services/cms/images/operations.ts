@@ -1,32 +1,30 @@
 import '@ow-server-only'
 import { cmsImageContract, cmsImageInternalContract } from './contract'
-import { cmsImageIncluder } from './constants'
+import { withLinkedImage } from './withLinkedImage'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineSubOperation } from '@/services/serviceOperation'
-import { visibilityIncluder, toMatrix } from '@/services/visibility/implement'
+import { toDoubleLevelMatrix } from '@/services/visibility/implement'
+import { withRequirements } from '@/services/visibility/withRequirements'
 import { ServiceError } from '@/services/error'
 import logger from '@/lib/logger'
 
 const create = defineSubOperation(cmsImageInternalContract.create, {
     read: false,
-    operation: ({ prisma, data: { imageId, ...data } }) => prisma.cmsImage.create({
-        data: {
-            ...data,
-            image: imageId !== undefined ? {
-                connect: {
-                    id: imageId
-                }
-            } : undefined
-        },
-        include: cmsImageIncluder,
-    })
+    operation: async ({ prisma, data: { imageId, name } }) => (
+        await prisma8Of(prisma).orm.public.CmsImage.with(withLinkedImage).create({
+            name,
+            image: imageId !== undefined ? image => image.connect({ id: imageId }) : undefined,
+        })
+    )
 })
 
 const createSpecial = defineSubOperation(cmsImageInternalContract.createSpecial, {
     read: false,
-    operation: ({ prisma, params }) => prisma.cmsImage.create({
-        data: { name: params.special, special: params.special },
-        include: cmsImageIncluder,
-    }),
+    operation: async ({ prisma, params: { special } }) => (
+        await prisma8Of(prisma).orm.public.CmsImage.with(withLinkedImage).create({ name: special, special })
+    ),
 })
 
 export const cmsImageOperations = {
@@ -37,12 +35,10 @@ export const cmsImageOperations = {
         read: true,
         shared: true,
         operation: async ({ prisma, params }) => {
-            const image = await prisma.cmsImage.findUnique({
-                where: {
-                    special: params.special
-                },
-                include: cmsImageIncluder,
-            })
+            const image = await prisma8Of(prisma).orm.public.CmsImage
+                .with(withLinkedImage)
+                .where({ special: params.special })
+                .first()
             if (image) return image
             logger.error(`Could not find special cms image with special ${params.special} - creating it!`)
             return createSpecial.internalCall({ params: { special: params.special } })
@@ -51,38 +47,24 @@ export const cmsImageOperations = {
 
     update: defineSubOperation(cmsImageContract.update, {
         read: false,
-        operation: async ({ prisma, params, data: { imageId, ...data } }) => (
-            prisma.cmsImage.update({
-                where: {
-                    id: params.cmsImageId,
-                },
-                data: {
-                    ...data,
-                    image: imageId !== undefined ? {
-                        connect: {
-                            id: imageId
-                        }
-                    } : undefined
-                },
-                include: cmsImageIncluder,
-            })
+        operation: ({ prisma, params, data: { imageId, name } }) => orNotFound(
+            prisma8Of(prisma).orm.public.CmsImage
+                .with(withLinkedImage)
+                .whereUnique({ id: params.cmsImageId })
+                .updateFirst({
+                    name,
+                    image: imageId !== undefined ? image => image.connect({ id: imageId }) : undefined,
+                })
         ),
     }),
 
     destroy: defineSubOperation(cmsImageInternalContract.destroy, {
         read: false,
         operation: async ({ prisma, params }) => {
-            const cmsImage = await prisma.cmsImage.findUniqueOrThrow({
-                where: {
-                    id: params.cmsImageId
-                }
-            })
-            if (cmsImage.special) throw new ServiceError('BAD PARAMETERS', 'Kan ikke slette et spesielt CMS-bilde')
-            await prisma.cmsImage.delete({
-                where: {
-                    id: params.cmsImageId
-                }
-            })
+            const cmsImage = prisma8Of(prisma).orm.public.CmsImage.whereUnique({ id: params.cmsImageId })
+            const { special } = await cmsImage.select('special').firstOrThrow()
+            if (special) throw new ServiceError('BAD PARAMETERS', 'Kan ikke slette et spesielt CMS-bilde')
+            await orNotFound(cmsImage.select('id').deleteFirst())
         }
     }),
 
@@ -94,27 +76,18 @@ export const cmsImageOperations = {
         read: true,
         operation: async ({ prisma, params }) => {
             if (params.imageId === undefined) return null
-            const image = await prisma.image.findUnique({
-                where: { id: params.imageId },
-                select: {
-                    collection: {
-                        select: {
-                            special: true,
-                            visibilityAdmin: { include: visibilityIncluder },
-                            visibilityRegular: { include: visibilityIncluder },
-                        },
-                    },
-                },
-            })
+            const image = await prisma8Of(prisma).orm.public.Image
+                .whereUnique({ id: params.imageId })
+                .select('id')
+                .include('collection', collection => collection
+                    .select('special')
+                    .include('visibilityAdmin', adminLevel => adminLevel.with(withRequirements))
+                    .include('visibilityRegular', regularLevel => regularLevel.with(withRequirements)))
+                .first()
             if (!image) throw new ServiceError('NOT FOUND', `Fant ikke bildet med ID ${params.imageId}`)
 
-            return {
-                special: image.collection.special,
-                visibility: {
-                    adminLevel: toMatrix(image.collection.visibilityAdmin),
-                    regularLevel: toMatrix(image.collection.visibilityRegular),
-                },
-            }
+            const { collection } = linked('Image', image)
+            return { special: collection.special, visibility: toDoubleLevelMatrix(collection) }
         }
     }),
 
@@ -126,14 +99,10 @@ export const cmsImageOperations = {
     isSpecial: defineSubOperation(cmsImageInternalContract.isSpecial, {
         read: true,
         operation: async ({ prisma, params }) => {
-            const image = await prisma.cmsImage.findUnique({
-                where: {
-                    id: params.cmsImageId,
-                },
-                select: {
-                    special: true,
-                }
-            })
+            const image = await prisma8Of(prisma).orm.public.CmsImage
+                .whereUnique({ id: params.cmsImageId })
+                .select('special')
+                .first()
             if (!image) throw new ServiceError('NOT FOUND', 'Fant ikke CMS-bildet')
             if (!image?.special) return false
             return params.special.includes(image.special)

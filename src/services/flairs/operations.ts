@@ -5,6 +5,7 @@ import { linked } from '@/prisma/linked'
 import { orNotFound } from '@/prisma/orNotFound'
 import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma as root } from '@/prisma-pn-client-instance'
+import { imageUploadTransaction } from '@/services/images/subservice/constants'
 import { withProcessedFiles } from '@/services/images/subservice/withProcessedFiles'
 import { defineOperation } from '@/services/serviceOperation'
 import { takeAdvisoryLock } from '@/lib/advisoryLocks'
@@ -59,7 +60,7 @@ export const flairOperations = {
                     params: { imageId }
                 })
                 return uploadedImage
-            }, { timeout: 20000 })
+            }, imageUploadTransaction)
             return newImage
         }
     }),

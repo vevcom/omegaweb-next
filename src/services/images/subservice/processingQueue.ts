@@ -1,9 +1,10 @@
 import '@ow-server-only'
 import { imageOperations } from './operations'
 import { imageProcessing } from './constants'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma } from '@/prisma-pn-client-instance'
 import logger from '@/lib/logger'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import { or } from '@prisma/orm-postgres/orm-client'
 
 /**
  * Claims one unprocessed image, atomically, so concurrent workers never pick the same row.
@@ -12,23 +13,18 @@ import type { Prisma } from '@/prisma-generated-pn-types'
  */
 async function claimNextImage(): Promise<number | null> {
     const staleClaimCutoff = new Date(Date.now() - imageProcessing.staleClaimMinutes * 60 * 1000)
-    const claimable = {
+    const claimable = prisma8Of(prisma).orm.public.Image
         // Svgs are never claimed: they serve every resolution from the uploaded file, so there are
         // no variants to produce and they would otherwise sit here as permanently unprocessed work.
-        type: 'RASTER',
-        processedFiles: { is: null },
-        processingAttempts: { lt: imageProcessing.maxAttempts },
-        OR: [
-            { processingStartedAt: null },
-            { processingStartedAt: { lt: staleClaimCutoff } },
-        ],
-    } satisfies Prisma.ImageWhereInput
+        .where({ type: 'RASTER' })
+        .where(({ processedFiles }) => processedFiles.none())
+        .where(({ processingAttempts }) => processingAttempts.lt(imageProcessing.maxAttempts))
+        .where(({ processingStartedAt }) => or(
+            processingStartedAt.isNull(),
+            processingStartedAt.lt(staleClaimCutoff),
+        ))
 
-    const candidate = await prisma.image.findFirst({
-        where: claimable,
-        orderBy: { createdAt: 'asc' },
-        select: { id: true },
-    })
+    const candidate = await claimable.orderBy(({ createdAt }) => createdAt.asc()).select('id').first()
     if (!candidate) return null
 
     // Taking the claim re-checks the same conditions, which is what makes it atomic: postgres
@@ -36,10 +32,10 @@ async function claimNextImage(): Promise<number | null> {
     // committed result, so a worker that lost the race updates nothing and gets count 0.
     // The attempt is counted here rather than on failure, since an image that kills the process,
     // for example by running it out of memory, never gets to record a failure.
-    const { count } = await prisma.image.updateMany({
-        where: { id: candidate.id, ...claimable },
-        data: { processingStartedAt: new Date(), processingAttempts: { increment: 1 } },
-    })
+    const count = await claimable.where({ id: candidate.id }).updateAndCount(({ processingAttempts }, { fns }) => ({
+        processingStartedAt: new Date(),
+        processingAttempts: fns.raw`${processingAttempts} + 1`.returns('pg/int4@1'),
+    }))
     return count === 1 ? candidate.id : null
 }
 

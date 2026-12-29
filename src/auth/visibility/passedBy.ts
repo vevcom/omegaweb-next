@@ -21,7 +21,7 @@ export const passedBy = (memberships: MembershipFiltered[]) => (
 
 type VisibilityRelation = ToOneRelationAccessor<Contract, 'public', 'Visibility'>
 
-/** The rows whose `level` the memberships pass, for Prisma 8 as `doubleLevelVisibilityFilter` is for Prisma 7. */
+/** The rows whose `level` the memberships pass, the filter half of `checkDoubleLevelVisibility`. */
 export const levelPassedBy = (memberships: MembershipFiltered[], level: DoubleLevel) => (
     row: { visibilityRegular: VisibilityRelation, visibilityAdmin: VisibilityRelation }
 ) => {

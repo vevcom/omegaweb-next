@@ -2,11 +2,14 @@ import '@ow-server-only'
 import { standardImageConfig } from './constants'
 import { standardImageCollectionContract, standardImageCollectionInternalContract } from './contract'
 import { standardImageCollection } from './standardImageCollection'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import logger from '@/lib/logger'
 import { imageOperations } from '@/services/images/subservice/operations'
 import { licenseOperations } from '@/services/licenses/operations'
-import { allowedExtensions, expandedImageIncluder } from '@/services/images/subservice/constants'
+import { allowedExtensions } from '@/services/images/subservice/constants'
+import { withProcessedFiles } from '@/services/images/subservice/withProcessedFiles'
 
 const generateStandardImageFromConfig = defineSubOperation(
     standardImageCollectionInternalContract.generateStandardImageFromConfig,
@@ -14,18 +17,7 @@ const generateStandardImageFromConfig = defineSubOperation(
         read: false,
         operation: async ({ prisma, params }) => {
             const config = standardImageConfig[params.standardImage]
-            const existingImage = await prisma.image.findUnique({
-                where: {
-                    standardImage: params.standardImage
-                }
-            })
-            if (existingImage) {
-                await prisma.image.delete({
-                    where: {
-                        standardImage: params.standardImage
-                    }
-                })
-            }
+            await prisma8Of(prisma).orm.public.Image.where({ standardImage: params.standardImage }).deleteAndCount()
 
             return await imageOperations.uploadImage.internalCall({
                 prisma,
@@ -56,10 +48,8 @@ const updateStandardImageFromConfig = defineSubOperation(
         transaction: 'OPENS',
         operation: async ({ prisma, params }) => {
             const config = standardImageConfig[params.standardImage]
-            const image = await prisma.image.findUniqueOrThrow({
-                where: { standardImage: params.standardImage },
-                select: { id: true },
-            })
+            const { Image } = prisma8Of(prisma).orm.public
+            const image = await Image.where({ standardImage: params.standardImage }).select('id').firstOrThrow()
             const licenseName = config.standardStoreFile.license()
             const license = licenseName ? await licenseOperations.internal.readStandardLicense.internalCall({
                 prisma,
@@ -74,16 +64,13 @@ const updateStandardImageFromConfig = defineSubOperation(
 
             // Written directly rather than through updateImageMeta, which reads an absent credit as
             // "leave unchanged" - one removed from the config has to be removed here too.
-            return await prisma.image.update({
-                where: { id: image.id },
-                data: {
-                    name: config.name,
-                    alt: config.alt,
-                    credit: config.standardStoreFile.credit(),
-                    license: license ? { connect: { id: license.id } } : { disconnect: true },
-                },
-                include: expandedImageIncluder,
-            })
+            return await orNotFound(Image.with(withProcessedFiles).whereUnique({ id: image.id }).updateFirst({
+                name: config.name,
+                alt: config.alt,
+                credit: config.standardStoreFile.credit(),
+                licenseName: license?.name ?? null,
+                licenseLink: license?.link ?? null,
+            }))
         },
     },
 )
@@ -92,12 +79,10 @@ const readStandardImage = defineOperation(standardImageCollectionContract.readSt
     read: true,
     shared: true,
     operation: async ({ prisma, params }) => {
-        const image = await prisma.image.findUnique({
-            where: {
-                standardImage: params.standardImage
-            },
-            include: expandedImageIncluder,
-        })
+        const image = await prisma8Of(prisma).orm.public.Image
+            .with(withProcessedFiles)
+            .where({ standardImage: params.standardImage })
+            .first()
 
         const standardCollection =
             await standardImageCollection.internal.read.internalCall({})

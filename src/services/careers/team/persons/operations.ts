@@ -3,6 +3,7 @@ import { careersTeamPersonContract } from './contract'
 import { careersTeamPersonIncluder } from './constants'
 import { careerTeamImageCollection } from './careerTeamImageCollection'
 import { destroyPersons } from './destroyPersons'
+import { imageUploadTransaction } from '@/services/images/subservice/constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 
@@ -28,8 +29,6 @@ export const careersTeamPersonOperations = {
         read: false,
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
-            // The upload writes several resized files before the database, so it needs more than the
-            // default transaction timeout.
             const image = await prisma.$transaction(async tx => {
                 const person = await tx.careerTeamPerson.findUniqueOrThrow({
                     where: { id: params.personId },
@@ -54,7 +53,7 @@ export const careersTeamPersonOperations = {
                     })
                 }
                 return uploadedImage
-            }, { timeout: 20000 })
+            }, imageUploadTransaction)
             return image
         },
     }),

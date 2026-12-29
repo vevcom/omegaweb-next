@@ -1,8 +1,10 @@
 import '@ow-server-only'
 import { allowedExtensions, avifConvertionOptions, imageSizes, maxImageInputPixels } from './constants'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { implementStore } from '@/services/store/implement'
 import { ServiceError } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
+import { or } from '@prisma/orm-postgres/orm-client'
 import sharp from 'sharp'
 
 // libvips caches the results of operations, but every variant decodes the original anew, so the
@@ -31,27 +33,25 @@ export const cacheImageStore = implementStore({
     preferredLocation: 'VOLUME',
     owners: ['microSizeOf', 'tinySizeOf', 'smallSizeOf', 'mediumSizeOf', 'largeSizeOf', 'hugeSizeOf'],
     repairLost: async names => {
-        const processedFiles = await prisma.processedImageFiles.findMany({
-            where: {
-                OR: [
-                    { fsLocationMicroSize: { in: names } },
-                    { fsLocationTinySize: { in: names } },
-                    { fsLocationSmallSize: { in: names } },
-                    { fsLocationMediumSize: { in: names } },
-                    { fsLocationLargeSize: { in: names } },
-                    { fsLocationHugeSize: { in: names } },
-                ],
-            },
-            select: { imageId: true },
-        })
+        const processedFiles = await prisma8Of(prisma).orm.public.ProcessedImageFiles
+            .where(files => or(
+                files.fsLocationMicroSize.in(names),
+                files.fsLocationTinySize.in(names),
+                files.fsLocationSmallSize.in(names),
+                files.fsLocationMediumSize.in(names),
+                files.fsLocationLargeSize.in(names),
+                files.fsLocationHugeSize.in(names),
+            ))
+            .select('imageId')
+            .all()
         const imageIds = processedFiles.map(files => files.imageId)
-        await prisma.$transaction([
-            prisma.processedImageFiles.deleteMany({ where: { imageId: { in: imageIds } } }),
-            prisma.image.updateMany({
-                where: { id: { in: imageIds } },
-                data: { processingStartedAt: null, processingAttempts: 0, processingError: null },
-            }),
-        ])
+        await prisma.$transaction(async tx => {
+            const { ProcessedImageFiles, Image } = prisma8Of(tx).orm.public
+            await ProcessedImageFiles.where(({ imageId }) => imageId.in(imageIds)).deleteAndCount()
+            await Image
+                .where(({ id }) => id.in(imageIds))
+                .updateAndCount({ processingStartedAt: null, processingAttempts: 0, processingError: null })
+        })
     },
 })
 

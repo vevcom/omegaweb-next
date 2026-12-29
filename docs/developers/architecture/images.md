@@ -15,8 +15,9 @@ own.** Which file to show depends on the size, on what is made so far and on the
 <Image image={image} width={200} />
 ```
 
-- `image` is an `ExpandedImage`: read it with `include: expandedImageIncluder` from
-  `src/services/images/subservice/constants.ts`, which brings its files along.
+- `image` is an `ExpandedImage`: read it with `.with(withProcessedFiles)` from
+  `src/services/images/subservice/withProcessedFiles.ts`, or with Prisma 7 with `include: expandedImageIncluder` from
+  `constants.ts` beside it, which brings its files along.
 - `width` is the width it is shown at, in pixels. It decides which file is loaded.
 - `sizes` is given when CSS shows the image wider than `width`, so that the browser loads a file that is sharp enough.
 - The credit and the license of the image are drawn on it. `hideCredit` and `hideCopyRight` leave them out.

@@ -355,12 +355,13 @@ describe.each(kinds)('with the cache in %s', (_kind, begin) => {
             )
             await prisma.cmsParagraph.deleteMany({ where: { special } })
             jest.spyOn(logger, 'error').mockImplementation(() => logger)
-            const finds = jest.spyOn(prisma.cmsParagraph, 'findUnique')
+            const statements = jest.spyOn(DatabaseClient.prototype, 'query')
 
             const made = await readSpecial()
             expect([await readSpecial(), await readSpecial()]).toEqual([made, made])
 
-            expect(finds).toHaveBeenCalledTimes(2)
+            const reads = statements.mock.calls.filter(([query]) => /SELECT.*CmsParagraph/.test(JSON.stringify(query)))
+            expect(reads).toHaveLength(2)
             expect(await prisma.cmsParagraph.count({ where: { special } })).toBe(1)
         })
 

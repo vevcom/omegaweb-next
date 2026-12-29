@@ -14,6 +14,13 @@ export const maxImageFileSizeBytes = maxImageFileSizeMb * 1024 * 1024
 export const maxImageCountInOneBatch = 10
 
 /**
+ * How long a write that uploads an image may wait for a connection and take, in milliseconds. The upload reads the
+ * file, makes its placeholder and stores the original before the database is written, and Prisma's own 2 and 5 seconds
+ * would turn some away when several come at once.
+ */
+export const imageUploadTransaction = { maxWait: 20_000, timeout: 20_000 } as const
+
+/**
  * The most one upload request may carry in total. The client splits a batch so it stays under this,
  * and a single image of the largest size always fits. Must stay below maxRequestBodySize in
  * next.config.ts.
@@ -76,13 +83,3 @@ export type ImageExtension = typeof allowedExtensions[number]
 export const expandedImageIncluder = {
     processedFiles: true,
 } satisfies Prisma.ImageInclude
-
-export const expandedImageCollectionIncluder = {
-    coverImage: { include: expandedImageIncluder },
-    images: {
-        take: 1,
-        orderBy: { createdAt: 'asc' },
-        include: expandedImageIncluder,
-    },
-    _count: { select: { images: true } },
-} satisfies Prisma.ImageCollectionInclude

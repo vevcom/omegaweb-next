@@ -1,6 +1,8 @@
 import '@ow-server-only'
 import { cmsParagraphContract, cmsParagraphInternalContract } from './contract'
 import { maxContentHtmlLength } from './constants'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import logger from '@/lib/logger'
@@ -10,12 +12,14 @@ const tooLargeMessage = 'Avsnittet blir for stort. Del det opp, eller bruk færr
 
 const create = defineSubOperation(cmsParagraphInternalContract.create, {
     read: false,
-    operation: async ({ data, prisma }) => await prisma.cmsParagraph.create({ data }),
+    operation: async ({ data, prisma }) => await prisma8Of(prisma).orm.public.CmsParagraph.create(data),
 })
 
 const createSpecial = defineSubOperation(cmsParagraphInternalContract.createSpecial, {
     read: false,
-    operation: async ({ params, prisma }) => await prisma.cmsParagraph.create({ data: { special: params.special } }),
+    operation: async ({ params, prisma }) => await prisma8Of(prisma).orm.public.CmsParagraph.create({
+        special: params.special,
+    }),
 })
 
 export const cmsParagraphOperations = {
@@ -25,11 +29,12 @@ export const cmsParagraphOperations = {
     destroy: defineSubOperation(cmsParagraphInternalContract.destroy, {
         read: false,
         operation: async ({ params, prisma }) => {
-            const paragraph = await prisma.cmsParagraph.findUniqueOrThrow({ where: { id: params.paragraphId } })
-            if (paragraph.special) {
+            const paragraph = prisma8Of(prisma).orm.public.CmsParagraph.whereUnique({ id: params.paragraphId })
+            const { special } = await paragraph.select('special').firstOrThrow()
+            if (special) {
                 throw new ServiceError('BAD PARAMETERS', 'Spesielle avsnitt kan ikke slettes')
             }
-            await prisma.cmsParagraph.delete({ where: { id: params.paragraphId } })
+            await orNotFound(paragraph.select('id').deleteFirst())
         }
     }),
 
@@ -37,7 +42,7 @@ export const cmsParagraphOperations = {
         read: true,
         shared: true,
         operation: async ({ params, prisma }) => {
-            const paragraph = await prisma.cmsParagraph.findUnique({ where: { special: params.special } })
+            const paragraph = await prisma8Of(prisma).orm.public.CmsParagraph.where({ special: params.special }).first()
             if (paragraph) return paragraph
             logger.error(`Could not find special cms paragraph with special ${params.special} - creating it!`)
             return await createSpecial.internalCall({ params: { special: params.special } })
@@ -58,15 +63,11 @@ export const cmsParagraphOperations = {
             const contentHtml = safeHtml
                 .replace(/<img[^>]*>/g, 'Bilder i markdown er ikke støttet. Bruk det innebygde bildeverktøyet.')
             if (contentHtml.length > maxContentHtmlLength) throw new ServiceError('BAD PARAMETERS', tooLargeMessage)
-            return await prisma.cmsParagraph.update({
-                where: {
-                    id: params.paragraphId
-                },
-                data: {
-                    contentMd: data.markdown,
-                    contentHtml,
-                }
-            })
+            return await orNotFound(
+                prisma8Of(prisma).orm.public.CmsParagraph
+                    .whereUnique({ id: params.paragraphId })
+                    .updateFirst({ contentMd: data.markdown, contentHtml })
+            )
         }
     }),
 
@@ -78,14 +79,10 @@ export const cmsParagraphOperations = {
     isSpecial: defineSubOperation(cmsParagraphInternalContract.isSpecial, {
         read: true,
         operation: async ({ params, prisma }) => {
-            const paragraph = await prisma.cmsParagraph.findUnique({
-                where: {
-                    id: params.paragraphId,
-                },
-                select: {
-                    special: true
-                }
-            })
+            const paragraph = await prisma8Of(prisma).orm.public.CmsParagraph
+                .whereUnique({ id: params.paragraphId })
+                .select('special')
+                .first()
             if (!paragraph) throw new ServiceError('NOT FOUND', 'Fant ikke avsnittet')
             if (!paragraph.special) return false
             return params.special.includes(paragraph.special)
