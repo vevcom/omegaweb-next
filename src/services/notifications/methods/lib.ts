@@ -3,6 +3,7 @@ import {
     allNotificationMethodsOff,
     notificationMethodsArray,
 } from '@/services/notifications/constants'
+import { userLib } from '@/services/users/lib'
 import { Site } from '@/lib/sites/site'
 import { DomainContext } from '@/lib/sites/context'
 import { isAppPath } from '@/lib/sites/href'
@@ -61,7 +62,7 @@ function replaceSpecialSymbols(text: string, user: UserBasic) {
     return text
         .replaceAll('%u', user.username)
         .replaceAll('%n', user.firstname)
-        .replaceAll('%N', `${user.firstname} ${user.lastname}`)
+        .replaceAll('%N', userLib.fullName(user))
 }
 
 /**

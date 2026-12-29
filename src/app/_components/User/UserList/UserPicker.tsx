@@ -1,5 +1,6 @@
 'use client'
 import UserList from './UserList'
+import { userLib } from '@/services/users/lib'
 import { useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
@@ -34,7 +35,7 @@ export default function UserPicker({ label, selected, known, readPage, onToggle,
     }
     const nameOf = (userId: number) => {
         const user = learned.get(userId) ?? known?.find(knownUser => knownUser.id === userId)
-        return user ? `${user.firstname} ${user.lastname}` : `Bruker ${userId}`
+        return user ? userLib.fullName(user) : `Bruker ${userId}`
     }
 
     return <fieldset className="min-w-0 m-0 p-0 border-none flex flex-col gap-2">
