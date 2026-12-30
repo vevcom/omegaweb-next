@@ -1,7 +1,6 @@
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { userNavDef } from '@/app/(omegaweb)/users/[username]/userNavDef'
-import { userOfMe } from '@/app/(omegaweb)/users/[username]/userOfMe'
-import { siteRedirect } from '@/app/domainContextOfRequest'
+import { redirectFromMe } from '@/app/(omegaweb)/users/[username]/redirectFromMe'
 import type { ServerPageSession } from '@/app/ServerPage'
 import type { UserNavPath } from '@/app/(omegaweb)/users/[username]/userNavDef'
 
@@ -22,17 +21,14 @@ type Params = {
  * it re-runs the authorizers it cares about against the returned session.
  *
  * @param params - The username of the user whose page it is, as the page's route gives it. If 'me'
- * is passed, the current user's own page is redirected to, and a visitor is asked to sign in.
+ * is passed, the same page of the current user is redirected to, and a visitor is asked to sign in.
  * @param path - The page's path, as `userNavDef` spells it.
  * @param session - The session of the request, as the serverPage operation receives it.
  * @returns The profile being seen.
 */
 export async function getProfileForUserPage(params: Params, path: UserNavPath, session: ServerPageSession) {
     const { username } = params
-    if (username === 'me') {
-        const user = await userOfMe(session)
-        await siteRedirect(userNavDef({ username: user.username, userId: user.id }).all.href(path))
-    }
+    if (username === 'me') await redirectFromMe(session)
 
     const profile = await userServerCapabilities.readProfile({ params: { username } })
 
