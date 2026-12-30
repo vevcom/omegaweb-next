@@ -63,6 +63,67 @@ describe('register', () => {
         expect(stored.acceptedTerms).not.toBeNull()
     })
 
+    test('stores nothing of the phone number and the relationship status for one who leaves them empty', async () => {
+        const { user, session } = await createUnregisteredUser('registerempty', new Date().toISOString())
+        const before = await prisma.user.findUniqueOrThrow({ where: { id: user.id } })
+
+        await userOperations.register({
+            params: { id: user.id },
+            data: { ...registrationData, mobile: '', relationshipStatus: 'NOT_SPECIFIED' },
+            session,
+        })
+
+        expect(await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).toEqual({
+            ...before,
+            acceptedTerms: expect.any(Date),
+            updatedAt: expect.any(Date),
+        })
+    })
+
+    test.each([
+        { username: 'registermobile', given: { mobile: '+4712345678' }, stored: { mobile: '+4712345678' } },
+        { username: 'registerspaces', given: { mobile: '123 45 678' }, stored: { mobile: '12345678' } },
+        { username: 'registernbsp', given: { mobile: '+47\u00a0123\u00a045 678 ' }, stored: { mobile: '+4712345678' } },
+        { username: 'registerstatus', given: { relationshipStatus: 'TAKEN' }, stored: { relationshipStatus: 'TAKEN' } },
+    ] as const)('stores what is given as the profile\'s settings do: $given', async ({ username, given, stored }) => {
+        const { user, session } = await createUnregisteredUser(username, new Date().toISOString())
+        const other = await createUnregisteredUser(`${username}settings`, new Date().toISOString())
+        const saidOf = (id: number) => prisma.user.findUniqueOrThrow({
+            where: { id },
+            select: { mobile: true, relationshipStatus: true, relationshipStatusText: true },
+        })
+
+        await userOperations.register({ params: { id: user.id }, data: { ...registrationData, ...given }, session })
+        await userOperations.updateProfile({
+            params: { username: other.user.username },
+            data: given,
+            session: other.session,
+        })
+
+        const registered = await saidOf(user.id)
+        expect(registered).toMatchObject(stored)
+        expect(registered).toEqual(await saidOf(other.user.id))
+    })
+
+    test('removes a stored phone number that is emptied', async () => {
+        const { user, session } = await createUnregisteredUser('registeremptied', new Date().toISOString())
+        await prisma.user.update({ where: { id: user.id }, data: { mobile: '12345678' } })
+
+        await userOperations.register({ params: { id: user.id }, data: { ...registrationData, mobile: '' }, session })
+
+        expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).mobile).toBeNull()
+    })
+
+    test('keeps the stored values the form does not ask for', async () => {
+        const { user, session } = await createUnregisteredUser('registerkeeps', new Date().toISOString())
+        const values = { mobile: '12345678', relationshipStatus: 'SINGLE' } as const
+        await prisma.user.update({ where: { id: user.id }, data: values })
+
+        await userOperations.register({ params: { id: user.id }, data: registrationData, session })
+
+        expect(await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).toMatchObject(values)
+    })
+
     test('rolls back everything when a later step fails, so the user can try again', async () => {
         const { user, session } = await createUnregisteredUser('registerrollback', new Date().toISOString())
 

@@ -9,6 +9,7 @@ export const omegaAuthPages: AuthPages = {
         afterLogoutPath: '',
         accountNotice: null,
         asksSex: true,
+        asksRelationshipStatus: true,
         secondLogin: null,
     },
 }

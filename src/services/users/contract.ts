@@ -5,6 +5,7 @@ import {
     userLookupParamsSchema,
     userParamsFieldSchemas,
     userPasswordSchema,
+    userProfileDataSchema,
     userReadBasicParamsSchema,
     userReadPageParamsSchema,
     userRegisterDataSchema,
@@ -85,15 +86,7 @@ export const userContract = defineContract('users', {
     },
     updateProfile: {
         params: username,
-        data: userDataFieldSchemas.partial().pick({
-            allergies: true,
-            sex: true,
-            imageConsent: true,
-            relationshipStatusText: true,
-            relationshipStatus: true,
-        }).extend({
-            mobile: userDataFieldSchemas.shape.mobile.or(z.literal('').transform(() => null)).optional(),
-        }),
+        data: userProfileDataSchema,
         authorizer: userFieldOrUsersAdmin,
     },
     updateTheme: {

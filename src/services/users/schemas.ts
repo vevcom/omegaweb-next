@@ -29,7 +29,9 @@ export const userDataFieldSchemas = z.object({
         .min(2)
         .email(),
     emailVerified: z.string().datetime({}).optional().nullable(),
-    mobile: z.string().regex(/^\+?\d{4,20}$/, { message: 'Skriv kun tall, uten mellomrom.' }),
+    // Written in groups by many and by the keyboard of a phone, with spaces that may be non-breaking.
+    mobile: z.string().transform(number => number.replace(/[ \u00a0]/g, ''))
+        .pipe(z.string().regex(/^\+?\d{4,20}$/, { message: 'Skriv kun tall, uten mellomrom.' })),
     firstname: z.string().max(50).min(2),
     lastname: z.string().max(50).min(2),
     allergies: z.string().max(150).optional().nullable(),
@@ -115,6 +117,17 @@ export const userEmailSchema = userDataFieldSchemas.pick({
     email: true,
 })
 
+/** What a user says of themselves on their profile. An emptied phone number is stored as none. */
+export const userProfileDataSchema = userDataFieldSchemas.partial().pick({
+    allergies: true,
+    sex: true,
+    imageConsent: true,
+    relationshipStatusText: true,
+    relationshipStatus: true,
+}).extend({
+    mobile: userDataFieldSchemas.shape.mobile.or(z.literal('').transform(() => null)).optional(),
+})
+
 export const userRegisterDataSchema = userDataFieldSchemas.pick({
     allergies: true,
     password: true,
@@ -122,4 +135,7 @@ export const userRegisterDataSchema = userDataFieldSchemas.pick({
     sex: true,
     imageConsent: true,
     acceptedTerms: true,
-}).refine(passwordsMatch, passwordsMatchMessage)
+}).merge(userProfileDataSchema.pick({
+    mobile: true,
+    relationshipStatus: true,
+})).refine(passwordsMatch, passwordsMatchMessage)

@@ -15,6 +15,8 @@ export type AuthPagesConfig = {
     accountNotice: string | null,
     /** Whether sign up asks the user's sex, which Omega's own site does and a site for companies has no use for. */
     asksSex: boolean,
+    /** Whether sign up asks the user's relationship status, which a site for companies has no use for either. */
+    asksRelationshipStatus: boolean,
     /** A login of the site for an account that is no user's, offered at the top of the login form. null for none. */
     secondLogin: SecondLogin | null,
 }

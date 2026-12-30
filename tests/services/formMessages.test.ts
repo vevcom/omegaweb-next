@@ -52,6 +52,20 @@ test('the passwords and the allergies of one who registers are refused in Norweg
     })
 })
 
+test('a phone number is refused with the same sentence at registration as on the profile', () => {
+    const { register, updateProfile } = userCapabilities
+    for (const mobile of ['123', '1 2 3', '12-34-56-78', '123\t45678', ' ', 'nei']) {
+        const refused = messagesOf(register.data, {
+            password: 'a'.repeat(12),
+            confirmPassword: 'a'.repeat(12),
+            acceptedTerms: true,
+            mobile,
+        })
+        expect(refused).toEqual({ mobile: ['Skriv kun tall, uten mellomrom.'] })
+        expect(refused).toEqual(messagesOf(updateProfile.data, { mobile }))
+    }
+})
+
 test('a profile is refused in Norwegian', () => {
     const tooLong = 'a'.repeat(151)
     const { data } = userCapabilities.updateProfile

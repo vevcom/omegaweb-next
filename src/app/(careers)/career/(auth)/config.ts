@@ -14,6 +14,7 @@ export const careersAuthPages = {
         accountNotice: 'Contactor er karrieresiden til linjeforeningen Omega ved NTNU, og brukeren du lager her er en '
             + 'bruker på Omegas nettsider. Den samme brukeren gjelder både på Contactor og på Omegaveven.',
         asksSex: false,
+        asksRelationshipStatus: false,
         secondLogin: {
             href: companyLoginRoutes.page.href,
             names: { user: 'Logg inn som student', second: 'Logg inn som bedrift' },

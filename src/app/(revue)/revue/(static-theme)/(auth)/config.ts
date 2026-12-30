@@ -10,6 +10,7 @@ export const revueAuthPages: AuthPages = {
         accountNotice: 'Omegarevyen er revyen til linjeforeningen Omega ved NTNU, og brukeren du lager her er en bruker '
             + 'på Omegas nettsider. Den samme brukeren gjelder både på Omegarevyen og på Omegaveven.',
         asksSex: true,
+        asksRelationshipStatus: true,
         secondLogin: null,
     },
 }

@@ -493,7 +493,7 @@ export const userOperations = {
         authorizerData: ({ params }) => ({ userId: params.id }),
         transaction: 'OPENS',
         operation: async ({ prisma, data, params }) => {
-            const { sex, password, allergies, imageConsent } = data
+            const { sex, password, allergies, imageConsent, mobile, relationshipStatus } = data
 
             // Hashed before the transaction, so it does not use up the transaction's timeout.
             const passwordHash = await hashAndEncryptPassword(password)
@@ -526,6 +526,8 @@ export const userOperations = {
                         imageConsent,
                         sex,
                         allergies,
+                        mobile,
+                        relationshipStatus,
                     },
                     select: userPrivateSelection
                 })

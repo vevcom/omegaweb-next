@@ -10,7 +10,7 @@ import type { AppHref } from '@/lib/sites/href'
 
 type PropTypes = {
     pages: AuthPages,
-    userData: Pick<User, 'id' | 'username' | 'allergies' | 'sex'>,
+    userData: Pick<User, 'id' | 'username' | 'mobile' | 'allergies' | 'sex' | 'relationshipStatus'>,
     callbackUrl: AppHref,
 }
 
@@ -26,7 +26,12 @@ export default function RegistrationForm({ pages, userData, callbackUrl: callbac
         })}
         title="Ekstra brukerinformasjon"
         submitText="Fullfør registrering"
-        defaultValues={{ allergies: userData.allergies ?? '', sex: userData.sex }}
+        defaultValues={{
+            mobile: userData.mobile ?? '',
+            allergies: userData.allergies ?? '',
+            sex: userData.sex,
+            relationshipStatus: userData.relationshipStatus,
+        }}
         props={{ pages, username: userData.username, callbackUrl }}
     />
 }

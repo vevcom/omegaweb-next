@@ -12,7 +12,7 @@ Her bytter du profilbilde, bio, lenker til sosiale medier, mobilnummer, allergie
    - Mobilnummer, allergier, kjønn, sivilstatus og samtykke til bilder: endre under **Profilinnstillinger**, og trykk
      **Lagre**.
 
-Mobilnummeret skrives med bare tall, uten mellomrom.
+Mobilnummeret skrives med bare tall, og du kan ha pluss foran. Mellomrom blir tatt bort når du lagrer.
 
 ## Hvem ser hva
 
