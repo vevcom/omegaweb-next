@@ -19,7 +19,7 @@ const relationshipOptions = Object.values(RelationshipStatus).map(relationshipSt
 export const UpdateUserSubmitter = Submitter.fromCapability({
     capability: userCapabilities.update,
     // The user's pages live under the username, so a new one moves them.
-    navigateOnSuccess: (saved, navigateWith, user) => userRoutes.user(user).settings.href,
+    navigateOnSuccess: (saved, navigateWith, user) => userRoutes.user(user).manage.href,
 }, ({ Field }) => <>
     <Field kind="string" label="Fornavn" name="firstname" />
     <Field kind="string" label="Etternavn" name="lastname" />
