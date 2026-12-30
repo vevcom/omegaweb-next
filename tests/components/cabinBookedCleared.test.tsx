@@ -968,7 +968,7 @@ describe('the reservation the booking page holds', () => {
         await second.over()
 
         expect(await prisma.booking.count()).toBe(1)
-        expect(await prisma.ledgerTransaction.count({ where: { bookingId: { not: null } } })).toBe(1)
+        expect(await bookingPaymentsUnderWay()).toBe(1)
     })
 
     describe('when a press for other nights is refused,', () => {
@@ -997,11 +997,10 @@ describe('the reservation the booking page holds', () => {
             mockConfirmCard.mockResolvedValueOnce('Kortet ble avvist.')
             await (await pressWithCard()).over()
 
-            expect(page.text()).toContain(declined
-                ? 'Kortet ble avvist.'
-                : 'Denne reservasjonen har allerede en betaling under behandling.')
+            expect(page.text()).toContain('Kortet ble avvist.')
             expect(await prisma.booking.count({ where: { start: march(12) } })).toBe(1)
-            expect(await prisma.ledgerTransaction.count({ where: { bookingId: { not: null } } })).toBe(declined ? 2 : 1)
+            expect(await prisma.ledgerTransaction.count({ where: { bookingId: { not: null } } })).toBe(2)
+            expect(await bookingPaymentsUnderWay()).toBe(1)
         })
 
         test('is the one of a press for the first nights again, also while it is still being made', async () => {
@@ -1216,6 +1215,10 @@ async function payFirstByCard() {
 /** What Stripe's webhook would do. */
 function settlePayments(bookingId: number, state: 'SUCCEEDED' | 'FAILED') {
     return prisma.ledgerTransaction.updateMany({ where: { bookingId }, data: { state } })
+}
+
+function bookingPaymentsUnderWay() {
+    return prisma.ledgerTransaction.count({ where: { bookingId: { not: null }, state: 'PENDING' } })
 }
 
 async function bookingFrom(date: number) {

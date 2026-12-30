@@ -161,6 +161,9 @@ export const paymentOperations = {
     cancel: defineOperation(paymentContract.cancel, {
         read: false,
         operation: async ({ prisma, params }) => {
+            // In a transaction, an initiate that is about to write its intent waits for this to end, and
+            // then cancels the intent. Without it, the intent could be written after it is read here.
+            await prisma.$queryRaw`SELECT id FROM "Payment" WHERE id = ${params.paymentId} FOR UPDATE`
             const payment = await prisma.payment.findUniqueOrThrow({
                 where: { id: params.paymentId },
                 include: { stripePayment: true },
@@ -169,11 +172,8 @@ export const paymentOperations = {
             if (payment.provider === 'STRIPE' && payment.stripePayment?.paymentIntentId) {
                 const paymentIntentId = payment.stripePayment.paymentIntentId
                 try {
-                    await stripe.paymentIntents.cancel(
-                        paymentIntentId,
-                        {},
-                        { idempotencyKey: `omegaweb-next-payment-id-${params.paymentId}-cancel` },
-                    )
+                    // No idempotency key: Stripe would otherwise repeat a refusal once the intent can be canceled.
+                    await stripe.paymentIntents.cancel(paymentIntentId)
                 } catch (error) {
                     // Stripe refuses to cancel an intent that is already final. That is fine when
                     // it is canceled. A succeeded one is about to be reported by the webhook, and
