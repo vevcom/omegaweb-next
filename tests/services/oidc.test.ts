@@ -1,7 +1,7 @@
 import { oidcOperations } from '@/services/auth/oidc/operations'
 import { isPostLogoutRedirectUri, oidcClientOf } from '@/services/auth/oidc/clients'
 import { discoveryDocument } from '@/services/auth/oidc/discovery'
-import { OIDC_CLAIMS, oidcScopes, scopesFor, userClaims } from '@/services/auth/oidc/scopes'
+import { OIDC_CLAIMS, oidcScopes, userClaims } from '@/services/auth/oidc/scopes'
 import { OIDC_CHAT_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES } from '@/services/auth/oidc/scopeNames'
 import { jwks, signAccessToken, signIdToken, verifyAccessToken } from '@/services/auth/oidc/tokens'
 import { GET as userinfo } from '@/app/api/oidc/userinfo/route'
@@ -13,7 +13,10 @@ import { mailingListOperations } from '@/services/mail/list/operations'
 import { mailOperations } from '@/services/mail/operations'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
+import { DomainContext } from '@/lib/sites/context'
+import { DomainConfig } from '@/lib/sites/domainConfig'
 import { Site } from '@/lib/sites/site'
+import { testDomainConfig } from 'tests/testDomains'
 import { afterEach, describe, expect, test } from '@jest/globals'
 import { decode } from 'jsonwebtoken'
 import { NextRequest } from 'next/server'
@@ -367,30 +370,56 @@ describe('the OpenID Connect provider', () => {
     test('the clients are the sites\' domains, taking the code back at their SSO callback', () => {
         const client = oidcClientOf(CLIENT)
         expect(client).toMatchObject({
-            id: CLIENT, kind: 'site', site: Site.OMEGAWEB, scopes: ['openid', 'profile', 'email'],
+            id: CLIENT, site: Site.OMEGAWEB, scopes: ['openid', 'profile', 'email'], forUsersAlone: false,
         })
-        expect(scopesFor('site')).toEqual(['openid', 'profile', 'email'])
-        expect(scopesFor('webmail')).toEqual(['openid', 'profile', 'email', OIDC_MAIL_SCOPE])
         expect(client?.acceptsRedirectUri(REDIRECT_URI)).toBe(true)
         expect(client?.acceptsRedirectUri(`${ISSUER}/elsewhere`)).toBe(false)
+        expect(client?.acceptsRedirectUri(`${REDIRECT_URI}/more`)).toBe(false)
         // A domain of Omega's serves every site, so the login may render as any of them.
         expect(client?.rendersSite(Site.CAREERS)).toBe(true)
         expect(oidcClientOf('contactor.no')).toBeNull()
         expect(isPostLogoutRedirectUri(`${ISSUER}/`)).toBe(true)
         expect(isPostLogoutRedirectUri(`${ISSUER}/career`)).toBe(true)
         expect(isPostLogoutRedirectUri('https://evil.example/')).toBe(false)
+        expect(isPostLogoutRedirectUri(ISSUER.replace('https://', 'http://'))).toBe(false)
         expect(isPostLogoutRedirectUri('not a url')).toBe(false)
+    })
+
+    test('a site on a domain of its own is a client there, and its login renders as that site alone', () => {
+        DomainContext.configure(DomainConfig.parse({
+            'omega.ntnu.no': { site: 'OMEGAWEB', main: true },
+            'contactor.no': { site: 'CAREERS', main: true },
+            'login.omega.ntnu.no': { auth: true },
+        }))
+        try {
+            const client = oidcClientOf('contactor.no')
+            expect(client).toMatchObject({ id: 'contactor.no', site: Site.CAREERS, scopes: ['openid', 'profile', 'email'] })
+            expect(client?.acceptsRedirectUri('https://contactor.no/api/sso/callback')).toBe(true)
+            expect(client?.acceptsRedirectUri(REDIRECT_URI)).toBe(false)
+            expect(client?.rendersSite(Site.CAREERS)).toBe(true)
+            expect(client?.rendersSite(Site.OMEGAWEB)).toBe(false)
+            expect(isPostLogoutRedirectUri('https://contactor.no/')).toBe(true)
+            expect(isPostLogoutRedirectUri('https://login.omega.ntnu.no/')).toBe(true)
+        } finally {
+            DomainContext.configure(testDomainConfig)
+        }
     })
 
     test('the webmail is a client too, taking the code back under any locale, and the one given the mail scope', () => {
         const client = oidcClientOf(WEBMAIL_CLIENT)
         expect(client).toMatchObject({
-            id: WEBMAIL_CLIENT, kind: 'webmail', site: Site.OMEGAWEB, scopes: scopesFor('webmail'),
+            id: WEBMAIL_CLIENT,
+            site: Site.OMEGAWEB,
+            scopes: ['openid', 'profile', 'email', OIDC_MAIL_SCOPE],
+            forUsersAlone: true,
         })
         expect(client?.acceptsRedirectUri(`${WEBMAIL}/en/auth/callback`)).toBe(true)
         expect(client?.acceptsRedirectUri(`${WEBMAIL}/nb-NO/auth/callback`)).toBe(true)
         expect(client?.acceptsRedirectUri(`${WEBMAIL}/auth/callback`)).toBe(false)
         expect(client?.acceptsRedirectUri(`${WEBMAIL}/en/auth/callback?next=x`)).toBe(false)
+        expect(client?.acceptsRedirectUri(`${WEBMAIL}/en/auth/callback#x`)).toBe(false)
+        expect(client?.acceptsRedirectUri(`${WEBMAIL}/en/auth/callback/more`)).toBe(false)
+        expect(client?.acceptsRedirectUri(`${WEBMAIL}/more/en/auth/callback`)).toBe(false)
         expect(client?.acceptsRedirectUri(`https://${WEBMAIL_CLIENT}:8081/en/auth/callback`)).toBe(false)
         expect(client?.acceptsRedirectUri(`${ISSUER}/en/auth/callback`)).toBe(false)
         // The webmail has no site of its own, so the login renders as Omega's.
@@ -400,18 +429,23 @@ describe('the OpenID Connect provider', () => {
 
     test('the chat\'s sign in is a client too, taking the code back at its callback, and alone given the chat scope', () => {
         const client = oidcClientOf(CHAT_CLIENT)
-        expect(client).toMatchObject({ id: CHAT_CLIENT, kind: 'chat', site: Site.OMEGAWEB, scopes: scopesFor('chat') })
-        expect(scopesFor('chat')).toEqual(['openid', 'profile', 'email', OIDC_CHAT_SCOPE])
-        expect(scopesFor('site')).not.toContain(OIDC_CHAT_SCOPE)
-        expect(scopesFor('webmail')).not.toContain(OIDC_CHAT_SCOPE)
+        expect(client).toMatchObject({
+            id: CHAT_CLIENT,
+            site: Site.OMEGAWEB,
+            scopes: ['openid', 'profile', 'email', OIDC_CHAT_SCOPE],
+            forUsersAlone: true,
+        })
         expect(client?.acceptsRedirectUri(CHAT_REDIRECT_URI)).toBe(true)
         expect(client?.acceptsRedirectUri(`${CHAT_AUTH}/upstream/callback/not-a-ulid`)).toBe(false)
         expect(client?.acceptsRedirectUri(`${CHAT_REDIRECT_URI}/more`)).toBe(false)
+        expect(client?.acceptsRedirectUri(CHAT_REDIRECT_URI.replace('/upstream', '/more/upstream'))).toBe(false)
         expect(client?.acceptsRedirectUri(`${CHAT_REDIRECT_URI}?next=x`)).toBe(false)
         expect(client?.acceptsRedirectUri(CHAT_REDIRECT_URI.replace('http://', 'https://'))).toBe(false)
         expect(client?.acceptsRedirectUri(CHAT_REDIRECT_URI.replace(CHAT_AUTH, ISSUER))).toBe(false)
         // The chat has no site of its own, so the login renders as Omega's.
         expect(client?.rendersSite(Site.CAREERS)).toBe(false)
+        // It does not ask to have its users back once they have logged out.
+        expect(isPostLogoutRedirectUri(`${CHAT_AUTH}/`)).toBe(false)
         // Only the chat's sign in gives a chat account.
         expect(oidcClientOf(CLIENT)?.beforeCode).toBeUndefined()
         expect(oidcClientOf(WEBMAIL_CLIENT)?.beforeCode).toBeUndefined()

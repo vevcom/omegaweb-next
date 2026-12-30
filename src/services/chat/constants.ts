@@ -4,7 +4,7 @@ import { CHAT_ADMIN_LOCALPART, CHAT_BOT_LOCALPART } from '@/lib/chatSync/constan
 /**
  * The service that signs users in to the chat, MAS in chat-infrastructure, as browsers reach it. It
  * signs them in through the provider on the auth domain, as a client named by its host, see
- * src/services/auth/oidc/clients.ts. Left unset, there is no chat to sign in to.
+ * oidcService.ts. Left unset, there is no chat to sign in to.
  */
 export const chatAuth = originAndHostOf('CHAT_AUTH_URL')
 

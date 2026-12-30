@@ -253,6 +253,19 @@ describe('signing in on a site through the auth domain', () => {
         expect(back.searchParams.get('code')).toMatch(/^[A-Za-z0-9_-]{43}$/)
     })
 
+    test('authorize sends nobody to an address the client has not registered, signed in or not', async () => {
+        const user = await createUser('unregistered')
+        const authorizeUrl = location(await start(request('https://contactor.no/api/sso/start?callbackUrl=%2Fcareer')))
+        authorizeUrl.searchParams.set('redirect_uri', 'https://evil.example/')
+
+        const anonymous = await authorize(request(authorizeUrl.href))
+        const signedIn = await authorize(request(authorizeUrl.href, { [SESSION_COOKIE]: await sessionCookieFor(user.id) }))
+        for (const refused of [anonymous, signedIn]) {
+            expect(refused.status).toBe(400)
+            expect(refused.headers.get('location')).toBeNull()
+        }
+    })
+
     test('the start route hands on no page too long to carry, so the sign in never fails on it', async () => {
         const pageOfEncodedLength = (length: number) =>
             `/career/${'a'.repeat(length - encodeURIComponent('/career/').length)}`

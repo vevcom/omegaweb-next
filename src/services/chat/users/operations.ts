@@ -14,7 +14,7 @@ const subscribableChannel = {
 export const chatUserOperations = {
     /**
      * Gives a user their account on the chat, which is how they opt in to it: the provider calls
-     * this when they sign in to the chat, see src/services/auth/oidc/clients.ts. Their localpart is
+     * this when they sign in to the chat, see src/services/chat/oidcService.ts. Their localpart is
      * their username as a Matrix id takes it, with a number after it when that is taken. A user who
      * has an account keeps it as it is, so it is called at every sign in.
      */
