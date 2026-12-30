@@ -33,7 +33,7 @@ const { page, generateMetadata } = serverPage({
                                 width={50}
                                 profileImage={application.user.image}
                             />
-                            <SiteLink className="text-black" to={userRoutes.user(application.user)}>
+                            <SiteLink className="text-base-content" to={userRoutes.user(application.user)}>
                                 <h3>{application.user.firstname} {application.user.lastname}</h3>
                             </SiteLink>
                         </div>
