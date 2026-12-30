@@ -13,6 +13,8 @@ import {
     inferOmegaMembershipFromStudyProgrammes,
     updateUserStudyProgrammes,
 } from '@/lib/feide/userRoutines'
+import { loggableError } from '@/prisma/errorCode'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma } from '@/prisma-pn-client-instance'
 import { feideAccountOperations } from '@/services/auth/feideAccounts/operations'
 import logger from '@/lib/logger'
@@ -36,15 +38,10 @@ export const authOptions: AuthOptions = {
                 // Sign in with email insted of username
 
                 // This should be an action
-                const userCredentials = await prisma.credentials.findUnique({
-                    where: {
-                        username: credentials.username.toLowerCase(),
-                    },
-                    select: {
-                        userId: true,
-                        passwordHash: true,
-                    },
-                })
+                const userCredentials = await prisma8Of(prisma).orm.public.Credentials
+                    .where({ username: credentials.username.toLowerCase() })
+                    .select('userId', 'passwordHash')
+                    .first()
 
                 const passwordMatch = await comparePasswordOrNone(credentials.password, userCredentials?.passwordHash)
 
@@ -179,7 +176,8 @@ export const authOptions: AuthOptions = {
     },
     adapter: VevenAdapter(prisma),
     logger: {
-        error(code, metadata) {
+        error(code, thrown) {
+            const metadata = loggableError(thrown)
             // When in development mode JWT are invalidated at each restart,
             // thus producing a lot of noise in both the logs and in the browser.
             // Therefore, we log these as warnings instead of errors.

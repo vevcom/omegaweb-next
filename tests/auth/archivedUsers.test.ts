@@ -43,6 +43,24 @@ describe('a login that reaches an archived user', () => {
         expect(await loginReachesArchivedUser(prisma, { feideAccountId: 'ukjent-sub', email: user.email })).toBe(true)
     })
 
+    test('is detected for a Feide login through the email of the Feide account of the user', async () => {
+        const user = await createUser({ archived: true })
+        const feideEmail = `feide-${user.email}`
+        await prisma.feideAccount.create({ data: {
+            id: `feide-sub-${user.username}`,
+            email: feideEmail,
+            expiresAt: new Date(),
+            issuedAt: new Date(),
+            userId: user.id,
+        } })
+        expect(await loginReachesArchivedUser(prisma, { feideAccountId: 'ukjent-sub', email: feideEmail })).toBe(true)
+    })
+
+    test('is not detected for a login that says nothing of who it is', async () => {
+        await createUser({ archived: true })
+        expect(await loginReachesArchivedUser(prisma, { feideAccountId: '', email: null })).toBe(false)
+    })
+
     test('is not detected for a user that is not archived', async () => {
         const user = await createUser({ archived: false })
         expect(await loginReachesArchivedUser(prisma, { userId: user.id })).toBe(false)

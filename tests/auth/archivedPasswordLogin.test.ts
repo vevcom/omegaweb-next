@@ -87,7 +87,8 @@ describe('a login with username and password', () => {
         expect(comparison).toHaveBeenCalledTimes(2)
     })
 
-    test('signs in a user who is not archived', async () => {
+    test('signs in a user who is not archived, in whatever case the username is written', async () => {
         expect(await logIn('passord-aktiv', PASSWORD)).toEqual({ ok: true, error: null, signedIn: true })
+        expect(await logIn('Passord-AKTIV', PASSWORD)).toEqual({ ok: true, error: null, signedIn: true })
     })
 })

@@ -1,8 +1,10 @@
 import '@ow-server-only'
 import { readJWTPayload } from '@/jwt/jwtReadUnsecure'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { feideAccountOperations } from '@/services/auth/feideAccounts/operations'
-import { staleLoginSessions } from '@/services/auth/invalidateSession'
-import { userBasicSelection, userPartitions } from '@/services/users/constants'
+import { staleSessions } from '@/services/auth/invalidateSession'
+import { userBasicFields, userPartitions } from '@/services/users/constants'
 import { vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
 import logger from '@/lib/logger'
 import type { UserBasic, UserFiltered } from '@/services/users/types'
@@ -23,11 +25,7 @@ function convertToAdapterUser(user: UserBasic & Pick<UserFiltered, 'email' | 'em
     }
 }
 
-const adapterUserSelection = {
-    ...userBasicSelection,
-    email: true,
-    emailVerified: true,
-} as const
+const adapterUserFields = [...userBasicFields, 'email', 'emailVerified'] as const
 
 /**
  * Utility function for generating a unique username for a user based on apreferred username.
@@ -41,16 +39,10 @@ const adapterUserSelection = {
  * @returns A username guaranteed to be unique in the db.
  */
 async function generateUsername(prisma: PrismaClient, preferredUsername: string, lastname: string): Promise<string> {
-    const results = await prisma.user.findMany({
-        where: {
-            username: {
-                startsWith: preferredUsername
-            }
-        },
-        select: {
-            username: true
-        }
-    })
+    const results = await prisma8Of(prisma).orm.public.User
+        .where(({ username: taken }) => taken.like(`${preferredUsername}%`))
+        .select('username')
+        .all()
 
     const existingUsernames = new Set(results.map(dbuser => dbuser.username))
     let username = preferredUsername
@@ -86,7 +78,7 @@ async function generateUsername(prisma: PrismaClient, preferredUsername: string,
     return username
 }
 
-export default function VevenAdapter(prisma: PrismaClient): Adapter {
+export default function VevenAdapter(prisma: PrismaClient) {
     return {
         async createUser(user: AdapterUser) {
             if (!user.username || !user.firstname || !user.lastname) {
@@ -98,20 +90,15 @@ export default function VevenAdapter(prisma: PrismaClient): Adapter {
             // users that the exact email match misses claim their user through /link-ow-user.
             const username = await generateUsername(prisma, user.username.toLowerCase(), user.lastname)
 
-            const createdUser = await prisma.user.create({
-                data: {
-                    email: user.email,
-                    firstname: user.firstname,
-                    lastname: user.lastname,
-                    username,
-                    emailVerified: null,
-                    createdByFeideLoginOnOmegawebNext: true,
-                    bioParagraph: { create: {} },
-                    ledgerAccount: {
-                        create: { type: 'USER' },
-                    },
-                },
-                select: adapterUserSelection,
+            const createdUser = await prisma8Of(prisma).orm.public.User.select(...adapterUserFields).create({
+                email: user.email,
+                firstname: user.firstname,
+                lastname: user.lastname,
+                username,
+                emailVerified: null,
+                createdByFeideLoginOnOmegawebNext: true,
+                bioParagraph: paragraph => paragraph.create({}),
+                ledgerAccount: account => account.create({ type: 'USER' }),
             })
 
             // The user exists either way: one left without an address is given it by the mail worker.
@@ -125,38 +112,24 @@ export default function VevenAdapter(prisma: PrismaClient): Adapter {
         },
 
         async getUser(id) {
-            const user = await prisma.user.findUnique({
-                where: { id: Number(id), ...userPartitions.unarchived },
-                select: adapterUserSelection,
-            })
+            const user = await prisma8Of(prisma).orm.public.User
+                .whereUnique({ id: Number(id) })
+                .where(userPartitions.unarchived)
+                .select(...adapterUserFields)
+                .first()
 
             return user && convertToAdapterUser(user)
         },
 
         async getUserByEmail(email) {
-            const user = await prisma.user.findUnique({
-                where: { email, ...userPartitions.unarchived },
-                select: adapterUserSelection,
-            })
+            const unarchivedUsers = prisma8Of(prisma).orm.public.User
+                .where(userPartitions.unarchived)
+                .select(...adapterUserFields)
 
-            if (user) {
-                return convertToAdapterUser(user)
-            }
+            const user = await unarchivedUsers.where({ email }).first()
+                ?? await unarchivedUsers.where(({ feideAccount }) => feideAccount.some({ email })).first()
 
-            const account = await prisma.feideAccount.findUnique({
-                where: {
-                    email,
-                    user: userPartitions.unarchived,
-                },
-                include: {
-                    user: {
-                        select: adapterUserSelection,
-                    },
-                },
-            })
-            if (!account) return null
-
-            return convertToAdapterUser(account.user)
+            return user && convertToAdapterUser(user)
         },
 
         async getUserByAccount({ providerAccountId, provider }) {
@@ -172,17 +145,14 @@ export default function VevenAdapter(prisma: PrismaClient): Adapter {
         },
 
         async updateUser(user) {
-            const updatedUser = await prisma.user.update({
-                where: {
-                    id: Number(user.id),
-                },
-                data: {
+            const updatedUser = await orNotFound(prisma8Of(prisma).orm.public.User
+                .whereUnique({ id: Number(user.id) })
+                .select(...adapterUserFields)
+                .updateFirst({
                     firstname: user.firstname,
                     lastname: user.lastname,
-                    loginSessions: staleLoginSessions,
-                },
-                select: adapterUserSelection,
-            })
+                    loginSessions: staleSessions,
+                }))
 
             return convertToAdapterUser(updatedUser)
         },
@@ -233,5 +203,5 @@ export default function VevenAdapter(prisma: PrismaClient): Adapter {
         useVerificationToken() {
             throw new Error('Use verification token from next auth is not implemented')
         },
-    }
+    } satisfies Adapter
 }

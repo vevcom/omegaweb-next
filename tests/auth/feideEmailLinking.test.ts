@@ -65,6 +65,23 @@ describe('linking a Feide login to an existing user by email', () => {
         expect(await feideLoginMayLinkByEmail(prisma, loginOf(user.email, ['ntnu.no']))).toBe(false)
     })
 
+    test('refuses an email that is one user\'s own and that of another\'s Feide account, whoever came first', async () => {
+        const linkFeideAccount = (user: { id: number }, email: string) => prisma.feideAccount.create({ data: {
+            id: `other-sub-${user.id}`,
+            email,
+            expiresAt: new Date(),
+            issuedAt: new Date(),
+            userId: user.id,
+        } })
+        const [firstOwner, claimed, lastOwner] = [await createUser(), await createUser(), await createUser()]
+
+        await linkFeideAccount(claimed, firstOwner.email)
+        expect(await feideLoginMayLinkByEmail(prisma, loginOf(firstOwner.email, ['ntnu.no']))).toBe(false)
+
+        await prisma.feideAccount.update({ where: { userId: claimed.id }, data: { email: lastOwner.email } })
+        expect(await feideLoginMayLinkByEmail(prisma, loginOf(lastOwner.email, ['ntnu.no']))).toBe(false)
+    })
+
     test('lets a new email through to create a new user, whatever the realm', async () => {
         expect(await feideLoginMayLinkByEmail(prisma, loginOf('ny-bruker@uio.no', ['uio.no']))).toBe(true)
     })
