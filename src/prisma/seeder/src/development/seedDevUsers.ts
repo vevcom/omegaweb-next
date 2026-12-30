@@ -2,7 +2,9 @@ import { hashAndEncryptPassword } from '@/auth/passwordHash'
 import { userOperations } from '@/services/users/operations'
 import { standardStoreFiles } from '@/lib/standardStore/files'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
-import { Admission, OmegaMembershipLevel, type Prisma } from '@/prisma-generated-pn-types'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
+import { Admission, OmegaMembershipLevel } from '@/prisma-generated-pn-types'
 import { v4 as uuid } from 'uuid'
 import { randomInt } from 'crypto'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
@@ -35,6 +37,11 @@ function omegaStandingOf(index: number): { level: OmegaMembershipLevel, trials: 
 }
 
 export const seedDevUsers = defineSeedOperation(async (prisma: PrismaClient) => {
+    const {
+        AdmissionTrial, Class, CmsParagraph, Committee, Credentials, Flair, LedgerAccount,
+        Membership, OmegaMembershipGroup, OmegaOrder, StudyProgramme, User,
+    } = prisma8Of(prisma).orm.public
+
     const firstNames = [
         'Anne', 'Johan', 'Pål', 'Lars', 'Lasse', 'Leo', 'Noa',
         'Trude', 'Andreas', 'Nora', 'Knut', 'Anne', 'Sara',
@@ -45,23 +52,17 @@ export const seedDevUsers = defineSeedOperation(async (prisma: PrismaClient) => 
 
     const passwordHash = await hashAndEncryptPassword('password')
 
-    const latestOrder = await prisma.omegaOrder.findFirstOrThrow({
-        orderBy: {
-            order: 'desc',
-        },
-    })
+    const { order } = await OmegaOrder.orderBy(omegaOrder => omegaOrder.order.desc()).firstOrThrow()
 
-    const omegaMembershipGroups = await prisma.omegaMembershipGroup.findMany({
-        select: { groupId: true, omegaMembershipLevel: true },
-    })
+    const omegaMembershipGroups = await OmegaMembershipGroup.select('groupId', 'omegaMembershipLevel').all()
     const omegaGroupIdOf = (level: OmegaMembershipLevel) => omegaMembershipGroups
         .find(group => group.omegaMembershipLevel === level)!.groupId
     const syskenGroupId = omegaGroupIdOf(OmegaMembershipLevel.SYSKEN)
 
-    const allStudyProgrammes = await prisma.studyProgramme.findMany()
-    const allCommittees = await prisma.committee.findMany()
-    const allClasses = await prisma.class.findMany()
-    const allFlairs = await prisma.flair.findMany()
+    const allStudyProgrammes = await StudyProgramme.select('groupId').all()
+    const allCommittees = await Committee.select('groupId').all()
+    const allClasses = await Class.select('groupId').all()
+    const allFlairs = await Flair.select('id').all()
 
     const devUserSpecs = firstNames.flatMap((firstName, i) => devProfileImages.map(([lastName, devProfileImage], j) => ({
         firstName,
@@ -77,55 +78,48 @@ export const seedDevUsers = defineSeedOperation(async (prisma: PrismaClient) => 
             .replace(/[^a-zA-Z0-9]/g, ''), // only keep ASCII alphanumeric characters
     })))
 
-    const existingUsers = await prisma.user.findMany({
-        where: { username: { in: devUserSpecs.map(spec => spec.username) } },
-        select: { id: true, username: true },
-    })
+    const existingUsers = await User
+        .where(({ username }) => username.in(devUserSpecs.map(spec => spec.username)))
+        .select('id', 'username')
+        .all()
     const existingUsernames = new Set(existingUsers.map(user => user.username))
     const newDevUserSpecs = devUserSpecs.filter(spec => !existingUsernames.has(spec.username))
 
-    // createMany can't create relations, so the bio paragraphs are made up front - named after the user
-    // they are for, since the order createManyAndReturn returns rows in is not guaranteed.
-    const bioParagraphs = await prisma.cmsParagraph.createManyAndReturn({
-        data: newDevUserSpecs.map(spec => ({ name: `userBio-${spec.username}` })),
-        select: { id: true, name: true },
-    })
+    // createAll can't create relations, so the bio paragraphs are made up front - named after the user
+    // they are for, since the order it returns rows in is not guaranteed.
+    const bioParagraphs = await CmsParagraph
+        .select('id', 'name')
+        .createAll(newDevUserSpecs.map(spec => ({ name: `userBio-${spec.username}` })))
     const bioParagraphIdByName = new Map(bioParagraphs.map(paragraph => [paragraph.name, paragraph.id]))
 
-    const newLedgerAccounts = await prisma.ledgerAccount.createManyAndReturn({
-        data: newDevUserSpecs.map(() => ({ type: 'USER' as const })),
-        select: { id: true },
-    })
+    const newLedgerAccounts = await LedgerAccount
+        .select('id')
+        .createAll(newDevUserSpecs.map(() => ({ type: 'USER' })))
 
-    const createdUsers = await prisma.user.createManyAndReturn({
-        data: newDevUserSpecs.map((spec, index) => ({
-            firstname: spec.firstName,
-            lastname: spec.lastName,
-            email: spec.email,
-            username: spec.username,
-            studentCard: `${spec.username}s studentkort`,
-            acceptedTerms: new Date(),
-            bioParagraphId: bioParagraphIdByName.get(`userBio-${spec.username}`)!,
-            ledgerAccountId: newLedgerAccounts[index].id,
-        })),
-        select: { id: true, username: true },
-    })
+    const createdUsers = await User.select('id', 'username').createAll(newDevUserSpecs.map((spec, index) => ({
+        firstname: spec.firstName,
+        lastname: spec.lastName,
+        email: spec.email,
+        username: spec.username,
+        studentCard: `${spec.username}s studentkort`,
+        acceptedTerms: new Date(),
+        bioParagraphId: bioParagraphIdByName.get(`userBio-${spec.username}`)!,
+        ledgerAccountId: newLedgerAccounts[index].id,
+    })))
 
     const userIdByUsername = new Map([
         ...existingUsers.map(user => [user.username, user.id] as const),
         ...createdUsers.map(user => [user.username, user.id] as const),
     ])
 
-    await prisma.credentials.createMany({
-        data: newDevUserSpecs.map(spec => ({
-            userId: userIdByUsername.get(spec.username)!,
-            username: spec.username,
-            email: spec.email,
-            passwordHash,
-        })),
-    })
+    await Credentials.createAndCount(newDevUserSpecs.map(spec => ({
+        userId: userIdByUsername.get(spec.username)!,
+        username: spec.username,
+        email: spec.email,
+        passwordHash,
+    })))
 
-    // Profile images can't be batched with createMany - each upload resizes to several
+    // Profile images can't be batched in one write - each upload resizes to several
     // sizes, converts to avif and writes files to the store before any db write happens,
     // so this stays the slow part. Batched (rather than one big Promise.all) so the cpu
     // and db connection pool aren't overloaded from too many uploads running at once.
@@ -149,126 +143,68 @@ export const seedDevUsers = defineSeedOperation(async (prisma: PrismaClient) => 
     // Only the omega membership follows from the user's place in the list - the rest are random, so
     // they are handed out once, when the user is created. Re-rolling them on every seed would give
     // the existing dev users a new study programme, class and committee on each dev restart.
-    const memberships: Prisma.MembershipCreateManyInput[] = devUserSpecs.flatMap((spec, index) => {
+    const memberships = devUserSpecs.flatMap((spec, index) => {
         const userId = userIdByUsername.get(spec.username)!
-
-        const omegaMembership: Prisma.MembershipCreateManyInput = {
-            groupId: omegaGroupIdOf(omegaStandingOf(index).level),
-            userId,
-            admin: false,
-            active: true,
-            order: latestOrder.order
-        }
+        const omegaMembership = membershipOf(userId, omegaGroupIdOf(omegaStandingOf(index).level))
 
         if (existingUsernames.has(spec.username)) return [omegaMembership]
 
-        const specMemberships: Prisma.MembershipCreateManyInput[] = [
+        const specMemberships = [
             omegaMembership,
-            {
-                groupId: allStudyProgrammes[randomInt(allStudyProgrammes.length)].groupId,
-                userId,
-                admin: false,
-                active: true,
-                order: latestOrder.order
-            },
-            {
-                groupId: allClasses[randomInt(allClasses.length)].groupId,
-                userId,
-                admin: false,
-                active: true,
-                order: latestOrder.order,
-            },
+            membershipOf(userId, allStudyProgrammes[randomInt(allStudyProgrammes.length)].groupId),
+            membershipOf(userId, allClasses[randomInt(allClasses.length)].groupId),
         ]
 
         if (Math.random() > 0.8) {
-            specMemberships.push({
-                groupId: allCommittees[randomInt(allCommittees.length)].groupId,
-                userId,
-                admin: false,
-                active: true,
-                order: latestOrder.order
-            })
+            specMemberships.push(membershipOf(userId, allCommittees[randomInt(allCommittees.length)].groupId))
         }
 
         return specMemberships
     })
 
-    // A user seeded before may sit at a different level this time round, and `skipDuplicates` would
+    // A user seeded before may sit at a different level this time round, and skipping duplicates would
     // leave them holding both memberships - and whichever trials went with the old one. Clearing the
     // pair out first is what keeps a re-seed from inventing a state the system says cannot exist.
     const devUserIds = devUserSpecs.map(spec => userIdByUsername.get(spec.username)!)
 
-    await prisma.membership.deleteMany({
-        where: {
-            userId: { in: devUserIds },
-            group: { groupType: 'OMEGA_MEMBERSHIP_GROUP' },
-        },
-    })
-    await prisma.admissionTrial.deleteMany({
-        where: { userId: { in: devUserIds } },
-    })
+    await removeOmegaMemberships(devUserIds)
+    await AdmissionTrial.where(({ userId }) => userId.in(devUserIds)).deleteAndCount()
 
-    await prisma.membership.createMany({
-        data: memberships,
-        skipDuplicates: true,
-    })
+    await Membership.createAndCount(memberships, { onConflict: 'skip' })
 
-    await prisma.admissionTrial.createMany({
-        data: devUserSpecs.flatMap((spec, index) => omegaStandingOf(index).trials.map(admission => ({
+    await AdmissionTrial.createAndCount(
+        devUserSpecs.flatMap((spec, index) => omegaStandingOf(index).trials.map(admission => ({
             userId: userIdByUsername.get(spec.username)!,
             admission,
         }))),
-        skipDuplicates: true,
-    })
+        { onConflict: 'skip' },
+    )
 
     // Flairs are random too, so only new users get one - see the memberships above.
     await Promise.all(newDevUserSpecs
         .filter(() => Math.random() < 0.05)
-        .map(spec => prisma.flair.update({
-            where: {
-                id: allFlairs[randomInt(allFlairs.length)].id,
-            },
-            data: {
-                user: {
-                    connect: {
-                        id: userIdByUsername.get(spec.username)!
-                    }
-                }
-            }
-        })))
+        .map(spec => orNotFound(Flair
+            .whereUnique({ id: allFlairs[randomInt(allFlairs.length)].id })
+            .select('id')
+            .updateFirst({ user: users => users.connect({ id: userIdByUsername.get(spec.username)! }) }))))
 
-    const existingHarambe = await prisma.user.findUnique({
-        where: { email: 'harambe@harambesen.io' },
-        select: { id: true },
-    })
+    const existingHarambe = await User.where({ email: 'harambe@harambesen.io' }).select('id').first()
 
-    const harambe = existingHarambe ?? await prisma.user.create({
-        data: {
-            firstname: 'Harambe',
-            lastname: 'Harambesen',
-            email: 'harambe@harambesen.io',
-            mobile: '12345678',
-            username: 'harambe',
-            bioParagraph: {
-                create: {
-                    contentMd: 'Harambe did nothing wrong',
-                    contentHtml: '<p>Harambe did nothing wrong</p>',
-                },
-            },
-            studentCard: 'harambeCard',
-            credentials: {
-                create: {
-                    passwordHash,
-                },
-            },
-            ledgerAccount: {
-                create: {
-                    type: 'USER',
-                },
-            },
-            emailVerified: new Date(),
-            acceptedTerms: new Date(),
-        },
+    const harambe = existingHarambe ?? await User.select('id').create({
+        firstname: 'Harambe',
+        lastname: 'Harambesen',
+        email: 'harambe@harambesen.io',
+        mobile: '12345678',
+        username: 'harambe',
+        bioParagraph: paragraph => paragraph.create({
+            contentMd: 'Harambe did nothing wrong',
+            contentHtml: '<p>Harambe did nothing wrong</p>',
+        }),
+        studentCard: 'harambeCard',
+        credentials: credentials => credentials.create({ passwordHash }),
+        ledgerAccount: account => account.create({ type: 'USER' }),
+        emailVerified: new Date(),
+        acceptedTerms: new Date(),
     })
 
     if (!existingHarambe) {
@@ -278,103 +214,51 @@ export const seedDevUsers = defineSeedOperation(async (prisma: PrismaClient) => 
         })
     }
 
-    const studyProgrammeMTTK = await prisma.studyProgramme.findUniqueOrThrow({
-        where: {
-            code: 'MTTK',
-        },
+    const studyProgrammeMTTK = await StudyProgramme.where({ code: 'MTTK' }).select('groupId').firstOrThrow()
+    const harambecom = await Committee.where({ shortName: 'harcom' }).select('groupId').firstOrThrow()
+
+    const existingVever = await User.where({ email: 'vever@vevcom.com' }).select('id').first()
+
+    const vever = existingVever ?? await User.select('id').create({
+        firstname: 'Vever',
+        lastname: 'Vevsen',
+        email: 'vever@vevcom.com',
+        mobile: '98765432',
+        username: 'vever',
+        bioParagraph: paragraph => paragraph.create({}),
+        studentCard: 'vever',
+        credentials: credentials => credentials.create({ passwordHash }),
+        ledgerAccount: account => account.create({ type: 'USER' }),
+        emailVerified: new Date(),
+        acceptedTerms: new Date(),
     })
 
-    const harambecom = await prisma.committee.findUniqueOrThrow({
-        where: {
-            shortName: 'harcom'
-        }
-    })
-
-    const existingVever = await prisma.user.findUnique({
-        where: { email: 'vever@vevcom.com' },
-        select: { id: true },
-    })
-
-    const vever = existingVever ?? await prisma.user.create({
-        data: {
-            firstname: 'Vever',
-            lastname: 'Vevsen',
-            email: 'vever@vevcom.com',
-            mobile: '98765432',
-            username: 'vever',
-            bioParagraph: { create: {} },
-            studentCard: 'vever',
-            credentials: {
-                create: {
-                    passwordHash,
-                },
-            },
-            ledgerAccount: {
-                create: {
-                    type: 'USER',
-                },
-            },
-            emailVerified: new Date(),
-            acceptedTerms: new Date(),
-        },
-    })
-
-    // Either of them may sit at another level by now, and `skipDuplicates` would leave that
+    // Either of them may sit at another level by now, and skipping duplicates would leave that
     // membership standing beside the sysken one they are given here.
-    await prisma.membership.deleteMany({
-        where: {
-            userId: { in: [harambe.id, vever.id] },
-            group: { groupType: 'OMEGA_MEMBERSHIP_GROUP' },
-        },
-    })
+    await removeOmegaMemberships([harambe.id, vever.id])
 
-    await prisma.membership.createMany({
-        data: [
-            {
-                groupId: syskenGroupId,
-                userId: harambe.id,
-                admin: false,
-                active: true,
-                order: latestOrder.order
-            },
-            {
-                groupId: studyProgrammeMTTK.groupId,
-                userId: harambe.id,
-                admin: false,
-                active: true,
-                order: latestOrder.order
-            },
-            {
-                groupId: harambecom.groupId,
-                userId: harambe.id,
-                admin: false,
-                active: true,
-                order: latestOrder.order
-            },
-            {
-                groupId: syskenGroupId,
-                userId: vever.id,
-                admin: false,
-                active: true,
-                order: latestOrder.order
-            },
-            {
-                groupId: studyProgrammeMTTK.groupId,
-                userId: vever.id,
-                admin: false,
-                active: true,
-                order: latestOrder.order
-            },
-        ],
-        skipDuplicates: true,
-    })
+    await Membership.createAndCount([
+        membershipOf(harambe.id, syskenGroupId),
+        membershipOf(harambe.id, studyProgrammeMTTK.groupId),
+        membershipOf(harambe.id, harambecom.groupId),
+        membershipOf(vever.id, syskenGroupId),
+        membershipOf(vever.id, studyProgrammeMTTK.groupId),
+    ], { onConflict: 'skip' })
 
     // Both are seeded as syskens, so both have to have sat every trial.
-    await prisma.admissionTrial.createMany({
-        data: [harambe.id, vever.id].flatMap(userId => allAdmissions.map(admission => ({
-            userId,
-            admission,
-        }))),
-        skipDuplicates: true,
-    })
+    await AdmissionTrial.createAndCount(
+        [harambe.id, vever.id].flatMap(userId => allAdmissions.map(admission => ({ userId, admission }))),
+        { onConflict: 'skip' },
+    )
+
+    function membershipOf(userId: number, groupId: number) {
+        return { groupId, userId, admin: false, active: true, order }
+    }
+
+    async function removeOmegaMemberships(userIds: number[]) {
+        await Membership
+            .where(({ userId }) => userId.in(userIds))
+            .where(({ group }) => group.some({ groupType: 'OMEGA_MEMBERSHIP_GROUP' }))
+            .deleteAndCount()
+    }
 })
