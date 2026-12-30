@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { applicationPeriodContract } from './contract'
 import { periodDatesInOrder, periodDatesMessage } from './schemas'
 import { committeesParticipatingIncluder } from './constants'
-import { lockApplicationsOfUsers, renumberApplicationPriorities } from '@/services/applications/renumberPriorities'
+import { closeToApplicants } from '@/services/applications/suboperations'
 import { videoLinkDefaultText, videoLinkUnsetUrl } from '@/services/applications/committeeParticipation/constants'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import { cmsLinkOperations } from '@/cms/links/operations'
@@ -148,20 +148,11 @@ export const applicationPeriodOperations = {
                     participation => !participatingCommitteeIds.includes(participation.committeeId)
                 )
                 const leavingIds = leaving.map(participation => participation.id)
-                await closeToApplications(prisma, leavingIds)
+                const closed = await closeToApplicants(prisma, { periodId: period.id, participationIds: leavingIds })
 
                 // The applications to a committee that leaves the period go with it (the
                 // participation cascades), which leaves gaps in the priorities of whoever applied.
-                const applicants = await prisma.application.findMany({
-                    where: {
-                        applicationPeriodId: period.id,
-                        applicationPeriodCommitteeId: { in: leavingIds },
-                    },
-                    select: { userId: true },
-                    distinct: ['userId'],
-                })
-                const applicantIds = applicants.map(applicant => applicant.userId)
-                await lockApplicationsOfUsers(prisma, applicantIds)
+                const priorities = await closed.lockPrioritiesOfApplicants()
                 await prisma.committeeParticipationInApplicationPeriod.deleteMany({
                     where: { id: { in: leavingIds } }
                 })
@@ -172,10 +163,7 @@ export const applicationPeriodOperations = {
                         !participations.some(participation => participation.committeeId === committeeId)
                     ),
                 })
-                await renumberApplicationPriorities(prisma, {
-                    applicationPeriodId: period.id,
-                    userIds: applicantIds,
-                })
+                await priorities.closeRanks(period.id)
             }
 
             return { name: period.name }
@@ -262,10 +250,3 @@ export const applicationPeriodOperations = {
         }
     }),
 } as const
-
-/** Waits for the applications being made to the participations, and holds new ones back, so whoever applied is known. */
-async function closeToApplications(tx: Prisma.TransactionClient, participationIds: number[]) {
-    await tx.$queryRaw`
-        SELECT id FROM "CommitteeParticipationInApplicationPeriod" WHERE id = ANY(${participationIds}) ORDER BY id FOR UPDATE
-    `
-}
