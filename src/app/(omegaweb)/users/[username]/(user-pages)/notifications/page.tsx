@@ -40,6 +40,7 @@ const { page, generateMetadata } = serverPage({
                 userId={data.profile.user.id}
                 channels={data.channels}
                 subscriptions={data.subscriptions}
+                wholePage
             />
         </Card>
     ),

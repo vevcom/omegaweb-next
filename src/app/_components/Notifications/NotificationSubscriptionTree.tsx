@@ -15,13 +15,16 @@ type TreeProps = {
     userId: number,
     channels: TreeChannel[],
     subscriptions: ResolvedSubscription[],
+    /** Whether the tree has a whole page, and so room to start with the channels right under its top seen. */
+    wholePage?: boolean,
 }
 
 /**
  * The user's subscriptions to the channels given, as the tree their parents make. A channel whose
  * parent is not among them, or is itself, tops a tree. Each row saves on its own, for the channel
  * or for everything under it too, which includes channels the tree does not show: those are marked.
- * The channels under a row are folded until its arrow is pressed, whatever the row itself is set to.
+ * The channels under a row are folded until its arrow is pressed, whatever the row itself is set to, except under the
+ * top of a tree with a whole page, which starts open.
  */
 export default function NotificationSubscriptionTree(tree: TreeProps) {
     const ids = new Set(tree.channels.map(channel => channel.id))
@@ -33,7 +36,7 @@ export default function NotificationSubscriptionTree(tree: TreeProps) {
 }
 
 function Branch({ tree, channel, depth }: { tree: TreeProps, channel: TreeChannel, depth: number }) {
-    const [open, setOpen] = useState(false)
+    const [open, setOpen] = useState(depth === 0 && Boolean(tree.wholePage))
     const subChannelsId = useId()
     const subscriptionTo = ({ id }: TreeChannel) => tree.subscriptions.find(({ channelId }) => channelId === id)
     const subscription = subscriptionTo(channel)

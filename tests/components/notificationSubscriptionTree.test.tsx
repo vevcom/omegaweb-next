@@ -131,6 +131,16 @@ describe('the tree', () => {
         expect(names()).toEqual(['test-tree', 'test-tree middle'])
     })
 
+    test('with a whole page starts with its top open, which its arrow closes, and those under it folded', async () => {
+        await page.unmount()
+        page = await mountedInFakeDocument(await readTree({ wholePage: true }))
+        expect(names()).toEqual(['test-tree', 'test-tree middle'])
+        expect(isOpen('test-tree middle')).toBe(false)
+
+        await page.press(arrowOf('test-tree'))
+        expect(names()).toEqual(['test-tree'])
+    })
+
     test('a save in an opened row leaves it open, and the folded row then says what is under it at any depth', async () => {
         await page.press(arrowOf('test-tree'))
         await page.press(arrowOf('test-tree middle'))
@@ -146,7 +156,7 @@ describe('the tree', () => {
         expect(page.text()).toContain('Av · 1 underkanal på')
     })
 
-    async function readTree() {
+    async function readTree({ wholePage }: { wholePage?: boolean } = {}) {
         const { default: NotificationSubscriptionTree } = await loadingTree
         const channels = await prisma.notificationChannel.findMany({
             where: { id: { in: channelIds } },
@@ -155,7 +165,12 @@ describe('the tree', () => {
         const subscriptions = await notificationSubscriptionOperations.read.internalCall({
             params: { userId, channelIds },
         })
-        return <NotificationSubscriptionTree userId={userId} channels={channels} subscriptions={subscriptions} />
+        return <NotificationSubscriptionTree
+            userId={userId}
+            channels={channels}
+            subscriptions={subscriptions}
+            wholePage={wholePage}
+        />
     }
 
     function names() {
