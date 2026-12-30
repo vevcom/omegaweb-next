@@ -50,7 +50,7 @@ const { page, generateMetadata } = serverPage({
         const now = new Date()
 
         return (
-            <PageWrapper headerItem={allowed.createFreezePeriod.authorized &&
+            <PageWrapper createItem={allowed.createFreezePeriod.authorized &&
                 <AddHeaderItemPopUp popUpKey={createPopUpKey}>
                     <Form.Form
                         submitter={CreateFreezePeriodSubmitter}

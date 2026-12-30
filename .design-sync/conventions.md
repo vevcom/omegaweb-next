@@ -126,7 +126,8 @@ imports (`fonts/fonts.css`, `_ds_bundle.css`).
 - `Button`'s `color` is `primary | secondary | green | red`; `green` is confirm,
   `red` is destructive.
 - Composition beats new markup: `SubPageNavBarItem` only lays out inside
-  `SubPageNavBar`; header-item popups belong in `PageWrapper`'s `headerItem`.
+  `SubPageNavBar`; `AddHeaderItemPopUp` belongs in `PageWrapper`'s `createItem`, the other header-item popups in its
+  `headerItem`.
 
 ## Known rough edges (don't imitate, don't "fix" in a design)
 

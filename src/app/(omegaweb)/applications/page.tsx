@@ -21,7 +21,7 @@ const { page, generateMetadata } = serverPage({
     },
     metadata: () => ({ title: 'Søknadsperioder' }),
     render: ({ data }) => (
-        <PageWrapper headerItem={
+        <PageWrapper createItem={
             <Form.Allowed submitter={CreateApplicationPeriodSubmitter}>
                 <AddHeaderItemPopUp popUpKey="addApplicationPeriod">
                     <CreateUpdateApplicationPeriodForm

@@ -33,7 +33,7 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: { highlights, targets } }) => {
         const now = new Date()
         return (
-            <PageWrapper headerItem={<CreateHighlight targets={targets} />}>
+            <PageWrapper createItem={<CreateHighlight targets={targets} />}>
                 {highlights.length ? (
                     <ul className="flex flex-col gap-2 m-0 p-0 list-none">
                         {highlights.map(highlight => {

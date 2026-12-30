@@ -19,7 +19,7 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Chatområder' }),
     render: ({ data: spaces }) => (
         <PageWrapper
-            headerItem={
+            createItem={
                 <Form.Allowed submitter={CreateManualChatSpaceSubmitter}>
                     <AddHeaderItemPopUp popUpKey="create manual chat space">
                         <Form.Form

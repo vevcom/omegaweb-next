@@ -24,7 +24,7 @@ const { page, generateMetadata } = serverPage({
     },
     metadata: () => ({ title: 'API-nøkler' }),
     render: ({ data: apiKeys }) => (
-        <PageWrapper headerItem={
+        <PageWrapper createItem={
             <Form.Allowed submitter={CreateApiKeySubmitter}>
                 <AddHeaderItemPopUp popUpKey={popUpKey}>
                     <CreateApiKeyForm popUpKey={popUpKey} />

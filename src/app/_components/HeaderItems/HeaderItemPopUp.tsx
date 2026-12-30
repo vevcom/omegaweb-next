@@ -25,7 +25,23 @@ function createIconPopUp(icon: FontAwesomeIconProps['icon'], scale?: number): (p
     return createHeaderItemPopUp(icon, scale)
 }
 
-function createHeaderItemPopUp(icon: FontAwesomeIconProps['icon'] | null, scale = 40, defaultLabel?: string) {
+const colorClassNames = {
+    neutral: `
+        bg-base-200 text-base-content
+        hover:bg-base-300
+    `,
+    primary: `
+        bg-primary text-primary-content
+        hover:bg-[color-mix(in_oklab,var(--color-primary),#000_7%)]
+    `,
+}
+
+function createHeaderItemPopUp(
+    icon: FontAwesomeIconProps['icon'] | null,
+    scale = 40,
+    defaultLabel?: string,
+    color: keyof typeof colorClassNames = 'neutral',
+) {
     return function HeadItemPopUp({ showButtonClass, children, scale: overrideScale, label = defaultLabel, ...props }:
                                   PropTypes) {
         const buttonScale = overrideScale ?? scale
@@ -49,13 +65,12 @@ function createHeaderItemPopUp(icon: FontAwesomeIconProps['icon'] | null, scale 
                 ...(label ? {} : { width: `${buttonScale}px` }),
             }}
             showButtonClass={`
-                border-none rounded-inner bg-base-200 cursor-pointer transition-[background-color,color,box-shadow]
-                duration-300 text-base-content
-                hover:bg-base-300
+                border-none rounded-inner cursor-pointer transition-[background-color,color,box-shadow] duration-300
+                ${colorClassNames[color]}
                 ${label
-        ? `flex flex-row items-center gap-3 ${icon ? 'pr-3.5 pl-5' : 'px-5'} text-base-content [&_svg]:text-base-content `
-                        + '[&_svg]:transition-colors [&_svg]:duration-300 hover:[&_svg]:text-primary'
-        : 'grid place-items-center text-base-content'}
+        ? `flex flex-row items-center gap-3 ${icon ? 'pr-3.5 pl-5' : 'px-5'} [&_svg]:transition-colors `
+                        + `[&_svg]:duration-300 ${color === 'neutral' ? 'hover:[&_svg]:text-primary' : ''}`
+        : 'grid place-items-center shrink-0'}
                 ${showButtonClass ?? ''}
             `}
         >
@@ -67,9 +82,9 @@ function createHeaderItemPopUp(icon: FontAwesomeIconProps['icon'] | null, scale 
 /**
  * Component that is a popup using the + icon mostly used as header items to
  * f.ex add users or create new ombul, image, ...
- * Often a Form will be rendered as children
+ * Often a Form will be rendered as children. It is the `createItem` of its page's header.
  */
-export const AddHeaderItemPopUp = createHeaderItemPopUp(faPlus, 40, 'Ny')
+export const AddHeaderItemPopUp = createHeaderItemPopUp(faPlus, 40, 'Ny', 'primary')
 
 /**
  * Component that can be used to show a help pop up for a page

@@ -34,7 +34,7 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <PageWrapper
-                headerItem={
+                createItem={
                     <Form.Allowed submitter={CreateOmbulSubmitter}>
                         <AddHeaderItemPopUp popUpKey="create ombul">
                             <CreateOmbul latestOmbul={data.latestOmbul} />

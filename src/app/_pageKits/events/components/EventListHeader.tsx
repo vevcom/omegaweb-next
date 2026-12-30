@@ -8,8 +8,8 @@ import type { EventPages } from '@/pageKits/events/config'
 import type { EventListFilter } from '@/pageKits/events/links'
 
 /**
- * The header of a list of events: what narrows the list, and beside it the header items of the page.
- * On a phone what narrows the list has a line of its own below the search and the header items.
+ * What narrows a list of events, and at the right edge what it is given. On a phone the kinds and the picked tags
+ * have a line of their own below the search and the other header items.
  */
 export default function EventListHeader({ pages, filter, eventTags, archive = false, children }: {
     pages: EventPages,
@@ -17,12 +17,12 @@ export default function EventListHeader({ pages, filter, eventTags, archive = fa
     eventTags: EventTag[],
     /** Whether the list is the archive rather than the coming events. */
     archive?: boolean,
-    children: ReactNode,
+    children?: ReactNode,
 }) {
     const linkTo = narrowedListOf(pages, archive)
 
     return <div className="
-        flex justify-between items-center w-full gap-[1em]
+        flex items-center w-full gap-[1em]
         max-mobile:contents
     ">
         <div className="
@@ -33,12 +33,7 @@ export default function EventListHeader({ pages, filter, eventTags, archive = fa
             <EventKindFilter pages={pages} linkTo={linkTo} filter={filter} />
             <PickedEventTags linkTo={linkTo} filter={filter} eventTags={eventTags} />
         </div>
-        <div className="
-            flex items-center gap-[1em]
-            max-mobile:ml-auto
-        ">
-            {pages.config.tagFilter && <TagHeaderItem linkTo={linkTo} filter={filter} eventTags={eventTags} />}
-            {children}
-        </div>
+        {pages.config.tagFilter && <TagHeaderItem linkTo={linkTo} filter={filter} eventTags={eventTags} />}
+        {children && <div className="flex items-center ml-auto">{children}</div>}
     </div>
 }

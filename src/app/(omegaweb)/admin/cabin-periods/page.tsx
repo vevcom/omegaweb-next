@@ -1,4 +1,9 @@
 import PageStateWrapper from './PageStateWrapper'
+import PricePeriodForm from './PricePeriodForm'
+import ReleasePeriodForm from './ReleasePeriodForm'
+import { CreatePricePeriodSubmitter, CreateReleasePeriodSubmitter } from './CabinPeriodSubmitters'
+import { Form } from '@/components/Form/Form'
+import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
 import { cabinPricePeriodServerCapabilities } from '@/capabilities/cabin/pricePeriod/serverCapabilities'
 import { cabinReleasePeriodServerCapabilities } from '@/capabilities/cabin/releasePeriod/serverCapabilities'
@@ -20,7 +25,18 @@ const { page, generateMetadata } = serverPage({
     },
     metadata: () => ({ title: 'Heutteperioder' }),
     render: ({ data }) => (
-        <PageWrapper>
+        <PageWrapper createItem={<>
+            <Form.Allowed submitter={CreateReleasePeriodSubmitter}>
+                <AddHeaderItemPopUp popUpKey="CreateNewReleasePeriod" label="Nytt slipp">
+                    <ReleasePeriodForm closePopUpOnSuccess="CreateNewReleasePeriod" />
+                </AddHeaderItemPopUp>
+            </Form.Allowed>
+            <Form.Allowed submitter={CreatePricePeriodSubmitter}>
+                <AddHeaderItemPopUp popUpKey="CreateNewPricePeriod" label="Ny prisperiode">
+                    <PricePeriodForm closePopUpOnSuccess="CreateNewPricePeriod" />
+                </AddHeaderItemPopUp>
+            </Form.Allowed>
+        </>}>
             <PageStateWrapper
                 releasePeriods={data.releasePeriods}
                 pricePeriods={data.pricePeriods}

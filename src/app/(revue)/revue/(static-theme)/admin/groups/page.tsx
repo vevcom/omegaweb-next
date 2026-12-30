@@ -6,6 +6,7 @@ import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revue
 import { Form } from '@/components/Form/Form'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
+import HeaderRow from '@/components/HeaderItems/HeaderRow'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import { revueSubGroupServerCapabilities } from '@/capabilities/groups/revueSubGroups/serverCapabilities'
@@ -44,8 +45,8 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between gap-4">
-                    <h1 className="m-0">Grupper</h1>
+                <h1 className="m-0">Grupper</h1>
+                <HeaderRow createItem={
                     <Form.Allowed submitter={CreateRevueSubGroupSubmitter}>
                         <AddHeaderItemPopUp popUpKey={createPopUpKey}>
                             <CreateRevueGroupForms
@@ -56,7 +57,7 @@ const { page, generateMetadata } = serverPage({
                             />
                         </AddHeaderItemPopUp>
                     </Form.Allowed>
-                </div>
+                } />
                 <p className="m-0 text-base-content/80">
                     En revygruppe er en revyundergruppe eller en komité. En ny gruppe er ikke med i noen revy før den
                     legges inn fra revyens side under Revyer.

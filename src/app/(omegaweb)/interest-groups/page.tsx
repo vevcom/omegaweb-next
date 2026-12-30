@@ -37,14 +37,15 @@ const { page, generateMetadata } = serverPage({
     operation: async () => interestGroupServerCapabilities.readMany({}),
     metadata: () => ({ title: 'Interessegrupper' }),
     render: ({ data: interestGroups, session }) => (
-        <PageWrapper transparent>
+        <PageWrapper transparent createItem={
+            <Form.Allowed submitter={CreateInterestGroupSubmitter}>
+                <AddHeaderItemPopUp popUpKey="Create interest group">
+                    <CreateInterestGroupForm/>
+                </AddHeaderItemPopUp>
+            </Form.Allowed>
+        }>
             <div>
                 <div className="bg-base-100 rounded-round p-4">
-                    <Form.Allowed submitter={CreateInterestGroupSubmitter}>
-                        <AddHeaderItemPopUp popUpKey="Create interest group">
-                            <CreateInterestGroupForm/>
-                        </AddHeaderItemPopUp>
-                    </Form.Allowed>
                     <SpecialCmsParagraph
                         special="INTEREST_GROUP_GENERAL_INFO"
                         readSpecialCmsParagraph={interestGroupServerCapabilities.cmsParagraphs.read}
