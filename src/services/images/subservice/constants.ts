@@ -1,6 +1,8 @@
 import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { StorableExtension } from '@/services/store/fileExtensions'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { ImageSize } from '@/lib/images/resolutionForWidth'
+import type { StoreFileOwner } from '@/services/store/constants'
+import type { Prisma, ProcessedImageFiles } from '@/prisma-generated-pn-types'
 
 type StorableExtensions = readonly StorableExtension[]
 
@@ -40,6 +42,23 @@ export const imageSizes = {
     huge: 1920,
 } as const
 
+/** The size made of every picture, however small, so there is always one to show. */
+export const tinySize = {
+    name: 'TINY',
+    maxWidth: imageSizes.tiny,
+    columns: columnsNamed('TinySize'),
+    storeOwner: 'tinySizeOf',
+} as const satisfies NamedSize
+
+export const avifSizesSmallestFirst = [
+    { name: 'MICRO', maxWidth: imageSizes.micro, columns: columnsNamed('MicroSize'), storeOwner: 'microSizeOf' },
+    tinySize,
+    { name: 'SMALL', maxWidth: imageSizes.small, columns: columnsNamed('SmallSize'), storeOwner: 'smallSizeOf' },
+    { name: 'MEDIUM', maxWidth: imageSizes.medium, columns: columnsNamed('MediumSize'), storeOwner: 'mediumSizeOf' },
+    { name: 'LARGE', maxWidth: imageSizes.large, columns: columnsNamed('LargeSize'), storeOwner: 'largeSizeOf' },
+    { name: 'HUGE', maxWidth: imageSizes.huge, columns: columnsNamed('HugeSize'), storeOwner: 'hugeSizeOf' },
+] as const satisfies readonly NamedSize[]
+
 export const imageProcessing = {
     /** How many times an image is claimed before it is left alone until an admin resets it. */
     maxAttempts: 3,
@@ -65,11 +84,15 @@ export const avifConvertionOptions = {
 
 /** The jpeg of an image, as wide as link previews ask for, and about as true to it as the avifs are. */
 export const jpegVariant = {
-    width: 1200,
+    maxWidth: 1200,
     quality: 75,
     /** What a transparent image is laid on, since a jpeg has no transparency. */
     background: '#ffffff',
-} as const
+    columns: columnsNamed('Jpeg'),
+    storeOwner: 'jpegOf',
+} as const satisfies ImageVariant & { quality: number, background: string }
+
+export const imageVariants = [...avifSizesSmallestFirst, jpegVariant]
 
 /**
  * Formats that go through the background resize pipeline. `jpg` is absent on purpose - the store
@@ -109,3 +132,19 @@ export const expandedImageCollectionIncluder = {
     },
     _count: { select: { images: true } },
 } satisfies Prisma.ImageCollectionInclude
+
+export type ImageVariant = {
+    maxWidth: number,
+    columns: {
+        fsLocation: keyof ProcessedImageFiles & `fsLocation${string}`,
+        width: keyof ProcessedImageFiles & `width${string}`,
+        height: keyof ProcessedImageFiles & `height${string}`,
+    },
+    storeOwner: StoreFileOwner,
+}
+
+type NamedSize = ImageVariant & { name: ImageSize }
+
+function columnsNamed<Name extends string>(name: Name) {
+    return { fsLocation: `fsLocation${name}`, width: `width${name}`, height: `height${name}` } as const
+}
