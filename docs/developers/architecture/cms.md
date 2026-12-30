@@ -31,7 +31,7 @@ Markdown has no empty paragraph, so a blank line typed in the editor is not stor
 
 ## The editor of a paragraph
 
-**The editor of a paragraph in edit mode** is `ParagraphEditor` from `Cms/CmsParagraph/DeclaredParagraphEditor.tsx`, a declared form that saves itself, mounted with `editMode` and the paragraph as it is read as its `fallback`, which `CmsParagraph` renders. Given `standing`, and then no paragraph to read, it stands outside edit mode too, for a page whose purpose is editing, and shows nothing to one the authorizer refuses, as the bio's on the user's settings page.
+**The editor of a paragraph in edit mode** is `ParagraphEditor` from `Cms/CmsParagraph/DeclaredParagraphEditor.tsx`, a declared form that saves itself, mounted with `editMode` and the paragraph as it is read as its `fallback`, which `CmsParagraph` renders. Given `standing`, and then no paragraph to read, it stands outside edit mode too, for a page whose purpose is editing, and shows nothing to one the authorizer refuses, as the bio's on the page where a user edits their profile.
 
 An owner gives `CmsParagraph` its client capability of the paragraph, bound with its implementation params and the authorizer data it needs, `<CmsParagraph cmsParagraph={paragraph} capability={ClientCapabilities.bind(ClientCapabilities.under(fooClientCapabilities, 'updateParagraph'), { ... })} />`, or with nothing bound when it takes neither, and nothing else, as `(careers)/career/about/page.tsx` gives `ClientCapabilities.under(careersTeamClientCapabilities, 'updateDepartmentParagraph')`. `SpecialCmsParagraph` reads the paragraph itself and takes no action: its owner gives it its client capability the same way, as `Section.tsx` does with the frontpage's `cmsParagraphs`.
 

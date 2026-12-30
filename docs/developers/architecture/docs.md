@@ -13,7 +13,7 @@ the layout of `[tab]`, so they stay as they are, with their scroll position and 
 another page of the tab. The tree is read again when the browser loads the site anew or the reader changes tab.
 
 `DocsTree.tsx` marks the page from the path, brings it into view and opens the folders on the way to it. On the tab's
-own page it opens the source, where the tab has only one. On a phone the tree is in the menu the admin pages have too,
+own page it opens the source, where the tab has only one. On a phone the tree is in a menu that slides in,
 `src/app/_components/SlideInMenu/SlideInMenu.tsx`.
 
 ## The docs server
