@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import logger from '@/lib/logger'
 import { bulkMailRetry, MAX_CONNECTIONS, transportOptions } from '@/services/mail/send/constants'
+import { sendMailLib } from '@/services/mail/send/lib'
 import nodemailer from 'nodemailer'
 import type {
     MailMessage,
@@ -8,7 +9,8 @@ import type {
     TestAccount,
     Transporter as MailTransporter,
 } from 'nodemailer'
-import type Mail from 'nodemailer/lib/mailer'
+import type { Handover, OutgoingMail } from '@/lib/smtp/types'
+import type { MailFor, MailOutcome, SentTo } from '@/services/mail/send/types'
 import type SMTPPool from 'nodemailer/lib/smtp-pool'
 
 const isProd = process.env.NODE_ENV === 'production'
@@ -28,101 +30,60 @@ type Setup = {
     testAccount: TestAccount | null,
 }
 
-/**
- * What became of a mail that was not taken. `REFUSED` is for good, such as for an address that does not exist.
- * `NOT_NOW` is one the server answered that it may take later. `UNREACHED` is one the server does not have, since it
- * could not be reached or was lost before the first byte of the mail was sent. `LOST` is one it may have.
- */
-type Failure = 'REFUSED' | 'NOT_NOW' | 'UNREACHED' | 'LOST'
+/** Asks the mail server to take a mail. */
+type HandOver = (mail: OutgoingMail) => Promise<Handover>
 
-type NotTaken = { error: unknown, failure: Failure }
+/** One of several mails on its way, with what has become of it so far. */
+type Asked<Recipient> = { asked: MailFor<Recipient>, answer: MailOutcome }
 
-/** One not taken and not refused for good. One that was not tried has no failure. */
-type Left = { mail: Mail.Options } & Partial<NotTaken>
+/** Gives the way to hand over a mail once the connections of a purpose are set up. */
+type Connect = () => Promise<HandOver>
+
+type BulkNumbers = typeof bulkMailRetry & { atOnce: number }
 
 /** Goes with a mail to nodemailer, where `noteFirstByte` sets it. */
 class Progress {
     hasBegun = false
 }
 
-export type BulkAnswer = {
-    taken: number,
-    refused: number,
-    /** Those not taken, with the reason for the first of them. */
-    notNow: Mail.Options[],
-    reason?: unknown,
-    /** How many of those the server may have all the same, since it was lost once they were on their way. */
-    lost: number,
-    /** Whether the server was not there for any of them, so it has none and has said nothing of them. */
-    isAway: boolean,
-}
-
 /**
- * Hands mails to the mail server. A call answers once the server has taken its mails or they have failed, so
- * what a caller writes down of a mail is true. The transporters queue by themselves, and nothing is kept here.
+ * Hands mails to the mail server, through one sender for each purpose, which has connections of its own. A sending is
+ * answered once the server has taken its mails or they have failed, so what a caller writes down of a mail is true. The
+ * transporters queue by themselves, and nothing is kept here.
  */
-class MailHandler {
+export class MailHandler {
     private setup: Promise<Setup> | null = null
 
-    /** Sends one mail, which waits for none of those sent by sendBulkMail. */
-    async sendSingleMail(mail: Mail.Options) {
-        if (isTest) return
+    /** For a mail someone waits for, which waits for none of those sent to many. */
+    readonly toOne = senderToOne(this.connectTo('single'))
 
-        const { single, testAccount } = await this.getSetup()
-        const notTaken = await handOver(single, mail, testAccount)
-        if (notTaken) throw notTaken.error
-    }
+    /** For the mails of a notification, and for one of many that are each sent by themselves. */
+    readonly toMany = senderToMany(this.connectTo('bulk'), { ...bulkMailRetry, atOnce: MAX_CONNECTIONS.bulk })
 
     /**
-     * Sends mails and gives how many the server took, how many it refused for good, which is logged, and those it has
-     * not taken yet. Once some are taken, trying them all again would send those twice, so the ones the server may take
-     * later are first tried again here, for as long as it goes on taking some and is not lost. No mail is begun once
-     * `maxMs` of `bulkMailRetry` have passed.
+     * The one of the process, made when it is first asked for. It is kept on `global`, since a module that is loaded
+     * again has a class of its own.
      */
-    async sendBulkMail(mails: Mail.Options[]): Promise<BulkAnswer> {
-        if (isTest || mails.length === 0) return { taken: mails.length, refused: 0, lost: 0, isAway: false, notNow: [] }
-
-        const { waitsMs, maxMs } = bulkMailRetry
-        const { bulk, testAccount } = await this.getSetup()
-        const giveUpAt = Date.now() + maxMs
-        const send = (mail: Mail.Options) => handOver(bulk, mail, testAccount)
-        const isInTime = () => Date.now() < giveUpAt
-
-        let { taken, refused, left } = await handOverAll(mails, MAX_CONNECTIONS.bulk, send, isInTime)
-        let roundSize = bulkMailRetry.roundSize
-        let roundsWithNone = 0
-        while (
-            taken > 0 && left.length > 0 && !left.some(isAway)
-            && roundsWithNone < waitsMs.length && isInTime()
-        ) {
-            const waitMs = waitsMs[roundsWithNone]
-            await new Promise(resolve => setTimeout(resolve, waitMs))
-            const round = left.slice(0, roundSize).map(({ mail }) => mail)
-            const retried = await handOverAll(round, MAX_CONNECTIONS.bulk, send, isInTime)
-            taken += retried.taken
-            refused = [...refused, ...retried.refused]
-            // Those tried go behind those who wait, so that a few full mailboxes do not stand in the way.
-            left = [...left.slice(roundSize), ...retried.left]
-            roundsWithNone = retried.taken > 0 ? 0 : roundsWithNone + 1
-            roundSize = retried.taken === round.length ? roundSize * 2 : bulkMailRetry.roundSize
+    static get() {
+        if (!global.mailHandler) {
+            global.mailHandler = new MailHandler()
         }
 
-        if (refused.length > 0) {
-            logger.error(`The mail server refused ${refused.length} of ${mails.length} mails for good`, {
-                // Enough to tell a few bad addresses from a server that wrongly refuses them all.
-                errors: refused.slice(0, 10).map(({ error }) => error),
-            })
-        }
-        const lost = left.filter(({ failure }) => failure === 'LOST').length
-        return {
-            taken,
-            refused: refused.length,
-            lost,
-            isAway: taken + lost === 0 && left.some(isAway),
-            notNow: left.map(({ mail }) => mail),
-            reason: left.find(({ error }) => error)?.error,
-        }
+        return global.mailHandler
     }
+
+    /** Puts a new one in the place of that, for a test. The one before is not closed. */
+    static renew() {
+        global.mailHandler = new MailHandler()
+        return global.mailHandler
+    }
+
+    /** Closes the one of the process, see `close`, and makes none when it was never asked for. */
+    static async closeIfMade() {
+        await global.mailHandler?.close()
+    }
+
+    private constructor() {}
 
     /**
      * Closes the connections to the mail server for good, for a process that is ending. One with a mail in hand is closed
@@ -132,6 +93,15 @@ class MailHandler {
         const setup = await this.setup?.catch(() => null)
         setup?.single.close()
         setup?.bulk.close()
+    }
+
+    private connectTo(connections: 'single' | 'bulk'): Connect {
+        return async () => {
+            if (isTest) return () => Promise.resolve({ outcome: 'TAKEN' })
+
+            const setup = await this.getSetup()
+            return mail => handOver(setup[connections], mail, setup.testAccount)
+        }
     }
 
     private getSetup() {
@@ -144,16 +114,61 @@ class MailHandler {
     }
 }
 
-export function mailHandlerSingleton() {
-    return new MailHandler()
+function senderToOne(connect: Connect) {
+    return {
+        /** Rejects when the mail is not taken. */
+        send: async (mail: OutgoingMail) => {
+            const handOverOne = await connect()
+            const handover = await handOverOne(mail)
+            if (handover.outcome !== 'TAKEN') throw handover.error
+        },
+    }
 }
 
-export function getMailHandler() {
-    if (!global.mailHandler) {
-        global.mailHandler = mailHandlerSingleton()
+function senderToMany(connect: Connect, { waitsMs, roundSize: firstRoundSize, maxMs, atOnce }: BulkNumbers) {
+    /**
+     * Sends mails and gives what became of each, those left in the order they are best asked for next. Those refused for
+     * good are logged. Once some are taken, trying them all again would send those twice, so the ones the server may
+     * take later are first tried again here, for as long as it goes on taking some and is not lost. No mail is begun
+     * once `maxMs` have passed since the connections were set up.
+     */
+    async function send<Recipient>(mails: MailFor<Recipient>[]): Promise<SentTo<Recipient>[]> {
+        if (mails.length === 0) return []
+
+        const handOverOne = await connect()
+        const giveUpAt = Date.now() + maxMs
+        const isInTime = () => Date.now() < giveUpAt
+        const ask = (round: MailFor<Recipient>[]) => handOverAll(round, atOnce, handOverOne, isInTime)
+
+        let sent = await ask(mails)
+        let roundSize = firstRoundSize
+        let roundsWithNone = 0
+        while (
+            sent.some(isTaken) && sent.some(isLeft) && !sent.some(isAway)
+            && roundsWithNone < waitsMs.length && isInTime()
+        ) {
+            const waitMs = waitsMs[roundsWithNone]
+            await new Promise(resolve => setTimeout(resolve, waitMs))
+            const left = sent.filter(isLeft)
+            const retried = await ask(left.slice(0, roundSize).map(({ asked }) => asked))
+            // Those tried go behind those who wait, so that a few full mailboxes do not stand in the way.
+            sent = [...sent.filter(one => !isLeft(one)), ...left.slice(roundSize), ...retried]
+            roundsWithNone = retried.some(isTaken) ? 0 : roundsWithNone + 1
+            roundSize = retried.every(isTaken) ? roundSize * 2 : firstRoundSize
+        }
+
+        logRefused(sent)
+        return sent.map(({ asked: { recipient }, answer }) => ({ recipient, ...answer }))
     }
 
-    return global.mailHandler
+    return {
+        send,
+        /** Sends one of them by itself, asked for once, and gives what became of it. */
+        sendOne: async (mail: OutgoingMail) => {
+            const handOverOne = await connect()
+            return handOverOne(mail)
+        },
+    }
 }
 
 async function setUp(): Promise<Setup> {
@@ -199,66 +214,79 @@ function noteFirstByte({ data, message }: MailMessage<SMTPPoolSentMessageInfo>, 
     done()
 }
 
-/** @returns What became of a mail that was not taken, and null for one that was. */
 async function handOver(
     transporter: Transporter,
-    mail: Mail.Options,
+    { unsubscribe, ...mail }: OutgoingMail,
     testAccount: TestAccount | null,
-): Promise<NotTaken | null> {
+): Promise<Handover> {
     const progress = new Progress()
-    const mailWithProgress = { ...mail, from: testAccount?.user ?? mail.from, progress }
+    const mailWithProgress = {
+        ...mail,
+        from: testAccount?.user ?? mail.from,
+        ...(unsubscribe ? { list: { unsubscribe } } : {}),
+        progress,
+    }
     try {
         const response = await transporter.sendMail(mailWithProgress)
         logger.debug('Mail sent.', { response })
         if (testAccount) logger.info(`Mail preview: ${nodemailer.getTestMessageUrl(response)}`)
-        return null
+        return { outcome: 'TAKEN' }
     } catch (error) {
-        return { error, failure: failureOf(error, progress) }
+        return { outcome: failureOf(error, progress), error }
     }
 }
 
 /**
- * Hands over mails, `atOnce` of them at a time and for as long as `isInTime`, and gives what became of them. When
+ * Hands over mails, `atOnce` of them at a time and for as long as `isInTime`, and gives what became of each. When
  * `atOnce` in a row find the server away, the rest are not tried either, since each could wait out its silence. Those
- * not tried come first among those left.
+ * not tried come first.
  */
-async function handOverAll(
-    mails: Mail.Options[],
+async function handOverAll<Recipient>(
+    mails: MailFor<Recipient>[],
     atOnce: number,
-    send: (mail: Mail.Options) => Promise<NotTaken | null>,
+    handOverOne: HandOver,
     isInTime: () => boolean,
-) {
+): Promise<Asked<Recipient>[]> {
     const waiting = [...mails]
-    const failures: (NotTaken & { mail: Mail.Options })[] = []
+    const tried: Asked<Recipient>[] = []
     let awayInARow = 0
     const takeNext = () => (isInTime() && awayInARow < atOnce ? waiting.shift() : undefined)
 
     await Promise.all(Array.from({ length: Math.min(atOnce, mails.length) }, async () => {
-        for (let mail = takeNext(); mail; mail = takeNext()) {
-            const notTaken = await send(mail)
-            awayInARow = notTaken && isAway(notTaken) ? awayInARow + 1 : 0
-            if (notTaken) failures.push({ mail, ...notTaken })
+        for (let asked = takeNext(); asked; asked = takeNext()) {
+            const one = { asked, answer: await handOverOne(asked.mail) }
+            awayInARow = isAway(one) ? awayInARow + 1 : 0
+            tried.push(one)
         }
     }))
 
-    const left: Left[] = [
-        ...waiting.map(mail => ({ mail })),
-        ...failures.filter(({ failure }) => failure !== 'REFUSED'),
-    ]
-    return {
-        taken: mails.length - waiting.length - failures.length,
-        refused: failures.filter(({ failure }) => failure === 'REFUSED'),
-        left,
-    }
+    return [...waiting.map((asked): Asked<Recipient> => ({ asked, answer: { outcome: 'NOT_ASKED' } })), ...tried]
+}
+
+function logRefused(sent: { answer: MailOutcome }[]) {
+    const errors = sent.flatMap(({ answer }) => (answer.outcome === 'REFUSED' ? [answer.error] : []))
+    if (errors.length === 0) return
+    logger.error(`The mail server refused ${errors.length} of ${sent.length} mails for good`, {
+        // Enough to tell a few bad addresses from a server that wrongly refuses them all.
+        errors: errors.slice(0, 10),
+    })
+}
+
+function isTaken({ answer }: { answer: MailOutcome }) {
+    return answer.outcome === 'TAKEN'
+}
+
+function isLeft({ answer }: { answer: MailOutcome }) {
+    return sendMailLib.isLeft(answer)
 }
 
 /** Whether the server was not there, or went away. */
-function isAway({ failure }: Partial<NotTaken>) {
-    return failure === 'UNREACHED' || failure === 'LOST'
+function isAway({ answer }: { answer: MailOutcome }) {
+    return answer.outcome === 'UNREACHED' || answer.outcome === 'LOST'
 }
 
 /** nodemailer gives EENVELOPE and EMESSAGE for a no to the mail itself, and `responseCode` for any answer of the server. */
-function failureOf(error: unknown, { hasBegun }: Progress): Failure {
+function failureOf(error: unknown, { hasBegun }: Progress): Exclude<Handover['outcome'], 'TAKEN'> {
     const withoutAnswer = hasBegun ? 'LOST' : 'UNREACHED'
     if (typeof error !== 'object' || error === null) return withoutAnswer
 

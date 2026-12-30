@@ -1,6 +1,5 @@
 import { isOwnMailAddress, validMailAddressDomains } from '@/services/mail/domains'
 import { z } from 'zod'
-import type Mail from 'nodemailer/lib/mailer'
 import type React from 'react'
 
 export const sendMailDataFieldSchemas = z.object({
@@ -14,9 +13,7 @@ export const sendMailDataFieldSchemas = z.object({
     body: z.custom<React.JSX.Element | string>(),
 })
 
-export const bulkMailsSchema = z.custom<Mail.Options>().array()
-
-/** What the notification dispatchers check each mail against before sending it through sendBulkMail. */
+/** What the notification dispatchers check each mail against before sending it. */
 export const notificationMailSchema = sendMailDataFieldSchemas.pick({
     from: true,
     to: true,

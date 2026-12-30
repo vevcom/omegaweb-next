@@ -1,6 +1,6 @@
 import { Session } from '@/auth/session/Session'
 import logger from '@/lib/logger'
-import { mailHandlerSingleton } from '@/services/mail/send/mailHandler'
+import { MailHandler } from '@/services/mail/send/mailHandler'
 import { jest } from '@jest/globals'
 import type { AnySession, SessionMaybeUser } from '@/auth/session/Session'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -77,8 +77,7 @@ export async function allSettledOrThrow<T>(promises: Promise<T>[]): Promise<T[]>
  * @returns The mock every single mail is handed to.
  */
 export function recordSentMail() {
-    global.mailHandler = mailHandlerSingleton()
-    return jest.spyOn(global.mailHandler, 'sendSingleMail')
+    return jest.spyOn(MailHandler.renew().toOne, 'send')
 }
 
 /**

@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { workers } from './definitions'
 import { prisma } from '@/prisma-pn-client-instance'
+import { MailHandler } from '@/services/mail/send/mailHandler'
 import { loadDomainConfig } from '@/lib/sites/loadDomainConfig'
 import logger from '@/lib/logger'
 import { RedisSharedCache, redisUrl } from '@/lib/redisSharedCache'
@@ -117,7 +118,7 @@ async function main() {
     } finally {
         // Their connections would keep the process alive.
         SharedCache.stopForProcess()
-        await global.mailHandler?.close()
+        await MailHandler.closeIfMade()
     }
 }
 
