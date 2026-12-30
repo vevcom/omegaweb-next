@@ -3,8 +3,7 @@ import { permissionContract } from './contract'
 import { defineOperation } from '@/services/serviceOperation'
 import { invalidateAllUserSessionData, invalidateManyUserSessionData } from '@/services/auth/invalidateSession'
 import { groupsWithRelationsIncluder } from '@/services/groups/constants'
-import { checkGroupValidity } from '@/lib/groups/checkGroupValidity'
-import { inferGroupName } from '@/lib/groups/inferGroupName'
+import { nameOfGroup } from '@/services/groups/nameOfGroup'
 import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { ServiceError } from '@/services/error'
 import type { GroupWithPermissions } from './types'
@@ -182,10 +181,4 @@ function withPermissionsListed(
         name: nameOfGroup(group),
         permissions: group.permissions.map(({ permission }) => permission),
     }
-}
-
-/** An invalid group is named by its id and logged, so that it does not take the pages of the other groups down. */
-function nameOfGroup(group: Prisma.GroupGetPayload<{ include: typeof groupsWithRelationsIncluder }>) {
-    const checked = checkGroupValidity(group)
-    return checked.valid ? inferGroupName(checked.group) : `Ugyldig gruppe ${group.id}`
 }
