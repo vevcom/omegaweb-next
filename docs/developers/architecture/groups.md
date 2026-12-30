@@ -24,6 +24,12 @@ Each column of its rows stands with its form and is decided by it alone: the tit
 
 A page that lays out more with the members and shows it by one of those authorizers gates it with the same capabilities, as the revue group page shows its section in edit mode by `Form.Editable` of the add submitter, `Submitter.setCapability(AddGroupMembersSubmitter, ClientCapabilities.under(capabilities, 'addMembers'))` (`ManageMembersInEditMode.tsx`).
 
+## The Omega membership level
+
+A user holds one active membership of the Omega membership groups, and the level it gives and the user's admission trials follow each other: the last trial gives sysken, and a lower level deletes the trials. **Whatever writes either holds the user's level first**, with `omegaMembershipGroupOperations.internal.lockUserLevel`, in the transaction that writes and before it reads what it decides from. That is a lock on the row of the user. After it come the trials and the memberships, and the login sessions last, so two that write for one user wait for each other and never both for the other. `writeUserLevel` takes it itself, and outside a transaction it throws.
+
+`readUserLevel` takes no lock and writes nothing for a user with one active membership. For one with none or several, it repairs.
+
 ## Reading across the types
 
 **The groups' own** are what reads or writes across every type and belongs to no type, beside the group types' sub-service in `groups/subservice/`. `groupContract` in `groups/contract.ts` holds two entries, neither with an action, since only the server reads the groups: a server component calls them through `groupServerCapabilities`. `readGroupsOfUser` reads the groups one user is or has been a member of, for that user alone. `readExpandedOfAllTypes`, whose operation is in `groups/readExpandedOfAllTypes.ts`, is a forward that gives the groups of each type whose own `readExpanded` lets the one who asks in, and `null` for each other type, in one read and in the order they were made. A page or a section asks for them with `groupServerCapabilities.readExpandedOfAllTypes({})`, as `WithGroups` and `MailServerNodePage` do, see [Sections of a page](../frontend/sections.md). The cross-type sub-operations of `groupOperations` in `groups/operations.ts`, which only server code calls, are entries of `groupInternalContract` and have no authorizer.
