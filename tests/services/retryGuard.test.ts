@@ -130,23 +130,27 @@ describe('an operation guarded against retries', () => {
     })
 
     test('another caller with the same key acts on its own, a user, a company user and an API key alike', async () => {
-        const key = keyOf('callers')
-        const given = await Promise.all([userA, userB].map(user => create('callers', key, sessionOf(user))))
-        given.push(await create('callers', key, companyUser), await create('callers', key, kiosk))
+        const callers = [sessionOf(userA), sessionOf(userB), companyUser, kiosk]
+        const askAll = () => Promise.all(callers.map(caller => create('callers', keyOf('callers'), caller)))
+        const given = await askAll()
 
         expect(new Set(given.map(({ id }) => id)).size).toBe(4)
+        expect(await askAll()).toEqual(given)
         expect(await timesSaid('callers')).toBe(4)
     })
 
     test('the same key under another operation acts on its own', async () => {
-        const first = await create('elsewhere', keyOf('elsewhere'))
-        const other = await operations.createElsewhere<'UNSAFE'>({
+        const createElsewhere = () => operations.createElsewhere<'UNSAFE'>({
             data: { quote: 'elsewhere' },
             session: sessionOf(userA),
             retryKey: keyOf('elsewhere'),
         })
+        const first = await create('elsewhere', keyOf('elsewhere'))
+        const other = await createElsewhere()
 
         expect(other.id).not.toBe(first.id)
+        expect(await create('elsewhere', keyOf('elsewhere'))).toEqual(first)
+        expect(await createElsewhere()).toEqual(other)
         expect(await timesSaid('elsewhere')).toBe(2)
     })
 

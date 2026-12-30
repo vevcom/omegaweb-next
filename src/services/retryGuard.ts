@@ -1,10 +1,13 @@
 import '@ow-server-only'
 import { Smorekopp } from './error'
 import { canonicalJson } from '@/lib/retryKey/retryKeys'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma } from '@/prisma-pn-client-instance'
 import { z } from 'zod'
 import { createHash } from 'crypto'
 import type { Prisma } from '@/prisma-generated-pn-types'
+import type { JsonValue } from '@/prisma/types'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 
 /**
@@ -21,7 +24,7 @@ export const retryGuardKeptMs = 24 * 60 * 60 * 1000
 /** The browser's is a UUID. */
 const retryKeySchema = z.string().min(16).max(255)
 
-const jsonValueSchema: z.ZodType<Prisma.InputJsonValue | null> = z.lazy(() => z.union([
+const jsonValueSchema: z.ZodType<JsonValue> = z.lazy(() => z.union([
     z.string(),
     z.number().finite(),
     z.boolean(),
@@ -66,24 +69,25 @@ export async function runOnce<Result>(
     resultSchema: z.ZodType<Result, z.ZodTypeDef, unknown>,
     run: () => Promise<unknown>,
 ): Promise<Result> {
-    const { operation, caller, key } = act
-    const claimed = await tx.retryGuard.createMany({ data: [act], skipDuplicates: true })
-    if (claimed.count === 0) return replayed(tx, act, resultSchema)
+    const { operation } = act
+    const { RetryGuard } = prisma8Of(tx).orm.public
+    const claimed = await RetryGuard.select('id').createAll([act], { onConflict: 'skip' }).first()
+    if (!claimed) return replayed(tx, act, resultSchema)
     const given = resultSchema.safeParse(await run())
     const storable = given.success ? storableResultSchema.safeParse(given.data) : given
     if (!storable.success) {
         throw new Smorekopp('SERVER ERROR', `${operation} gave what cannot be kept against a retry.`)
     }
-    const { result } = await tx.retryGuard.update({
-        where: { operation_caller_key: { operation, caller, key } },
-        data: { result: storable.data },
-        select: { result: true },
-    })
+    const { result } = await orNotFound(
+        RetryGuard.whereUnique({ id: claimed.id }).select('result').updateFirst({ result: storable.data })
+    )
     return readBack(operation, resultSchema, result)
 }
 
 export async function forgetOldActs() {
-    await prisma.retryGuard.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - retryGuardKeptMs) } } })
+    await prisma8Of(prisma).orm.public.RetryGuard
+        .where(({ createdAt }) => createdAt.lt(new Date(Date.now() - retryGuardKeptMs)))
+        .deleteAndCount()
 }
 
 export function callerOf(session: SessionMaybeUser) {
@@ -98,10 +102,10 @@ async function replayed<Result>(
     { operation, caller, key, input }: Act,
     resultSchema: z.ZodType<Result, z.ZodTypeDef, unknown>,
 ) {
-    const first = await tx.retryGuard.findUniqueOrThrow({
-        where: { operation_caller_key: { operation, caller, key } },
-        select: { input: true, result: true },
-    })
+    const first = await prisma8Of(tx).orm.public.RetryGuard
+        .where({ operation, caller, key })
+        .select('input', 'result')
+        .firstOrThrow()
     if (first.input !== input) {
         throw new Smorekopp('DUPLICATE', 'Denne forespørselen er alt sendt, med andre verdier.')
     }
