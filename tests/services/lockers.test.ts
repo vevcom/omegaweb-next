@@ -1,4 +1,4 @@
-import { Smorekopp } from '@/services/error'
+import { ParseError, Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { lockerOperations } from '@/services/lockers/operations'
 import { lockerLocationOperations } from '@/services/lockers/locations/operations'
@@ -174,6 +174,20 @@ describe('a session without a user', () => {
             session: sessionOf(null),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
         expect((await prisma.lockerReservation.findUniqueOrThrow({ where: { id: reservation.id } })).endDate).toBeNull()
+    })
+})
+
+describe('the number of a locker', () => {
+    test('may be 0, and no larger than an id can be', async () => {
+        const read = (id: number) => lockerOperations.read({ params: { id }, session: sessionOf(null) })
+        const create = (id: number) => lockerOperations.create.internalCall({
+            data: { building: BUILDING, floor: FLOOR, id },
+        })
+
+        await create(0)
+        expect((await read(0)).id).toBe(0)
+        await expect(read(2 ** 31)).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+        await expect(create(2 ** 31)).rejects.toBeInstanceOf(ParseError)
     })
 })
 

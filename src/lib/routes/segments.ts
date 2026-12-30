@@ -1,3 +1,4 @@
+import { idFromText } from '@/lib/fields/id'
 import { formatVevenUri } from '@/lib/urlEncoding'
 
 const kindOfData: unique symbol = Symbol('kindOfData')
@@ -25,12 +26,12 @@ export type Segment<Fields extends object, Param, Texts extends TextCount> = Add
  * disagree. A page gets the value of a kind with one field, and an object of a kind with several.
  */
 export const segments = {
-    /** A whole number from 1, as the database gives out ids, written in one way only. */
+    /** A whole number from 1 to the largest id, as the database gives them out, written in one way only. */
     id: defineSegment({
         fields: ['id'],
         encode: ({ id }: { id: number }) => String(id),
         decode: text => {
-            const id = decodeId(text)
+            const id = idFromText(text)
             return id === null ? null : { id }
         },
     }),
@@ -136,12 +137,8 @@ function segmentOf(
 
 function decodeNameAndId(text: string): { name: string, id: number } | null {
     const lastDash = text.lastIndexOf('-')
-    const id = decodeId(text.slice(lastDash + 1))
+    const id = idFromText(text.slice(lastDash + 1))
     return id === null ? null : { name: text.slice(0, Math.max(lastDash, 0)), id }
-}
-
-function decodeId(text: string): number | null {
-    return /^[1-9]\d*$/.test(text) ? Number(text) : null
 }
 
 function decodeYear(text: string): { year: number } | null {

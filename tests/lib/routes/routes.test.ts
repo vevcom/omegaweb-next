@@ -70,10 +70,12 @@ describe('a route', () => {
     })
 
     test.each([
-        ...['syv', '0', '012', '-1', '1.0', '7a', ''].map(postId => [
+        ...['syv', '0', '012', '-1', '1.0', '7a', '', '2147483648'].map(postId => [
             `an id written '${postId}'`, () => paramsOf(user.posts.post, { username: 'a', postId }),
         ] as const),
-        ...['kake', 'kake-', 'kake-0', 'kake-012', 'kake-12abc', 'kake-1e3', 'kake- 12', 'kake-12-'].flatMap(text => [
+        ...[
+            'kake', 'kake-', 'kake-0', 'kake-012', 'kake-12abc', 'kake-1e3', 'kake- 12', 'kake-12-', 'kake-2147483648',
+        ].flatMap(text => [
             [`a name and an id written '${text}'`, () => paramsOf(companies.company, { nameAndId: text })],
             [`a person and an id written '${text}'`, () => (
                 paramsOf(companies.company.user, { nameAndId: 'kake-12', userNameAndId: text })

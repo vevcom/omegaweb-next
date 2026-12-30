@@ -1,6 +1,7 @@
 import { Session } from '@/auth/session/Session'
+import { GET } from '@/app/api/v1/products/route'
 import { POST } from '@/app/api/v1/purchases/route'
-import { Smorekopp } from '@/services/error'
+import { ParseError, Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { purchaseOperations } from '@/services/shop/purchase/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
@@ -170,6 +171,20 @@ describe('buying with a student card', () => {
         expect(await balanceOf(buyer.accountId)).toBe(STARTING_BALANCE)
     })
 
+    test('ids no shop or product can have are refused in the body', async () => {
+        const buyer = await createBuyer('purchaseidtoolarge')
+        const line = { id: sodaId, quantity: 1 }
+        for (const data of [
+            { shopId: 2 ** 31, products: [line] },
+            { shopId, products: [{ ...line, id: 2 ** 31 }] },
+        ]) {
+            await expect(purchaseOperations.createByStudentCard({
+                data: { ...data, studentCard: buyer.studentCard },
+                session: kioskSession,
+            })).rejects.toBeInstanceOf(ParseError)
+        }
+    })
+
     test('the owner of the card must be allowed to shop', async () => {
         const buyer = await createBuyer('purchasefive', { mayShop: false })
         const purchasesBefore = await countPurchases()
@@ -268,15 +283,14 @@ describe('a purchase sent again', () => {
 
     test('by the kiosk with the same Idempotency-Key is charged once, and with another cart is refused', async () => {
         const buyer = await createBuyer('purchasekiosk')
-        const apiKey = await apiKeyOperations.create.internalCall({ data: { name: 'Kiosken i kjelleren' } })
-        await prisma.apiKey.update({ where: { id: apiKey.id }, data: { permissions: ['PURCHASE_ADMIN'] } })
+        const authorization = await createKioskKey('Kiosken i kjelleren')
         const purchasesBefore = await countPurchases()
         const post = (products: { id: number, quantity: number }[], key?: string) => POST(new Request(
             'https://omega.ntnu.no/api/v1/purchases',
             {
                 method: 'POST',
                 body: JSON.stringify({ shopId, studentCard: buyer.studentCard, products }),
-                headers: { authorization: apiKey.key, ...(key ? { 'idempotency-key': key } : {}) },
+                headers: { authorization, ...(key ? { 'idempotency-key': key } : {}) },
             },
         ))
 
@@ -308,6 +322,29 @@ describe('reading a product by barcode', () => {
         expect(product.image.id).toBe(product.imageId)
         expect(product.image).toHaveProperty('image')
     })
+
+    test('is refused as bad parameters at an id no shop can have, before the database is asked', async () => {
+        const barcode = 'purchase-barcode-of-no-shop'
+        await prisma.product.update({ where: { id: chocolateId }, data: { barcode } })
+        const authorization = await createKioskKey('Kiosken på loftet')
+        const answerOf = async (id: string) => {
+            const response = await GET(new Request(
+                `https://omega.ntnu.no/api/v1/products?barcode=${barcode}&shopId=${id}`, { headers: { authorization } },
+            ))
+            const body: unknown = await response.json()
+            return { status: response.status, body }
+        }
+
+        for (const id of [
+            '2147483648', '99999999999999999999', '-1', '0', '1.5', '12abc', '1e3', '0x10', '%2012', `0${shopId}`,
+        ]) {
+            expect(await answerOf(id)).toMatchObject({
+                status: 400, body: { errorCode: 'BAD PARAMETERS', errors: [{ path: ['shopId'] }] },
+            })
+        }
+        expect(await answerOf('2147483647')).toMatchObject({ status: 404, body: { errorCode: 'NOT FOUND' } })
+        expect(await answerOf(String(shopId))).toMatchObject({ status: 200, body: { id: chocolateId } })
+    })
 })
 
 async function sessionOfUser(userId: number) {
@@ -317,6 +354,12 @@ async function sessionOfUser(userId: number) {
         select: { groupId: true, order: true, admin: true, active: true },
     })
     return Session.fromJsObject({ user, permissions: ['PURCHASE_USE'], memberships })
+}
+
+async function createKioskKey(name: string) {
+    const apiKey = await apiKeyOperations.create.internalCall({ data: { name } })
+    await prisma.apiKey.update({ where: { id: apiKey.id }, data: { permissions: ['PURCHASE_ADMIN'] } })
+    return apiKey.key
 }
 
 function keyOf(name: string) {

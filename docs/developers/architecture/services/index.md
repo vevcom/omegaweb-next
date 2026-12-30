@@ -40,7 +40,7 @@ Whatever is no body, such as an action, a server capability or a test, hands an 
 ```typescript
 // schemas.ts
 export const fooDataFieldSchemas = z.object({ name: z.string().trim().min(2).max(40) })
-export const fooParamsFieldSchemas = z.object({ id: z.number() })
+export const fooParamsFieldSchemas = z.object({ id: Zpn.id() })
 
 // contract.ts
 export const fooContract = defineContract('foo', {

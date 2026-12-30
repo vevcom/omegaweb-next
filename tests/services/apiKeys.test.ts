@@ -134,6 +134,11 @@ describe('api key sessions', () => {
             .rejects.toMatchObject(invalidKey)
     })
 
+    test.each(['0', '-1', '12abc', '2147483648', '99999999999999999999'])('the id %s is that of no key', async id => {
+        await expect(ServerSession.fromApiKey(`id=${id}&key=wrong`))
+            .rejects.toMatchObject({ errorCode: 'BAD PARAMETERS', errors: [{ message: 'Ugyldig nøkkel' }] })
+    })
+
     test('an inactive key only reveals its state to a caller holding the secret', async () => {
         const apiKey = await createApiKey()
         await prisma.apiKey.update({ where: { id: apiKey.id }, data: { active: false } })

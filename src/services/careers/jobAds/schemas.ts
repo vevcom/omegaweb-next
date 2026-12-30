@@ -3,9 +3,6 @@ import { Zpn } from '@/lib/fields/zpn'
 import { JobAdDeadlineKind, JobType } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
-// As large as the column of an id, so a number no ad can have is refused before the database is asked.
-const jobAdId = z.number().int().positive().max(2 ** 31 - 1)
-
 export const jobAdDataFieldSchemas = z.object({
     companyId: z.number({
         errorMap: () => ({ message: 'Velg en bedrift' }),
@@ -25,9 +22,9 @@ export const jobAdParamsFieldSchemas = z.object({
     id: z.number(),
     jobAdId: z.number(),
     companyId: z.number(),
-    ids: z.array(jobAdId).max(maxStatisticsPerRead),
-    countedId: jobAdId,
-    countedIds: z.array(jobAdId).max(100),
+    ids: z.array(Zpn.id()).max(maxStatisticsPerRead),
+    countedId: Zpn.id(),
+    countedIds: z.array(Zpn.id()).max(100),
     name: z.string().max(100, 'Kan være høyst 100 tegn').nullable(),
     type: z.nativeEnum(JobType).nullable(),
 })
