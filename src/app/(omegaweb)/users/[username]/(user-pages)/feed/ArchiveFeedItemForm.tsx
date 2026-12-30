@@ -7,9 +7,9 @@ const ArchiveFeedItemSubmitter = Submitter.fromCapability(
     { capability: feedCapabilities.archive },
     ({ Step }) => ({ title, afterSave }: { title: string, afterSave: () => void }) => <>
         <Step afterSave={afterSave} runsWhenGone />
-        <Form.UnstyledSubmitButton className="btn-neutral" aria-label={`Arkiver ${title}`}>
+        <Form.SubmitButton.Unstyled className="btn-neutral" aria-label={`Arkiver ${title}`}>
             Arkiver
-        </Form.UnstyledSubmitButton>
+        </Form.SubmitButton.Unstyled>
         <Form.SubmitError errorRoom={false} />
     </>,
 )

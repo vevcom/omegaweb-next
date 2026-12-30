@@ -54,7 +54,7 @@ type AddPartProps = { button: ToolbarButtonProps }
 /** The button of one of the toolbar's forms, with the error that belongs to no field under it, over what is below. */
 function ToolbarSubmitButton({ children, ...attributes }: ToolbarButtonProps) {
     return <>
-        <Form.UnstyledSubmitButton {...attributes}>{children}</Form.UnstyledSubmitButton>
+        <Form.SubmitButton.Unstyled {...attributes}>{children}</Form.SubmitButton.Unstyled>
         <Form.SubmitError className="
             absolute top-full right-0 z-4 mt-1 px-2 py-1 rounded-inner whitespace-nowrap bg-base-100 text-s
         " />
@@ -70,7 +70,7 @@ function AskThenRemove() {
         <div ref={ref}>
             {asking ? (
                 <>
-                    <Form.UnstyledSubmitButton
+                    <Form.SubmitButton.Unstyled
                         title="Fjern"
                         aria-label="Bekreft fjerning"
                         autoFocus
@@ -81,7 +81,7 @@ function AskThenRemove() {
                     >
                         <FontAwesomeIcon icon={faTrash} />
                         Fjern?
-                    </Form.UnstyledSubmitButton>
+                    </Form.SubmitButton.Unstyled>
                     <Form.SubmitError className="
                         absolute top-full right-0 z-4 mt-1 px-2 py-1 rounded-inner whitespace-nowrap bg-base-100 text-s
                     " />

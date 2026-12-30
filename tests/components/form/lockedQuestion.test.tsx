@@ -71,7 +71,7 @@ async function mounted(inPopUp: boolean, withIcon: boolean) {
         navigateWith: '/steder',
         closePopUpOnSuccess: inPopUp ? 'create' : undefined,
     }
-    const iconButton = <Form.IconSubmitButton.Delete label="Opprett" confirmation="Sikker?" />
+    const iconButton = <Form.SubmitButton.Icon.Delete label="Opprett" confirmation="Sikker?" />
     const form = withIcon
         ? <Form.Form {...mount} props={{ beforeSave, button: iconButton }} submitButton={false} />
         : <Form.Form {...mount} props={{ beforeSave }} confirmation="Sikker?" />

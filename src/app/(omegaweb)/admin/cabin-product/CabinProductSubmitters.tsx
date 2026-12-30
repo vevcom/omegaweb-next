@@ -42,7 +42,7 @@ export const CreateCabinProductPriceSubmitter = Submitter.fromCapability({
 export const DestroyCabinProductPriceSubmitter = Submitter.fromCapability(
     { capability: cabinProductCapabilities.destroyPrice },
     () => ({ description }: { description: string }) => <>
-        <Form.IconSubmitButton.Delete
+        <Form.SubmitButton.Icon.Delete
             label={`Slett prisen «${description}»`}
             confirmation="Er du sikker på at du vil slette denne prisen?"
         />

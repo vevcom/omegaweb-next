@@ -23,11 +23,10 @@ import Text from './Text'
  * The other parts are placed inside any form. `Form.kinds` is the table of kinds, which a form with kinds of its
  * own binds as `kinds: { ...Form.kinds, map }`, each made with `Form.defineKind.controlled` or
  * `Form.defineKind.uncontrolled`. `Form.useRow` is for a client component inside a row of a list.
- * `Form.SubmitButton` is the button of a form given `submitButton={false}`, placed in its body.
- * `Form.UnstyledSubmitButton` is such a button with no look of its own, beside which `Form.SubmitError` places the
- * error the shared button shows.
- * `Form.IconSubmitButton` has the buttons that are one icon, each named for what it does and made from its icon in
- * `SubmitParts`, and `Form.SubmitError` is placed beside them too.
+ * `Form.SubmitButton` has the buttons a form given `submitButton={false}` places in its body: `Styled` is the shared
+ * button, `Unstyled` has no look of its own, and `Icon` has those that are one icon, each named for what it does and
+ * made from its icon in `SubmitParts`. `Styled` shows the error of the submit itself, and `Form.SubmitError` places
+ * it beside the others.
  * `Form.Text` is text among the fields, with the room below it that a field keeps for its error.
  */
 export const Form = {
@@ -35,12 +34,14 @@ export const Form = {
     Editable: MountedEditable,
     Allowed: MountedAllowed,
     SaveStatus,
-    SubmitButton,
-    UnstyledSubmitButton,
-    IconSubmitButton: {
-        Delete: DeleteIconSubmitButton,
-        Unlink: UnlinkIconSubmitButton,
-        Deactivate: DeactivateIconSubmitButton,
+    SubmitButton: {
+        Styled: SubmitButton,
+        Unstyled: UnstyledSubmitButton,
+        Icon: {
+            Delete: DeleteIconSubmitButton,
+            Unlink: UnlinkIconSubmitButton,
+            Deactivate: DeactivateIconSubmitButton,
+        },
     },
     SubmitError,
     Section,

@@ -19,7 +19,7 @@ const RegisterMemberSubmitter = Submitter.fromCapability(
         <Field kind="user" name="userId" label="Bruker" />
         <Values of={['userId']}>
             {([userId]) => userId !== undefined && <div className="sticky -bottom-1 z-2 pt-3 pb-1 bg-base-100">
-                <Form.SubmitButton className="w-full!">Meld på</Form.SubmitButton>
+                <Form.SubmitButton.Styled className="w-full!">Meld på</Form.SubmitButton.Styled>
             </div>}
         </Values>
     </>,

@@ -18,7 +18,7 @@ export const ChangeEmailSubmitter = Submitter.fromCapability(
         {user.acceptedTerms && (
             <Field kind="password" name="currentPassword" label="Nåværende passord" current />
         )}
-        <Form.SubmitButton>Endre e-post</Form.SubmitButton>
+        <Form.SubmitButton.Styled>Endre e-post</Form.SubmitButton.Styled>
         <Result>{result => result && <p>
             {result.verified
                 ? `E-posten er ${result.email}.`

@@ -15,13 +15,13 @@ import type { Context, ReactNode } from 'react'
  * the form's own button takes, and the submitter's `submitColor` when given no colour.
  */
 export default function SubmitButton(look: ButtonLook) {
-    return <ButtonOfForm {...look} part="Form.SubmitButton" />
+    return <ButtonOfForm {...look} part="Form.SubmitButton.Styled" />
 }
 
 /**
  * A button of a form that has several, which sends the values of `sends` beside the fields when it is pressed. The
- * form remembers which was pressed last: that one shows of the submit what `Form.SubmitButton` does, and the others
- * show nothing and cannot be pressed meanwhile. Enter in a field presses the first of them.
+ * form remembers which was pressed last: that one shows of the submit what `Form.SubmitButton.Styled` does, and the
+ * others show nothing and cannot be pressed meanwhile. Enter in a field presses the first of them.
  */
 export function makeSubmit(OwnStoreContext: Context<FormStore | null>) {
     return function Submit({ sends, ...look }: ButtonLook & { sends: object }) {

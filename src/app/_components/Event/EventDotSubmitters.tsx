@@ -89,7 +89,7 @@ export const GiveDotsToAbsenteesSubmitter = Submitter.fromCapability({
     <Field kind="string" name="reason" label="Grunn" />
     <Field kind="absentees" name="userIds" label="Får prikker" absentees={absentees} />
     <Values of={['userIds']}>
-        {([userIds]) => <Form.SubmitButton>{`Gi prikker til ${userIds?.length ?? 0}`}</Form.SubmitButton>}
+        {([userIds]) => <Form.SubmitButton.Styled>{`Gi prikker til ${userIds?.length ?? 0}`}</Form.SubmitButton.Styled>}
     </Values>
 </>)
 

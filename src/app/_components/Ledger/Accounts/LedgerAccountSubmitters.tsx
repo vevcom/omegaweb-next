@@ -47,7 +47,7 @@ export const RemoveGroupFromLedgerAccountSubmitter = Submitter.fromCapability(
     updateLedgerAccountAsAdminConfig,
     ({ Field }) => ({ groupName }: { groupName: string }) => <>
         <Field kind="hidden" name="removeGroupIds" label="Gruppe" />
-        <Form.IconSubmitButton.Unlink
+        <Form.SubmitButton.Icon.Unlink
             label={`Fjern ${groupName} fra kontoen`}
             confirmation={
                 `Er du sikker på at du vil fjerne ${groupName} fra kontoen? `

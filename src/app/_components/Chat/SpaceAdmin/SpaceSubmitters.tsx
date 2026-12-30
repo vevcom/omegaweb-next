@@ -26,7 +26,7 @@ export const UpdateRoomSubmitter = Submitter.fromContract(
 export const DestroyRoomSubmitter = Submitter.fromContract(
     { entry: chatSpaceContract.destroyRoom },
     () => ({ roomName }: { roomName: string }) => <>
-        <Form.IconSubmitButton.Delete
+        <Form.SubmitButton.Icon.Delete
             label={`Slett rommet ${roomName}`}
             confirmation={`Slette rommet ${roomName}? Alle blir tatt ut av det, og meldingene blir borte.`}
         />
@@ -45,7 +45,7 @@ export const RemoveRoomMembersSubmitter = Submitter.fromContract(
     { entry: chatSpaceContract.removeRoomMembers },
     ({ Field }) => ({ name, roomName }: { name: string, roomName: string }) => <>
         <Field kind="hidden" name="userIds" label="Medlem" />
-        <Form.IconSubmitButton.Unlink
+        <Form.SubmitButton.Icon.Unlink
             label={`Fjern ${name} fra rommet ${roomName}`}
             confirmation={`Fjerne ${name} fra rommet ${roomName}?`}
         />
@@ -57,9 +57,9 @@ export const AddMembersSubmitter = Submitter.fromContract(
     { entry: chatSpaceContract.addMembers },
     ({ Field, Values }) => ({ readPage }: AddMembersProps) => (readPage ? <>
         <Values of={['userIds']}>
-            {([userIds]) => userIds && userIds.length > 0 && <Form.SubmitButton>
+            {([userIds]) => userIds && userIds.length > 0 && <Form.SubmitButton.Styled>
                 Legg til {userIds.length} bruker(e)
-            </Form.SubmitButton>}
+            </Form.SubmitButton.Styled>}
         </Values>
         <Field kind="users" name="userIds" label="Nye medlemmer" readPage={readPage} />
     </> : <Field kind="hidden" name="userIds" label="Medlem" />),
@@ -69,7 +69,7 @@ export const RemoveMembersSubmitter = Submitter.fromContract(
     { entry: chatSpaceContract.removeMembers },
     ({ Field }) => ({ name }: { name: string }) => <>
         <Field kind="hidden" name="userIds" label="Medlem" />
-        <Form.IconSubmitButton.Unlink
+        <Form.SubmitButton.Icon.Unlink
             label={`Fjern ${name} fra chatområdet`}
             confirmation={`Fjerne ${name} fra chatområdet og rommene i det?`}
         />

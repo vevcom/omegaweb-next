@@ -40,7 +40,7 @@ export const AddRevueGroupToRevueSubmitter = Submitter.fromCapability(
 export const RemoveRevueGroupFromRevueSubmitter = Submitter.fromCapability(
     { capability: revueGroupCapabilities.removeFromRevue },
     () => ({ groupName }: { groupName: string }) => <>
-        <Form.IconSubmitButton.Unlink
+        <Form.SubmitButton.Icon.Unlink
             label={`Ta ${groupName} ut av revyen`}
             confirmation={`Ta ${groupName} ut av revyen? Gruppen og medlemmene dens blir som de er.`}
         />

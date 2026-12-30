@@ -270,7 +270,7 @@ describe('what a form does', () => {
         expect(mockRouter.push).toHaveBeenCalledWith('/steder/b')
     })
 
-    test('with submitButton={false} has only the Form.SubmitButton its body places', () => {
+    test('with submitButton={false} has only the Form.SubmitButton.Styled its body places', () => {
         const { CreateSubmitter } = fixtures
         const rendered = (submitButton: boolean) => renderToStaticMarkup(
             <Form.Form submitter={CreateSubmitter} props={{}} navigateWith="/" submitButton={submitButton} />

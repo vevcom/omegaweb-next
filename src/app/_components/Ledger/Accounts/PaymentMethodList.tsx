@@ -9,7 +9,7 @@ import type { FilteredPaymentMethod } from '@/services/stripeCustomers/types'
 const DeletePaymentMethodSubmitter = Submitter.fromCapability(
     { capability: stripeCustomerCapabilities.deleteSavedPaymentMethod },
     () => ({ methodName }: { methodName: string }) => <>
-        <Form.IconSubmitButton.Delete
+        <Form.SubmitButton.Icon.Delete
             label={`Slett ${methodName}`}
             confirmation={`Er du sikker på at du vil slette ${methodName}? Det må legges inn på nytt for å lagres igjen.`}
         />

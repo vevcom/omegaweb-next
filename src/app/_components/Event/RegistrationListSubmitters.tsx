@@ -28,9 +28,9 @@ export const MoveToQuotaSubmitter = Submitter.fromCapability(
                 options={choices.map(quota => ({ value: quota.id, label: quota.name }))}
             />
         </div>
-        <Form.SubmitButton className="relative w-auto!">
+        <Form.SubmitButton.Styled className="relative w-auto!">
             Flytt<span className="sr-only"> {registrantName} til kvoten</span>
-        </Form.SubmitButton>
+        </Form.SubmitButton.Styled>
     </>,
 )
 
@@ -50,9 +50,9 @@ export const MoveToSlotSubmitter = Submitter.fromCapability(
                 errorRoom={false}
             />
         </div>
-        <Form.SubmitButton className="relative w-auto!">
+        <Form.SubmitButton.Styled className="relative w-auto!">
             Flytt<span className="sr-only"> {registrantName} til tidsluken</span>
-        </Form.SubmitButton>
+        </Form.SubmitButton.Styled>
     </>,
 )
 
@@ -64,7 +64,7 @@ export const SetManuallyPaidSubmitter = Submitter.fromCapability(
 export const DestroyRegistrationAsAdminSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.destroyAsAdmin },
     () => ({ registrantName }: { registrantName: string }) => <>
-        <Form.IconSubmitButton.Delete
+        <Form.SubmitButton.Icon.Delete
             label={`Slett påmeldingen til ${registrantName}`}
             confirmation={`Er du sikker på at du vil slette påmeldingen til ${registrantName}?`}
         />
