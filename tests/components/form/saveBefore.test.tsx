@@ -41,6 +41,15 @@ afterEach(async () => {
 
 // The last save is remembered between the tests by what it started from, so each starts from a name of its own.
 describe('a form with a save bar mounted again while the save of the one before is under way', () => {
+    test('shows on its own button that it waits', async () => {
+        await savingAndGone('shown')
+        await page.render(await renaming('shown'))
+        expect(waits()).toBe(true)
+
+        await answered(answer.saves)
+        expect(waits()).toBe(false)
+    })
+
     test('waits for the answer, reads the page again once and is then open', async () => {
         await savingAndGone('saved')
         await page.render(await renaming('saved'))
@@ -129,6 +138,21 @@ test('a form with a save bar takes no input after its save until the page it ref
     expect(locked()).toBe(false)
 })
 
+test('the button of a save bar cannot be pressed with nothing unsaved, but for while its success shows', async () => {
+    page = await mountedInFakeDocument(await renaming('held'))
+    expect(ownButton().disabled).toBe(true)
+
+    await page.typeIn(page.all('INPUT')[0], 'b')
+    expect(ownButton().disabled).toBe(false)
+    await page.press('Opprett')
+    await answered(answer.saves)
+    expect(page.text()).toContain('Alt er lagret.')
+    expect(ownButton().disabled).toBe(false)
+
+    await passed(SUCCESS_FEEDBACK_TIME)
+    expect(ownButton().disabled).toBe(true)
+})
+
 async function renaming(name: string, given: { refreshOnSuccess?: boolean } = {}) {
     const [{ RenameWithFieldSubmitter }, { Form }] = await loading
     return <Form.Form submitter={RenameWithFieldSubmitter} saveBar defaultValues={{ name }} {...given} />
@@ -159,7 +183,12 @@ function locked() {
 
 /** Whether the button waits, as it does in a form with no save bar, which is not locked. */
 function waits() {
-    return propsOf(page.all('BUTTON')[0])['aria-disabled']
+    return ownButton()['aria-disabled']
+}
+
+/** The last button of the form, after "Forkast", found by its place since a spinner takes its label's while it waits. */
+function ownButton() {
+    return propsOf(page.all('BUTTON').slice(-1)[0])
 }
 
 /** Shows the page read again once it arrives, and until then the one before, as Next's router does. */
