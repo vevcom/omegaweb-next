@@ -3,14 +3,18 @@
 Her bytter du profilbilde, bio, lenker til sosiale medier, mobilnummer, allergier og tema.
 
 1. Åpne profilen din.
-2. Trykk **Innstillinger**, og så **Generelt**.
+2. Trykk **Rediger profil** i menyen på profilen. På telefon trykker du først på listeikonet nederst til høyre.
 3. Endre det du vil:
    - Profilbilde: trykk **Velg bilde**, finn bildet, og trykk **Last opp**.
    - Bio: skriv rett i feltet. Det lagres av seg selv.
    - Lenker til profilene dine andre steder: skriv brukernavnet ditt under **Sosiale medier**, slik feltet viser, eller
      lim inn adressen til profilen. Trykk **Lagre**. Tøm feltet for å ta bort en lenke.
-   - Mobilnummer, allergier, kjønn, sivilstatus og samtykke til bilder: endre under **Profilinnstillinger**, og trykk
-     **Lagre**.
+
+## Endre mobilnummer, allergier og andre opplysninger
+
+1. Trykk **Personalia** i menyen på profilen.
+2. Endre mobilnummer, allergier, kjønn, sivilstatus eller samtykke til bilder under **Profilinnstillinger**.
+3. Trykk **Lagre**.
 
 Mobilnummeret skrives med bare tall, uten mellomrom.
 
@@ -30,11 +34,11 @@ mobilnummer og allergier.
 
 ## Bytt tema
 
-1. Trykk **Innstillinger**, og så **Tema**.
+1. Trykk **Tema** i menyen på profilen.
 2. Velg et tema i lista, og trykk **Velg tema**.
 
 ## Hvis det ikke virker
 
-- Du vil endre navn eller brukernavn: det kan du ikke gjøre selv. Ta kontakt med HS. Adressen står øverst under
-  **Profilinnstillinger**.
+- Du vil endre navn eller brukernavn: det kan du ikke gjøre selv. Ta kontakt med HS. Adressen står på siden
+  **Personalia**, øverst under **Profilinnstillinger**.
 - Du vil bytte passord: se [Logg inn og ut](../kom-i-gang/logge-inn.md#få-nytt-passord).

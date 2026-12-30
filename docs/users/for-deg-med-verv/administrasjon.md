@@ -8,8 +8,8 @@ ulike verv ser hver sin meny.
 ## På telefon
 
 1. Trykk på menyknappen med tre streker nederst, og velg **Administrasjon** helt til slutt i menyen.
-2. Menyen for administrasjon står åpen når du kommer. Trykk på siden du vil til, så lukkes den.
-3. Trykk på den runde knappen med tre streker øverst til høyre for å få den fram igjen.
+2. Du kommer til menyen for administrasjon. Trykk på siden du vil til.
+3. Trykk på listeikonet **Meny** nederst til høyre på siden for å komme tilbake til menyen.
 
 Mange av listene er bredere enn skjermen. Dra dem sidelengs for å se resten.
 

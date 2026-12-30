@@ -7,7 +7,7 @@ av](melde-seg-pa.md#når-påmeldingen-er-bindende).
 Se prikkene dine slik:
 
 1. Åpne profilen din.
-2. Trykk **Prikker** i linja nederst. På telefon er det ikonet med en ring med en prikk i, sist i linja.
+2. Trykk **Prikker** i menyen på profilen. På telefon trykker du først på listeikonet nederst til høyre.
 
 Øverst står det hvor mange aktive prikker du har. I tabellen ser du grunnen, hvem som ga dem, og når de går ut under
 **Utløpstider**.

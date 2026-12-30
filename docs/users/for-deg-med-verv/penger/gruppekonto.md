@@ -7,7 +7,8 @@ ut, og fryser den hvis noe er galt.
 2. Trykk på kontoen i lista.
 
 Lista viser bare kontoene til grupper. Kontoen til et medlem finner du fra profilen til personen: trykk
-**Innstillinger**, og så **Administrer konto**. Det kan bare de som styrer alle kontoene.
+**Administrer konto** i menyen der. På telefon trykker du først på listeikonet nederst til høyre på profilen. Det kan bare
+de som styrer alle kontoene.
 
 ## Lag en konto
 

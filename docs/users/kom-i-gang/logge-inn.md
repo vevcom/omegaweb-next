@@ -22,7 +22,8 @@ Etterpå logger du inn med det nye passordet.
 
 ## Logg ut
 
-Åpne profilen din, og trykk **Logg ut**. Da slutter du også å få push-varsler på den enheten.
+Åpne profilen din, og trykk **Logg ut** nederst i menyen på profilen. På telefon trykker du først på listeikonet nederst
+til høyre. Når du logger ut, slutter du også å få push-varsler på den enheten.
 
 ## Hvis det ikke virker
 

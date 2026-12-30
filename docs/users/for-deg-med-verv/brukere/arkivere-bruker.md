@@ -6,7 +6,7 @@ slettet, og du kan åpne brukeren igjen.
 ## Arkiver en bruker
 
 1. Søk opp personen under **Broedre iitem Systre** i menyen, og åpne profilen.
-2. Trykk **Innstillinger**, og velg **Generelt**.
+2. Trykk **Administrer bruker** i menyen på profilen. På telefon trykker du først på listeikonet nederst til høyre.
 3. Gå til **Arkiver bruker**, og trykk **Arkiver brukeren**.
 4. Svar **Ja**.
 
@@ -23,6 +23,7 @@ Personen kan logge inn igjen med en gang.
 
 ## Hvis det ikke virker
 
-- Du ser ikke **Arkiver bruker** eller **Arkiverte brukere**: du har ikke tilgang til å styre brukere.
+- Du ser ikke **Administrer bruker**, **Arkiver bruker** eller **Arkiverte brukere**: du har ikke tilgang til å styre
+  brukere.
 - Du finner ikke personen under **Broedre iitem Systre**: brukeren kan være arkivert allerede. Se i **Arkiverte
   brukere**.

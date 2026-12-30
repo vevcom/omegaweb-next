@@ -22,8 +22,8 @@ Legg personen til i en gruppe som har tilgangen. Finnes det ingen som passer, ka
 
 Se hva noen har fra før slik:
 
-1. Åpne profilen til personen, og trykk **Innstillinger**.
-2. Velg **Tilganger**.
+1. Åpne profilen til personen.
+2. Trykk **Tilganger** i menyen på profilen. På telefon trykker du først på listeikonet nederst til høyre.
 
 ## Bestem hva alle får gjøre
 

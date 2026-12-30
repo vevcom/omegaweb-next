@@ -3,7 +3,7 @@
 På chatten skriver du med andre i Omega, både én til én og i komiteens egne rom.
 
 1. Åpne profilen din.
-2. Trykk **Chat** i linja nederst. På telefon er det snakkeboblene.
+2. Trykk **Chat** i menyen på profilen. På telefon trykker du først på listeikonet nederst til høyre.
 3. Trykk **Åpne chatten**, og logg inn med samme innlogging som her.
 
 Du får konto på chatten første gang du logger inn der.

@@ -4,7 +4,8 @@ Feeden er ei liste over varsler på profilen din, så du kan lese dem når det p
 
 ## Få varsler i feeden
 
-1. Åpne profilen din, og trykk **Innstillinger** og så **Varslinger**.
+1. Åpne profilen din, og trykk **Varslinger** i menyen på profilen. På telefon trykker du først på listeikonet nederst
+   til høyre.
 2. Kryss av for **Feed** ved hver kanal du vil ha der. Valget lagres med en gang.
 
 Varsler som kom før du krysset av, blir ikke med. Når du melder deg på et arrangement, kommer viktig informasjon om det i
@@ -13,7 +14,7 @@ feeden uten at du krysser av selv.
 ## Les varslene
 
 1. Åpne profilen din.
-2. Trykk **Feed** i linja nederst. På telefon er det ikonet med en innboks.
+2. Trykk **Feed** i menyen på profilen. På telefon trykker du først på listeikonet nederst til høyre.
 3. Trykk på tittelen for å gå til det varselet handler om. Er den ikke en lenke, har varselet ingen side.
 
 De nyeste står øverst, og flere kommer når du blar nedover. Det står **Ny** ved dem du ikke har sett før.

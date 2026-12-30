@@ -5,7 +5,7 @@ Her setter du inn penger, lagrer bankkort og ser hva du har brukt. Beløpene st�
 ## Sett inn penger
 
 1. Åpne profilen din.
-2. Trykk **Konto** i linja nederst. På telefon er det pengeseddelen.
+2. Trykk **Konto** i menyen på profilen. På telefon trykker du først på listeikonet nederst til høyre.
 3. Trykk **Sett inn**.
 4. Skriv beløpet, og fyll inn bankkortet.
 5. Trykk **Sett inn**.

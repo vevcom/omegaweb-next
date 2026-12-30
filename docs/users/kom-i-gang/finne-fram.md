@@ -34,7 +34,7 @@ profilen din er øverst til høyre.
   står det i menyen, under **Søk**. Du må være logget inn for å åpne siden.
 - Nye varsler i [feeden](../profilen/feed.md) din: øverst på sidene, på datamaskin til høyre, til du har sett dem i
   feeden eller tatt dem bort.
-- Omega-ID, påmeldinger, feeden, e-post, chat, konto og prikker: linja nederst på profilen din. Se
+- Omega-ID, påmeldinger, feeden, e-post, chat, konto, prikker og innstillinger: menyen på profilen din. Se
   [Profilen din](../profilen/index.md).
 - Hva som er nytt på nettsidene, og koden bak dem: trykk **Versjon** nederst på forsiden. **Kildekoden på GitHub** står
   øverst på siden du kommer til.

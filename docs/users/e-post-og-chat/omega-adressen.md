@@ -3,7 +3,7 @@
 Du har en egen e-postadresse hos Omega. Her finner du den, leser e-posten og velger om den skal videresendes.
 
 1. Åpne profilen din.
-2. Trykk **E-post** i linja nederst. På telefon er det konvolutten.
+2. Trykk **E-post** i menyen på profilen. På telefon trykker du først på listeikonet nederst til høyre.
 3. Adressen står under **E-postadresse**.
 4. Trykk **Åpne postkassen** for å lese og svare. Logg inn med samme innlogging som på nettsidene.
 

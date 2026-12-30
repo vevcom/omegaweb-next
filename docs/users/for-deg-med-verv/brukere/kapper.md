@@ -5,8 +5,8 @@ først, og den bestemmer fargen på profilen. Under **Administrasjon** heter de 
 
 ## Gi noen en kappe
 
-1. Åpne profilen til personen, og trykk **Innstillinger**.
-2. Velg **Kapper**.
+1. Åpne profilen til personen.
+2. Trykk **Kapper** i menyen på profilen. På telefon trykker du først på listeikonet nederst til høyre.
 3. Trykk **Tildel** ved kappen. Trykk **Fjern** for å ta den tilbake.
 
 ## Lag en ny
