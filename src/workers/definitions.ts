@@ -127,19 +127,19 @@ export const workers = {
             try {
                 await cancelStaleLedgerTransactions()
             } catch (error) {
-                logger.error(`Ledger sweeper failed to cancel stale transactions: ${error}`)
+                logger.error('Ledger sweeper failed to cancel stale transactions', { error })
             }
 
             try {
                 await reimburseUnclaimedPayments()
             } catch (error) {
-                logger.error(`Ledger sweeper failed to reimburse unclaimed payments: ${error}`)
+                logger.error('Ledger sweeper failed to reimburse unclaimed payments', { error })
             }
 
             try {
                 await flagUnbalancedLedgerTransactions()
             } catch (error) {
-                logger.error(`Ledger sweeper failed to flag unbalanced transactions: ${error}`)
+                logger.error('Ledger sweeper failed to flag unbalanced transactions', { error })
             }
         },
     },
@@ -195,7 +195,7 @@ async function dispatchNextOrLog(name: Parameters<typeof dispatchNext>[0]) {
     try {
         return await dispatchNext(name)
     } catch (error) {
-        logger.error(`Notification worker failed to dispatch a notification by ${name}: ${error}`)
+        logger.error(`Notification worker failed to dispatch a notification by ${name}`, { error })
         return false
     }
 }

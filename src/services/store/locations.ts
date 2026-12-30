@@ -48,7 +48,7 @@ export async function writeStoreContent(
             await backend.write(key, content)
             return location
         } catch (error) {
-            logger.warn(`The store failed to write ${key} to ${location}: ${error}`)
+            logger.warn(`The store failed to write ${key} to ${location}`, { error })
             failure = error
         }
     }

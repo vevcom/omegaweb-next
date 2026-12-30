@@ -1,4 +1,4 @@
-import { describeError, describeErrorsIn, isError, read } from './describeError'
+import { describeError, describeErrorsIn, describeThrown, isError, read } from './describeError'
 import { describeText } from './withoutSecrets'
 import type winston from 'winston'
 
@@ -34,7 +34,10 @@ function lineOf(handed: unknown[]) {
         return { ...fields, message: joined(text, message) || fields.name }
     }
     const fields = Object.fromEntries(
-        Object.keys(given).map(key => [key, describeErrorsIn(read(given, key), text, [given])])
+        Object.keys(given).map(key => {
+            const describe = key === 'error' ? describeThrown : describeErrorsIn
+            return [key, describe(read(given, key), text, [given])]
+        })
     )
     return { ...fields, message: joined(text, fields.message) }
 }

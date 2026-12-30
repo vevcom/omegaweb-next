@@ -55,7 +55,7 @@ async function runWorkers(selected: Worker[]) {
             try {
                 if (await tick(progress)) continue
             } catch (error) {
-                logger.error(`${name} tick failed: ${error}`)
+                logger.error(`${name} tick failed`, { error })
             } finally {
                 lastProgressAt.delete(name)
             }
@@ -73,7 +73,7 @@ async function runWorkers(selected: Worker[]) {
             return
         }
         await writeFile(HEARTBEAT_FILE, String(Date.now())).catch((error: unknown) => {
-            logger.error(`Workers failed to write their heartbeat: ${error}`)
+            logger.error('Workers failed to write their heartbeat', { error })
         })
     }
 
@@ -123,6 +123,6 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-    logger.error(`Workers crashed: ${error}`)
+    logger.error('Workers crashed', { error })
     process.exitCode = 1
 })

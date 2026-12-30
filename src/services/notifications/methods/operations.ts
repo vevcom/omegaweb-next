@@ -228,7 +228,7 @@ export const notificationMethodOperations = {
             }
 
             const kept = tries.filter(tried => tried.fate === 'KEPT')
-            kept.forEach(({ reason }) => logger.error(`Failed to send a weekly digest: ${reason}`))
+            kept.forEach(({ reason }) => logger.error('Failed to send a weekly digest', { error: reason }))
 
             return { digests: tries.filter(({ fate }) => fate === 'SENT').length, failed: kept.length }
         },

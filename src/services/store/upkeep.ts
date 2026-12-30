@@ -192,13 +192,13 @@ export async function moveFilesToPreferredLocation(upkeep: StoreUpkeep, progress
             try {
                 await target.backend.write(key, content)
             } catch (error) {
-                logger.warn(`Stopped moving the files of ${purpose} to ${target.location}, which refused ${key}: ${error}`)
+                logger.warn(`Stopped moving the files of ${purpose} to ${target.location}, which refused ${key}`, { error })
                 lost.push(...await repairOrCollectLost(upkeep, inNoLocation))
                 return report()
             }
             await prisma.storeFile.updateMany({ where: { id: file.id }, data: { location: target.location } })
             await source?.destroy(key).catch((error: unknown) => {
-                logger.error(`Failed to destroy ${key} in ${file.location} after moving it: ${error}`)
+                logger.error(`Failed to destroy ${key} in ${file.location} after moving it`, { error })
             })
             moved++
         }

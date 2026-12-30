@@ -1,11 +1,12 @@
 import { insertTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
+import logger from '@/lib/logger'
 import { prisma } from '@/prisma-pn-client-instance'
 import { aliasMailAddressOperations, aliasOperations } from '@/services/mail/alias/operations'
 import { userOperations } from '@/services/users/operations'
 import { defaultVevenMailAddressLocalPart, vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
 import { giveMissingVevenMailAddresses } from '@/services/users/missingVevenMailAddresses'
-import { afterEach, describe, expect, test } from '@jest/globals'
+import { afterEach, describe, expect, jest, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { UserFiltered } from '@/services/users/types'
@@ -38,6 +39,7 @@ const addressOf = async (userId: number) =>
     (await prisma.user.findUniqueOrThrow({ where: { id: userId } })).vevenMailAddress
 
 afterEach(async () => {
+    jest.restoreAllMocks()
     await prisma.user.deleteMany({ where: { username: { startsWith: 'test-' } } })
     await prisma.mailAlias.deleteMany({ where: { address: { startsWith: 'test-' } } })
     await prisma.mailAddress.deleteMany({ where: { address: { startsWith: 'test-' } } })
@@ -59,6 +61,25 @@ describe('the address a user has by default', () => {
             implementationParams: { userId: user.id },
         })
         expect(mailAddress).toMatchObject({ address: `test-invited@${DOMAIN}`, forwardsToPrivateEmail: true })
+    })
+
+    test('is none when it cannot be given, and the user is created and the log has the error', async () => {
+        const error = new Error('No address today')
+        jest.spyOn(vevenMailAddressOperations.internal.createDefault, 'internalCall').mockRejectedValueOnce(error)
+        const warn = jest.spyOn(logger, 'warn').mockImplementation(() => logger)
+
+        const user = await userOperations.create.internalCall({
+            data: {
+                email: 'test-without@private.test',
+                firstname: 'Test',
+                lastname: 'Testesen',
+                username: 'test-without',
+                emailVerified: new Date().toISOString(),
+            },
+        })
+
+        expect(await addressOf(user.id)).toBeNull()
+        expect(warn.mock.calls).toEqual([['Could not give the new user test-without a mail address', { error }]])
     })
 
     test('gets a number when the username is an alias\'s address or another user\'s', async () => {

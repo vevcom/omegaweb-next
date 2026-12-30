@@ -88,7 +88,7 @@ export const userOperations = {
             await vevenMailAddressOperations.internal.createDefault.internalCall({
                 params: { id: user.id },
             }).catch((error: unknown) => {
-                logger.warn(`Could not give the new user ${user.username} a mail address: ${error}`)
+                logger.warn(`Could not give the new user ${user.username} a mail address`, { error })
             })
 
             // Not awaited: the user exists either way, and the response must not wait on the mail

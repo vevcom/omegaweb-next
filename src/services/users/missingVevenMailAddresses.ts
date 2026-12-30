@@ -25,7 +25,7 @@ export async function giveMissingVevenMailAddresses(): Promise<number> {
             await vevenMailAddressOperations.internal.createDefault.internalCall({ params: { id: user.id } })
             given += 1
         } catch (error) {
-            logger.error(`Could not give the user ${user.username} a mail address: ${error}`)
+            logger.error(`Could not give the user ${user.username} a mail address`, { error })
         }
     }
     if (given > 0) logger.info(`Gave ${given} users the mail address they have by default`)

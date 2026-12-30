@@ -64,6 +64,11 @@ export function describeErrorsIn(value: unknown, said = '', within: object[] = [
     return Object.fromEntries(Object.keys(value).map(key => [key, describeErrorsIn(read(value, key), said, inside)]))
 }
 
+/** What was thrown, which the field `error` holds. What is no error may hold anything, so only its known fields are told. */
+export function describeThrown(thrown: unknown, said = '', within: object[] = []): unknown {
+    return isError(thrown) ? describeErrorsIn(thrown, said, within) : describePart(thrown, within)
+}
+
 /** The list, up to its first errors when it has many, since each takes time and a whole stack in the line. */
 function firstErrorsOf(list: unknown[]): unknown[] {
     let errors = 0

@@ -5,8 +5,8 @@ const letter = '\\p{L}\\p{M}\\p{N}'
 const mailName = new RegExp(`(?<![${letter}_.+-])[${letter}_.+-]+@(?=[${letter}-]+\\.[${letter}])`, 'gu')
 
 /**
- * The text of an error as the log may hold it: without the query Prisma repeats in it, without tokens,
- * passwords, the values of a row and the name part of mail addresses, and cut when it is very long.
+ * The text of an error as the log may hold it: without the query Prisma and the arguments Redis repeat in it, without
+ * tokens, passwords, the values of a row and the name part of mail addresses, and cut when it is very long.
  */
 export function describeText(text: string) {
     const held = withoutSecrets(withoutQuery(text))
@@ -16,6 +16,8 @@ export function describeText(text: string) {
 /** Each pattern starts at the start of a word or at fixed letters, so a long text takes time by its length alone. */
 export function withoutSecrets(text: string) {
     return text
+        // Redis repeats the arguments of a command it does not know, to the end of its answer.
+        .replace(/( with args beginning with:)[\s\S]*/, '$1 ***')
         .replace(/(\w:\/\/)[^\s/]*@/g, '$1***@')
         .replace(/\w:\/\/[^\s'"`<>]+/g, withoutUrlQuery)
         .replace(/\b(Bearer|Basic) +(?:[\w.~+/=-]{16,}|[a-z.~+/=_-]*\d[\w.~+/=-]*)/gi, '$1 ***')
