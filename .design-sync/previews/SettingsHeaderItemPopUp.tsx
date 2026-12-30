@@ -20,12 +20,12 @@ const panel = (
 )
 
 export const Trigger = () => (
-    <SettingsHeaderItemPopUp popUpKey="settings-trigger">{panel}</SettingsHeaderItemPopUp>
+    <SettingsHeaderItemPopUp popUpKey="settings-trigger" ariaLabel="Innstillinger for siden">{panel}</SettingsHeaderItemPopUp>
 )
 
 export const Opened = () => (
     <OpenOnMount>
-        <SettingsHeaderItemPopUp popUpKey="settings-opened">{panel}</SettingsHeaderItemPopUp>
+        <SettingsHeaderItemPopUp popUpKey="settings-opened" ariaLabel="Innstillinger for siden">{panel}</SettingsHeaderItemPopUp>
     </OpenOnMount>
 )
 

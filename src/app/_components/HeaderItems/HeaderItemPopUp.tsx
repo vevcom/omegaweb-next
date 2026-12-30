@@ -15,7 +15,14 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import type { PropTypes as PopUpProps } from '@/components/PopUp/PopUp'
 
-type PropTypes = Omit<PopUpProps, 'showButtonContent'> & { scale?: number, label?: React.ReactNode }
+type PropTypes = Omit<PopUpProps, 'showButtonContent'> & { scale?: number, label?: string }
+
+/** A button that shows only its icon says what it opens in `ariaLabel`, unless it is given words to show. */
+type IconPropTypes = PropTypes & ({ ariaLabel: string } | { label: string })
+
+function createIconPopUp(icon: FontAwesomeIconProps['icon'], scale?: number): (props: IconPropTypes) => React.ReactNode {
+    return createHeaderItemPopUp(icon, scale)
+}
 
 function createHeaderItemPopUp(icon: FontAwesomeIconProps['icon'] | null, scale = 40, defaultLabel?: string) {
     return function HeadItemPopUp({ showButtonClass, children, scale: overrideScale, label = defaultLabel, ...props }:
@@ -66,33 +73,33 @@ export const AddHeaderItemPopUp = createHeaderItemPopUp(faPlus, 40, 'Ny')
 /**
  * Component that can be used to show a help pop up for a page
  */
-export const HelpHeaderItemPopUp = createHeaderItemPopUp(faQuestionCircle, 18)
+export const HelpHeaderItemPopUp = createIconPopUp(faQuestionCircle, 18)
 
 /**
  * Component that can be used to show a settings pop up for a page
  */
-export const SettingsHeaderItemPopUp = createHeaderItemPopUp(faCog, 18)
+export const SettingsHeaderItemPopUp = createIconPopUp(faCog, 18)
 
 /**
  * Component that can be used to show a pop up about the users of a page. No page uses it now, but
  * the design system shows it, see .design-sync.
  */
-export const UsersHeaderItemPopUp = createHeaderItemPopUp(faUsers, 18)
+export const UsersHeaderItemPopUp = createIconPopUp(faUsers, 18)
 
 /**
  * Component that can be used to show an upload pop up for a page
  */
-export const UploadHeaderItemPopUp = createHeaderItemPopUp(faUpload)
+export const UploadHeaderItemPopUp = createIconPopUp(faUpload)
 
 /**
  * Component that can be used to show a visibility pop up for a page
  */
-export const VisibilityHeaderItemPopUp = createHeaderItemPopUp(faEye)
+export const VisibilityHeaderItemPopUp = createIconPopUp(faEye)
 
 /**
  * Component that can be used to show a tag pop up for a page
  */
-export const TagHeasderItemPopUp = createHeaderItemPopUp(faTag)
+export const TagHeasderItemPopUp = createIconPopUp(faTag)
 
 /**
  * Component that can be used to show a archive pop up for a page

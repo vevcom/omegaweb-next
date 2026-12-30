@@ -45,7 +45,11 @@ const { page, generateMetadata } = serverPage({
                     </AddHeaderItemPopUp>
                 </Form.Allowed>
                 <Form.Allowed submitter={UpdateCabinProductSubmitter}>
-                    <SettingsHeaderItemPopUp scale={40} popUpKey="UpdateCabinProduct">
+                    <SettingsHeaderItemPopUp
+                        scale={40}
+                        popUpKey="UpdateCabinProduct"
+                        ariaLabel={`Innstillinger for ${data.product.name}`}
+                    >
                         <Form.Form
                             submitter={Submitter.bind(UpdateCabinProductSubmitter, { params: { id: data.product.id } })}
                             defaultValues={{ name: data.product.name }}

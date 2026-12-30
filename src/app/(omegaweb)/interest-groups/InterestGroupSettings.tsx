@@ -26,7 +26,11 @@ export default function InterestGroupSettings({
 
     return (
         <Form.Editable submitter={update}>
-            <SettingsHeaderItemPopUp scale={40} popUpKey={popUpKey}>
+            <SettingsHeaderItemPopUp
+                scale={40}
+                popUpKey={popUpKey}
+                ariaLabel={`Innstillinger for ${interestGroupName}`}
+            >
                 <h2>Oppdater interessegruppe</h2>
                 <Form.Form
                     submitter={Submitter.bind(update, { params: { id: interestGroupId } })}

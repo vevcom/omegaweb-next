@@ -20,12 +20,12 @@ const panel = (
 )
 
 export const Trigger = () => (
-    <UsersHeaderItemPopUp popUpKey="users-trigger">{panel}</UsersHeaderItemPopUp>
+    <UsersHeaderItemPopUp popUpKey="users-trigger" ariaLabel="Medlemmer">{panel}</UsersHeaderItemPopUp>
 )
 
 export const Opened = () => (
     <OpenOnMount>
-        <UsersHeaderItemPopUp popUpKey="users-opened">{panel}</UsersHeaderItemPopUp>
+        <UsersHeaderItemPopUp popUpKey="users-opened" ariaLabel="Medlemmer">{panel}</UsersHeaderItemPopUp>
     </OpenOnMount>
 )
 

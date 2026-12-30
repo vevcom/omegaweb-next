@@ -28,7 +28,7 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Nyhetsarkiv' }),
     render: ({ data: serverRendered }) => (
         <PageWrapper headerItem={
-            <SiteLink href={appHref('/news')} className="
+            <SiteLink href={appHref('/news')} aria-label="Til nyhetene" className="
                 text-base-content
                 [&_svg]:size-[30px]!
             ">

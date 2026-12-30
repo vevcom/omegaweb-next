@@ -55,6 +55,7 @@ function ApiKey({ apiKeyToShow }: { apiKeyToShow: string | undefined }) {
                             bg-transparent border-none
                             [&_svg]:text-base-content/80 [&_svg]:w-[1.5em]! [&_svg]:h-[1.5em]!
                         "
+                        aria-label="Kopier nøkkelen"
                         onClick={copyAPIKeyToClipboard}
                     >
                         <FontAwesomeIcon icon={faCopy} />

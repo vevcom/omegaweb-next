@@ -18,8 +18,11 @@ export default function StudyProgrammeTableBody({ studyprogrammes }: { studyprog
             <tr key={studyProgramme.id}>
                 <Form.Allowed submitter={UpdateStudyProgrammeSubmitter}>
                     <td className="text-center"><PopUp
-                        showButtonContent={<FontAwesomeIcon icon={faPencil} />}
-                        showButtonClass="w-[30px] h-[30px] border-none bg-transparent"
+                        showButtonContent={<>
+                            <FontAwesomeIcon icon={faPencil} />
+                            <span className="sr-only">Rediger {studyProgramme.name}</span>
+                        </>}
+                        showButtonClass="relative w-[30px] h-[30px] border-none bg-transparent"
                         popUpKey={`UpdateStudyProgramme${studyProgramme.id}`}
                     >
                         <UpdateStudyProgrammeForm studyProgramme={studyProgramme} />

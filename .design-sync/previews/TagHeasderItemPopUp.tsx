@@ -20,12 +20,12 @@ const panel = (
 )
 
 export const Trigger = () => (
-    <TagHeasderItemPopUp popUpKey="tag-trigger">{panel}</TagHeasderItemPopUp>
+    <TagHeasderItemPopUp popUpKey="tag-trigger" ariaLabel="Merkelapper">{panel}</TagHeasderItemPopUp>
 )
 
 export const Opened = () => (
     <OpenOnMount>
-        <TagHeasderItemPopUp popUpKey="tag-opened">{panel}</TagHeasderItemPopUp>
+        <TagHeasderItemPopUp popUpKey="tag-opened" ariaLabel="Merkelapper">{panel}</TagHeasderItemPopUp>
     </OpenOnMount>
 )
 

@@ -39,7 +39,10 @@ const { page, generateMetadata } = serverPage({
                                 </SiteLink>
                             </td>
                             <td>
-                                <SettingsHeaderItemPopUp popUpKey={`LicenseSettings ${license.id}`}>
+                                <SettingsHeaderItemPopUp
+                                    popUpKey={`LicenseSettings ${license.id}`}
+                                    ariaLabel={`Innstillinger for ${license.name}`}
+                                >
                                     <Form.Form
                                         submitter={Submitter.bind(UpdateLicenseSubmitter, { params: { id: license.id } })}
                                         defaultValues={{ name: license.name, link: license.link }}

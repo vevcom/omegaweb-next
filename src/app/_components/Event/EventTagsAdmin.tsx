@@ -65,7 +65,11 @@ export default function EventTagsAdmin({
                             </SiteLink>
                             {/* Whoever may delete a tag may change it, so the update's authorizer gates the pop-up. */}
                             <Form.Allowed submitter={UpdateEventTagSubmitter}>
-                                <SettingsHeaderItemPopUp scale={25} popUpKey={`EventTagPopUp${tag.id}`}>
+                                <SettingsHeaderItemPopUp
+                                    scale={25}
+                                    popUpKey={`EventTagPopUp${tag.id}`}
+                                    ariaLabel={`Innstillinger for taggen ${tag.name}`}
+                                >
                                     <span className="border-b-3 border-base-300">
                                         <Form.Form
                                             submitter={Submitter.bind(UpdateEventTagSubmitter, { params: { id: tag.id } })}

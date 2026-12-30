@@ -33,3 +33,17 @@ test('the cross of a saved card asks before the card is taken away', async () =>
     expect(markup).toContain('<q>Er du sikker på at du vil fjerne dette kortet? '
         + 'Det må legges inn på nytt for å lagres igjen.</q>')
 })
+
+test('the cross of each saved card says which card it takes away', async () => {
+    const { default: PaymentMethodList } = await loading
+    const markup = renderToStaticMarkup(<PaymentMethodList
+        userId={1}
+        paymentMethods={[
+            { id: 'one', type: 'card', card: { brand: 'visa', last4: '4242', exp_month: 1, exp_year: 2030 } },
+            { id: 'other', type: 'card', card: { brand: 'mastercard', last4: '4444', exp_month: 2, exp_year: 2031 } },
+        ]}
+    />)
+
+    expect(markup).toMatch(/<button[^>]*aria-label="Fjern kortet VISA 4242"/)
+    expect(markup).toMatch(/<button[^>]*aria-label="Fjern kortet MASTERCARD 4444"/)
+})

@@ -14,7 +14,11 @@ export default function ReportButton() {
 
     return (
         <div className="cursor-pointer">
-            <SiteLink href={appHref('/report')} className="group flex items-center justify-center size-12">
+            <SiteLink
+                href={appHref('/report')}
+                className="group flex items-center justify-center size-12"
+                aria-label="Varsling"
+            >
                 <FontAwesomeIcon
                     className="
                         size-5! text-base-content transition-colors duration-300

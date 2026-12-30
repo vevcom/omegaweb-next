@@ -109,6 +109,7 @@ export default function CmsImageEditor({ cmsImage, capability, specialCollection
             `}
         >
             <button
+                aria-label={`Vis bildene i ${collection.name}`}
                 onClick={() => setCurrentCollectionId(collection.id)}
                 className="
                     peer w-full h-full z-2 absolute bg-transparent text-transparent border-none

@@ -39,10 +39,14 @@ export default function ImagePanelImage({ image, selected, onOpenDisplay, onTogg
                     hover:cursor-pointer
                 "
                 onClick={handleTileClick}
+                aria-label={onOpenDisplay ? `Åpne ${image.name}` : `Velg ${image.name}`}
+                aria-pressed={onOpenDisplay ? undefined : selected}
             />}
             {onToggleSelect && (
                 <button
                     onClick={onToggleSelect}
+                    aria-label={`Velg ${image.name}`}
+                    aria-pressed={selected}
                     className={`
                         z-1 absolute top-0 right-0 size-[2em] m-[0.3em] rounded-full border-none text-base-content
                         transition-[background-color] duration-300

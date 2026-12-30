@@ -75,7 +75,11 @@ const { page, generateMetadata } = serverPage({
                     <Form.Allowed
                         submitter={Submitter.bind(UpdateShopSubmitter, { authorizerData: { visibility: shop.visibility } })}
                     >
-                        <SettingsHeaderItemPopUp scale={30} popUpKey="shopSettings">
+                        <SettingsHeaderItemPopUp
+                            scale={30}
+                            popUpKey="shopSettings"
+                            ariaLabel={`Innstillinger for ${shop.name}`}
+                        >
                             <UpdateShopForm shop={shop} />
                             <ConnectShopToLedgerForm shop={shop} ledgerAccounts={ledgerAccounts} />
                             <div className="mobile:min-w-[350px]">

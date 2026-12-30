@@ -93,6 +93,7 @@ export default function PdfDocument({ src, className }: PropTypes) {
                             currentPages.leftPage && (
                                 <button
                                     onClick={() => handleSetPagePairNumber(pagePair - 1)}
+                                    aria-label="Forrige side"
                                 >
                                     <FontAwesomeIcon icon={faChevronLeft} />
                                 </button>
@@ -156,6 +157,7 @@ export default function PdfDocument({ src, className }: PropTypes) {
                             currentPages.rightPage && currentPages.rightPage !== numPages && (
                                 <button
                                     onClick={() => handleSetPagePairNumber(pagePair + 1)}
+                                    aria-label="Neste side"
                                 >
                                     <FontAwesomeIcon icon={faChevronRight} />
                                 </button>

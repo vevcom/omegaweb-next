@@ -60,10 +60,13 @@ export default function ProductCard({ shop, product, image, quantity, onAdd, onR
                     >
                         <PopUp
                             popUpKey={`editProductForShop-${product.id}`}
-                            showButtonContent={<FontAwesomeIcon icon={faPencil} />}
+                            showButtonContent={<>
+                                <FontAwesomeIcon icon={faPencil} />
+                                <span className="sr-only">Rediger {product.name}</span>
+                            </>}
                             showButtonClass="
-                                shrink-0 grid place-items-center size-8 p-2 rounded-full border-none bg-transparent
-                                cursor-pointer text-base-content/80
+                                relative shrink-0 grid place-items-center size-8 p-2 rounded-full border-none
+                                bg-transparent cursor-pointer text-base-content/80
                                 hover:text-primary
                                 [&_svg]:text-inherit
                             "

@@ -9,9 +9,10 @@ import type { FilteredPaymentMethod } from '@/services/stripeCustomers/types'
 
 const DeletePaymentMethodSubmitter = Submitter.fromCapability(
     { capability: stripeCustomerCapabilities.deleteSavedPaymentMethod },
-    () => <>
+    () => ({ methodName }: { methodName: string }) => <>
         <Form.SubmitError className="m-0 text-s" />
         <Form.UnstyledSubmitButton
+            aria-label={`Fjern ${methodName}`}
             className="
                 text-l text-base-content/80 justify-self-end size-[20px] bg-white border-none rounded-full cursor-pointer
                 transition-[background] duration-500 flex justify-center items-center
@@ -59,6 +60,7 @@ export default function PaymentMethodList({ userId, paymentMethods }: Params) {
                             params: { userId, paymentMethodId: method.id },
                             authorizerData: { userId },
                         })}
+                        props={{ methodName: nameOf(method) }}
                         submitButton={false}
                         refreshOnSuccess
                         className="flex items-center gap-4 w-auto!"
@@ -67,4 +69,8 @@ export default function PaymentMethodList({ userId, paymentMethods }: Params) {
             )) : <li><em>Du har ingen lagrede betalingskort.</em></li>}
         </ul>
     )
+}
+
+function nameOf({ type, card }: FilteredPaymentMethod) {
+    return card ? `kortet ${card.brand.toUpperCase()} ${card.last4}` : type.toUpperCase()
 }
