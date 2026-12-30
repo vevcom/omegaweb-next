@@ -35,6 +35,7 @@ Mange av listene er bredere enn skjermen. Dra dem sidelengs for å se resten.
 | | **Revyundergrupper** | [Lag sidene til en revy](grupper/revyen.md) |
 | | **Chatområder** | [Lag et chatområde](grupper/chatomrader.md) |
 | **Tilgangsstyring** | **Gruppetilganger**, **Tilgangsoversikt**, **Standardtilganger** | [Gi noen en tilgang](brukere/gi-tilgang.md) |
+| | **Innlogging til andre tjenester** | [La en annen tjeneste logge inn med brukerne våre](brukere/innlogging-til-andre-tjenester.md) |
 | **Varslinger** | **Varslingskanaler** | [Lag og endre varslingskanaler](e-post-og-varsler/varslingskanaler.md) |
 | | **Send varsel** | [Send et varsel](e-post-og-varsler/sende-varsel.md) |
 | **E-posttjener** | **E-postlister**, **Eksterne adresser** | [Lag en e-postliste](e-post-og-varsler/e-postliste.md) |

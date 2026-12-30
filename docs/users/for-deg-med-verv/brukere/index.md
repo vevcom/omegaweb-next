@@ -9,4 +9,5 @@ Her står det hvordan du tar opp medlemmer, hjelper noen med brukeren sin, og be
 - [Steng en bruker ute, eller åpne den igjen](arkivere-bruker.md)
 - [Flytt Feide til den gamle brukeren](flytte-feide.md)
 - [Gi noen en tilgang](gi-tilgang.md)
+- [La en annen tjeneste logge inn med brukerne våre](innlogging-til-andre-tjenester.md)
 - [Lag og del ut kapper](kapper.md)

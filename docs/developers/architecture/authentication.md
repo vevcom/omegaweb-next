@@ -59,7 +59,7 @@ A special service is declared by the service that owns it, with `implementSpecia
 
 ### Dynamic services
 
-`src/services/auth/oidc/services/` holds the services a user with the permission `OIDC_ADMIN` lets sign its users in here. A client id and whether the service has a secret are chosen when it is made and never change. A dynamic service is for users alone, its sign in renders as Omega's site, and no one who has logged out is sent to it.
+`src/services/auth/oidc/services/` holds the services a user with the permission `OIDC_ADMIN` lets sign its users in here, on `/admin/oidc`. A client id and whether the service has a secret are chosen when it is made and never change. A dynamic service is for users alone, its sign in renders as Omega's site, and no one who has logged out is sent to it.
 
 - **The callback addresses** are matched as exact strings. `isCallbackAddress` in `lib.ts` says which may be stored.
 - **The scopes** are among `scopesAvailableForDynamicServices` in its `constants.ts`. The table is read through that list, so a scope outside it is not given even where a row holds it. A scope that says more than who the user is, such as the mail's, is not for that list.
