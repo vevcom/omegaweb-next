@@ -37,7 +37,7 @@ A mount of the event page kit says which kinds it shows, as `kindsToShow` in its
 
 ## Home pages
 
-Each kind has the pages it belongs on, in `src/app/_pageKits/events/homePages.ts`. `eventLinks(config).event(event)` links under the config's pages when they show the event's kind and on the home pages of the kind otherwise, so a link to an event always takes its kind and none is built by hand. What is rendered on no pages, as a notification is, links with `eventHomeLinks(event)`.
+Each kind has the pages it belongs on, in `src/app/_pageKits/events/homePages.ts`. `eventRoutesFrom(config, event).event(event)` links under the config's pages when they show the event's kind and on the home pages of the kind otherwise, so a link to an event always takes its kind and none is built by hand. What is rendered on no pages, as a notification is, links with `eventHomeRoutes(event).event(event)`. Both are in `routesOfEvent.ts` beside it.
 
 ## The career site's kinds
 

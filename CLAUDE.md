@@ -52,7 +52,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 - A client component never imports from `operations.ts`. It calls actions, through capabilities. [Calling services](docs/developers/frontend/calling-services.md)
 - A server component calls operations through the service's server capabilities, and never imports from `operations.ts`. A read action exists only when a client component needs it. [Calling services](docs/developers/frontend/calling-services.md)
 - Every page but the logout page is built with `serverPage`, a layout that loads data, except the root layout, with `serverLayout`, and a section that loads on its own with `Suspendful`. No other server component reads. [Calling services](docs/developers/frontend/calling-services.md), [Sections of a page](docs/developers/frontend/sections.md)
-- A link to a page is a `SiteLink`, never `next/link`. [Calling services](docs/developers/frontend/calling-services.md#pages-serverpage)
+- A page is declared in the `routes.ts` of its part and takes its route from there, and a link to it is a `SiteLink` given a link from the same routes, never `next/link`. A client component is given the link's `.href`. [Routes and links](docs/developers/frontend/routes.md)
 - Access to a page is decided in its `operation`. Its `capabilities` do not guard it. [Calling services](docs/developers/frontend/calling-services.md#pages-serverpage)
 - A capability is handed on whole. Only what opens it reads its `authorizer`, `action` or schemas. [The contract](docs/developers/architecture/services/contracts.md#who-imports-what)
 - A server component takes one `allowed` and reads `allowed.edit.authorized`. It never destructures it, runs an authorizer or takes a boolean per ability. [Capabilities](docs/developers/architecture/capabilities.md)
@@ -102,6 +102,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 | Articles, paragraphs, cms images or links | [CMS](docs/developers/architecture/cms.md) |
 | Work outside requests | [Background workers](docs/developers/architecture/workers.md) |
 | A page, a layout or a call to an action | [Calling services](docs/developers/frontend/calling-services.md), [Sections of a page](docs/developers/frontend/sections.md), [Authorization in client components](docs/developers/frontend/authorization.md) |
+| A page's address, a link, or a `routes.ts` | [Routes and links](docs/developers/frontend/routes.md) |
 | A list that is read a page at a time | [Paging](docs/developers/frontend/paging.md) |
 | A form | [Forms](docs/developers/frontend/forms/index.md), [Fields](docs/developers/frontend/forms/fields.md), [Kinds](docs/developers/frontend/forms/kinds.md), [Buttons](docs/developers/frontend/forms/buttons.md), [Saving](docs/developers/frontend/forms/saving.md) |
 | A form in edit mode, a gate, or a sub-service's form | [Edit mode and gates](docs/developers/frontend/forms/edit-mode-and-gates.md), [The forms of a sub-service](docs/developers/frontend/forms/sub-services.md) |
