@@ -138,8 +138,14 @@ export const adminNavDef = defineGroupedNavDef([
                 name: 'Studieprogrammer',
                 href: adminRoutes.studyProgrammes.href,
                 needsCapabilities: () => [
-                    { capability: studyProgrammeCapabilities.create },
-                    { capability: studyProgrammeCapabilities.update },
+                    { allOf: [
+                        { capability: studyProgrammeCapabilities.create },
+                        { capability: studyProgrammeCapabilities.readMany },
+                    ] },
+                    { allOf: [
+                        { capability: studyProgrammeCapabilities.update },
+                        { capability: studyProgrammeCapabilities.readMany },
+                    ] },
                 ],
             },
             {

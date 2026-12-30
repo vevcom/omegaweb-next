@@ -101,7 +101,7 @@ export function runCapabilities(
  * leaves out by one capability alone.
  *
  * @example
- * const studyProgrammes = runCapability(session, { capability: studyProgrammeCapabilities.update }).authorized
+ * const studyProgrammes = runCapability(session, { capability: studyProgrammeCapabilities.readMany }).authorized
  *     ? await studyProgrammeOperations.readMany({})
  *     : []
  */
