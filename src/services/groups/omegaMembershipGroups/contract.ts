@@ -56,5 +56,7 @@ export const omegaMembershipGroupContract = defineContract('omegaMembershipGroup
 })
 
 export const omegaMembershipGroupInternalContract = defineSubContract('omegaMembershipGroupsInternal', {
+    lockUserLevel: { params: user },
     writeUserLevel: { params: omegaMembershipUserLevelParamsSchema },
+    repairUserLevel: { params: user },
 })
