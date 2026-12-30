@@ -5,6 +5,7 @@ import { refuseReleased } from './refuseReleased'
 import { defineOperation } from '@/services/serviceOperation'
 import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/operations'
 import { ServiceError } from '@/services/error'
+import logger from '@/lib/logger'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 export const cabinPricePeriodOperations = {
@@ -78,7 +79,7 @@ export const cabinPricePeriodOperations = {
             const releaseDate = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
 
             const [currentPeriod, futurePeriods] = await Promise.all([
-                prisma.pricePeriod.findFirstOrThrow({
+                prisma.pricePeriod.findFirst({
                     where: {
                         validFrom: {
                             lte: new Date(),
@@ -98,6 +99,11 @@ export const cabinPricePeriodOperations = {
                     orderBy: { validFrom: 'asc' },
                 })
             ])
+
+            if (!currentPeriod) {
+                logger.error('No price period of the cabin is in force, so it cannot be booked.')
+                throw new ServiceError('NOT FOUND', 'Fant ikke ressursen.')
+            }
 
             return [
                 currentPeriod,

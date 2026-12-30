@@ -26,9 +26,15 @@ const readMany = defineOperation(omegaMembershipGroupContract.readMany, {
 
 const read = defineOperation(omegaMembershipGroupContract.read, {
     read: true,
-    operation: async ({ prisma, params }) => prisma.omegaMembershipGroup.findUniqueOrThrow({
-        where: params,
-    })
+    operation: async ({ prisma, params }) => {
+        const group = await prisma.omegaMembershipGroup.findUnique({ where: params })
+        if (group) return group
+
+        if ('omegaMembershipLevel' in params) {
+            logger.error(`The omega membership group of ${params.omegaMembershipLevel} is missing. It should be seeded.`)
+        }
+        throw new ServiceError('NOT FOUND', 'Fant ikke ressursen.')
+    }
 })
 
 /**
