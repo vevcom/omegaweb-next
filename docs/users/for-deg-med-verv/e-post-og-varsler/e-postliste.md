@@ -22,7 +22,7 @@ På siden for lista:
 
 Velg så adressen det skal sendes til, under **Koble til alias**, og trykk **Legg til**.
 
-Trykk på krysset ved et navn øverst på siden, og svar **Ja**, for å ta det av lista.
+Trykk på lenken med strek over ved et navn øverst på siden, og svar **Ja**, for å ta det av lista.
 
 ## Legg inn en adresse utenfor nettsidene
 

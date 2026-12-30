@@ -23,7 +23,16 @@ export const UpdateRoomSubmitter = Submitter.fromContract(
     ({ Field }) => <Field kind="string" name="name" label="Navn" />,
 )
 
-export const DestroyRoomSubmitter = Submitter.fromContract({ entry: chatSpaceContract.destroyRoom })
+export const DestroyRoomSubmitter = Submitter.fromContract(
+    { entry: chatSpaceContract.destroyRoom },
+    () => ({ roomName }: { roomName: string }) => <>
+        <Form.IconSubmitButton.Delete
+            label={`Slett rommet ${roomName}`}
+            confirmation={`Slette rommet ${roomName}? Alle blir tatt ut av det, og meldingene blir borte.`}
+        />
+        <Form.SubmitError errorRoom={false} alignRight />
+    </>,
+)
 
 export const AddRoomMembersSubmitter = Submitter.fromContract(
     { entry: chatSpaceContract.addRoomMembers, kinds: { ...Form.kinds, onePicked: onePickedKind } },
@@ -34,7 +43,14 @@ export const AddRoomMembersSubmitter = Submitter.fromContract(
 
 export const RemoveRoomMembersSubmitter = Submitter.fromContract(
     { entry: chatSpaceContract.removeRoomMembers },
-    ({ Field }) => <Field kind="hidden" name="userIds" label="Medlem" />,
+    ({ Field }) => ({ name, roomName }: { name: string, roomName: string }) => <>
+        <Field kind="hidden" name="userIds" label="Medlem" />
+        <Form.IconSubmitButton.Unlink
+            label={`Fjern ${name} fra rommet ${roomName}`}
+            confirmation={`Fjerne ${name} fra rommet ${roomName}?`}
+        />
+        <Form.SubmitError errorRoom={false} alignRight />
+    </>,
 )
 
 export const AddMembersSubmitter = Submitter.fromContract(
@@ -51,7 +67,14 @@ export const AddMembersSubmitter = Submitter.fromContract(
 
 export const RemoveMembersSubmitter = Submitter.fromContract(
     { entry: chatSpaceContract.removeMembers },
-    ({ Field }) => <Field kind="hidden" name="userIds" label="Medlem" />,
+    ({ Field }) => ({ name }: { name: string }) => <>
+        <Field kind="hidden" name="userIds" label="Medlem" />
+        <Form.IconSubmitButton.Unlink
+            label={`Fjern ${name} fra chatområdet`}
+            confirmation={`Fjerne ${name} fra chatområdet og rommene i det?`}
+        />
+        <Form.SubmitError errorRoom={false} alignRight />
+    </>,
 )
 
 /**

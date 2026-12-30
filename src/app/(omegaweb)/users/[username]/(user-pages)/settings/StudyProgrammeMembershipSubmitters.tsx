@@ -1,5 +1,6 @@
 'use client'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { SelectNumber } from '@/components/UI/Select'
 import type { StudyProgrammeOption } from './ManageUserStudyProgrammes'
@@ -25,7 +26,17 @@ export const StudyProgrammeAddMembersSubmitter = Submitter.fromCapability(
 
 export const StudyProgrammeRemoveMembersSubmitter = Submitter.fromCapability(
     { capability: studyProgrammeCapabilities.members.removeMembers },
-    ({ Field }) => <Field kind="hidden" name="userIds" label="Bruker" />,
+    ({ Field }) => ({ programmeName }: { programmeName: string }) => <>
+        <Field kind="hidden" name="userIds" label="Bruker" />
+        <Form.IconSubmitButton.Deactivate
+            label={`Fjern brukeren fra ${programmeName}, medlemskapet blir stående som inaktivt`}
+            confirmation={
+                `Fjerne brukeren fra ${programmeName}? `
+                + 'Medlemskapet blir satt inaktivt, og Feide legger det ikke til igjen.'
+            }
+        />
+        <Form.SubmitError errorRoom={false} alignRight />
+    </>,
 )
 
 type AddStudyProgrammeMembershipProps = {

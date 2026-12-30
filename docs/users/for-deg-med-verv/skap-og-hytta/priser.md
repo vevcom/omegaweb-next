@@ -49,7 +49,7 @@ der 0 er søndag og 6 er lørdag.
 Dette går bare så lenge perioden ikke er åpnet for booking.
 
 - En pris: trykk på produktet under **Produkter**, og så på **Endre** ved prisen. Rett det som er feil, og trykk
-  **Endre pris**. Skal prisen bort, trykker du **Slett** ved den og svarer **Ja**.
+  **Endre pris**. Skal prisen bort, trykker du på søppelbøtta ved den og svarer **Ja**.
 - Startdatoen: trykk **Endre** ved perioden under **Perioder**.
 - Hele perioden: trykk på søppelbøtta ved den under **Perioder**, og svar **Ja**. Alle prisene i den slettes også.
 
@@ -71,4 +71,4 @@ Vinduet lukkes, og produktet står i lista. Legg så inn prisene som over.
 
 - Gjestene får beskjeden «Det finnes ingen pris for …»: det de har valgt, mangler pris for den dagen. Er dagene alt
   åpnet, må du snakke med VevCom.
-- Du ser ikke **Endre** eller **Slett** ved en pris: perioden er åpnet for booking, og prisen ligger fast.
+- Du ser ikke **Endre** eller søppelbøtta ved en pris: perioden er åpnet for booking, og prisen ligger fast.

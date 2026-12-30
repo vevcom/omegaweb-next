@@ -43,10 +43,9 @@ export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceM
                         submitter={Submitter.bind(removeRoomMembers, { params: ofRoom })}
                         defaultValues={{ userIds: [pickedMember.id] }}
                         className="w-auto!"
-                        submitText="Fjern"
-                        submitColor="error"
+                        submitButton={false}
                         refreshOnSuccess
-                        confirmation={`Fjerne ${userLib.fullName(pickedMember)} fra rommet ${room.name}?`}
+                        props={{ name: userLib.fullName(pickedMember), roomName: room.name }}
                     />
                 </div>
             ))}

@@ -195,7 +195,8 @@ function labelOf(control: Node) {
 }
 
 function heardIn(node: Node): string {
-    const { 'aria-hidden': hidden } = propsOf(node)
+    const { 'aria-hidden': hidden, 'aria-label': label } = propsOf(node)
     if (hidden === true || hidden === 'true') return ''
+    if (typeof label === 'string') return label
     return node.nodeValue ?? (node.children ?? []).map(heardIn).join('')
 }

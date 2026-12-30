@@ -18,7 +18,7 @@ jest.mock('../../src/hooks/useSiteRouter', () => ({
 jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 const loading = import('@/components/Ledger/Accounts/PaymentMethodList')
 
-test('the cross of a saved card asks before the card is taken away', async () => {
+test('the button of a saved card asks before the card is taken away', async () => {
     const { default: PaymentMethodList } = await loading
     const markup = renderToStaticMarkup(<PaymentMethodList
         userId={1}
@@ -30,11 +30,11 @@ test('the cross of a saved card asks before the card is taken away', async () =>
     />)
 
     expect(markup).toMatch(/<button[^>]*type="submit"/)
-    expect(markup).toContain('<q>Er du sikker på at du vil fjerne kortet VISA 4242? '
+    expect(markup).toContain('<q>Er du sikker på at du vil slette kortet VISA 4242? '
         + 'Det må legges inn på nytt for å lagres igjen.</q>')
 })
 
-test('the cross of each saved card and its question say which card is taken away', async () => {
+test('the button of each saved card and its question say which card is taken away', async () => {
     const { default: PaymentMethodList } = await loading
     const markup = renderToStaticMarkup(<PaymentMethodList
         userId={1}
@@ -45,7 +45,7 @@ test('the cross of each saved card and its question say which card is taken away
     />)
 
     for (const card of ['kortet VISA 4242', 'kortet MASTERCARD 4444']) {
-        expect(markup).toMatch(new RegExp(`<button[^>]*aria-label="Fjern ${card}"`))
-        expect(markup).toContain(`<q>Er du sikker på at du vil fjerne ${card}?`)
+        expect(markup).toMatch(new RegExp(`<button[^>]*aria-label="Slett ${card}"`))
+        expect(markup).toContain(`<q>Er du sikker på at du vil slette ${card}?`)
     }
 })

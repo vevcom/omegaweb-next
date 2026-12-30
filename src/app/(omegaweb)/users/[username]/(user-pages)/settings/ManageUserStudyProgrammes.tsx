@@ -57,7 +57,10 @@ export default function ManageUserStudyProgrammes({
                 <div className="flex flex-col gap-1">
                     {memberOf.map(programme => (
                         <div
-                            className="flex items-center justify-between gap-4 py-2 px-4 rounded-round layer"
+                            className="
+                                flex items-center justify-between gap-4 py-2 px-4 rounded-round layer
+                                has-[[role=alert]:not(:empty)]:z-1
+                            "
                             key={`${programme.id}-${programme.order}`}
                         >
                             <span>{programme.name} ({programme.code})</span>
@@ -84,18 +87,10 @@ function RemoveStudyProgrammeMembershipForm({ userId, programme }: {
             authorizerData: { groupId: programme.groupId },
         })}
         defaultValues={{ userIds: [userId] }}
-        className="
-            w-auto!
-            [&_p:empty]:min-h-0! [&_p:empty]:m-0!
-            [&>*:last-child]:mt-0!
-        "
-        submitText="Fjern"
-        submitColor="error"
+        className="w-auto!"
+        submitButton={false}
         refreshOnSuccess
-        confirmation={
-            `Fjerne brukeren fra ${programme.name}? `
-            + 'Medlemskapet blir satt inaktivt, og Feide legger det ikke til igjen.'
-        }
+        props={{ programmeName: programme.name }}
     />
 }
 

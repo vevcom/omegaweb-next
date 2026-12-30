@@ -28,7 +28,7 @@ jest.mock('../../src/hooks/useSiteRouter', () => ({
 jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 const loading = import('@/components/Ledger/Accounts/LedgerAccountGroupList')
 
-test('the cross of a group asks before the group is taken off the account', async () => {
+test('the button of a group asks before the group is taken off the account', async () => {
     const { default: LedgerAccountGroupList } = await loading
     const markup = renderToStaticMarkup(<LedgerAccountGroupList
         ledgerAccountId={1}
@@ -36,7 +36,7 @@ test('the cross of a group asks before the group is taken off the account', asyn
         groups={[group]}
     />)
 
-    expect(markup).toMatch(/<button[^>]*aria-label="Fjern Vevkom"[^>]*type="submit"/)
+    expect(markup).toMatch(/<button[^>]*aria-label="Fjern Vevkom fra kontoen"[^>]*type="submit"/)
     expect(markup).toContain('<q>Er du sikker på at du vil fjerne Vevkom fra kontoen? '
         + 'Medlemmene mister tilgangen gruppen gir dem til kontoen.</q>')
 })

@@ -13,7 +13,7 @@ Artikkelen er synlig med en gang for alle som kan lese kategorien, også før du
 
 ## Slett en artikkel
 
-Trykk på det røde krysset ved artikkelen i lista, og svar **Ja**. Artikkelen kan ikke hentes tilbake.
+Trykk på søppelbøtta ved artikkelen i lista, og svar **Ja**. Artikkelen kan ikke hentes tilbake.
 
 ## Endre kategorien
 

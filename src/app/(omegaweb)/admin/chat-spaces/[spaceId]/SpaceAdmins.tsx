@@ -27,7 +27,7 @@ export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admi
                     key={admin.id}
                     className="
                         flex flex-row items-center gap-4 py-2 px-4 rounded-round layer
-                        [&_form>*:last-child]:mt-0
+                        has-[[role=alert]:not(:empty)]:z-1
                     "
                 >
                     <span className="grow truncate">{userLib.fullName(admin)}</span>
@@ -35,10 +35,9 @@ export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admi
                         submitter={Submitter.bind(RemoveManualChatSpaceAdminsSubmitter, { params: { spaceId } })}
                         defaultValues={{ userIds: [admin.id] }}
                         className="w-auto!"
-                        submitText="Fjern"
-                        submitColor="error"
+                        submitButton={false}
                         refreshOnSuccess
-                        confirmation={`Fjerne ${userLib.fullName(admin)} fra dem som styrer chatområdet?`}
+                        props={{ name: userLib.fullName(admin) }}
                     />
                 </div>
             ))}

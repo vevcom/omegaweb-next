@@ -189,18 +189,17 @@ function DetailedTable({
         {
             head: 'Slett',
             headClassName: deleteColumnClassName,
-            cellClassName: deleteColumnClassName,
+            // A refusal in it is laid over the same column of the rows below.
+            cellClassName: `
+                ${deleteColumnClassName}
+                has-[[role=alert]:not(:empty)]:z-2
+            `,
             cell: row => <DeclaredForm.Form
                 submitter={Submitter.bind(destroy, { params: { registrationId: row.id } })}
-                submitText={<>
-                    Slett<span className="sr-only"> påmeldingen til {registrantName(row)}</span>
-                </>}
+                submitButton={false}
+                className="w-fit!"
                 refreshOnSuccess
-                submitColor="error"
-                buttonClassName="relative w-auto!"
-                confirmation={
-                    `Er du sikker på at du vil slette påmeldingen til ${registrantName(row)}?`
-                }
+                props={{ registrantName: registrantName(row) }}
             />,
         },
     ]

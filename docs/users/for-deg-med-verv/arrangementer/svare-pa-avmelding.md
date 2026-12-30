@@ -38,5 +38,5 @@ arrangementet. Godtar du, får de ingen beskjed i det hele tatt, så si fra på 
 
 - Du ser ikke **Avmelding**: påmeldingen er ikke bindende, så de påmeldte kan melde seg av selv til fristen er ute. Du
   slår på **Bindende påmelding** under **Regler**.
-- Personen har ikke spurt på nettsidene: slå på **Detaljert visning** under **Påmeldte**, og trykk **Slett** ved navnet.
-  Se [Følg opp de påmeldte](folge-opp-pameldte.md).
+- Personen har ikke spurt på nettsidene: slå på **Detaljert visning** under **Påmeldte**, og trykk på søppelbøtta
+  ved navnet. Se [Følg opp de påmeldte](folge-opp-pameldte.md).

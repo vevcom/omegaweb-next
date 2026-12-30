@@ -30,7 +30,7 @@ test('taking an admin off a chat space asks first', async () => {
     const [{ default: SpaceAdmins }] = await loading
     const markup = renderToStaticMarkup(<SpaceAdmins spaceId={1} admins={[kari]} />)
 
-    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Fjern</)
+    expect(markup).toMatch(/<button[^>]*aria-label="Fjern Kari Nordmann fra dem som styrer chatområdet"[^>]*type="submit"/)
     expect(markup).toContain('<q>Fjerne Kari Nordmann fra dem som styrer chatområdet?</q>')
 })
 
@@ -46,6 +46,6 @@ test('taking a member out of a private room asks first', async () => {
         spaceMembers={[{ ...kari, onHomeserver: true }]}
     />)
 
-    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Fjern</)
+    expect(markup).toMatch(/<button[^>]*aria-label="Fjern Kari Nordmann fra rommet styrerommet"[^>]*type="submit"/)
     expect(markup).toContain('<q>Fjerne Kari Nordmann fra rommet styrerommet?</q>')
 })

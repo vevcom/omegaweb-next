@@ -74,7 +74,7 @@ export default function MailFlow({
     const routes = mailServerPageKit.routes(pages)
 
     // Which relations are removable depends on which item is in focus - only relations directly
-    // to the focused item can be removed here, and never ones that follow from a via-path. The cross
+    // to the focused item can be removed here, and never ones that follow from a via-path. The button
     // is shown to whom the authorizer lets remove the relation, and the server decides with what it reads.
     const aliasChips: Chip[] = data.alias.map(alias => ({
         type: 'alias',

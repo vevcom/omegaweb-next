@@ -27,7 +27,7 @@ Klassen personen sto i, blir stående som historikk.
 
 Studieprogrammet kommer vanligvis fra Feide. Er det feil, retter du det for hånd:
 
-- Trykk **Fjern** ved programmet, og svar **Ja**. Feide legger det ikke til igjen.
+- Trykk på øyet med strek over ved programmet, og svar **Ja**. Feide legger det ikke til igjen.
 - Velg et program under **Legg til studieprogram**, og trykk **Legg til**.
 
 ## Omega-adressen

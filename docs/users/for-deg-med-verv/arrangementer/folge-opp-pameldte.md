@@ -13,7 +13,7 @@ I den detaljerte visningen kan du også:
 - trykke **Marker betalt** når noen har betalt på en annen måte, og **Fjern betalt** hvis det ble feil,
 - flytte noen til en annen kvote eller en ledig tidsluke med **Flytt**,
 - bruke pilene for å endre rekkefølgen på ventelisten,
-- melde noen av med **Slett**. Har de betalt på nettsidene, får de pengene tilbake på kontoen sin.
+- melde noen av med søppelbøtta. Har de betalt på nettsidene, får de pengene tilbake på kontoen sin.
 
 Står det over lista at noen ber om å bli meldt av, svarer du under **Administrer**. Se [Svar dem som vil meldes
 av](svare-pa-avmelding.md).
