@@ -162,7 +162,9 @@ async function draftWithVariant(name: string, fields: Partial<VariantSetup>) {
 async function opened(setup: PropTypes) {
     const { SetupFormInPopUp } = await loading
     mockSave.mockClear()
-    page = await mountedInFakeDocument(<SetupFormInPopUp {...setup} />)
+    // Saved anew for each test, since a form of what the last save started from waits for that save.
+    const event = { ...setup.event, updatedAt: new Date() }
+    page = await mountedInFakeDocument(<SetupFormInPopUp {...setup} event={event} />)
     await page.press('Administrer')
 }
 

@@ -10,6 +10,7 @@ import useAllowed from '@/hooks/capabilities/useAllowed'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 import type { LedgerTransactionPurpose, LedgerTransactionState, PaymentProvider } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
+import type { PopUpKeyType } from '@/contexts/PopUp'
 
 const CancelLedgerTransactionSubmitter = Submitter.fromCapability({
     capability: ledgerTransactionCapabilities.cancelOwn,
@@ -18,6 +19,7 @@ const CancelLedgerTransactionSubmitter = Submitter.fromCapability({
 type Props = {
     transaction: ExpandedLedgerTransaction,
     accountId: number,
+    popUpKey: PopUpKeyType,
 }
 
 export const transactionPurposeNames: Record<LedgerTransactionPurpose, string> = {
@@ -48,7 +50,7 @@ function DetailRow({ label, value }: { label: string, value: ReactNode }) {
     </div>
 }
 
-export default function LedgerTransactionDetails({ transaction, accountId }: Props) {
+export default function LedgerTransactionDetails({ transaction, accountId, popUpKey }: Props) {
     const allowed = useAllowed({ viewFees: ClientCapabilities.under(ledgerAccountClientCapabilities, 'readPage') })
     const totalFunds = (
         transaction.ledgerEntries.reduce((sum, entry) => sum + Math.abs(entry.funds), 0)
@@ -149,6 +151,8 @@ export default function LedgerTransactionDetails({ transaction, accountId }: Pro
             <Form.Form
                 submitter={Submitter.bind(CancelLedgerTransactionSubmitter, { params: { id: transaction.id } })}
                 submitText="Avbryt betaling"
+                refreshOnSuccess
+                closePopUpOnSuccess={popUpKey}
                 submitColor="error"
                 confirmation={{
                     confirm: true,

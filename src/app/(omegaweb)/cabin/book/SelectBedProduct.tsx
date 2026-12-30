@@ -1,3 +1,4 @@
+import { onWholeNumber } from './onWholeNumber'
 import NumberInput from '@/app/_components/UI/NumberInput'
 import type { CabinProductExtended } from '@/services/cabin/product/types'
 
@@ -20,12 +21,7 @@ export default function SelectBedProducts({
                 name={`product-${product.id}`}
                 label={product.name}
                 value={amounts[product.id] ?? 0}
-                onChange={(e) => {
-                    const value = Number(e.target.value)
-                    if (value >= 0 && value <= product.amount) {
-                        onChange({ ...amounts, [product.id]: value })
-                    }
-                }}
+                onChange={onWholeNumber(value => onChange({ ...amounts, [product.id]: value }), product.amount)}
             />
         )}
     </>

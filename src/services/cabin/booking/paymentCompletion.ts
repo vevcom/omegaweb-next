@@ -10,28 +10,14 @@ import type { Prisma } from '@/prisma-generated-pn-types'
 type Recipient = { email: string, firstname: string } | null
 
 /**
- * Sent once payment succeeds, not at reservation time - a reservation may still expire unpaid.
- * The booker is a user or a guest; a booking with neither (an event blocking the cabin) confirms
- * nothing.
- */
-export async function sendBookingConfirmation(
-    booking: ConfirmedBooking & { user: Recipient, guestUser: Recipient }
-) {
-    const recipient = booking.user ?? booking.guestUser
-    if (!recipient) return
-
-    await sendCabinBookingConfirmationMail(recipient, booking)
-}
-
-/**
  * Run by the payment completion worker once a cabin booking's transaction has SUCCEEDED (see
- * paymentCompletionHooks.ts). Clears the reservation window and sends the confirmation.
+ * paymentCompletionHooks.ts). Clears the reservation window, and gives the sending of the confirmation.
  */
 export async function cabinBookingPaymentCompletionHook(
     transaction: ExpandedLedgerTransaction,
     { prisma }: { prisma: Prisma.TransactionClient },
-): Promise<void> {
-    if (transaction.bookingId === null) return
+): Promise<(() => Promise<void>) | null> {
+    if (transaction.bookingId === null) return null
 
     const booking = await prisma.booking.findUniqueOrThrow({
         where: { id: transaction.bookingId },
@@ -89,7 +75,7 @@ export async function cabinBookingPaymentCompletionHook(
                 prisma,
             })
         }
-        return
+        return null
     }
 
     const confirmedBooking = await prisma.booking.update({
@@ -101,5 +87,37 @@ export async function cabinBookingPaymentCompletionHook(
         },
     })
 
-    await sendBookingConfirmation(confirmedBooking)
+    return () => sendBookingConfirmation(transaction.id, confirmedBooking)
+}
+
+/**
+ * Sent once payment succeeds, not at reservation time - a reservation may still expire unpaid.
+ * The booker is a user or a guest; a booking with neither (an event blocking the cabin) confirms
+ * nothing. The booking stands whether or not the mail server takes the mail, so when it does not, an
+ * admin is told to tell the booker.
+ */
+async function sendBookingConfirmation(
+    transactionId: number,
+    booking: ConfirmedBooking & {
+        id: number,
+        user: Recipient,
+        guestUser: Recipient,
+    },
+) {
+    const recipient = booking.user ?? booking.guestUser
+    if (!recipient) return
+
+    try {
+        await sendCabinBookingConfirmationMail(recipient, booking)
+    } catch (error) {
+        await manualReviewOperations.create.internalCall({
+            params: {
+                transactionId,
+                problem: 'COMPLETION_HOOK_FAILED',
+                problemDescription: `Hyttebooking ${booking.id} er betalt og står, men e-posten som bekrefter den ble `
+                    + 'ikke bekreftet sendt. Gi beskjed til den som booket.',
+                error,
+            },
+        })
+    }
 }

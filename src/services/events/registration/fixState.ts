@@ -1,6 +1,5 @@
 import '@ow-server-only'
-import { eventRegistrationQueueOrder } from './constants'
-import { registrationsOfVariant } from './queue'
+import { eventRegistrationQueueOrder, registrationsOfVariant } from './queue'
 import { notifyPromotedFromWaitingList } from './notifyPromotedFromWaitingList'
 import { holdingSeatOn, requiredLinkedEventIdOf, requiredLinkedEventSelection } from './linkedEventSeat'
 import { eventSeatingOperations } from '@/services/events/seating/operations'

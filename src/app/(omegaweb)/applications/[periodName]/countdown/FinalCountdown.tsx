@@ -36,12 +36,14 @@ export default function FinalCountdown({ periodName, end }: PropTypes) {
     }, [readNumberOfApplications, periodName, end])
     useInterval(countApplicants, 2000)
 
-    useInterval(() => {
+    // The same function until the second has passed, so that a count that comes in does not start the second over.
+    const countDown = useCallback(() => {
         if (timeLeft === null) return
         ref.current?.classList.remove(styles.animate)
         setTimeout(() => ref.current?.classList.add(styles.animate), 100)
         setTimeout(() => setTimeLeft(timeLeft - 1 >= 0 ? timeLeft - 1 : null), 50)
-    }, 1000)
+    }, [timeLeft])
+    useInterval(countDown, 1000)
 
     return (
         <div ref={ref} className="

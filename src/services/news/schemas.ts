@@ -21,4 +21,5 @@ export const newsDataFieldSchemas = z.object({
 export const newsParamsFieldSchemas = z.object({
     id: z.number(),
     newsId: z.number(),
+    articleCreatedAt: z.date(),
 })

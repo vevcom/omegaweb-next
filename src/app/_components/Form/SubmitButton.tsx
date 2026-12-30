@@ -59,6 +59,7 @@ function ButtonOfForm({ part, pressed = true, onSubmitClick, children, color, cl
         throw new Error(`${part} is inside a form that saves itself, which has no submit.`)
     }
     const submitState = useSyncExternalStore(submitter.subscribe, submitter.submitState, submitter.submitState)
+    const takesSubmit = useSyncExternalStore(submitter.subscribe, submitter.takesSubmit, submitter.takesSubmit)
     const generalErrors = useSyncExternalStore(submitter.subscribe, submitter.generalErrors, submitter.generalErrors)
 
     return <UISubmitButton
@@ -68,7 +69,8 @@ function ButtonOfForm({ part, pressed = true, onSubmitClick, children, color, cl
         success={pressed && submitState === 'succeeded'}
         pending={pressed && submitState === 'pending'}
         generalErrors={pressed ? generalErrors : undefined}
-        disabled={submitter.disabled || (!pressed && submitState !== 'idle')}
+        takesPress={takesSubmit}
+        disabled={submitter.disabled || (!pressed && !takesSubmit)}
         onSubmitClick={onSubmitClick}
     >
         {children}

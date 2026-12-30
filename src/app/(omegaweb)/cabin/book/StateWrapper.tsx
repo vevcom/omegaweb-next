@@ -3,7 +3,9 @@ import CabinCalendar from './CabinCalendar'
 import CabinPriceCalculator from './CabinPriceCalculator'
 import SelectBedProducts from './SelectBedProduct'
 import PayForReservation from './PayForReservation'
-import BookAndPay from './BookAndPay'
+import BookAndPay, { bookAndPayPopUpKey } from './BookAndPay'
+import { daysAreTaken } from './bookingCollision'
+import { onWholeNumber } from './onWholeNumber'
 import { priceBooking } from './priceBooking'
 import { ReleaseReservationSubmitter } from './CabinBookingSubmitters'
 import RadioLarge from '@/components/UI/RadioLarge'
@@ -15,10 +17,12 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import CountDown from '@/components/CountDown/CountDown'
 import { useSession } from '@/auth/session/useSession'
 import useAction from '@/hooks/capabilities/useAction'
+import { readCabinBookingPaymentDeadlineAction } from '@/capabilities/cabin/booking/actions'
 import { cabinBookingClientCapabilities } from '@/capabilities/cabin/booking/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { createActionError } from '@/services/actionError'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { PopUpContext } from '@/contexts/PopUp'
+import { useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import type { CabinBookingReservation } from './BookAndPay'
 import type { CabinProductExtended } from '@/services/cabin/product/types'
 import type { BookingFiltered } from '@/services/cabin/booking/types'
@@ -44,16 +48,36 @@ function readStoredReservation(storageKey: string): CabinBookingReservation | nu
         if (!raw) return null
 
         const stored = JSON.parse(raw) as CabinBookingReservation & { expiresAt: string }
-        const expiresAt = new Date(stored.expiresAt)
-        if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= Date.now()) {
-            window.sessionStorage.removeItem(storageKey)
-            return null
-        }
-
-        return { ...stored, expiresAt }
+        return { ...stored, expiresAt: new Date(stored.expiresAt) }
     } catch {
         return null
     }
+}
+
+/**
+ * The stored reservation while it waits for payment, which the server decides, since it may have been paid for or
+ * given up elsewhere. When the server gives no answer, it waits until the time it was stored with, and one the page
+ * holds itself waits on, since it may be in the middle of its payment.
+ */
+async function readWaitingReservation(
+    storageKey: string,
+    held: HeldReservation[],
+): Promise<CabinBookingReservation | null> {
+    const stored = readStoredReservation(storageKey)
+    if (!stored) return null
+
+    const { bookingId, secret } = stored
+    // Called as the action alone, since its authorizer's data, the booking's secret, is what was stored.
+    const deadline = await readCabinBookingPaymentDeadlineAction({ params: { bookingId, secret } })
+        .catch(() => createActionError('UNKNOWN ERROR'))
+    // It may have been given up while the server was asked.
+    if (readStoredReservation(storageKey)?.bookingId !== bookingId) return null
+    if (deadline.success && deadline.data) return { ...stored, expiresAt: deadline.data }
+    const isHeld = held.some(({ reservation }) => reservation?.bookingId === bookingId)
+    if (!deadline.success && (isHeld || stored.expiresAt.getTime() > Date.now())) return stored
+
+    clearStoredReservation(storageKey, bookingId)
+    return null
 }
 
 function storeReservation(storageKey: string, reservation: CabinBookingReservation) {
@@ -65,7 +89,9 @@ function storeReservation(storageKey: string, reservation: CabinBookingReservati
     }
 }
 
-function clearStoredReservation(storageKey: string) {
+/** Leaves another booking's reservation, which may have been stored since. */
+function clearStoredReservation(storageKey: string, bookingId: number) {
+    if (readStoredReservation(storageKey)?.bookingId !== bookingId) return
     try {
         window.sessionStorage.removeItem(storageKey)
     } catch {
@@ -128,6 +154,7 @@ function Booking({
     const [chosenBookingType, setBookingType] = useState<BookingType | null>(null)
     const bookingType = chosenBookingType ?? (canBookCabin ? 'CABIN' : 'BED')
     const [dateRange, setDateRange] = useState<DateRange>({})
+    const [timesLetGo, setTimesLetGo] = useState(0)
 
     const selectedProducts = useMemo(() => {
         if (bookingType === 'BED') return bedProducts
@@ -153,52 +180,114 @@ function Booking({
         reservation: CabinBookingReservation | null,
     }>({ checked: false, reservation: null })
 
-    // Caches the booking created by getReservation below, so a retried payment submission (e.g.
-    // after a declined card) reuses it instead of creating a second, competing booking. Keyed by
-    // a snapshot of the inputs it was created from, so changing dates/products/etc. before
-    // retrying invalidates it rather than paying for the old, no-longer-displayed booking.
-    const reservationCache = useRef<{ reservation: CabinBookingReservation, inputsKey: string } | null>(null)
+    // The booking getReservation below made last and those asked for since, so a retried payment
+    // submission (e.g. after a declined card) reuses it instead of creating a second, competing
+    // booking. Keyed by a snapshot of the inputs it was created from, so changing
+    // dates/products/etc. before retrying invalidates it rather than paying for the old,
+    // no-longer-displayed booking.
+    // A ref, held from before the server answers, since a press in a pop-up opened again may
+    // come before that answer, or go on after it as the render it was made in left it.
+    const held = useRef<HeldReservation[]>([])
+    const [reservedStay, setReservedStay] = useState<ReservedStay | null>(null)
+    const [booked, setBooked] = useState<BookedStay | null>(null)
+    const [timesBooked, setTimesBooked] = useState(0)
+    const popUps = useContext(PopUpContext)
 
     const session = useSession()
     const storageKey = session.loading ? null : reservationStorageKey(session.session.user?.id ?? null)
 
+    // One reserved since the page was opened is paid for in the pop-up it was reserved in, which showing it as
+    // waiting would take away.
+    const showWaiting = useEffectEvent((waiting: CabinBookingReservation | null) => {
+        setReservationState({ checked: true, reservation: held.current.length > 0 ? null : waiting })
+        // One that waits no longer may be paid for in a pop-up still open, so its time must be out too.
+        if (!waiting && reservedStay && hasRunOut(reservedStay)) setReservedStay(null)
+    })
+
     useEffect(() => {
-        if (!storageKey) return
-        // Syncs React state with sessionStorage, which cannot be read during render/SSR.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setReservationState({ checked: true, reservation: readStoredReservation(storageKey) })
-    }, [storageKey])
+        if (!storageKey) return undefined
+        let current = true
+        void readWaitingReservation(storageKey, held.current).then(waiting => {
+            if (current) showWaiting(waiting)
+        })
+        return () => {
+            current = false
+        }
+        // The bookings are given anew at each refresh, such as the one after a payment.
+    }, [storageKey, cabinAvailability])
 
     const blockingBookings = useMemo(
         () => (bookingType === 'BED' ? cabinAvailability.filter(booking => booking.type !== 'BED') : cabinAvailability),
         [bookingType, cabinAvailability]
     )
 
+    const letGoOfDays = () => {
+        setDateRange({})
+        setTimesLetGo(times => times + 1)
+    }
+
+    // A refresh gives the reservation made of the days chosen as a booking over them too.
+    const daysAreReserved = reservedStay?.dateRange === dateRange && reservedStay.bookingType === bookingType
+
+    // Set while rendering, so a stay that is taken is never shown with a price. All of it is let go of, since
+    // what is left of it is not a stay anyone chose.
+    if (!daysAreReserved && daysAreTaken(dateRange, blockingBookings)) letGoOfDays()
+
+    const products = useMemo(() => selectedProducts.map(product => ({
+        product,
+        quantity: bookingType === 'BED' ? bedAmounts[product.id] ?? 0 : 1,
+    })), [bookingType, selectedProducts, bedAmounts])
+
+    const bookingProducts = products
+        .map(({ product, quantity }) => ({ cabinProductId: product.id, quantity }))
+        .filter(product => product.quantity > 0)
+
+    // What a press sends now, by value.
+    const inputsKey = JSON.stringify([
+        bookingProducts,
+        dateRange,
+        tenantNotes,
+        session.loading || session.session.user
+            ? { numberOfMembers, numberOfNonMembers }
+            : { firstname, lastname, email, mobile },
+    ])
+
+    // Let go of while rendering too, since what is chosen and open by now decides it. Compared by value, since the
+    // same days and beds chosen anew are paid for as well.
+    if (booked) {
+        setBooked(null)
+        const daysAreBooked = isSameStay(dateRange, booked.dateRange)
+        const bedsAreBooked = bedProducts.every(({ id }) => (bedAmounts[id] ?? 0) === (booked.bedAmounts[id] ?? 0))
+        // Of the same days, only beds can be booked beside each other.
+        const areOtherBeds = bookingType === 'BED' && booked.bookingType === 'BED' && !bedsAreBooked
+        const anotherIsOpen = popUps?.keyOfCurrentNode === bookAndPayPopUpKey && (!daysAreBooked || areOtherBeds)
+        if (!anotherIsOpen && !booked.otherPresses.includes(inputsKey)) {
+            if (daysAreBooked) letGoOfDays()
+            if (bedsAreBooked) setBedAmounts({})
+            setTimesBooked(times => times + 1)
+        }
+    }
+
     const calendar = useMemo(() => (
         <CabinCalendar
-            key={bookingType}
+            // The calendar holds the days chosen itself, so it is made anew to have none.
+            key={`${bookingType}-${timesLetGo}`}
             startDate={new Date()}
             bookingUntil={releaseUntil}
             defaultDateRange={dateRange}
             intervalChangeCallback={setDateRange}
             bookings={blockingBookings}
         />
-    ), [bookingType, blockingBookings, releaseUntil, dateRange])
-
-    const productAmounts = useMemo(
-        () => (bookingType === 'BED' ? bedProducts.map(product => bedAmounts[product.id] ?? 0) : [1]),
-        [bookingType, bedProducts, bedAmounts]
-    )
+    ), [bookingType, timesLetGo, blockingBookings, releaseUntil, dateRange])
 
     const price = useMemo(() => priceBooking({
         pricePeriods,
-        products: selectedProducts,
-        productAmounts,
+        products,
         startDate: dateRange.start,
         endDate: dateRange.end,
         numberOfMembers,
         numberOfNonMembers,
-    }), [selectedProducts, productAmounts, dateRange, numberOfMembers, numberOfNonMembers, pricePeriods])
+    }), [products, dateRange, numberOfMembers, numberOfNonMembers, pricePeriods])
 
     if (session.loading || !reservationState.checked || !storageKey) {
         return <>Laster inn...</>
@@ -219,10 +308,26 @@ function Booking({
     const contactEmail = user?.email ?? email
     const contactMobile = user?.mobile ?? mobile
 
-    const startOver = () => {
-        reservationCache.current = null
-        clearStoredReservation(storageKey)
+    const startOver = (bookingId: number) => {
+        clearStoredReservation(storageKey, bookingId)
         setReservationState({ checked: true, reservation: null })
+    }
+
+    const clearBooked = (bookingId: number) => {
+        // The same beds and nights chosen again are another booking. One reserved since still waits.
+        held.current = held.current.filter(other => other.reservation?.bookingId !== bookingId)
+        clearStoredReservation(storageKey, bookingId)
+        // This is called as it was when the booking was sent, so `dateRange`, `bedAmounts` and `inputsKey` are what was
+        // booked. Another press that sent the same would pay for it once more.
+        const otherPresses = held.current.map(other => other.inputsKey).filter(key => key !== inputsKey)
+        setBooked({ bookingType, dateRange, bedAmounts, otherPresses })
+    }
+
+    // The days as they are at the press, which are another object when the same ones were chosen anew.
+    const setStayReservedBy = (press: HeldReservation) => {
+        if (press.reservation && held.current.includes(press)) {
+            setReservedStay({ reservation: press.reservation, bookingType, dateRange })
+        }
     }
 
     // Reserves the booking (first step of the reserve-then-pay flow) right before payment is
@@ -237,10 +342,6 @@ function Booking({
             return createActionError('BAD PARAMETERS', 'Velg en periode.')
         }
 
-        const bookingProducts = selectedProducts
-            .map((product, index) => ({ cabinProductId: product.id, quantity: productAmounts[index] }))
-            .filter(product => product.quantity > 0)
-
         const baseData = {
             start: dateRange.start,
             end: dateRange.end,
@@ -251,35 +352,32 @@ function Booking({
             acceptedTerms: true,
         }
 
-        const inputsKey = JSON.stringify(user
-            ? { bookingProducts, baseData, numberOfMembers, numberOfNonMembers }
-            : { bookingProducts, baseData, firstname, lastname, email, mobile })
-
-        const cached = reservationCache.current
-        if (cached?.inputsKey === inputsKey && cached.reservation.expiresAt.getTime() > Date.now()) {
-            return { success: true, data: cached.reservation }
+        const earlier = held.current.find(other => other.inputsKey === inputsKey && !hasRunOut(other))
+        if (earlier) {
+            const answer = await earlier.answer
+            setStayReservedBy(earlier)
+            return answer
         }
 
-        const bookingResult = await reserve(bookingType, bookingProducts, {
-            base: baseData,
-            members: { numberOfMembers, numberOfNonMembers },
-            contact: { firstname, lastname, email, mobile },
-        })
-        if (!bookingResult.success) return bookingResult
-
-        if (bookingResult.data.transactionTimeout === null) {
-            return createActionError('SERVER ERROR', 'Reservasjonen fikk ingen utløpstid.')
+        const before = held.current
+        const asked: HeldReservation = {
+            inputsKey,
+            answer: reserve(bookingType, bookingProducts, {
+                base: baseData,
+                members: { numberOfMembers, numberOfNonMembers },
+                contact: { firstname, lastname, email, mobile },
+            }).then(reservationOf, () => createActionError('UNKNOWN ERROR')),
+            reservation: null,
         }
+        held.current = [...before, asked]
 
-        const reservationData = {
-            bookingId: bookingResult.data.id,
-            secret: bookingResult.data.secret,
-            totalPrice: bookingResult.data.totalPrice,
-            expiresAt: bookingResult.data.transactionTimeout,
-        }
-        reservationCache.current = { reservation: reservationData, inputsKey }
-
-        return { success: true, data: reservationData }
+        const answer = await asked.answer
+        if (answer.success) asked.reservation = answer.data
+        // Those before it may still be paid for, so the same pressed again is to be known as theirs.
+        const letGo = answer.success ? before.filter(hasRunOut) : [asked]
+        held.current = held.current.filter(other => !letGo.includes(other))
+        setStayReservedBy(asked)
+        return answer
     }
 
     if (reservation) {
@@ -302,7 +400,7 @@ function Booking({
                         providedSecret: reservation.secret,
                     },
                 })}
-                props={{ onReleased: startOver }}
+                props={{ onReleased: () => startOver(reservation.bookingId) }}
                 submitText="Avbryt og start på nytt"
                 submitColor="error"
             />
@@ -335,23 +433,13 @@ function Booking({
                 name="numberOfMembers"
                 label="Antall som er medlem i Omega"
                 value={numberOfMembers}
-                onChange={(e) => {
-                    const value = Number(e.target.value)
-                    if (value >= 0) {
-                        setNumberOfMembers(value)
-                    }
-                }}
+                onChange={onWholeNumber(setNumberOfMembers)}
             />
             <NumberInput
                 name="numberOfNonMembers"
                 label="Antall som ikke er medlem i Omega"
                 value={numberOfNonMembers}
-                onChange={(e) => {
-                    const value = Number(e.target.value)
-                    if (value >= 0) {
-                        setNumberOfNonMembers(value)
-                    }
-                }}
+                onChange={onWholeNumber(setNumberOfNonMembers)}
             />
         </>}
 
@@ -367,6 +455,8 @@ function Booking({
 
         {price.success && (
             <BookAndPay
+                // Made anew to close the pop-up when it is open for what is booked.
+                key={timesBooked}
                 funds={price.data.total}
                 availablePaymentMethods={user ? ['STRIPE', 'MANUAL'] : ['STRIPE']}
                 availableBalance={user ? availableBalance : undefined}
@@ -374,6 +464,7 @@ function Booking({
                 paidById={user?.id}
                 getReservation={getReservation}
                 onReservationCreated={createdReservation => storeReservation(storageKey, createdReservation)}
+                onBooked={clearBooked}
             >
                 <TextInput
                     name="firstname"
@@ -419,6 +510,41 @@ function Booking({
             </BookAndPay>
         )}
     </>
+}
+
+function reservationOf(answer: Awaited<ReturnType<Reserve>>): ActionReturn<CabinBookingReservation> {
+    if (!answer.success) return answer
+
+    const { id, secret, totalPrice, transactionTimeout } = answer.data
+    if (transactionTimeout === null) {
+        return createActionError('SERVER ERROR', 'Reservasjonen fikk ingen utløpstid.')
+    }
+    return { success: true, data: { bookingId: id, secret, totalPrice, expiresAt: transactionTimeout } }
+}
+
+function hasRunOut({ reservation }: Pick<HeldReservation, 'reservation'>) {
+    return reservation !== null && reservation.expiresAt.getTime() <= Date.now()
+}
+
+function isSameStay(one: DateRange, other: DateRange) {
+    return one.start?.getTime() === other.start?.getTime() && one.end?.getTime() === other.end?.getTime()
+}
+
+type HeldReservation = {
+    inputsKey: string,
+    answer: Promise<ActionReturn<CabinBookingReservation>>,
+    /** Null until the server has answered. */
+    reservation: CabinBookingReservation | null,
+}
+
+type ReservedStay = { reservation: CabinBookingReservation, bookingType: BookingType, dateRange: DateRange }
+
+type BookedStay = {
+    bookingType: BookingType,
+    dateRange: DateRange,
+    bedAmounts: BedAmounts,
+    /** What the presses still held for other bookings sent. */
+    otherPresses: string[],
 }
 
 type BookingProps = {

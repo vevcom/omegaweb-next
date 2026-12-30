@@ -3,6 +3,7 @@ import { checkValues, leftBySave } from './checkValues'
 import { AllowedContent, EditableContent, OverlayPopUpContext, Presented } from './EditMode'
 import { makeField, useOwnStore } from './Field'
 import { createFormStore } from './formStore'
+import { samePathValue } from './paths'
 import { kinds as everyKind } from './Kinds/kinds'
 import { makeList } from './List'
 import { makeShow, makeValues } from './Show'
@@ -21,6 +22,7 @@ import { retryKeys } from '@/lib/retryKey/retryKeys'
 import { softIssuesOf } from '@/services/softCheck'
 import {
     createContext,
+    startTransition,
     useContext,
     useEffect,
     useLayoutEffect,
@@ -92,6 +94,8 @@ export function makeForm<
     const OwnStoreContext = createContext<FormStore | null>(null)
     const OwnResultContext = createContext<Kept<Result> | null>(null)
     const OwnStepsContext = createContext<Steps<Data, Result> | null>(null)
+    // The last save of each target from a form with a save bar, which outlasts the form, as when its pop-up is closed.
+    const lastSaves = new Map<string, LastSave>()
     // A table left out is every kind, which is the default of `Specs`.
     const table = kinds ?? (everyKind as unknown as Kinds<Specs>)
     // The store holds values by path, which the compiler cannot follow to the schema's input.
@@ -117,11 +121,12 @@ export function makeForm<
             confirmation,
             refreshOnSuccess,
             closePopUpOnSuccess,
-            closePopUpDelayMs = POP_UP_CLOSE_TIME,
+            closePopUpDelayMs,
             autosave,
             disabled,
             errorRoom,
             saveBar,
+            target,
             submitButton = true,
             buttonClassName,
             className,
@@ -137,6 +142,13 @@ export function makeForm<
         const { path } = useDomainContext()
         // In a transition, which lasts until the refreshed page is in place.
         const [refreshing, startRefresh] = useTransition()
+        // From a success until the page or the pop-up the form stands in is gone.
+        const [leaving, setLeaving] = useState(false)
+        // The save of an earlier form of the same target, given the same defaults, so this one is of the page before it.
+        const [awaited, setAwaited] = useState(() => {
+            const lastSave = saveBar ? lastSaves.get(target) : undefined
+            return samePathValue(lastSave?.startedFrom, defaultValues) ? lastSave : undefined
+        })
         // One act is one set of values until it succeeds, so a send whose answer was lost is sent again as the same act.
         const [retry] = useState(retryKeys)
         // A save the form makes by itself sends with what was given at the last render.
@@ -144,6 +156,20 @@ export function makeForm<
         useEffect(() => {
             latest.current = { decided, refreshOnSuccess, refresh, retry }
         })
+        useEffect(() => {
+            if (!awaited) return undefined
+            let gone = false
+            void awaited.over.then(() => {
+                if (gone) return
+                startRefresh(() => {
+                    latest.current.refresh()
+                    setAwaited(undefined)
+                })
+            })
+            return () => {
+                gone = true
+            }
+        }, [awaited])
         const [store] = useState(() => createFormStore(
             values => (dataSchema === undefined ? [] : checkSent(dataSchema, inParts, values)),
             defaultValues,
@@ -159,12 +185,17 @@ export function makeForm<
             { revertToDefaultsOnError, alwaysSent: member && Object.keys(member) },
         ))
         const submitterState = useMemo(
-            () => submitterStateOf(store, { disabled: Boolean(disabled), submitColor, rendersForm: !autosave }),
-            [store, disabled, submitColor, autosave],
+            () => submitterStateOf(store, { disabled: Boolean(disabled), submitColor, rendersForm: !autosave, leaving }),
+            [store, disabled, submitColor, autosave, leaving],
         )
         const [kept, keep] = useState<Kept<Result>>({})
         const [steps] = useState<Steps<Data, Result>>(() => new Set())
         const submitState = useSyncExternalStore(store.subscribeToForm, store.submitState, store.submitState)
+        const takesSubmit = useSyncExternalStore(
+            submitterState.subscribe,
+            submitterState.takesSubmit,
+            submitterState.takesSubmit,
+        )
         const generalErrors = useSyncExternalStore(store.subscribeToForm, store.generalErrors, store.generalErrors)
         const unsaved = useSyncExternalStore(store.subscribeToChanges, store.unsaved, store.unsaved)
         useLayoutEffect(() => {
@@ -173,17 +204,17 @@ export function makeForm<
         const popUp = useContext(PopUpContext)
         const overlayPopUp = useContext(OverlayPopUpContext)
         const closesPopUp = closePopUpOnSuccess ?? overlayPopUp ?? undefined
-        const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
-        // What is still to happen after a save belongs to this form, and a pop-up may be opened again before it has.
+        // What is still to happen after the last save, each in place of what the save before it left. It belongs to this
+        // form, and a pop-up may be opened again before it has.
         const refreshOwed = useRef(false)
-        const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-        useEffect(() => {
-            const pending = timers.current
-            return () => {
-                pending.forEach(clearTimeout)
-                // A pop-up closed by hand before its form's refresh was due still gets it.
-                if (refreshOwed.current) latest.current.refresh()
-            }
+        const closing = useRef<Timer>(undefined)
+        const clearing = useRef<Timer>(undefined)
+        const going = useRef<Timer>(undefined)
+        useEffect(() => () => {
+            clearTimeout(closing.current)
+            clearTimeout(clearing.current)
+            // A pop-up closed by hand before its form's refresh was due still gets it.
+            if (refreshOwed.current) latest.current.refresh()
         }, [])
         // A form that is taken away with a change it has not saved saves it, in a layout cleanup, which runs before its
         // fields' and so still sends them.
@@ -196,17 +227,30 @@ export function makeForm<
         }
         const submit = async (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault()
-            if (disabled) return
-            const saved = await saveThroughSteps(store, steps, values => (inParts
+            // A question stands outside the form, so its "Ja" submits it also while it is inert.
+            if (disabled || leaving || store.submitState() === 'pending') return
+            const answer = saveThroughSteps(store, steps, values => (inParts
                 ? sendInParts(store, inParts, values, part => sendPartAsAct(decided, part, retry))
                 : send(decided, values, retry)))
-            if (!saved) return
+            // Pending already, unless the values were refused before they were sent.
+            const ownSave = saveBar && store.submitState() === 'pending' ? saveFrom(defaultValues) : undefined
+            if (ownSave) lastSaves.set(target, ownSave)
+            const saved = await answer
+            if (!saved) {
+                if (ownSave && lastSaves.get(target) === ownSave) lastSaves.delete(target)
+                ownSave?.end()
+                return
+            }
             retry.succeeded()
 
             keep({ result: saved.result })
             const navigateTo = navigateOnSuccess?.(saved.values, props.navigateWith, saved.result) ?? null
             // A save may move the page it is on, so the page is refreshed with the push away from it and not before.
             const leavesPage = navigateTo !== null && !samePage(navigateTo, path)
+            // A pop-up given a time of its own is there to be read, and a form that takes no input cannot be copied from.
+            const closesSoon = closesPopUp !== undefined && closePopUpDelayMs === undefined
+            setLeaving(leavesPage || closesSoon)
+            if (!leavesPage) ownSave?.end()
             const refreshIfAsked = () => {
                 if (!refreshOnSuccess) return
                 if (saveBar) startRefresh(refresh)
@@ -221,28 +265,42 @@ export function makeForm<
                 // A success before the pop-up has closed gives it the whole delay again.
                 clearTimeout(closing.current)
                 closing.current = setTimeout(() => {
+                    // A save made since closes the pop-up itself once it succeeds, and shows its refusal in it.
+                    if (store.submitState() === 'pending') return
                     refreshOwed.current = false
-                    if (!leavesPage) refreshIfAsked()
+                    if (!leavesPage) {
+                        refreshIfAsked()
+                        setLeaving(false)
+                    }
                     popUp?.remove(closesPopUp)
-                }, closePopUpDelayMs)
-                timers.current.add(closing.current)
+                }, closePopUpDelayMs ?? POP_UP_CLOSE_TIME)
             }
-            timers.current.add(setTimeout(store.clearSuccess, SUCCESS_FEEDBACK_TIME))
+            clearTimeout(clearing.current)
+            clearing.current = setTimeout(store.clearSuccess, SUCCESS_FEEDBACK_TIME)
+            // Where the save before goes may be gone with this one, such as an address with the old name in it.
+            clearTimeout(going.current)
             // Not taken back when the form is gone, as it is when its pop-up closes or its page is refreshed away.
             if (navigateTo !== null) {
-                setTimeout(() => {
+                // In one transition, so a form that is still there on the new page is open once that is in place.
+                going.current = setTimeout(() => startTransition(() => {
                     // The refresh also empties the router's cache, so back does not bring the page as it was.
                     if (leavesPage) refreshIfAsked()
                     push(navigateTo)
-                }, SUCCESS_FEEDBACK_TIME)
+                    setLeaving(false)
+                    ownSave?.end()
+                }), SUCCESS_FEEDBACK_TIME)
             }
         }
+
+        const saving = submitState === 'pending' || awaited !== undefined
+        const takesNoInput = leaving || (Boolean(saveBar) && (saving || refreshing))
 
         const ownButton = <SubmitButton
             color={submitColor}
             confirmation={confirmation}
             success={submitState === 'succeeded'}
-            pending={submitState === 'pending'}
+            takesPress={takesSubmit}
+            pending={saving}
             generalErrors={generalErrors}
             className={`
                 ${saveBar ? 'm-0' : ''}
@@ -292,7 +350,7 @@ export function makeForm<
                     onMouseDown={event => {
                         if (pressesSubmit(event)) holdUntilReleased(store)
                     }}
-                    inert={Boolean(saveBar) && (submitState === 'pending' || refreshing)}
+                    inert={takesNoInput}
                 >
                     {content}
                     {!saveBar && submitButton && ownButton}
@@ -435,7 +493,15 @@ export async function saveThroughSteps<Data extends FormValues, Result>(
 /** What the form a submitter renders takes: what it is mounted with, and its capability decided for the session. */
 type DecidedFormProps<Data, NavigateWith, Result, Sent> =
     & FormProps<Data, NavigateWith>
-    & { decided: DecidedCapability<Sent, Result>, children?: ReactNode }
+    & {
+        decided: DecidedCapability<Sent, Result>,
+        /** What the form submits for, as `targetKeyOf` gives it. */
+        target: string,
+        children?: ReactNode,
+    }
+
+/** `over` is resolved by `end`, once a page read again has what was saved, or the save is refused. */
+type LastSave = { startedFrom: FormValues | undefined, over: Promise<void>, end: () => void }
 
 /**
  * What a function of what the action gave for the last submit of its form that succeeded renders,
@@ -459,6 +525,11 @@ type StepOf<Data, Result> = (props: StepProps<Data, Result>) => ReactNode
 type StepProps<Data, Result> = {
     beforeSave?: (values: Data) => Awaitable<string | void>,
     afterSave?: (result: Result, values: Data) => Awaitable<string | void>,
+    /**
+     * Whether both its functions run also when the step is gone by then, as when the pop-up is closed while the save is
+     * under way. It is for what is outside the form.
+     */
+    runsWhenGone?: boolean,
 }
 
 /** The steps a form has mounted, in the order they were, each with the functions it was last given. */
@@ -482,6 +553,8 @@ export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = 
 
 type Kept<Result> = { result?: Result }
 
+type Timer = ReturnType<typeof setTimeout> | undefined
+
 /** What a submitter takes of the form itself, and how it presents itself, beside its body. */
 type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy & PresentedProps & {
     title?: string,
@@ -493,7 +566,10 @@ type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy &
     refreshOnSuccess?: boolean,
     /** The pop-up closed after a success, which is the overlay's when the form stands in one, also with no key given. */
     closePopUpOnSuccess?: PopUpKeyType,
-    /** How long after a success the pop-up of `closePopUpOnSuccess` closes, two seconds when left out. */
+    /**
+     * How long after a success the pop-up of `closePopUpOnSuccess` stays open to be read, where the form still takes
+     * input. Left out, the pop-up closes after two seconds, in which the form takes none.
+     */
     closePopUpDelayMs?: number,
     /**
      * What the fields start as. Given again with other values, such as by a page refreshed after a
@@ -568,6 +644,14 @@ export function targetKeyOf(target: unknown[]) {
     ))
 }
 
+function saveFrom(startedFrom: FormValues | undefined): LastSave {
+    let end: () => void = () => undefined
+    const over = new Promise<void>(resolve => {
+        end = resolve
+    })
+    return { startedFrom, over, end }
+}
+
 /**
  * Whether the mouse went down on a button that submits this form or asks before it does: its own, a
  * `Form.SubmitButton` or the button of its save bar. With touch the browser sends the same mouse down
@@ -596,8 +680,8 @@ async function runSteps<Data, Result>(
     run: (step: StepProps<Data, Result>) => Awaitable<string | void>,
 ): Promise<string | undefined> {
     for (const step of ofThisSubmit) {
-        // A step taken away while an earlier one ran is no longer run.
-        if (!mounted.has(step)) continue
+        // A step taken away since is no longer run, unless what it does is for what is outside the form.
+        if (!mounted.has(step) && !step.current.runsWhenGone) continue
         try {
             const refusal = await run(step.current)
             if (typeof refusal === 'string') return refusal
@@ -683,13 +767,14 @@ export function formParts<Params, Data, NavigateWith, Result, Sent, Props>(
     }) {
         const given: { props?: Props } & PresentedProps = side
         const decided = useSubmission(capability, owner).decide(owner.params)
+        const target = targetKeyOf([owner.params, owner.implementationParams])
         return <Presented
-            key={targetKeyOf([owner.params, owner.implementationParams])}
+            key={target}
             verdict={decided}
             editMode={given.editMode}
             fallback={given.fallback}
         >
-            <DecidedForm {...side} decided={decided}>
+            <DecidedForm {...side} decided={decided} target={target}>
                 {typeof body === 'function' ? <Body render={body} own={given.props} /> : body}
             </DecidedForm>
         </Presented>

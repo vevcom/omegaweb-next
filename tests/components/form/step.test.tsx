@@ -38,6 +38,7 @@ type Sent = { name: string }
 type StepFunctions = {
     beforeSave?: (values: Sent) => Awaitable<string | void>,
     afterSave?: (result: Key, values: Sent) => Awaitable<string | void>,
+    runsWhenGone?: boolean,
 }
 
 describe('a save through the steps of a form', () => {
@@ -175,6 +176,39 @@ describe('a save through the steps of a form', () => {
         await saveThroughSteps(typedStore(), steps, () => given({ key: '' }))
 
         expect(ran).toEqual([])
+    })
+
+    test('runs all of a step taken away that runs when gone, and a refusal of it still sends nothing', async () => {
+        const send = jest.fn(() => given({ key: 'lagret' }))
+        const ran: string[] = []
+        const goneBeforeItRuns = (refusal?: string) => {
+            const gone = {
+                current: {
+                    runsWhenGone: true,
+                    beforeSave: () => {
+                        ran.push('before')
+                        return refusal
+                    },
+                    afterSave: () => {
+                        ran.push('after')
+                    },
+                },
+            }
+            const steps = stepsOf({
+                beforeSave: () => {
+                    steps.delete(gone)
+                },
+            })
+            steps.add(gone)
+            return steps
+        }
+
+        await saveThroughSteps(typedStore(), goneBeforeItRuns(), send)
+        expect(ran).toEqual(['before', 'after'])
+
+        await saveThroughSteps(typedStore(), goneBeforeItRuns('Nei'), send)
+        expect(ran).toEqual(['before', 'after', 'before'])
+        expect(send).toHaveBeenCalledTimes(1)
     })
 
     test('a step mounted while a submit is under way runs from the next submit, and not half of this one', async () => {

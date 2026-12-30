@@ -20,7 +20,12 @@ const { page, generateMetadata } = serverPage({
             headerItem={
                 <Form.Allowed submitter={CreateManualChatSpaceSubmitter}>
                     <AddHeaderItemPopUp popUpKey="create manual chat space">
-                        <Form.Form submitter={CreateManualChatSpaceSubmitter} title="Opprett chatområde" refreshOnSuccess />
+                        <Form.Form
+                            submitter={CreateManualChatSpaceSubmitter}
+                            title="Opprett chatområde"
+                            refreshOnSuccess
+                            closePopUpOnSuccess="create manual chat space"
+                        />
                     </AddHeaderItemPopUp>
                 </Form.Allowed>
             }

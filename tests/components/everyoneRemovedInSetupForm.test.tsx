@@ -79,7 +79,9 @@ beforeAll(async () => {
 beforeEach(async () => {
     mockSave.mockClear()
     const { SetupFormInPopUp } = await loading
-    page = await mountedInFakeDocument(<SetupFormInPopUp {...setup} />)
+    // Saved anew for each test, since a form of what the last save started from waits for that save.
+    const event = { ...setup.event, updatedAt: new Date() }
+    page = await mountedInFakeDocument(<SetupFormInPopUp {...setup} event={event} />)
     await page.press('Administrer')
     const minutes = page.all('INPUT').find(input => propsOf(input).placeholder === 'Hver tidsluke, minutter')
     if (!minutes) throw new Error('The form asks for no length of the slots.')

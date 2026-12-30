@@ -6,10 +6,21 @@ import { implementImageCollectionOperations } from '@/services/images/subservice
 import { expandImageCollection, uniqueCollectionWhere } from '@/services/images/subservice/collections'
 import { allowedExtensions, expandedImageCollectionIncluder } from '@/services/images/subservice/constants'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import type { imageCollectionIdOrNameSchema } from '@/services/images/subservice/schemas'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { SortKeys } from '@/lib/paging/sortedPageSelection'
+import type { ImageCollection, Prisma } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
+
+/** The newest first. The name of a collection is unique. */
+const collectionPageOrder: SortKeys<
+    Pick<ImageCollection, 'createdAt' | 'name'>,
+    Prisma.ImageCollectionWhereInput,
+    Prisma.ImageCollectionOrderByWithRelationInput
+> = [
+    { cursor: 'createdAt', direction: 'desc', column: <At>(createdAt: At) => ({ createdAt }) },
+    { cursor: 'name', column: <At>(name: At) => ({ name }) },
+]
 
 async function readDefaultCollectionCover() {
     return standardImageCollectionOperations.readStandardImage.internalCall({
@@ -61,16 +72,11 @@ export const dynamicImageOperations = {
         }),
         operation: async ({ prisma, params }, prismaWhereFilter) => {
             const collections = await prisma.imageCollection.findMany({
-                ...cursorPagingSelection(params.paging.page),
-                where: {
+                ...sortedPageSelection(params.paging.page, collectionPageOrder, {
                     ...ownershipCheckWhereCondition(),
                     ...prismaWhereFilter,
-                },
+                }),
                 include: expandedImageCollectionIncluder,
-                orderBy: [
-                    { createdAt: 'desc' },
-                    { name: 'asc' }
-                ],
             })
 
             const defaultCover = await readDefaultCollectionCover()

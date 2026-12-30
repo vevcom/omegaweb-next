@@ -37,6 +37,7 @@ export default function ChannelSettings({
                     availableMethods: currentChannel.availableMethods,
                 }}
                 submitText="Lagre"
+                refreshOnSuccess
                 props={{ channels, validParents, mailAliases }}
             />
             <Form.Form

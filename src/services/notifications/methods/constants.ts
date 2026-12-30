@@ -13,6 +13,10 @@ export const weeklyDigest = {
     /** The day the digests go out, as a luxon weekday in Oslo time (1 = Monday, ..., 7 = Sunday). */
     osloWeekday: 1,
     subject: 'Ukentlig oppsummering fra Omegas nettsider',
+    /** How long a digest the mail server has not taken waits before it is tried again. */
+    retryMinutes: 60,
+    /** How long after it was queued such a digest is let go. Later in the week the next one is near. */
+    retryDays: 3,
 } as const
 
 /** Config for the immediate email dispatching. */
@@ -23,6 +27,11 @@ export const emailDispatch = {
      * recipients, which beats silently losing the notification.
      */
     staleClaimMinutes: 5,
+    /**
+     * How old a notification may be and still be tried again when the mail server took none of its mails, and how
+     * long after it first took some it is tried for those left.
+     */
+    maxAgeHours: 24,
 } as const
 
 /** Config for the worker's push dispatching. */

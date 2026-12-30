@@ -1,8 +1,9 @@
 import '@ow-server-only'
 import { ledgerAccountContract } from './contract'
 import { resolveAccountOwnership, resolveAccountsOwnership } from './ownership'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { defineOperation } from '@/services/serviceOperation'
+import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { LedgerAccount, LedgerAccountType, Prisma } from '@/prisma-generated-pn-types'
 import type { Balance, BalanceRecord, ExpandedLedgerAccount, LedgerAccountWithMember } from './types'
 
@@ -10,6 +11,15 @@ const ownershipIncluder = {
     user: { select: { id: true } },
     groups: { select: { groupId: true } },
 } as const satisfies Prisma.LedgerAccountInclude
+
+const accountPageOrder: SortKeys<
+    Pick<LedgerAccount, 'createdAt' | 'id'>,
+    Prisma.LedgerAccountWhereInput,
+    Prisma.LedgerAccountOrderByWithRelationInput
+> = [
+    { cursor: 'createdAt', direction: 'desc', column: <At>(createdAt: At) => ({ createdAt }) },
+    { cursor: 'id', direction: 'desc', column: <At>(id: At) => ({ id }) },
+]
 
 const expandLedgerAccount = (
     { user, groups, ...account }: Prisma.LedgerAccountGetPayload<{ include: typeof ownershipIncluder }>
@@ -191,16 +201,9 @@ export const ledgerAccountOperations = {
     readPage: defineOperation(ledgerAccountContract.readPage, {
         read: true,
         operation: async ({ params: { paging }, prisma }): Promise<(LedgerAccount & { balance: Balance })[]> => {
-            const accounts = await prisma.ledgerAccount.findMany({
-                where: {
-                    type: paging.details.accountType,
-                },
-                orderBy: [
-                    { createdAt: 'desc' },
-                    { id: 'desc' },
-                ],
-                ...cursorPagingSelection(paging.page),
-            })
+            const accounts = await prisma.ledgerAccount.findMany(
+                sortedPageSelection(paging.page, accountPageOrder, { type: paging.details.accountType })
+            )
 
             const balances = accounts.length > 0
                 ? await ledgerAccountOperations.calculateBalances.internalCall({

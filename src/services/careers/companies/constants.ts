@@ -1,6 +1,7 @@
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { CompanySponsorTier } from '@/prisma-generated-pn-types'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { SortKeys } from '@/lib/paging/sortedPageSelection'
+import type { Company, Prisma } from '@/prisma-generated-pn-types'
 
 export const logoIncluder = {
     logoImage: { include: expandedImageIncluder },
@@ -29,10 +30,14 @@ export const companySponsorTierOptions = Object.values(CompanySponsorTier).map(
     })
 )
 
-export const companySponsorOrdering = [
-    { sponsorTier: 'asc' },
-    { id: 'asc' },
-] as const satisfies Prisma.CompanyOrderByWithRelationInput[]
+export const companyPageOrder: SortKeys<
+    Pick<Company, 'sponsorTier' | 'id'>,
+    Prisma.CompanyWhereInput,
+    Prisma.CompanyOrderByWithRelationInput
+> = [
+    { cursor: 'sponsorTier', column: sponsorTierColumn },
+    { cursor: 'id', column: <At>(id: At) => ({ id }) },
+]
 
 export const sponsorSelection = {
     id: true,
@@ -41,3 +46,18 @@ export const sponsorSelection = {
     sponsorTier: true,
     logoImage: { include: expandedImageIncluder },
 } as const satisfies Prisma.CompanySelect
+
+/** Prisma has no `gt` or `lt` for an enum, so the tiers past one are named, in the order Postgres sorts them in. */
+function sponsorTierColumn(direction: Prisma.SortOrder): Prisma.CompanyOrderByWithRelationInput
+function sponsorTierColumn(
+    value: CompanySponsorTier | { gt: CompanySponsorTier } | { lt: CompanySponsorTier }
+): Prisma.CompanyWhereInput
+function sponsorTierColumn(
+    at: Prisma.SortOrder | CompanySponsorTier | { gt: CompanySponsorTier } | { lt: CompanySponsorTier }
+): Prisma.CompanyOrderByWithRelationInput | Prisma.CompanyWhereInput {
+    if (typeof at === 'string') return { sponsorTier: at }
+    const tiers = Object.values(CompanySponsorTier)
+    return {
+        sponsorTier: { in: 'gt' in at ? tiers.slice(tiers.indexOf(at.gt) + 1) : tiers.slice(0, tiers.indexOf(at.lt)) },
+    }
+}

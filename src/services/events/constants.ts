@@ -1,6 +1,7 @@
 import { createSelection } from '@/services/createSelection'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { EventCanView } from '@/prisma-generated-pn-types'
+import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { Event, Prisma } from '@/prisma-generated-pn-types'
 
 export const eventCanBeViewedBy = {
@@ -112,6 +113,15 @@ export const eventListSelection = {
         }
     },
 } as const satisfies Prisma.EventSelect
+
+export const eventArchivePageOrder: SortKeys<
+    Pick<Event, 'eventStart' | 'id'>,
+    Prisma.EventWhereInput,
+    Prisma.EventOrderByWithRelationInput
+> = [
+    { cursor: 'eventStart', direction: 'desc', column: <At>(eventStart: At) => ({ eventStart }) },
+    { cursor: 'id', direction: 'desc', column: <At>(id: At) => ({ id }) },
+]
 
 /**
  * Left out of what the read and the writes of an event give, to those who may not see the

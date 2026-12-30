@@ -31,13 +31,17 @@ export function buildWeeklyDigestText(user: UserBasicWithEmail, notifications: W
  * Sends one user their weekly digest mail containing the given notifications. The digest spans
  * channels, so it is always sent from the default notification alias rather than a channel's own.
  *
- * A digest that does not validate (e.g. a stored address that is not a valid email) is logged and
- * skipped rather than thrown: it would fail the same way on every retry, so its outbox rows must
- * be let go.
+ * A digest that does not validate (e.g. a stored address that is not a valid email), or that the
+ * mail server refuses for good, is logged and skipped rather than thrown: it would fail the same
+ * way on every retry, so its outbox rows must be let go.
  *
- * @returns Whether the digest was sent.
+ * @returns What became of the digest. `NOT_NOW` is one the mail server may take later, or was lost with.
+ * It throws when the server was not there.
  */
-export async function sendWeeklyEmailDigest(user: UserBasicWithEmail, notifications: WeeklyDigestNotification[]) {
+export async function sendWeeklyEmailDigest(
+    user: UserBasicWithEmail,
+    notifications: WeeklyDigestNotification[],
+): Promise<'SENT' | 'SKIPPED' | 'NOT_NOW'> {
     const parsed = notificationMailSchema.safeParse({
         from: defaultNotificationAlias(),
         to: user.email,
@@ -46,10 +50,10 @@ export async function sendWeeklyEmailDigest(user: UserBasicWithEmail, notificati
     })
     if (!parsed.success) {
         logger.warn(`Skipped the weekly digest of user ${user.id}, the mail is invalid: ${parsed.error.message}`)
-        return false
+        return 'SKIPPED'
     }
 
-    await sendMailOperations.sendBulkMail.internalCall({
+    const { refused, isAway, notNow, reason } = await sendMailOperations.sendBulkMail.internalCall({
         data: [{
             from: parsed.data.from,
             to: parsed.data.to,
@@ -63,6 +67,16 @@ export async function sendWeeklyEmailDigest(user: UserBasicWithEmail, notificati
             },
         }],
     })
+    if (refused > 0) {
+        logger.warn(`Skipped the weekly digest of user ${user.id}, the mail server refused it for good`)
+        return 'SKIPPED'
+    }
+    if (isAway) throw reason
 
-    return true
+    if (notNow.length > 0) {
+        logger.warn(`The mail server has not taken the weekly digest of user ${user.id} yet`, { error: reason })
+        return 'NOT_NOW'
+    }
+
+    return 'SENT'
 }

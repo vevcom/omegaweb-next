@@ -80,9 +80,14 @@ describe('a form that starts over', () => {
         const { DecidedForm: InnerForm } = form[0].makeForm<{ text: string }, SpecsOf<typeof everyKind>, never>({
             dataSchema: z.object({ text: z.string() }),
         })
-        const inner = <InnerForm decided={savedBy(z.object({ text: z.string() }))} defaultValues={{ text: 'Hei' }} />
+        const inner = <InnerForm
+            decided={savedBy(z.object({ text: z.string() }))}
+            target="inner"
+            defaultValues={{ text: 'Hei' }}
+        />
         const rendered = () => elementOf(() => DecidedForm({
             decided: saved,
+            target: 'outer',
             autosave: true,
             defaultValues: { title: 'Julebord', ids: [1, 2, 3] },
             children: <div><RemembersWhatItWasGiven />{inner}</div>,
@@ -135,6 +140,7 @@ describe('a form that starts over', () => {
         const { DecidedForm, Field } = madeForm()
         const rendered = () => elementOf(() => DecidedForm({
             decided: saved,
+            target: 'order',
             autosave: true,
             defaultValues: { ids: [1, 2, 3] },
             children: <Field kind="order" name="ids" label="Rekkefølge" renderItem={renderItem} />,

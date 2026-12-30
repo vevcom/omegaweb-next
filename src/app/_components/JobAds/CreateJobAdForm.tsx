@@ -16,6 +16,7 @@ export default function CreateJobAdForm() {
                 submitter={CreateJobAdSubmitter}
                 title="Lag en ny stillingsannonse"
                 submitText="Opprett"
+                closePopUpOnSuccess="jobAdForm"
                 refreshOnSuccess
             />
             <CompanyChooser className="

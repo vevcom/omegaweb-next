@@ -10,7 +10,13 @@ export default function UpdateStudyProgrammeForm({
 }) {
     if (studyProgramme === undefined) {
         return (
-            <Form.Form submitter={CreateStudyProgrammeSubmitter} title="Legg til studieprogram" submitText="Legg til" />
+            <Form.Form
+                submitter={CreateStudyProgrammeSubmitter}
+                title="Legg til studieprogram"
+                closePopUpOnSuccess="CreateStudyProgramme"
+                submitText="Legg til"
+                refreshOnSuccess
+            />
         )
     }
 
@@ -26,7 +32,9 @@ export default function UpdateStudyProgrammeForm({
                 partOfOmega: studyProgramme.partOfOmega,
             }}
             title="Oppdater studieprogram"
+            closePopUpOnSuccess={`UpdateStudyProgramme${studyProgramme.id}`}
             submitText="Oppdater"
+            refreshOnSuccess
         />
     )
 }

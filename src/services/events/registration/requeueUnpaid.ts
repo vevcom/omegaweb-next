@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { registrationQueueTransaction } from './constants'
 import { fixVariantPlaces, notifyPromoted } from './fixState'
 import { PAYMENT_HOURS_AFTER_PROMOTION } from './paymentDeadline'
 import { lockEvent } from './queue'
@@ -13,7 +14,8 @@ import type { Prisma } from '@/prisma-generated-pn-types'
 /**
  * Only matters while someone is waiting for the place. Guests are left out since they cannot pay
  * online. A PENDING transaction waits for the ledger sweeper, so a payment in progress is not
- * cancelled under the payer. Once the event has started the places are settled.
+ * cancelled under the payer. Those registered cannot see an event that is not published, to pay for
+ * their place or the one they are given. Once the event has started the places are settled.
  */
 function unpaidPastDeadline(now: Date): Prisma.EventRegistrationWhereInput {
     const promotionWindowStart = new Date(now.getTime() - PAYMENT_HOURS_AFTER_PROMOTION * 60 * 60 * 1000)
@@ -25,7 +27,7 @@ function unpaidPastDeadline(now: Date): Prisma.EventRegistrationWhereInput {
             variant: {
                 requeueUnpaidRegistrations: true,
                 paymentEnd: { lt: now },
-                event: { eventStart: { gt: now } },
+                event: { published: true, eventStart: { gt: now } },
                 waitingListRegistrations: { some: {} },
             },
         },
@@ -76,7 +78,7 @@ export async function requeueNextUnpaidRegistration() {
 
         // One registration that keeps failing must not hold up the others.
         try {
-            const promoted = await moveToBackOfQueue(candidate.id, event.id, variantId, now)
+            const promoted = await moveToBackOfQueue(candidate.id, event.id, variantId)
             if (!promoted) continue
 
             await notifyPromoted(prisma, event.id, promoted)
@@ -90,14 +92,14 @@ export async function requeueNextUnpaidRegistration() {
 }
 
 /** Returns who got a place from the move, or null if the registration stays where it is. */
-async function moveToBackOfQueue(registrationId: number, eventId: number, variantId: number, now: Date) {
+async function moveToBackOfQueue(registrationId: number, eventId: number, variantId: number) {
     try {
         return await prisma.$transaction(async tx => {
             await lockEvent(tx, eventId)
             // createPayment holds this row lock, not the event's, so it settles who got there first.
             await tx.$queryRaw`SELECT id FROM "EventRegistration" WHERE id = ${registrationId} FOR UPDATE`
             const stillUnpaid = await tx.eventRegistration.findFirst({
-                where: { id: registrationId, ...unpaidPastDeadline(now) },
+                where: { id: registrationId, ...unpaidPastDeadline(new Date()) },
                 select: { id: true, slotId: true },
             })
             if (!stillUnpaid) return null
@@ -119,7 +121,7 @@ async function moveToBackOfQueue(registrationId: number, eventId: number, varian
                 throw new SeatedAgain()
             }
             return promoted
-        })
+        }, registrationQueueTransaction)
     } catch (error) {
         if (error instanceof SeatedAgain) return null
         throw error

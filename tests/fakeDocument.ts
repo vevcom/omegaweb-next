@@ -16,10 +16,11 @@ type Handler = (event: unknown) => unknown
 
 /**
  * Renders in a document of elements alone, with no layout and no events of its own, so a test does what a browser
- * would by the handlers React gave the elements.
+ * would by the handlers React gave the elements. The window has what is given as `windowParts` besides.
  */
-export async function mountedInFakeDocument(content: ReactNode) {
+export async function mountedInFakeDocument(content: ReactNode, windowParts: Pick<Partial<Window>, 'sessionStorage'> = {}) {
     const document = fakeDocument()
+    Object.assign(document.defaultView, windowParts)
     Object.assign(globalThis, {
         IS_REACT_ACT_ENVIRONMENT: true,
         window: document.defaultView,
@@ -42,6 +43,7 @@ export async function mountedInFakeDocument(content: ReactNode) {
     }
     /** What the browser does with the form an element stands in, if any, when it submits. */
     const submitAround = (node: FakeNode) => {
+        if (isInert(node)) return
         const form = ancestorsOf(node).find(ancestor => ancestor.nodeName === 'FORM')
         if (form) handlerOf(form, 'onSubmit')?.({ preventDefault: () => undefined })
     }
@@ -60,22 +62,27 @@ export async function mountedInFakeDocument(content: ReactNode) {
         render,
         unmount: () => act(() => Promise.resolve(root.unmount())),
         text: () => textOf(body),
-        press: (label: string) => act(async () => {
-            const button = labelled('BUTTON', label)
+        /** Presses a button, given itself when it has no label. */
+        press: (pressed: string | FakeNode) => act(async () => {
+            const button = typeof pressed === 'string' ? labelled('BUTTON', pressed) : pressed
             const { disabled, type } = propsOf(button)
-            if (disabled) return
+            if (disabled || isInert(button)) return
             const { prevented } = await tell(button, 'onClick')
             // A button is one that submits when it says nothing else.
             if (prevented) return
             if (type === undefined || type === 'submit') submitAround(button)
         }),
         typeIn: (input: FakeNode, value: string) => act(async () => {
+            if (isInert(input)) return
             const heard = showTyped(input, value)
             if (!heard) return
             await handlerOf(input, 'onChange')?.({ target: { value, valueAsNumber: parseFloat(value) } })
         }),
         pressEnterIn: (input: FakeNode) => act(() => Promise.resolve(submitAround(input))),
         tell: (target: FakeNode, handlerName: string) => act(() => tell(target, handlerName)),
+        chooseFiles: (input: FakeNode, files: File[]) => act(async () => {
+            await handlerOf(input, 'onChange')?.({ target: { files }, preventDefault: () => undefined })
+        }),
     }
 }
 
@@ -126,6 +133,11 @@ function ancestorsOf(node: FakeNode): FakeNode[] {
 
 function isInBody(node: FakeNode) {
     return ancestorsOf(node).some(ancestor => ancestor.nodeName === 'BODY')
+}
+
+/** Whether an element stands in a part of the page that takes no input and holds no focus. */
+function isInert(node: FakeNode) {
+    return [node, ...ancestorsOf(node)].some(around => Boolean(propsOf(around).inert))
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -206,11 +218,17 @@ class FakeElement {
         handlerOf(this, 'onSubmit')?.({ preventDefault: () => undefined })
     }
 
+    /** Finds nothing, as there is no layout to look something up for. */
+    querySelector() {
+        return null
+    }
+
     addEventListener() {}
     removeEventListener() {}
     setAttribute() {}
     removeAttribute() {}
     focus() {}
+    blur() {}
 
     /** What a dialog was told, and whether it stood in the document then. What the browser does of it is not done here. */
     toldAsDialog: { name: 'showModal' | 'show' | 'close', inDocument: boolean }[] = []

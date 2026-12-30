@@ -25,7 +25,7 @@ export const companyContract = defineContract('companies', {
     },
     readPage: {
         params: readPageInputSchemaObject(
-            id,
+            companyParamsFieldSchemas.pick({ id: true, sponsorTier: true }),
             companyParamsFieldSchemas.pick({
                 name: true,
             }),

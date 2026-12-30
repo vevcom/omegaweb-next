@@ -8,6 +8,7 @@ import { eventRegistrationOperations } from '@/services/events/registration/oper
 import { lockEvent } from '@/services/events/registration/queue'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
+import { eventVariantOperations } from '@/services/events/variants/operations'
 import { slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { Smorekopp } from '@/services/error'
 import { userOperations } from '@/services/users/operations'
@@ -96,17 +97,7 @@ async function createEvent(
             variants: [{
                 name: 'Påmelding',
                 ...period,
-                ...(slotted ? {
-                    registrationType: 'SLOTTED' as const,
-                    ...slotScheduleSetupOf({
-                        start: time.eventStart,
-                        slotMinutes: 10,
-                        breakMinutes: 5,
-                        totalMinutes: 15 * places - 5,
-                        longBreakEveryMinutes: null,
-                        longBreakMinutes: null,
-                    }),
-                } : {}),
+                ...(slotted ? slotsFor(places) : {}),
                 quotas: [{ name: 'Alle', places, visibilityRequirements: [] }],
             }],
         },
@@ -361,6 +352,78 @@ test('two who paid into one account are removed from the interview and its prese
 
     expect(await registrationOf(interview, waiting)).toMatchObject({ state: 'IN_QUOTA' })
     expect(await registrationOf(presentation, seated)).toBeNull()
+})
+
+describe('a save that removes everyone who paid, beside a paid removal from the presentation on the same account', () => {
+    test.each([
+        { change: 'links the presentation', linkedBefore: false, requirement: { requiresLinkedEventSeat: false } },
+        { change: 'starts to require a seat', linkedBefore: true, requirement: { requiresLinkedEventSeat: true } },
+    ])('goes through when it $change', async ({ change, linkedBefore, requirement }) => {
+        const presentation = await createEvent('COMPANY_PRESENTATION', `Presentasjon: ${change}`)
+        const interview = await createEvent('SPEED_INTERVIEW', `Intervju: ${change}`, { places: 1, slotted: true })
+        const accountId = await takePaymentInto([presentation, interview])
+        const [interviewed, waiting, seated] = users
+        const [slot] = await prisma.eventSlot.findMany({ where: { variant: { eventId: interview } } })
+        const { id: interviewedId } = await eventRegistrationOperations.createAsAdmin.internalCall({
+            params: { eventId: interview },
+            data: { userId: interviewed.id, slotId: slot.id },
+        })
+        const { id: seatedId } = await seat(presentation, seated)
+        await payFor(interview, interviewed)
+        await payFor(presentation, seated)
+        const withoutPlaces = { name: 'Uten plasser', registrationType: 'LIST' as const, ...period }
+        const { id: withoutPlacesId } = await eventVariantOperations.internal.create.internalCall({
+            params: { eventId: interview },
+            data: withoutPlaces,
+        })
+        await eventRegistrationOperations.createAsAdmin.internalCall({
+            params: { eventId: interview },
+            data: { userId: waiting.id, variantId: withoutPlacesId },
+        })
+        if (linkedBefore) await setRequirement(interview, { linkedEventId: presentation })
+        const slotted = await prisma.eventVariant.findFirstOrThrow({
+            where: { eventId: interview, registrationType: 'SLOTTED' },
+            select: { id: true, quotas: { select: { id: true } } },
+        })
+
+        const { saving, removal } = await prisma.$transaction(async tx => {
+            await tx.$queryRaw`SELECT 1 FROM "LedgerAccount" WHERE "id" = ${accountId} FOR UPDATE`
+            const save = settled(eventOperations.saveSetup.internalCall({
+                params: { id: interview },
+                data: {
+                    linkedEventId: presentation,
+                    ...requirement,
+                    variants: [
+                        {
+                            id: slotted.id,
+                            name: 'Påmelding',
+                            ...period,
+                            ...slotsFor(2),
+                            slotPlacing: {
+                                removeEveryone: true,
+                                chosen: [],
+                                placing: { removeEveryone: true, registrationIds: [interviewedId] },
+                            },
+                            quotas: [{ id: slotted.quotas[0].id, name: 'Alle', places: 2, visibilityRequirements: [] }],
+                        },
+                        { id: withoutPlacesId, ...withoutPlaces, quotas: [] },
+                    ],
+                },
+            }))
+            await queriesWaitForALock(1)
+            const removing = settled(removeAsAdmin(seatedId))
+            await queriesWaitForALock(2)
+            return { saving: save, removal: removing }
+        }, { timeout: 20_000 })
+
+        expect(await Promise.all([saving, removal])).toEqual([
+            expect.objectContaining({ ok: true }),
+            expect.objectContaining({ ok: true }),
+        ])
+        expect(await linkedOfInterview(interview)).toBe(presentation)
+        expect(await registrationOf(interview, interviewed)).toBeNull()
+        expect(await registrationOf(presentation, seated)).toBeNull()
+    }, 30_000)
 })
 
 describe('the seat being lost while registering', () => {
@@ -950,6 +1013,21 @@ function signal() {
         give = resolve
     })
     return { given, give: () => give() }
+}
+
+/** What makes a variant slotted, with as many slots as it has places. */
+function slotsFor(places: number) {
+    return {
+        registrationType: 'SLOTTED' as const,
+        ...slotScheduleSetupOf({
+            start: time.eventStart,
+            slotMinutes: 10,
+            breakMinutes: 5,
+            totalMinutes: 15 * places - 5,
+            longBreakEveryMinutes: null,
+            longBreakMinutes: null,
+        }),
+    }
 }
 
 /** Has the events take payment into an account they share, and gives its id. */

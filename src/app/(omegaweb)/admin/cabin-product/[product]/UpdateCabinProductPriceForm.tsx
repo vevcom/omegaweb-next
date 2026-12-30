@@ -18,8 +18,10 @@ export function UpdateCabinProductPriceForm({
     }
     return <Form.Form
         submitter={Submitter.bind(CreateCabinProductPriceSubmitter, { params: { cabinProductId: productId } })}
+        closePopUpOnSuccess="AddCabinProductPrice"
         defaultValues={{ price: 100, cronInterval: '* * *', memberShare: 0, pricePeriodId: pricePeriods[0].id }}
         submitText="Legg til pris"
+        refreshOnSuccess
         props={{ productType, pricePeriods }}
     />
 }

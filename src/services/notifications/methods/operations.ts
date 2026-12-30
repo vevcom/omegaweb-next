@@ -1,22 +1,29 @@
 import '@ow-server-only'
 import { sendNotificationEmails } from './dispatch'
 import { sendNotificationPushes } from './dispatchPush'
-import { pushRecipientIncluder } from './constants'
+import { pushRecipientIncluder, weeklyDigest } from './constants'
 import { sendWeeklyEmailDigest } from './dispatchWeekly'
 import { notificationDispatchIncluder, readChannelChainIds, recipientsWhere } from './recipients'
 import { notificationMethodInternalContract } from './contract'
+import { bulkMailRetry, MAX_CONNECTIONS } from '@/services/mail/send/constants'
 import logger from '@/lib/logger'
 import { userBasicSelection } from '@/services/users/constants'
 import { permissionOperations } from '@/services/permissions/operations'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { channelsById, findChainIds } from '@/services/notifications/channels/subservice/helpers'
 
+/**
+ * From when the digest of a user is tried again, by their id, when the mail server has not taken it. The
+ * outbox holds no such time, so a worker that is started again tries once more than it would have.
+ */
+const digestRetryFrom = new Map<number, number>()
+
 export const notificationMethodOperations = {
     /**
      * Dispatches one notification through the immediate email method: resolves who should receive
      * it right now (see recipientsWhere), sends them the mail, and marks the notification email-
-     * dispatched. The caller (the notification worker) is responsible for claiming the
-     * notification first, so two workers never dispatch the same one.
+     * dispatched unless some of the mails are to be tried again. The caller (the notification worker)
+     * is responsible for claiming the notification first, so two workers never dispatch the same one.
      */
     dispatchEmail: defineSubOperation(notificationMethodInternalContract.dispatchEmail, {
         read: false,
@@ -33,14 +40,17 @@ export const notificationMethodOperations = {
                 select: { ...userBasicSelection, email: true },
             })
 
-            const sent = await sendNotificationEmails(notification.channel.mailAlias.address, notification, recipients)
+            const { taken, isOver } = await sendNotificationEmails(
+                notification.channel.mailAlias.address, notification, recipients
+            )
+            if (isOver) {
+                await prisma.notification.update({
+                    where: { id: notification.id },
+                    data: { emailDispatchedAt: new Date() },
+                })
+            }
 
-            await prisma.notification.update({
-                where: { id: notification.id },
-                data: { emailDispatchedAt: new Date() },
-            })
-
-            return { recipients: sent }
+            return { recipients: taken, isOver }
         },
     }),
 
@@ -158,8 +168,9 @@ export const notificationMethodOperations = {
      * worker after materializeWeeklyOutbox, never from a request.
      *
      * @returns How many digests were sent and how many failed. A failed digest keeps its outbox
-     * rows and is retried on the next run. A digest skipped for being invalid is neither: it is
-     * not sent, and its rows are deleted as a retry would fail the same way.
+     * rows and is retried after a while, until it is too old, see `weeklyDigest`, but for as long as it takes
+     * when the mail server was not there for it. A digest skipped for being invalid or
+     * refused for good is neither: it is not sent, and its rows are deleted as a retry would fail the same way.
      */
     sendWeeklyMail: defineSubOperation(notificationMethodInternalContract.sendWeeklyMail, {
         read: false,
@@ -193,14 +204,27 @@ export const notificationMethodOperations = {
                 else entriesByUser.set(entry.userId, [entry])
             })
 
-            const results = await Promise.allSettled(Array.from(entriesByUser.values()).map(async userEntries => {
-                const sent = await sendWeeklyEmailDigest(
-                    userEntries[0].user,
-                    userEntries.map(entry => entry.notification)
-                )
+            const now = Date.now()
+            const giveUpBefore = now - weeklyDigest.retryDays * 24 * 60 * 60 * 1000
+            const due = Array.from(entriesByUser.values())
+                .filter(([{ userId }]) => (digestRetryFrom.get(userId) ?? 0) <= now)
 
-                // Only delete after the mail went out or was skipped as invalid - a failed digest
-                // keeps its rows and is retried on the next run (at worst duplicating a digest that
+            const send = async (userEntries: typeof outboxEntries) => {
+                const { user } = userEntries[0]
+                // Set before it is sent, so that one that is lost does not stand before the others at the next run.
+                digestRetryFrom.set(user.id, now + weeklyDigest.retryMinutes * 60 * 1000)
+                const outcome = await sendWeeklyEmailDigest(user, userEntries.map(entry => entry.notification))
+
+                if (outcome === 'NOT_NOW') {
+                    if (userEntries.some(entry => entry.createdAt.getTime() > giveUpBefore)) {
+                        throw new Error(`the mail server has not taken the one of user ${user.id} yet`)
+                    }
+                    logger.error(`Gave up the weekly digest of user ${user.id}, which the mail server never took`)
+                }
+                digestRetryFrom.delete(user.id)
+
+                // Only delete after the mail went out or was skipped for good - a failed digest
+                // keeps its rows and is retried later (at worst duplicating a digest that
                 // failed mid-send).
                 await prisma.weeklyMailOutboxEntry.deleteMany({
                     where: {
@@ -210,8 +234,17 @@ export const notificationMethodOperations = {
                     },
                 })
 
-                return sent
-            }))
+                return outcome === 'SENT'
+            }
+
+            const results: PromiseSettledResult<boolean>[] = []
+            // A silent server can hold each batch for minutes, and the worker may not be held for that many.
+            while (due.length > 0 && Date.now() < now + bulkMailRetry.maxMs) {
+                const batch = await Promise.allSettled(due.splice(0, MAX_CONNECTIONS.bulk).map(send))
+                results.push(...batch)
+                // The server is most likely away, and each of the rest could wait out its silence.
+                if (batch.every(({ status }) => status === 'rejected')) break
+            }
 
             const failed = results.filter(result => result.status === 'rejected')
             failed.forEach(result => {

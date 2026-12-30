@@ -5,5 +5,5 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 export const DynamicImageCollectionPaging = PagingContext.fromCapability({
     capability: ClientCapabilities.under(dynamicImageClientCapabilities, 'readCollectionPage'),
-    getCursor: ({ lastElement }) => ({ id: lastElement.id }),
+    getCursor: ({ lastElement: { createdAt, name } }) => ({ createdAt, name }),
 })

@@ -5,5 +5,5 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
 export const BulshitPaging = PagingContext.fromCapability({
     capability: ClientCapabilities.under(bulshitClientCapabilities, 'readPage'),
-    getCursor: ({ lastElement }) => ({ id: lastElement.id }),
+    getCursor: ({ lastElement: { timestamp, id } }) => ({ timestamp, id }),
 })

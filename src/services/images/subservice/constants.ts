@@ -1,3 +1,4 @@
+import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { StorableExtension } from '@/services/store/fileExtensions'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
@@ -76,6 +77,15 @@ export type ImageExtension = typeof allowedExtensions[number]
 export const expandedImageIncluder = {
     processedFiles: true,
 } satisfies Prisma.ImageInclude
+
+/** The order the images were made in. */
+export const imagePageOrder: SortKeys<
+    { imageId: number },
+    Prisma.ImageWhereInput,
+    Prisma.ImageOrderByWithRelationInput
+> = [
+    { cursor: 'imageId', column: <At>(id: At) => ({ id }) },
+]
 
 export const expandedImageCollectionIncluder = {
     coverImage: { include: expandedImageIncluder },

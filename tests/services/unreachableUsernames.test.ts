@@ -47,6 +47,14 @@ test('a taken username is given with a number at a login with Feide when the las
     expect(await logIn('kari@example.net')).toBe('kari2')
 })
 
+test.each([
+    { username: 'per', lastname: 'Berg ', kind: 'at its end' },
+    { username: 'liv', lastname: 'Van\u00a0Berg', kind: 'that does not break inside it' },
+])('a last name with a blank $kind adds its letters to a taken username', async ({ username, lastname }) => {
+    await usernameGivenAtFeideLogin(`${username}@example.com`, { username, lastname: 'Dahl' })
+    expect(await usernameGivenAtFeideLogin(`${username}@example.org`, { username, lastname })).toBe(`${username}b`)
+})
+
 test('the operations take a user who has such a name already, and give them another', async () => {
     const user = await prisma.user.create({
         data: {
@@ -70,6 +78,13 @@ test('the operations take a user who has such a name already, and give them anot
 
     await userOperations.update.internalCall({ params: { id: user.id }, data: { username: 'maria' } })
     expect(await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).toMatchObject({ username: 'maria' })
+})
+
+test('a taken username is seen as taken also when it holds a character with a meaning in a search', async () => {
+    const logIn = (email: string) => usernameGivenAtFeideLogin(email, { username: 'o\\la_%', lastname: 'Berg' })
+
+    expect(await logIn('ola@example.com')).toBe('o\\la_%')
+    expect(await logIn('ola@example.org')).toBe('o\\la_%b')
 })
 
 async function usernameGivenAtFeideLogin(email: string, user: { username: string, lastname: string }) {

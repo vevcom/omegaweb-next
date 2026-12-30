@@ -1,15 +1,11 @@
 import '@ow-server-only'
 import { companyContract } from './contract'
-import {
-    companySponsorOrdering,
-    logoIncluder,
-    sponsorSelection,
-} from './constants'
+import { companyPageOrder, logoIncluder, sponsorSelection } from './constants'
 import { companyLogoCollection } from './companyLogoCollection'
 import { defineOperation } from '@/services/serviceOperation'
 import { invalidateCompanySessionData } from '@/services/auth/invalidateSession'
 import { takeAdvisoryLock } from '@/lib/advisoryLocks'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { orderByOf, sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { implementSearchOperation } from '@/services/search/implement'
 import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import { CompanySponsorTier } from '@/prisma-generated-pn-types'
@@ -26,7 +22,7 @@ export const companyOperations = {
             where: {
                 sponsorTier: { not: CompanySponsorTier.NONE },
             },
-            orderBy: companySponsorOrdering,
+            orderBy: orderByOf(companyPageOrder),
             select: sponsorSelection,
         })
     }),
@@ -40,23 +36,18 @@ export const companyOperations = {
     }),
     readPage: defineOperation(companyContract.readPage, {
         read: true,
-        operation: async ({ prisma, params }) => await prisma.company.findMany({
-            ...cursorPagingSelection(params.paging.page),
-            where: {
-                name: {
-                    contains: params.paging.details.name,
-                    mode: 'insensitive'
-                }
-            },
-            orderBy: companySponsorOrdering,
+        operation: async ({ prisma, params: { paging } }) => await prisma.company.findMany({
+            ...sortedPageSelection(paging.page, companyPageOrder, {
+                name: { contains: paging.details.name, mode: 'insensitive' },
+            }),
             include: logoIncluder,
-        })
+        }),
     }),
     search: implementSearchOperation(companyContract.search, {
         find: ({ prisma, query, take }) => prisma.company.findMany({
             take,
             where: { name: { contains: query, mode: 'insensitive' } },
-            orderBy: companySponsorOrdering,
+            orderBy: orderByOf(companyPageOrder),
             include: logoIncluder,
         }),
         toSearchResult: company => ({

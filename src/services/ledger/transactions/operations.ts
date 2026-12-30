@@ -7,7 +7,7 @@ import {
 } from './determineTransactionState'
 import { hasPaymentCompletionHook } from './paymentCompletionHooks'
 import { ledgerTransactionContract } from './contract'
-import { expandedLedgerTransactionIncluder } from './constants'
+import { expandedLedgerTransactionIncluder, ledgerTransactionPageOrder } from './constants'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { paymentOperations } from '@/services/ledger/payments/operations'
 import { paymentIncluder } from '@/services/ledger/payments/constants'
@@ -16,7 +16,7 @@ import {
     resolveAccountsOwnership,
     resolveTransactionAccounts,
 } from '@/services/ledger/accounts/ownership'
-import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
+import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { Smorekopp, ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { Prisma as PrismaRuntime } from '@/prisma-generated-pn-client'
@@ -175,21 +175,12 @@ export const ledgerTransactionOperations = {
         authorizerData: async ({ params, prisma }) => ({
             accounts: [await resolveAccountOwnership(prisma, { ledgerAccountId: params.paging.details.accountId })],
         }),
-        operation: async ({ prisma, params }) => await prisma.ledgerTransaction.findMany({
-            where: {
-                ledgerEntries: {
-                    some: {
-                        ledgerAccountId: params.paging.details.accountId,
-                    },
-                },
-            },
+        operation: async ({ prisma, params: { paging } }) => await prisma.ledgerTransaction.findMany({
+            ...sortedPageSelection(paging.page, ledgerTransactionPageOrder, {
+                ledgerEntries: { some: { ledgerAccountId: paging.details.accountId } },
+            }),
             include: expandedLedgerTransactionIncluder,
-            orderBy: [
-                { createdAt: 'desc' },
-                { id: 'desc' },
-            ],
-            ...cursorPagingSelection(params.paging.page)
-        })
+        }),
     }),
 
     /**
