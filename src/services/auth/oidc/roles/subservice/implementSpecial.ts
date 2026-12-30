@@ -32,11 +32,11 @@ export function implementSpecialOidcRole<
 
     /** The role with its groups. Whatever reads it first makes its row. */
     const readRole = async ({ prisma }: { prisma: PrismaPossibleTransaction<false> }) => {
-        const upToDate = { where: { special, description }, include: oidcRoleWithGroupsIncluder }
-        let role = await prisma.oidcRole.findFirst(upToDate)
+        let role = await prisma.oidcRole.findFirst({ where: { special, description }, include: oidcRoleWithGroupsIncluder })
         if (!role) {
             await generateFromDeclaration.internalCall({ prisma })
-            role = await prisma.oidcRole.findFirstOrThrow(upToDate)
+            // Whatever its description: while a release rolls out, a pod of the former one may have written its own again.
+            role = await prisma.oidcRole.findFirstOrThrow({ where: { special }, include: oidcRoleWithGroupsIncluder })
         }
         return { ...withGroupsNamed(role), special, administersBy, alwaysHas }
     }

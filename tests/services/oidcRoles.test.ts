@@ -424,6 +424,22 @@ describe('the special roles', () => {
         expect(await oidcRoleOperations.readAll({ session: admin })).toEqual([])
     })
 
+    test('are read also where a pod of another release writes its description at the same time', async () => {
+        const { id } = await prisma.oidcRole.create({
+            data: { special: 'STATUS_READ_DETAILS', name: 'STATUS_READ_DETAILS', description: 'Gammel' },
+        })
+        // The other writes its own again before the row is read, which is as if ours were never written.
+        await prisma.$executeRaw`
+            CREATE FUNCTION skip_update() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NULL; END'`
+        try {
+            await prisma.$executeRaw`
+                CREATE TRIGGER skip_update BEFORE UPDATE ON "OidcRole" FOR EACH ROW EXECUTE FUNCTION skip_update()`
+            expect(await details()).toMatchObject({ id })
+        } finally {
+            await prisma.$executeRaw`DROP FUNCTION skip_update CASCADE`
+        }
+    })
+
     test('are for those who administer them, and OIDC_ADMIN alone is not one', async () => {
         const { groupId } = await createGroup('a')
         const { id: roleId } = await details()
