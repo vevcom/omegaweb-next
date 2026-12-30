@@ -1,4 +1,6 @@
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
+import { upsert } from '@/seeder/src/upsert'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
 export const FRIDGE_NAME = 'Koigeskabet'
@@ -12,14 +14,17 @@ export const FRIDGE_NAME = 'Koigeskabet'
  * conditions can never be satisfied, so the admin level admits only those who bypass it.
  */
 export const seedShop = defineSeedOperation(async (prisma: PrismaClient) => {
-    await prisma.shop.upsert({
-        where: { name: FRIDGE_NAME },
-        update: {},
-        create: {
+    const { Shop } = prisma8Of(prisma).orm.public
+    await upsert({
+        checkExistence: () => Shop.where({ name: FRIDGE_NAME }).select('id').first(),
+        create: () => Shop.create({
             name: FRIDGE_NAME,
             description: 'Her kan du kjøpe snack og drikke fra kjøleskapet på Lophtet.',
-            visibilityRegular: { create: {} },
-            visibilityAdmin: { create: { requirements: { create: {} } } },
-        }
+            visibilityRegular: visibility => visibility.create({}),
+            visibilityAdmin: visibility => visibility.create({
+                requirements: requirements => requirements.create([{}]),
+            }),
+        }),
+        update: () => {},
     })
 })

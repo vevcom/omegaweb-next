@@ -20,6 +20,10 @@ be there before another refers to it:
 upserts on something unique, or looks for the row first. Content users may edit is only made when it is missing, as the empty
 `update` of `seedMail.ts` does, or a deploy would undo their changes.
 
+A row that stands alone, and has something unique, is made with `createAndCount` and `{ onConflict: 'skip' }`. Most of what is made
+with other rows, or by an operation of a service, goes through `upsert` in `upsert.ts`, which looks for it first. A few functions look
+for it themselves, as those of the cabin and the dev news do.
+
 A function is made with `defineSeedOperation`, which runs it with no authorizer, and is added to `seed.ts`. The text of a seeded cms
 paragraph is a markdown file in `src/prisma/seeder/cms_paragraphs/`.
 

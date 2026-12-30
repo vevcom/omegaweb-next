@@ -1,4 +1,6 @@
+import { dayOf } from '@/lib/dates/dayOf'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 import type { CabinProduct, CabinProductPrice } from '@/prisma-generated-pn-types'
 
@@ -72,57 +74,42 @@ export const seedCabin = defineSeedOperation(async (prisma: PrismaClient) => {
         }
     ]
 
-    const alreadySeeded = await prisma.cabinProduct.findFirst({ select: { id: true } })
+    const { CabinProduct, PricePeriod, ReleasePeriod } = prisma8Of(prisma).orm.public
+    const alreadySeeded = await CabinProduct.select('id').first()
     if (alreadySeeded) return
 
     const now = new Date()
 
     const [pricePeriod, secondPricePeriod] = await Promise.all([
-        prisma.pricePeriod.create({
-            data: {
-                validFrom: now
-            }
-        }),
-        prisma.pricePeriod.create({
-            data: {
-                validFrom: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate()))
-            }
-        }),
+        PricePeriod.create({ validFrom: dayOf(now) }),
+        PricePeriod.create({ validFrom: dayOf(inMonths(1)) }),
     ])
 
     await Promise.all(products.map(product =>
-        prisma.cabinProduct.create({
-            data: {
-                name: product.name,
-                amount: product.amount,
-                type: product.type,
-                CabinProductPrice: {
-                    create: product.CabinProductPrice.flatMap(price => [
-                        {
-                            ...price,
-                            pricePeriodId: pricePeriod.id
-                        },
-                        {
-                            ...price,
-                            pricePeriodId: secondPricePeriod.id,
-                            price: Math.round(price.price * NEXT_PERIOD_PRICE_FACTOR)
-                        },
-                    ])
-                }
-            }
+        CabinProduct.create({
+            name: product.name,
+            amount: product.amount,
+            type: product.type,
+            CabinProductPrice: prices => prices.create(product.CabinProductPrice.flatMap(price => [
+                {
+                    ...price,
+                    pricePeriodId: pricePeriod.id
+                },
+                {
+                    ...price,
+                    pricePeriodId: secondPricePeriod.id,
+                    price: Math.round(price.price * NEXT_PERIOD_PRICE_FACTOR)
+                },
+            ])),
         })
     ))
 
-    await prisma.releasePeriod.createMany({
-        data: [
-            {
-                releaseTime: now,
-                releaseUntil: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, now.getUTCDate()))
-            },
-            {
-                releaseTime: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate())),
-                releaseUntil: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 4, now.getUTCDate()))
-            },
-        ],
-    })
+    await ReleasePeriod.createAndCount([
+        { releaseTime: now, releaseUntil: dayOf(inMonths(2)) },
+        { releaseTime: inMonths(1), releaseUntil: dayOf(inMonths(4)) },
+    ])
+
+    function inMonths(months: number) {
+        return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + months, now.getUTCDate()))
+    }
 })

@@ -1,4 +1,5 @@
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
 /**
@@ -17,16 +18,11 @@ export const FIRST_OMEGA_ORDER = 1
  * Upserts every omega order from FIRST_OMEGA_ORDER up until CURRENT_OMEGA_ORDER.
  */
 export const seedOrders = defineSeedOperation(async (prisma: PrismaClient) => {
-    await Promise.all(
+    await prisma8Of(prisma).orm.public.OmegaOrder.createAndCount(
         Array.from(
             { length: CURRENT_OMEGA_ORDER - FIRST_OMEGA_ORDER + 1 },
-            (_, index) => index + FIRST_OMEGA_ORDER
-        ).map(orderNumber =>
-            prisma.omegaOrder.upsert({
-                where: { order: orderNumber },
-                create: { order: orderNumber },
-                update: {},
-            })
-        )
+            (_, index) => ({ order: index + FIRST_OMEGA_ORDER })
+        ),
+        { onConflict: 'skip' },
     )
 })
