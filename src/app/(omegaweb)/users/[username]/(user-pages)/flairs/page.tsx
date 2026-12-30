@@ -1,4 +1,5 @@
 import Card from '@/components/UI/Card'
+import Table from '@/components/Table/Table'
 import { AssignFlairSubmitter, UnAssignFlairSubmitter } from '@/app/(omegaweb)/admin/flairs/AdminFlairSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -27,48 +28,54 @@ const { page, generateMetadata } = serverPage({
     },
     render: ({ data }) => (
         <Card>
-            <div className="ohma-table overflow-x-auto">
-                <p>
-                    Den øverste tildelte flairen vises først på brukerens profil og
-                    bestemmer fargen på brukerprofilen.
-                </p>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Flair</th>
-                            <th>Handling</th>
+            <p>
+                Den øverste tildelte flairen vises først på brukerens profil og
+                bestemmer fargen på brukerprofilen.
+            </p>
+            <Table>
+                <thead>
+                    <tr>
+                        <th>Flair</th>
+                        <th>Handling</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {data.flairs.map((flair) => (
+                        <tr key={flair.id}>
+                            <td>
+                                <div className="
+                                    flex items-center gap-4
+                                    max-mobile:flex-col max-mobile:items-start max-mobile:gap-1
+                                ">
+                                    <Flair flair={flair} width={100} />
+                                    {flair.name}
+                                </div>
+                            </td>
+                            <td>
+                                {flair.assignedToUser ? (
+                                    <Form.Form
+                                        submitter={Submitter.bind(UnAssignFlairSubmitter, {
+                                            params: { userId: data.profile.user.id, flairId: flair.id },
+                                        })}
+                                        submitText="Fjern"
+                                        submitColor="error"
+                                        refreshOnSuccess
+                                    />
+                                ) : (
+                                    <Form.Form
+                                        submitter={Submitter.bind(AssignFlairSubmitter, {
+                                            params: { userId: data.profile.user.id, flairId: flair.id },
+                                        })}
+                                        submitText="Tildel"
+                                        submitColor="success"
+                                        refreshOnSuccess
+                                    />
+                                )}
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {data.flairs.map((flair) => (
-                            <tr key={flair.id}>
-                                <td><Flair flair={flair} width={100} /></td>
-                                <td>
-                                    {flair.assignedToUser ? (
-                                        <Form.Form
-                                            submitter={Submitter.bind(UnAssignFlairSubmitter, {
-                                                params: { userId: data.profile.user.id, flairId: flair.id },
-                                            })}
-                                            submitText="Fjern"
-                                            submitColor="error"
-                                            refreshOnSuccess
-                                        />
-                                    ) : (
-                                        <Form.Form
-                                            submitter={Submitter.bind(AssignFlairSubmitter, {
-                                                params: { userId: data.profile.user.id, flairId: flair.id },
-                                            })}
-                                            submitText="Tildel"
-                                            submitColor="success"
-                                            refreshOnSuccess
-                                        />
-                                    )}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+                    ))}
+                </tbody>
+            </Table>
         </Card>
     ),
 })
