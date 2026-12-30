@@ -1,6 +1,6 @@
 'use client'
 import { SubmitterContext } from './submitterContext'
-import { ErrorLaidOverHere } from '@/components/Form/FormContext'
+import { ErrorLaidOverForm } from '@/components/Form/FormContext'
 import ConfirmedSubmit from '@/components/UI/ConfirmedSubmit'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
@@ -61,25 +61,24 @@ export function DeleteCross({ label, confirmation, className, icon = faXmark }: 
 /**
  * The error of the form around it that belongs to no field, as the shared button shows it, and nothing
  * while there is none or a submit is under way. With `errorRoom={false}` the error is laid over what is
- * below it, so nothing moves when one comes.
+ * below the form, so nothing moves when one comes, and looks the same everywhere.
  */
-export function SubmitError({ errorRoom, className }: { errorRoom?: false, className?: string }) {
+export function SubmitError({ errorRoom, className }: SubmitErrorProps) {
     const submitter = useSubmitter('Form.SubmitError')
     const submitState = useSyncExternalStore(submitter.subscribe, submitter.submitState, submitter.submitState)
     const generalErrors = useSyncExternalStore(submitter.subscribe, submitter.generalErrors, submitter.generalErrors)
     const message = submitState === 'pending' ? undefined : generalErrors.at(0)?.message
-    if (errorRoom === false) {
-        return <ErrorLaidOverHere role="alert" className={`
-            text-error
-            ${className ?? ''}
-        `}>{message}</ErrorLaidOverHere>
-    }
+    if (errorRoom === false) return <ErrorLaidOverForm>{message}</ErrorLaidOverForm>
     if (message === undefined) return null
     return <p role="alert" className={`
         text-error
         ${className ?? ''}
     `}>{message}</p>
 }
+
+type SubmitErrorProps =
+    | { errorRoom: false, className?: undefined }
+    | { errorRoom?: undefined, className?: string }
 
 function useSubmitter(part: string): SubmitterState {
     const submitter = useContext(SubmitterContext)

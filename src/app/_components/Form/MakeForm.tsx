@@ -10,7 +10,7 @@ import { makeShow, makeValues } from './Show'
 import { makeSubmit } from './SubmitButton'
 import { SubmitterContext, submitterStateOf } from './submitterContext'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
-import { ErrorLaidOverHere } from '@/components/Form/FormContext'
+import { ErrorLaidOverForm } from '@/components/Form/FormContext'
 import Button from '@/components/UI/Button'
 import SubmitButton from '@/components/UI/SubmitButton'
 import { PopUpContext } from '@/contexts/PopUp'
@@ -350,9 +350,7 @@ export function makeForm<
                     <div className={formClassName}>
                         {content}
                         {errorRoom === false && (
-                            <ErrorLaidOverHere role="alert" className="text-s text-error">
-                                {generalErrors.at(0)?.message}
-                            </ErrorLaidOverHere>
+                            <ErrorLaidOverForm>{generalErrors.at(0)?.message}</ErrorLaidOverForm>
                         )}
                         {errorRoom !== false && generalErrors.length > 0 && (
                             <p role="alert" className="mt-4 text-s text-error">{generalErrors[0].message}</p>

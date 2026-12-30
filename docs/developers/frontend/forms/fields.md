@@ -10,7 +10,7 @@
 
 `name` is a key of the capability's data schema. A field gets its value from the form and sets it there, and shows the first of its errors under it, in a line it keeps for it, so nothing moves when one comes, as an alert, as the form's general error is, so a screen reader tells it when it comes.
 
-A field given `errorRoom={false}`, such as the paragraph's editor, which stands alone, keeps no line, and its error is laid over what is below it, on a background. Where the browser has CSS anchor positioning it is fixed to the field, so a pop-up or a table that scrolls does not cut it off, unless a transform, a filter or a containment stands between, and it turns above the field where there is no room below, and out to the left from the field's right edge where there is none to the right. Elsewhere it stands right below the field, where what scrolls may cut it off. The inputs are used as they are, never copied or restyled for a form.
+A field given `errorRoom={false}`, such as the paragraph's editor, which stands alone, keeps no line, and its error is laid over what is below it, on a background. Where the browser has CSS anchor positioning it is fixed to the field, so a pop-up or a table that scrolls does not cut it off, unless a transform, a filter or a containment stands between, and it turns above the field where there is no room below, and out to the left from the field's right edge where there is none to the right, or stands beside the field in a row with room neither below nor above. Elsewhere it stands right below the field, where what scrolls may cut it off. The inputs are used as they are, never copied or restyled for a form.
 
 ## What the compiler holds
 
