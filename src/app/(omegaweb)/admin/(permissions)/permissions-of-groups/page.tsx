@@ -36,7 +36,7 @@ const { page, generateMetadata } = serverPage({
                                 <th>
                                     <SiteLink to={adminRoutes.permissionsOfGroups.group(group)}>{group.name}</SiteLink>
                                 </th>
-                                <td>{typeName}</td>
+                                <td>{typeName}{group.pensioned && ', pensjonert'}</td>
                             </tr>
                         ))
                     )}

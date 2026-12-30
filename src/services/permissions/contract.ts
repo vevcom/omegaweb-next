@@ -5,6 +5,7 @@ import {
     permissionParamsFieldSchemas,
 } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
+import { groupNotPensioned } from '@/services/groups/auth'
 import { defineContract } from '@/services/serviceContract'
 
 export const permissionContract = defineContract('permissions', {
@@ -40,6 +41,6 @@ export const permissionContract = defineContract('permissions', {
             permissions: true,
             basedOnPermissions: true,
         }),
-        authorizer: Require.permission('PERMISSION_ADMIN'),
+        authorizer: Require.allOf(Require.permission('PERMISSION_ADMIN'), groupNotPensioned),
     },
 })

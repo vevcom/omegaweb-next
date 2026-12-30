@@ -9,6 +9,7 @@ import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { AnySession } from '@/auth/session/Session'
 import type { Permission } from '@/prisma-generated-pn-types'
+import type { ReactNode } from 'react'
 
 const administrator = testSession({ permissions: ['PERMISSION_ADMIN', 'PERMISSION_USE'] })
 const everyoneHasIt = 'Alle har denne fra før, som standardtilgang.'
@@ -68,6 +69,21 @@ test('the list of the groups leads to the page of each', async () => {
     const markup = renderToStaticMarkup(<PageTitleProvider>{rendered}</PageTitleProvider>)
 
     expect(markup).toMatch(new RegExp(`href="/admin/permissions-of-groups/${groupId}"[^>]*>Tilgangsgruppen</a>`))
+})
+
+test('the page of a pensioned group lists its permissions and why they stand, with nothing to change them by', async () => {
+    await prisma.group.update({ where: { id: groupId }, data: { pensioned: true } })
+    const [{ default: list }, { default: page }] = await loading
+    const props = { params: Promise.resolve({ groupId: String(groupId) }), searchParams: Promise.resolve({}) }
+    const markupOf = (rendered: ReactNode) => renderToStaticMarkup(<PageTitleProvider>{rendered}</PageTitleProvider>)
+
+    const markup = markupOf(await page(props))
+    expect(markup).toContain('Tilgangsgruppen er pensjonert')
+    expect(markup.match(/\([A-Z_]+\)/g)?.sort()).toEqual(['(CLASS_USE)', '(OMBUL_USE)'])
+    expect(markup).not.toMatch(/<(form|input|button)\b/)
+
+    const row = markupOf(await list(props)).split('<tr').find(part => part.includes('Tilgangsgruppen'))
+    expect(row).toContain('Andre grupper, pensjonert')
 })
 
 test('the page of a group ticks what the group is given, and says apart from that what everyone has', async () => {

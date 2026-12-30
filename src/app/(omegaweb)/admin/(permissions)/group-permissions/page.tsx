@@ -70,7 +70,7 @@ const { page, generateMetadata } = serverPage({
                                     "
                                 >
                                     {group.name}
-                                </SiteLink>
+                                </SiteLink>{group.pensioned && ', pensjonert'}
                             </th>
                             {permissionList.map(permission => (
                                 <td key={permission}>

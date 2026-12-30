@@ -5,6 +5,7 @@ import { defineOperation } from '@/services/serviceOperation'
 import { invalidateAllUserSessionData, invalidateManyUserSessionData } from '@/services/auth/invalidateSession'
 import { groupsWithRelationsIncluder } from '@/services/groups/constants'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
+import { isGroupPensioned } from '@/services/groups/groupChecks'
 import { groupLib } from '@/services/groups/lib'
 import { ServiceError } from '@/services/error'
 import type { Permission, Prisma } from '@/prisma-generated-pn-types'
@@ -98,6 +99,7 @@ export const permissionOperations = {
 
     updatePermissionsOfGroup: defineOperation(permissionContract.updatePermissionsOfGroup, {
         read: false,
+        authorizerData: async ({ prisma, params }) => ({ pensioned: await isGroupPensioned(prisma, params.groupId) }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
             await lockPermissionsOfGroup(prisma, params.groupId)

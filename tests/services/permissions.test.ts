@@ -313,6 +313,21 @@ describe('updatePermissionsOfGroup', () => {
         expect(await readPermissionsOfGroup(groupId)).toEqual(['OMBUL_USE'])
     })
 
+    test('is refused for a pensioned group, whose permissions stand until it is brought back', async () => {
+        const groupId = await createGroup('perm-of-pensioned', ['OMBUL_USE'])
+        const setPensioned = (pensioned: boolean) => prisma.group.update({ where: { id: groupId }, data: { pensioned } })
+
+        await setPensioned(true)
+        await expect(update(groupId, ['JOBAD_USE'])).rejects.toMatchObject({
+            errors: [{ message: 'Gruppen er pensjonert og kan ikke endres. Gjenopprett den først.' }],
+        })
+        expect(await readPermissionsOfGroup(groupId)).toEqual(['OMBUL_USE'])
+
+        await setPensioned(false)
+        await update(groupId, ['JOBAD_USE'])
+        expect(await readPermissionsOfGroup(groupId)).toEqual(['JOBAD_USE'])
+    })
+
     test('refuses a permission that does not exist, and changes nothing', async () => {
         const groupId = await createGroup('perm-of-unknown', ['OMBUL_USE'])
         const permissions: Permission[] = ['JOBAD_USE']

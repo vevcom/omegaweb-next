@@ -58,4 +58,6 @@ De grå rutene kan ikke velges. De tilgangene må gis til grupper.
 - «Da ville ingen lenger hatt både …»: ingenting ble lagret. Noen må ha både **Administrere tilganger** og
   **Les tilganger til grupper** for å kunne styre tilgangene til gruppene. Gi begge til en annen gruppe med aktive
   medlemmer først.
+- Du ser tilgangene til gruppen, men ingen ruter å krysse av i: gruppen er pensjonert, og må gjenopprettes før du kan
+  endre tilgangene. I listen over gruppene står det **pensjonert** ved den.
 - «Denne tilgangen kan ikke være en standardtilgang»: gi den til en gruppe i stedet.

@@ -25,6 +25,7 @@ beforeAll(async () => {
         data: {
             groupType: 'MANUAL_GROUP',
             order,
+            pensioned: true,
             manualGroup: { create: { name: 'Oversiktsgruppen', shortName: 'oversiktsgruppen' } },
             permissions: { create: [{ permission: 'OMBUL_USE' }, { permission: 'PERMISSION_ADMIN' }] },
         },
@@ -37,7 +38,7 @@ afterAll(async () => {
     await prisma.group.delete({ where: { id: groupId } })
 })
 
-test('the matrix marks what each group is given, leads to the page of the group, and changes nothing itself', async () => {
+test('the matrix marks what each group is given and who is pensioned, leads to each, and changes nothing', async () => {
     const { default: page } = await loading
     const rendered = await page({ params: Promise.resolve({}), searchParams: Promise.resolve({}) })
     const markup = renderToStaticMarkup(<PageTitleProvider>{rendered}</PageTitleProvider>)
@@ -46,6 +47,7 @@ test('the matrix marks what each group is given, leads to the page of the group,
 
     expect(Object.keys(permissionConfig).filter((_, index) => marked[index])).toEqual(['OMBUL_USE', 'PERMISSION_ADMIN'])
     expect(marked).toHaveLength(Object.keys(permissionConfig).length)
+    expect(row).toContain('Oversiktsgruppen</a>, pensjonert')
     expect(row).toContain(`href="/admin/permissions-of-groups/${groupId}"`)
     expect(markup).not.toMatch(/<(form|input|button)\b/)
 })
