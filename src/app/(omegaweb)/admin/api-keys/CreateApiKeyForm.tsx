@@ -16,7 +16,6 @@ export default function CreateApiKeyForm({ popUpKey }: PropTypes) {
         <Form.Form
             submitter={CreateApiKeySubmitter}
             title="Lag en ny nøkkel"
-            className="min-w-[50vw] grid grid-cols-2"
             refreshOnSuccess
             closePopUpOnSuccess={popUpKey}
             closePopUpDelayMs={20_000}

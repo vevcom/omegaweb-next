@@ -1,4 +1,5 @@
 'use client'
+import { Form } from '@/components/Form/Form'
 import { useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCopy } from '@fortawesome/free-solid-svg-icons'
@@ -11,7 +12,7 @@ const copySuccessColorClass = {
     green: 'text-success',
 }
 
-/** The key the create form around it was given, which is shown this once, beside the form. */
+/** The key the create form around it was given, which is shown this once, below its name. */
 export default function ShownApiKey({ members: { Result } }: Pick<CreateApiKeyBody, 'members'>) {
     return <Result>
         {created => <ApiKey apiKeyToShow={created?.key} />}
@@ -44,10 +45,10 @@ function ApiKey({ apiKeyToShow }: { apiKeyToShow: string | undefined }) {
     const colorClass = copySuccess.color ? copySuccessColorClass[copySuccess.color] : ''
 
     return (
-        <div className="col-start-2 row-start-1 row-span-3 flex flex-col h-full justify-start">
+        <Form.Text>
             <h3>Nøkkel</h3>
             <div className="flex items-center gap-[1em]">
-                {apiKeyToShow ? <p>{apiKeyToShow}</p> : <i>Generer en nøkkel først</i>}
+                {apiKeyToShow ? <p className="wrap-anywhere">{apiKeyToShow}</p> : <i>Generer en nøkkel først</i>}
                 {apiKeyToShow && (
                     <button
                         type="button"
@@ -72,6 +73,6 @@ function ApiKey({ apiKeyToShow }: { apiKeyToShow: string | undefined }) {
                     {copySuccess.message}
                 </p>
             }
-        </div>
+        </Form.Text>
     )
 }
