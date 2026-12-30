@@ -10,6 +10,9 @@ Her finner du andre medlemmer, og hvem som er med i en komité.
 
 Trykk **Send melding** på profilen for å skrive til dem på [chatten](../e-post-og-chat/chatten.md).
 
+Trykk **Lagre kontakt** ved siden av e-posten for å legge personen til i kontaktene på telefonen. Du får en fil med navn og
+e-post, som du åpner. Mobilnummeret er ikke med, siden profilen ikke viser det.
+
 ## Se hvem som er i en komité
 
 1. Velg **Komitéer** i menyen, og trykk på komiteen.

@@ -12,6 +12,7 @@ import UserNavBar from '@/app/(omegaweb)/users/[username]/UserNavBar'
 import UserSettingsNav from '@/app/(omegaweb)/users/[username]/UserSettingsNav'
 import { redirectFromMe } from '@/app/(omegaweb)/users/[username]/redirectFromMe'
 import DirectMessageButton from '@/app/(omegaweb)/users/[username]/DirectMessageButton'
+import SaveContactLink from '@/app/(omegaweb)/users/[username]/SaveContactLink'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { interestGroupRoutes } from '@/app/(omegaweb)/interest-groups/routes'
@@ -178,6 +179,7 @@ const { page, generateMetadata } = serverPage({
                                     <p>
                                         <span className={profileLabelClassName}>E-post:</span>
                                         {profile.user.email}
+                                        {!isOwnProfile && <SaveContactLink user={profile.user} />}
                                     </p>
                                     <p>
                                         <span className={profileLabelClassName}>Brukernavn:</span>
