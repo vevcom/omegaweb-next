@@ -18,6 +18,14 @@ for den her.
 Se deg for før du tar bort noe fra en gruppe du selv er med i. Mister du tilgangen til denne siden, må en annen gi deg
 den tilbake.
 
+## Se hvem som har hva
+
+Velg **Administrasjon**, og så **Tilgangsoversikt**. Der står alle gruppene nedover og alle tilgangene bortover, med et
+merke der en gruppe har en tilgang. Hold pekeren over en tilgang for å lese hva den gjør. Tabellen er bred, så bruk en
+datamaskin.
+
+Trykk på navnet til en gruppe for å endre tilgangene dens. Standardtilgangene står ikke i oversikten.
+
 ## Gi én person en tilgang
 
 Legg personen til i en gruppe som har tilgangen. Finnes det ingen som passer, kan du
@@ -40,9 +48,10 @@ De grå rutene kan ikke velges. De tilgangene må gis til grupper.
 
 ## Hvis det ikke virker
 
-- Du ser ikke **Gruppetilganger** eller **Standardtilganger**: du har ikke tilgang til å styre tilganger.
-- Du ser **Gruppetilganger** i menyen, men får ikke åpnet siden, eller du ser ikke **Tilganger** på profilen til andre:
-  du har lov til å endre tilganger, men ikke til å se hvem som har hva. Be en som styrer tilgangene om å gi deg det også.
+- Du ser ikke **Gruppetilganger**, **Tilgangsoversikt** eller **Standardtilganger**: du har ikke
+  tilgang til å styre tilganger.
+- Du ser ikke **Tilganger** på profilen til andre: du har ikke lov til å se hvem som har hva. Be en som styrer
+  tilgangene, om å gi deg det.
 - Personen får fortsatt ikke gjøre det: sjekk at personen er aktivt medlem av gruppen, og be dem laste siden på nytt.
 - «Noen andre har lagret tilgangene siden du åpnet dem»: ingenting ble lagret. Last siden på nytt, se hva gruppen har nå,
   og kryss av igjen.

@@ -162,12 +162,15 @@ describe('what a session holds is read anew at the next request', () => {
         const user = await createUser()
         const { order } = await prisma.group.findUniqueOrThrow({ where: { id: groupId } })
         await prisma.membership.create({ data: { groupId, userId: user.id, order, admin: false, active: true } })
-        const params = { groupId, permission: 'DOTS_ADMIN' } as const
 
-        for (const value of [true, false]) {
+        const given: Permission[] = ['DOTS_ADMIN']
+        for (const [basedOnPermissions, permissions] of [[[], given], [given, []]]) {
             const cookie = await logIn(user.id)
-            await permissionOperations.updateGroupPermission.internalCall({ params, data: { value } })
-            expect((await requestWith(cookie))?.permissions.includes('DOTS_ADMIN')).toBe(value)
+            await permissionOperations.updatePermissionsOfGroup.internalCall({
+                params: { groupId },
+                data: { permissions, basedOnPermissions },
+            })
+            expect((await requestWith(cookie))?.permissions.filter(held => held === 'DOTS_ADMIN')).toEqual(permissions)
         }
     })
 
