@@ -47,7 +47,6 @@ export const RemoveGroupFromLedgerAccountSubmitter = Submitter.fromCapability(
     updateLedgerAccountAsAdminConfig,
     ({ Field }) => ({ groupName }: { groupName: string }) => <>
         <Field kind="hidden" name="removeGroupIds" label="Gruppe" />
-        <Form.SubmitError className="m-0 text-s" />
         <Form.IconSubmitButton.Unlink
             label={`Fjern ${groupName} fra kontoen`}
             confirmation={
@@ -55,5 +54,6 @@ export const RemoveGroupFromLedgerAccountSubmitter = Submitter.fromCapability(
                 + 'Medlemmene mister tilgangen gruppen gir dem til kontoen.'
             }
         />
+        <Form.SubmitError errorRoom={false} alignRight />
     </>,
 )

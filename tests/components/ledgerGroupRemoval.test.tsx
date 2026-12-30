@@ -34,9 +34,24 @@ test('the button of a group asks before the group is taken off the account', asy
         ledgerAccountId={1}
         ownership={{ userId: null, groupIds: [2] }}
         groups={[group]}
+        canRemove
     />)
 
     expect(markup).toMatch(/<button[^>]*aria-label="Fjern Vevkom fra kontoen"[^>]*type="submit"/)
     expect(markup).toContain('<q>Er du sikker på at du vil fjerne Vevkom fra kontoen? '
         + 'Medlemmene mister tilgangen gruppen gir dem til kontoen.</q>')
+})
+
+test('one who may not take a group off the account has no column for it', async () => {
+    const { default: LedgerAccountGroupList } = await loading
+    const markup = renderToStaticMarkup(<LedgerAccountGroupList
+        ledgerAccountId={1}
+        ownership={{ userId: null, groupIds: [2] }}
+        groups={[group]}
+        canRemove={false}
+    />)
+
+    expect(markup.match(/<th>[^<]*/g)).toEqual(['<th>Gruppe'])
+    expect(markup).toContain('Vevkom')
+    expect(markup).not.toContain('<button')
 })

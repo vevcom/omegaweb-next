@@ -306,6 +306,7 @@ async function groupsOfAccount() {
         ledgerAccountId={1}
         ownership={{ userId: null, groupIds: [2, 3] }}
         groups={[{ ...group, id: 2, name: 'Arrkom' }, { ...group, id: 3, name: 'Vevkom' }]}
+        canRemove
     />
 }
 

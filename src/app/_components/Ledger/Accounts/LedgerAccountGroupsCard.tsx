@@ -1,5 +1,6 @@
-import LedgerAccountGroupList from './LedgerAccountGroupList'
+import LedgerAccountGroupList, { ledgerAccountGroupsHeader } from './LedgerAccountGroupList'
 import AddGroupToLedgerAccount from './AddGroupToLedgerAccount'
+import SimpleTable from '@/components/Table/SimpleTable'
 import Card from '@/components/UI/Card'
 import { componentWithSkeleton } from '@/app/componentWithSkeleton'
 import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
@@ -30,11 +31,16 @@ export const LedgerAccountGroupsCard = componentWithSkeleton<Known, Read>(
                     ledgerAccountId={ledgerAccountId}
                     ownership={ownership}
                     groups={allGroups.filter(group => groupIds.includes(group.id))}
+                    canRemove={allowed.changeGroups.authorized}
                 />
             ) : <>
-                {groupIds.map(groupId => (
-                    <Skeleton key={groupId} className="my-2 h-[calc(1lh+2.25rem)] rounded-round text-l" />
-                ))}
+                {groupIds.length > 0 && <SimpleTable
+                    header={ledgerAccountGroupsHeader(allowed.changeGroups.authorized)}
+                    body={groupIds.map(groupId => [
+                        <Skeleton key={groupId} className="h-8 w-40" />,
+                        ...(allowed.changeGroups.authorized ? [''] : []),
+                    ])}
+                />}
                 {groupIds.length === 0 && <Skeleton className="h-lh w-72 text-s" />}
             </>}
             {allowed.changeGroups.authorized && (loaded ? (
