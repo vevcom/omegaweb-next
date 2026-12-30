@@ -31,7 +31,9 @@ function newPrisma() {
         adapter: new PrismaPg(
             { connectionString: process.env.DB_URI },
             { schema: process.env.DB_SCHEMA },
-        )
+        ),
+        // A test worker may stand still for longer than the two seconds Prisma gives a transaction to start.
+        transactionOptions: process.env.NODE_ENV === 'test' ? { maxWait: 20_000 } : undefined,
     })
     prisma.$on('query', (e) => {
         // Sets select query to silly as it generates an unreasonable amount of logs.
