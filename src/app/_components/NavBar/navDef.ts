@@ -23,7 +23,6 @@ import { applicationPeriodCapabilities } from '@/capabilities/applications/perio
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
-import { adminNavItemHref } from '@/components/NavBar/adminNavItemHref'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { appHref } from '@/lib/sites/href'
 import { externalHref } from '@/lib/sites/href'
@@ -196,7 +195,7 @@ export const navDef = defineNavDef([
     {
         key: 'admin',
         name: 'Administrasjon',
-        href: adminNavItemHref,
+        href: appHref('/admin'),
         icon: faTools,
         needsCapabilities: ({ session }) => adminNavDef.needsCapabilities(session),
     },
