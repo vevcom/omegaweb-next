@@ -2,7 +2,6 @@ import './siteRouter'
 import './requestHeaders'
 import { testSession } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
-import { PageTitleProvider } from '@/contexts/PageTitle'
 import { userPrivateSelection } from '@/services/users/constants'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { prerender } from 'react-dom/static'
@@ -37,13 +36,13 @@ beforeAll(async () => {
 
 describe('the link in the menu of a member\'s pages to the page an administrator opens their account on', () => {
     test('is offered to one who may administrate every account', async () => {
-        expect(await profileOfMemberFor(other, ['USERS_USE', 'LEDGER_ADMIN'])).toContain(accountLink)
+        expect(await menuOfMemberFor(other, ['USERS_USE', 'LEDGER_ADMIN'])).toContain(accountLink)
     })
 
     test('is offered to no other administrator, to no other member and not to the member', async () => {
-        expect(await profileOfMemberFor(other, ['USERS_USE', 'USERS_ADMIN', 'LEDGER_USE'])).not.toContain('/admin/accounts')
-        expect(await profileOfMemberFor(other, ['USERS_USE'])).not.toContain('/admin/accounts')
-        expect(await profileOfMemberFor(member, ['USERS_USE', 'LEDGER_USE'])).not.toContain('/admin/accounts')
+        expect(await menuOfMemberFor(other, ['USERS_USE', 'USERS_ADMIN', 'LEDGER_USE'])).not.toContain('/admin/accounts')
+        expect(await menuOfMemberFor(other, ['USERS_USE'])).not.toContain('/admin/accounts')
+        expect(await menuOfMemberFor(member, ['USERS_USE', 'LEDGER_USE'])).not.toContain('/admin/accounts')
     })
 })
 
@@ -60,10 +59,10 @@ function createUser(username: string) {
     })
 }
 
-async function profileOfMemberFor(user: UserFiltered, permissions: Permission[]) {
+async function menuOfMemberFor(user: UserFiltered, permissions: Permission[]) {
     mockRequest.session = testSession({ user, permissions })
     const { default: layout } = await loading
     const rendered = await layout({ params: Promise.resolve({ username: member.username }), children: null })
-    const { prelude } = await prerender(<PageTitleProvider>{rendered}</PageTitleProvider>)
+    const { prelude } = await prerender(rendered)
     return new Response(prelude).text()
 }

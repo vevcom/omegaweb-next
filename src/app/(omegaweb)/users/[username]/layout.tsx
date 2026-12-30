@@ -1,4 +1,5 @@
 import { readUserMenu } from '@/app/(omegaweb)/users/[username]/readUserMenu'
+import { usernameOf } from '@/app/(omegaweb)/users/[username]/usernameOf'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { omegaAuthRoutes } from '@/app/(omegaweb)/(auth)/routes'
 import { serverLayout } from '@/app/ServerPage'
@@ -17,7 +18,7 @@ export default serverLayout({
     route: userRoutes.user,
     operation: async ({ params, session }) => {
         // `me` without a user is sent on by the page itself.
-        const username = params.username === 'me' ? session.user?.username : params.username
+        const username = usernameOf(params.username, session)
         if (!username) return null
 
         const { user, membership, settings, hasMenu } = await readUserMenu(username, session)

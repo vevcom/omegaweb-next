@@ -3,6 +3,7 @@ import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { serverLayout, withFallback, withPageSession } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
+import { usernameOf } from '@/app/(omegaweb)/users/[username]/usernameOf'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -24,8 +25,7 @@ function userPagesTitle(
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string }> }): Promise<Metadata> {
     return withPageSession(async (session) => {
-        const paramUsername = (await params).username
-        const username = paramUsername === 'me' ? session.user?.username : paramUsername
+        const username = usernameOf((await params).username, session)
         if (!username) return {}
 
         const profile = await withFallback(userServerCapabilities.readProfile({ params: { username } }), null)
@@ -38,15 +38,12 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
 export default serverLayout({
     route: userRoutes.user,
     operation: async ({ params, session }) => {
-        let { username } = params
-        if (username === 'me') {
-            if (!session.user) return notFound()
-            username = session.user.username
-        }
+        const username = usernameOf(params.username, session)
+        if (!username) return notFound()
 
         // Guards the whole section: a username nobody may read gets no layout and no nav.
-        const profile = await userServerCapabilities.readProfile({ params: { username } })
-        return { username, user: profile.user }
+        const { user } = await userServerCapabilities.readProfile({ params: { username } })
+        return { user }
     },
     render: ({ data: { user }, children, session }) => (
         <PageWrapper fillHeight transparent hideTitle>

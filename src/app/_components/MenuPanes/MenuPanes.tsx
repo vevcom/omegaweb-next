@@ -1,7 +1,8 @@
 'use client'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { isAtOrUnderPage, isAtPage } from '@/lib/sites/pageAddress'
+import useActiveNavHref from '@/hooks/useActiveNavHref'
+import { isAtPage } from '@/lib/sites/pageAddress'
 import { usePathname } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faChevronRight, faListUl } from '@fortawesome/free-solid-svg-icons'
@@ -10,7 +11,7 @@ import type { NavGroupHeader } from '@/lib/navDef/groupedNavDef'
 import type { NavLink } from '@/lib/navDef/navDef'
 import type { LinkHref } from '@/lib/routes/link'
 
-export type MenuPaneGroup = {
+type MenuPaneGroup = {
     header?: NavGroupHeader
     links: NavLink[]
     /** For what ends or takes something away, such as logging out. */
@@ -35,14 +36,9 @@ type PropTypes = {
  * the menu on the section's root, or the page with a button to the menu in a notch of its corner.
  */
 export default function MenuPanes({ groups, root, linkIcons = false, bare = false, header, children }: PropTypes) {
-    const pathname = usePathname()
-    const onMenu = isAtPage(pathname, root)
-    // The longest link the address is at or under, so that a link to the section itself does not win over its pages.
-    const current = onMenu ? undefined : groups
-        .flatMap(group => group.links)
-        .filter(link => isAtOrUnderPage(pathname, link.href))
-        .sort((linkOne, linkTwo) => linkTwo.href.length - linkOne.href.length)
-        .at(0)
+    const onMenu = isAtPage(usePathname(), root)
+    const activeHref = useActiveNavHref(groups.flatMap(group => group.links.map(link => link.href)))
+    const currentHref = onMenu ? undefined : activeHref
 
     return <div className="
         flex gap-2 h-full min-h-0 max-w-full
@@ -61,7 +57,10 @@ export default function MenuPanes({ groups, root, linkIcons = false, bare = fals
                     max-mobile:block
                 ">{header}</div>}
                 {groups.map(group => (
-                    <section key={group.links[0]?.key} className="rounded-round bg-base-100 overflow-hidden">
+                    <section
+                        key={group.header?.title ?? group.links[0]?.key}
+                        className="rounded-round bg-base-100 overflow-hidden"
+                    >
                         {group.header && (
                             <h3 className="
                                 flex items-center gap-2 m-0 pt-4 pb-2 px-4 text-m font-bold text-base-content
@@ -75,14 +74,14 @@ export default function MenuPanes({ groups, root, linkIcons = false, bare = fals
                             <SiteLink
                                 key={link.key}
                                 href={link.href}
-                                aria-current={link.key === current?.key ? 'page' : undefined}
+                                aria-current={link.href === currentHref ? 'page' : undefined}
                                 className={`
                                     flex items-center gap-3 pl-4 no-underline transition-colors duration-300
                                     hover:bg-base-200
                                     last:*:border-b-0
                                     [&_svg]:text-inherit
                                     ${group.error ? '' : 'hover:text-primary'}
-                                    ${link.key === current?.key ? 'text-primary' : restingColor(group)}
+                                    ${link.href === currentHref ? 'text-primary' : restingColor(group)}
                                 `}
                             >
                                 {linkIcons && <FontAwesomeIcon icon={link.icon} className="w-[1.2em]!" />}

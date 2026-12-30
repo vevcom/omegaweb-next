@@ -24,15 +24,12 @@ const { page, generateMetadata } = serverPage({
         // anyway.
         const studyProgrammes = runCapability(session, { capability: studyProgrammeCapabilities.update }).authorized
             ? await studyProgrammeServerCapabilities.readMany({})
-            : []
+            : null
 
         return { profile, studyProgrammes, ownAccount: session.user?.id === profile.user.id }
     },
-    capabilities: () => ({
-        manageStudyProgrammes: { capability: studyProgrammeCapabilities.update },
-    }),
     metadata: () => ({ title: 'Administrer bruker' }),
-    render: ({ data: { profile, studyProgrammes, ownAccount }, allowed }) => (
+    render: ({ data: { profile, studyProgrammes, ownAccount } }) => (
         <div className="flex flex-col gap-2">
             <Form.Allowed submitter={UpdateUserSubmitter}>
                 <UserProfileSettingsCard>
@@ -47,7 +44,7 @@ const { page, generateMetadata } = serverPage({
                     />
                 </UserProfileSettingsCard>
             </Form.Allowed>
-            {allowed.manageStudyProgrammes.authorized && (
+            {studyProgrammes && (
                 <UserProfileSettingsCard>
                     <ManageUserStudyProgrammes
                         userId={profile.user.id}
