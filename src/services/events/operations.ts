@@ -34,7 +34,7 @@ import { eventNotificationOperations } from './notifications/operations'
 import { eventKinds } from './kinds'
 import { firstVariantSetup } from './firstSetup'
 import { eventHomePages } from '@/pageKits/events/homePages'
-import { eventRoutes } from '@/pageKits/events/routes'
+import { eventPageKit } from '@/pageKits/events/kit'
 import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
 import { getLocationMapData } from '@/lib/maps/locationMap'
 import { ServiceError } from '@/services/error'
@@ -58,7 +58,7 @@ import type { SlotChange } from './slots/types'
 import type { Event, EventKind, EventTag, Prisma } from '@/prisma-generated-pn-types'
 import type { EventExpanded, LinkableEvent, LinkedEvent } from './types'
 import type { SearchFindArgs } from '@/services/search/implement'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 
 const DAY_MS = 1000 * 60 * 60 * 24
 
@@ -553,7 +553,7 @@ export const eventOperations = {
         options: eventSearchOptions,
         find: ({
             prisma, query, options, take, prismaWhereFilter, config
-        }: SearchFindArgs<Prisma.EventWhereInput, EventPagesConfig[], typeof eventSearchOptions>) => prisma.event.findMany({
+        }: SearchFindArgs<Prisma.EventWhereInput, EventPages[], typeof eventSearchOptions>) => prisma.event.findMany({
             take,
             select: {
                 id: true,
@@ -569,7 +569,7 @@ export const eventOperations = {
             },
             where: {
                 ...(options.includeArchive ? {} : currentEvents()),
-                kind: { in: config.flatMap(pages => pages.kindsToShow) },
+                kind: { in: config.flatMap(pages => pages.config.kindsToShow) },
                 // The visibility filter is an OR of its own, so the two are joined rather than spread together.
                 AND: [
                     {
@@ -585,12 +585,12 @@ export const eventOperations = {
         }),
         toSearchResult: (event, config) => ({
             key: `event-${event.id}`,
-            href: eventRoutes(
-                config.find(pages => pages.kindsToShow.includes(event.kind)) ?? eventHomePages[event.kind]
+            href: eventPageKit.routes(
+                config.find(pages => pages.config.kindsToShow.includes(event.kind)) ?? eventHomePages[event.kind]
             ).event(event).href,
             label: event.name,
             sublabel: [
-                new Set(config.flatMap(pages => pages.kindsToShow)).size > 1 ? eventKinds[event.kind].name : null,
+                new Set(config.flatMap(pages => pages.config.kindsToShow)).size > 1 ? eventKinds[event.kind].name : null,
                 event.company?.name ?? null,
                 displayDate(event.eventStart, false),
             ].filter(part => part !== null).join(', '),

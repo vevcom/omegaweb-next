@@ -1,4 +1,4 @@
 import { companyPresentationPages } from './config'
-import { eventRoutes } from '@/pageKits/events/routes'
+import { eventPageKit } from '@/pageKits/events/kit'
 
-export const companyPresentationRoutes = eventRoutes(companyPresentationPages)
+export const companyPresentationRoutes = eventPageKit.routes(companyPresentationPages)

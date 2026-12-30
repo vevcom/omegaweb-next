@@ -24,7 +24,7 @@ import type { EventAccess, EventDetailed, EventVariantSummary } from '@/services
 import type { DotPunishment } from '@/services/events/registration/types'
 import type { SlotOfVariant } from '@/services/events/slots/types'
 import type { EventRegistration } from '@/prisma-generated-pn-types'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 
 /**
@@ -42,7 +42,7 @@ const wideButtonClassName = 'w-full! m-0!'
 type OwnRegistration = Pick<EventRegistration, 'id' | 'state' | 'note' | 'userId' | 'slotId'>
 
 export default function RegistrationUI({
-    config,
+    pages,
     event,
     variant,
     registration,
@@ -53,7 +53,7 @@ export default function RegistrationUI({
     variantQuotaVisibilities,
 }: {
     /** The event pages the registration sits in, whose site's login a visitor is sent to. */
-    config: EventPagesConfig,
+    pages: EventPages,
     event: Pick<EventDetailed, 'id' | 'kind' | 'name' | 'waitingList' | 'bindingRegistration' | 'companyId'>,
     variant: Pick<EventVariantSummary, 'id' | 'registrationStart' | 'registrationEnd' | 'takesRegistration'>,
     registration: OwnRegistration | null,
@@ -82,8 +82,8 @@ export default function RegistrationUI({
         return <p className="m-0 text-base-content/80">Du kan ikke melde deg på som bedrift.</p>
     }
     if (!session.data?.user) {
-        const loginHref = signInHref(config.authPages, {
-            callbackUrl: eventRoutesFrom(config, event).event(event).href,
+        const loginHref = signInHref(pages.config.authPages, {
+            callbackUrl: eventRoutesFrom(pages, event).event(event).href,
         })
         return <SiteLink href={loginHref}>Logg inn for å melde deg på</SiteLink>
     }

@@ -1,4 +1,4 @@
 import { omegaEventPages } from './config'
-import { eventRoutes } from '@/pageKits/events/routes'
+import { eventPageKit } from '@/pageKits/events/kit'
 
-export const omegaEventRoutes = eventRoutes(omegaEventPages)
+export const omegaEventRoutes = eventPageKit.routes(omegaEventPages)

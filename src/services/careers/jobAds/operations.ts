@@ -3,7 +3,7 @@ import { jobAdContract } from './contract'
 import { activeJobAdOrdering, articleAndCompanyIncluder, simpleArticleAndCompanyIncluder } from './constants'
 import { newJobAdNotificationChannel } from './newJobAdNotificationChannel'
 import { omegaJobAdRoutes } from '@/app/(omegaweb)/job-ads/routes'
-import { jobAdRoutes } from '@/pageKits/jobAds/routes'
+import { jobAdPageKit } from '@/pageKits/jobAds/kit'
 import { logoIncluder } from '@/services/careers/companies/constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
@@ -12,7 +12,7 @@ import { implementSearchOperation } from '@/services/search/implement'
 import type { ExpandedJobAd, SimpleJobAd } from './types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { SearchFindArgs } from '@/services/search/implement'
-import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
+import type { PageKitConfig } from '@/lib/routes/pageKit'
 
 const read = defineOperation(jobAdContract.read, {
     read: true,
@@ -128,7 +128,7 @@ export const jobAdOperations = {
     }),
     /** The search for a site's job ad pages: the same matches on both sites, linking to the site's own. */
     search: implementSearchOperation(jobAdContract.search, {
-        find: ({ prisma, query, take }: SearchFindArgs<undefined, JobAdPagesConfig>) => prisma.jobAd.findMany({
+        find: ({ prisma, query, take }: SearchFindArgs<undefined, PageKitConfig>) => prisma.jobAd.findMany({
             take,
             where: {
                 OR: [
@@ -146,7 +146,7 @@ export const jobAdOperations = {
         }),
         toSearchResult: (jobAd, config) => ({
             key: `job-ad-${jobAd.id}`,
-            href: jobAdRoutes(config).jobAd({ articleName: jobAd.article.name, id: jobAd.id }).href,
+            href: jobAdPageKit.routes(config).jobAd({ articleName: jobAd.article.name, id: jobAd.id }).href,
             label: jobAd.article.name,
             sublabel: jobAd.active ? jobAd.company.name : `${jobAd.company.name} (utløpt)`,
             image: null,

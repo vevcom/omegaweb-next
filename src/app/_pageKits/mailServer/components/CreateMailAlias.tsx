@@ -1,15 +1,15 @@
 import { CreateMailAliasSubmitter } from './MailAliasSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
+import type { MailServerPages } from '@/pageKits/mailServer/config'
 
 /** The form creating an alias. Who the creator makes the owners is checked on submit. */
 export default function CreateMailAlias({
-    config,
+    pages,
     domains,
     defaultDomain,
 }: {
-    config: MailServerPagesConfig,
+    pages: MailServerPages,
     domains: string[],
     defaultDomain: string,
 }) {
@@ -18,7 +18,7 @@ export default function CreateMailAlias({
         title="Opprett nytt alias"
         submitText="Opprett"
         defaultValues={{ domain: defaultDomain }}
-        navigateWith={config}
+        navigateWith={pages}
         props={{ domains }}
     />
 }

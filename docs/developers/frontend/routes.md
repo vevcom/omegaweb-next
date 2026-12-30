@@ -74,9 +74,52 @@ reason.
 
 ## A page kit
 
-The routes of a kit are a function of its config, as `eventRoutes(config)` in `src/app/_pageKits/events/routes.ts`. Its pages take
-`route: eventRoutes(config).event`, and each mount has a `routes.ts` that calls it with the mount's own config. A page added to a
-kit needs a page file at every mount.
+A page kit is pages that several sites show. It is made with `PageKit`, in the `kit.ts` of its folder under `src/app/_pageKits/`,
+from a function that gives its routes where it is mounted:
+
+```ts
+export const eventPageKit = PageKit(({ mount }: PageKitConfig<EventPagesConfig>) => routes(mount, {
+    list: page('/'),
+    event: dynamicPage('[nameAndId]', by<Event>().nameAndId({ name: 'name', id: 'id' }), {
+        attendance: page('attendance'),
+    }),
+}))
+```
+
+`EventPagesConfig` is what differs between the mounts beside the address, such as the titles. A kit where nothing does leaves the
+type out: `PageKit(({ mount }) => …)`.
+
+**A page of the kit is declared in a file of its own**, under `pages/`. It takes what `serverPage` takes, and names its route. Its
+`operation`, `metadata` and `render` are given the `mount`, the `config` and the `routes` too:
+
+```tsx
+export const eventPage = eventPageKit.page({
+    route: 'event',
+    operation: ({ params, config }) => readEvent(params.nameAndId.id, config.kindsToShow),
+    metadata: event => ({ title: event.name }),
+    render: ({ data: event, routes }) => <SiteLink to={routes.event(event).attendance}>Oppmøte</SiteLink>,
+})
+```
+
+**A mount is a folder of a site**, with three things in it:
+
+```ts
+// config.ts
+export const omegaEventPages: PageKitConfig<EventPagesConfig> = {
+    mount: { site: 'OMEGAWEB', mount: '/events' },
+    config: { titles: { current: 'Hvad der hender', archive: 'Hvad der har hendt' } },
+}
+// routes.ts
+export const omegaEventRoutes = eventPageKit.routes(omegaEventPages)
+// page.tsx, and one like it at the address of every other page of the kit
+const { page, generateMetadata } = serverPage(eventsPage(omegaEventPages))
+```
+
+- A page file imports its own page and never a list of them, since Next sends a visitor the client components of every page the
+  file reaches.
+- `kit.ts` imports nothing of the server but types, since client components link through it, as
+  `eventPageKit.routes(pages).list`. A client component is given what the mount gives the kit, and never the routes.
+- A page added to a kit needs a page file at every mount. `tests/app/routeFolders.test.ts` fails without it.
 
 ## The old ways
 

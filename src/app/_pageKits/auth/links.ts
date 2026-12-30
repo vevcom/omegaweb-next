@@ -7,7 +7,7 @@ import { appHref } from '@/lib/sites/href'
 import type { AuthPageName } from './paths'
 import type { SearchParams } from '@/app/ServerPage'
 import type { AppHref } from '@/lib/sites/href'
-import type { AuthPagesConfig, SecondLogin } from './config'
+import type { AuthPages, SecondLogin } from './config'
 
 export type CallbackOptions = {
     /** The app path to come back to once through the page. Without it the site's after-login page. */
@@ -48,7 +48,7 @@ const destination = (options?: LoginFormOptions) =>
 const token = (jwt: string) => QueryParams.token.encodeUrl(jwt)
 
 /** The auth pages sit at every site's root, at the sub paths authPagePaths names. */
-export const authLinks = defineLinks<AuthPagesConfig, AuthLinks>((href, config) => {
+export const authLinks = defineLinks<AuthPages, AuthLinks>((href, { config }) => {
     const page = (name: AuthPageName, query?: string | null) => href(authPagePaths[name], query)
     const afterLogin = () => href(config.afterLoginPath)
     return {

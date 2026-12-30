@@ -52,7 +52,7 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
         const [newsRead, jobAdsRead, eventsRead, promoRead] = await Promise.all([
             newsServerCapabilities.readCurrent({}),
             jobAdServerCapabilities.readActive({}),
-            eventServerCapabilities.readManyCurrent({ params: { tags: null, kinds: omegaEventPages.kindsToShow } }),
+            eventServerCapabilities.readManyCurrent({ params: { tags: null, kinds: omegaEventPages.config.kindsToShow } }),
             promoServerCapabilities.readActive({}),
         ])
 
@@ -140,7 +140,7 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
                             emptyMessage="Det er for tiden ingen kommende arrangementer"
                         >
                             {events.map((event, key) => (
-                                <EventCard key={key} event={event} config={omegaEventPages} />
+                                <EventCard key={key} event={event} pages={omegaEventPages} />
                             ))}
                         </LoggedInSection>
                         <LoggedInSection
@@ -151,7 +151,7 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
                             emptyMessage="Det er for tiden ingen jobbannonser"
                         >
                             {jobAds.map((jobAd, key) => (
-                                <JobAd key={key} jobAd={jobAd} config={omegaJobAdPages} />
+                                <JobAd key={key} jobAd={jobAd} mount={omegaJobAdPages.mount} />
                             ))}
                         </LoggedInSection>
                         {allowed.readOmbul.authorized && (

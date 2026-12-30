@@ -104,7 +104,7 @@ function RevueLinks({ username, hasAdminPages, className, loginClassName = class
             {username ? <>
                 <SiteLink to={revueUserRoutes.user({ username })} className={className}>Min profil</SiteLink>
                 <SiteLink to={revueAuthRoutes.logout} className={className}>Logg ut</SiteLink>
-            </> : <LoginLink config={revueAuthPages} className={loginClassName} />}
+            </> : <LoginLink pages={revueAuthPages} className={loginClassName} />}
         </>
     )
 }

@@ -1,4 +1,4 @@
 import { revueAuthPages } from './config'
-import { authRoutes } from '@/pageKits/auth/routes'
+import { authPageKit } from '@/pageKits/auth/kit'
 
-export const revueAuthRoutes = authRoutes(revueAuthPages)
+export const revueAuthRoutes = authPageKit.routes(revueAuthPages)

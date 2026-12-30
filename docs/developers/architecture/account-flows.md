@@ -10,7 +10,7 @@ A company user is signed in as soon as they have chosen a password, where a user
 
 The account flows on the frontend are the forms of `accountFlowsContract` and one factory, in `src/app/_components/AccountFlows/AccountFlowComponents.tsx`, the counterpart of `implementAccountFlows`. The forms are `SendResetPasswordEmailSubmitter`, `ResetPasswordSubmitter` and `VerifyEmailSubmitter`, and `implementAccountFlowComponents` takes a kind's client capabilities of its implementation, `capabilities: ClientCapabilities.under(authClientCapabilities, 'accountFlows')`, and gives each form its capability once, as it runs, beside what differs between the kinds: the site of the mail, the title and button of the password form, what follows a chosen password and what a verified email shows, which is given the verified account as the sub-contract's entry says it, the same for every kind.
 
-It gets `SendResetPasswordEmailForm`, `ResetPasswordForm` and `VerifyEmail`, each taking its own props, such as the token, and what the kind's pages give every one of them, its `Mount`: the page kit's `config` for a user, and nothing for a company user.
+It gets `SendResetPasswordEmailForm`, `ResetPasswordForm` and `VerifyEmail`, each taking its own props, such as the token, and what the kind's pages give every one of them, its `Mount`: the page kit's `pages` for a user, which is the mount and the config, and nothing for a company user.
 
 The user's binding is `userAccountFlowComponents.ts` in the auth page kit's components, and the company user's is `companyUserAccountFlowComponents.ts` in `(careers)/career/(company-auth)/`. Each calls the factory at its top and exports its three components as they are, so a server page renders them straight.
 

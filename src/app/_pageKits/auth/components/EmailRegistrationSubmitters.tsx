@@ -2,9 +2,9 @@
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { authRoutes } from '@/pageKits/auth/routes'
+import { authPageKit } from '@/pageKits/auth/kit'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import type { AuthPagesConfig } from '@/pageKits/auth/config'
+import type { AuthPages } from '@/pageKits/auth/config'
 import type { AppHref } from '@/lib/sites/href'
 
 const emailRegistrationConfig = { capability: userCapabilities.registerNewEmail }
@@ -36,23 +36,23 @@ export const EmailRegistrationSubmitter = Submitter.fromCapability(
 )
 
 /**
- * The site's config and where the registration goes on to, and of a Feide login, the email it trusts as
+ * The pages of the site and where the registration goes on to, and of a Feide login, the email it trusts as
  * verified and whether it made the user, which then has the choice of linking an old one.
  */
 type EmailRegistrationProps = {
-    config: AuthPagesConfig,
+    pages: AuthPages,
     callbackUrl: AppHref,
     trustedFeideEmail: string | null,
     createdByFeideLoginOnOmegawebNext: boolean,
 }
 
 /** Goes on to the registration once the email is verified, which a trusted Feide email is at once. */
-function RegisterWhenVerified({ members: { Step }, props: { config, callbackUrl } }: Submitter.BodyOf<
+function RegisterWhenVerified({ members: { Step }, props: { pages, callbackUrl } }: Submitter.BodyOf<
     typeof emailRegistrationConfig,
     EmailRegistrationProps
 >) {
     const { push } = useSiteRouter()
     return <Step afterSave={({ verified }) => {
-        if (verified) push(authRoutes(config).register.query({ callbackUrl }), { servedOn: 'auth-domain' })
+        if (verified) push(authPageKit.routes(pages).register.query({ callbackUrl }), { servedOn: 'auth-domain' })
     }} />
 }

@@ -72,7 +72,7 @@ export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref
 
     return <>
         <LoginSwitch
-            names={careersAuthPages.secondLogin.names}
+            names={careersAuthPages.config.secondLogin.names}
             current="second"
             otherHref={signInHref(careersAuthPages, { callbackUrl: callbackUrl ?? undefined })}
         />

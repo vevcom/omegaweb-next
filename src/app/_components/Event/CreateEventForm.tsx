@@ -2,7 +2,7 @@
 import { CreateEventSubmitter } from './EventSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 import type { Committee } from '@/prisma-generated-pn-types'
 
 /**
@@ -11,9 +11,9 @@ import type { Committee } from '@/prisma-generated-pn-types'
  * page, and is checked when it is published. The creator's own committee is offered as the host,
  * which then administrates the draft. Without one the draft is the creator's alone until it gets one.
  */
-export default function CreateEventForm({ config, creatorId, committees, defaultHostCommitteeId }: {
+export default function CreateEventForm({ pages, creatorId, committees, defaultHostCommitteeId }: {
     /** The event pages the form is on, which link to the event once it is created. */
-    config: EventPagesConfig,
+    pages: EventPages,
     /** The user creating it, or null for a session with no user. */
     creatorId: number | null,
     /** The committees to choose the host from, or null when they could not be read (they take COMMITTEE_USE). */
@@ -29,10 +29,10 @@ export default function CreateEventForm({ config, creatorId, committees, default
         title="Nytt arrangement"
         className="min-w-[min(80vw,28rem)]"
         submitText="Opprett utkast"
-        navigateWith={config}
+        navigateWith={pages}
         refreshOnSuccess
         defaultValues={{
-            kind: config.defaultKind,
+            kind: pages.config.defaultKind,
             hostedByCommitteeId: defaultHostCommitteeId,
         }}
         props={{ committees }}

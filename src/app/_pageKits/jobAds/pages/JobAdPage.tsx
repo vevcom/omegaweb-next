@@ -10,8 +10,7 @@ import Company from '@/components/Company/Company'
 import Date from '@/components/Date/Date'
 import { jobAdServerCapabilities } from '@/capabilities/careers/jobAds/serverCapabilities'
 import { jobAdType } from '@/services/careers/jobAds/constants'
-import { jobAdRoutes } from '@/pageKits/jobAds/routes'
-import { serverPage } from '@/app/ServerPage'
+import { jobAdPageKit } from '@/pageKits/jobAds/kit'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
     faCheckCircle,
@@ -21,14 +20,13 @@ import {
     faSuitcase,
     faXmarkCircle
 } from '@fortawesome/free-solid-svg-icons'
-import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
-/** One job ad, rendered under the config's path on both Omega's site and the career site. */
-export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
-    route: jobAdRoutes(config).jobAd,
+/** One job ad, on both Omega's site and the career site. */
+export const jobAdPage = jobAdPageKit.page({
+    route: 'jobAd',
     operation: ({ params }) => jobAdServerCapabilities.read({ params: { id: params.nameAndId.id } }),
     metadata: (jobAd) => ({ title: jobAd.article.name }),
-    render: ({ data: jobAd }) => (
+    render: ({ data: jobAd, mount }) => (
         <div className="min-h-full flex flex-col">
             <main className="flex-[1_0_auto]">
                 <Article
@@ -119,7 +117,7 @@ export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
                 details={{ name: undefined }}
             >
                 <CompanySelectionProvider company={jobAd.company}>
-                    <EditJobAd jobAd={jobAd} config={config} />
+                    <EditJobAd jobAd={jobAd} mount={mount} />
                 </CompanySelectionProvider>
             </Paging.Provider>
         </div>

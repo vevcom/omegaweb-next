@@ -5,7 +5,7 @@ import { companyPresentationPages } from '@/app/(careers)/career/company-present
 import { speedInterviewPages } from '@/app/(careers)/career/speed-interviews/config'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 import type { EventKind } from '@/prisma-generated-pn-types'
 
 // The domain and the session are read from providers a page has, so they are given by mocks, and the
@@ -32,9 +32,9 @@ beforeAll(async () => {
 })
 
 describe('the kind filter of a list of events', () => {
-    const linksWith = (config: EventPagesConfig, kinds: EventKind[], archive = false) => {
+    const linksWith = (pages: EventPages, kinds: EventKind[], archive = false) => {
         const markup = renderToStaticMarkup(
-            <EventKindFilter config={config} filter={{ search: 'jul', kinds }} archive={archive} />
+            <EventKindFilter pages={pages} filter={{ search: 'jul', kinds }} archive={archive} />
         )
         return Array.from(markup.matchAll(/href="([^"]*)"/g), ([, href]) => href.replaceAll('&amp;', '&'))
     }
@@ -64,12 +64,12 @@ describe('the kind filter of a list of events', () => {
 
 describe('the form that creates an event', () => {
     test.each([
-        { config: omegaEventPages, startsAt: 'Arrangement' },
-        { config: companyPresentationPages, startsAt: 'Bedriftspresentasjon' },
-        { config: speedInterviewPages, startsAt: 'Speedintervju' },
-    ])('offers every kind and starts at that of the pages at $config.mountPath', ({ config, startsAt }) => {
+        { pages: omegaEventPages, startsAt: 'Arrangement' },
+        { pages: companyPresentationPages, startsAt: 'Bedriftspresentasjon' },
+        { pages: speedInterviewPages, startsAt: 'Speedintervju' },
+    ])('offers every kind and starts at that of the pages at $pages.mount.mount', ({ pages, startsAt }) => {
         const markup = renderToStaticMarkup(
-            <CreateEventForm config={config} creatorId={null} committees={null} defaultHostCommitteeId={null} />
+            <CreateEventForm pages={pages} creatorId={null} committees={null} defaultHostCommitteeId={null} />
         )
         expect(Array.from(markup.matchAll(/<option[^>]*>([^<]*)</g), ([, name]) => name))
             .toEqual(['Arrangement', 'Bedriftspresentasjon', 'Speedintervju'])

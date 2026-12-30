@@ -1,14 +1,14 @@
 'use client'
-import { mailServerRoutes } from '@/pageKits/mailServer/routes'
+import { mailServerPageKit } from '@/pageKits/mailServer/kit'
 import { mailAddressExternalCapabilities } from '@/capabilities/mail/mailAddressExternal/capabilities'
 import { Submitter } from '@/components/Submitter/Submitter'
-import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
+import type { MailServerPages } from '@/pageKits/mailServer/config'
 
 export const CreateMailAddressExternalSubmitter = Submitter.fromCapability(
     {
         capability: mailAddressExternalCapabilities.create,
-        navigateOnSuccess: (saved, config: MailServerPagesConfig, created) => (
-            mailServerRoutes(config).nodesOf({ type: 'mailaddressExternal' }).node(created).href
+        navigateOnSuccess: (saved, pages: MailServerPages, created) => (
+            mailServerPageKit.routes(pages).nodesOf({ type: 'mailaddressExternal' }).node(created).href
         ),
     },
     ({ Field }) => <>
@@ -27,7 +27,7 @@ export const UpdateMailAddressExternalSubmitter = Submitter.fromCapability(
 
 export const DestroyMailAddressExternalSubmitter = Submitter.fromCapability({
     capability: mailAddressExternalCapabilities.destroy,
-    navigateOnSuccess: (saved, config: MailServerPagesConfig) => (
-        mailServerRoutes(config).part({ part: 'mailaddressExternal' }).href
+    navigateOnSuccess: (saved, pages: MailServerPages) => (
+        mailServerPageKit.routes(pages).part({ part: 'mailaddressExternal' }).href
     ),
 })

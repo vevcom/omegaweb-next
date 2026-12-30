@@ -3,12 +3,12 @@ import LinkOwUserForm from './LinkOwUserForm'
 import { EmailRegistrationSubmitter } from './EmailRegistrationSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import type { AuthPagesConfig } from '@/pageKits/auth/config'
+import type { AuthPages } from '@/pageKits/auth/config'
 import type { UserFiltered } from '@/services/users/types'
 import type { AppHref } from '@/lib/sites/href'
 
 type PropTypes = {
-    config: AuthPagesConfig,
+    pages: AuthPages,
     user: UserFiltered,
     feideLoginMatch: {
         feideEmail: string,
@@ -25,25 +25,25 @@ const dividerClassName = `
     after:m-2 after:flex-1 after:h-0 after:border-b after:border-base-content/80
 `
 
-export default function EmailRegistrationForm({ config, user, feideLoginMatch, callbackUrl }: PropTypes) {
+export default function EmailRegistrationForm({ pages, user, feideLoginMatch, callbackUrl }: PropTypes) {
     // Only a trusted Feide email is taken without a verification mail, so that is the one offered.
     const trustedFeideEmail = feideLoginMatch?.feideEmailTrustedAsVerified ? feideLoginMatch.feideEmail : null
 
     const welcome = <>
-        <h1>Velkommen til {config.siteName}!</h1>
-        {config.accountNotice && <p className="p-2 border-l-3 border-primary">{config.accountNotice}</p>}
+        <h1>Velkommen til {pages.config.siteName}!</h1>
+        {pages.config.accountNotice && <p className="p-2 border-l-3 border-primary">{pages.config.accountNotice}</p>}
     </>
 
     const emailForm = <Form.Form
         submitter={Submitter.bind(EmailRegistrationSubmitter, {
-            params: { id: user.id, site: config.site },
+            params: { id: user.id, site: pages.mount.site },
             authorizerData: { userId: user.id },
         })}
         defaultValues={{ email: trustedFeideEmail ?? user.email }}
         title={feideLoginMatch?.createdByFeideLoginOnOmegawebNext ? 'A: Opprett ny bruker' : 'Sett e-posten din'}
         submitButton={false}
         props={{
-            config,
+            pages,
             callbackUrl,
             trustedFeideEmail,
             createdByFeideLoginOnOmegawebNext: feideLoginMatch?.createdByFeideLoginOnOmegawebNext ?? false,
@@ -85,7 +85,7 @@ export default function EmailRegistrationForm({ config, user, feideLoginMatch, c
         </div>
         <div className={dividerClassName}>eller</div>
         <div className="w-full">
-            <LinkOwUserForm site={config.site} userId={user.id} title="B: Koble til eksisterende bruker" />
+            <LinkOwUserForm site={pages.mount.site} userId={user.id} title="B: Koble til eksisterende bruker" />
         </div>
     </>
 }

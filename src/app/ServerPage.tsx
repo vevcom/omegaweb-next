@@ -5,7 +5,7 @@ import { Smorekopp } from '@/services/error'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { signInHref } from '@/pageKits/auth/flowHrefs'
-import { authRoutes } from '@/pageKits/auth/routes'
+import { authPageKit } from '@/pageKits/auth/kit'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { domainContextOfRequest, redirectToServingDomain, siteRedirect } from '@/app/domainContextOfRequest'
 import { paramsOf, searchOf } from '@/lib/routes/routes'
@@ -42,6 +42,21 @@ type PageProps<Params extends object> = {
 
 /** The capabilities a page or layout declares, built from its data and the session of the request. */
 export type CapabilitiesOf<Data, Authorizers> = (data: Data, session: ServerPageSession) => Authorizers
+
+/** What {@link serverPage} builds a page from. */
+export type ServerPageDefinition<Params extends object, Data, Authorizers, Search> = {
+    route?: PageRoute<Params, Search>,
+    allowUnregistered?: boolean,
+    servedOn?: ServedOn,
+    operation: (args: PageOperationArgs<Params, Search>) => Awaitable<Data>,
+    capabilities?: CapabilitiesOf<Data, Authorizers>,
+    metadata?: (data: Data) => Metadata,
+    render: (args: {
+        data: Data,
+        allowed: AllowedOf<Authorizers>,
+        session: ServerPageSession,
+    }) => Awaitable<ReactNode>,
+}
 
 /** What `render` is given: the result of each capability the page declared, under the same key. */
 export type AllowedOf<Authorizers> = AllowedCapabilities<Extract<keyof Authorizers, string>>
@@ -110,9 +125,9 @@ async function redirectUnregistered(session: ServerPageSession) {
  */
 async function authPathWithCallback(page: 'login' | 'register') {
     const context = await domainContextOfRequest()
-    const config = authPagesOf(context.site())
+    const pages = authPagesOf(context.site())
     const callbackUrl = context.path
-    return page === 'login' ? signInHref(config, { callbackUrl }) : authRoutes(config).register.query({ callbackUrl })
+    return page === 'login' ? signInHref(pages, { callbackUrl }) : authPageKit.routes(pages).register.query({ callbackUrl })
 }
 
 /**
@@ -190,19 +205,9 @@ export function serverPage<
     Data,
     Authorizers extends CapabilityAuthorizers<Authorizers> = Record<never, never>,
     Search = SearchParams,
->({ route, allowUnregistered = false, servedOn, operation, capabilities, metadata, render }: {
-    route?: PageRoute<Params, Search>,
-    allowUnregistered?: boolean,
-    servedOn?: ServedOn,
-    operation: (args: PageOperationArgs<Params, Search>) => Awaitable<Data>,
-    capabilities?: CapabilitiesOf<Data, Authorizers>,
-    metadata?: (data: Data) => Metadata,
-    render: (args: {
-        data: Data,
-        allowed: AllowedOf<Authorizers>,
-        session: ServerPageSession,
-    }) => Awaitable<ReactNode>,
-}): {
+>({
+    route, allowUnregistered = false, servedOn, operation, capabilities, metadata, render,
+}: ServerPageDefinition<Params, Data, Authorizers, Search>): {
     page: (props: PageProps<object>) => Promise<ReactNode>,
     generateMetadata: (props: PageProps<object>) => Promise<Metadata>,
 } {

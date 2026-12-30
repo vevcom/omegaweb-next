@@ -11,14 +11,14 @@ import { ownersNotKnownHere } from './relationEnds'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 
-import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
+import type { MailServerPages } from '@/pageKits/mailServer/config'
 import type { MailAddressExternal, MailAlias } from '@/prisma-generated-pn-types'
 import type { ExpandedGroup } from '@/services/groups/types'
 import type { MailFlowObject } from '@/services/mail/types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 
 export default function EditMailingList({
-    config,
+    pages,
     id,
     data,
     mailaliases,
@@ -28,7 +28,7 @@ export default function EditMailingList({
     viewerId,
     ledGroupIds,
 }: {
-    config: MailServerPagesConfig,
+    pages: MailServerPages,
     id: number,
     data: MailFlowObject,
     mailaliases: MailAlias[],
@@ -112,7 +112,7 @@ export default function EditMailingList({
                 params: { id: focusedMailingList.id },
                 authorizerData: { visibility: owners },
             })}
-            navigateWith={config}
+            navigateWith={pages}
             submitText="Slett e-postlisten"
             submitColor="error"
             confirmation={{

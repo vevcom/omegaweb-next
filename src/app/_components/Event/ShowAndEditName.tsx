@@ -5,13 +5,13 @@ import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventRoutesFrom } from '@/pageKits/events/routesOfEvent'
 import type { Event } from '@/prisma-generated-pn-types'
 import type { EventAccess } from '@/services/events/types'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 
 const EventNameSubmitter = Submitter.fromCapability(
     {
         capability: eventCapabilities.updateName,
-        navigateOnSuccess: (saved, config: EventPagesConfig, event) => (
-            eventRoutesFrom(config, event).event(event).href
+        navigateOnSuccess: (saved, pages: EventPages, event) => (
+            eventRoutesFrom(pages, event).event(event).href
         ),
     },
     ({ Field, Values }) => <>
@@ -28,10 +28,10 @@ const EventNameSubmitter = Submitter.fromCapability(
 )
 
 /** The event's name, which in edit mode is edited in place and saved with its button or Enter. */
-export default function ShowAndEditName({ event, config, access }: {
+export default function ShowAndEditName({ event, pages, access }: {
     event: Pick<Event, 'id' | 'name'>,
     /** The event pages to go to once renamed, which differ between Omega's site and the career site. */
-    config: EventPagesConfig,
+    pages: EventPages,
     access: EventAccess,
 }) {
     return (
@@ -40,7 +40,7 @@ export default function ShowAndEditName({ event, config, access }: {
             editMode
             fallback={<h1>{event.name}</h1>}
             defaultValues={{ name: event.name }}
-            navigateWith={config}
+            navigateWith={pages}
             submitButton={false}
             className="w-auto!"
         />

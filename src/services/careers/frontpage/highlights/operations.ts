@@ -105,7 +105,7 @@ async function assertCanBeHighlighted(
             select: { eventEnd: true },
         })
         if (!event) {
-            const kinds = highlightableEvent.kind.in.map(kind => eventHomePages[kind].titles.current.toLowerCase())
+            const kinds = highlightableEvent.kind.in.map(kind => eventHomePages[kind].config.titles.current.toLowerCase())
             throw new ServiceError('BAD PARAMETERS', `Bare publiserte ${kinds.join(' og ')} kan fremheves`)
         }
         if (end > event.eventEnd) {

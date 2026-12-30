@@ -11,13 +11,13 @@ import { mailAliasClientCapabilities } from '@/capabilities/mail/alias/clientCap
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAllowed from '@/hooks/capabilities/useAllowed'
-import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
+import type { MailServerPages } from '@/pageKits/mailServer/config'
 import type { MailAddress, MailingList } from '@/prisma-generated-pn-types'
 import type { MailFlowObject } from '@/services/mail/types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 
 export default function EditMailAlias({
-    config,
+    pages,
     id,
     data,
     mailAddress,
@@ -26,7 +26,7 @@ export default function EditMailAlias({
     owners,
     mailboxes,
 }: {
-    config: MailServerPagesConfig,
+    pages: MailServerPages,
     id: number,
     data: MailFlowObject,
     /** The row of the alias's address, which says whether its mail is forwarded. */
@@ -120,7 +120,7 @@ export default function EditMailAlias({
                 params: { id: focusedAlias.id },
                 authorizerData: { visibility: owners },
             })}
-            navigateWith={config}
+            navigateWith={pages}
             submitText="Slett aliaset"
             submitColor="error"
             confirmation={{

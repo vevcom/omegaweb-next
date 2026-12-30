@@ -1,4 +1,4 @@
 import { omegaMailServerPages } from './config'
-import { mailServerRoutes } from '@/pageKits/mailServer/routes'
+import { mailServerPageKit } from '@/pageKits/mailServer/kit'
 
-export const omegaMailServerRoutes = mailServerRoutes(omegaMailServerPages)
+export const omegaMailServerRoutes = mailServerPageKit.routes(omegaMailServerPages)

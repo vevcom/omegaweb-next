@@ -1,8 +1,7 @@
-import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
+import type { MailServerPages } from '@/pageKits/mailServer/config'
 
 /** The mail server admin in Omega's admin panel. */
-export const omegaMailServerPages: MailServerPagesConfig = {
-    site: 'OMEGAWEB',
-    mountPath: '/admin/mail',
-    defaultDomainOfSite: 'OMEGAWEB',
+export const omegaMailServerPages: MailServerPages = {
+    mount: { site: 'OMEGAWEB', mount: '/admin/mail' },
+    config: { defaultDomainOfSite: 'OMEGAWEB' },
 }

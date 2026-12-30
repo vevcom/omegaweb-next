@@ -41,7 +41,7 @@ export default function RevueFooter({ loggedIn }: PropTypes) {
                     <SiteLink to={revueTermsRoutes.page} className={linkClassName}>Vilkår og personvern</SiteLink>
                     {loggedIn
                         ? <SiteLink to={revueAuthRoutes.logout} className={linkClassName}>Logg ut</SiteLink>
-                        : <LoginLink config={revueAuthPages} className={linkClassName} />}
+                        : <LoginLink pages={revueAuthPages} className={linkClassName} />}
                 </nav>
             </div>
         </footer>

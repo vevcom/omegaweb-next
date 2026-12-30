@@ -4,13 +4,13 @@ import { implementAccountFlowComponents } from '@/components/AccountFlows/Accoun
 import { authClientCapabilities } from '@/capabilities/auth/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { signInHref } from '@/pageKits/auth/flowHrefs'
-import type { AuthPagesConfig } from '@/pageKits/auth/config'
+import type { AuthPages } from '@/pageKits/auth/config'
 
 const userAccountFlowComponents = implementAccountFlowComponents({
     capabilities: ClientCapabilities.under(authClientCapabilities, 'accountFlows'),
-    site: ({ config }: { config: AuthPagesConfig }) => config.site,
+    site: ({ pages }: { pages: AuthPages }) => pages.mount.site,
     resetPasswordForm: { title: 'Nullstill passord', submitText: 'Endre passord' },
-    afterPasswordChosen: { navigate: ({ config }) => signInHref(config) },
+    afterPasswordChosen: { navigate: ({ pages }) => signInHref(pages) },
     EmailVerified: UserEmailVerified,
 })
 

@@ -5,19 +5,19 @@ import { DestroyEventSubmitter } from './EventSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { EventAccess, EventDetailed } from '@/services/events/types'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 
 type PropTypes = {
     event: Pick<EventDetailed, 'id' | 'published'>,
     /** What the authorizer of publishing reads, with who administrates the event, which it takes to publish it. */
     access: EventAccess,
-    config: EventPagesConfig,
+    pages: EventPages,
     /** What publishing the event as it is saved would be refused with. */
     problems: string[],
 }
 
 /** Publishing the event once it has what it needs, and deleting it. */
-export default function EventPublishing({ event, access, config, problems }: PropTypes) {
+export default function EventPublishing({ event, access, pages, problems }: PropTypes) {
     return <div className="flex flex-col gap-4 min-w-0">
         <h2 className="m-0">Publisering</h2>
 
@@ -66,7 +66,7 @@ export default function EventPublishing({ event, access, config, problems }: Pro
                 </p>
                 <Form.Form
                     submitter={Submitter.bind(DestroyEventSubmitter, { params: { id: event.id }, authorizerData: access })}
-                    navigateWith={config}
+                    navigateWith={pages}
                     refreshOnSuccess
                     submitText="Slett arrangementet"
                     submitColor="error"

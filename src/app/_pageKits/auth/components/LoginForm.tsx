@@ -5,18 +5,18 @@ import SubmitButton from '@/UI/SubmitButton'
 import { useSession } from '@/auth/session/useSession'
 import useDomainContext from '@/hooks/useDomainContext'
 import { secondLoginHref } from '@/pageKits/auth/links'
-import { authRoutes } from '@/pageKits/auth/routes'
+import { authPageKit } from '@/pageKits/auth/kit'
 import { ssoStartHref } from '@/auth/sso/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import LoginSwitch from '@/components/LoginSwitch/LoginSwitch'
 import { signIn } from 'next-auth/react'
 import { useState } from 'react'
-import type { AuthPagesConfig } from '@/pageKits/auth/config'
+import type { AuthPages } from '@/pageKits/auth/config'
 import type { FormEvent } from 'react'
 import type { AppHref } from '@/lib/sites/href'
 
 type PropTypes = {
-    config: AuthPagesConfig,
+    pages: AuthPages,
     callbackUrl: AppHref,
     /** The page the visitor was going to, which the switch to the site's second login carries. */
     destination: AppHref | null,
@@ -37,7 +37,7 @@ const errorMessages: Record<string, string> = {
     UserArchived: 'Brukeren er arkivert. Ta kontakt med en administrator dersom dette er feil.',
 }
 
-export default function LoginForm({ config, callbackUrl: callbackAppPath, destination, initialError }: PropTypes) {
+export default function LoginForm({ pages, callbackUrl: callbackAppPath, destination, initialError }: PropTypes) {
     const session = useSession()
     // NextAuth sends the browser there once signed in here: the start route, which takes the session
     // to the domain the page is on. It must be a url of the domain the visitor is on.
@@ -88,15 +88,15 @@ export default function LoginForm({ config, callbackUrl: callbackAppPath, destin
         return <>
             <p>Du er allerede logget inn som {signedInAs}.</p>
             <SiteLink href={ssoStartHref(callbackAppPath)}>Fortsett</SiteLink>
-            <SiteLink to={authRoutes(config).logout}>Logg ut</SiteLink>
+            <SiteLink to={authPageKit.routes(pages).logout}>Logg ut</SiteLink>
         </>
     }
 
     return <>
-        {config.secondLogin && <LoginSwitch
-            names={config.secondLogin.names}
+        {pages.config.secondLogin && <LoginSwitch
+            names={pages.config.secondLogin.names}
             current="user"
-            otherHref={secondLoginHref(config.secondLogin, { callbackUrl: destination ?? undefined })}
+            otherHref={secondLoginHref(pages.config.secondLogin, { callbackUrl: destination ?? undefined })}
         />}
         {/* POST, so a submit before the page is hydrated never puts the password in the url. */}
         <form method="post" onSubmit={handleSignIn}>
@@ -125,7 +125,7 @@ export default function LoginForm({ config, callbackUrl: callbackAppPath, destin
         </Button>
 
         <SiteLink
-            to={authRoutes(config).sendResetPasswordEmail}
+            to={authPageKit.routes(pages).sendResetPasswordEmail}
             servedOn="auth-domain"
             className="
                 self-start
@@ -141,6 +141,6 @@ export default function LoginForm({ config, callbackUrl: callbackAppPath, destin
         <p className="text-base-content">
             Er det første gang du logger inn? Da er det bare å logge inn med Feide for å lage en bruker.
         </p>
-        {config.accountNotice && <p className="text-base-content/80 text-s">{config.accountNotice}</p>}
+        {pages.config.accountNotice && <p className="text-base-content/80 text-s">{pages.config.accountNotice}</p>}
     </>
 }

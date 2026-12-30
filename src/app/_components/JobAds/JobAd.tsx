@@ -1,26 +1,26 @@
-import { jobAdRoutes } from '@/pageKits/jobAds/routes'
+import { jobAdPageKit } from '@/pageKits/jobAds/kit'
 import Image from '@/components/Image/Image'
 import SponsorBadge from '@/components/Company/SponsorBadge'
 import { osloDateTime } from '@/lib/dates/oslo'
 import { jobAdType } from '@/services/careers/jobAds/constants'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { SimpleJobAd } from '@/services/careers/jobAds/types'
-import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
+import type { Mount } from '@/lib/routes/routes'
 
 type PropTypes = {
     jobAd: SimpleJobAd
-    /** The job ad pages the row links into, which differ between Omega's site and the career site. */
-    config: JobAdPagesConfig
+    /** Where the job ad pages the row links into stand, which differs between Omega's site and the career site. */
+    mount: Mount
 }
 
 const months = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des']
 
-export default function JobAd({ jobAd, config }: PropTypes) {
+export default function JobAd({ jobAd, mount }: PropTypes) {
     const deadline = jobAd.applicationDeadline ? osloDateTime(jobAd.applicationDeadline) : null
 
     return (
         <SiteLink
-            to={jobAdRoutes(config).jobAd(jobAd)}
+            to={jobAdPageKit.routes({ mount }).jobAd(jobAd)}
             className="list-row"
         >
             <div className="list-row-thumb">

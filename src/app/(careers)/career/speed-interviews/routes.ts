@@ -1,4 +1,4 @@
 import { speedInterviewPages } from './config'
-import { eventRoutes } from '@/pageKits/events/routes'
+import { eventPageKit } from '@/pageKits/events/kit'
 
-export const speedInterviewRoutes = eventRoutes(speedInterviewPages)
+export const speedInterviewRoutes = eventPageKit.routes(speedInterviewPages)

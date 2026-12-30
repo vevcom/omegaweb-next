@@ -5,7 +5,7 @@ import EditMailAddressExternal from '@/pageKits/mailServer/components/EditMailAd
 import EditUser from '@/pageKits/mailServer/components/EditUser'
 import EditGroup from '@/pageKits/mailServer/components/EditGroup'
 import MailServerTabs from '@/pageKits/mailServer/components/MailServerTabs'
-import { mailServerPartArray, mailServerRoutes } from '@/pageKits/mailServer/routes'
+import { mailServerPageKit, mailServerPartArray } from '@/pageKits/mailServer/kit'
 import { mailServerCapabilities } from '@/capabilities/mail/serverCapabilities'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { mailAliasServerCapabilities } from '@/capabilities/mail/alias/serverCapabilities'
@@ -16,10 +16,9 @@ import { mailboxesAreAvailable } from '@/lib/mailServerSync/constants'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { serverPage, withFallback } from '@/app/ServerPage'
+import { withFallback } from '@/app/ServerPage'
 import { runCapability } from '@/auth/authorizer/capabilities'
 import GroupsProvider from '@/contexts/Groups'
-import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
 import type { MailServerPart } from '@/pageKits/mailServer/links'
 import type { ErrorCode } from '@/services/error'
 import type { MailFlowObject, MailListTypes } from '@/services/mail/types'
@@ -65,8 +64,8 @@ function partOf(filter: MailListTypes): MailServerPart | null {
 }
 
 /** One node of the mail flow: how mail reaches it and where it goes on, and the forms changing that. */
-export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage({
-    route: mailServerRoutes(config).nodesOf.node,
+export const mailServerNodePage = mailServerPageKit.page({
+    route: 'nodesOf.node',
     operation: async ({ params: { filter, id }, session }) => {
         // The gate for one with no user, whom the 404 of a node that is not there would tell which ids exist. They
         // have no memberships, so they own no alias, and list them by permission alone.
@@ -106,7 +105,8 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
     metadata: ({ filter, id, results }) => ({
         title: focusedLabel(filter, id, results) ?? typeDisplayNames[filter],
     }),
-    render: ({ data }) => {
+    render: ({ data, mount, config }) => {
+        const pages = { mount, config }
         const {
             filter, id, results, aliases, mailingLists, externalAddresses, allGroupTypes, domains, owners, mailAddress,
             viewerId, ledGroupIds,
@@ -114,17 +114,17 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
 
         return <PageWrapper>
             <div className="p-4 flex flex-col gap-4">
-                <MailServerTabs config={config} active={partOf(filter)} />
+                <MailServerTabs pages={pages} active={partOf(filter)} />
                 <p className="m-0 text-base-content/80 text-[0.85rem] uppercase tracking-[0.06em]">
                     {typeDisplayNames[filter]}
                 </p>
 
-                <MailFlow config={config} filter={filter} id={id} data={results} owners={owners} />
+                <MailFlow pages={pages} filter={filter} id={id} data={results} owners={owners} />
 
                 <GroupsProvider groups={allGroupTypes}>
                     <div className="flex flex-row flex-wrap items-start gap-4">
                         {filter === 'mailingList' && <EditMailingList
-                            config={config}
+                            pages={pages}
                             id={id}
                             data={results}
                             mailaliases={aliases}
@@ -135,7 +135,7 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
                             ledGroupIds={ledGroupIds}
                         />}
                         {filter === 'alias' && mailAddress && <EditMailAlias
-                            config={config}
+                            pages={pages}
                             id={id}
                             data={results}
                             mailAddress={mailAddress}
@@ -145,7 +145,7 @@ export const mailServerNodePage = (config: MailServerPagesConfig) => serverPage(
                             mailboxes={mailboxesAreAvailable}
                         />}
                         {filter === 'mailaddressExternal' && <EditMailAddressExternal
-                            config={config}
+                            pages={pages}
                             id={id}
                             data={results}
                             mailingLists={mailingLists}

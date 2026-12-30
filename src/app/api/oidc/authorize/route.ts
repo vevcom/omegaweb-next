@@ -4,7 +4,7 @@ import { oidcOperations } from '@/services/auth/oidc/operations'
 import { oidcClientOf } from '@/services/auth/oidc/clients'
 import { fromWire } from '@/services/auth/oidc/wire'
 import { readSessionToken, sessionFromCookie } from '@/auth/sso/session'
-import { authRoutes } from '@/pageKits/auth/routes'
+import { authPageKit } from '@/pageKits/auth/kit'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { DomainContext } from '@/lib/sites/context'
 import { QueryParams } from '@/lib/queryParams/queryParams'
@@ -72,7 +72,7 @@ function respondAuthorizeError(error: ApiError, request: NextRequest): Response 
         // Handed on to the form and nothing else: it never decides where a code goes.
         const destinationParam = query.get(QueryParams.destination.name) ?? undefined
         const destination = QueryParams.destination.decodeValue(destinationParam)
-        const form = authRoutes(authPagesOf(site)).loginForm.query({ callbackUrl: here, destination })
+        const form = authPageKit.routes(authPagesOf(site)).loginForm.query({ callbackUrl: here, destination })
         return NextResponse.redirect(DomainContext.authDomainUrl(form.href))
     }
     const { error: code, description } = oauthErrorOf(error)

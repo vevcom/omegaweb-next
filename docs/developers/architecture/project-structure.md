@@ -35,6 +35,7 @@ The folders of `src/app/` that start with `_` are no pages:
 - `_components/` is the React components more than one page uses.
 - `_capabilities/` is how the frontend reaches the services, in a tree that mirrors `src/services/`, see
   [The files of a service](services/folder-structure.md).
-- `_pageKits/` is pages that several sites show, each in its own looks.
+- `_pageKits/` is pages that several sites show, each in its own looks. See
+  [A page kit](../frontend/routes.md#a-page-kit).
 
 `src/app/api/` is the routes that are not pages, see [The API](api.md).

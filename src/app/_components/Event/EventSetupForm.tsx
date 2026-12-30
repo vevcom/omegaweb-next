@@ -7,7 +7,7 @@ import { withNothingPicked } from '@/services/events/auth'
 import { variantSetupsOf } from '@/services/events/setupDraft'
 import { readLocationMap } from '@/lib/maps/locationMap'
 import { useState } from 'react'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 import type { EventAccess, EventDetailed, LinkableEvent, LinkedEvent } from '@/services/events/types'
 import type { SlotBoard } from '@/services/events/slots/types'
 import type { Committee, EventTag, LedgerAccount } from '@/prisma-generated-pn-types'
@@ -30,7 +30,7 @@ export type PropTypes = {
     access: EventAccess,
     /** Whether the admin visibility could be read, so that the form never saves a fallback over it. */
     adminVisibilityKnown: boolean,
-    config: EventPagesConfig,
+    pages: EventPages,
     eventTags: EventTag[],
     /** The committees to choose the host from, or null when they could not be read (they take COMMITTEE_USE). */
     committees: Committee[] | null,
@@ -58,7 +58,7 @@ export type BodyProps = PropTypes & { askBeforeSave: (question: string | null) =
  * it is saved.
  */
 export default function EventSetupForm(props: PropTypes) {
-    const { event, access, adminVisibilityKnown, config, eventTags } = props
+    const { event, access, adminVisibilityKnown, pages, eventTags } = props
     const [question, askBeforeSave] = useState<string | null>(null)
 
     // The form is in a pop-up itself, which a pop-up opened from the app's provider would replace, so
@@ -74,7 +74,7 @@ export default function EventSetupForm(props: PropTypes) {
         saveBar
         confirmation={question === null ? undefined : { confirm: true, text: question }}
         refreshOnSuccess
-        navigateWith={{ config, id: event.id, kind: event.kind }}
+        navigateWith={{ pages, id: event.id, kind: event.kind }}
         defaultValues={{
             basedOnUpdatedAt: event.updatedAt,
             name: event.name,

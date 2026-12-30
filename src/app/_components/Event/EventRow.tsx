@@ -5,12 +5,12 @@ import { osloDateTime } from '@/lib/dates/oslo'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { ReactNode } from 'react'
 import type { EventExpanded } from '@/services/events/types'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 
 type PropTypes = {
     event: Pick<EventExpanded, 'id' | 'kind' | 'name' | 'eventStart' | 'eventEnd' | 'location' | 'coverImage'>,
     /** The event pages the row links into, which differ between Omega's site and the career site. */
-    config: EventPagesConfig,
+    pages: EventPages,
     /** Shows the whole cover image, where it otherwise fills its square. */
     wholeImage?: boolean,
     /** Says how many of the places are taken, also as a bar under the row. */
@@ -20,12 +20,12 @@ type PropTypes = {
 }
 
 /** An event in a list: its image, the day it starts, its name and when and where it is. */
-export default function EventRow({ event, config, wholeImage = false, attendance = null, children }: PropTypes) {
+export default function EventRow({ event, pages, wholeImage = false, attendance = null, children }: PropTypes) {
     const start = osloDateTime(event.eventStart)
     const time = eventRowTime(event)
     const registered = attendance && `${attendance.registered} / ${attendance.places}`
 
-    return <SiteLink to={eventRoutesFrom(config, event).event(event)} className="list-row">
+    return <SiteLink to={eventRoutesFrom(pages, event).event(event)} className="list-row">
         <div className={wholeImage ? 'list-row-thumb list-row-thumb-contain' : 'list-row-thumb'}>
             {event.coverImage.image && (
                 <Image width={200} image={event.coverImage.image} />

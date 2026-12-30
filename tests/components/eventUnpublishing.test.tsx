@@ -45,7 +45,7 @@ async function publishingOf({ published, companyId = null }: { published: boolea
             creatorId: null,
             quotaVisibilities: [],
         }}
-        config={omegaEventPages}
+        pages={omegaEventPages}
         problems={[]}
     />)
 }

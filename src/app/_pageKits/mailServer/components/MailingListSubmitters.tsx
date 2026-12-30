@@ -1,18 +1,18 @@
 'use client'
 import { newMailOwners } from './mailOwnersVisibility'
 import OwnersField from './OwnersField'
-import { mailServerRoutes } from '@/pageKits/mailServer/routes'
+import { mailServerPageKit } from '@/pageKits/mailServer/kit'
 import { mailingListCapabilities } from '@/capabilities/mail/list/capabilities'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
+import type { MailServerPages } from '@/pageKits/mailServer/config'
 
 export const CreateMailingListSubmitter = Submitter.fromCapability(
     {
         capability: mailingListCapabilities.create,
         kinds: { ...Form.kinds, owners: newMailOwners.kind },
-        navigateOnSuccess: (saved, config: MailServerPagesConfig, created) => (
-            mailServerRoutes(config).nodesOf({ type: 'mailingList' }).node(created).href
+        navigateOnSuccess: (saved, pages: MailServerPages, created) => (
+            mailServerPageKit.routes(pages).nodesOf({ type: 'mailingList' }).node(created).href
         ),
     },
     ({ Field }) => <>
@@ -34,7 +34,7 @@ export const UpdateMailingListSubmitter = Submitter.fromCapability(
 
 export const DestroyMailingListSubmitter = Submitter.fromCapability({
     capability: mailingListCapabilities.destroy,
-    navigateOnSuccess: (saved, config: MailServerPagesConfig) => (
-        mailServerRoutes(config).part({ part: 'mailingList' }).href
+    navigateOnSuccess: (saved, pages: MailServerPages) => (
+        mailServerPageKit.routes(pages).part({ part: 'mailingList' }).href
     ),
 })
