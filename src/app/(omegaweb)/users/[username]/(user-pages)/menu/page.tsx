@@ -1,5 +1,7 @@
 import { serverPage } from '@/app/ServerPage'
-import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
+import { siteRedirect } from '@/app/domainContextOfRequest'
+import { omegaLinks } from '@/app/(omegaweb)/links'
+import { readUserMenu } from '@/app/(omegaweb)/users/[username]/readUserMenu'
 import { notFound } from 'next/navigation'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -8,7 +10,8 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
         const username = params.username === 'me' ? session.user?.username : params.username
         if (!username) return notFound()
-        await userServerCapabilities.readProfile({ params: { username } })
+        const { hasMenu } = await readUserMenu(username, session)
+        if (!hasMenu) await siteRedirect(omegaLinks.user({ username }))
         return null
     },
     metadata: () => ({ title: 'Meny' }),
