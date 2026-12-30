@@ -1,4 +1,4 @@
-import type { Bound, EntryData, EntryParams, EntryResult } from './boundTypes'
+import type { Bound, Carrying, EntryData, EntryParams, EntryResult, FormParts, SubmitterWhat } from './boundTypes'
 import type { CallableCapability } from '@/hooks/capabilities/decidedCapability'
 import type { AnyEntryAuthorizer } from '@/services/serviceContract'
 
@@ -17,6 +17,8 @@ export type BoundValues = {
     readonly authorizerData?: unknown,
 }
 
+const nothing: BoundValue = { of: undefined, steps: [] }
+
 /** The place at the top of a service's capabilities, which `ClientCapabilities.from` gives. */
 export function atTheTop(capabilities: object): BoundValue {
     return { of: capabilities, steps: [] }
@@ -32,7 +34,7 @@ export function after(x: unknown, step: Step): BoundValue {
 
 /** The capability a bound value stands for, for what decides its authorizer and never calls it. */
 export function openedAuthorizer(given: BoundValue) {
-    return walked<Opened<{ readonly authorizer: AnyEntryAuthorizer }>>(given, { withForm: false })
+    return walked<Opened<Authorized>>(given, { withForm: false })
 }
 
 /** The capability of an entry a bound value stands for, for what calls it. */
@@ -40,12 +42,18 @@ export function openedEntry<What, Unbound, Actions>(given: Bound<What, Unbound, 
     return walked<Opened<EntryCapability<What>>>(given, { withForm: false })
 }
 
+/** The form a submitter stands for, for what mounts it and for its gates, which ask its capability alone. */
+export function openedForm<Side>(
+    given: BoundValue & Carrying<(value: never) => SubmitterWhat<Side, unknown>, unknown>,
+) {
+    return walked<Opened<Authorized> & { readonly form: FormParts<Side, Authorized> }>(given, { withForm: true })
+}
+
 /**
- * What a bound value, or a submitter with nothing bound, stands for. The types were held to what each step binds, and
- * the compiler cannot follow the steps here, so this is the one place that is trusted. It is called by the openers
- * alone, each of which says the type.
+ * What a bound value stands for, for the openers, each of which says the type. The compiler held each step to what it
+ * binds and cannot follow them here, so this is the one place that is trusted.
  */
-export function walked<Found>(given: BoundValue | { readonly form: unknown }, { withForm }: { withForm: boolean }): Found {
+export function walked<Found>(given: unknown, { withForm }: { withForm: boolean }): Found {
     const found = standingAt(given)
     if (!isCapability(found.capability) || (withForm && !isForm(found.form))) {
         throw new Error(`No ${withForm ? 'form' : 'capability'} stands at ${placeOf(given)} of what was bound, so the `
@@ -60,7 +68,9 @@ export function isBound(value: unknown): value is BoundValue {
 }
 
 /** What stands where a bound value leads, with the values bound for it. */
-export type Opened<Capability> = { readonly capability: Capability, readonly owner: BoundValues }
+type Opened<Capability> = { readonly capability: Capability, readonly owner: BoundValues }
+
+type Authorized = { readonly authorizer: AnyEntryAuthorizer }
 
 type EntryCapability<What> =
     CallableCapability<EntryParams<What>, EntryData<What>, AnyEntryAuthorizer, unknown, EntryResult<What>>
@@ -68,12 +78,8 @@ type EntryCapability<What> =
 type Standing = Opened<unknown> & { readonly form: unknown }
 
 function standingAt(given: unknown): Standing {
-    if (!isBound(given)) return ofSubmitter(given, {})
-    const { of, steps } = inOneFile(given)
-    const standing = steps.reduce(stepped, { capability: of, form: undefined, owner: {} })
-    return standing.form !== undefined || isCapability(standing.capability)
-        ? standing
-        : ofSubmitter(standing.capability, standing.owner)
+    const { of, steps } = isBound(given) ? inOneFile(given) : nothing
+    return steps.reduce(stepped, { capability: of, form: undefined, owner: {} })
 }
 
 /** A client file's steps, and then those a server file took from a reference to what they made. */
@@ -90,21 +96,18 @@ function stepped({ capability, form, owner }: Standing, step: Step): Standing {
     return { capability: valueAt(capability, step.under), form, owner: { ...owner, authorizerData } }
 }
 
-function ofSubmitter(submitter: unknown, owner: BoundValues): Standing {
-    return { capability: valueAt(submitter, 'capability'), form: valueAt(submitter, 'form'), owner }
-}
-
 function withoutUndefined(values: BoundValues): BoundValues {
     return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== undefined))
 }
 
 function placeOf(given: unknown) {
-    const keys = isBound(given) ? inOneFile(given).steps.flatMap(step => ('under' in step ? [step.under] : [])) : []
+    const { steps } = isBound(given) ? inOneFile(given) : nothing
+    const keys = steps.flatMap(step => ('under' in step ? [step.under] : []))
     return keys.length > 0 ? keys.join('.') : 'the top'
 }
 
 function isForm(found: unknown) {
-    return ['Mount', 'Editable', 'Allowed'].every(part => typeof valueAt(found, part) === 'function')
+    return typeof valueAt(found, 'Mount') === 'function'
 }
 
 function isCapability(found: unknown) {

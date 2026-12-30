@@ -116,13 +116,11 @@ type Under<X, Key extends string> = Placed<
 type CapabilitiesOf<X> = X extends { readonly [capabilitiesAt]?: Invariant<infer Capabilities> } ? Capabilities : unknown
 
 /** Refuses what `ClientCapabilities` did not make: a service's capabilities as they are, and a submitter. */
-type MadeByClientCapabilities<X> = X extends { readonly form: unknown }
-    ? 'A submitter is bound with Submitter.bind'
-    : X extends BoundValue
-        ? WhatOfBound<X> extends SubmitterWhat<unknown, unknown>
-            ? 'A submitter is bound with Submitter.bind'
-            : unknown
-        : 'Made by ClientCapabilities.from(fooCapabilities) in the clientCapabilities.ts of its service'
+type MadeByClientCapabilities<X> = X extends BoundValue
+    ? WhatOfBound<X> extends SubmitterWhat<unknown, unknown>
+        ? 'A submitter is bound with Submitter.bind'
+        : unknown
+    : 'Made by ClientCapabilities.from(fooCapabilities) in the clientCapabilities.ts of its service'
 
 type SchemaInput<Schema> = Schema extends z.ZodTypeAny ? z.input<Schema> : never
 

@@ -1,6 +1,7 @@
 import type { ActionReturn } from '@/services/actionTypes'
 import type { ImplementedSubEntryOf, RetryGuarded, AnyEntryAuthorizer, ResultOf } from '@/services/serviceContract'
-import type { BoundValue } from './bound'
+import type { BoundValue, BoundValues } from './bound'
+import type { ReactNode } from 'react'
 import type { z } from 'zod'
 
 declare const boundWhat: unique symbol
@@ -39,6 +40,11 @@ export type Invariant<Type> = (value: Type) => Type
  * form of, which for a form made from a plain capability is none.
  */
 export type SubmitterWhat<Side, Implementation> = { readonly side: Side, readonly implementation: Implementation }
+
+/** The form a submitter is given, mounted with what it stands for: `Side` is what `Form.Form` takes beside the submitter. */
+export type FormParts<Side, Capability> = {
+    readonly Mount: (props: { capability: Capability, side: Side, values: BoundValues }) => ReactNode,
+}
 
 /**
  * What the client capability of a plain entry is: what a call of it takes and gives, since it implements no entry of a

@@ -1,3 +1,4 @@
+import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
 import { defineKind } from '@/components/Form/Kinds/kind'
 import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
@@ -6,9 +7,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { z } from 'zod'
 import type * as FormStoreModule from '@/components/Form/formStore'
 import type { FormStore } from '@/components/Form/formStore'
+import type { FormMembers } from '@/components/Form/MakeForm'
 import type { SpecsOf } from '@/components/Form/Kinds/kind'
 import type { kinds as everyKind } from '@/components/Form/Kinds/kinds'
-import type { Call } from '@/hooks/capabilities/callOf'
 import type { ReactElement, ReactNode } from 'react'
 
 type ReorderableListProps = { items: number[] }
@@ -63,7 +64,6 @@ beforeEach(() => {
 
 const schema = z.object({ title: z.string(), start: z.date(), ids: z.array(z.number()) })
 type Values = z.input<typeof schema>
-const saved = savedBy(schema)
 const renderItem = (id: number) => <span>{id}</span>
 const startsFrom = defineKind.uncontrolled<{ writes: string, props: Record<never, never> }>('', ({ field }) => {
     handedField = field
@@ -76,22 +76,16 @@ const shows = defineKind.controlled<{ writes: string, props: Record<never, never
 
 describe('a form that starts over', () => {
     test('makes nothing anew under it that is no field, such as an inner submitter with what it holds unsaved', () => {
-        const { DecidedForm } = madeForm()
-        const { DecidedForm: InnerForm } = form[0].makeForm<{ text: string }, SpecsOf<typeof everyKind>, never>({
+        const { Mount: InnerForm } = form[0].makeForm<{ text: string }, SpecsOf<typeof everyKind>, never>({
             dataSchema: z.object({ text: z.string() }),
         })
         const inner = <InnerForm
-            call={savedBy(z.object({ text: z.string() }))}
-            target="inner"
-            defaultValues={{ text: 'Hei' }}
+            capability={savedBy(z.object({ text: z.string() }))}
+            side={{ defaultValues: { text: 'Hei' } }}
+            values={{}}
         />
-        const rendered = () => elementOf(() => DecidedForm({
-            call: saved,
-            target: 'outer',
-            autosave: true,
-            defaultValues: { title: 'Julebord', ids: [1, 2, 3] },
-            children: <div><RemembersWhatItWasGiven />{inner}</div>,
-        }))
+        const made = madeForm(() => <div><RemembersWhatItWasGiven />{inner}</div>)
+        const rendered = () => formOf(made, { title: 'Julebord', ids: [1, 2, 3] })
         const keysToChild = keysTo(rendered(), RemembersWhatItWasGiven)
         const keysToInner = keysTo(rendered(), InnerForm)
         const store = heldStore()
@@ -137,14 +131,12 @@ describe('a form that starts over', () => {
     })
 
     test('keeps an order field and the list of its items, which shows the order started over to', () => {
-        const { DecidedForm, Field } = madeForm()
-        const rendered = () => elementOf(() => DecidedForm({
-            call: saved,
-            target: 'order',
-            autosave: true,
-            defaultValues: { ids: [1, 2, 3] },
-            children: <Field kind="order" name="ids" label="Rekkefølge" renderItem={renderItem} />,
-        }))
+        let Field: unknown
+        const made = madeForm(members => {
+            Field = members.Field
+            return <members.Field kind="order" name="ids" label="Rekkefølge" renderItem={renderItem} />
+        })
+        const rendered = () => formOf(made, { ids: [1, 2, 3] })
         const keysToField = keysTo(rendered(), Field)
         const store = heldStore()
         const order = () => inputOf(store, { kind: 'order', name: 'ids', label: 'Rekkefølge', renderItem })
@@ -161,9 +153,15 @@ describe('a form that starts over', () => {
     })
 })
 
-/** What a submitter is given for a user who may, whose action saves whatever it is given. */
-function savedBy<Data>(data: z.ZodType<unknown, z.ZodTypeDef, Data>): Call<Data> {
-    return { data, send: () => Promise.resolve({ success: true, data: undefined }) }
+/** A capability of everyone, whose action saves whatever it is given. */
+function savedBy<Data>(data: z.ZodType<unknown, z.ZodTypeDef, Data>) {
+    return {
+        authorizer: Require.nothing(),
+        implementationParams: undefined,
+        params: undefined,
+        data,
+        action: () => Promise.resolve({ success: true as const, data: undefined }),
+    }
 }
 
 function RemembersWhatItWasGiven() {
@@ -171,8 +169,25 @@ function RemembersWhatItWasGiven() {
 }
 
 /** A form that saves itself and puts back what it started from when a save is refused. */
-function madeForm() {
-    return form[0].makeForm<Values, SpecsOf<typeof everyKind>, never>({ dataSchema: schema, revertToDefaultsOnError: true })
+function madeForm(body: (members: FormMembers<Values, SpecsOf<typeof everyKind>, unknown>) => ReactNode) {
+    return form[0].makeForm<Values, SpecsOf<typeof everyKind>, never>(
+        { dataSchema: schema, revertToDefaultsOnError: true },
+        body,
+    )
+}
+
+/** What the form renders where it is mounted, below what presents it to those who may. */
+function formOf({ Mount }: ReturnType<typeof madeForm>, defaultValues: Partial<Values>) {
+    const presented = elementOf(() => Mount({
+        capability: savedBy(schema), side: { autosave: true, defaultValues }, values: {},
+    }))
+    const mounted = propOf(presented, 'children')
+    if (!isValidElement(mounted) || typeof mounted.type !== 'function') throw new Error('The mount presented no form.')
+    const { type, props } = mounted
+    return elementOf(() => {
+        const rendered: unknown = Reflect.apply(type, undefined, [props])
+        return isValidElement(rendered) ? rendered : null
+    })
 }
 
 function heldStore() {

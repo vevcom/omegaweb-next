@@ -1,6 +1,5 @@
 import type {
     Bound,
-    Carrying,
     Flat,
     ImplementedParams,
     Invariant,
@@ -11,20 +10,9 @@ import type { AnyEntryAuthorizer, EntryAuthorizerData } from '@/services/service
 
 declare const formOfEntry: unique symbol
 
-/**
- * A submitter made from a capability, as `Submitter.fromCapability` gives it, with what it is and what it still needs
- * bound.
- */
-export type CapabilitySubmitter<What, Unbound> = SubmitterData & Carrying<Invariant<What>, Invariant<Unbound>>
-
-/**
- * A submitter made from an entry of a sub-contract, as `Submitter.fromContract` gives it: the form's parts, each given
- * the capability where it is mounted, which `Submitter.setCapability` gives an owner's capability of the entry.
- */
+/** The form of an entry of a sub-contract, which has no capability until `Submitter.setCapability` gives it an owner's. */
 export type ContractSubmitter<Implementation, What> = {
     readonly Mount: unknown,
-    readonly Editable: unknown,
-    readonly Allowed: unknown,
     readonly [formOfEntry]?: Invariant<[Implementation, What]>,
 }
 
@@ -44,6 +32,3 @@ export type CapabilityNeeds<Params, EntryAuthorizer extends AnyEntryAuthorizer, 
         ? NothingUnbound
         : { authorizerData: EntryAuthorizerData<EntryAuthorizer> })
 >
-
-/** What a submitter made from a capability holds at run time: its form's parts and its capability. */
-export type SubmitterData = { readonly form: unknown, readonly capability: unknown }

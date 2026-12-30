@@ -1,6 +1,6 @@
 import { makeSubmitter, makeContractSubmitter } from '@/components/Submitter/makeSubmitter'
 import { after } from '@/lib/capabilities/bound'
-import type { ContractSubmitter, SubmitterData, WithCapability as WithCapabilityOf } from '@/components/Submitter/bound'
+import type { ContractSubmitter, WithCapability as WithCapabilityOf } from '@/components/Submitter/types'
 import type { BodyOf as BodyOfConfig } from '@/components/Submitter/makeSubmitter'
 import type {
     ActionsOf,
@@ -51,32 +51,26 @@ function setCapability<
 >(
     submitter: ContractSubmitter<Implementation, What>,
     capability: Capability & CallableEntry<WhatOfBound<Capability>, ActionsOf<Capability>>,
-): Bound<What, UnboundOf<Capability>> {
+): Bound<What, UnboundOfBound<Capability>> {
     return after(capability, { form: submitter })
 }
 
 /** Binds values to a submitter, or to one bound already: those still to bind, each once. */
 function bind<X, Key extends string>(
     submitter: X & OfASubmitter<X>,
-    values: ValuesToBind<UnboundOf<X>, Key>,
-): Bound<WhatOf<X>, Flat<Omit<UnboundOf<X>, Key>>> {
+    values: ValuesToBind<UnboundOfBound<X>, Key>,
+): Bound<WhatOfBound<X>, Flat<Omit<UnboundOfBound<X>, Key>>> {
     return after(submitter, { bind: values })
 }
 
 /** Refuses what is no submitter: client capabilities, which are bound with `ClientCapabilities.bind`. */
-type OfASubmitter<X> = X extends SubmitterData
-    ? unknown
-    : X extends BoundValue
-        ? WhatOfBound<X> extends PlainEntry<unknown, unknown, unknown>
-            ? 'Not a submitter: a plain capability is given to Submitter.fromCapability'
-            : WhatOfBound<X> extends SubmitterWhat<unknown, unknown>
-                ? unknown
-                : 'Client capabilities are bound with ClientCapabilities.bind, and given a form with Submitter.setCapability'
-        : 'Not a submitter: one is made by Submitter.fromCapability, or Submitter.fromContract and setCapability'
-
-type WhatOf<X> = X extends SubmitterData & Carrying<Invariant<infer What>, unknown> ? What : WhatOfBound<X>
-
-type UnboundOf<X> = X extends SubmitterData & Carrying<unknown, Invariant<infer Unbound>> ? Unbound : UnboundOfBound<X>
+type OfASubmitter<X> = X extends BoundValue
+    ? WhatOfBound<X> extends PlainEntry<unknown, unknown, unknown>
+        ? 'Not a submitter: a plain capability is given to Submitter.fromCapability'
+        : WhatOfBound<X> extends SubmitterWhat<unknown, unknown>
+            ? unknown
+            : 'Client capabilities are bound with ClientCapabilities.bind, and given a form with Submitter.setCapability'
+    : 'Not a submitter: one is made by Submitter.fromCapability, or Submitter.fromContract and setCapability'
 
 /** A bound value of what it is, whatever is still to bind. */
 type BoundWhatever<What> = BoundValue & Carrying<Invariant<What>, (value: never) => unknown>

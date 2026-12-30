@@ -1,12 +1,13 @@
 'use client'
-import { formParts, makeForm } from '@/components/Form/MakeForm'
-import type { CapabilityNeeds, CapabilitySubmitter, ContractSubmitter } from '@/components/Submitter/bound'
-import type { FormMembers, FormSide, ProgressOf } from '@/components/Form/MakeForm'
+import { makeForm } from '@/components/Form/MakeForm'
+import { after } from '@/lib/capabilities/bound'
+import type { CapabilityNeeds, ContractSubmitter } from '@/components/Submitter/types'
+import type { FormContent, FormMembers, FormSide, ProgressOf } from '@/components/Form/MakeForm'
 import type { FormValues } from '@/components/Form/formStore'
 import type { KindSpec, Kinds, SpecsOf } from '@/components/Form/Kinds/kind'
 import type { kinds as everyKind } from '@/components/Form/Kinds/kinds'
 import type { CallableCapability } from '@/hooks/capabilities/decidedCapability'
-import type { SubmitterWhat } from '@/lib/capabilities/boundTypes'
+import type { Bound, SubmitterWhat } from '@/lib/capabilities/boundTypes'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { AppHref } from '@/lib/sites/href'
 import type {
@@ -41,21 +42,16 @@ export function makeSubmitter<
         Params, Data, EntryAuthorizer, ImplementationParams, Specs, NavigateWith, Result, SoftInput, Member, PartedName
     >,
     body?: FormBody<FormDataOf<Data, Member>, Specs, Result, Props, PartedName> & BodyOfNoProps<Props>,
-): CapabilitySubmitter<
+): Bound<
     SubmitterWhat<FormSide<FormDataOf<Data, Member>, NavigateWith, Props, PartedName>, ImplementingNothing>,
     CapabilityNeeds<Params, EntryAuthorizer, ImplementationParams>
 > {
-    const { capability, kinds, navigateOnSuccess, softCheck, revertToDefaultsOnError, member, inParts } = config
-    const { DecidedForm, ...members } = makeForm<FormDataOf<Data, Member>, Specs, NavigateWith, Result, Data>({
-        dataSchema: capability.data,
-        kinds,
-        navigateOnSuccess,
-        softCheck: softCheck?.softCheck,
-        revertToDefaultsOnError,
-        member,
-        inParts,
-    })
-    return { form: formParts(DecidedForm, body?.(members)), capability }
+    const { capability, softCheck, ...declared } = config
+    const form = makeForm<FormDataOf<Data, Member>, Specs, NavigateWith, Result, Data, Props>(
+        { ...declared, dataSchema: capability.data, softCheck: softCheck?.softCheck },
+        body,
+    )
+    return after(capability, { form })
 }
 
 /**
@@ -80,22 +76,9 @@ export function makeContractSubmitter<
     ImplementationOf<SubEntry>,
     SubmitterWhat<FormSide<SubEntryDataOf<SubEntry>, NavigateWith, Props>, ImplementationOf<SubEntry>>
 > {
-    const { DecidedForm, ...members } = makeForm<SubEntryDataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>>({
-        dataSchema: entry.data,
-        kinds,
-        navigateOnSuccess,
-        revertToDefaultsOnError,
-    })
-    return formParts<
-        ParamsOf<SubEntry>,
-        SubEntryDataOf<SubEntry>,
-        NavigateWith,
-        ResultOf<SubEntry>,
-        SubEntryDataOf<SubEntry>,
-        Props
-    >(
-        DecidedForm,
-        body?.(members),
+    return makeForm<SubEntryDataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>, SubEntryDataOf<SubEntry>, Props>(
+        { dataSchema: entry.data, kinds, navigateOnSuccess, revertToDefaultsOnError },
+        body,
     )
 }
 
@@ -107,7 +90,7 @@ type BodyOfNoProps<Props> = [Props] extends [never] ? (members: never) => ReactN
 
 /** The body of a declared form: what it renders, given its members, or a function of the form's own values. */
 type FormBody<Data, Specs extends Record<string, KindSpec>, Result, Props, PartedName = never> =
-    (members: FormMembers<Data, Specs, Result> & PartsMembers<PartedName>) => ReactNode | ((props: Props) => ReactNode)
+    (members: FormMembers<Data, Specs, Result> & PartsMembers<PartedName>) => FormContent<Props>
 
 /** What `Submitter.fromCapability` is given beside its body: the capability and what is given beside it. */
 type SubmitterConfig<
@@ -213,6 +196,3 @@ type SoftCheckedCapability<Data, SoftInput> =
 
 /** The member of a form that sends a list in parts, and none of another. */
 type PartsMembers<PartedName> = [PartedName] extends [never] ? unknown : { Progress: ProgressOf }
-
-type ParamsOf<SubEntry extends AnySubContractEntry> =
-    SubEntry['params'] extends z.ZodTypeAny ? z.input<SubEntry['params']> : never

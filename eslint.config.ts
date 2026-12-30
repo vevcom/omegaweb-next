@@ -241,10 +241,10 @@ const declaredFormSyntax = [
             + 'Submitter.fromContract(config, body) for a form of a sub-service.',
     },
 ]
-// A submitter is mounted by Form.Form, Form.Editable and Form.Allowed alone, which render the parts of its form, and
-// a bind that binds nothing gives what it was given. Only Form and its tests read the parts of a form.
+// A submitter is mounted by Form.Form alone, which renders the Mount of its form, and
+// a bind that binds nothing gives what it was given. Only Form and its tests read it.
 const submitterHolder = '/[sS]ubmitters?$/'
-const submitterPart = '/^(Mount|Editable|Allowed)$/'
+const submitterPart = "'Mount'"
 const formInternalsSyntax = [
     {
         selector: "CallExpression[callee.object.name=/^(Submitter|ClientCapabilities)$/][callee.property.name='bind']"
