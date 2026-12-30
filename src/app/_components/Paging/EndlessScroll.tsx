@@ -11,6 +11,7 @@ import React, {
 } from 'react'
 import { useInView } from 'react-intersection-observer'
 import type { ReadablePaging } from '@/contexts/paging/MakePaging'
+import type { ActionError } from '@/services/actionTypes'
 
 type PropTypes<Data, Cursor, Details> = {
     paging: ReadablePaging<Data, Cursor, Details>,
@@ -34,7 +35,7 @@ export default function EndlessScroll<Data, Cursor, Details>({
     wrapper = children => <>{children}</>,
     loadingInfoWrapper
 }: PropTypes<Data, Cursor, Details>) {
-    const { loading, state, loadMore, startPage } = usePagingData(paging)
+    const { loading, state, loadMore, retry, startPage } = usePagingData(paging)
 
     const [ref, inView] = useInView({
         threshold: 0,
@@ -64,19 +65,12 @@ export default function EndlessScroll<Data, Cursor, Details>({
         return () => clearTimeout(timer)
     }, [state])
 
-    const showButton = !state.allLoaded && buttonReadyFor === state
+    const showButton = !loading && (state.failed !== null || (!state.allLoaded && buttonReadyFor === state))
 
-    const loadingStatus = loading ? (
-        <i className="text-base-content">Laster inn flere...</i>
-    ) : (
-        <>
-            <i className="text-base-content" style={{ opacity: showButton ? 0 : 1 }}>
-                Ingen flere å laste inn
-            </i>
-            <Button type="button" style={{ opacity: showButton ? 1 : 0 }} onClick={loadMoreCallback}>
-                Last inn flere
-            </Button>
-        </>
+    const loadingStatus = (
+        <i className="text-base-content" style={{ opacity: showButton ? 0 : 1 }}>
+            {loading ? 'Laster inn flere...' : 'Ingen flere å laste inn'}
+        </i>
     )
 
     const loadingInfo = (
@@ -86,11 +80,25 @@ export default function EndlessScroll<Data, Cursor, Details>({
             [&>*]:h-[40px] [&>*]:absolute [&>*]:top-0 [&>*]:left-0
             ${loadingInfoClassName ?? ''}
         `}>
-            {/* The status is always rendered, since a screen reader only announces a change to one already there. */}
-            <i role="status">
-                {state.failed && <ActionErrorMessage failed={state.failed} />}
-            </i>
             {!state.failed && loadingStatus}
+            <span className="flex items-center">
+                {/* The status is always rendered, since a screen reader only announces a change to one already there. */}
+                <i role="status" className="not-empty:mr-2">
+                    {state.failed && <ActionErrorMessage failed={state.failed} />}
+                </i>
+                {/* It is rendered while a page is loaded too, so that a press keeps the focus. */}
+                {!(state.failed && standsOnRetry(state.failed)) && (
+                    <Button
+                        type="button"
+                        size="s"
+                        className="shrink-0 h-full"
+                        style={{ opacity: showButton ? 1 : 0 }}
+                        onClick={() => void (state.failed ? retry() : loadMoreCallback())}
+                    >
+                        Last inn flere
+                    </Button>
+                )}
+            </span>
         </span>
     )
 
@@ -100,4 +108,9 @@ export default function EndlessScroll<Data, Cursor, Details>({
             {loadingInfoWrapper ? loadingInfoWrapper(loadingInfo) : loadingInfo}
         </>
     )
+}
+
+/** Whether the same page would be refused again. An authorizer's refusal may not be, once the session is another. */
+function standsOnRetry({ httpCode, errorCode }: ActionError) {
+    return httpCode < 500 && errorCode !== 'UNAUTHENTICATED' && errorCode !== 'UNAUTHORIZED'
 }

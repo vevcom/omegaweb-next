@@ -98,6 +98,65 @@ describe('Paging.LoadMore', () => {
     })
 })
 
+describe('Paging.EndlessScroll', () => {
+    test('says why a page failed, and reads that page again on its button alone, after the rows there are', async () => {
+        read.mockResolvedValueOnce(createActionError('UNKNOWN ERROR'))
+        const list = await shown(<Mounted first={rows(1, 2)}><Scrolled /></Mounted>)
+        expect([list.text(), asked]).toEqual([`[1][2]En ukjent feil har oppstått${more}`, []])
+
+        await list.press(more)
+        expect(list.text()).toContain('[1][2][3][4][5]')
+        expect(list.text()).not.toContain('En ukjent feil har oppstått')
+        expect(asked).toEqual([2, 4])
+    })
+
+    test('keeps the focus on its button while the failed page is read again, and after', async () => {
+        let answer: () => void = () => undefined
+        read.mockResolvedValueOnce(createActionError('UNKNOWN ERROR'))
+        read.mockImplementation(() => new Promise(resolve => {
+            answer = () => resolve({ success: true, data: rows(3) })
+        }))
+        const list = await shown(<Mounted first={rows(1, 2)}><Scrolled /></Mounted>)
+
+        list.focusOn(list.labelled('BUTTON', more))
+        await list.press(more)
+        expect(list.text()).toContain('Laster inn flere...')
+        expect(list.focused()).toBe(`BUTTON ${more}`)
+        await act(() => Promise.resolve(answer()))
+        expect(list.text()).toContain('[1][2][3]')
+        expect(list.focused()).toBe(`BUTTON ${more}`)
+    })
+
+    test('says it again, and still has its button, when the page fails again', async () => {
+        read.mockResolvedValue(createActionError('UNKNOWN ERROR'))
+        const list = await shown(<Mounted first={rows(1, 2)}><Scrolled /></Mounted>)
+
+        await list.press(more)
+        expect(list.text()).toBe(`[1][2]En ukjent feil har oppstått${more}`)
+        expect(read).toHaveBeenCalledTimes(2)
+    })
+
+    test('reads the failed page once when its button is pressed twice before the list has drawn anew', async () => {
+        read.mockResolvedValueOnce(createActionError('UNKNOWN ERROR'))
+        const list = await shown(<Mounted first={rows(1, 2)}><Scrolled /></Mounted>)
+        read.mockClear().mockResolvedValue({ success: true, data: rows(3) })
+
+        await act(() => Promise.all([list.press(more), list.press(more)]))
+        expect(list.text()).toContain('[1][2][3]')
+        expect(read.mock.calls.filter(([{ page: { cursor } }]) => cursor?.id === 2)).toHaveLength(1)
+    })
+
+    test('has its button after a refusal of the authorizer, and not after one that stands', async () => {
+        read.mockResolvedValue(createActionError('UNAUTHENTICATED'))
+        const signedOut = await shown(<Mounted first={rows(1, 2)}><Scrolled /></Mounted>)
+        expect(signedOut.text()).toBe(`[1][2]Du er ikke innlogget${more}`)
+
+        read.mockResolvedValue(createActionError('BAD PARAMETERS', 'Listen er stengt'))
+        const refused = await shown(<Mounted first={rows(1, 2)}><Scrolled /></Mounted>)
+        expect(refused.text()).toBe('[1][2]Listen er stengt')
+    })
+})
+
 describe('Paging.Empty', () => {
     const searched = <Mounted><Paging.Empty paging={RowPaging}>Ingen treff.</Paging.Empty><Scrolled /></Mounted>
 
