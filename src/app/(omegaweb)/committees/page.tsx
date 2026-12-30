@@ -1,6 +1,6 @@
 import CommitteeCard from '@/components/Committee/CommitteeCard/CommitteeCard'
 import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
-import SearchBar from '@/UI/SearchBar'
+import HeaderRow from '@/components/HeaderItems/HeaderRow'
 import { serverPage } from '@/app/ServerPage'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -40,8 +40,8 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <div className="w-full h-full text-base-content self-start">
-                <div className="mb-2">
-                    <SearchBar defaultValue={search} label="Søk etter komité" />
+                <div className="mb-2 p-4 bg-base-100 rounded-round">
+                    <HeaderRow search={{ value: search, label: 'Søk etter komité' }} />
                 </div>
                 {
                     committees.length ? (
