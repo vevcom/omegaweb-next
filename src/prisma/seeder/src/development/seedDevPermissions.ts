@@ -1,5 +1,6 @@
 import { checkForPermissionDuplicates, COMMITTEE_PERMISSIONS } from '@/seeder/src/permissions'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { Permission } from '@/prisma-generated-pn-types'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 import type { OmegaMembershipLevel } from '@/prisma-generated-pn-types'
@@ -13,6 +14,7 @@ import type { OmegaMembershipLevel } from '@/prisma-generated-pn-types'
  * also grants permissions added since the last run.
  */
 export const seedDevPermissions = defineSeedOperation(async (prisma: PrismaClient) => {
+    const { DefaultPermission, GroupPermission, OmegaMembershipGroup, Committee } = prisma8Of(prisma).orm.public
     const defaultPermissions: Permission[] = [
         'MANUAL_GROUP_USE',
         'CLASS_USE',
@@ -24,10 +26,10 @@ export const seedDevPermissions = defineSeedOperation(async (prisma: PrismaClien
 
     checkForPermissionDuplicates(defaultPermissions, 'default permissions')
 
-    await prisma.defaultPermission.createMany({
-        data: defaultPermissions.map(permission => ({ permission })),
-        skipDuplicates: true,
-    })
+    await DefaultPermission.createAndCount(
+        defaultPermissions.map(permission => ({ permission })),
+        { onConflict: 'skip' },
+    )
 
     const membershipPermissions: Record<OmegaMembershipLevel, Permission[]> = {
         SYSKEN: [
@@ -61,36 +63,28 @@ export const seedDevPermissions = defineSeedOperation(async (prisma: PrismaClien
         DEN_GEMENE_HOB: []
     }
 
-    const omegaMembershipGroups = await prisma.omegaMembershipGroup.findMany()
+    const omegaMembershipGroups = await OmegaMembershipGroup.all()
 
-    await prisma.groupPermission.createMany({
-        data: omegaMembershipGroups.flatMap(group => {
+    await GroupPermission.createAndCount(
+        omegaMembershipGroups.flatMap(group => {
             const permissions = membershipPermissions[group.omegaMembershipLevel]
             checkForPermissionDuplicates(permissions, `${group.omegaMembershipLevel} permissions`)
             return permissions.map(permission => ({ permission, groupId: group.groupId }))
         }),
-        skipDuplicates: true,
-    })
+        { onConflict: 'skip' },
+    )
 
-    const harcom = await prisma.committee.findUniqueOrThrow({
-        where: { shortName: 'harcom' },
-    })
+    const harcom = await Committee.where({ shortName: 'harcom' }).select('groupId').firstOrThrow()
 
-    await prisma.groupPermission.createMany({
-        data: Object.values(Permission).map(permission => ({
-            permission,
-            groupId: harcom.groupId,
-        })),
-        skipDuplicates: true,
-    })
+    await GroupPermission.createAndCount(
+        Object.values(Permission).map(permission => ({ permission, groupId: harcom.groupId })),
+        { onConflict: 'skip' },
+    )
 
-    const allCommittees = await prisma.committee.findMany()
+    const allCommittees = await Committee.select('groupId').all()
 
-    await prisma.groupPermission.createMany({
-        data: allCommittees.flatMap(committee => COMMITTEE_PERMISSIONS.map(permission => ({
-            permission,
-            groupId: committee.groupId,
-        }))),
-        skipDuplicates: true,
-    })
+    await GroupPermission.createAndCount(
+        allCommittees.flatMap(({ groupId }) => COMMITTEE_PERMISSIONS.map(permission => ({ permission, groupId }))),
+        { onConflict: 'skip' },
+    )
 })

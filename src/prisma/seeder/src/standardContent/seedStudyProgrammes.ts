@@ -1,5 +1,6 @@
 import { ClassLevel } from '@/prisma-generated-pn-types'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
 const standardStudyProgrammes = [
@@ -34,27 +35,18 @@ const standardStudyProgrammes = [
  * current order. One left behind in an earlier order would block omega from incrementing.
  */
 export const seedStudyProgrammes = defineSeedOperation(async (prisma: PrismaClient) => {
-    const { order } = await prisma.omegaOrder.findFirstOrThrow({
-        orderBy: {
-            order: 'desc',
-        },
-    })
+    const { StudyProgramme, Group, OmegaOrder } = prisma8Of(prisma).orm.public
+    const { order } = await OmegaOrder.orderBy(omegaOrder => omegaOrder.order.desc()).firstOrThrow()
 
-    await Promise.all(standardStudyProgrammes.map(studyProgramme => prisma.studyProgramme.upsert({
-        where: { code: studyProgramme.code },
-        update: {
-            group: {
-                update: { order },
-            },
-        },
-        create: {
+    await Promise.all(standardStudyProgrammes.map(async studyProgramme => {
+        const existing = await Group
+            .where(({ studyProgramme: programme }) => programme.some({ code: studyProgramme.code }))
+            .updateAndCount({ order })
+        if (existing) return
+
+        await StudyProgramme.create({
             ...studyProgramme,
-            group: {
-                create: {
-                    groupType: 'STUDY_PROGRAMME',
-                    order,
-                }
-            }
-        }
-    })))
+            group: group => group.create({ groupType: 'STUDY_PROGRAMME', order }),
+        })
+    }))
 })

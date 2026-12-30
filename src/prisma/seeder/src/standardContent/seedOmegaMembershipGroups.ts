@@ -1,5 +1,6 @@
 import { OmegaMembershipLevel } from '@/prisma-generated-pn-types'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
 /**
@@ -9,27 +10,18 @@ import type { PrismaClient } from '@/prisma-generated-pn-client'
  * order. One left behind in an earlier order would block omega from incrementing.
  */
 export const seedOmegaMembershipGroups = defineSeedOperation(async (prisma: PrismaClient) => {
-    const { order } = await prisma.omegaOrder.findFirstOrThrow({
-        orderBy: {
-            order: 'desc',
-        },
-    })
+    const { OmegaMembershipGroup, Group, OmegaOrder } = prisma8Of(prisma).orm.public
+    const { order } = await OmegaOrder.orderBy(omegaOrder => omegaOrder.order.desc()).firstOrThrow()
 
-    await Promise.all(Object.values(OmegaMembershipLevel).map(level => prisma.omegaMembershipGroup.upsert({
-        where: { omegaMembershipLevel: level },
-        update: {
-            group: {
-                update: { order },
-            },
-        },
-        create: {
+    await Promise.all(Object.values(OmegaMembershipLevel).map(async level => {
+        const existing = await Group
+            .where(({ omegaMembershipGroup }) => omegaMembershipGroup.some({ omegaMembershipLevel: level }))
+            .updateAndCount({ order })
+        if (existing) return
+
+        await OmegaMembershipGroup.create({
             omegaMembershipLevel: level,
-            group: {
-                create: {
-                    groupType: 'OMEGA_MEMBERSHIP_GROUP',
-                    order,
-                }
-            }
-        }
-    })))
+            group: group => group.create({ groupType: 'OMEGA_MEMBERSHIP_GROUP', order }),
+        })
+    }))
 })

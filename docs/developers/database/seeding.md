@@ -22,7 +22,8 @@ upserts on something unique, or looks for the row first. Content users may edit 
 
 A row that stands alone, and has something unique, is made with `createAndCount` and `{ onConflict: 'skip' }`. Most of what is made
 with other rows, or by an operation of a service, goes through `upsert` in `upsert.ts`, which looks for it first. A few functions look
-for it themselves, as those of the cabin and the dev news do.
+for it themselves, as those of the cabin and the dev news do. The classes, the omega membership groups and the study programmes are
+brought up to omega's order by one update, whose count tells whether they are there.
 
 A function is made with `defineSeedOperation`, which runs it with no authorizer, and is added to `seed.ts`. The text of a seeded cms
 paragraph is a markdown file in `src/prisma/seeder/cms_paragraphs/`.
