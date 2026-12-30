@@ -149,6 +149,11 @@ const noPagingInternals = [
 const restrictedImportsOfPagingParts = [noRelativeImports, noInternalSubContract]
 // Every file's, so an override of no-restricted-imports, which replaces the whole rule, spreads them.
 const restrictedImportsEverywhere = [...restrictedImportsOfPagingParts, ...noPagingInternals]
+// ./operations is not refused, since implementSystemMail, which is beside it, imports it so.
+const noUndeclaredSystemMail = {
+    group: ['**/mail/send/operations', './send/operations'],
+    message: 'Implement a system mail with implementSystemMail of @/services/mail/send/implement, beside what sends it.',
+}
 // authorizerOfRequest reads a capability's authorizer and checks no types, so only what opens a capability uses it.
 const noAuthorizerOfRequest = {
     group: ['@/auth/authorizer/capabilities', '**/authorizer/capabilities', './capabilities'],
@@ -938,6 +943,7 @@ const eslintConfig = defineConfig([
                         noAuthorizerOfRequest,
                         noBareAuthorizerHooks,
                         noBoundCapability,
+                        noUndeclaredSystemMail,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
@@ -1149,6 +1155,7 @@ const eslintConfig = defineConfig([
                         noAuthorizerOfRequest,
                         noBareAuthorizerHooks,
                         noBoundCapability,
+                        noUndeclaredSystemMail,
                         noSessionInServices,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect, ...noNextAuthSessionInServices],
@@ -1192,6 +1199,7 @@ const eslintConfig = defineConfig([
                         noAuthorizerOfRequest,
                         noBareAuthorizerHooks,
                         noBoundCapability,
+                        noUndeclaredSystemMail,
                     ],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },

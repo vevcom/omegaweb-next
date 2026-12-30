@@ -5,9 +5,9 @@ import { authOperations } from '@/services/auth/operations'
 import { userOperations } from '@/services/users/operations'
 import { generateJWT } from '@/lib/jwt/jwt'
 import { JWT_ISSUER } from '@/lib/jwt/constants'
-import { emailValidationExpiration } from '@/lib/email/systemMail/constants'
+import { emailValidationExpiration } from '@/services/accountFlows/constants'
 import { decryptAndComparePassword, hashAndEncryptPassword } from '@/auth/passwordHash'
-import { sendResetPasswordMail } from '@/lib/email/systemMail/resetPassword'
+import { userAccountKind } from '@/services/auth/accountFlows'
 import { Site } from '@/lib/sites/site'
 import { invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
 import { moveFeideAccountToUser } from '@/services/auth/feideAccounts/move'
@@ -269,7 +269,7 @@ describe('archived users', () => {
         await archive(user.id)
         const sentMail = recordSentMail()
 
-        await sendResetPasswordMail(user.email, Site.OMEGAWEB)
+        await userAccountKind.sendResetPasswordMail(user.email, Site.OMEGAWEB)
 
         expect(sentMail).not.toHaveBeenCalled()
     })

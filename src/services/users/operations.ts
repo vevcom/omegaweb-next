@@ -9,7 +9,10 @@ import {
     userPrivateSelection,
     userProfileSelection
 } from './constants'
+import { emailChangedMail } from './emailChangedMail'
+import { invitationMail } from './invitationMail'
 import { profileImageCollection } from './profileImageCollection'
+import { verifyEmailMail } from './verifyEmailMail'
 import { vevenMailAddressOperations } from './vevenMailAddress'
 import { implementSearchOperation } from '@/services/search/implement'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
@@ -18,10 +21,7 @@ import { standardImageCollectionOperations } from '@/services/images/standard/op
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { classOperations } from '@/services/groups/classes/operations'
 import { feideEmailDomainsTrustedAsVerified } from '@/lib/feide/constants'
-import { sendVerifyEmail } from '@/lib/email/systemMail/verifyEmail'
-import { sendEmailChangedMail } from '@/lib/email/systemMail/emailChanged'
 import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
-import { sendUserInvitationEmail } from '@/lib/email/systemMail/userInvitation'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { endedLoginSessions, invalidateOneUserSessionData, staleLoginSessions } from '@/services/auth/invalidateSession'
@@ -79,10 +79,10 @@ export const userOperations = {
             })
 
             // Not awaited: the user exists either way, and the response must not wait on the mail
-            // server. sendUserInvitationEmail never throws, it logs a failure. The tests create users
-            // by the dozen, and the mail handler of a test run has no account to send from.
+            // server. The tests create users by the dozen, and the mail handler of a test run has no
+            // account to send from.
             if (process.env.NODE_ENV !== 'test') {
-                void sendUserInvitationEmail(user)
+                void invitationMail.sendOrLog.internalCall({ data: user })
             }
 
             return user
@@ -431,7 +431,11 @@ export const userOperations = {
                     },
                     select: { ...userBasicSelection, email: true },
                 })
-                await sendEmailChangedMail(updatedUser, storedUser.email)
+                if (updatedUser.email !== storedUser.email) {
+                    await emailChangedMail.sendOrLog.internalCall({
+                        data: { user: updatedUser, oldEmail: storedUser.email },
+                    })
+                }
 
                 return {
                     verified: true,
@@ -439,7 +443,9 @@ export const userOperations = {
                 }
             }
 
-            await sendVerifyEmail(storedUser, data.email, Site.of(params.site))
+            await verifyEmailMail.send.internalCall({
+                data: { user: storedUser, newEmail: data.email, site: Site.of(params.site) },
+            })
 
             return {
                 verified: false,

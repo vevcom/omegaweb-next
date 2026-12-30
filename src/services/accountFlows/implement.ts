@@ -151,7 +151,7 @@ export function implementAccountFlows<
         read: false,
         operation: ({ params, data }) => {
             // Not awaited: the response must not wait on the lookup or the mail server, or how long
-            // it takes would tell whether an account has this email. Failures are logged, never thrown.
+            // it takes would tell whether an account has this email.
             void kind.sendResetPasswordMail(data.email, Site.of(params.site)).catch((err: unknown) => {
                 logger.error(`Failed to send reset password to email '${data.email}'`, { error: err })
             })
@@ -192,7 +192,7 @@ export function implementAccountFlows<
                 }
                 throw error
             }
-            await kind.notifyEmailChanged(verified, stored.email)
+            if (verified.email !== stored.email) await kind.notifyEmailChanged(verified, stored.email)
 
             return verified
         },

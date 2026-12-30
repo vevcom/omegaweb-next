@@ -95,7 +95,6 @@ export const userPasswordSchema = userDataFieldSchemas.pick({
     confirmPassword: true,
 }).refine(passwordsMatch, passwordsMatchMessage)
 
-// The email a verification mail is sent to, validated by sendVerifyEmail.
 export const userEmailSchema = userDataFieldSchemas.pick({
     email: true,
 })

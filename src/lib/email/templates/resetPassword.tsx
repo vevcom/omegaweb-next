@@ -1,6 +1,6 @@
 import '@ow-server-only'
 
-import { resetPasswordExpiration } from '@/lib/email/systemMail/constants'
+import { resetPasswordExpiration } from '@/services/accountFlows/constants'
 import { Html } from '@react-email/components'
 import type { UserBasic } from '@/services/users/types'
 

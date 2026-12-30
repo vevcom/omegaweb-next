@@ -1,9 +1,9 @@
-import { sendCabinBookingConfirmationMail } from '@/lib/email/systemMail/cabinBookingConfirmation'
+import { confirmationMail } from './confirmationMail'
 import { refundOperations } from '@/services/ledger/refunds/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { findAvailabilityConflict } from '@/services/cabin/booking/operations'
 import { manualReviewOperations } from '@/services/ledger/transactions/manualReviews/operations'
-import type { ConfirmedBooking } from '@/lib/email/systemMail/cabinBookingConfirmation'
+import type { ConfirmedBooking } from './types'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
@@ -108,7 +108,7 @@ async function sendBookingConfirmation(
     if (!recipient) return
 
     try {
-        await sendCabinBookingConfirmationMail(recipient, booking)
+        await confirmationMail.send.internalCall({ data: { recipient, booking } })
     } catch (error) {
         await manualReviewOperations.create.internalCall({
             params: {

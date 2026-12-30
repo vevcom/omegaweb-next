@@ -2,12 +2,12 @@ import '@ow-server-only'
 import { authContract } from './contract'
 import { invalidateOneUserSessionData, staleLoginSessions } from './invalidateSession'
 import { userLoginProviderSchema } from './loginSessions/schemas'
+import { resetPasswordMail } from './resetPasswordMail'
 import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
 import { userBasicSelection, userPartitions } from '@/services/users/constants'
 import { userOperations } from '@/services/users/operations'
-import { sendResetPasswordMail } from '@/lib/email/systemMail/resetPassword'
-import { sendEmailChangedMail } from '@/lib/email/systemMail/emailChanged'
+import { emailChangedMail } from '@/services/users/emailChangedMail'
 import type { AccountKind } from '@/services/accountFlows/implement'
 import type { UserBasicWithEmail } from '@/services/users/types'
 
@@ -61,8 +61,11 @@ export const userAccountKind = {
             acceptedTerms: true,
         },
     }),
-    notifyEmailChanged: sendEmailChangedMail,
-    sendResetPasswordMail,
+    notifyEmailChanged: (user, oldEmail) => emailChangedMail.sendOrLog.internalCall({ data: { user, oldEmail } }),
+    sendResetPasswordMail: async (email, site) => {
+        const user = await userOperations.readOrNull.internalCall({ params: { email } })
+        if (user) await resetPasswordMail.send.internalCall({ data: { user, site } })
+    },
     accountIdOf: owner => owner.userId,
     sessionTokenOf: (userId, provider, loginSession) => (
         sessionTokenOf(userId, userLoginProviderSchema.parse(provider), loginSession)

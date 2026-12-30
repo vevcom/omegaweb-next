@@ -31,7 +31,13 @@ type Sending = {
     subject: string,
     body: string[],
     /** The link of the mail, by its path on Omega's site. With `isOfSite` it opens on the site it was asked for on. */
-    link?: { path: string, livesForHours: number, isOfSite?: boolean },
+    link?: {
+        path: string,
+        livesForHours: number,
+        isOfSite?: boolean,
+        /** Whether the mail's operation logs why it cannot be made, and hands on an error it does not know. */
+        isMadeInOperation?: boolean,
+    },
     /** Whether the one who sends it is answered only once the mail server has the mail. */
     isAwaited: boolean,
 }
@@ -126,7 +132,7 @@ const sendings: Record<string, Sending> = {
         },
         subject: 'Glemt passord',
         body: ['Kari'],
-        link: { path: '/reset-password-form', livesForHours: 1, isOfSite: true },
+        link: { path: '/reset-password-form', livesForHours: 1, isOfSite: true, isMadeInOperation: true },
         isAwaited: false,
     },
     'the link that moves a Feide login': {
@@ -199,7 +205,7 @@ const sendings: Record<string, Sending> = {
         },
         subject: 'Velg passord hos Contactor',
         body: ['Systempost AS'],
-        link: { path: '/career/company-password', livesForHours: 3 * 24 },
+        link: { path: '/career/company-password', livesForHours: 3 * 24, isMadeInOperation: true },
         isAwaited: false,
     },
     'the link to verify a new email of a company user': {
@@ -254,6 +260,7 @@ afterEach(() => {
 describe.each(Object.entries(sendings))('%s', (_, { prepare, subject, body, link, isAwaited }) => {
     test('is one mail from the address no one answers, and says what it is to say', async () => {
         const { send, to, answer } = await prepare(nextName())
+        const makeLink = jest.spyOn(DomainContext, 'authDomainUrl').mockClear()
 
         expectAnswer(await send(), answer)
 
@@ -261,6 +268,7 @@ describe.each(Object.entries(sendings))('%s', (_, { prepare, subject, body, link
         expect(sentMail.mock.calls).toEqual([[{ to, subject, from: 'noreply@omega.ntnu.no', html: expect.any(String) }]])
         for (const part of body) expect(sentMail.mock.calls[0][0].html).toContain(part)
         if (link) {
+            expect(makeLink).toHaveBeenCalledTimes(1)
             expect(linkOfSentMail()).toEqual({
                 address: `https://omega.ntnu.no${link.path}`,
                 livesForHours: link.livesForHours,
@@ -320,7 +328,7 @@ describe.each(Object.entries(sendings))('%s', (_, { prepare, subject, body, link
                         throw error
                     })
                 },
-                isInOperation: false,
+                isInOperation: link.isMadeInOperation ?? false,
             },
         } : {}),
     }

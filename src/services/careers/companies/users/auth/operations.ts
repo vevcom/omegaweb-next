@@ -1,10 +1,10 @@
 import '@ow-server-only'
+import { companyUserPasswordMail } from './companyUserPasswordMail'
+import { companyUserVerifyEmailMail } from './companyUserVerifyEmailMail'
 import { companyUserAuthContract } from './contract'
 import { companyUserAccountFlows } from './accountFlows'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
-import { sendCompanyUserPasswordMail } from '@/lib/email/systemMail/companyUserPassword'
-import { sendCompanyUserVerifyEmail } from '@/lib/email/systemMail/companyUserEmail'
 import { decryptAndComparePassword } from '@/auth/passwordHash'
 
 /** How a company user gets and keeps the means to sign in: their password and their email. */
@@ -31,7 +31,7 @@ export const companyUserAuthOperations = {
             if (!companyUser.active) {
                 throw new ServiceError('BAD PARAMETERS', 'En deaktivert bruker kan ikke logge inn. Aktiver brukeren først.')
             }
-            await sendCompanyUserPasswordMail(companyUser)
+            await companyUserPasswordMail.send.internalCall({ data: companyUser })
             return companyUser.email
         },
     }),
@@ -85,7 +85,7 @@ export const companyUserAuthOperations = {
             })
             if (taken) throw new ServiceError('DUPLICATE', 'E-postadressen tilhører allerede en bedriftsbruker.')
 
-            await sendCompanyUserVerifyEmail(companyUser, data.email)
+            await companyUserVerifyEmailMail.send.internalCall({ data: { companyUser, newEmail: data.email } })
             return { verified: false, email: data.email }
         },
     }),

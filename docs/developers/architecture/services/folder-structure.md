@@ -9,7 +9,8 @@ src/services/[domain]/
 ├── operations.ts   # defineOperation() and defineSubOperation() calls, exported as `{ ... } as const`
 ├── schemas.ts      # Plain Zod schemas: the field objects the contract picks from
 ├── lib.ts          # Pure helper functions of the domain, exported as one object, if needed
-└── types.ts        # TypeScript types specific to this domain, if needed
+├── types.ts        # TypeScript types specific to this domain, if needed
+└── fooMail.tsx     # implementSystemMail(): the operations of one system mail the domain sends, if any
 
 src/app/_capabilities/[domain]/
 ├── actions.ts            # 'use server': makeAction() wrappers, one per operation
