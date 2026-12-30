@@ -6,7 +6,9 @@ import { ServiceError } from '@/services/error'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { RequireBuilder } from '@/auth/authorizer/Require'
 import type { UserGuaranteeOption } from '@/auth/session/Session'
+import type { SpecialOidcRole } from '@/prisma-generated-pn-types'
 import type { ImplementedEntry } from '@/services/serviceContract'
+import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 /** Every group that can have members, by name, with its type, since two of different types may have the same name. */
 const readGroups = defineSubOperation(oidcRoleGroupsContract.readGroups, {
@@ -37,18 +39,30 @@ const disconnectGroup = defineSubOperation(oidcRoleGroupsContract.disconnectGrou
     },
 })
 
-/** The operations that choose the groups of roles, from an owner's implementation of `oidcRoleGroupsContract`. */
+/**
+ * The operations that choose the groups of roles, from an owner's implementation of `oidcRoleGroupsContract`. They
+ * reach the roles of `ownsRoles` alone, one special role or with null the dynamic ones, and refuse any other by its id.
+ */
 export function implementOidcRoleOperations<ReadMark, ConnectMark, DisconnectMark>(
     groups: ImplementedOidcRoleGroups<ReadMark, ConnectMark, DisconnectMark>,
+    { ownsRoles }: { ownsRoles: { special: SpecialOidcRole | null } },
 ) {
+    const ownsRole = async ({ prisma, params: { roleId } }: {
+        prisma: PrismaPossibleTransaction<false>,
+        params: { roleId: number },
+    }) => {
+        const role = await prisma.oidcRole.findUnique({ where: { id: roleId }, select: { special: true } })
+        return role?.special === ownsRoles.special
+    }
+
     return {
         readGroups: readGroups.implement(groups.readGroups, { ownershipCheck: () => true }),
-        connectGroup: connectGroup.implement(groups.connectGroup, { ownershipCheck: () => true }),
-        disconnectGroup: disconnectGroup.implement(groups.disconnectGroup, { ownershipCheck: () => true }),
+        connectGroup: connectGroup.implement(groups.connectGroup, { ownershipCheck: ownsRole }),
+        disconnectGroup: disconnectGroup.implement(groups.disconnectGroup, { ownershipCheck: ownsRole }),
     } as const
 }
 
-type ImplementedOidcRoleGroups<ReadMark, ConnectMark, DisconnectMark> = {
+export type ImplementedOidcRoleGroups<ReadMark, ConnectMark, DisconnectMark> = {
     readonly readGroups: ImplementedEntry<
         typeof oidcRoleGroupsContract.readGroups, ReadMark, OidcRoleAuthorizer, undefined
     >,
@@ -61,4 +75,4 @@ type ImplementedOidcRoleGroups<ReadMark, ConnectMark, DisconnectMark> = {
 }
 
 /** An authorizer that needs nothing but the session. */
-type OidcRoleAuthorizer = RequireBuilder<Record<never, never>, never, UserGuaranteeOption, UserGuaranteeOption>
+export type OidcRoleAuthorizer = RequireBuilder<Record<never, never>, never, UserGuaranteeOption, UserGuaranteeOption>

@@ -84,6 +84,9 @@ enum Permission {
   // The services that sign their users in through the OpenID Connect provider
   OIDC_ADMIN
 
+  // The status page: its details, its notices, and which groups have the roles that give them
+  STATUS_ADMIN
+
   // Omega job ads
   COMPANY_USE
   COMPANY_ADMIN

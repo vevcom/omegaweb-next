@@ -251,6 +251,14 @@ export const permissionConfig = {
         category: 'diverse admin',
         canBeDefault: false,
     },
+    STATUS_ADMIN: {
+        name: 'Statusadministrator',
+        description: `
+            kan se detaljene på statussiden, skrive meldingene der, og bestemme hvilke grupper som får gjøre det samme
+        `,
+        category: 'diverse admin',
+        canBeDefault: false,
+    },
     LOCKER_USE: {
         name: 'Bruke skap',
         description: 'kan opprette skapreservasjoner',
