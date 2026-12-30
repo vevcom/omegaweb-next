@@ -77,7 +77,7 @@ export async function allSettledOrThrow<T>(promises: Promise<T>[]): Promise<T[]>
  * @returns The mock every single mail is handed to.
  */
 export function recordSentMail() {
-    return jest.spyOn(MailHandler.renew().toOne, 'send')
+    return jest.spyOn(MailHandler.renew().toOne, 'sendOrThrow')
 }
 
 /**

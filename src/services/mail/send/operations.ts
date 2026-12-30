@@ -20,7 +20,7 @@ export const sendMailOperations = {
     sendSystemMail: defineSubOperation(sendMailInternalContract.sendSystemMail, {
         read: false,
         operation: async ({ data }) => {
-            await MailHandler.get().toOne.send({
+            await MailHandler.get().toOne.sendOrThrow({
                 to: data.to,
                 subject: data.subject,
                 from: noReplyAddress(),

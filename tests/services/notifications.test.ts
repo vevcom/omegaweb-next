@@ -7,7 +7,7 @@ import {
     readChannelChainIds,
     recipientsWhere,
 } from '@/services/notifications/methods/recipients'
-import { bulkMailRetry, MAX_CONNECTIONS } from '@/services/mail/send/constants'
+import { mailSending } from '@/services/mail/send/constants'
 import { dispatchNext } from '@/services/notifications/methods/dispatchQueue'
 import { buildWeeklyDigestText } from '@/services/notifications/methods/dispatchWeekly'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
@@ -402,7 +402,7 @@ describe('weekly outbox materialization', () => {
 
 describe('mails the mail server does not take', () => {
     let server: Awaited<ReturnType<typeof startFakeMailServer>>
-    let sending: Awaited<ReturnType<typeof sendThrough>>
+    let sending: ReturnType<typeof sendThrough>
     /** How many more mails the server takes before it answers the others to try again later. */
     let places = Infinity
 
@@ -415,7 +415,7 @@ describe('mails the mail server does not take', () => {
             refusal: address => refusals[address] ?? (places-- > 0 ? undefined : '451 too many'),
             isLostAt: (stage, address) => address.startsWith(`test-lost-at-${stage.toLowerCase()}`),
         })
-        sending = await sendThrough(server)
+        sending = sendThrough(server)
     })
     afterAll(async () => {
         sending.close()
@@ -522,7 +522,7 @@ describe('mails the mail server does not take', () => {
     })
 
     test('those the server is always lost at do not stand before the others at the next try', async () => {
-        const lost = Array.from({ length: MAX_CONNECTIONS.bulk }, (_, index) => `test-lost-at-rcpt${index}`)
+        const lost = Array.from({ length: mailSending.bulk.connections }, (_, index) => `test-lost-at-rcpt${index}`)
         const { id } = await dispatch(['test-lost-at-message', ...lost, ...three])
         expect(server.taken).toEqual([])
 
@@ -532,7 +532,7 @@ describe('mails the mail server does not take', () => {
 
     test('a notification none was taken of asks first those it did not ask, though the first are always lost', async () => {
         // As many as are asked before the server counts as away: the last is on its way as that is found.
-        const lost = Array.from({ length: MAX_CONNECTIONS.bulk * 2 - 1 }, (_, index) => `test-lost-at-rcpt${index}`)
+        const lost = Array.from({ length: mailSending.bulk.connections * 2 - 1 }, (_, index) => `test-lost-at-rcpt${index}`)
         const { id, outcome } = await dispatch([...lost, 'test-behind'])
         expect(outcome).toEqual({ state: 'NONE_OUT', reached: 0 })
         expect(server.tried.toSorted()).toEqual(lost.map(username => `${username}@test.test`))
@@ -666,28 +666,28 @@ describe('mails the mail server does not take', () => {
     })
 
     test('weekly digests the server is always lost at do not stand before the others at the next run', async () => {
-        const lost = Array.from({ length: MAX_CONNECTIONS.bulk }, (_, index) => `test-lost-at-rcpt${index}`)
+        const lost = Array.from({ length: mailSending.bulk.connections }, (_, index) => `test-lost-at-rcpt${index}`)
         const { id } = await dispatch([...lost, 'test-taken'])
         for (const username of [...lost, 'test-taken']) await queueDigest(username, id)
         server.taken.length = 0
 
         const run = () => notificationMethodOperations.sendWeeklyMail.internalCall({})
-        expect(await run()).toEqual({ digests: 0, failed: MAX_CONNECTIONS.bulk })
+        expect(await run()).toEqual({ digests: 0, failed: mailSending.bulk.connections })
         expect(await run()).toEqual({ digests: 1, failed: 0 })
         expect(server.taken).toEqual(['test-taken@test.test'])
     }, 30_000)
 
     test('a run of the weekly digests ends once it has gone on for long enough, and the next takes the rest', async () => {
-        const many = Array.from({ length: MAX_CONNECTIONS.bulk + 3 }, (_, index) => `test-digest${index}`)
+        const many = Array.from({ length: mailSending.bulk.connections + 3 }, (_, index) => `test-digest${index}`)
         const { id } = await dispatch(many)
         for (const username of many) await queueDigest(username, id)
         server.tried.length = 0
         const realNow = Date.now
         const now = jest.spyOn(Date, 'now')
-            .mockImplementation(() => realNow() + (server.tried.length > 0 ? bulkMailRetry.maxMs : 0))
+            .mockImplementation(() => realNow() + (server.tried.length > 0 ? mailSending.bulk.beginWithinMs : 0))
 
         const run = () => notificationMethodOperations.sendWeeklyMail.internalCall({})
-        expect(await run()).toEqual({ digests: MAX_CONNECTIONS.bulk, failed: 0 })
+        expect(await run()).toEqual({ digests: mailSending.bulk.connections, failed: 0 })
         now.mockRestore()
         expect(await run()).toEqual({ digests: 3, failed: 0 })
     }, 30_000)
@@ -707,12 +707,12 @@ describe('mails the mail server does not take', () => {
 
     test('of many weekly digests only as many as there are connections are tried when the server is away', async () => {
         await server.stop()
-        const usernames = Array.from({ length: MAX_CONNECTIONS.bulk + 3 }, (_, index) => `test-digest${index}`)
+        const usernames = Array.from({ length: mailSending.bulk.connections + 3 }, (_, index) => `test-digest${index}`)
         const { id } = await dispatch(usernames)
         for (const username of usernames) await queueDigest(username, id)
 
         expect(await notificationMethodOperations.sendWeeklyMail.internalCall({}))
-            .toEqual({ digests: 0, failed: MAX_CONNECTIONS.bulk })
+            .toEqual({ digests: 0, failed: mailSending.bulk.connections })
         expect(await prisma.weeklyMailOutboxEntry.count()).toBe(usernames.length)
     }, 30_000)
 })
