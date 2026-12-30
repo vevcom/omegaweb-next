@@ -1,16 +1,11 @@
 import { linkToNotificationPage, replaceSpecialSymbols } from './helpers'
 import { emailDispatch } from './constants'
-import { notificationMailSchema } from '@/services/mail/send/schemas'
+import { notificationMailOf } from './notificationMail'
 import { MailHandler } from '@/services/mail/send/mailHandler'
 import { sendMailLib } from '@/services/mail/send/lib'
-import { defaultNotificationAlias } from '@/services/mail/send/constants'
-import { wrapInHTML } from '@/lib/email/wrapInHTML'
 import logger from '@/lib/logger'
 import { ServiceError } from '@/services/error'
-import { DomainContext } from '@/lib/sites/context'
-import { Site } from '@/lib/sites/site'
-import { userRoutes } from '@/app/(omegaweb)/users/routes'
-import type { NotificationWithChannel } from './types'
+import type { NotificationToMail } from './types'
 import type { UserBasicWithEmail } from '@/services/users/types'
 import type { MailFor, SentTo } from '@/services/mail/send/types'
 
@@ -43,18 +38,14 @@ type NextTry = { serverHas: 'SOME', userIds: number[], since: number } | { serve
  * @returns How many mails the mail server took, and whether that was the last of the notification.
  */
 export async function sendNotificationEmails(
-    senderAddress: string | null,
-    notification: NotificationWithChannel,
-    users: UserBasicWithEmail[]
+    notification: NotificationToMail,
+    users: UserBasicWithEmail[],
 ) {
-    const senderAlias = senderAddress ?? defaultNotificationAlias()
     const nextTry = nextTryOf.get(notification.id)
     const left = nextTry?.serverHas === 'SOME' ? nextTry : undefined
     const first = inOrderOf(nextTry?.userIds ?? [], users, user => user.id)
     const recipients = left ? first : [...first, ...users.filter(user => !first.includes(user))]
-    const mails = (await Promise.all(
-        recipients.map(user => mailOf(user, notification, senderAlias))
-    )).filter(mail => mail !== null)
+    const mails = await mailsOf(notification, recipients)
 
     const sent = await MailHandler.get().toMany.send(mails)
     const taken = sent.filter(({ outcome }) => outcome === 'TAKEN').length
@@ -88,41 +79,25 @@ export async function sendNotificationEmails(
     return { taken, isOver: true }
 }
 
-/** @returns The mail to one recipient, and null when it is invalid, which is logged. */
-async function mailOf(
-    user: UserBasicWithEmail,
-    notification: NotificationWithChannel,
-    senderAlias: string,
-): Promise<MailFor<number> | null> {
-    const parsed = notificationMailSchema.safeParse({
-        from: senderAlias,
-        to: user.email,
-        subject: replaceSpecialSymbols(notification.title, user),
-        text: [
+/** The mails to those whose mail is valid. The log is told of the others. */
+async function mailsOf(notification: NotificationToMail, users: UserBasicWithEmail[]): Promise<MailFor<number>[]> {
+    const mailTo = notificationMailOf({
+        from: notification.channel.mailAlias.address,
+        subjectFor: user => replaceSpecialSymbols(notification.title, user),
+        textFor: user => [
             replaceSpecialSymbols(notification.message, user),
             linkToNotificationPage(notification.url),
         ].filter(part => part !== null).join('\n\n'),
+        channelName: notification.channel.name,
     })
-    if (!parsed.success) {
-        logger.warn(
-            `Skipped user ${user.id} for notification ${notification.id}, the mail is invalid: ${parsed.error.message}`
-        )
-        return null
-    }
+    const mails = await Promise.all(users.map(async user => {
+        const made = await mailTo(user)
+        if (made.isValid) return [{ recipient: user.id, mail: made.mail }]
 
-    return {
-        recipient: user.id,
-        mail: {
-            from: parsed.data.from,
-            to: parsed.data.to,
-            subject: parsed.data.subject,
-            html: await wrapInHTML(user, parsed.data.text, notification.channel.name),
-            unsubscribe: {
-                url: DomainContext.publicUrl(Site.OMEGAWEB, userRoutes.user(user).notifications.href),
-                comment: 'Varslingsinnstillinger',
-            },
-        },
-    }
+        logger.warn(`Skipped user ${user.id} for notification ${notification.id}, the mail is invalid: ${made.problem}`)
+        return []
+    }))
+    return mails.flat()
 }
 
 /**

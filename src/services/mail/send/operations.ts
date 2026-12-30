@@ -1,7 +1,7 @@
 import '@ow-server-only'
-import { defaultNotificationAlias } from './constants'
 import { MailHandler } from './mailHandler'
 import { sendMailInternalContract } from './contract'
+import { noReplyAddress } from '@/services/mail/domains'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { render } from '@react-email/render'
 
@@ -23,7 +23,7 @@ export const sendMailOperations = {
             await MailHandler.get().toOne.send({
                 to: data.to,
                 subject: data.subject,
-                from: defaultNotificationAlias(),
+                from: noReplyAddress(),
                 html: typeof data.body === 'string' ? data.body : await render(data.body),
             })
         },

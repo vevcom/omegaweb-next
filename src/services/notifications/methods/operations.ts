@@ -40,9 +40,7 @@ export const notificationMethodOperations = {
                 select: { ...userBasicSelection, email: true },
             })
 
-            const { taken, isOver } = await sendNotificationEmails(
-                notification.channel.mailAlias.address, notification, recipients
-            )
+            const { taken, isOver } = await sendNotificationEmails(notification, recipients)
             if (isOver) {
                 await prisma.notification.update({
                     where: { id: notification.id },

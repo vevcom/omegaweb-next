@@ -1,4 +1,5 @@
 import { DomainContext } from '@/lib/sites/context'
+import { Site } from '@/lib/sites/site'
 
 /**
  * The domains mail is ours on: every domain of the sites in sites.json, Omega's main domain among
@@ -15,4 +16,9 @@ export function validMailAddressDomains(): string[] {
 export function isOwnMailAddress(address: string): boolean {
     const domain = address.split('@').at(-1)?.trim().toLowerCase()
     return domain !== undefined && validMailAddressDomains().includes(domain)
+}
+
+/** Omega's sender for mail no one is meant to answer, on Omega's mail domain. */
+export function noReplyAddress(): string {
+    return `noreply@${DomainContext.mailDomainOf(Site.root)}`
 }

@@ -1,13 +1,9 @@
 import { linkToNotificationPage, replaceSpecialSymbols } from './helpers'
 import { weeklyDigest } from './constants'
-import { notificationMailSchema } from '@/services/mail/send/schemas'
+import { notificationMailOf } from './notificationMail'
 import { MailHandler } from '@/services/mail/send/mailHandler'
-import { defaultNotificationAlias } from '@/services/mail/send/constants'
-import { wrapInHTML } from '@/lib/email/wrapInHTML'
+import { noReplyAddress } from '@/services/mail/domains'
 import logger from '@/lib/logger'
-import { DomainContext } from '@/lib/sites/context'
-import { Site } from '@/lib/sites/site'
-import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import type { WeeklyDigestNotification } from './types'
 import type { UserBasicWithEmail } from '@/services/users/types'
 
@@ -29,7 +25,7 @@ export function buildWeeklyDigestText(user: UserBasicWithEmail, notifications: W
 
 /**
  * Sends one user their weekly digest mail containing the given notifications. The digest spans
- * channels, so it is always sent from the default notification alias rather than a channel's own.
+ * channels, so it is always sent from the address no one answers rather than a channel's own.
  *
  * A digest that does not validate (e.g. a stored address that is not a valid email), or that the
  * mail server refuses for good, is logged and skipped rather than thrown: it would fail the same
@@ -42,27 +38,18 @@ export async function sendWeeklyEmailDigest(
     user: UserBasicWithEmail,
     notifications: WeeklyDigestNotification[],
 ): Promise<'SENT' | 'SKIPPED' | 'NOT_NOW'> {
-    const parsed = notificationMailSchema.safeParse({
-        from: defaultNotificationAlias(),
-        to: user.email,
-        subject: weeklyDigest.subject,
-        text: buildWeeklyDigestText(user, notifications),
+    const mailTo = notificationMailOf({
+        from: noReplyAddress(),
+        subjectFor: () => weeklyDigest.subject,
+        textFor: reader => buildWeeklyDigestText(reader, notifications),
     })
-    if (!parsed.success) {
-        logger.warn(`Skipped the weekly digest of user ${user.id}, the mail is invalid: ${parsed.error.message}`)
+    const made = await mailTo(user)
+    if (!made.isValid) {
+        logger.warn(`Skipped the weekly digest of user ${user.id}, the mail is invalid: ${made.problem}`)
         return 'SKIPPED'
     }
 
-    const handover = await MailHandler.get().toMany.sendOne({
-        from: parsed.data.from,
-        to: parsed.data.to,
-        subject: parsed.data.subject,
-        html: await wrapInHTML(user, parsed.data.text),
-        unsubscribe: {
-            url: DomainContext.publicUrl(Site.OMEGAWEB, userRoutes.user(user).notifications.href),
-            comment: 'Varslingsinnstillinger',
-        },
-    })
+    const handover = await MailHandler.get().toMany.sendOne(made.mail)
     if (handover.outcome === 'TAKEN') return 'SENT'
 
     const { outcome, error } = handover
