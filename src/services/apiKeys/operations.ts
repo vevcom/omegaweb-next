@@ -95,7 +95,7 @@ export const apiKeyOperations = {
     readWithHash: defineOperation(apiKeyContract.readWithHash, {
         read: false,
         operation: async ({ prisma, params }) => {
-            const apiKey = await prisma.apiKey.findUniqueOrThrow({
+            const apiKey = await prisma.apiKey.findUnique({
                 where: { id: params.id },
                 select: {
                     keyHashEncrypted: true,
@@ -105,6 +105,7 @@ export const apiKeyOperations = {
                     permissions: true
                 }
             })
+            if (!apiKey) throw new ServiceError('NOT FOUND', 'API-nøkkelen finnes ikke')
 
             return {
                 ...apiKey,
