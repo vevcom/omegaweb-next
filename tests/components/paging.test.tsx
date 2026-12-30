@@ -67,18 +67,44 @@ describe('Paging.LoadMore', () => {
         expect(list.text()).toBe('[1]')
     })
 
-    test('cannot be pressed again while a page is under way', async () => {
+    test('keeps the focus on its button while a page is loaded, and loads one page for several presses', async () => {
         let answer: (rowsRead: Row[]) => void = () => undefined
         read.mockImplementation(() => new Promise(resolve => {
             answer = data => resolve({ success: true, data })
         }))
         const list = await shown(<Mounted first={rows(1, 2)}><Loaded /></Mounted>)
 
+        list.focusOn(list.labelled('BUTTON', more))
+        await act(() => Promise.all([list.press(more), list.press(more)]))
         await list.press(more)
-        expect(propsOf(list.labelled('BUTTON', more)).disabled).toBe(true)
+        const { disabled, 'aria-disabled': saysDisabled } = propsOf(list.labelled('BUTTON', more))
+        expect([disabled, saysDisabled, list.focused()]).toEqual([undefined, true, `BUTTON ${more}`])
+        expect(read).toHaveBeenCalledTimes(1)
+
         await act(() => Promise.resolve(answer(rows(3, 4))))
         expect(list.text()).toBe(`[1][2][3][4]${more}`)
-        expect(propsOf(list.labelled('BUTTON', more)).disabled).toBe(false)
+        expect(propsOf(list.labelled('BUTTON', more))['aria-disabled']).toBe(false)
+        expect(list.focused()).toBe(`BUTTON ${more}`)
+    })
+
+    test('keeps the focus on its button after a page that failed, and while it is read again', async () => {
+        let answer: () => void = () => undefined
+        read.mockResolvedValueOnce(createActionError('UNKNOWN ERROR'))
+        read.mockImplementation(() => new Promise(resolve => {
+            answer = () => resolve({ success: true, data: rows(3, 4) })
+        }))
+        const list = await shown(<Mounted first={rows(1, 2)}><Loaded /></Mounted>)
+
+        list.focusOn(list.labelled('BUTTON', more))
+        await list.press(more)
+        expect(list.text()).toBe(`[1][2]En ukjent feil har oppstått${more}`)
+        expect(list.focused()).toBe(`BUTTON ${more}`)
+        await list.press(more)
+        await list.press(more)
+        expect(list.focused()).toBe(`BUTTON ${more}`)
+        await act(() => Promise.resolve(answer()))
+        expect(list.text()).toBe(`[1][2][3][4]${more}`)
+        expect(read).toHaveBeenCalledTimes(2)
     })
 
     test('keeps the rows and says why a page was refused, and offers no more where it would be again', async () => {

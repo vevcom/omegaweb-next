@@ -34,8 +34,13 @@ export default function LoadMore<Data, Cursor, Details>({
         {mayHaveMore && (
             <Button
                 type="button"
-                className="self-start"
-                disabled={loading}
+                // Not disabled, which would take the focus from one who pressed it by keyboard. A press while a page is
+                // loaded loads nothing.
+                className="
+                    self-start
+                    aria-disabled:bg-base-300 aria-disabled:text-base-content/80
+                "
+                aria-disabled={loading}
                 onClick={() => void (state.failed ? retry() : loadMore())}
             >
                 Last inn flere
