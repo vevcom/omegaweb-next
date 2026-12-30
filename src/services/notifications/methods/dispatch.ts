@@ -26,8 +26,8 @@ export async function sendNotificationEmails(
         now: Date.now(),
     })
 
-    logStep(notification.id, before, after, sent)
     remember(notification.id, after)
+    logStep(notification.id, before, after, sent)
     return { state: after.state, reached: countTaken(sent) }
 }
 
@@ -38,8 +38,13 @@ function whoToAsk(progress: EmailProgress, users: UserBasicWithEmail[]) {
 }
 
 function remember(notificationId: number, step: EmailStep) {
-    if (step.state === 'OVER') progressByNotificationId.delete(notificationId)
-    else progressByNotificationId.set(notificationId, step)
+    const noOneLeft: EmailProgress = { state: 'SOME_OUT', askOnly: [], since: Date.now() }
+    progressByNotificationId.set(notificationId, step.state === 'OVER' ? noOneLeft : step)
+}
+
+/** Only once the notification is written down as over. Until then a try finds no one left to ask, and mails no one again. */
+export function forgetProgress(notificationId: number) {
+    progressByNotificationId.delete(notificationId)
 }
 
 async function validMailsOf(notification: NotificationToMail, users: UserBasicWithEmail[]): Promise<MailFor<number>[]> {

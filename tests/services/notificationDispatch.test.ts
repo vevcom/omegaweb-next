@@ -238,6 +238,19 @@ describe('one tick of the notification worker', () => {
         expect(byEmail.titlesSent()).toEqual(['both'])
         expect(errors).toHaveBeenCalledWith(expect.stringContaining('Notification worker failed'))
     })
+
+    test('mails no one again when it could not write down that all are mailed, and does so at the next try', async () => {
+        await createSubscriber('test-subscriber')
+        const { id } = await notify({ ...byEmail.onlyThis, title: 'once' })
+
+        await whileRefused('UPDATE OF "emailDispatchedAt" ON "Notification"', tick)
+        expect(errors).toHaveBeenCalledWith(expect.stringContaining('Notification worker failed'))
+        expect(byEmail.titlesSent()).toEqual(['once'])
+
+        expect(await withClockAhead(6 * minutes, tick)).toBe(true)
+        expect(byEmail.titlesSent()).toEqual(['once'])
+        expect((await prisma.notification.findUniqueOrThrow({ where: { id } })).emailDispatchedAt).not.toBeNull()
+    })
 })
 
 describe('the mail', () => {
@@ -488,6 +501,19 @@ function minutesAgo(count: number) {
 
 function withClockAt<Result>(time: DateTime, run: () => Promise<Result>) {
     return withClockAhead(time.diffNow().as('hours'), run)
+}
+
+/** Runs something while the database refuses a change, such as `DELETE ON "User"`. */
+async function whileRefused<Result>(change: string, run: () => Promise<Result>) {
+    await prisma.$executeRawUnsafe(
+        "CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused'; END $$"
+    )
+    await prisma.$executeRawUnsafe(`CREATE TRIGGER refuse BEFORE ${change} FOR EACH ROW EXECUTE FUNCTION refuse()`)
+    try {
+        return await run()
+    } finally {
+        await prisma.$executeRawUnsafe('DROP FUNCTION refuse() CASCADE')
+    }
 }
 
 function spyOnErrors() {

@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { sendNotificationEmails } from './dispatch'
+import { forgetProgress, sendNotificationEmails } from './dispatch'
 import { sendNotificationPushes } from './dispatchPush'
 import { pushRecipientIncluder, weeklyDigest } from './constants'
 import { sendWeeklyDigest } from './dispatchWeekly'
@@ -39,6 +39,7 @@ export const notificationMethodOperations = {
                     where: { id: notification.id },
                     data: { emailDispatchedAt: new Date() },
                 })
+                forgetProgress(notification.id)
             }
 
             return outcome
