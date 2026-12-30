@@ -1,7 +1,6 @@
-import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
+import type { PageKitConfig } from '@/lib/routes/pageKit'
 
 /** The job ads in the career site's chrome. */
-export const careerJobAdPages: JobAdPagesConfig = {
-    site: 'CAREERS',
-    mountPath: '/job-ads',
+export const careerJobAdPages: PageKitConfig = {
+    mount: { site: 'CAREERS', mount: '/job-ads' },
 }

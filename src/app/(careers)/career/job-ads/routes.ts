@@ -1,4 +1,4 @@
 import { careerJobAdPages } from './config'
-import { jobAdRoutes } from '@/pageKits/jobAds/routes'
+import { jobAdPageKit } from '@/pageKits/jobAds/kit'
 
-export const careerJobAdRoutes = jobAdRoutes(careerJobAdPages)
+export const careerJobAdRoutes = jobAdPageKit.routes(careerJobAdPages)

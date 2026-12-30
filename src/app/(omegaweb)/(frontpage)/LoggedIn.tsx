@@ -151,7 +151,7 @@ export default async function LoggedInLandingPage({ footer }: { footer: FooterPr
                             emptyMessage="Det er for tiden ingen jobbannonser"
                         >
                             {jobAds.map((jobAd, key) => (
-                                <JobAd key={key} jobAd={jobAd} config={omegaJobAdPages} />
+                                <JobAd key={key} jobAd={jobAd} mount={omegaJobAdPages.mount} />
                             ))}
                         </LoggedInSection>
                         {allowed.readOmbul.authorized && (

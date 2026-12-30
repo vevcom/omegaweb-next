@@ -21,13 +21,13 @@ export default function CompanyJobAds({ jobAds }: PropTypes) {
             {active.length > 0 && <>
                 <h3 className="text-m">Aktive</h3>
                 <div className="row-list">
-                    {active.map(jobAd => <JobAd key={jobAd.id} jobAd={jobAd} config={careerJobAdPages} />)}
+                    {active.map(jobAd => <JobAd key={jobAd.id} jobAd={jobAd} mount={careerJobAdPages.mount} />)}
                 </div>
             </>}
             {archived.length > 0 && <>
                 <h3 className="text-m">Arkiverte</h3>
                 <div className="row-list">
-                    {archived.map(jobAd => <JobAd key={jobAd.id} jobAd={jobAd} config={careerJobAdPages} />)}
+                    {archived.map(jobAd => <JobAd key={jobAd.id} jobAd={jobAd} mount={careerJobAdPages.mount} />)}
                 </div>
             </>}
         </section>

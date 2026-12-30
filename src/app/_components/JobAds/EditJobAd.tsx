@@ -5,11 +5,11 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { ReactNode } from 'react'
 import type { ExpandedJobAd } from '@/services/careers/jobAds/types'
-import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
+import type { Mount } from '@/lib/routes/routes'
 
 type PropTypes = {
     jobAd: ExpandedJobAd
-    config: JobAdPagesConfig
+    mount: Mount
     children?: ReactNode
 }
 
@@ -25,13 +25,13 @@ const headingClassName = 'text-s font-medium uppercase tracking-[0.06em] text-ba
  * @param jobAd - the jobad to edit
  * @param children - children to render if editmode is off
  */
-export default function EditJobAd({ jobAd, config, children }: PropTypes) {
+export default function EditJobAd({ jobAd, mount, children }: PropTypes) {
     return <Form.Editable submitter={UpdateJobAdSubmitter} fallback={children}>
-        <JobAdAdminTools jobAd={jobAd} config={config} />
+        <JobAdAdminTools jobAd={jobAd} mount={mount} />
     </Form.Editable>
 }
 
-function JobAdAdminTools({ jobAd, config }: Omit<PropTypes, 'children'>) {
+function JobAdAdminTools({ jobAd, mount }: Omit<PropTypes, 'children'>) {
     return (
         <div
             className="
@@ -57,13 +57,13 @@ function JobAdAdminTools({ jobAd, config }: Omit<PropTypes, 'children'>) {
                             active: jobAd.active,
                             rollingDueDate: jobAd.rollingDueDate,
                         }}
-                        navigateWith={config}
+                        navigateWith={mount}
                         submitText="Oppdater"
                     />
                     <div className="mt-4 pt-4 border-t border-base-300">
                         <Form.Form
                             submitter={Submitter.bind(DestroyJobAdSubmitter, { params: { id: jobAd.id } })}
-                            navigateWith={config}
+                            navigateWith={mount}
                             submitText="Slett annonse"
                             confirmation={{
                                 confirm: true,
