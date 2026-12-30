@@ -1,10 +1,8 @@
 import '@ow-server-only'
 import { applicationContract } from './contract'
-import { lockApplicationsOfUsers, renumberApplicationPriorities } from './renumberPriorities'
+import { keepParticipations, lockPrioritiesOfApplicant } from './suboperations'
 import { ServiceError } from '@/services/error'
-import { applyReordering } from '@/lib/reordering'
 import { defineOperation } from '@/services/serviceOperation'
-import type { Prisma } from '@/prisma-generated-pn-types'
 
 const applicationWhere = ({ userId, committeeParticipationId }: { userId: number, committeeParticipationId: number }) => ({
     userId_applicationPeriodCommitteeId: {
@@ -30,7 +28,7 @@ export const applicationOperations = {
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }) => {
-            await keepParticipations(prisma, [params.committeeParticipationId])
+            const participations = await keepParticipations(prisma, [params.committeeParticipationId])
             const committeeParticipation = await prisma.committeeParticipationInApplicationPeriod.findUniqueOrThrow({
                 where: {
                     id: params.committeeParticipationId
@@ -49,27 +47,14 @@ export const applicationOperations = {
             assertStarted(committeeParticipation.applicationPeriod)
             assertNotOver(committeeParticipation.applicationPeriod)
 
-            await lockApplicationsOfUsers(prisma, [params.userId])
-            const usersLowestPriorityApplicationInPeriod = await prisma.application.findFirst({
-                where: {
-                    userId: params.userId,
-                    applicationPeriodId: committeeParticipation.applicationPeriod.id
-                },
-                orderBy: {
-                    priority: 'desc'
-                },
-                select: {
-                    priority: true
-                }
-            }).then(application => application?.priority ?? 0)
-
+            const priorities = await participations.lockPriorities(params.userId)
             await prisma.application.create({
                 data: {
                     text: data.text,
                     userId: params.userId,
                     applicationPeriodCommitteeId: params.committeeParticipationId,
                     applicationPeriodId: committeeParticipation.applicationPeriod.id,
-                    priority: usersLowestPriorityApplicationInPeriod + 1,
+                    priority: await priorities.readLast(committeeParticipation.applicationPeriod.id) + 1,
                 }
             })
         },
@@ -118,8 +103,8 @@ export const applicationOperations = {
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }) => {
-            await keepParticipations(prisma, data.committeeParticipationIds)
-            await lockApplicationsOfUsers(prisma, [params.userId])
+            const participations = await keepParticipations(prisma, data.committeeParticipationIds)
+            const priorities = await participations.lockPriorities(params.userId)
             const period = await prisma.applicationPeriod.findUniqueOrThrow({
                 where: { id: params.periodId },
                 select: { startDate: true, endPriorityDate: true },
@@ -127,24 +112,7 @@ export const applicationOperations = {
             assertStarted(period)
             assertPrioritiesOpen(period)
 
-            const applications = await prisma.application.findMany({
-                where: { userId: params.userId, applicationPeriodId: params.periodId },
-                select: { applicationPeriodCommitteeId: true },
-            })
-            const setPriority = (committeeParticipationId: number, priority: number) => prisma.application.update({
-                where: applicationWhere({ userId: params.userId, committeeParticipationId }),
-                data: { priority },
-            })
-            // By way of the negatives: (userId, applicationPeriodId, priority) is unique, so no application
-            // can take a priority while another still holds it.
-            await applyReordering(
-                data.committeeParticipationIds,
-                applications.map(application => application.applicationPeriodCommitteeId),
-                (committeeParticipationId, position) => setPriority(committeeParticipationId, -(position + 1)),
-            )
-            await Promise.all(data.committeeParticipationIds.map(
-                (committeeParticipationId, position) => setPriority(committeeParticipationId, position + 1)
-            ))
+            await priorities.reorder(params.periodId, data.committeeParticipationIds)
         },
     }),
 
@@ -153,7 +121,7 @@ export const applicationOperations = {
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
-            await lockApplicationsOfUsers(prisma, [params.userId])
+            const priorities = await lockPrioritiesOfApplicant(prisma, params.userId)
             const application = await prisma.application.findUniqueOrThrow({
                 where: applicationWhere(params),
                 select: {
@@ -172,24 +140,10 @@ export const applicationOperations = {
             })
             assertNotOver(application.applicationPeriodCommittee.applicationPeriod)
             await prisma.application.delete({ where: { id: application.id } })
-            await renumberApplicationPriorities(prisma, {
-                applicationPeriodId: application.applicationPeriodId,
-                userIds: [params.userId],
-            })
+            await priorities.closeRanks(application.applicationPeriodId)
         },
     }),
 } as const
-
-/**
- * Keeps the committees in their period for the rest of the transaction, or waits for one that is leaving. It is the lock
- * Postgres takes for the foreign key of an application that is made, or is changed twice as an order does.
- */
-async function keepParticipations(tx: Prisma.TransactionClient, participationIds: number[]) {
-    await tx.$queryRaw`
-        SELECT id FROM "CommitteeParticipationInApplicationPeriod"
-        WHERE id = ANY(${participationIds}) ORDER BY id FOR KEY SHARE
-    `
-}
 
 function assertStarted({ startDate }: { startDate: Date }) {
     if (Date.now() < startDate.getTime()) {
