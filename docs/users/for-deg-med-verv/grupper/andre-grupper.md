@@ -33,5 +33,7 @@ Gruppen må flyttes med for hånd. Gå til **Migrering** på siden til gruppen, 
 - Du finner ikke personen du vil legge til: kryss av for **Vis også
   uteksaminerte og ikke opptatte**. På telefon trykker du **Filtre** først. Valget vises bare for dem som styrer brukere,
   så be en av dem om hjelp om du ikke ser det.
+- «Da ville ingen lenger hatt både …»: gruppen er den siste som kan styre tilganger. Se
+  [Gi noen en tilgang](../brukere/gi-tilgang.md#hvis-det-ikke-virker).
 - Gruppen har verken blyant eller **Slett** i lista: den er pensjonert. Trykk på navnet, og så **Gjenopprett gruppen**
   under **Pensjonering**.

@@ -15,6 +15,7 @@ import {
     membershipFilterSelection,
 } from '@/services/groups/constants'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
+import { keepAdministrator } from '@/services/permissions/keepAdministrator'
 import { userPartitions } from '@/services/users/constants'
 import { MigratedStraightAwayOnIncrement } from '@/services/omegaOrder/constants'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
@@ -323,10 +324,10 @@ export const groupTypeOperations = {
                     where: { groupId: params.groupId, active: true },
                     select: { userId: true },
                 })
-                await prisma.membership.updateMany({
+                await keepAdministrator(prisma, () => prisma.membership.updateMany({
                     where: { groupId: params.groupId, active: true },
                     data: { active: false },
-                })
+                }))
                 await invalidateManyUserSessionData(prisma, endedMemberships.map(membership => membership.userId))
                 return
             }

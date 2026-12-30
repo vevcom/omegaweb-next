@@ -6,6 +6,7 @@ import { groupLib } from './lib'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { getMembershipFilter } from '@/auth/getMembershipFilter'
 import { invalidateManyUserSessionData } from '@/services/auth/invalidateSession'
+import { keepAdministrator } from '@/services/permissions/keepAdministrator'
 import type { GroupType } from '@/prisma-generated-pn-types'
 import type { ExpandedGroupsOfAllTypes, MembershipFiltered } from './types'
 
@@ -95,13 +96,15 @@ export const groupOperations = {
      */
     destroy: defineSubOperation(groupInternalContract.destroy, {
         read: false,
+        transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
             const memberships = await prisma.membership.findMany({
                 where: { groupId: params.groupId },
                 select: { userId: true },
                 distinct: ['userId'],
             })
-            await prisma.group.delete({ where: { id: params.groupId } })
+            await prisma.$queryRaw`SELECT id FROM "Group" WHERE id = ${params.groupId} FOR UPDATE`
+            await keepAdministrator(prisma, () => prisma.group.delete({ where: { id: params.groupId } }))
             await invalidateManyUserSessionData(prisma, memberships.map(membership => membership.userId))
         },
     }),

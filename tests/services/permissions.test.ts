@@ -5,6 +5,7 @@ import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
+import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { permissionOperations } from '@/services/permissions/operations'
 import { afterEach, beforeAll, beforeEach, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
@@ -287,6 +288,80 @@ describe('updatePermissionsOfGroup', () => {
 
             expect(answers.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
             expect(answers.find(({ status }) => status === 'rejected')).toMatchObject({ reason: refusal })
+        })
+    })
+
+    describe('beside the end of the last group whose members have both permissions its page asks for', () => {
+        const both: Permission[] = ['PERMISSION_ADMIN', 'PERMISSION_USE']
+        const refusal = { errorCode: 'BAD PARAMETERS', errors: [{ message: expect.stringContaining('Da ville ingen') }] }
+        const pension = (groupId: number) => manualGroupOperations.pension.internalCall({
+            params: { groupId },
+            data: { pensioned: true },
+        })
+        const destroy = async (groupId: number) => {
+            const { id } = await prisma.manualGroup.findUniqueOrThrow({ where: { groupId } })
+            return manualGroupOperations.destroy.internalCall({ params: { id } })
+        }
+
+        test.each<{ what: string, end: (groupId: number) => Promise<unknown>, name: string }>([
+            { what: 'pensioned', end: pension, name: 'permissionspensioned' },
+            { what: 'destroyed', end: destroy, name: 'permissionsdestroyed' },
+        ])('it is not $what until another has them', async ({ end, name }) => {
+            const [own, other] = [await createTestUser(name), await createTestUser(`${name}other`)]
+            const groupId = await createGroup('perm-of-ended', both)
+            const otherId = await createGroup('perm-of-ended-other')
+            await addMember(groupId, own.id)
+            await addMember(otherId, other.id)
+
+            await expect(end(groupId)).rejects.toMatchObject(refusal)
+            expect((await readPermissionsOfUser(own.id)).sort()).toEqual(both)
+            expect(await prisma.manualGroup.count({ where: { groupId, group: { pensioned: false } } })).toBe(1)
+
+            await end(otherId)
+            const heirId = await createGroup('perm-of-ended-heir', both)
+            await addMember(heirId, other.id)
+            await end(groupId)
+            expect(await readPermissionsOfUser(own.id)).toEqual([])
+        })
+
+        test.each([
+            { what: 'pensioned', end: pension, name: 'permissionspensionedatonce' },
+            { what: 'destroyed', end: destroy, name: 'permissionsdestroyedatonce' },
+        ])('one of the last two stays when one is $what as the other loses them', async ({ end, name }) => {
+            const [one, two] = [await createTestUser(name), await createTestUser(`${name}two`)]
+            const groupIds = [await createGroup('perm-of-ended-a', both), await createGroup('perm-of-ended-b', both)]
+            await addMember(groupIds[0], one.id)
+            await addMember(groupIds[1], two.id)
+
+            const answers = await atOnce(
+                tx => tx.$queryRaw`SELECT permission FROM "GroupPermission" WHERE "groupId" = ANY(${groupIds}) FOR UPDATE`,
+                [() => end(groupIds[0]), () => updateBasedOn(groupIds[1], both, [])],
+            )
+
+            expect(answers.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+            expect(answers.find(({ status }) => status === 'rejected')).toMatchObject({ reason: refusal })
+        })
+
+        test('it is destroyed first and then not found by a save of its permissions that comes meanwhile', async () => {
+            const heir = await createTestUser('permissionsdestroyedassaved')
+            const groupId = await createGroup('perm-of-ended-as-saved', both)
+            await addMember(await createGroup('perm-of-ended-as-saved-heir', both), heir.id)
+
+            const answers = await atOnce(
+                tx => tx.$queryRaw`SELECT permission FROM "GroupPermission" WHERE "groupId" = ${groupId} FOR UPDATE`,
+                [
+                    () => destroy(groupId),
+                    async () => {
+                        await queriesWaitForALock(1)
+                        return await updateBasedOn(groupId, both, [])
+                    },
+                ],
+            )
+
+            expect(answers).toMatchObject([
+                { status: 'fulfilled' },
+                { status: 'rejected', reason: { errorCode: 'NOT FOUND' } },
+            ])
         })
     })
 
