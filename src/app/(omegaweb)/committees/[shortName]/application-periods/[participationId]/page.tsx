@@ -1,3 +1,4 @@
+import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import {
     committeeParticipationServerCapabilities,
 } from '@/capabilities/applications/committeeParticipation/serverCapabilities'
@@ -10,9 +11,10 @@ import { userLib } from '@/services/users/lib'
 
 const { page, generateMetadata } = serverPage({
     route: committeeRoutes.committee.applicationPeriods.participation,
-    operation: ({ params: { participationId } }) => (
-        committeeParticipationServerCapabilities.read({ params: { participationId } })
-    ),
+    operation: async ({ params: { shortName, participationId } }) => {
+        const committee = await getCommittee(shortName)
+        return committeeParticipationServerCapabilities.read({ params: { committeeId: committee.id, participationId } })
+    },
     metadata: ({ committeeName }) => ({ title: `Søknader til ${committeeName}` }),
     render: ({ data: { periodName, applications } }) => {
         const sortedApplications = [...applications].sort(

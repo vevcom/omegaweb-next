@@ -12,7 +12,7 @@ const participation = committeeParticipationParamsFieldSchemas.pick({
 
 export const committeeParticipationContract = defineContract('committeeParticipation', {
     read: {
-        params: participation,
+        params: committeeParticipationParamsFieldSchemas,
         authorizer: groupAdminOrApplicationAdmin,
     },
     readAll: {
