@@ -35,6 +35,17 @@ different here:
   `md:` and the others are still there.
 - **`rounded-inner`** is for what lies inside something with `rounded-round`.
 
+A font of our own is a file in `src/styles/fonts/` and is made with `next/font/local`, as the ones there are. Its `variable` is set
+by the layout of the pages that show it, and the `--font-…` of `tailwind.css` reads that.
+
+**Give a font `preload: false` unless nearly every page needs it at once.** Without it, a production build tells the browser to
+load every file of the font early on every page of every site, also where no layout imports it. The dev server does so only
+where a layout does, so look in `.next/server/next-font-manifest.json` after a build.
+
+A font that one site needs at once, and the others never show, is a file in `public/fonts/` with its `@font-face` in
+`src/styles/_fonts.scss`. The layout of that site asks for it with `preload` from `react-dom`, as `src/app/(omegaweb)/layout.tsx`
+does for Old London.
+
 ## The site's own classes
 
 The site's own classes are the `@utility` blocks of `tailwind.css`: buttons, a table, lists and smaller parts. They take variants

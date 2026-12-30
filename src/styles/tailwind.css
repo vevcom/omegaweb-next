@@ -49,8 +49,8 @@
     --color-shadow: var(--boxShadow);
 
     --font-primary: 'Inter', sans-serif;
-    --font-secondary: 'PlayfairDisplay', serif;
-    --font-title: 'OldLondon', 'PlayfairDisplay', serif;
+    --font-secondary: var(--playfair-display), serif;
+    --font-title: 'OldLondon', var(--playfair-display), serif;
 
     --color-careers-navy: #1a2744;
     --color-careers-navy-dark: #0f1a2e;

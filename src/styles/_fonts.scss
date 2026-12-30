@@ -1,7 +1,6 @@
 //fonts served statically through /public/fonts
 $fonts: (
-  Roboto: (300, 500, 700),
-  PlayfairDisplay: (300, 500, 700)
+  Roboto: (300, 500, 700)
 );
 
 @each $font, $weights in $fonts {
@@ -36,8 +35,8 @@ $fonts: (
 }
 
 $primary: 'Inter', sans-serif;
-$secondary: 'PlayfairDisplay', serif;
-$title: 'OldLondon', 'PlayfairDisplay', serif;
+$secondary: var(--playfair-display), serif;
+$title: 'OldLondon', var(--playfair-display), serif;
 
 $s: clamp(12px, 2vw, 14px);
 $m: clamp(14px, 2.5vw, 16px);
