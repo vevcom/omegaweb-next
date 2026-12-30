@@ -3,13 +3,13 @@ import PopUpProvider from '@/contexts/PopUp'
 import EventTagsAdmin from '@/components/Event/EventTagsAdmin'
 import React from 'react'
 import type { EventTag } from '@/prisma-generated-pn-types'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 import type { EventListFilter } from '@/pageKits/events/links'
 
 type PropTypes = {
     eventTags: EventTag[],
     filter: EventListFilter
-    config: EventPagesConfig
+    pages: EventPages
     /** Whether the tags filter the archive rather than the coming events. */
     archive?: boolean
 }
@@ -17,7 +17,7 @@ type PropTypes = {
 export default function TagHeaderItem({
     eventTags,
     filter,
-    config,
+    pages,
     archive = false,
 }: PropTypes) {
     return (
@@ -26,7 +26,7 @@ export default function TagHeaderItem({
                 <EventTagsAdmin
                     eventTags={eventTags}
                     filter={filter}
-                    config={config}
+                    pages={pages}
                     archive={archive}
                 />
             </PopUpProvider>

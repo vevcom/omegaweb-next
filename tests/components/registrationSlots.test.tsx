@@ -179,7 +179,7 @@ async function show(period: typeof open, props: Partial<Props> = {}, permissions
 
 function registration(period: typeof open, props: Partial<Props> = {}) {
     return <RegistrationUI
-        config={speedInterviewPages}
+        pages={speedInterviewPages}
         event={speedInterview}
         variant={{ id: 1, ...period, takesRegistration: true }}
         registration={null}

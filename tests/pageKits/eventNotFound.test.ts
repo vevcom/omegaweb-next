@@ -6,7 +6,7 @@ import { companyPresentationPages } from '@/app/(careers)/career/company-present
 import { speedInterviewPages } from '@/app/(careers)/career/speed-interviews/config'
 import { testSession } from 'tests/utils'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 import type { SearchParams } from '@/app/ServerPage'
 
 // There is no request to read the domain from. The pages are imported after the mock, since an import at the
@@ -15,6 +15,7 @@ jest.mock('../../src/app/domainContextOfRequest', () => ({ redirectToServingDoma
 const loading = Promise.all([
     import('@/pageKits/events/pages/EventPage'),
     import('@/pageKits/events/pages/EventAttendancePage'),
+    import('@/app/ServerPage'),
 ])
 
 const NAME = 'Bare et arrangement'
@@ -46,8 +47,8 @@ beforeAll(async () => {
 
 describe('an event under pages that do not show its kind', () => {
     test('is not found', async () => {
-        const [{ eventPage }] = await loading
-        const titleUnder = (config: EventPagesConfig) => eventPage(config).generateMetadata(props)
+        const [{ eventPage }, , { serverPage }] = await loading
+        const titleUnder = (pages: EventPages) => serverPage(eventPage(pages)).generateMetadata(props)
 
         await expect(titleUnder(omegaEventPages)).resolves.toEqual({ title: NAME })
         await expect(titleUnder(companyPresentationPages)).rejects.toThrow(NOT_FOUND)
@@ -55,8 +56,8 @@ describe('an event under pages that do not show its kind', () => {
     })
 
     test('has no attendance page', async () => {
-        const [, { eventAttendancePage }] = await loading
-        const titleUnder = (config: EventPagesConfig) => eventAttendancePage(config).generateMetadata(props)
+        const [, { eventAttendancePage }, { serverPage }] = await loading
+        const titleUnder = (pages: EventPages) => serverPage(eventAttendancePage(pages)).generateMetadata(props)
 
         await expect(titleUnder(omegaEventPages)).resolves.toEqual({ title: `Oppmøte for ${NAME}` })
         await expect(titleUnder(companyPresentationPages)).rejects.toThrow(NOT_FOUND)

@@ -1,7 +1,7 @@
 import { eventListFilterOf, eventListParams, narrowedListOf } from '@/pageKits/events/filter'
 import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
-import { eventRoutes } from '@/pageKits/events/routes'
+import { eventPageKit } from '@/pageKits/events/kit'
 import { eventHomeRoutes, eventRoutesFrom } from '@/pageKits/events/routesOfEvent'
 import { searchOf } from '@/lib/routes/routes'
 import { eventHomePages } from '@/pageKits/events/homePages'
@@ -9,17 +9,17 @@ import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { companyPresentationPages } from '@/app/(careers)/career/company-presentations/config'
 import { speedInterviewPages } from '@/app/(careers)/career/speed-interviews/config'
 import { describe, expect, test } from '@jest/globals'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 import type { RawParams } from '@/lib/routes/routes'
 
-const filterOf = (config: EventPagesConfig, raw: RawParams) => (
-    eventListFilterOf(config, searchOf(eventRoutes(config).list, raw))
+const filterOf = (pages: EventPages, raw: RawParams) => (
+    eventListFilterOf(pages.config, searchOf(eventPageKit.routes(pages).list, raw))
 )
 
 describe('the filter of a list of events', () => {
     test('is narrowed to kinds only where the pages show several', () => {
-        expect(showsSeveralKinds(omegaEventPages)).toBe(true)
-        expect(showsSeveralKinds(companyPresentationPages)).toBe(false)
+        expect(showsSeveralKinds(omegaEventPages.config)).toBe(true)
+        expect(showsSeveralKinds(companyPresentationPages.config)).toBe(false)
         expect(filterOf(omegaEventPages, { 'event-kinds': 'ORDINARY,SPEED_INTERVIEW' }).kinds)
             .toEqual(['ORDINARY', 'SPEED_INTERVIEW'])
     })
@@ -27,14 +27,14 @@ describe('the filter of a list of events', () => {
     test('reads every kind the pages show until one is picked', () => {
         const unfiltered = filterOf(omegaEventPages, {})
         expect(unfiltered).toEqual({ tagNames: null, kinds: [], search: '' })
-        expect(eventListParams(omegaEventPages, unfiltered))
-            .toEqual({ tags: null, kinds: omegaEventPages.kindsToShow, name: undefined })
+        expect(eventListParams(omegaEventPages.config, unfiltered))
+            .toEqual({ tags: null, kinds: omegaEventPages.config.kindsToShow, name: undefined })
 
         const picked = filterOf(omegaEventPages, {
             'event-kinds': 'COMPANY_PRESENTATION', 'event-tags': 'Fest', search: 'jul',
         })
         expect(picked).toEqual({ tagNames: ['Fest'], kinds: ['COMPANY_PRESENTATION'], search: 'jul' })
-        expect(eventListParams(omegaEventPages, picked))
+        expect(eventListParams(omegaEventPages.config, picked))
             .toEqual({ tags: ['Fest'], kinds: ['COMPANY_PRESENTATION'], name: 'jul' })
     })
 
@@ -43,7 +43,7 @@ describe('the filter of a list of events', () => {
 
         const careers = filterOf(companyPresentationPages, { 'event-kinds': 'ORDINARY', 'event-tags': 'Fest' })
         expect(careers).toEqual({ tagNames: null, kinds: [], search: '' })
-        expect(eventListParams(companyPresentationPages, careers).kinds).toEqual(['COMPANY_PRESENTATION'])
+        expect(eventListParams(companyPresentationPages.config, careers).kinds).toEqual(['COMPANY_PRESENTATION'])
     })
 
     test('is carried by the links to the lists', () => {
@@ -90,26 +90,26 @@ describe('the link to an event', () => {
         const events = [presentation, party, { id: 9, name: 'Speed & co', kind: 'SPEED_INTERVIEW' } as const]
         for (const event of events) {
             expect(eventHomeRoutes(event).event(event).href).toBe(eventHomeLinks(event).event(event))
-            for (const config of [omegaEventPages, companyPresentationPages, speedInterviewPages]) {
-                const link = eventRoutesFrom(config, event).event(event)
-                expect(link.href).toBe(eventLinks(config).event(event))
-                expect(link.attendance.href).toBe(eventLinks(config).attendance(event))
+            for (const pages of [omegaEventPages, companyPresentationPages, speedInterviewPages]) {
+                const link = eventRoutesFrom(pages, event).event(event)
+                expect(link.href).toBe(eventLinks(pages).event(event))
+                expect(link.attendance.href).toBe(eventLinks(pages).attendance(event))
             }
         }
     })
 
     test('has home pages that show the kind they are the home of', () => {
         Object.entries(eventHomePages).forEach(([kind, pages]) => {
-            expect(pages.kindsToShow).toContain(kind)
+            expect(pages.config.kindsToShow).toContain(kind)
         })
     })
 })
 
 describe('a mount of the event pages', () => {
     test.each([omegaEventPages, companyPresentationPages, speedInterviewPages])(
-        'at $mountPath creates an event of a kind it shows to begin with',
+        'at $mount.mount creates an event of a kind it shows to begin with',
         pages => {
-            expect(pages.kindsToShow).toContain(pages.defaultKind)
+            expect(pages.config.kindsToShow).toContain(pages.config.defaultKind)
         },
     )
 })

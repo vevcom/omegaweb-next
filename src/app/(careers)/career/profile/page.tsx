@@ -86,7 +86,7 @@ const { page, generateMetadata } = serverPage({
                         {careerEventKinds.map((kind, index) => <Fragment key={kind}>
                             {index > 0 && (index === careerEventKinds.length - 1 ? ' og ' : ', ')}
                             <SiteLink to={eventHomeRoutes({ kind }).list}>
-                                {eventHomePages[kind].titles.current.toLowerCase()}
+                                {eventHomePages[kind].config.titles.current.toLowerCase()}
                             </SiteLink>
                         </Fragment>)}.
                     </p>

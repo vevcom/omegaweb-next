@@ -3,7 +3,7 @@ import { defineLinks } from '@/lib/sites/defineLinks'
 import { formatVevenUri } from '@/lib/urlEncoding'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import type { AppHref } from '@/lib/sites/href'
-import type { EventPagesConfig } from './config'
+import type { EventPages } from './config'
 import type { EventKind } from '@/prisma-generated-pn-types'
 
 type EventRef = { name: string, id: number, kind: EventKind }
@@ -26,7 +26,7 @@ const listQuery = ({ tagNames, kinds, search }: EventListFilter = {}) => [
     search ? QueryParams.search.encodeUrl(search) : null,
 ].filter(param => param !== null).join('&')
 
-export const eventLinks = defineLinks<EventPagesConfig, EventLinks>((href, config): EventLinks => {
+export const eventLinks = defineLinks<EventPages, EventLinks>((href, { config }): EventLinks => {
     const shows = (event: EventRef) => config.kindsToShow.includes(event.kind)
     return {
         list: filter => href('', listQuery(filter)),
@@ -39,8 +39,8 @@ export const eventLinks = defineLinks<EventPagesConfig, EventLinks>((href, confi
 })
 
 /** The link to the list of coming events, or to the archive, for what narrows the list it is shown on. */
-export function eventListLink(config: EventPagesConfig, archive: boolean) {
-    return archive ? eventLinks(config).archive : eventLinks(config).list
+export function eventListLink(pages: EventPages, archive: boolean) {
+    return archive ? eventLinks(pages).archive : eventLinks(pages).list
 }
 
 /** The links of the home pages of the event's kind, for what is rendered on no pages, as a notification is. */

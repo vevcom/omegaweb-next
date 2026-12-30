@@ -21,7 +21,7 @@ export async function setupOf(eventId: number): Promise<PropTypes> {
         event,
         access: await readEventAccess.internalCall({ prisma, params: { id: eventId } }),
         adminVisibilityKnown: true,
-        config: omegaEventPages,
+        pages: omegaEventPages,
         eventTags: [],
         committees: null,
         ledgerAccounts: [],

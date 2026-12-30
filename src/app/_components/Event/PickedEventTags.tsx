@@ -2,19 +2,19 @@ import EventTag from './EventTag'
 import { narrowedListOf } from '@/pageKits/events/filter'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { EventTag as EventTagT } from '@/prisma-generated-pn-types'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 import type { EventListFilter } from '@/pageKits/events/links'
 
 /** The tags a list of events is narrowed to. Each links to the list without it. */
-export default function PickedEventTags({ config, filter, eventTags, archive = false }: {
-    config: EventPagesConfig,
+export default function PickedEventTags({ pages, filter, eventTags, archive = false }: {
+    pages: EventPages,
     filter: EventListFilter,
     /** The tags to find the picked ones among. */
     eventTags: EventTagT[],
     /** Whether the list is the archive rather than the coming events. */
     archive?: boolean,
 }) {
-    const linkTo = narrowedListOf(config, archive)
+    const linkTo = narrowedListOf(pages, archive)
     const pickedTagNames = filter.tagNames ?? []
 
     return <div className="

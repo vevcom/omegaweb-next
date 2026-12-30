@@ -1,7 +1,7 @@
 import { careerJobAdRoutes } from '@/app/(careers)/career/job-ads/routes'
 import { careerEventKinds } from '@/app/(careers)/eventKinds'
 import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
-import { eventRoutes } from '@/pageKits/events/routes'
+import { eventPageKit } from '@/pageKits/events/kit'
 import { eventHomePages } from '@/pageKits/events/homePages'
 import { eventKinds } from '@/services/events/kinds'
 import { bandClassName, innerClassName } from '@/app/(careers)/_lib/careersClassNames'
@@ -76,10 +76,10 @@ export default function CareerFrontpageHighlights({ highlights }: PropTypes) {
                         {careerEventKinds.map(kind => (
                             <SiteLink
                                 key={kind}
-                                to={eventRoutes(eventHomePages[kind]).list}
+                                to={eventPageKit.routes(eventHomePages[kind]).list}
                                 className="text-careers-navy text-m font-semibold"
                             >
-                                Alle {eventHomePages[kind].titles.current.toLowerCase()} →
+                                Alle {eventHomePages[kind].config.titles.current.toLowerCase()} →
                             </SiteLink>
                         ))}
                     </div>

@@ -98,7 +98,7 @@ export default function EventAdmin({
                     event={event}
                     problems={publishProblems}
                     access={setup.access}
-                    config={setup.config}
+                    pages={setup.pages}
                 />
             </TabPanel>}
         </Tabs>

@@ -1,6 +1,6 @@
 import { showsSeveralKinds } from './config'
-import { eventRoutes } from './routes'
-import type { EventPagesConfig } from './config'
+import { eventPageKit } from './kit'
+import type { EventPages, EventPagesConfig } from './config'
 import type { EventListFilter } from './links'
 
 /** The search parameters of a list, as its route reads them. */
@@ -32,9 +32,9 @@ export function eventListParams(config: EventPagesConfig, filter: Required<Event
 }
 
 /** The link to the list of coming events, or to the archive, for what narrows the list it is shown on. */
-export function narrowedListOf(config: EventPagesConfig, archive: boolean) {
-    const pages = eventRoutes(config)
-    const list = archive ? pages.archive : pages.list
+export function narrowedListOf(pages: EventPages, archive: boolean) {
+    const routes = eventPageKit.routes(pages)
+    const list = archive ? routes.archive : routes.list
     return ({ tagNames, kinds, search }: EventListFilter) => list.query({
         eventTags: tagNames?.length ? tagNames : null,
         eventKinds: kinds?.length ? kinds : null,

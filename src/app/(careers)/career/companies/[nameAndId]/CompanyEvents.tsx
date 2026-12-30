@@ -22,7 +22,7 @@ export default function CompanyEvents({ eventsOfKinds }: PropTypes) {
             {coming.length > 0 && <>
                 <h3 className="text-m">Kommende</h3>
                 <div className="row-list">
-                    {coming.map(event => <EventCard key={event.id} event={event} config={eventHomePages[kind]} />)}
+                    {coming.map(event => <EventCard key={event.id} event={event} pages={eventHomePages[kind]} />)}
                 </div>
             </>}
             {earlier.length > 0 && <>
@@ -33,7 +33,7 @@ export default function CompanyEvents({ eventsOfKinds }: PropTypes) {
                     startPage={{ page: 0, pageSize: earlierEventsPageSize }}
                     details={earlierDetails}
                 >
-                    <CompanyEarlierEvents config={eventHomePages[kind]} />
+                    <CompanyEarlierEvents pages={eventHomePages[kind]} />
                 </Paging.Provider>
             </>}
         </section>

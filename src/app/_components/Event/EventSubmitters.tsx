@@ -1,22 +1,22 @@
 'use client'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
-import { eventRoutes } from '@/pageKits/events/routes'
+import { eventPageKit } from '@/pageKits/events/kit'
 import { eventRoutesFrom } from '@/pageKits/events/routesOfEvent'
 import { eventKindOptions } from '@/services/events/kinds'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 import type { Committee } from '@/prisma-generated-pn-types'
 
 export const DestroyEventSubmitter = Submitter.fromCapability({
     capability: eventCapabilities.destroy,
-    navigateOnSuccess: (saved, config: EventPagesConfig) => eventRoutes(config).list.href,
+    navigateOnSuccess: (saved, pages: EventPages) => eventPageKit.routes(pages).list.href,
 })
 
 export const CreateEventSubmitter = Submitter.fromCapability(
     {
         capability: eventCapabilities.create,
-        navigateOnSuccess: (saved, config: EventPagesConfig, event) => (
-            eventRoutesFrom(config, event).event(event).href
+        navigateOnSuccess: (saved, pages: EventPages, event) => (
+            eventRoutesFrom(pages, event).event(event).href
         ),
     },
     ({ Field }) => ({ committees }: {

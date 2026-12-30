@@ -5,7 +5,7 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { eventRoutesFrom } from '@/pageKits/events/routesOfEvent'
 import type { BodyProps as EventSetupProps } from './EventSetupForm'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 import type { EventKind } from '@/prisma-generated-pn-types'
 
 const eventSetupConfig = {
@@ -15,9 +15,9 @@ const eventSetupConfig = {
     // The page of the event is named by the event, so a save goes to it by the name saved.
     navigateOnSuccess: (
         saved: { name?: unknown },
-        { config, id, kind }: { config: EventPagesConfig, id: number, kind: EventKind },
+        { pages, id, kind }: { pages: EventPages, id: number, kind: EventKind },
     ) => (typeof saved.name === 'string'
-        ? eventRoutesFrom(config, { kind }).event({ name: saved.name, id }).href
+        ? eventRoutesFrom(pages, { kind }).event({ name: saved.name, id }).href
         : null),
 }
 

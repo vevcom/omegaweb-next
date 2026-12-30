@@ -70,7 +70,7 @@ test('a row of the upcoming registrations says on one line, for a phone, when th
     const [registration] = await eventRegistrationOperations.readUpcomingOfUser.internalCall({
         params: { userId: user.id, kinds: ['ORDINARY'] },
     })
-    const html = renderToStaticMarkup(<UpcomingRegistrationRow registration={registration} config={omegaEventPages} />)
+    const html = renderToStaticMarkup(<UpcomingRegistrationRow registration={registration} pages={omegaEventPages} />)
     expect(detailsLine.exec(html)?.[1].replaceAll('\u00a0', ' ')).toBe('18:00 – 1. jul 02:30 · EL5')
 })
 
@@ -82,7 +82,7 @@ async function partOfCards(pattern: RegExp, setups: Record<string, Setup>) {
     const { default: EventCard } = await loading
     const events = await eventOperations.readManyCurrent.internalCall({ params: { tags: null, kinds: ['ORDINARY'] } })
     return Object.fromEntries(events.filter(event => event.name in setups).map(event => {
-        const html = renderToStaticMarkup(<EventCard event={event} config={omegaEventPages} />)
+        const html = renderToStaticMarkup(<EventCard event={event} pages={omegaEventPages} />)
         return [event.name, pattern.exec(html)?.[1].replaceAll('\u00a0', ' ')]
     }))
 }

@@ -6,14 +6,14 @@ import { narrowedListOf, toggled } from '@/pageKits/events/filter'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { EventTag as EventTagT } from '@/prisma-generated-pn-types'
-import type { EventPagesConfig } from '@/pageKits/events/config'
+import type { EventPages } from '@/pageKits/events/config'
 import type { EventListFilter } from '@/pageKits/events/links'
 
 type PropTypes = {
     eventTags: EventTagT[]
     /** What the list is narrowed to now. Picking a tag links to the list with it added or removed. */
     filter: EventListFilter
-    config: EventPagesConfig
+    pages: EventPages
     /** Whether the tags filter the archive rather than the coming events. */
     archive: boolean
 }
@@ -28,10 +28,10 @@ const pickedClassName = `
 export default function EventTagsAdmin({
     eventTags,
     filter,
-    config,
+    pages,
     archive,
 }: PropTypes) {
-    const linkTo = narrowedListOf(config, archive)
+    const linkTo = narrowedListOf(pages, archive)
     const pickedTagNames = filter.tagNames ?? []
     return (
         <div className="max-h-[80svh]">
