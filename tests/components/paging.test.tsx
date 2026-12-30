@@ -81,13 +81,23 @@ describe('Paging.LoadMore', () => {
         expect(propsOf(list.labelled('BUTTON', more)).disabled).toBe(false)
     })
 
-    test('keeps the rows and says why a page was refused, and offers no more', async () => {
+    test('keeps the rows and says why a page was refused, and offers no more where it would be again', async () => {
         read.mockResolvedValue(createActionError('BAD PARAMETERS', 'Listen er stengt'))
         const list = await shown(<Mounted first={rows(1, 2)}><Loaded /></Mounted>)
 
         await list.press(more)
         expect(list.text()).toBe('[1][2]Listen er stengt')
         expect(list.all('P').map(line => propsOf(line).role)).toEqual(['alert'])
+    })
+
+    test('reads a page that failed again on its button, after the rows there are', async () => {
+        read.mockResolvedValueOnce(createActionError('UNKNOWN ERROR'))
+        const list = await shown(<Mounted first={rows(1, 2)}><Loaded /></Mounted>)
+
+        await list.press(more)
+        expect([list.text(), asked]).toEqual([`[1][2]En ukjent feil har oppstått${more}`, []])
+        await list.press(more)
+        expect([list.text(), asked]).toEqual([`[1][2][3][4]${more}`, [2]])
     })
 
     test('leaves out the rows whoever mounts the paging has rendered', async () => {

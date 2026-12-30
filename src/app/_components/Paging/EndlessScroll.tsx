@@ -1,5 +1,6 @@
 'use client'
 import { drawRows } from './drawRows'
+import { standsOnRetry } from './standsOnRetry'
 import ActionErrorMessage from '@/components/ActionErrorMessage/ActionErrorMessage'
 import Button from '@/components/UI/Button'
 import { usePagingData } from '@/contexts/paging/MakePaging'
@@ -11,7 +12,6 @@ import React, {
 } from 'react'
 import { useInView } from 'react-intersection-observer'
 import type { ReadablePaging } from '@/contexts/paging/MakePaging'
-import type { ActionError } from '@/services/actionTypes'
 
 type PropTypes<Data, Cursor, Details> = {
     paging: ReadablePaging<Data, Cursor, Details>,
@@ -108,9 +108,4 @@ export default function EndlessScroll<Data, Cursor, Details>({
             {loadingInfoWrapper ? loadingInfoWrapper(loadingInfo) : loadingInfo}
         </>
     )
-}
-
-/** Whether the same page would be refused again. An authorizer's refusal may not be, once the session is another. */
-function standsOnRetry({ httpCode, errorCode }: ActionError) {
-    return httpCode < 500 && errorCode !== 'UNAUTHENTICATED' && errorCode !== 'UNAUTHORIZED'
 }
