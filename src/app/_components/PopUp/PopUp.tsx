@@ -1,9 +1,8 @@
 'use client'
 
+import Dialog from './Dialog'
 import { popUpClassNames } from './popUpClassNames'
-import useKeyPress from '@/hooks/useKeyPress'
-import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
-import useClickOutsideRef from '@/hooks/useClickOutsideRef'
+import { PopUpContext } from '@/contexts/PopUp'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import useDomainContext from '@/hooks/useDomainContext'
 import { appHref } from '@/lib/sites/href'
@@ -19,65 +18,31 @@ type DialogPropTypes = {
     children: ReactNode,
     triggerRef: RefObject<HTMLButtonElement | null>,
     close: () => void,
+    firstFocusRef?: RefObject<HTMLButtonElement | null>,
+    modal?: boolean,
     ariaLabelledBy?: string,
 }
 
-/**
- * An open pop-up, shown through a portal where the PopUpProvider shows pop-ups. It mounts when the
- * pop-up opens and unmounts when it closes, which is when focus is moved into it and given back to
- * whatever opened it.
- */
-export function PopUpDialog({ children, triggerRef, close, ariaLabelledBy }: DialogPropTypes) {
-    const closeButtonRef = useRef<HTMLButtonElement>(null)
-    const mainRef = useClickOutsideRef(close)
-    useKeyPress('Escape', close)
-
-    useEffect(() => {
-        // Safari does not focus a button when it is clicked, so the pop-up's own trigger is preferred.
-        const returnFocusTo = triggerRef.current
-            ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
-        closeButtonRef.current?.focus({ preventScroll: true })
-        return () => returnFocusTo?.focus({ preventScroll: true })
-    }, [triggerRef])
-
+/** The box of an open pop-up and of a question, shown through a portal where the PopUpProvider shows pop-ups. */
+export function PopUpDialog({ children, triggerRef, close, firstFocusRef, modal, ariaLabelledBy }: DialogPropTypes) {
     return (
-        <div className={popUpClassNames.popUp}>
-            {/*
-              * Escape closes every pop-up through the window. Stopping it here, where it passes on its way
-              * there, closes only the innermost pop-up the focus is in. The dialog takes focus itself, so
-              * a click on its text keeps the focus inside.
-              */}
-            <div
-                className={popUpClassNames.main}
-                ref={mainRef}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby={ariaLabelledBy}
-                tabIndex={-1}
-                onKeyUp={event => {
-                    if (event.key !== 'Escape') return
-                    event.stopPropagation()
-                    close()
-                }}
-            >
-                <div className={popUpClassNames.overflow}>
-                    <button
-                        ref={closeButtonRef}
-                        type="button"
-                        className={popUpClassNames.closeBtn}
-                        onClick={close}
-                        aria-label="Lukk"
-                    >
-                        <FontAwesomeIcon icon={faXmark} />
-                    </button>
-                    <div>
-                        <InsidePopUpContext.Provider value={true}>
-                            { children }
-                        </InsidePopUpContext.Provider>
-                    </div>
-                </div>
+        <Dialog
+            close={close}
+            triggerRef={triggerRef}
+            firstFocusRef={firstFocusRef}
+            modal={modal}
+            ariaLabelledBy={ariaLabelledBy}
+            className={popUpClassNames.main}
+            backdropClassName={popUpClassNames.popUp}
+        >
+            {/* Before what scrolls, which the browser may give the focus as the dialog opens. */}
+            <button type="button" className={popUpClassNames.closeBtn} onClick={close} aria-label="Lukk">
+                <FontAwesomeIcon icon={faXmark} />
+            </button>
+            <div className={popUpClassNames.overflow}>
+                <div>{children}</div>
             </div>
-        </div>
+        </Dialog>
     )
 }
 
@@ -90,6 +55,8 @@ export type PropTypes = {
     /** The accessible name of the button that opens the pop-up, for one that shows only an icon. */
     ariaLabel?: string,
     storeInUrl?: boolean,
+    /** False where a card is paid with: the bank's own check is put in the body, which a modal dialog would cover. */
+    modal?: boolean,
     popUpKey: PopUpKeyType
 }
 
@@ -102,6 +69,7 @@ export default function PopUp({
     showButtonStyle,
     ariaLabel,
     storeInUrl = false,
+    modal,
 }: PropTypes) {
     const router = useSiteRouter()
     const searchParams = useSearchParams()
@@ -203,7 +171,7 @@ export default function PopUp({
         isOpen && keyOfCurrentNode === popUpKey && container && createPortal(
             // Content that loads lazily would otherwise suspend past the pop-up, and the page around it with it.
             <Suspense fallback={null}>
-                <PopUpDialog triggerRef={triggerRef} close={handleClosing}>
+                <PopUpDialog triggerRef={triggerRef} close={handleClosing} modal={modal}>
                     { children }
                 </PopUpDialog>
             </Suspense>,

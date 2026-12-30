@@ -38,7 +38,11 @@ export default function ImagePanelImage({ image, selected, onOpenDisplay, onTogg
                     z-1 absolute top-0 left-0 w-full h-full opacity-0 border-none bg-transparent
                     hover:cursor-pointer
                 "
-                onClick={handleTileClick}
+                onClick={event => {
+                    // Safari does not focus a button when it is clicked, and the display gives back the focus it took.
+                    event.currentTarget.focus({ preventScroll: true })
+                    handleTileClick()
+                }}
                 aria-label={onOpenDisplay ? `Åpne ${image.name}` : `Velg ${image.name}`}
                 aria-pressed={onOpenDisplay ? undefined : selected}
             />}

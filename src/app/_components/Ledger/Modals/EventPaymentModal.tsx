@@ -74,6 +74,7 @@ export default function EventPaymentModal({
     return <Form.Allowed submitter={pay}>
         <PopUp
             popUpKey="eventPaymentModal"
+            modal={false}
             customShowButton={(open) => <Button onClick={open} color="primary">{triggerLabel}</Button>}
         >
             <div className="w-[min(500px,calc(100svw-3rem))]">

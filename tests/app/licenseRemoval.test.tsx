@@ -37,7 +37,7 @@ test('deleting a license asks first', async () => {
     const { prelude } = await prerender(<PageTitleProvider>{page}</PageTitleProvider>)
     const markup = await new Response(prelude).text()
 
-    expect(markup).toMatch(/<button[^>]*type="button"[^>]*>Slett</)
+    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Slett</)
     expect(markup).toContain('<q>Er du sikker på at du vil slette lisensen «CC BY 4.0»? '
         + 'Den kan da ikke lenger velges for bilder.</q>')
 })

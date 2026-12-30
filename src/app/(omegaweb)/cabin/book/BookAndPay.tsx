@@ -44,6 +44,7 @@ const paymentMethodNames: Record<PaymentProvider, string> = {
 export default function BookAndPay(props: Props) {
     return <PopUp
         popUpKey={popUpKey}
+        modal={false}
         customShowButton={(open) => <Button onClick={open} color="primary">Betal og book</Button>}
     >
         <div className="w-[min(500px,calc(100svw-3rem))]">

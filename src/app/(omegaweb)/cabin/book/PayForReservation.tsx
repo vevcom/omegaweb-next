@@ -31,6 +31,7 @@ export default function PayForReservation({ reservation, userId, availableBalanc
     return <Form.Allowed submitter={pay}>
         <PopUp
             popUpKey="cabinBookingPaymentModal"
+            modal={false}
             customShowButton={(open) => <Button onClick={open} color="primary">Fullfør betaling</Button>}
         >
             <div className="w-[min(500px,calc(100svw-3rem))]">

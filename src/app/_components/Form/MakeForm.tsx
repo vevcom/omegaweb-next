@@ -569,15 +569,15 @@ export function targetKeyOf(target: unknown[]) {
 }
 
 /**
- * Whether the mouse went down on a button that submits this form, or opens the confirmation that
- * does: its own, a `Form.SubmitButton` or the button of its save bar. With touch the browser sends
- * the same mouse down before it moves the focus.
+ * Whether the mouse went down on a button that submits this form or asks before it does: its own, a
+ * `Form.SubmitButton` or the button of its save bar. With touch the browser sends the same mouse down
+ * before it moves the focus.
  */
 function pressesSubmit(event: MouseEvent<HTMLFormElement>) {
     const button = event.target instanceof Element ? event.target.closest('button') : null
     return event.button === 0
         && button?.form === event.currentTarget
-        && (button.type === 'submit' || button.dataset.confirmsSubmit !== undefined)
+        && button.type === 'submit'
 }
 
 /**

@@ -21,11 +21,13 @@ checks that it is unique. A pop-up in a list carries the id of its row, as
 
 ## The props
 
-They are `PropTypes` in `PopUp.tsx`, and most say themselves what they are. Two do not:
+They are `PropTypes` in `PopUp.tsx`, and most say themselves what they are. Three do not:
 
 - **`customShowButton`** draws something else than the button. It is a function given `open`, as in
   `src/app/_components/Ledger/Modals/DepositModal.tsx`.
 - **`storeInUrl`** keeps the open pop-up in the address of the page, so a link can open it. Its `popUpKey` must then be text.
+- **`modal={false}`** leaves the page behind within reach. Every pop-up that a card is paid with in has it, since the
+  bank's own check may be put in `<body>`, where a modal dialog covers it and lets no one press it.
 
 ## How it behaves
 
@@ -68,5 +70,5 @@ The content is drawn by a React portal in the `PopUpProvider` of `src/contexts/P
   `<html>`, the user's own theme.
 
 A pop-up opened from inside a pop-up would close the one it stands in. Where both must be open, the content of the
-outer one is wrapped in a `PopUpProvider` of its own, as `src/app/_components/Event/TagHeaderItem.tsx` does. A
-component can ask `InsidePopUpContext` whether it stands in a pop-up.
+outer one is wrapped in a `PopUpProvider` of its own, as `src/app/_components/Event/TagHeaderItem.tsx` does. The
+question a form asks before it submits needs none: it is a dialog of its own, in front of the pop-up.

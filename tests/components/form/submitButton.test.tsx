@@ -45,7 +45,7 @@ describe('the form\'s own submit button', () => {
         />)
 
         expect(plain).toMatch(/<button[^>]*class="[^"]*w-auto![^>]*type="submit"[^>]*><b>↑<\/b><\/button>/)
-        expect(confirmed).toMatch(/<button[^>]*class="[^"]*w-auto![^>]*data-confirms-submit="true"[^>]*><b>↑<\/b><\/button>/)
+        expect(confirmed).toMatch(/<button[^>]*class="[^"]*w-auto![^>]*type="submit"[^>]*><b>↑<\/b><\/button>/)
     })
 })
 
@@ -71,14 +71,14 @@ describe('a placed submit button', () => {
         expect(ofItsOwn).not.toContain('btn-error')
     })
 
-    test('asks its confirmation with a button marked as one that submits', () => {
+    test('asks its confirmation with a submit button, which Enter in a field presses', () => {
         const { RenameSubmitter } = fixtures
         const button = <Form.SubmitButton confirmation={{ confirm: true, text: 'Sikker?' }}>Slett</Form.SubmitButton>
         const rendered = renderToStaticMarkup(
             <Form.Form submitter={RenameSubmitter} submitButton={false} props={{ inside: button }} />
         )
 
-        expect(rendered).toMatch(/<button[^>]*type="button"[^>]*data-confirms-submit="true"[^>]*>Slett<\/button>/)
+        expect(rendered).toMatch(/<button[^>]*type="submit"[^>]*>Slett<\/button>/)
     })
 
     test('is refused inside a form that saves itself, which renders no form for it to submit', () => {
@@ -118,7 +118,7 @@ describe('a disabled submitter', () => {
 
         expect(own).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Lagre<\/button>/)
         expect(placed).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Lagre<\/button>/)
-        expect(confirmed).toMatch(/<button[^>]*type="button"[^>]*disabled=""[^>]*>Slett<\/button>/)
+        expect(confirmed).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Slett<\/button>/)
         expect(enabled).not.toContain('disabled=""')
     })
 })

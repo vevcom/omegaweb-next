@@ -29,7 +29,7 @@ test('the cross of a saved card asks before the card is taken away', async () =>
         }]}
     />)
 
-    expect(markup).toMatch(/<button[^>]*type="button"/)
+    expect(markup).toMatch(/<button[^>]*type="submit"/)
     expect(markup).toContain('<q>Er du sikker på at du vil fjerne dette kortet? '
         + 'Det må legges inn på nytt for å lagres igjen.</q>')
 })

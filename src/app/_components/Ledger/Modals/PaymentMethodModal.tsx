@@ -28,6 +28,7 @@ export default function PaymentMethodModal({ userId }: PropTypes) {
         <Form.Allowed submitter={addOfUser}>
             <PopUp
                 popUpKey="PaymentMethodModal"
+                modal={false}
                 customShowButton={(open) => <Button onClick={open} className="self-start">Legg til bankkort</Button>}
             >
                 <h3>Legg til bankkort</h3>

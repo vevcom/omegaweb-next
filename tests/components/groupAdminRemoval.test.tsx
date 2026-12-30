@@ -43,7 +43,7 @@ test('taking the admin from a member asks first, and making one an admin does no
         }]}
     />)
 
-    expect(markup).toMatch(/<button[^>]*type="button"[^>]*>Fjern admin</)
+    expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Fjern admin</)
     expect(markup).toContain('<q>Fjerne Anne Admin som administrator av gruppen i orden 105?</q>')
     expect(markup).toMatch(/<button[^>]*type="submit"[^>]*>Gjør til admin</)
 })

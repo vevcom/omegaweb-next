@@ -4,6 +4,7 @@ import LedgerTransactionDetails, { transactionPurposeNames, transactionStateName
 import PopUp from '@/components/PopUp/PopUp'
 import { displayAmount } from '@/lib/currency/convert'
 import { displayDate } from '@/lib/dates/displayDate'
+import { useRef } from 'react'
 import type { ExpandedLedgerTransaction } from '@/services/ledger/transactions/types'
 
 type Props = {
@@ -13,14 +14,15 @@ type Props = {
 
 // Incomplete (PENDING) transactions are shown in italic; terminal-but-unsuccessful (FAILED,
 // CANCELED) transactions are struck through. SUCCEEDED is the plain/default style. The detailed
-// popup still spells the state out in full.
+// popup still spells the state out in full. A line does not reach into a button by itself.
 function stateStyle(state: ExpandedLedgerTransaction['state']) {
     if (state === 'PENDING') return 'italic'
-    if (state === 'FAILED' || state === 'CANCELED') return 'line-through'
+    if (state === 'FAILED' || state === 'CANCELED') return 'line-through [&_button]:line-through'
     return undefined
 }
 
 export default function LedgerTransactionRow({ transaction, accountId }: Props) {
+    const buttonRef = useRef<HTMLButtonElement>(null)
     const totalFunds = (
         transaction.ledgerEntries?.reduce((sum, entry) => sum + Math.abs(entry.funds), 0)
         + Math.abs(transaction.payment?.funds ?? 0)
@@ -28,9 +30,12 @@ export default function LedgerTransactionRow({ transaction, accountId }: Props) 
 
     const fundsChange = transaction.ledgerEntries.find(entry => entry.ledgerAccountId === accountId)?.funds ?? null
 
+    const description = transaction.description ?? transactionPurposeNames[transaction.purpose]
+
     const rowClassName = `
         cursor-pointer
         hover:bg-base-300
+        has-focus-visible:outline-2 has-focus-visible:outline-primary has-focus-visible:-outline-offset-2
         [&_td]:text-base-content
         [&_b]:text-base-content
         ${stateStyle(transaction.state)}
@@ -39,9 +44,27 @@ export default function LedgerTransactionRow({ transaction, accountId }: Props) 
     return <PopUp
         popUpKey={`LedgerTransactionDetails${transaction.id}`}
         customShowButton={open => (
-            <tr className={rowClassName} onClick={open}>
+            <tr
+                className={rowClassName}
+                onClick={() => {
+                    // Given back as the details close, also after a press beside the button.
+                    buttonRef.current?.focus({ preventScroll: true })
+                    open()
+                }}
+            >
                 <td>{displayDate(transaction.createdAt)}</td>
-                <td>{transaction.description ?? transactionPurposeNames[transaction.purpose]}</td>
+                <td>
+                    {/* For the keyboard and a screen reader. The row hears the press, as it does one beside the button. */}
+                    <button
+                        ref={buttonRef}
+                        type="button"
+                        className="cursor-pointer text-left outline-none"
+                        aria-haspopup="dialog"
+                        aria-label={`${description}, ${displayDate(transaction.createdAt)}`}
+                    >
+                        {description}
+                    </button>
+                </td>
                 <td>{transactionStateNames[transaction.state]}</td>
                 <td className="text-right"><b>{displayAmount(totalFunds)}</b></td>
                 <td className="text-right">
