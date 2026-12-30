@@ -147,7 +147,7 @@ export const oidcOperations = {
                 prisma,
             })
             if (userId === null) throw new ServiceError('DISSALLOWED', 'Koden er ikke for en bruker')
-            const claims = await userClaims(userId, scopes)
+            const claims = await userClaims(userId, scopes, client)
             const identity = { clientId: grant.clientId, userId }
             return {
                 access_token: signAccessToken({ ...identity, scopes, claims }),
@@ -169,7 +169,8 @@ export const oidcOperations = {
             const token = verifyAccessToken(params.accessToken)
             const client = await oidcClientOf(token.clientId)
             if (!client) throw new ServiceError('JWT INVALID', 'The client of the token is gone')
-            return { sub: String(token.userId), ...await userClaims(token.userId, scopesGivenTo(client, token.scopes)) }
+            const claims = await userClaims(token.userId, scopesGivenTo(client, token.scopes), client)
+            return { sub: String(token.userId), ...claims }
         },
     }),
 

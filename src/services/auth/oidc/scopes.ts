@@ -2,15 +2,19 @@ import '@ow-server-only'
 import { OIDC_CHAT_ACCOUNT_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES, oidcScopeOf } from './scopeNames'
 import { userOperations } from '@/services/users/operations'
 import { chatUserOperations } from '@/services/chat/users/operations'
+import type { OidcClient } from './implementSpecialService'
 import type { OidcScope } from './scopeNames'
 import type { UserFiltered } from '@/services/users/types'
 import type { Awaitable } from '@/lib/awaitable'
 
-/** What a claim says: a string, or a list, as `groups` is. */
+/** What a claim says: a string, or a list, as `roles` is. */
 export type ClaimValue = string | string[]
 
-/** How a claim is read for the user the token is about. */
-type ClaimResolver = (user: UserFiltered) => Awaitable<ClaimValue>
+/** The client the claims are for, as far as they differ between clients. */
+type ClaimsClient = Pick<OidcClient, 'rolesOf'>
+
+/** How a claim is read for the user the token is about, and the client that is told. */
+type ClaimResolver = (user: UserFiltered, client: ClaimsClient) => Awaitable<ClaimValue>
 
 type OidcScopeDefinition = {
     /** The claims the scope gives, and how each is read. */
@@ -57,6 +61,10 @@ export const oidcScopes = {
                 (await chatUserOperations.read.internalCall({ params: { userId: user.id } })).localpart,
         },
     },
+    /** The names of the roles that the client reads and the user has, an empty list where there are none. */
+    roles: {
+        claims: { roles: (user, client) => client.rolesOf(user.id) },
+    },
 } as const satisfies Record<OidcScope, OidcScopeDefinition>
 
 /** Every claim a token may carry: the subject, and the claims of the scopes. */
@@ -65,13 +73,20 @@ export const OIDC_CLAIMS = ['sub', ...OIDC_SCOPES.flatMap(scope => Object.keys(o
 /** The claims of a user, by name. */
 export type UserClaims = Record<string, ClaimValue>
 
-/** What the scopes asked for say about a user: the claims of each, resolved for them. The subject is not among them. */
-export async function userClaims(userId: number, scopes: readonly string[]): Promise<UserClaims> {
+/**
+ * What the scopes asked for tell the client about a user: the claims of each, resolved for them. The
+ * subject is not among them.
+ */
+export async function userClaims(
+    userId: number, scopes: readonly string[], client: ClaimsClient,
+): Promise<UserClaims> {
     const user = await userOperations.read.internalCall({ params: { id: userId } })
     const resolvers = scopes
         .map(oidcScopeOf)
         .filter(scope => scope !== null)
         .flatMap(scope => Object.entries(oidcScopes[scope].claims) as [string, ClaimResolver][])
-    const claims = await Promise.all(resolvers.map(async ([claim, resolve]) => [claim, await resolve(user)] as const))
+    const claims = await Promise.all(
+        resolvers.map(async ([claim, resolve]) => [claim, await resolve(user, client)] as const)
+    )
     return Object.fromEntries(claims)
 }

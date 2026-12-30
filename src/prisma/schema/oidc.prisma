@@ -33,4 +33,35 @@ model OidcService {
   scopes       String[]
   // The sha256 of the service's secret, or null for a public service, which has none.
   secretHash   String?
+  // The roles it reads. A user's other roles it is not told.
+  roles        OidcServiceRole[]
+}
+
+// A word that tells a service what a user may do there, see src/services/auth/oidc/roles. The active members of
+// its groups have it.
+model OidcRole {
+  id          Int               @id @default(autoincrement())
+  // What a service is told, which it goes by, so it never changes.
+  name        String            @unique
+  description String
+  groups      OidcRoleGroup[]
+  services    OidcServiceRole[]
+}
+
+model OidcRoleGroup {
+  role    OidcRole @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  roleId  Int
+  group   Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  groupId Int
+
+  @@id([roleId, groupId])
+}
+
+model OidcServiceRole {
+  service   OidcService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceId Int
+  role      OidcRole    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  roleId    Int
+
+  @@id([serviceId, roleId])
 }

@@ -34,6 +34,8 @@ export const oidcServiceDataFieldSchemas = z.object({
         .refine(scopes => scopes.includes('openid'), 'Tjenesten må få openid for å logge inn noen'),
     /** Whether the service is given a secret, for one that can keep it. */
     withSecret: z.boolean(),
+    basedOnRoleIds: z.number().array(),
+    roleIds: z.number().array().transform(ids => Array.from(new Set(ids))),
 })
 
 export const oidcServiceParamsFieldSchemas = z.object({

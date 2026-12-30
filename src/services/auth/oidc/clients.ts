@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { oidcIssuer } from './constants'
+import { oidcRoleOperations } from './roles/operations'
 import { OIDC_CLIENT_ID } from './services/constants'
 import { assertOidcCredentials } from './services/credentials'
 import { oidcServiceOperations } from './services/operations'
@@ -36,5 +37,8 @@ async function dynamicOidcClientOf(clientId: string): Promise<OidcClient | null>
         scopes: service.scopes,
         forUsersAlone: true,
         authenticate: sent => assertOidcCredentials(service, sent),
+        rolesOf: userId => oidcRoleOperations.internal.readNamesForService.internalCall({
+            params: { serviceId: service.id, userId },
+        }),
     }
 }

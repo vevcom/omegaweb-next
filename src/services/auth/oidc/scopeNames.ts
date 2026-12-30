@@ -13,7 +13,9 @@ export const OIDC_CHAT_ACCOUNT_SCOPE = 'chat_account'
  * `oidcScopes` in scopes.ts, which the compiler holds to these names. They are here, apart from the
  * server, so the schemas can read them.
  */
-export const OIDC_SCOPES = ['openid', 'profile', 'email', OIDC_MAIL_SCOPE, OIDC_CHAT_ACCOUNT_SCOPE] as const
+export const OIDC_SCOPES = [
+    'openid', 'profile', 'email', OIDC_MAIL_SCOPE, OIDC_CHAT_ACCOUNT_SCOPE, 'roles',
+] as const
 
 export type OidcScope = typeof OIDC_SCOPES[number]
 

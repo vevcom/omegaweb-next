@@ -9,6 +9,7 @@ const scopeLabels = {
     openid: 'Hvem som logger inn (openid)',
     profile: 'Navn og brukernavn (profile)',
     email: 'E-postadressen (email)',
+    roles: 'Rollene den leser, som brukeren har (roles)',
 } satisfies Record<typeof scopesAvailableForDynamicServices[number], string>
 
 // No service signs anyone in without openid, so it is always ticked.

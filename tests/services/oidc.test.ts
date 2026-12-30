@@ -149,6 +149,8 @@ afterEach(async () => {
     await prisma.company.deleteMany({ where: { name: { startsWith: 'test-oidc-' } } })
 })
 
+const readsNoRoles = { rolesOf: () => [] }
+
 describe('the OpenID Connect provider', () => {
     test('issues a code the client exchanges once, proving it with the verifier', async () => {
         const actor = await createUser('once')
@@ -234,7 +236,7 @@ describe('the OpenID Connect provider', () => {
         await issue(actor, pkce().challenge, { ...chat, scope: `openid ${OIDC_CHAT_ACCOUNT_SCOPE}` })
         expect(await prisma.chatUser.findMany({ where: { userId: actor.user.id } }))
             .toMatchObject([{ localpart: 'test-oidc-chat-scope' }])
-        await expect(userClaims(actor.user.id, ['openid', OIDC_CHAT_ACCOUNT_SCOPE]))
+        await expect(userClaims(actor.user.id, ['openid', OIDC_CHAT_ACCOUNT_SCOPE], readsNoRoles))
             .resolves.toEqual({ chat_localpart: 'test-oidc-chat-scope' })
     })
 
@@ -528,7 +530,7 @@ describe('the OpenID Connect provider', () => {
             process.env.JWT_PUBLIC_KEY = publicKey
         }
 
-        const claims = await userClaims(user.id, ['openid', 'profile', 'email'])
+        const claims = await userClaims(user.id, ['openid', 'profile', 'email'], readsNoRoles)
         const idToken = signIdToken({ clientId: CLIENT, userId: user.id, nonce: 'nonce-1', claims })
         expect(decode(idToken, { complete: true })?.header).toMatchObject({ alg: 'ES256', kid: keys[0].kid })
         expect(decode(idToken)).toMatchObject({
@@ -546,9 +548,9 @@ describe('the OpenID Connect provider', () => {
 
     test('gives the claims the scopes ask for and no others', async () => {
         const { user } = await createUser('claims')
-        expect(await userClaims(user.id, ['openid'])).toEqual({})
-        expect(await userClaims(user.id, ['openid', 'email'])).toEqual({ email: user.email })
-        expect(Object.keys(await userClaims(user.id, ['openid', 'profile']))).toEqual([
+        expect(await userClaims(user.id, ['openid'], readsNoRoles)).toEqual({})
+        expect(await userClaims(user.id, ['openid', 'email'], readsNoRoles)).toEqual({ email: user.email })
+        expect(Object.keys(await userClaims(user.id, ['openid', 'profile'], readsNoRoles))).toEqual([
             'preferred_username', 'name', 'given_name', 'family_name',
         ])
     })
@@ -557,7 +559,7 @@ describe('the OpenID Connect provider', () => {
         const { user } = await createUser('groups')
         await createAliasReceivedBy(user.id, 'test-oidc-styret')
 
-        expect(await userClaims(user.id, ['openid', OIDC_MAIL_SCOPE])).toEqual({})
+        expect(await userClaims(user.id, ['openid', OIDC_MAIL_SCOPE], readsNoRoles)).toEqual({})
     })
 
     test('userinfo blames a bad token on the bearer and a failure of its own on the server', async () => {
@@ -597,7 +599,7 @@ describe('the OpenID Connect provider', () => {
         expect(discoveryDocument().scopes_supported).toEqual(OIDC_SCOPES)
         expect(discoveryDocument().claims_supported).toEqual(OIDC_CLAIMS)
         // The former name of the chat account's scope is taken and not listed.
-        expect(OIDC_SCOPES).toEqual(['openid', 'profile', 'email', OIDC_MAIL_SCOPE, 'chat_account'])
+        expect(OIDC_SCOPES).toEqual(['openid', 'profile', 'email', OIDC_MAIL_SCOPE, 'chat_account', 'roles'])
         expect(OIDC_CLAIMS).toEqual(['sub', ...Object.values(oidcScopes).flatMap(scope => Object.keys(scope.claims))])
         expect(OIDC_CLAIMS).not.toContain('groups')
     })
