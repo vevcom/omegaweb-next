@@ -1,8 +1,8 @@
 'use client'
-import { SubmitterContext } from './submitterContext'
+import { useReading, useSubmitter } from './submitterContext'
 import { TabContext } from './tabContext'
 import { TabPanel, useTabs } from '@/components/UI/Tabs'
-import { useCallback, useContext, useEffect, useRef, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import type { PlacedSoftIssue } from './formStore'
 import type { FieldState } from './tabContext'
 import type { TabDot } from '@/components/UI/Tabs'
@@ -20,9 +20,8 @@ export default function Tab({ tab, children }: { tab: string, children: ReactNod
     const contentRef = useRef<HTMLDivElement>(null)
     const refused = useRef(new Set<string>())
     const checked = useRef(new Map<string, PlacedSoftIssue[]>())
-    const submitter = useContext(SubmitterContext)
-    if (!submitter) throw new Error('Form.Tab is not inside a submitter.')
-    const refusals = useSyncExternalStore(submitter.subscribe, submitter.refusals, submitter.refusals)
+    const submitter = useSubmitter('Form.Tab')
+    const refusals = useReading(submitter.subscribe, submitter.refusals)
 
     const report = useCallback((path: string, { refused: pathRefused, soft }: FieldState) => {
         if (pathRefused) refused.current.add(path)

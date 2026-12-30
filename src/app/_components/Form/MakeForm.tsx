@@ -8,13 +8,12 @@ import { makeList } from './List'
 import { checkSent, saveItself, sendingOf, takenBySchema } from './sending'
 import { makeShow, makeValues } from './Show'
 import { makeStep, saveThroughSteps } from './steps'
-import { makeSubmit } from './SubmitButton'
-import { SubmitterContext, submitterStateOf } from './submitterContext'
+import { ButtonOfForm, makeSubmit } from './SubmitButton'
+import { selfSavingStateOf, SubmitterContext, submittedStateOf, useReading } from './submitterContext'
 import { useAfterSave } from './useAfterSave'
 import { useSaveBefore } from './useSaveBefore'
 import { ErrorLaidOverHere } from '@/components/Form/FormContext'
 import Button from '@/components/UI/Button'
-import SubmitButton from '@/components/UI/SubmitButton'
 import { callOf } from '@/hooks/capabilities/callOf'
 import { useVerdict } from '@/hooks/capabilities/decidedCapability'
 import useSiteRouter from '@/hooks/useSiteRouter'
@@ -29,7 +28,6 @@ import {
     useMemo,
     useRef,
     useState,
-    useSyncExternalStore,
     useTransition,
 } from 'react'
 import type { AllowedProps, EditableProps, PresentedProps } from './EditMode'
@@ -134,7 +132,7 @@ export function makeForm<
             () => (member ? { ...props.defaultValues, ...member } : props.defaultValues),
             [props.defaultValues],
         )
-        const insideAnother = useContext(SubmitterContext)?.rendersForm ?? false
+        const insideAnother = useContext(SubmitterContext)?.saves === 'WHEN_SUBMITTED'
         const { refresh } = useSiteRouter()
         // In a transition, which lasts until the refreshed page is in place.
         const [refreshing, startRefresh] = useTransition()
@@ -165,9 +163,9 @@ export function makeForm<
         ))
         const [kept, keep] = useState<Kept<Result>>({})
         const [steps] = useState<Steps<Data, Result>>(() => new Set())
-        const submitState = useSyncExternalStore(store.subscribeToForm, store.submitState, store.submitState)
-        const generalErrors = useSyncExternalStore(store.subscribeToForm, store.generalErrors, store.generalErrors)
-        const unsaved = useSyncExternalStore(store.subscribeToChanges, store.unsaved, store.unsaved)
+        const submitState = useReading(store.subscribeToForm, store.submitState)
+        const generalErrors = useReading(store.subscribeToForm, store.generalErrors)
+        const unsaved = useReading(store.subscribeToChanges, store.unsaved)
         useLayoutEffect(() => {
             if (defaultValues) store.takeDefaults(defaultValues)
         }, [store, defaultValues])
@@ -180,15 +178,10 @@ export function makeForm<
             refreshWhenGone: refreshAsLastGiven,
         })
         const submitterState = useMemo(
-            () => submitterStateOf(store, {
-                disabled: Boolean(disabled), submitColor, rendersForm: !autosave, leaving: afterSave.leaving,
-            }),
+            () => (autosave
+                ? selfSavingStateOf(store)
+                : submittedStateOf(store, { disabled: Boolean(disabled), submitColor, leaving: afterSave.leaving })),
             [store, disabled, submitColor, autosave, afterSave.leaving],
-        )
-        const takesSubmit = useSyncExternalStore(
-            submitterState.subscribe,
-            submitterState.takesSubmit,
-            submitterState.takesSubmit,
         )
         // A form that is taken away with a change it has not saved saves it, in a layout cleanup, which runs before its
         // fields' and so still sends them.
@@ -224,21 +217,18 @@ export function makeForm<
         const saving = submitState === 'pending' || saveBefore.awaited
         const takesNoInput = afterSave.leaving || (Boolean(saveBar) && (saving || refreshing))
 
-        const ownButton = <SubmitButton
-            color={submitColor}
+        const ownButton = <ButtonOfForm
+            part="The form's own button"
             confirmation={confirmation}
-            success={submitState === 'succeeded'}
-            takesPress={takesSubmit}
-            pending={saving}
-            generalErrors={generalErrors}
+            waitsForAnother={saveBefore.awaited}
+            nothingToSubmit={saveBar && !unsaved}
             className={`
                 ${saveBar ? 'm-0' : ''}
                 ${buttonClassName ?? ''}
             `}
-            disabled={disabled || (saveBar && !unsaved && submitState !== 'succeeded')}
         >
             {submitText}
-        </SubmitButton>
+        </ButtonOfForm>
 
         const formClassName = `
             relative w-full
@@ -310,7 +300,7 @@ export function makeForm<
 
     function Progress({ children }: { children: (sent: PartsSent) => ReactNode }) {
         const store = useOwnStore(OwnStoreContext, 'The progress of a form')
-        const sent = useSyncExternalStore(store.subscribeToForm, store.partsSent, store.partsSent)
+        const sent = useReading(store.subscribeToForm, store.partsSent)
         return sent === undefined ? null : children(sent)
     }
 }

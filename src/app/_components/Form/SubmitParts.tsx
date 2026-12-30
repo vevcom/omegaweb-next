@@ -1,19 +1,13 @@
 'use client'
-import { SubmitterContext } from './submitterContext'
+import { useReading, useSubmitter, useSubmitterWithButton } from './submitterContext'
 import { ErrorLaidOverHere } from '@/components/Form/FormContext'
 import ConfirmedSubmit from '@/components/UI/ConfirmedSubmit'
-import { useContext, useSyncExternalStore } from 'react'
-import type { SubmitterState } from './submitterContext'
 import type { Confirmation } from '@/components/UI/ConfirmedSubmit'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 /**
- * A button that submits the form around it and looks like nothing of its own, for a button that must
- * look like something else, such as an arrow or an icon, in a submitter given `submitButton={false}`.
- * It cannot be pressed while the form is disabled, and is marked as unavailable while the form starts
- * no submit: while one is under way, or its success shows and nothing was typed since. Given
- * `confirmation` it asks first, as the shared button does. The error of the submit is placed beside it
- * with `Form.SubmitError`.
+ * A button that submits the form around it and must look like something else than one, such as an arrow, in a submitter
+ * given `submitButton={false}`. The error of the submit is placed beside it with `Form.SubmitError`.
  */
 export function UnstyledSubmitButton({
     children,
@@ -23,12 +17,9 @@ export function UnstyledSubmitButton({
     children: ReactNode,
     confirmation?: Confirmation,
 }) {
-    const submitter = useSubmitter('Form.UnstyledSubmitButton')
-    if (!submitter.rendersForm) {
-        throw new Error('Form.UnstyledSubmitButton is inside a form that saves itself, which has no submit.')
-    }
-    const submitState = useSyncExternalStore(submitter.subscribe, submitter.submitState, submitter.submitState)
-    const takesSubmit = useSyncExternalStore(submitter.subscribe, submitter.takesSubmit, submitter.takesSubmit)
+    const submitter = useSubmitterWithButton('Form.UnstyledSubmitButton')
+    const submitState = useReading(submitter.subscribe, submitter.submitState)
+    const takesSubmit = useReading(submitter.subscribe, submitter.takesSubmit)
 
     // Disabled only by the form, since a button disabled while it submits takes the focus from whoever pressed it.
     const look = { ...attributes, children, disabled: submitter.disabled, 'aria-disabled': !takesSubmit }
@@ -43,15 +34,11 @@ export function UnstyledSubmitButton({
     />
 }
 
-/**
- * The error of the form around it that belongs to no field, as the shared button shows it, and nothing
- * while there is none or a submit is under way. With `errorRoom={false}` the error is laid over what is
- * below it, so nothing moves when one comes.
- */
+/** The error of the form around it that belongs to no field, laid over what is below it with `errorRoom={false}`. */
 export function SubmitError({ errorRoom, className }: { errorRoom?: false, className?: string }) {
     const submitter = useSubmitter('Form.SubmitError')
-    const submitState = useSyncExternalStore(submitter.subscribe, submitter.submitState, submitter.submitState)
-    const generalErrors = useSyncExternalStore(submitter.subscribe, submitter.generalErrors, submitter.generalErrors)
+    const submitState = useReading(submitter.subscribe, submitter.submitState)
+    const generalErrors = useReading(submitter.subscribe, submitter.generalErrors)
     const message = submitState === 'pending' ? undefined : generalErrors.at(0)?.message
     if (errorRoom === false) {
         return <ErrorLaidOverHere role="alert" className={`
@@ -65,10 +52,3 @@ export function SubmitError({ errorRoom, className }: { errorRoom?: false, class
         ${className ?? ''}
     `}>{message}</p>
 }
-
-function useSubmitter(part: string): SubmitterState {
-    const submitter = useContext(SubmitterContext)
-    if (!submitter) throw new Error(`${part} is not inside a submitter.`)
-    return submitter
-}
-
