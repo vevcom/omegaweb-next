@@ -62,7 +62,7 @@ It asks the local cache in force first, with whom the call is for in what is ask
 
 An answer is kept by the name of the operation's entry, so each owner's implementation of a sub-operation and its internal calls are apart, and by its params and implementation params. No two shared reads are made of one entry: the second is refused in a test run and logged as an error in production. What is kept is the answer serialized with `v8.serialize`, a date as a date, and everyone is given a copy.
 
-**What is not shared**: anything in a transaction or while what is no read runs, an answer that read no table, tables that cannot be told or another system, a failure, and what is no plain data, such as a class instance, which is warned of.
+**What is not shared**: anything in a transaction, with another Prisma client than the app's own or while what is no read runs, an answer that read no table, tables that cannot be told or another system, a failure, and what is no plain data, such as a class instance, which is warned of.
 
 ### How long an answer is given
 

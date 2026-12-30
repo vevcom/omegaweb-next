@@ -540,6 +540,21 @@ describe.each(kinds)('with the cache in %s', (_kind, begin) => {
             expect(quotes.runs).toHaveBeenCalledTimes(3)
         })
 
+        test('when it is given another root client than the app\'s own, which it then reads from', async () => {
+            const another = clientWithMoreQuotes(1000)
+            const readFromAnother = () => inARequest(() => quotes.read(undefined, another))
+            const readFromTheApps = () => inARequest(quotes.read)
+            const count = await prisma.omegaQuote.count()
+
+            expect(await readFromAnother()).toBe(count + 1000)
+            expect(await readFromTheApps()).toBe(count)
+            expect(await readFromAnother()).toBe(count + 1000)
+            expect(quotes.runs).toHaveBeenCalledTimes(3)
+
+            expect(await readFromTheApps()).toBe(count)
+            expect(quotes.runs).toHaveBeenCalledTimes(3)
+        })
+
         test('while something that is no read runs', async () => {
             const readsWhileItRuns = defineOperation(contract.ask, {
                 read: false,
@@ -682,6 +697,14 @@ function sharedRead<Answer>(read: (client: Client) => Promise<Answer>) {
         read: (position?: number, client?: Client) => operation({ params: { position }, session, prisma: client }),
         runs,
     }
+}
+
+/** Another root client than the app's own, whose reads are watched as the app's are, so an answer from it could be kept. */
+function clientWithMoreQuotes(more: number) {
+    const omegaQuote = { count: async () => await prisma.omegaQuote.count() + more }
+    return new Proxy(prisma, {
+        get: (client, key): unknown => (key === 'omegaQuote' ? omegaQuote : Reflect.get(client, key)),
+    })
 }
 
 /** A shared read of the quotes, which has read them once `waiting` resolves and answers once it is opened. */
