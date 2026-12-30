@@ -41,9 +41,7 @@ describe('the kind filter of a list of events', () => {
                     filter={{ search: 'jul', kinds }}
                     eventTags={[]}
                     archive={archive}
-                >
-                    {null}
-                </EventListHeader>
+                />
             </PopUpProvider>
         )
         return linksIn(markup)
@@ -79,9 +77,7 @@ test('the header of a list shows the tags picked, each linking to the list witho
             pages={{ ...omegaEventPages, config: { ...omegaEventPages.config, tagFilter: false } }}
             filter={{ tagNames: ['kurs', 'fest'], kinds: ['ORDINARY'] }}
             eventTags={['kurs', 'fest', 'tur'].map((name, id) => ({ ...tag, id, name }))}
-        >
-            {null}
-        </EventListHeader>
+        />
     </PopUpProvider>)
 
     expect(linksIn(markup).slice(-2)).toEqual([

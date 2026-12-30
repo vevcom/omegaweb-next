@@ -13,15 +13,16 @@ jest.mock('../../src/app/_components/SiteLink/SiteLink', () => ({
 }))
 const loading = import('@/components/HeaderItems/HeaderRow')
 
-test('what makes something new comes first, then the search, the items of the page and the archive', async () => {
+test('the way back comes first, then something new, the search, the items of the page and the archive', async () => {
     const { default: HeaderRow } = await loading
     const page = await mountedInFakeDocument(<HeaderRow
         archiveHref={appHref('/news/archive')}
         headerItem={<button>Filtre</button>}
         search={{ value: '', label: 'Søk etter navn' }}
         createItem={<button>Ny</button>}
+        back={{ href: appHref('/'), label: 'Forsiden' }}
     />)
-    expect(page.text()).toBe('NySøk etter navnFiltreArkiv')
+    expect(page.text()).toBe('ForsidenNySøk etter navnFiltreArkiv')
 
     await page.render(<HeaderRow
         archiveHref={appHref('/news/archive')}

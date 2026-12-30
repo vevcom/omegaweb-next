@@ -11,7 +11,6 @@ import { DestroyLockerSubmitter, UpdateLockerSubmitter } from '@/app/(omegaweb)/
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import BackLink from '@/components/HeaderItems/BackLink'
 import { lockerServerCapabilities } from '@/capabilities/lockers/serverCapabilities'
 import { lockerLocationServerCapabilities } from '@/capabilities/lockers/locations/serverCapabilities'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
@@ -65,11 +64,11 @@ const { page, generateMetadata } = serverPage({
     },
     metadata: (data) => ({ title: data.locker ? `Skap ${data.lockerId}` : 'Skap' }),
     render: ({ data }) => {
-        const header = <BackLink href={lockerRoutes.list.href} label="Alle skap" />
+        const back = { href: lockerRoutes.list.href, label: 'Alle skap' }
 
         if (!data.locker) {
             return (
-                <PageWrapper headerItem={header}>
+                <PageWrapper back={back}>
                     <div className={lockerClassName}>
                         <LockerNotFound />
                     </div>
@@ -81,7 +80,7 @@ const { page, generateMetadata } = serverPage({
         const groupName = reservation?.group ? inferGroupName(assertGroupValidity(reservation.group)) : null
 
         return (
-            <PageWrapper headerItem={header}>
+            <PageWrapper back={back}>
                 <div className={lockerClassName}>
                     <section className={cardClassName}>
                         <h2>Skap {lockerId}</h2>

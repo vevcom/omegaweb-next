@@ -5,10 +5,7 @@ import { Paging } from '@/components/Paging/Paging'
 import { newsServerCapabilities } from '@/capabilities/news/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import SiteLink from '@/components/SiteLink/SiteLink'
 import { newsRoutes } from '@/app/(omegaweb)/news/routes'
-import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 const pageSize = 20
 
@@ -28,14 +25,7 @@ const { page, generateMetadata } = serverPage({
     }),
     metadata: () => ({ title: 'Nyhetsarkiv' }),
     render: ({ data: serverRendered }) => (
-        <PageWrapper headerItem={
-            <SiteLink to={newsRoutes.list} aria-label="Til nyhetene" className="
-                text-base-content
-                [&_svg]:size-[30px]!
-            ">
-                <FontAwesomeIcon icon={faArrowLeft} />
-            </SiteLink>
-        }>
+        <PageWrapper back={{ href: newsRoutes.list.href, label: 'Nyheter' }}>
             <Paging.Provider
                 paging={OldNewsPaging}
                 startPage={{

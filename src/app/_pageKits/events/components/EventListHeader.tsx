@@ -2,22 +2,20 @@ import TagHeaderItem from '@/components/Event/TagHeaderItem'
 import PickedEventTags from '@/components/Event/PickedEventTags'
 import EventKindFilter from '@/components/Event/EventKindFilter'
 import { narrowedListOf } from '@/pageKits/events/filter'
-import type { ReactNode } from 'react'
 import type { EventTag } from '@/prisma-generated-pn-types'
 import type { EventPages } from '@/pageKits/events/config'
 import type { EventListFilter } from '@/pageKits/events/links'
 
 /**
- * What narrows a list of events, and at the right edge what it is given. On a phone the kinds and the picked tags
- * have a line of their own below the search and the other header items.
+ * What narrows a list of events. On a phone the kinds and the picked tags have a line of their own below the search and
+ * the other header items.
  */
-export default function EventListHeader({ pages, filter, eventTags, archive = false, children }: {
+export default function EventListHeader({ pages, filter, eventTags, archive = false }: {
     pages: EventPages,
     filter: EventListFilter,
     eventTags: EventTag[],
     /** Whether the list is the archive rather than the coming events. */
     archive?: boolean,
-    children?: ReactNode,
 }) {
     const linkTo = narrowedListOf(pages, archive)
 
@@ -34,6 +32,5 @@ export default function EventListHeader({ pages, filter, eventTags, archive = fa
             <PickedEventTags linkTo={linkTo} filter={filter} eventTags={eventTags} />
         </div>
         {pages.config.tagFilter && <TagHeaderItem linkTo={linkTo} filter={filter} eventTags={eventTags} />}
-        {children && <div className="flex items-center ml-auto">{children}</div>}
     </div>
 }

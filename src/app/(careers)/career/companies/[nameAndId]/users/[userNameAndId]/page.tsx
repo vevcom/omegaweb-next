@@ -1,7 +1,7 @@
 import CompanyUserSettings from './CompanyUserSettings'
 import { getCompany } from '@/app/(careers)/career/companies/[nameAndId]/getCompany'
 import { companyRoutes } from '@/app/(careers)/career/companies/routes'
-import SiteLink from '@/components/SiteLink/SiteLink'
+import BackLink from '@/components/HeaderItems/BackLink'
 import { companyUserServerCapabilities } from '@/capabilities/careers/companies/users/serverCapabilities'
 import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { Smorekopp } from '@/services/error'
@@ -36,10 +36,10 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: { company, companyUser }, allowed, session }) => (
         <>
             <section className={sectionClassName}>
-                <SiteLink to={companyRoutes.company(company).users} className="text-s text-base-content/80">
-                    Alle brukere
-                </SiteLink>
-                <h2 className="mt-2 mb-6 text-l text-careers-navy">
+                <div className="flex">
+                    <BackLink href={companyRoutes.company(company).users.href} label="Alle brukere" />
+                </div>
+                <h2 className="mt-4 mb-6 text-l text-careers-navy">
                     {companyUser.firstname} {companyUser.lastname}
                 </h2>
                 <dl className="
