@@ -1,7 +1,7 @@
 import { addressOfRoute, addressesOfRoutes } from '@/lib/routes/routes'
 import { Site } from '@/lib/sites/site'
 import { beforeAll, describe, expect, test } from '@jest/globals'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
 /*
@@ -23,6 +23,11 @@ const files = readdirSync(appDir, { recursive: true, encoding: 'utf8' }).filter(
 const pageFiles = files.filter(file => /(^|\/)page\.tsx$/.test(file))
 const layoutFiles = files.filter(file => /(^|\/)layout\.tsx$/.test(file) && sourceOf(file).includes('serverLayout('))
 const routesFiles = files.filter(file => /(^|\/)routes\.ts$/.test(file))
+/** The mounts of the kits made with PageKit, each with the folder of its kit. */
+const mountsOfPageKits = routesFiles.flatMap(routesFile => {
+    const kit = `_pageKits/${kitMountedIn(routesFile)}`
+    return existsSync(resolve(appDir, kit, 'kit.ts')) ? [{ routesFile, kit }] : []
+})
 
 /** What each routes.ts exports of parts, by name. A page names its route by it. */
 const partsOfFile = new Map<string, [name: string, part: unknown][]>()
@@ -77,6 +82,25 @@ describe.each(routesFiles)('%s', routesFile => {
     })
 })
 
+describe.each(mountsOfPageKits)('$kit, mounted in $routesFile', ({ routesFile, kit }) => {
+    test('has one page of the kit at each of its routes', () => {
+        const declared = readdirSync(resolve(appDir, kit, 'pages'))
+            .map(file => `${kit}/pages/${file}`)
+            .filter(file => sourceOf(file).includes('PageKit.page('))
+        expect(declared.map(file => addressOfKitPage(file, routesFile)).toSorted())
+            .toEqual(addressesOfRoutes(partOf(routesFile))?.toSorted())
+    })
+
+    test('has each page served, as mounted here, by the page file at its address', () => {
+        const served = pageFiles
+            .filter(file => routesFileOf(file) === routesFile)
+            .map(file => [addressOf(dirname(file)), addressOfServedPage(file, routesFile)])
+        expect(Object.fromEntries(served)).toEqual(Object.fromEntries(
+            addressesOfRoutes(partOf(routesFile))?.map(address => [address, address]) ?? []
+        ))
+    })
+})
+
 /** The address of a folder, its data in brackets. */
 function addressOf(folder: string) {
     return `/${folder.split('/').filter(name => !name.startsWith('(')).join('/')}`
@@ -97,7 +121,33 @@ function isSiteTop(file: string) {
 }
 
 function isMountOfKit(routesFile: string) {
-    return /from '@\/pageKits\/\w+\/(?:kit|routes)'/.test(sourceOf(routesFile))
+    return kitMountedIn(routesFile) !== null
+}
+
+function kitMountedIn(routesFile: string): string | null {
+    return /from '@\/pageKits\/(\w+)\/(?:kit|routes)'/.exec(sourceOf(routesFile))?.[1] ?? null
+}
+
+/**
+ * The address a page of a kit has where the kit is mounted, by the name of the route it is declared with. That stands at
+ * the first level of the page, or on the line of `PageKit.page({`.
+ */
+function addressOfKitPage(kitPageFile: string, routesFile: string): string {
+    const [, name] = /PageKit\.page\(\{(?: |[^]*?\n {4})route: '([\w.]+)'/.exec(sourceOf(kitPageFile)) ?? []
+    return name ? addressOfMember(partOf(routesFile), name) : "no route: write route: 'name' on a line of the page's own"
+}
+
+/** That of the kit's page which a page file gives to serverPage: `serverPage(jobAdPage(omegaJobAdPages))`. */
+function addressOfServedPage(pageFile: string, routesFile: string): string {
+    const [, page, mounted] = /= serverPage\(\s*(\w+)\(\s*(\w+),?\s*\),?\s*\)/.exec(sourceOf(pageFile)) ?? []
+    if (!page) return 'no page of the kit: write serverPage(aPage(theConfig)), each imported by its name'
+    const imports = importsOf(pageFile)
+    const importedFrom = (name: string) => imports.find(({ names }) => names.includes(name))?.from
+    const kitPage = importedFrom(page)
+    if (!kitPage?.startsWith('_pageKits/')) return `no page of the kit: import ${page} from '@/pageKits/…/pages/…'`
+    const config = `${dirname(routesFile)}/config`
+    if (importedFrom(mounted) !== config) return `not the config of this mount: import ${mounted} from '@/app/${config}'`
+    return addressOfKitPage(`${kitPage}.tsx`, routesFile)
 }
 
 /** The nearest routes.ts above a page or a layout. */
