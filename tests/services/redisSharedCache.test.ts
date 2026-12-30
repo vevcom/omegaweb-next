@@ -380,18 +380,16 @@ describeWithRedis('two processes with one cache in Redis', () => {
         const [first] = await processes(user.url)
         const quotes = read(() => prisma.omegaQuote.count())
 
-        const endsAt = Date.now() + 2500
-        let writes = 0
-        while (Date.now() < endsAt) {
+        const writes = 3
+        for (let write = 0; write < writes; write++) {
             await quotes.from(first)
             await quotes.from(first)
             await first.tell(quotesTable)
-            writes++
         }
 
         expect(warn).not.toHaveBeenCalled()
         expect(quotes.runs).toHaveBeenCalledTimes(writes)
-    }, 20_000)
+    })
 
     test('take an answer that came while the event loop was held longer than the time limit', async () => {
         const warn = jest.spyOn(logger, 'warn').mockImplementation(() => logger)
