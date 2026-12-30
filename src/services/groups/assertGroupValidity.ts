@@ -1,3 +1,4 @@
+import '@ow-server-only'
 import { ServiceError } from '@/services/error'
 import logger from '@/lib/logger'
 import type {
