@@ -1,23 +1,15 @@
-import Button from '@/components/UI/Button'
 import UserProfile, { profileGroupSectionClassName, profileLabelClassName } from '@/components/User/UserProfile'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { flairServerCapabilities } from '@/capabilities/flairs/serverCapabilities'
 import { chatUserServerCapabilities } from '@/capabilities/chat/users/serverCapabilities'
-import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
-import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
-import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { RelationshipStatus } from '@/prisma-generated-pn-types'
-import UserNavBar from '@/app/(omegaweb)/users/[username]/UserNavBar'
-import UserSettingsNav from '@/app/(omegaweb)/users/[username]/UserSettingsNav'
 import DirectMessageButton from '@/app/(omegaweb)/users/[username]/DirectMessageButton'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { siteRedirect } from '@/app/domainContextOfRequest'
 import { appHref } from '@/lib/sites/href'
 import { omegaLinks } from '@/app/(omegaweb)/links'
 import { omegaAuthLinks } from '@/app/(omegaweb)/(auth)/links'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faSignOut } from '@fortawesome/free-solid-svg-icons'
 import React from 'react'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
@@ -44,21 +36,15 @@ const { page, generateMetadata } = serverPage({
             ? null
             : await chatUserServerCapabilities.readDirectMessage({ params: { userId: profile.user.id } })
 
-        const ledgerAccount = runCapability(session, { capability: ledgerAccountCapabilities.readPage }).authorized
-            ? await ledgerAccountServerCapabilities.read({ params: { userId: profile.user.id } })
-            : null
-
         return {
             profile,
-            isOwnProfile,
             directMessage,
-            ledgerAccountId: ledgerAccount?.id,
             flairs: [...flairs].sort((flairOne, flairTwo) => flairOne.rank - flairTwo.rank),
         }
     },
     metadata: () => ({ title: 'Profil' }),
     render: ({ data }) => {
-        const { profile, flairs, isOwnProfile, directMessage, ledgerAccountId } = data
+        const { profile, flairs, directMessage } = data
 
         const { committeeMemberships, activeInterestGroups } = profile.groups
 
@@ -74,12 +60,15 @@ const { page, generateMetadata } = serverPage({
 
         return (
             <div className="h-full">
-                <div className="grid grid-rows-[1fr_auto] gap-2 h-full">
+                <div className="h-full">
                     <div className="
                         relative h-full min-h-0 bg-base-100 rounded-round
                         before:content-[''] before:absolute before:inset-[calc(0.25rem*1.5)]
                         before:rounded-[calc(var(--rounding)-0.375rem)] before:border-4
                         before:border-[color:var(--flairColor,transparent)] before:pointer-events-none
+                        [--notch:calc(3rem+var(--gap)+0.375rem)] [--cut:calc(100%-var(--notch)-var(--rounding)+0.75rem)]
+                        [--clip:polygon(0_0,100%_0,100%_var(--cut),var(--cut)_var(--cut),var(--cut)_100%,0_100%)]
+                        max-mobile:[[data-menu-notch]_&]:before:[clip-path:var(--clip)]
                     " style={flairColour}>
                         <div className="absolute inset-[calc(0.25rem*1.5+4px)] overflow-y-auto p-8">
                             <UserProfile
@@ -153,19 +142,6 @@ const { page, generateMetadata } = serverPage({
                                             firstname={profile.user.firstname}
                                         />
                                     )}
-                                    {isOwnProfile && (
-                                        <SiteLink href={appHref('/logout')}>
-                                            <Button color="neutral" className="flex! items-center! gap-[0.5em]!">
-                                                <FontAwesomeIcon icon={faSignOut} />
-                                                <p className="w-[8em]">Logg ut</p>
-                                            </Button>
-                                        </SiteLink>
-                                    )}
-                                    <UserSettingsNav
-                                        username={profile.user.username}
-                                        userId={profile.user.id}
-                                        ledgerAccountId={ledgerAccountId}
-                                    />
                                 </>}
                                 details={<>
                                     {(profile.user.relationshipStatus !== RelationshipStatus.NOT_SPECIFIED) &&
@@ -193,9 +169,26 @@ const { page, generateMetadata } = serverPage({
                                 </>}
                             />
                         </div>
+                        {/* The frame's way round the notch of the menu button: an arc, and a corner at each end. */}
+                        <div aria-hidden className="
+                            hidden absolute inset-0 pointer-events-none
+                            max-mobile:[[data-menu-notch]_&]:block
+                            *:absolute *:border-[color:var(--flairColor,transparent)]
+                        ">
+                            <div className="
+                                right-[0.375rem] bottom-(--notch) size-[calc(var(--rounding)-0.375rem)] border-r-4
+                                border-b-4 rounded-br-[calc(var(--rounding)-0.375rem)]
+                            " />
+                            <div className="
+                                right-(--rounding) bottom-(--rounding) size-[calc(var(--notch)-var(--rounding)+4px)]
+                                border-t-4 border-l-4 rounded-tl-[calc(var(--rounding)+var(--gap)+0.375rem+4px)]
+                            " />
+                            <div className="
+                                right-(--notch) bottom-[0.375rem] size-[calc(var(--rounding)-0.375rem)] border-r-4
+                                border-b-4 rounded-br-[calc(var(--rounding)-0.375rem)]
+                            " />
+                        </div>
                     </div>
-
-                    <UserNavBar username={profile.user.username} userId={profile.user.id} />
                 </div>
             </div>
         )

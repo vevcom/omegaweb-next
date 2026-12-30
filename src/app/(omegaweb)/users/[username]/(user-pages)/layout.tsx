@@ -2,7 +2,6 @@ import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { serverLayout, withFallback, withPageSession } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import UserNavBar from '@/app/(omegaweb)/users/[username]/UserNavBar'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import { notFound } from 'next/navigation'
 import type { LayoutOperationArgs } from '@/app/ServerPage'
@@ -49,17 +48,14 @@ export default serverLayout({
         const profile = await userServerCapabilities.readProfile({ params: { username } })
         return { username, user: profile.user }
     },
-    render: ({ data: { username, user }, children, session }) => (
+    render: ({ data: { user }, children, session }) => (
         <PageWrapper fillHeight transparent hideTitle>
             <PageTitleSetter {...userPagesTitle(user, session)} />
-            <div className="grid grid-rows-[1fr_auto] gap-2 h-full relative">
-                <main className="relative h-full min-h-0">
-                    <ScrollArea className="absolute! inset-0">
-                        {children}
-                    </ScrollArea>
-                </main>
-                <UserNavBar username={username} userId={user.id} />
-            </div>
+            <main className="relative h-full min-h-0">
+                <ScrollArea className="absolute! inset-0">
+                    {children}
+                </ScrollArea>
+            </main>
         </PageWrapper>
     ),
 })

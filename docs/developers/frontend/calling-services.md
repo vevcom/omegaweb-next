@@ -85,7 +85,7 @@ A server component that is neither a page, a layout nor a section of a page does
 - **A server capability, with nothing around it**: the standard image (`StandardImageServer`), the editor of a cms image with its special collections (`CmsImageEditorServer`), the special cms parts (`SpecialCmsImage`, `SpecialCmsLink`, `SpecialCmsParagraph`), the frontpage's `Section`, and `CurrentNews`.
 - **Server capabilities, inside `withPageSession` as they need the session too**: the frontpage's `LoggedIn`, `LedgerAccountOverview`, the layout of Omega's site, and the `generateMetadata` of the layout of a user's pages.
 - **An action**: `OmegaId`, which makes its token for the user of the session as it renders.
-- **The session, and no operation**: `RevueShell`, through `withPageSession`, and `UserNavBar`, `UserSettingsNav` and the root layout, with `RenderCacheServerSession.fromNextAuth()`. The first three decide with it what their navs show, and the nav of the revue's admin pages also reads who owns the mail aliases and lists, through a server capability.
+- **The session, and no operation**: `RevueShell`, through `withPageSession`, and the root layout, with `RenderCacheServerSession.fromNextAuth()`. The first decides with it what its nav shows, and the nav of the revue's admin pages also reads who owns the mail aliases and lists, through a server capability.
 
 `withPageSession(async session => ...)` from `@/app/ServerPage` hands its callback the session of the render. `serverLayout` and `Suspendful` load through it, and beside them only the components above call it. Errors are not handled there, nor by a server capability. Wrap calls in `withFallback`, catch them with `handleServiceError`, or let them reach the error boundary.
 
