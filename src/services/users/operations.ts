@@ -228,11 +228,14 @@ export const userOperations = {
     /**
      * A page of the user list, filtered by name and group memberships. The users carry their class,
      * study programme and omega membership, and their title and admin flag in the selected group.
-     * Covers the active omega students only, see userPartitions.
+     * Covers the active omega students only, see userPartitions. Whoever may read it may read the profile of each,
+     * so it also shows their relationship status and filters by it.
      */
     readPage: defineOperation(userContract.readPage, {
         read: true,
-        operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.activeOmegaStudents),
+        operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.activeOmegaStudents, {
+            showsRelationshipStatus: true,
+        }),
     }),
 
     /**
@@ -241,15 +244,20 @@ export const userOperations = {
      */
     readUnarchivedPage: defineOperation(userContract.readUnarchivedPage, {
         read: true,
-        operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.unarchived),
+        operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.unarchived, {
+            showsRelationshipStatus: true,
+        }),
     }),
 
     /**
-     * A page of the archived users, as readPage lists the active omega students.
+     * A page of the archived users, as readPage lists the active omega students, but without their relationship
+     * status, since nobody can open the profile of an archived user.
      */
     readArchivedPage: defineOperation(userContract.readArchivedPage, {
         read: true,
-        operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.archived),
+        operation: ({ prisma, params }) => readUserPage(prisma, params, userPartitions.archived, {
+            showsRelationshipStatus: false,
+        }),
     }),
 
     /**
@@ -694,13 +702,14 @@ export const userOperations = {
         /**
          * A page of the user list as readPage, for a service whose own authorizer decides who may be picked
          * from it: every user, or with `withChatAccount` those with a chat account, whom a chat space
-         * takes as members. Archived users are never among them.
+         * takes as members. Archived users are never among them. Their relationship status is not shown, since
+         * that service's authorizer may let in someone who may not read a profile.
          */
         readPageOf: defineSubOperation(userInternalContract.readPageOf, {
             read: true,
             operation: ({ prisma, params: { withChatAccount, ...params } }) => readUserPage(prisma, params, {
                 AND: [userPartitions.unarchived, withChatAccount ? { chatUser: { deactivatedAt: null } } : {}],
-            }),
+            }, { showsRelationshipStatus: false }),
         }),
     },
 } as const
@@ -711,10 +720,15 @@ async function readUserPage(
     prisma: Prisma.TransactionClient,
     params: ReadUserPageParams,
     usersCovered: Prisma.UserWhereInput,
+    { showsRelationshipStatus }: { showsRelationshipStatus: boolean },
 ): Promise<UserPagingReturn[]> {
     const { page, details } = params.paging
     if (details.groups.length > maxNumberOfGroupsInFilter) {
         throw new ServiceError('BAD PARAMETERS', 'For mange grupper i filteret')
+    }
+    // Who is left by a filter tells what it filters by.
+    if (details.relationshipStatus && !showsRelationshipStatus) {
+        throw new ServiceError('BAD PARAMETERS', 'Denne lista kan ikke filtreres på sivilstatus')
     }
     const groupSelection = details.selectedGroup ? [
         getMembershipFilter(details.selectedGroup.groupOrder, details.selectedGroup.groupId)
@@ -726,6 +740,7 @@ async function readUserPage(
         ...sortedPageSelection(page, userLib.pageOrder(details.sort), {
             AND: [
                 usersCovered,
+                { relationshipStatus: details.relationshipStatus },
                 ...userLib.everyWordInSomeNamePart(details.partOfName),
                 ...groups.map(group => ({
                     memberships: {
@@ -738,6 +753,7 @@ async function readUserPage(
         }),
         select: {
             ...userCardSelection,
+            relationshipStatus: showsRelationshipStatus,
             image: { include: expandedImageIncluder },
             memberships: {
                 select: {

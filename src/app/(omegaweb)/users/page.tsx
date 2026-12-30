@@ -36,7 +36,7 @@ const { page, generateMetadata } = serverPage({
                 </div>
             }>
                 <div className="h-full">
-                    <UserList nameFromSearchParam groups={data.groups} />
+                    <UserList nameFromSearchParam showsRelationshipStatus groups={data.groups} />
                 </div>
             </PageWrapper>
         </UserListFiltersProvider>

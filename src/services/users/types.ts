@@ -6,7 +6,7 @@ import type {
 } from './constants'
 import type { userReadPageParamsSchema } from './schemas'
 import type { InferPagingCursor, InferPagingDetails } from '@/lib/paging/schema'
-import type { ClassLevel, OmegaMembershipLevel } from '@/prisma-generated-pn-types'
+import type { ClassLevel, OmegaMembershipLevel, RelationshipStatus } from '@/prisma-generated-pn-types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { ExpandedImage } from '@/services/images/subservice/types'
 
@@ -29,6 +29,8 @@ export type StandardMembeships = {
 
 export type UserPagingReturn = UserCard & StandardMembeships & {
     image: ExpandedImage
+    /** Only from a read whose readers all see it on the profile. */
+    relationshipStatus?: RelationshipStatus
     selectedGroupInfo?: {
         title?: string
         admin?: boolean
@@ -40,6 +42,7 @@ export type UserPagingReturn = UserCard & StandardMembeships & {
  * PartOfName is a string that is part of the name of the user.
  * selectedGroup will also filter on that group, but will also return extra
  * info about that membership.
+ * relationshipStatus is refused by a read that does not show it.
  */
 export type UserDetails = InferPagingDetails<typeof userReadPageParamsSchema>
 

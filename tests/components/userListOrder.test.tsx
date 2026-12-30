@@ -155,6 +155,45 @@ test('the filters stand in their order, and are asked for together, each with it
     }
 })
 
+describe('the relationship status', () => {
+    const offeredStatuses = ['Singel', 'I et forhold', 'Det er komplisert', 'Alle']
+
+    test('is asked for beside the groups, and not after «Alle»', async () => {
+        const groups = { INTEREST_GROUP: [], MANUAL_GROUP: [], REVUE_SUB_GROUP: [], ...shown }
+        await showOne({ showsRelationshipStatus: true, groups })
+        await pick('Klasse', early.name)
+        await open(fieldOf('Sivilstatus'))
+        expect(offered()).toEqual(offeredStatuses)
+        await choose('Singel')
+        expect(read.mock.lastCall?.[0].details).toMatchObject({
+            relationshipStatus: 'SINGLE',
+            groups: [{ groupId: early.id, groupOrder: 'ACTIVE' }],
+        })
+
+        expect(page.all('BUTTON').map(textOf)).toContain('Filtre (2)')
+
+        await pick('Sivilstatus', 'Alle')
+        expect(read.mock.lastCall?.[0].details.relationshipStatus).toBeUndefined()
+        expect(page.all('BUTTON').map(textOf)).toContain('Filtre (1)')
+    })
+
+    test('has a column after the class, empty for one who has not said', async () => {
+        await showOne({ showsRelationshipStatus: true }, { relationshipStatus: 'TAKEN' })
+        expect(page.all('TH').map(head => textOf(head).trim()).slice(-2)).toEqual(['Klasse', 'Sivilstatus'])
+        expect(rowOfCells()[0]).toContain(' · Testprogram · I et forhold')
+        expect(rowOfCells().at(-1)).toBe('I et forhold')
+
+        await showOne({ showsRelationshipStatus: true }, { relationshipStatus: 'NOT_SPECIFIED' })
+        expect(rowOfCells().at(-1)).toBe('')
+    })
+
+    test('is in no list that is not asked to show it, also when its read gives it', async () => {
+        await showOne({}, { relationshipStatus: 'TAKEN' })
+        expect(labels()).not.toContain('Sivilstatus')
+        expect(rowOfCells().join()).not.toContain('I et forhold')
+    })
+})
+
 describe('the columns of the list', () => {
     const plain = ['Navn', 'Brukernavn', 'Studie', 'Klasse']
     const cells = ['Kari Nordmann@list-columns · 1 · Testprogram', 'list-columns', 'Testprogram', '1']
@@ -187,10 +226,13 @@ describe('the columns of the list', () => {
 })
 
 /** The list anew, with one user in it. */
-async function showOne(props: Partial<ComponentProps<Awaited<typeof loading>['default']>>) {
+async function showOne(
+    props: Partial<ComponentProps<Awaited<typeof loading>['default']>>,
+    user: Partial<UserPagingReturn> = {},
+) {
     const { default: UserList } = await loading
-    read.mockResolvedValue({ success: true, data: [await listedUser()] })
-    await page.render(<UserList key="one" readPage={{ sessionLoading: false, read }} {...props} />)
+    read.mockResolvedValue({ success: true, data: [{ ...await listedUser(), ...user }] })
+    await page.render(<UserList key={JSON.stringify(user)} readPage={{ sessionLoading: false, read }} {...props} />)
 }
 
 async function listedUser(): Promise<UserPagingReturn> {

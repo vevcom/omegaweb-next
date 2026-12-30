@@ -12,12 +12,15 @@ type PropTypes = {
      * row around it does not navigate a second time.
      */
     href?: AppHref,
+    /** Shown last on the phone's line under the name, where the list has a column of it. */
+    relationshipStatus?: string,
 }
 
-export default function UserNameCell({ user, href }: PropTypes) {
+export default function UserNameCell({ user, href, relationshipStatus }: PropTypes) {
     const displayName = <UserDisplayName width={16} user={user} />
     // A phone has no room for the other columns, so their values go on a line under the name.
-    const details = [`@${user.username}`, classLabelOf(user), user.studyProgramme].filter(Boolean).join(' · ')
+    const details = [`@${user.username}`, classLabelOf(user), user.studyProgramme, relationshipStatus]
+        .filter(Boolean).join(' · ')
 
     return (
         <div className="flex items-center gap-3">

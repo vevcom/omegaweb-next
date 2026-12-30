@@ -11,11 +11,13 @@ import UserNameCell from '@/components/User/UserList/UserNameCell'
 import { classLabelOf } from '@/components/User/UserList/classLabelOf'
 import { useGroups } from '@/contexts/Groups'
 import { groupLib } from '@/services/groups/lib'
+import { relationshipStatusConfig } from '@/services/users/constants'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { UserListFiltersContext } from '@/contexts/UserListFilters'
 import { FiltersToggleButton } from '@/components/User/UserList/UserListFiltersToggle'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
+import { RelationshipStatus } from '@/prisma-generated-pn-types'
 import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -70,6 +72,11 @@ type PropTypes = {
     selected?: readonly number[],
     /** The groups to filter by, from a server parent one step up. Left out, they are the GroupsProvider's. */
     groups?: ExpandedGroupsOfAllTypes,
+    /**
+     * Shows the relationship status of each user, and a filter on it. The reads of the active students and of
+     * everyone not archived take the filter, and no other does.
+     */
+    showsRelationshipStatus?: boolean,
 }
 
 const groupFilters: { type: GroupSelectionType, label: string, searchable?: boolean }[] = [
@@ -77,6 +84,13 @@ const groupFilters: { type: GroupSelectionType, label: string, searchable?: bool
     { type: 'CLASS', label: 'Klasse' },
     { type: 'STUDY_PROGRAMME', label: 'Studieprogram' },
     { type: 'OMEGA_MEMBERSHIP_GROUP', label: 'Medlemskap' },
+]
+
+const relationshipStatusOptions: { value: RelationshipStatus | 'NULL', label: string }[] = [
+    ...Object.values(RelationshipStatus)
+        .filter(status => status !== RelationshipStatus.NOT_SPECIFIED)
+        .map(status => ({ value: status, label: relationshipStatusConfig[status].label })),
+    { value: 'NULL', label: 'Alle' },
 ]
 
 const NO_USERS: UserPagingReturn[] = []
@@ -174,6 +188,7 @@ function PagedUserList({
     onToggleClick,
     selected = [],
     groups: handedDownGroups,
+    showsRelationshipStatus = false,
     partition,
     canWiden,
     onWiden,
@@ -239,7 +254,8 @@ function PagedUserList({
     }, [searchParamName, nameFromSearchParam, details, setDetails])
 
     const activeFilterCount = Object.values(groupSelection).filter(({ group }) => group).length +
-        (partition === 'unarchived' ? 1 : 0)
+        (partition === 'unarchived' ? 1 : 0) +
+        (details.relationshipStatus ? 1 : 0)
     const setActiveFilterCount = filtersContext?.setActiveCount
     useEffect(() => {
         setActiveFilterCount?.(activeFilterCount)
@@ -295,6 +311,10 @@ function PagedUserList({
         })
     }
 
+    const handleRelationshipStatusSelect = (status: RelationshipStatus | 'NULL') => {
+        setDetails({ ...details, relationshipStatus: status === 'NULL' ? undefined : status })
+    }
+
     const stopSelectionClickPropagation = (event: MouseEvent<HTMLButtonElement>) => {
         event.stopPropagation()
     }
@@ -321,11 +341,18 @@ function PagedUserList({
             key: 'name',
             head: 'Navn',
             sortedBy: 'name',
-            cell: user => <UserNameCell user={user} href={onRowClick === undefined ? userHref(user) : undefined} />,
+            cell: user => <UserNameCell
+                user={user}
+                href={onRowClick === undefined ? userHref(user) : undefined}
+                relationshipStatus={showsRelationshipStatus ? relationshipStatusLabelOf(user) : undefined}
+            />,
         },
         { key: 'username', head: 'Brukernavn', sortedBy: 'username', hiddenOnPhone: true, cell: user => user.username },
         { key: 'studyProgramme', head: 'Studie', hiddenOnPhone: true, cell: user => user.studyProgramme },
         { key: 'class', head: 'Klasse', hiddenOnPhone: true, cell: classLabelOf },
+        ...(showsRelationshipStatus ? [
+            { key: 'relationshipStatus', head: 'Sivilstatus', hiddenOnPhone: true, cell: relationshipStatusLabelOf },
+        ] : []),
         ...(groupSelected ? [
             {
                 key: 'title',
@@ -385,6 +412,13 @@ function PagedUserList({
                             }
                         </div>
                     })}
+                    {showsRelationshipStatus && <div className="flex flex-col gap-2 min-w-[150px]">
+                        <Dropdown
+                            label="Sivilstatus"
+                            onChange={handleRelationshipStatusSelect}
+                            options={relationshipStatusOptions}
+                        />
+                    </div>}
                     {
                         canWiden && (
                             <Checkbox
@@ -467,6 +501,12 @@ function useOwnReader({ authorized, sessionLoading, run }: ActionState<
 >) {
     const read = useCallback<UserPageReader['read']>(paging => run({ params: { paging } }), [run])
     return { authorized, reader: { sessionLoading, read } }
+}
+
+/** Nothing for a user who has not said, as on their profile. */
+function relationshipStatusLabelOf({ relationshipStatus }: UserPagingReturn) {
+    if (!relationshipStatus || relationshipStatus === RelationshipStatus.NOT_SPECIFIED) return undefined
+    return relationshipStatusConfig[relationshipStatus].label
 }
 
 /** The order asked for as the option of it. */

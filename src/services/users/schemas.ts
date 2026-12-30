@@ -70,6 +70,7 @@ export const userParamsFieldSchemas = z.object({
         field: z.enum(['name', 'username']),
         direction: z.enum(['asc', 'desc']),
     }).optional(),
+    relationshipStatus: z.nativeEnum(RelationshipStatus).optional(),
     withChatAccount: z.boolean(),
 })
 
@@ -99,6 +100,7 @@ export const userReadPageParamsSchema = readPageInputSchemaObject(
         groups: true,
         selectedGroup: true,
         sort: true,
+        relationshipStatus: true,
     })
 )
 

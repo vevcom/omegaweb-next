@@ -25,8 +25,12 @@ De som kan se profilen din, ser
 - medlemskapet ditt i Omega, med hvilken orden du er i,
 - komiteer, også dem du var med i før, og interessegruppene du er med i nå.
 
-Mobilnummer og allergier vises ikke der. Melder du deg på et arrangement, ser de som administrerer det både e-post,
-mobilnummer og allergier.
+Sivilstatusen du har valgt, står også i lista under **Broedre iitem Systre**, der andre kan velge å se bare dem med en
+bestemt sivilstatus. Har du skrevet en egen tekst om sivilstatusen, vises teksten bare på profilen. Velger du **Ikke
+spesifisert**, vises ingen av delene.
+
+Mobilnummer og allergier vises ikke på profilen. Melder du deg på et arrangement, ser de som administrerer
+det både e-post, mobilnummer og allergier.
 
 ## Bytt tema
 
