@@ -389,6 +389,19 @@ async function createTestAlias(localPart: string, description = '') {
     return { alias, list }
 }
 
+/** Aliases with no mailing list, `test-many-0` and on, each table written once. */
+async function createManyTestAliases(count: number) {
+    const ownerVisibilities = await prisma.visibility.createManyAndReturn({
+        data: Array.from({ length: count }, () => ({})),
+    })
+    const aliases = ownerVisibilities.map(({ id }, index) => ({
+        address: `test-many-${index}@${TEST_DOMAIN}`,
+        ownerVisibilityId: id,
+    }))
+    await prisma.mailAddress.createMany({ data: aliases.map(({ address }) => ({ address })) })
+    return await prisma.mailAlias.createManyAndReturn({ data: aliases })
+}
+
 /** Moves an alias to another address on the test domain. */
 async function moveTestAlias(aliasId: number, localPart: string) {
     const mailAddress = await aliasMailAddressOperations.read.internalCall({ implementationParams: { id: aliasId } })
@@ -750,9 +763,7 @@ if anyof (
     })
 
     test('more mailboxes than the server takes calls for in one request all get their script', async () => {
-        const count = MAX_CALLS_IN_REQUEST + 4
-        const aliases = []
-        for (let index = 0; index < count; index++) aliases.push((await createTestAlias(`test-many-${index}`)).alias)
+        const aliases = await createManyTestAliases(MAX_CALLS_IN_REQUEST + 4)
 
         const server = serverWithOurDomain()
         await syncMailServer({ client: server.client(), webmail })
@@ -1333,7 +1344,7 @@ describe('a change the server refuses', () => {
         const domainId = server.domain(TEST_DOMAIN)?.id
         // An account that is not ours at the address of every alias, so every mailbox is refused its address.
         const aliases = await prisma.mailAlias.findMany({ select: { address: true } })
-        for (let index = 0; index < 25; index += 1) await createTestAlias(`test-many-${index}`)
+        await createManyTestAliases(25)
         const held = [...aliases.map(alias => alias.address.split('@')[0]),
             ...Array.from({ length: 25 }, (_, index) => `test-many-${index}`)]
         const squatters = held.map(name => server.add('Account', { '@type': 'User', name, domainId }))

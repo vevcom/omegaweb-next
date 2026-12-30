@@ -11,6 +11,7 @@ const PAGE_SIZE = 4
 const { REGISTRATIONS, WAITING_LIST } = REGISTRATION_READER_TYPE
 
 type Segment = { type: REGISTRATION_READER_TYPE, variantId?: number, search?: string }
+type Guest = { variant: number, quota: number, queueMinutes: number }
 type Row = Parameters<typeof eventRegistrationLib.pageCursor>[0]
 
 const reads = ['readPage', 'readPageDetailed'] as const
@@ -210,28 +211,35 @@ async function fillEvent() {
 
 /** A segment of the size given, spread over the variants and quotas. */
 async function fillSegment(type: REGISTRATION_READER_TYPE, size: number) {
-    for (let index = 0; index < size; index++) {
-        await register(type, index % 2, Math.floor(index / 2) % 2, [Math.floor(index / 5)])
-    }
+    await registerGuests(type, Array.from({ length: size }, (_, index) => ({
+        variant: index % 2,
+        quota: Math.floor(index / 2) % 2,
+        queueMinutes: Math.floor(index / 5),
+    })))
 }
 
-/** Registers a guest for each queue time, in minutes after a set time. */
+/** Registers a guest for each queue time. */
 async function register(type: REGISTRATION_READER_TYPE, variant: number, quota: number, queueMinutes: number[]) {
-    const ids: number[] = []
-    for (const minutes of queueMinutes) {
-        const contact = await prisma.contactDetails.create({ data: { name: 'Gjest Gjestesen' } })
-        const { id } = await prisma.eventRegistration.create({
-            data: {
-                contactId: contact.id,
-                queuedAt: new Date(Date.UTC(2026, 0, 1, 12, 0) + minutes * 60 * 1000),
-                ...(type === WAITING_LIST
-                    ? { state: 'WAITING_LIST', waitingListVariantId: variants[variant].id }
-                    : { state: 'IN_QUOTA', quotaId: variants[variant].quotas[quota].id }),
-            },
-        })
-        ids.push(id)
-    }
-    return ids
+    return await registerGuests(type, queueMinutes.map(minutes => ({ variant, quota, queueMinutes: minutes })))
+}
+
+/** Registers the guests in the order given, each with its queue time in minutes after a set time. */
+async function registerGuests(type: REGISTRATION_READER_TYPE, guests: Guest[]) {
+    const contacts = await prisma.contactDetails.createManyAndReturn({
+        data: guests.map(() => ({ name: 'Gjest Gjestesen' })),
+        select: { id: true },
+    })
+    const registrations = await prisma.eventRegistration.createManyAndReturn({
+        data: guests.map(({ variant, quota, queueMinutes }, index) => ({
+            contactId: contacts[index].id,
+            queuedAt: new Date(Date.UTC(2026, 0, 1, 12, 0) + queueMinutes * 60 * 1000),
+            ...(type === WAITING_LIST
+                ? { state: 'WAITING_LIST', waitingListVariantId: variants[variant].id }
+                : { state: 'IN_QUOTA', quotaId: variants[variant].quotas[quota].id }),
+        })),
+        select: { id: true },
+    })
+    return registrations.map(({ id }) => id)
 }
 
 async function removeRegistration(id: number) {
