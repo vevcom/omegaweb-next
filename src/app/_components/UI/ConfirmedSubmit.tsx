@@ -20,7 +20,7 @@ const answerClassName = 'w-24 m-0 transition-colors duration-300 ease-in-out'
 export type Confirmation = string
 
 type AskingButtonProps = {
-    type: 'submit',
+    type: 'submit' | 'button',
     ref: Ref<HTMLButtonElement>,
     onClick: (event: MouseEvent<HTMLButtonElement>) => void,
     disabled?: boolean,
@@ -29,7 +29,7 @@ type RenderAskingButton = (props: AskingButtonProps) => ReactNode
 
 /**
  * A button that asks before the form around it is submitted, and the question. `askingButton` renders
- * the button, with a look of its own and what it is given here.
+ * the button, with a look of its own and what it is given here. A "Ja" given as `onYes` is run in place of a submit.
  */
 export default function ConfirmedSubmit({
     text,
@@ -38,6 +38,7 @@ export default function ConfirmedSubmit({
     takesPress = !success,
     disabled,
     onSubmitClick,
+    onYes,
     askingButton,
 }: {
     text: string,
@@ -48,6 +49,8 @@ export default function ConfirmedSubmit({
     disabled?: boolean,
     /** Run by the click that submits, before the form does, and not by the one that asks. */
     onSubmitClick?: () => void,
+    /** For a form that saves itself, which has no submit. The question closes at once, and the form shows the save. */
+    onYes?: () => void,
     askingButton: RenderAskingButton,
 }) {
     const [asked, setAsked] = useState(false)
@@ -89,10 +92,10 @@ export default function ConfirmedSubmit({
 
     return (
         <>
-            {/* A submit button, so Enter in a field presses it and is asked too. */}
+            {/* A submit button where the form has a submit, so Enter in a field presses it and is asked too. */}
             <AskingButton
                 render={askingButton}
-                type="submit"
+                type={onYes ? 'button' : 'submit'}
                 ref={askingButtonRef}
                 onClick={event => {
                     event.preventDefault()
@@ -130,6 +133,11 @@ export default function ConfirmedSubmit({
                             // Submits within the click, so what is rendered after it knows whether the form was refused.
                             onClick={() => {
                                 if (pending || !takesPress) return
+                                if (onYes) {
+                                    setAsked(false)
+                                    onYes()
+                                    return
+                                }
                                 onSubmitClick?.()
                                 askingButtonRef.current?.form?.requestSubmit()
                                 setSubmitted(true)

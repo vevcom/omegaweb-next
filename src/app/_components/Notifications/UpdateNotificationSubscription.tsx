@@ -21,7 +21,7 @@ const includeChildrenText = 'Bruk også for underkanalene'
 
 const UpdateNotificationSubscriptionSubmitter = Submitter.fromCapability(
     { capability: notificationSubscriptionCapabilities.update, revertToDefaultsOnError: true },
-    ({ Field, SaveWith }) => ({ availableMethods, hasChildren }: SubscriptionProps) => <>
+    ({ Field, SaveWith }) => ({ availableMethods, hasChildren, channelName }: SubscriptionProps) => <>
         {/* The room at the end is for the icon of the save, which else lies over the button. */}
         <div className="flex items-center justify-between gap-x-4 pr-6">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
@@ -42,6 +42,8 @@ const UpdateNotificationSubscriptionSubmitter = Submitter.fromCapability(
                 sends={{ includeChildren: true }}
                 title={includeChildrenText}
                 aria-label={includeChildrenText}
+                confirmation={`Vil du bruke valgene for «${channelName}» på alle underkanalene også? `
+                    + 'Egne valg for underkanalene fjernes.'}
                 className={buttonClassName({ variant: 'icon', color: 'neutral' })}
             >
                 <FontAwesomeIcon icon={faSitemap} />
@@ -105,7 +107,7 @@ export default function UpdateNotificationSubscription({
                     params: { userId, channelId: channel.id },
                     authorizerData: { userId, hasChannelAccess: subscription?.hasAccess ?? false },
                 })}
-                props={{ availableMethods: channel.availableMethods, hasChildren }}
+                props={{ availableMethods: channel.availableMethods, hasChildren, channelName: channel.name }}
                 defaultValues={subscription?.methods ?? allNotificationMethodsOff}
                 autosave
                 errorRoom={false}
@@ -116,4 +118,4 @@ export default function UpdateNotificationSubscription({
     </div>
 }
 
-type SubscriptionProps = { availableMethods: NotificationMethodGeneral, hasChildren: boolean }
+type SubscriptionProps = { availableMethods: NotificationMethodGeneral, hasChildren: boolean, channelName: string }

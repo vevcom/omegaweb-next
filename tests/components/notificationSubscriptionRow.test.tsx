@@ -1,4 +1,4 @@
-import { mountedInFakeDocument, propsOf, until } from 'tests/fakeDocument'
+import { mountedInFakeDocument, propsOf, textOf, until } from 'tests/fakeDocument'
 import { testSession } from 'tests/utils'
 import { DomainContext } from '@/lib/sites/context'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -7,7 +7,7 @@ import { rootNotificationChannel } from '@/services/notifications/channels/speci
 import { allNotificationMethodsOff, allNotificationMethodsOn } from '@/services/notifications/constants'
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { userPrivateSelection } from '@/services/users/constants'
-import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
 import type { ExpandedNotificationChannel, NotificationMethodGeneral } from '@/services/notifications/types'
 
@@ -34,7 +34,11 @@ jest.mock('../../src/hooks/useSiteRouter', () => ({
     default: () => ({ refresh: mockRefresh, push: jest.fn() }),
 }))
 jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => mockDomain }))
-const loadingRow = import('@/components/Notifications/UpdateNotificationSubscription')
+const loading = Promise.all([
+    import('@/components/Notifications/UpdateNotificationSubscription'),
+    import('@/components/PopUp/PopUp'),
+    import('@/contexts/PopUp'),
+])
 
 const withSubChannels = 'Bruk også for underkanalene'
 
@@ -116,6 +120,7 @@ test('the button saves the row for the channels under it too, also between two c
     const answer = hold()
     await tick('E-post', true)
     await page.press(withSubChannels)
+    await page.press('Ja')
     await tick('Push-varsel', true)
     answer()
     await until(() => mockRefresh.mock.calls.length === 2)
@@ -130,8 +135,37 @@ test('the button saves the row for the channels under it too, also between two c
 
 test('the button saves a row that is not changed, which then no longer follows the one above', async () => {
     await page.press(withSubChannels)
+    await page.press('Ja')
     await until(() => mockRefresh.mock.calls.length === 1)
     expect(await methodsOf(channel)).toEqual(allNotificationMethodsOff)
+})
+
+describe.each([['outside a pop-up', false], ['inside one', true]])('the button asks first, %s', (_, insidePopUp) => {
+    beforeEach(async () => {
+        await saveOwn(subChannel, { ...allNotificationMethodsOff, feed: true })
+        await page.unmount()
+        await show({ insidePopUp })
+        await page.press(withSubChannels)
+        expect(page.text()).toContain('Vil du bruke valgene for «test-row» på alle underkanalene også?')
+    })
+
+    test('and "Nei" saves nothing, neither then nor with the next change', async () => {
+        await page.press('Nei')
+        expect(asks()).toBe(false)
+        expect(mockReached).not.toHaveBeenCalled()
+
+        await tick('E-post', true)
+        await until(() => mockRefresh.mock.calls.length === 1)
+        expect(await methodsOf(subChannel)).toEqual({ ...allNotificationMethodsOff, feed: true })
+    })
+
+    test('and "Ja" closes the question and saves once', async () => {
+        await page.press('Ja')
+        expect(asks()).toBe(false)
+        await until(() => mockRefresh.mock.calls.length === 1)
+        expect(mockReached).toHaveBeenCalledTimes(1)
+        expect(await methodsOf(subChannel)).toBeUndefined()
+    })
 })
 
 test('a row without sub-channels has no such button', async () => {
@@ -143,9 +177,9 @@ test('a row without sub-channels has no such button', async () => {
     expect(buttons()).toEqual([])
 })
 
-async function show({ hasChildren = true } = {}) {
-    const { default: UpdateNotificationSubscription } = await loadingRow
-    page = await mountedInFakeDocument(<UpdateNotificationSubscription
+async function show({ hasChildren = true, insidePopUp = false } = {}) {
+    const [{ default: UpdateNotificationSubscription }, { default: PopUp }, { default: PopUpProvider }] = await loading
+    const row = <UpdateNotificationSubscription
         userId={userId}
         channel={channel}
         subscription={{
@@ -156,7 +190,11 @@ async function show({ hasChildren = true } = {}) {
         }}
         inherited
         hasChildren={hasChildren}
-    />)
+    />
+    page = await mountedInFakeDocument(<PopUpProvider>
+        {insidePopUp ? <PopUp popUpKey="row" showButtonContent="Varsler">{row}</PopUp> : row}
+    </PopUpProvider>)
+    if (insidePopUp) await page.press('Varsler')
 }
 
 function createChannel(name: string, parent: { id: number, mailAliasId: number }) {
@@ -210,6 +248,10 @@ function boxOf(method: string) {
     const box = page.all('INPUT').find(input => propsOf(input).id === htmlFor)
     if (!box) throw new Error(`No box for ${method}.`)
     return box
+}
+
+function asks() {
+    return page.all('BUTTON').some(button => textOf(button) === 'Nei')
 }
 
 function alerts() {

@@ -26,7 +26,7 @@ områdene dine under **Chatområder**.
    **Alle andre meldinger**.
 
 Vil du ikke ha noen varsler, fjerner du alle kryssene og trykker på ikonet **Bruk også for underkanalene** ved siden
-av dem.
+av dem. Svar **Ja** når du blir spurt.
 
 ## Hvis det ikke virker
 

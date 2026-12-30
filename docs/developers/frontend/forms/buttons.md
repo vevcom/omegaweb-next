@@ -20,7 +20,7 @@ A form with several buttons, mounted with `submitButton={false}` too, has a **`S
 
 ## A button in a form that saves itself
 
-A form that saves itself has no submit, so a button in it that sends more than the fields is a **`SaveWith`**, a member as `Field` is, `<SaveWith sends={{ includeChildren: true }} aria-label="...">...</SaveWith>`, as in the notification subscription's row (`UpdateNotificationSubscription.tsx`). It saves at once, also with nothing changed, with the values of `sends` beside the fields. It is one of the form's own saves, so it waits for the one under way, a change made meanwhile does not take it away, and [`Form.SaveStatus`](saving.md#autosave) and the form's error show what comes of it. It has no look of its own, and throws in a form with a submit.
+A form that saves itself has no submit, so a button in it that sends more than the fields is a **`SaveWith`**, a member as `Field` is, `<SaveWith sends={{ includeChildren: true }} aria-label="...">...</SaveWith>`, as in the notification subscription's row (`UpdateNotificationSubscription.tsx`). It saves at once, also with nothing changed, with the values of `sends` beside the fields. It is one of the form's own saves, so it waits for the one under way, a change made meanwhile does not take it away, and [`Form.SaveStatus`](saving.md#autosave) and the form's error show what comes of it. Given `confirmation` it asks first, as a form does, and saves only for a "Ja", which closes the question at once. It has no look of its own, and throws in a form with a submit.
 
 ## A button that looks like something else
 
