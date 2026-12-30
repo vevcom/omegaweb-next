@@ -1,4 +1,5 @@
-import { NO_STORE, asNextRequest, providerRoute } from '@/app/api/oidc/provider'
+import { asNextRequest, providerRoute } from '@/app/api/oidc/provider'
+import { NO_STORE } from '@/api/jsonWith'
 import { apiHandler } from '@/api/apiHandler'
 import { oidcOperations } from '@/services/auth/oidc/operations'
 import { fromWire } from '@/services/auth/oidc/wire'

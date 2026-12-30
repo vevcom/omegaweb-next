@@ -1,5 +1,8 @@
-import { NO_STORE, jsonWith, noSession, oauthErrorOf, providerRoute } from '@/app/api/oidc/provider'
+import { oauthErrorOf, providerRoute } from '@/app/api/oidc/provider'
+import { NO_STORE, jsonWith } from '@/api/jsonWith'
 import { apiHandler } from '@/api/apiHandler'
+import { noSession } from '@/api/noSession'
+import { bearerTokenOf } from '@/api/bearerToken'
 import { oidcOperations } from '@/services/auth/oidc/operations'
 import { NextResponse } from 'next/server'
 import type { ApiError } from '@/api/apiHandler'
@@ -8,7 +11,7 @@ import type { ApiError } from '@/api/apiHandler'
 const handler = providerRoute(apiHandler({
     serviceOperation: oidcOperations.userinfo,
     session: noSession,
-    query: (_, request) => ({ accessToken: /^Bearer (.+)$/i.exec(request.headers.get('authorization') ?? '')?.[1] ?? '' }),
+    query: (_, request) => ({ accessToken: bearerTokenOf(request) ?? '' }),
     respond: jsonWith(NO_STORE),
     respondError: respondUserinfoError,
 }))

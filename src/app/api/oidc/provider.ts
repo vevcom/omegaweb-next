@@ -1,6 +1,6 @@
 import '@ow-server-only'
+import { NO_STORE } from '@/api/jsonWith'
 import { domainContextOf } from '@/app/domainContextOfRequest'
-import { Session } from '@/auth/session/Session'
 import { oidcIssuer } from '@/services/auth/oidc/constants'
 import { NextResponse } from 'next/server'
 import type { ApiError } from '@/api/apiHandler'
@@ -8,8 +8,6 @@ import type { ErrorCode, ErrorMessage } from '@/services/error'
 import type { Awaitable } from '@/lib/awaitable'
 import type { NextRequest } from 'next/server'
 
-/** Tokens and claims are for the one who asked, RFC 6749 section 5.1. */
-export const NO_STORE = { 'Cache-Control': 'no-store', Pragma: 'no-cache' }
 /** The documents change with a deploy at most. */
 export const CACHED_FOR_AN_HOUR = { 'Cache-Control': 'public, max-age=3600' }
 
@@ -70,12 +68,6 @@ export function invalidClientResponse({ errors }: ApiError, request: Request): R
         })
         : NextResponse.json(body, { status: 400, headers: NO_STORE })
 }
-
-/** A result as JSON with the headers given, for the documents and the tokens. */
-export const jsonWith = (headers: Record<string, string>) => (result: unknown) => NextResponse.json(result, { headers })
-
-/** For the endpoints no session takes part in, so none is looked up. */
-export const noSession = () => Promise.resolve(Session.empty())
 
 /** The handler gets a Request by type and a NextRequest in fact, as every route does. */
 export const asNextRequest = (request: Request) => request as NextRequest

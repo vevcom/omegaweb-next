@@ -1,6 +1,7 @@
 import { apiHandler } from '@/api/apiHandler'
+import { bearerTokenOf } from '@/api/bearerToken'
+import { noSession } from '@/api/noSession'
 import { chatAppserviceOperations } from '@/services/chat/appservice/operations'
-import { Session } from '@/auth/session/Session'
 import type { ApiError } from '@/api/apiHandler'
 
 type RouteContext = { params: Promise<{ path: string[] }> }
@@ -16,9 +17,9 @@ function matrixErrorResponse({ errorCode, errors }: ApiError): Response {
 
 const receiveTransaction = apiHandler({
     serviceOperation: chatAppserviceOperations.receiveTransaction,
-    session: () => Promise.resolve(Session.empty()),
+    session: noSession,
     params: (routeParams: unknown, request) => ({
-        homeserverToken: request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1] ?? null,
+        homeserverToken: bearerTokenOf(request),
     }),
     respond: () => Response.json({}),
     respondError: matrixErrorResponse,
