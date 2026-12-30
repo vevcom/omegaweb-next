@@ -22,6 +22,7 @@ import type { ExpandedJobAd, SimpleJobAd } from './types'
 import type { JobAdDeadlineKind, JobAdStatistics, Prisma } from '@/prisma-generated-pn-types'
 import type { SearchFindArgs } from '@/services/search/implement'
 import type { PageKitConfig } from '@/lib/routes/pageKit'
+import type { Awaitable } from '@/lib/awaitable'
 
 const read = defineOperation(jobAdContract.read, {
     read: true,
@@ -301,7 +302,7 @@ async function ownsApplyLink(prisma: Prisma.TransactionClient, id: number, linkI
     return applyLinkId === linkId
 }
 
-async function findActiveFirst<Row>(now: Date, find: (where: Prisma.JobAdWhereInput) => Promise<Row[]>) {
+async function findActiveFirst<Row>(now: Date, find: (where: Prisma.JobAdWhereInput) => Awaitable<Row[]>) {
     const [active, inactive] = await Promise.all([find(activeJobAdWhere(now)), find(inactiveJobAdWhere(now))])
     return [...active, ...inactive]
 }
