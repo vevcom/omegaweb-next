@@ -8,7 +8,9 @@ import { userOperations } from '@/services/users/operations'
 import logger from '@/lib/logger'
 import { recordSentMail } from 'tests/utils'
 import { manualReviewOperations } from '@/services/ledger/transactions/manualReviews/operations'
+import { render } from '@react-email/render'
 import { beforeEach, describe, expect, jest, test } from '@jest/globals'
+import { renderToStaticMarkup } from 'react-dom/server'
 
 const PRICE = 50_00
 const dayMs = 24 * 60 * 60 * 1000
@@ -115,6 +117,33 @@ describe('payment completion', () => {
         expect(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } }))
             .toMatchObject({ transactionTimeout: null, canceled: null })
         expect(sentMail).toHaveBeenCalledTimes(1)
+    })
+
+    test('the confirmation goes to the one who booked, and says what is booked', async () => {
+        const booking = await createReservation(new Date('2031-09-10'))
+        await payForBooking(booking.id, 'completionsays')
+        jest.mocked(render).mockImplementationOnce(async element => renderToStaticMarkup(element))
+
+        await runNextPaymentCompletionHook()
+
+        expect(sentMail.mock.calls).toEqual([[{
+            to: 'gjest@example.com',
+            subject: 'Bekreftelse på hyttebooking',
+            from: 'noreply@omega.ntnu.no',
+            html: expect.stringMatching(/Hei Gjest,.*Antall medlemmer: 1</),
+        }]])
+    })
+
+    test('a booking whose confirmation cannot be made is flagged as one whose confirmation is not sent', async () => {
+        const booking = await createReservation(new Date('2031-10-10'))
+        const transaction = await payForBooking(booking.id, 'completionnohtml')
+        jest.mocked(render).mockRejectedValueOnce(new Error('It failed'))
+
+        expect(await runNextPaymentCompletionHook()).toBe(true)
+
+        expect(sentMail).not.toHaveBeenCalled()
+        expect(await prisma.manualTransactionReview.findMany({ where: { transactionId: transaction.id } }))
+            .toMatchObject([{ problem: 'COMPLETION_HOOK_FAILED', problemDescription: expect.stringContaining('står') }])
     })
 
     test('the confirmation is sent once the booking is saved, so a slow mail server cannot undo it', async () => {
