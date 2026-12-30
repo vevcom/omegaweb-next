@@ -1,5 +1,6 @@
 import FeedList from './FeedList'
 import Card from '@/components/UI/Card'
+import HeaderRow from '@/components/HeaderItems/HeaderRow'
 import { Paging } from '@/components/Paging/Paging'
 import { FeedPaging } from '@/contexts/paging/FeedPaging'
 import { PagingContext } from '@/contexts/paging/PagingContext'
@@ -31,10 +32,14 @@ const { page, generateMetadata } = serverPage({
     },
     render: ({ data: { user, archived, items } }) => (
         <Card className="min-h-full">
-            <h2>{archived ? 'Arkivert' : 'Feed'}</h2>
-            {archived
-                ? <SiteLink href={omegaLinks.userPage(user, 'feed')}>Til feeden</SiteLink>
-                : <SiteLink href={archiveHref(user)}>Se arkiverte</SiteLink>}
+            <div className="mb-4">
+                {archived
+                    ? <HeaderRow
+                        back={{ href: omegaLinks.userPage(user, 'feed'), label: 'Feed' }}
+                        headerItem={<h2>Arkivert</h2>}
+                    />
+                    : <HeaderRow headerItem={<h2>Feed</h2>} archiveHref={archiveHref(user)} />}
+            </div>
             {items.length === 0 && archived && <p>Du har ikke arkivert noe.</p>}
             {items.length === 0 && !archived && (
                 <p>

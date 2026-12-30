@@ -33,7 +33,7 @@ Kommer det noe mens du har en side åpen, ser du det når du går til en annen s
 ## Rydd i feeden
 
 1. Trykk **Arkiver** under varselet. Det går ut av feeden med en gang.
-2. Trykk **Se arkiverte** øverst for å finne det igjen. **Til feeden** tar deg tilbake.
+2. Trykk **Arkiv** øverst for å finne det igjen. **Feed** tar deg tilbake.
 
 Et arkivert varsel kan ikke legges tilbake i feeden.
 
