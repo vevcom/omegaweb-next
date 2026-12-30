@@ -15,8 +15,8 @@ Vinduet lukkes, og slippet står i lista. [Bookingsiden](../../skap-og-hytta/hyt
 
 ## Endre eller slett et slipp
 
-Trykk **Endre** eller **Slett** ved slippet. Det går bare fram til **Slippdato**. Etterpå står det «Slippet er
-publisert.»
+Trykk **Endre** ved slippet, eller på søppelbøtta for å slette det. Det går bare fram til **Slippdato**. Etterpå står det
+«Slippet er publisert.»
 
 ## Hvis det ikke virker
 

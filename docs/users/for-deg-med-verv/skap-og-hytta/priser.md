@@ -51,7 +51,7 @@ Dette går bare så lenge perioden ikke er åpnet for booking.
 - En pris: trykk på produktet under **Produkter**, og så på **Endre** ved prisen. Rett det som er feil, og trykk
   **Endre pris**. Skal prisen bort, trykker du **Slett** ved den og svarer **Ja**.
 - Startdatoen: trykk **Endre** ved perioden under **Perioder**.
-- Hele perioden: trykk **Slett** ved den under **Perioder**, og svar **Ja**. Alle prisene i den slettes også.
+- Hele perioden: trykk på søppelbøtta ved den under **Perioder**, og svar **Ja**. Alle prisene i den slettes også.
 
 Navnet på et produkt kan du alltid rette. Trykk på tannhjulet på siden for produktet, skriv det nye under
 **Produktnavn**, og trykk **Endre navn**. Det nye navnet vises på gamle bookinger også.

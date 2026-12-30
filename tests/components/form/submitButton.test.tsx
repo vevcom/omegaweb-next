@@ -175,6 +175,17 @@ describe('the unstyled submit button and the error the shared button shows', () 
     })
 })
 
+test.each([
+    { name: 'Delete', icon: 'trash' },
+] as const)('Form.IconSubmitButton.$name shows its own icon, and has its label as name and tooltip', ({ name, icon }) => {
+    const IconSubmitButton = Form.IconSubmitButton[name]
+    const store = createFormStore(() => [])
+    const rendered = renderedUnder(store, <IconSubmitButton label="Det den gjør" confirmation="Sikker?" />)
+
+    expect(rendered).toMatch(/<button[^>]*title="Det den gjør"[^>]*aria-label="Det den gjør"/)
+    expect(rendered).toContain(`data-icon="${icon}"`)
+})
+
 function unavailable(store: FormStore, buttons: ReactNode) {
     return Array.from(renderedUnder(store, buttons).matchAll(/aria-disabled="(\w+)"/g), ([, value]) => value)
 }

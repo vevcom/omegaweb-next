@@ -4,7 +4,7 @@ import { useRow } from './rowContext'
 import SaveStatus from './SaveStatus'
 import Section from './Section'
 import SubmitButton from './SubmitButton'
-import { DeleteCross, SubmitError, UnstyledSubmitButton } from './SubmitParts'
+import { DeleteCross, DeleteIconSubmitButton, SubmitError, UnstyledSubmitButton } from './SubmitParts'
 import { MountedAllowed, MountedEditable, MountedForm } from './Mounted'
 import Tab from './Tab'
 import Text from './Text'
@@ -20,6 +20,8 @@ import Text from './Text'
  * `Form.SubmitButton` is the button of a form given `submitButton={false}`, placed in its body.
  * `Form.UnstyledSubmitButton` is such a button with no look of its own, beside which `Form.SubmitError` places the
  * error the shared button shows, and `Form.DeleteCross` is one that deletes.
+ * `Form.IconSubmitButton` has the buttons that are one icon, each named for what it does and made from its icon in
+ * `SubmitParts`, and `Form.SubmitError` is placed beside them too.
  * `Form.Text` is text among the fields, with the room below it that a field keeps for its error.
  */
 export const Form = {
@@ -29,6 +31,7 @@ export const Form = {
     SaveStatus,
     SubmitButton,
     UnstyledSubmitButton,
+    IconSubmitButton: { Delete: DeleteIconSubmitButton },
     DeleteCross,
     SubmitError,
     Section,

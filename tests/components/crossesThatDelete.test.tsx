@@ -12,12 +12,17 @@ import type { Link } from '@/lib/routes/link'
 import type * as ArticleCategoryActions from '@/capabilities/articleCategories/actions'
 import type * as LedgerAccountActions from '@/capabilities/ledger/accounts/actions'
 import type * as MailActions from '@/capabilities/mail/actions'
+import type * as ManualGroupActions from '@/capabilities/groups/manualGroups/actions'
+import type * as PricePeriodActions from '@/capabilities/cabin/pricePeriod/actions'
+import type * as ReleasePeriodActions from '@/capabilities/cabin/releasePeriod/actions'
 import type * as StripeCustomerActions from '@/capabilities/stripeCustomers/actions'
 
 type Answer = { success: true, data: undefined } | ReturnType<typeof createActionError>
 
 const mockSession: AnySession = testSession({
-    permissions: ['LEDGER_USE', 'LEDGER_ADMIN', 'ARTICLE_CATEGORY_ADMIN', 'MAILSERVER_ADMIN'],
+    permissions: [
+        'LEDGER_USE', 'LEDGER_ADMIN', 'ARTICLE_CATEGORY_ADMIN', 'MAILSERVER_ADMIN', 'MANUAL_GROUP_ADMIN', 'CABIN_ADMIN',
+    ],
 })
 const mockDomain = DomainContext.fromAppPath('omega.ntnu.no', '/')
 const mockPush = jest.fn<(to: Link) => void>()
@@ -61,12 +66,26 @@ jest.mock('../../src/app/_capabilities/mail/actions', () => ({
     ...jest.requireActual<typeof MailActions>('../../src/app/_capabilities/mail/actions'),
     destroyMailingListExternalRelationAction: (...sent: unknown[]) => mockSend(...sent),
 }))
+jest.mock('../../src/app/_capabilities/groups/manualGroups/actions', () => ({
+    ...jest.requireActual<typeof ManualGroupActions>('../../src/app/_capabilities/groups/manualGroups/actions'),
+    destroyManualGroupAction: (...sent: unknown[]) => mockSend(...sent),
+}))
+jest.mock('../../src/app/_capabilities/cabin/releasePeriod/actions', () => ({
+    ...jest.requireActual<typeof ReleasePeriodActions>('../../src/app/_capabilities/cabin/releasePeriod/actions'),
+    destroyReleasePeriodAction: (...sent: unknown[]) => mockSend(...sent),
+}))
+jest.mock('../../src/app/_capabilities/cabin/pricePeriod/actions', () => ({
+    ...jest.requireActual<typeof PricePeriodActions>('../../src/app/_capabilities/cabin/pricePeriod/actions'),
+    destroyPricePeriodAction: (...sent: unknown[]) => mockSend(...sent),
+}))
 const loading = Promise.all([
     import('@/contexts/PopUp'),
     import('@/components/Ledger/Accounts/LedgerAccountGroupList'),
     import('@/components/Ledger/Accounts/PaymentMethodList'),
     import('@/app/(omegaweb)/articles/[category]/SideBar'),
     import('@/pageKits/mailServer/components/MailFlow'),
+    import('@/app/(omegaweb)/admin/manual-groups/DestroyManualGroup'),
+    import('@/app/(omegaweb)/admin/cabin-periods/PageStateWrapper'),
 ])
 
 let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
@@ -114,6 +133,30 @@ const crosses = [
         name: 'Fjern ola@example.com',
         question: 'Er du sikker på at du vil fjerne koblingen til ola@example.com? E-post sendes ikke lenger den veien.',
         sent: [{ data: { mailingListId: 1, mailAddressExternalId: 3 } }],
+        afterwards: { pushes: [], refreshes: 1 },
+    },
+    {
+        of: 'a manual group',
+        list: manualGroups,
+        name: 'Slett gruppen Koret',
+        question: 'Er du sikker på at du vil slette gruppen Koret? Alle medlemskap forsvinner med den.',
+        sent: [{ params: { id: 2 } }],
+        afterwards: { pushes: [], refreshes: 1 },
+    },
+    {
+        of: 'a release of the cabin',
+        list: cabinPeriods,
+        name: 'Slett slippet 01.03.2101',
+        question: 'Er du sikker på at du vil slette dette slippet?',
+        sent: [{ params: { id: 2 } }],
+        afterwards: { pushes: [], refreshes: 1 },
+    },
+    {
+        of: 'a price period of the cabin',
+        list: cabinPeriods,
+        name: 'Slett prisperioden fra 01.05.2101',
+        question: 'Er du sikker på at du vil slette denne prisperioden? Dette sletter alle priser knyttet til perioden.',
+        sent: [{ params: { id: 4 } }],
         afterwards: { pushes: [], refreshes: 1 },
     },
 ]
@@ -260,5 +303,29 @@ async function addressesOfList() {
             ],
         }}
         owners={{ requirements: [] }}
+    />
+}
+
+async function manualGroups() {
+    const [, , , , , { default: DestroyManualGroup }] = await loading
+    return <>
+        <DestroyManualGroup id={1} name="Bandet" pensioned={false} />
+        <DestroyManualGroup id={2} name="Koret" pensioned={false} />
+    </>
+}
+
+async function cabinPeriods() {
+    const [, , , , , , { default: PageStateWrapper }] = await loading
+    const released = { releaseTime: new Date('2100-01-01T12:00'), releaseUntil: new Date('2100-06-01T12:00') }
+    return <PageStateWrapper
+        releasePeriods={[
+            { id: 1, ...released },
+            { id: 2, releaseTime: new Date('2101-03-01T12:00'), releaseUntil: new Date('2101-06-01T12:00') },
+        ]}
+        pricePeriods={[
+            { id: 3, validFrom: new Date('2101-02-01T12:00') },
+            { id: 4, validFrom: new Date('2101-05-01T12:00') },
+        ]}
+        currentReleasePeriod={{ id: 1, ...released }}
     />
 }

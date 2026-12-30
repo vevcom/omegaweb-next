@@ -1,5 +1,6 @@
 'use client'
 import { manualGroupCapabilities } from '@/capabilities/groups/manualGroups/capabilities'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 
 export const CreateManualGroupSubmitter = Submitter.fromCapability({
@@ -16,4 +17,13 @@ export const UpdateManualGroupSubmitter = Submitter.fromCapability({
     <Field kind="string" name="shortName" label="Kortnavn" />
 </>)
 
-export const DestroyManualGroupSubmitter = Submitter.fromCapability({ capability: manualGroupCapabilities.destroy })
+export const DestroyManualGroupSubmitter = Submitter.fromCapability(
+    { capability: manualGroupCapabilities.destroy },
+    () => ({ name }: { name: string }) => <>
+        <Form.IconSubmitButton.Delete
+            label={`Slett gruppen ${name}`}
+            confirmation={`Er du sikker på at du vil slette gruppen ${name}? Alle medlemskap forsvinner med den.`}
+        />
+        <Form.SubmitError errorRoom={false} alignRight />
+    </>,
+)

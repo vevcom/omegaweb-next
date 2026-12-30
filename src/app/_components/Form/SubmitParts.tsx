@@ -1,11 +1,13 @@
 'use client'
 import { SubmitterContext } from './submitterContext'
-import { ErrorLaidOverHere } from '@/components/Form/FormContext'
+import { ErrorLaidOverForm } from '@/components/Form/FormContext'
+import { buttonClassName } from '@/components/UI/buttonClassName'
 import ConfirmedSubmit from '@/components/UI/ConfirmedSubmit'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faTrash, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { useContext, useSyncExternalStore } from 'react'
 import type { SubmitterState } from './submitterContext'
+import type { ButtonLooks } from '@/components/UI/buttonClassName'
 import type { Confirmation } from '@/components/UI/ConfirmedSubmit'
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons'
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
@@ -46,6 +48,9 @@ export function UnstyledSubmitButton({
     />
 }
 
+/** The button that deletes what its row or its form is about. */
+export const DeleteIconSubmitButton = createIconSubmitButton(faTrash, 'error')
+
 /** The cross that submits a form which deletes. It always asks first, and has a name since it shows only an icon. */
 export function DeleteCross({ label, confirmation, className, icon = faXmark }: {
     label: string,
@@ -61,24 +66,41 @@ export function DeleteCross({ label, confirmation, className, icon = faXmark }: 
 /**
  * The error of the form around it that belongs to no field, as the shared button shows it, and nothing
  * while there is none or a submit is under way. With `errorRoom={false}` the error is laid over what is
- * below it, so nothing moves when one comes.
+ * below the form, so nothing moves when one comes, and looks the same everywhere. With `alignRight` too it
+ * goes out to the left, for a button at the right edge of a row.
  */
-export function SubmitError({ errorRoom, className }: { errorRoom?: false, className?: string }) {
+export function SubmitError({ errorRoom, alignRight, className }: SubmitErrorProps) {
     const submitter = useSubmitter('Form.SubmitError')
     const submitState = useSyncExternalStore(submitter.subscribe, submitter.submitState, submitter.submitState)
     const generalErrors = useSyncExternalStore(submitter.subscribe, submitter.generalErrors, submitter.generalErrors)
     const message = submitState === 'pending' ? undefined : generalErrors.at(0)?.message
-    if (errorRoom === false) {
-        return <ErrorLaidOverHere role="alert" className={`
-            text-error
-            ${className ?? ''}
-        `}>{message}</ErrorLaidOverHere>
-    }
+    if (errorRoom === false) return <ErrorLaidOverForm alignRight={alignRight}>{message}</ErrorLaidOverForm>
     if (message === undefined) return null
     return <p role="alert" className={`
         text-error
         ${className ?? ''}
     `}>{message}</p>
+}
+
+type SubmitErrorProps =
+    | { errorRoom: false, alignRight?: boolean, className?: undefined }
+    | { errorRoom?: undefined, alignRight?: undefined, className?: string }
+
+/**
+ * Makes a button that submits the form around it from what it shows, the shared icon button. It always asks first.
+ * Since it shows only an icon it has a name, which is its tooltip too.
+ */
+function createIconSubmitButton(icon: IconDefinition, color: ButtonLooks['color']) {
+    return function IconSubmitButton({ label, confirmation }: { label: string, confirmation: Confirmation }) {
+        return <UnstyledSubmitButton
+            title={label}
+            aria-label={label}
+            confirmation={confirmation}
+            className={buttonClassName({ variant: 'icon', color })}
+        >
+            <FontAwesomeIcon icon={icon} />
+        </UnstyledSubmitButton>
+    }
 }
 
 function useSubmitter(part: string): SubmitterState {

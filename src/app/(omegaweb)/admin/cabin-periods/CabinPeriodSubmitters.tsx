@@ -1,4 +1,5 @@
 'use client'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { cabinPricePeriodCapabilities } from '@/capabilities/cabin/pricePeriod/capabilities'
 import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeriod/capabilities'
@@ -17,9 +18,16 @@ export const UpdateReleasePeriodSubmitter = Submitter.fromCapability({
     <Field kind="date" name="releaseUntil" label="Slipp inntil dato" />
 </>)
 
-export const DestroyReleasePeriodSubmitter = Submitter.fromCapability({
-    capability: cabinReleasePeriodCapabilities.destroy,
-})
+export const DestroyReleasePeriodSubmitter = Submitter.fromCapability(
+    { capability: cabinReleasePeriodCapabilities.destroy },
+    () => ({ releaseDate }: { releaseDate: string }) => <>
+        <Form.IconSubmitButton.Delete
+            label={`Slett slippet ${releaseDate}`}
+            confirmation="Er du sikker på at du vil slette dette slippet?"
+        />
+        <Form.SubmitError errorRoom={false} alignRight />
+    </>,
+)
 
 export const CreatePricePeriodSubmitter = Submitter.fromCapability({
     capability: cabinPricePeriodCapabilities.create,
@@ -32,6 +40,16 @@ export const UpdatePricePeriodSubmitter = Submitter.fromCapability({
     capability: cabinPricePeriodCapabilities.update,
 }, ({ Field }) => <Field kind="date" name="validFrom" label="Startdato" />)
 
-export const DestroyPricePeriodSubmitter = Submitter.fromCapability({
-    capability: cabinPricePeriodCapabilities.destroy,
-})
+export const DestroyPricePeriodSubmitter = Submitter.fromCapability(
+    { capability: cabinPricePeriodCapabilities.destroy },
+    () => ({ startDate }: { startDate: string }) => <>
+        <Form.IconSubmitButton.Delete
+            label={`Slett prisperioden fra ${startDate}`}
+            confirmation={
+                'Er du sikker på at du vil slette denne prisperioden? '
+                + 'Dette sletter alle priser knyttet til perioden.'
+            }
+        />
+        <Form.SubmitError errorRoom={false} alignRight />
+    </>,
+)
