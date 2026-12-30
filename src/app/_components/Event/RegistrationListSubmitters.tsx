@@ -61,9 +61,16 @@ export const SetManuallyPaidSubmitter = Submitter.fromCapability(
     ({ Field }) => <Field kind="hidden" name="manuallyPaid" label="Betalt" />,
 )
 
-export const DestroyRegistrationAsAdminSubmitter = Submitter.fromCapability({
-    capability: eventRegistrationCapabilities.destroyAsAdmin,
-})
+export const DestroyRegistrationAsAdminSubmitter = Submitter.fromCapability(
+    { capability: eventRegistrationCapabilities.destroyAsAdmin },
+    () => ({ registrantName }: { registrantName: string }) => <>
+        <Form.IconSubmitButton.Delete
+            label={`Slett påmeldingen til ${registrantName}`}
+            confirmation={`Er du sikker på at du vil slette påmeldingen til ${registrantName}?`}
+        />
+        <Form.SubmitError errorRoom={false} alignRight />
+    </>,
+)
 
 export const SetAttendanceSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.setAttendance },

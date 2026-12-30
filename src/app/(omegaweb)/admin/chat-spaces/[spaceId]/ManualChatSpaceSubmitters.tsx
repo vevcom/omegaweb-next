@@ -18,7 +18,14 @@ export const AddManualChatSpaceAdminsSubmitter = Submitter.fromCapability(
 
 export const RemoveManualChatSpaceAdminsSubmitter = Submitter.fromCapability(
     { capability: manualChatSpaceCapabilities.removeAdmins },
-    ({ Field }) => <Field kind="hidden" name="userIds" label="Styrer" />,
+    ({ Field }) => ({ name }: { name: string }) => <>
+        <Field kind="hidden" name="userIds" label="Styrer" />
+        <Form.IconSubmitButton.Unlink
+            label={`Fjern ${name} fra dem som styrer chatområdet`}
+            confirmation={`Fjerne ${name} fra dem som styrer chatområdet?`}
+        />
+        <Form.SubmitError errorRoom={false} alignRight />
+    </>,
 )
 
 export const DestroyManualChatSpaceSubmitter = Submitter.fromCapability({

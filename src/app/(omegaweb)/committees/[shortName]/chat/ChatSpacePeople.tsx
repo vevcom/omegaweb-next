@@ -92,6 +92,7 @@ function PersonRow({ name, detail, children }: { name: string, detail?: string, 
         <div className="
             flex flex-row items-center gap-4 py-2 px-4 rounded-round layer
             [&_form>*:last-child]:mt-0
+            has-[[role=alert]:not(:empty)]:z-1
         ">
             <span className="grow truncate">{name}</span>
             {detail && <span className="text-base-content/80 text-s">{detail}</span>}

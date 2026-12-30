@@ -4,6 +4,7 @@ import { createActionError } from '@/services/actionError'
 import { omegaMailServerPages } from '@/app/(omegaweb)/admin/mail/config'
 import { hrefOfLink } from '@/lib/routes/link'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { chatSpaceAuthorizerData } from '@/components/Chat/SpaceAdmin/chatSpaceAuthorizerData'
 import { groupMembersAuthorizerData } from '@/components/Group/groupMembersAuthorizerData'
 import { DomainContext } from '@/lib/sites/context'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
@@ -13,11 +14,14 @@ import type { AnySession } from '@/auth/session/Session'
 import type { Link } from '@/lib/routes/link'
 import type * as ArticleCategoryActions from '@/capabilities/articleCategories/actions'
 import type * as LedgerAccountActions from '@/capabilities/ledger/accounts/actions'
+import type * as ManualChatActions from '@/capabilities/manualChat/actions'
 import type * as MailActions from '@/capabilities/mail/actions'
 import type * as CommitteeActions from '@/capabilities/groups/committees/actions'
 import type * as ManualGroupActions from '@/capabilities/groups/manualGroups/actions'
+import type * as StudyProgrammeActions from '@/capabilities/groups/studyProgrammes/actions'
 import type * as PricePeriodActions from '@/capabilities/cabin/pricePeriod/actions'
 import type * as ReleasePeriodActions from '@/capabilities/cabin/releasePeriod/actions'
+import type * as RevueGroupActions from '@/capabilities/revue/groups/actions'
 import type * as StripeCustomerActions from '@/capabilities/stripeCustomers/actions'
 
 type Answer = { success: true, data: undefined } | ReturnType<typeof createActionError>
@@ -25,6 +29,7 @@ type Answer = { success: true, data: undefined } | ReturnType<typeof createActio
 const mockSession: AnySession = testSession({
     permissions: [
         'LEDGER_USE', 'LEDGER_ADMIN', 'ARTICLE_CATEGORY_ADMIN', 'MAILSERVER_ADMIN', 'MANUAL_GROUP_ADMIN', 'CABIN_ADMIN',
+        'MANUAL_CHAT_SPACE_ADMIN', 'REVUE_ADMIN', 'STUDY_PROGRAMME_ADMIN',
     ],
     memberships: [{ groupId: 1, order: 105, active: true, admin: true }],
 })
@@ -87,6 +92,18 @@ jest.mock('../../src/app/_capabilities/cabin/pricePeriod/actions', () => ({
     ...jest.requireActual<typeof PricePeriodActions>('../../src/app/_capabilities/cabin/pricePeriod/actions'),
     destroyPricePeriodAction: (...sent: unknown[]) => mockSend(...sent),
 }))
+jest.mock('../../src/app/_capabilities/manualChat/actions', () => ({
+    ...jest.requireActual<typeof ManualChatActions>('../../src/app/_capabilities/manualChat/actions'),
+    destroyManualChatSpaceRoomAction: (...sent: unknown[]) => mockSend(...sent),
+}))
+jest.mock('../../src/app/_capabilities/revue/groups/actions', () => ({
+    ...jest.requireActual<typeof RevueGroupActions>('../../src/app/_capabilities/revue/groups/actions'),
+    removeRevueGroupFromRevueAction: (...sent: unknown[]) => mockSend(...sent),
+}))
+jest.mock('../../src/app/_capabilities/groups/studyProgrammes/actions', () => ({
+    ...jest.requireActual<typeof StudyProgrammeActions>('../../src/app/_capabilities/groups/studyProgrammes/actions'),
+    removeStudyProgrammeMembersAction: (...sent: unknown[]) => mockSend(...sent),
+}))
 const loading = Promise.all([
     import('@/contexts/PopUp'),
     import('@/components/Ledger/Accounts/LedgerAccountGroupList'),
@@ -97,6 +114,10 @@ const loading = Promise.all([
     import('@/app/(omegaweb)/admin/cabin-periods/PageStateWrapper'),
     import('@/components/Group/ManageGroupMembers'),
     import('@/capabilities/groups/committees/clientCapabilities'),
+    import('@/components/Chat/SpaceAdmin/SpaceRooms'),
+    import('@/capabilities/manualChat/clientCapabilities'),
+    import('@/app/(revue)/revue/(static-theme)/admin/revues/[year]/RevueGroupsInRevueForms'),
+    import('@/app/(omegaweb)/users/[username]/(user-pages)/settings/ManageUserStudyProgrammes'),
 ])
 
 let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
@@ -184,6 +205,30 @@ const buttons = [
         name: 'Slett medlemskapet til Mona for godt',
         question: 'Slette medlemskapet til Mona i orden 105 for godt?',
         sent: ['destroy', { params: { groupId: 1, order: 105 } }, { data: { userId: 12 } }],
+        afterwards: { pushes: [], refreshes: 1 },
+    },
+    {
+        of: 'a room of a chat space',
+        list: roomsOfSpace,
+        name: 'Slett rommet kaffe',
+        question: 'Slette rommet kaffe? Alle blir tatt ut av det, og meldingene blir borte.',
+        sent: [{ params: { spaceId: 1, roomId: 4 } }],
+        afterwards: { pushes: [], refreshes: 1 },
+    },
+    {
+        of: 'a group in a revue',
+        list: groupsOfRevue,
+        name: 'Ta Band ut av revyen',
+        question: 'Ta Band ut av revyen? Gruppen og medlemmene dens blir som de er.',
+        sent: [{ params: { revueId: 1, revueGroupId: 3 } }],
+        afterwards: { pushes: [], refreshes: 1 },
+    },
+    {
+        of: 'a study programme of an earlier order',
+        list: programmesOfUser,
+        name: 'Fjern brukeren fra Elsys, medlemskapet blir stående som inaktivt',
+        question: 'Fjerne brukeren fra Elsys? Medlemskapet blir satt inaktivt, og Feide legger det ikke til igjen.',
+        sent: [{ params: { groupId: 6, order: 103 } }, { data: { userIds: [1] } }],
         afterwards: { pushes: [], refreshes: 1 },
     },
 ]
@@ -372,5 +417,40 @@ async function membersOfCommittee() {
                 { userId: 12, name: 'Mona', title: 'Medlem', admin: false, active: true },
             ],
         }]}
+    />
+}
+
+async function roomsOfSpace() {
+    const [, , , , , , , , , { default: SpaceRooms }, { manualChatSpaceClientCapabilities }] = await loading
+    const room = { isPrivate: false, onHomeserver: true, pickedMembers: [] }
+    return <SpaceRooms
+        capabilities={ClientCapabilities.bind(ClientCapabilities.under(manualChatSpaceClientCapabilities, 'chatSpace'), {
+            authorizerData: chatSpaceAuthorizerData({ adminUserIds: [] }),
+        })}
+        spaceId={1}
+        rooms={[{ ...room, id: 3, name: 'prat' }, { ...room, id: 4, name: 'kaffe' }]}
+        spaceMembers={[]}
+    />
+}
+
+async function groupsOfRevue() {
+    const [, , , , , , , , , , , { default: RevueGroupsInRevueForms }] = await loading
+    const group = { type: 'REVUE_SUB_GROUP', order: 105 } as const
+    return <RevueGroupsInRevueForms
+        revueId={1}
+        groupsInRevue={[{ ...group, id: 2, name: 'Dans' }, { ...group, id: 3, name: 'Band' }]}
+        groupsNotInRevue={[]}
+    />
+}
+
+async function programmesOfUser() {
+    const [, , , , , , , , , , , , { default: ManageUserStudyProgrammes }] = await loading
+    return <ManageUserStudyProgrammes
+        userId={1}
+        studyProgrammes={[
+            { id: 1, groupId: 5, name: 'Kybernetikk', code: 'MTTK' },
+            { id: 2, groupId: 6, name: 'Elsys', code: 'MTELSYS' },
+        ]}
+        memberships={[{ groupId: 5, order: 105 }, { groupId: 6, order: 103 }]}
     />
 }

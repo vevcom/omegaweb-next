@@ -1,4 +1,5 @@
 'use client'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { cabinProductCapabilities } from '@/capabilities/cabin/product/capabilities'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -38,9 +39,16 @@ export const CreateCabinProductPriceSubmitter = Submitter.fromCapability({
     />
 </>)
 
-export const DestroyCabinProductPriceSubmitter = Submitter.fromCapability({
-    capability: cabinProductCapabilities.destroyPrice,
-})
+export const DestroyCabinProductPriceSubmitter = Submitter.fromCapability(
+    { capability: cabinProductCapabilities.destroyPrice },
+    () => ({ description }: { description: string }) => <>
+        <Form.IconSubmitButton.Delete
+            label={`Slett prisen «${description}»`}
+            confirmation="Er du sikker på at du vil slette denne prisen?"
+        />
+        <Form.SubmitError errorRoom={false} alignRight />
+    </>,
+)
 
 type PriceProps = { productType: BookingType }
 

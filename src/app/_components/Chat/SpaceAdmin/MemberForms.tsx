@@ -17,10 +17,9 @@ export function RemoveMember({ capability, spaceId, userId, name }: {
         submitter={Submitter.bind(submitter, { params: { spaceId } })}
         defaultValues={{ userIds: [userId] }}
         className="w-auto!"
-        submitText="Fjern"
-        submitColor="error"
+        submitButton={false}
         refreshOnSuccess
-        confirmation={`Fjerne ${name} fra chatområdet og rommene i det?`}
+        props={{ name }}
     />
 }
 

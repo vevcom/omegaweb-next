@@ -111,10 +111,10 @@ const { page, generateMetadata } = serverPage({
                             submitter={Submitter.bind(DestroyCabinProductPriceSubmitter, {
                                 params: { cabinProductPriceId: priceObj.id },
                             })}
-                            submitText="Slett"
-                            submitColor="error"
+                            submitButton={false}
+                            className="w-fit!"
                             refreshOnSuccess
-                            confirmation="Er du sikker på at du vil slette denne prisen?"
+                            props={{ description: priceObj.description }}
                         />,
                 ])}
             />

@@ -36,11 +36,11 @@ Teksten på forsiden til Omegarevyen endrer du på samme måte.
 ## Endre etterpå
 
 1. Velg **Revyer**, og trykk **Administrer** ved revyen.
-2. Under **Grupper i revyen** legger du til en gruppe eller trykker **Ta ut**.
+2. Under **Grupper i revyen** legger du til en gruppe, eller trykker på lenken med strek over for å ta den ut.
 3. Under **Innstillinger** endrer du år, navn og farger. Trykk **Lagre**.
 
 **Slett revy** tar bort revyen, men ikke gruppene. **Slett gruppen** på siden til en undergruppe sletter medlemskapene i alle
-revyer, så bruk **Ta ut** når gruppen bare skal ut av én revy.
+revyer, så bruk lenken med strek over når gruppen bare skal ut av én revy.
 
 ## Hvis det ikke virker
 

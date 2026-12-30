@@ -28,7 +28,7 @@ export default function SpaceMembers({ capability, spaceId, members, addMembers 
                         key={member.id}
                         className="
                             flex flex-row items-center gap-4 py-2 px-4 rounded-round layer
-                            [&_form>*:last-child]:mt-0
+                            has-[[role=alert]:not(:empty)]:z-1
                         "
                     >
                         <span className="grow truncate">{name}</span>

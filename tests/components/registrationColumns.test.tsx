@@ -178,7 +178,7 @@ async function tablesOf(event: EventFiltered) {
         const heads = inTable('TH').map(textOf)
         const end = inTable('TD').find(cell => propsOf(cell).colSpan !== undefined)
         const rows = inTable('TR')
-            .map(row => (row.children ?? []).filter(cell => cell.nodeName === 'TD' && cell !== end).map(textOf))
+            .map(row => (row.children ?? []).filter(cell => cell.nodeName === 'TD' && cell !== end).map(saidIn))
             .filter(cells => cells.length > 0)
         rows.forEach(cells => expect(cells).toHaveLength(heads.length))
         return {
@@ -187,4 +187,10 @@ async function tablesOf(event: EventFiltered) {
             span: end && propsOf(end).colSpan,
         }
     })
+}
+
+/** The text of a cell, or the name of the icon button that is all it holds. */
+function saidIn(cell: Parameters<typeof textOf>[0]) {
+    const names = below(cell).map(node => propsOf(node)['aria-label']).filter(name => typeof name === 'string')
+    return textOf(cell) || names.join()
 }

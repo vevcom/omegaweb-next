@@ -18,7 +18,8 @@ Aktive medlemmer blir med av seg selv når de har logget inn på chatten første
 
 ## Velg hvem som er med
 
-- Den som slutter i komiteen, blir værende til du trykker **Fjern** under **Tidligere medlemmer**.
+- Den som slutter i komiteen, blir værende til du trykker på lenken med strek over ved navnet under **Tidligere
+  medlemmer**.
 - Trykk **Inviter fra utsiden av komiteen** for å ta med andre.
 
 ## Slett

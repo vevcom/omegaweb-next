@@ -29,7 +29,10 @@ export default function SpaceRooms({ capabilities, spaceId, rooms, spaceMembers 
             {rooms.map(room => {
                 const ofRoom = { spaceId, roomId: room.id }
                 return (
-                    <div key={room.id} className="flex flex-col gap-2 py-2 px-4 rounded-round layer">
+                    <div key={room.id} className="
+                        flex flex-col gap-2 py-2 px-4 rounded-round layer
+                        has-[[role=alert]:not(:empty)]:z-1
+                    ">
                         <div
                             className="
                                 flex flex-row items-center gap-4
@@ -49,14 +52,13 @@ export default function SpaceRooms({ capabilities, spaceId, rooms, spaceMembers 
                             {!room.onHomeserver && <Tag>Opprettes</Tag>}
                             <Form.Form
                                 submitter={Submitter.bind(destroyRoom, { params: ofRoom })}
-                                className="w-auto!"
-                                submitText="Slett"
-                                submitColor="error"
+                                className="
+                                    w-auto!
+                                    max-mobile:self-end
+                                "
+                                submitButton={false}
                                 refreshOnSuccess
-                                confirmation={
-                                    `Slette rommet ${room.name}? `
-                                    + 'Alle blir tatt ut av det, og meldingene blir borte.'
-                                }
+                                props={{ roomName: room.name }}
                             />
                         </div>
                         {room.isPrivate && (
