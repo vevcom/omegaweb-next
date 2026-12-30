@@ -60,8 +60,8 @@ async function createTestCollection(): Promise<number> {
  * Uploads a raster image and runs the variant processing the background worker would otherwise
  * do, so the image ends up with every file it can have in the store.
  */
-async function uploadAndProcessImage(imageName: string) {
-    const imageFile = new File([pngBuffer], 'test.png', { type: 'image/png' })
+async function uploadAndProcessImage(imageName: string, content: Buffer<ArrayBuffer> = pngBuffer) {
+    const imageFile = new File([content], 'test.png', { type: 'image/png' })
     const uploaded = await imageOperations.uploadImage.internalCall({
         prisma,
         params: { collectionId, uploadAsStandardImage: null, allowedExtensions },
@@ -103,6 +103,10 @@ async function uploadAndProcessImage(imageName: string) {
             processedFiles.fsLocationJpeg,
         ].filter((fsLocation): fsLocation is string => fsLocation !== null),
     }
+}
+
+async function plainPng(width: number, height: number) {
+    return await sharp({ create: { width, height, channels: 3, background: '#336699' } }).png().toBuffer()
 }
 
 async function expectFilesExist(fsLocations: string[], exists: boolean) {
@@ -224,9 +228,6 @@ describe('the image worker', () => {
             imageCredit: undefined,
         },
     })
-    const plainPng = async (width: number, height: number) => await sharp({
-        create: { width, height, channels: 3, background: '#336699' },
-    }).png().toBuffer()
     const read = async (id: number) => await prisma.image.findUniqueOrThrow({
         where: { id },
         include: { processedFiles: true },
@@ -243,6 +244,26 @@ describe('the image worker', () => {
             return Array.from(data.subarray(at, at + 3))
         }
         return { format, width, height, pixel, metadata: { exif, icc, xmp, iptc } }
+    }
+    /** The width of each avif the image has. What is recorded of an avif is seen to be true of its file. */
+    const avifsOf = async (id: number) => {
+        const { processedFiles: files } = await read(id)
+        if (!files) throw new Error('The image has no processed files')
+        const recorded = {
+            micro: [files.fsLocationMicroSize, files.widthMicroSize, files.heightMicroSize],
+            tiny: [files.fsLocationTinySize, files.widthTinySize, files.heightTinySize],
+            small: [files.fsLocationSmallSize, files.widthSmallSize, files.heightSmallSize],
+            medium: [files.fsLocationMediumSize, files.widthMediumSize, files.heightMediumSize],
+            large: [files.fsLocationLargeSize, files.widthLargeSize, files.heightLargeSize],
+            huge: [files.fsLocationHugeSize, files.widthHugeSize, files.heightHugeSize],
+        } satisfies Record<string, [string | null, number | null, number | null]>
+        const made: [string, number][] = []
+        for (const [size, [name, width, height]] of Object.entries(recorded)) {
+            const file = name === null ? null : await sharp(await readFile(storePath(name))).metadata()
+            expect({ size, width, height }).toEqual({ size, width: file?.width ?? null, height: file?.height ?? null })
+            if (file) made.push([size, file.width])
+        }
+        return Object.fromEntries(made)
     }
     /** Lets the worker claim the image again without waiting for its claim to go stale. */
     const staleClaim = async (id: number) => await prisma.image.update({
@@ -275,6 +296,28 @@ describe('the image worker', () => {
         expect(await jpegOf(id)).toMatchObject({ format: 'jpeg', width: 1200, height: 600 })
         await staleClaim(id)
         expect(await processNextImage()).toBe(false)
+    })
+
+    test.each([
+        [1, { tiny: 1 }],
+        [160, { tiny: 160 }],
+        [161, { micro: 160, tiny: 161 }],
+        [320, { micro: 160, tiny: 320 }],
+        [321, { micro: 160, tiny: 320, small: 321 }],
+        [640, { micro: 160, tiny: 320, small: 640 }],
+        [641, { micro: 160, tiny: 320, small: 640, medium: 641 }],
+        [960, { micro: 160, tiny: 320, small: 640, medium: 960 }],
+        [961, { micro: 160, tiny: 320, small: 640, medium: 960, large: 961 }],
+        [1280, { micro: 160, tiny: 320, small: 640, medium: 960, large: 1280 }],
+        [1281, { micro: 160, tiny: 320, small: 640, medium: 960, large: 1280, huge: 1281 }],
+        [1920, { micro: 160, tiny: 320, small: 640, medium: 960, large: 1280, huge: 1920 }],
+        [1921, { micro: 160, tiny: 320, small: 640, medium: 960, large: 1280, huge: 1920 }],
+    ])('makes each size of an image %i wide that gives a width of its own', async (width, sizes) => {
+        const { id } = await upload(await plainPng(width, 64))
+
+        expect(await processNextImage()).toBe(true)
+
+        expect(await avifsOf(id)).toEqual(sizes)
     })
 
     test('gives a small image tiny and a jpeg of its own size, and does not claim it again', async () => {
@@ -614,6 +657,39 @@ describe('a lost variant', () => {
         await runStoreWorkers(oldVariants)
         expect(await prisma.storeFile.count({ where: { name: { in: oldVariants } } })).toBe(0)
         expect(await fileExists(image.fsLocationOriginal)).toBe(true)
+    })
+
+    test.each([
+        'fsLocationMicroSize',
+        'fsLocationTinySize',
+        'fsLocationSmallSize',
+        'fsLocationMediumSize',
+        'fsLocationLargeSize',
+        'fsLocationHugeSize',
+        'fsLocationJpeg',
+    ] as const)('has its image processed again when it is %s', async column => {
+        const { id, processedFiles } = await uploadAndProcessImage('Wide Image', await plainPng(1921, 64))
+        const lost = processedFiles[column]
+        if (!lost) throw new Error(`A wide image has no ${column}`)
+        await unlink(storePath(lost))
+
+        await cacheImageStore.worker.tick(() => undefined)
+
+        expect(await prisma.processedImageFiles.findUnique({ where: { imageId: id } })).toBeNull()
+    })
+
+    test('is not found in an image that has every size, and none of them is an orphan', async () => {
+        const image = await uploadAndProcessImage('Wide Image', await plainPng(1921, 64))
+        const error = jest.spyOn(logger, 'error')
+
+        await runStoreWorkers(image.allFsLocations)
+
+        // Such as of a variant that is not among the owners of the store.
+        expect(error).not.toHaveBeenCalled()
+        error.mockRestore()
+        expect(image.allFsLocations).toHaveLength(8)
+        await expectFilesExist(image.allFsLocations, true)
+        expect(await prisma.processedImageFiles.findUnique({ where: { imageId: image.id } })).toEqual(image.processedFiles)
     })
 
     test('leaves an image alone while every variant is there', async () => {
