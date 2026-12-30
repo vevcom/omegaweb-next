@@ -2,13 +2,14 @@ import '@ow-server-only'
 import { applicationPeriodContract } from './contract'
 import { periodDatesInOrder, periodDatesMessage } from './schemas'
 import { committeesParticipatingIncluder } from './constants'
-import { closeToApplicants } from '@/services/applications/suboperations'
+import { lockPeriod } from '@/services/applications/suboperations'
 import { videoLinkDefaultText, videoLinkUnsetUrl } from '@/services/applications/committeeParticipation/constants'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import { cmsLinkOperations } from '@/cms/links/operations'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
+import type { LockedPeriod } from '@/services/applications/suboperations'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 // One at a time rather than createMany: each participation needs a paragraph and a link made
@@ -127,7 +128,7 @@ export const applicationPeriodOperations = {
                 throw new ServiceError('BAD PARAMETERS', periodDatesMessage)
             }
 
-            await lockPeriod(prisma, current.id)
+            const locked = await lockPeriod(prisma, current.id)
             const period = await prisma.applicationPeriod.update({
                 where: { id: current.id },
                 data: {
@@ -136,35 +137,10 @@ export const applicationPeriodOperations = {
                     endDate: data.endDate,
                     endPriorityDate: data.endPriorityDate,
                 },
-                select: { id: true, name: true },
+                select: { name: true },
             })
-
-            const participatingCommitteeIds = data.participatingCommitteeIds
-            if (participatingCommitteeIds) {
-                const participations = await prisma.committeeParticipationInApplicationPeriod.findMany({
-                    where: { applicationPeriodId: period.id },
-                    select: { id: true, committeeId: true, paragraphId: true, videoLinkId: true },
-                })
-                const leaving = participations.filter(
-                    participation => !participatingCommitteeIds.includes(participation.committeeId)
-                )
-                const leavingIds = leaving.map(participation => participation.id)
-                const closed = await closeToApplicants(prisma, { periodId: period.id, participationIds: leavingIds })
-
-                // The applications to a committee that leaves the period go with it (the
-                // participation cascades), which leaves gaps in the priorities of whoever applied.
-                const priorities = await closed.lockPrioritiesOfApplicants()
-                await prisma.committeeParticipationInApplicationPeriod.deleteMany({
-                    where: { id: { in: leavingIds } }
-                })
-                await destroyParticipationCmsParts(prisma, leaving)
-                await createParticipations(prisma, {
-                    applicationPeriodId: period.id,
-                    committeeIds: participatingCommitteeIds.filter(committeeId =>
-                        !participations.some(participation => participation.committeeId === committeeId)
-                    ),
-                })
-                await priorities.closeRanks(period.id)
+            if (data.participatingCommitteeIds) {
+                await changeCommittees(prisma, locked, data.participatingCommitteeIds)
             }
 
             return { name: period.name }
@@ -179,12 +155,9 @@ export const applicationPeriodOperations = {
                 where: { name: params.name },
                 select: { id: true },
             })
-            await closePeriodToApplications(prisma, id)
-            // Read once the period is locked, since the change it may have waited for can have opened the period again.
-            const { endPriorityDate } = await prisma.applicationPeriod.findUniqueOrThrow({
-                where: { id },
-                select: { endPriorityDate: true },
-            })
+            const period = await lockPeriod(prisma, id)
+            await period.closeToAllApplicants()
+            const endPriorityDate = await period.readPriorityDeadline()
             if (endPriorityDate.getTime() > Date.now()) {
                 throw new ServiceError(
                     'DISSALLOWED', 'Du kan ikke fjerne søknadstekster før prioriteringsfristen er ute.'
@@ -205,12 +178,13 @@ export const applicationPeriodOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params }) => {
-            const period = await prisma.applicationPeriod.findUniqueOrThrow({
+            const { id } = await prisma.applicationPeriod.findUniqueOrThrow({
                 where: { name: params.name },
                 select: { id: true },
             })
-            const participations = await closePeriodToApplications(prisma, period.id)
-            await prisma.applicationPeriod.delete({ where: { id: period.id } })
+            const period = await lockPeriod(prisma, id)
+            const participations = await period.closeToAllApplicants()
+            await prisma.applicationPeriod.delete({ where: { id } })
             await destroyParticipationCmsParts(prisma, participations)
         }
     }),
@@ -257,21 +231,17 @@ export const applicationPeriodOperations = {
     }),
 } as const
 
-/** Keeps the period, and which committees take part in it, as they are: whatever changes either takes this first. */
-async function lockPeriod(tx: Prisma.TransactionClient, periodId: number) {
-    await tx.$queryRaw`SELECT id FROM "ApplicationPeriod" WHERE id = ${periodId} FOR UPDATE`
-}
+async function changeCommittees(tx: Prisma.TransactionClient, period: LockedPeriod, committeeIds: number[]) {
+    const participations = await period.readParticipations()
+    const leaving = participations.filter(({ committeeId }) => !committeeIds.includes(committeeId))
+    const leavingIds = leaving.map(({ id }) => id)
+    const joiningIds = committeeIds.filter(id => !participations.some(({ committeeId }) => committeeId === id))
 
-/**
- * Waits for the applications being made, ordered and deleted in the period, holds back the next of these, and gives the
- * participations of its committees.
- */
-async function closePeriodToApplications(tx: Prisma.TransactionClient, periodId: number) {
-    await lockPeriod(tx, periodId)
-    const participations = await tx.committeeParticipationInApplicationPeriod.findMany({
-        where: { applicationPeriodId: periodId },
-        select: { id: true, paragraphId: true, videoLinkId: true },
-    })
-    await closeToApplicants(tx, { periodId, participationIds: participations.map(participation => participation.id) })
-    return participations
+    const closed = await period.closeToApplicantsOf(leavingIds)
+    const priorities = await closed.lockPrioritiesOfApplicants()
+    // The applications to the committees that leave go with their participations.
+    await tx.committeeParticipationInApplicationPeriod.deleteMany({ where: { id: { in: leavingIds } } })
+    await destroyParticipationCmsParts(tx, leaving)
+    await createParticipations(tx, { applicationPeriodId: period.id, committeeIds: joiningIds })
+    await priorities.closeRanks(period.id)
 }
