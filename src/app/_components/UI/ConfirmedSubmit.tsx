@@ -37,7 +37,6 @@ export default function ConfirmedSubmit({
     success,
     takesPress = !success,
     disabled,
-    onSubmitClick,
     onYes,
     askingButton,
 }: {
@@ -47,8 +46,6 @@ export default function ConfirmedSubmit({
     /** Whether a "Ja" is taken while the success shows, as when something was typed since. */
     takesPress?: boolean,
     disabled?: boolean,
-    /** Run by the click that submits, before the form does, and not by the one that asks. */
-    onSubmitClick?: () => void,
     /** For a form that saves itself, which has no submit. The question closes at once, and the form shows the save. */
     onYes?: () => void,
     askingButton: RenderAskingButton,
@@ -138,7 +135,6 @@ export default function ConfirmedSubmit({
                                     onYes()
                                     return
                                 }
-                                onSubmitClick?.()
                                 askingButtonRef.current?.form?.requestSubmit()
                                 setSubmitted(true)
                             }}
