@@ -336,6 +336,37 @@ describe('a mail that cannot be made', () => {
         expect(await isMailed(id)).toBe(true)
     })
 
+    test('is given up with the notification when that is a day old and none can be made, and the log is told', async () => {
+        for (const username of ['test-unmakeable', 'test-other']) await createSubscriber(username)
+        const { id } = await notify({ ...byEmail.onlyThis, title: 'cannot be made' })
+        usernamesFailing = ['test-unmakeable', 'test-other']
+        for (const hours of [0, 23.9]) {
+            await withClockAhead(hours, tick)
+            expect(await isMailed(id)).toBe(false)
+        }
+
+        await withClockAhead(24.1, tick)
+        expect(await isMailed(id)).toBe(true)
+        expect(server.tried).toEqual([])
+        expect(errors.mock.calls.at(-1)).toEqual([
+            `Gave up the mails of notification ${id}, which could not be made`, { error: noMail },
+        ])
+    })
+
+    test('is given up a day after the server took the first of the others, however old the notification is', async () => {
+        for (const username of ['test-first', 'test-unmakeable']) await createSubscriber(username)
+        refusals = { 'test-unmakeable@test.test': '451 try again later' }
+        const { id } = await notify({ ...byEmail.onlyThis, title: 'one left', createdAt: minutesAgo(20 * 60) })
+        await tick()
+
+        usernamesFailing = ['test-unmakeable']
+        await withClockAhead(23.9, tick)
+        expect(await isMailed(id)).toBe(false)
+        await withClockAhead(24.1, tick)
+        expect(await isMailed(id)).toBe(true)
+        expect(server.taken).toEqual(['test-first@test.test'])
+    })
+
     async function isMailed(id: number) {
         return (await prisma.notification.findUniqueOrThrow({ where: { id } })).emailDispatchedAt !== null
     }

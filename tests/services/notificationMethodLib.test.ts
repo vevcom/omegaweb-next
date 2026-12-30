@@ -71,6 +71,30 @@ describe('what a notification comes to after a round of its mails', () => {
     })
 })
 
+test.each<{ of: string, progress: EmailProgress, createdHoursAgo: number, isTooLate: boolean }>([
+    {
+        of: 'its making, just under a day ago',
+        progress: { state: 'NONE_OUT', askFirst: [] },
+        createdHoursAgo: 23.99,
+        isTooLate: false,
+    },
+    { of: 'its making, a day ago', progress: { state: 'NONE_OUT', askFirst: [] }, createdHoursAgo: 24, isTooLate: true },
+    {
+        of: 'when the server first had some, though it is older',
+        progress: { state: 'SOME_OUT', askOnly: [1], since: hoursAgo(1) },
+        createdHoursAgo: 30,
+        isTooLate: false,
+    },
+    {
+        of: 'when the server first had some, a day ago',
+        progress: { state: 'SOME_OUT', askOnly: [1], since: hoursAgo(24) },
+        createdHoursAgo: 30,
+        isTooLate: true,
+    },
+])('whether it is too late to try a notification again is counted from $of', ({ progress, createdHoursAgo, isTooLate }) => {
+    expect(notificationMethodLib.isTooLate(progress, { createdAt: hoursAgo(createdHoursAgo), now })).toBe(isTooLate)
+})
+
 test.each([
     { outcome: 'TAKEN', queuedHoursAgo: 1, fate: 'SENT' },
     { outcome: 'REFUSED', queuedHoursAgo: 1, fate: 'SKIPPED' },

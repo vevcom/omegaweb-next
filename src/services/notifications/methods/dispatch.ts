@@ -20,7 +20,8 @@ export async function sendNotificationEmails(
     users: UserBasicWithEmail[],
 ): Promise<DispatchOutcome> {
     const before = progressByNotificationId.get(notification.id) ?? { state: 'NONE_OUT', askFirst: [] }
-    const sent = await MailHandler.get().toMany.send(await validMailsOf(notification, whoToAsk(before, users)))
+    const mails = await validMailsOrNoneWhenTooLate(notification, before, users)
+    const sent = await MailHandler.get().toMany.send(mails)
     const after = notificationMethodLib.afterRound(before, sent, {
         createdAt: notification.createdAt.getTime(),
         now: Date.now(),
@@ -45,6 +46,23 @@ function remember(notificationId: number, step: EmailStep) {
 /** Only once the notification is written down as over. Until then a try finds no one left to ask, and mails no one again. */
 export function forgetProgress(notificationId: number) {
     progressByNotificationId.delete(notificationId)
+}
+
+async function validMailsOrNoneWhenTooLate(
+    notification: NotificationToMail,
+    before: EmailProgress,
+    users: UserBasicWithEmail[],
+) {
+    try {
+        return await validMailsOf(notification, whoToAsk(before, users))
+    } catch (error) {
+        const times = { createdAt: notification.createdAt.getTime(), now: Date.now() }
+        const mayBeTriedAgain = !notificationMethodLib.isTooLate(before, times)
+        if (mayBeTriedAgain) throw error
+
+        logger.error(`Gave up the mails of notification ${notification.id}, which could not be made`, { error })
+        return []
+    }
 }
 
 async function validMailsOf(notification: NotificationToMail, users: UserBasicWithEmail[]): Promise<MailFor<number>[]> {

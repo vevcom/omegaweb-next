@@ -22,7 +22,10 @@ export const emailDispatch = {
      * there is one worker (deploy/base/worker.yaml).
      */
     retryAfterMinutes: 5,
-    /** From when the mail server first had some of the mails, or from when the notification was made while it has none. */
+    /**
+     * From when the mail server first had some of the mails, or from when the notification was made while it has none.
+     * Also when none of its mails can be made.
+     */
     giveUpAfterHours: 24,
 } as const
 
