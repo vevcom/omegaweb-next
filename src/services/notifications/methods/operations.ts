@@ -3,7 +3,7 @@ import { sendNotificationEmails } from './dispatch'
 import { sendNotificationPushes } from './dispatchPush'
 import { pushRecipientIncluder, weeklyDigest } from './constants'
 import { sendWeeklyDigest } from './dispatchWeekly'
-import { notificationDispatchIncluder, readChannelChainIds, recipientsWhere } from './recipients'
+import { notificationDispatchIncluder, readForDispatch, recipientsWhere } from './recipients'
 import { notificationMethodInternalContract } from './contract'
 import { bulkMailRetry, MAX_CONNECTIONS } from '@/services/mail/send/constants'
 import logger from '@/lib/logger'
@@ -11,7 +11,7 @@ import { userBasicSelection } from '@/services/users/constants'
 import { permissionOperations } from '@/services/permissions/operations'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { channelsById, findChainIds } from '@/services/notifications/channels/subservice/helpers'
-import type { DigestTry, WeeklyDigest } from './types'
+import type { DigestTry, DispatchOutcome, WeeklyDigest } from './types'
 
 /**
  * From when the digest of a user is tried again, by their id, when the mail server has not taken it. The
@@ -21,60 +21,41 @@ const digestRetryFrom = new Map<number, number>()
 
 export const notificationMethodOperations = {
     /**
-     * Dispatches one notification through the immediate email method: resolves who should receive
-     * it right now (see recipientsWhere), sends them the mail, and marks the notification email-
-     * dispatched unless some of the mails are to be tried again. The caller (the notification worker)
-     * is responsible for claiming the notification first, so two workers never dispatch the same one.
+     * The caller (the notification worker) is responsible for claiming the notification first, so two workers never
+     * dispatch the same one.
      */
     dispatchEmail: defineSubOperation(notificationMethodInternalContract.dispatchEmail, {
         read: false,
-        operation: async ({ prisma, params }) => {
-            const notification = await prisma.notification.findUniqueOrThrow({
-                where: { id: params.notificationId },
-                include: notificationDispatchIncluder,
-            })
-
-            const defaultPermissions = await permissionOperations.readDefaultPermissions.internalCall({})
-            const chainIds = await readChannelChainIds(prisma, notification.channelId)
-            const recipients = await prisma.user.findMany({
-                where: recipientsWhere(notification, 'email', defaultPermissions, chainIds),
+        operation: async ({ prisma, params }): Promise<DispatchOutcome> => {
+            const { notification, recipients } = await readForDispatch(prisma, params.notificationId, 'email')
+            const users = await prisma.user.findMany({
+                where: recipients,
                 select: { ...userBasicSelection, email: true },
             })
 
-            const { taken, isOver } = await sendNotificationEmails(notification, recipients)
-            if (isOver) {
+            const outcome = await sendNotificationEmails(notification, users)
+            if (outcome.state === 'OVER') {
                 await prisma.notification.update({
                     where: { id: notification.id },
                     data: { emailDispatchedAt: new Date() },
                 })
             }
 
-            return { recipients: taken, isOver }
+            return outcome
         },
     }),
 
-    /**
-     * Dispatches one notification through the push method, the way dispatchEmail does by email.
-     * Subscriptions that the push services report as gone are deleted.
-     */
+    /** Over after one try, also for the browsers that were not reached. Claimed first, as dispatchEmail. */
     dispatchPush: defineSubOperation(notificationMethodInternalContract.dispatchPush, {
         read: false,
-        operation: async ({ prisma, params }) => {
-            const notification = await prisma.notification.findUniqueOrThrow({
-                where: { id: params.notificationId },
-                include: notificationDispatchIncluder,
-            })
-
-            const defaultPermissions = await permissionOperations.readDefaultPermissions.internalCall({})
-            const chainIds = await readChannelChainIds(prisma, notification.channelId)
-            const recipients = await prisma.browserPushSubscription.findMany({
-                where: {
-                    user: recipientsWhere(notification, 'push', defaultPermissions, chainIds),
-                },
+        operation: async ({ prisma, params }): Promise<DispatchOutcome> => {
+            const { notification, recipients } = await readForDispatch(prisma, params.notificationId, 'push')
+            const subscriptions = await prisma.browserPushSubscription.findMany({
+                where: { user: recipients },
                 include: pushRecipientIncluder,
             })
 
-            const { pushed, goneSubscriptionIds } = await sendNotificationPushes(notification, recipients)
+            const { pushed, goneSubscriptionIds } = await sendNotificationPushes(notification, subscriptions)
 
             await prisma.browserPushSubscription.deleteMany({
                 where: {
@@ -88,7 +69,7 @@ export const notificationMethodOperations = {
                 data: { pushDispatchedAt: new Date() },
             })
 
-            return { pushed, gone: goneSubscriptionIds.length }
+            return { state: 'OVER', reached: pushed }
         },
     }),
 
@@ -162,14 +143,9 @@ export const notificationMethodOperations = {
     }),
 
     /**
-     * Drains the weekly digest outbox: one mail per user containing every notification queued for
-     * them, deleting each user's rows once their digest has been sent. Called by the notification
-     * worker after materializeWeeklyOutbox, never from a request.
+     * Called by the notification worker after materializeWeeklyOutbox, never from a request.
      *
-     * @returns How many digests were sent and how many failed. A failed digest keeps its outbox
-     * rows and is retried after a while, until it is too old, see `weeklyDigest`, but for as long as it takes
-     * when the mail server was not there for it. A digest skipped for being invalid or
-     * refused for good is neither: it is not sent, and its rows are deleted as a retry would fail the same way.
+     * @returns How many digests were sent and how many are to be tried again. One that is skipped or given up is neither.
      */
     sendWeeklyMail: defineSubOperation(notificationMethodInternalContract.sendWeeklyMail, {
         read: false,
@@ -197,7 +173,7 @@ export const notificationMethodOperations = {
             })
 
             const now = Date.now()
-            const due = digestsOf(outboxEntries).filter(({ user }) => (digestRetryFrom.get(user.id) ?? 0) <= now)
+            const due = oneDigestForEachUser(outboxEntries).filter(({ user }) => (digestRetryFrom.get(user.id) ?? 0) <= now)
 
             const send = async (digest: WeeklyDigest) => {
                 // Set before it is sent, so that one that is lost does not stand before the others at the next run.
@@ -231,8 +207,7 @@ export const notificationMethodOperations = {
     }),
 } as const
 
-/** One for each user anything is queued for, in the order of the oldest in each. */
-function digestsOf(outboxEntries: (WeeklyDigest['entries'][number] & Pick<WeeklyDigest, 'user'>)[]) {
+function oneDigestForEachUser(outboxEntries: (WeeklyDigest['entries'][number] & Pick<WeeklyDigest, 'user'>)[]) {
     const digests = new Map<number, WeeklyDigest>()
     outboxEntries.forEach(entry => {
         const digest = digests.get(entry.userId)

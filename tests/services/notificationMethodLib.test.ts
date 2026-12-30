@@ -8,7 +8,7 @@ const hoursAgo = (hours: number) => now - hours * 60 * 60 * 1000
 
 describe('what a notification comes to after a round of its mails', () => {
     const noneOut: EmailProgress = { state: 'NONE_OUT', askFirst: [] }
-    const someOut = (hours: number): EmailProgress => ({ state: 'SOME_OUT', left: [1, 2, 3], since: hoursAgo(hours) })
+    const someOut = (hours: number): EmailProgress => ({ state: 'SOME_OUT', askOnly: [1, 2, 3], since: hoursAgo(hours) })
 
     test.each<{
         about: string,
@@ -24,11 +24,12 @@ describe('what a notification comes to after a round of its mails', () => {
         { about: 'some refused', before: noneOut, outcomes: ['TAKEN', 'REFUSED'], after: { state: 'OVER', givenUp: 0 } },
         {
             about: 'some left, however old it is', before: noneOut, madeHoursAgo: 25,
-            outcomes: ['TAKEN', 'REFUSED', 'NOT_ASKED', 'NOT_NOW'], after: { state: 'SOME_OUT', left: [3, 4], since: now },
+            outcomes: ['TAKEN', 'REFUSED', 'NOT_ASKED', 'NOT_NOW'],
+            after: { state: 'SOME_OUT', askOnly: [3, 4], since: now },
         },
         {
             about: 'none taken, but one lost', before: noneOut,
-            outcomes: ['NOT_NOW', 'LOST'], after: { state: 'SOME_OUT', left: [1, 2], since: now },
+            outcomes: ['NOT_NOW', 'LOST'], after: { state: 'SOME_OUT', askOnly: [1, 2], since: now },
         },
         {
             about: 'none taken', before: noneOut, madeHoursAgo: 23,
@@ -50,7 +51,7 @@ describe('what a notification comes to after a round of its mails', () => {
         { about: 'the last ones refused', before: someOut(25), outcomes: ['REFUSED'], after: { state: 'OVER', givenUp: 0 } },
         {
             about: 'none of the last ones taken', before: someOut(23.99), madeHoursAgo: 48,
-            outcomes: ['NOT_NOW', 'REFUSED'], after: { state: 'SOME_OUT', left: [1], since: hoursAgo(23.99) },
+            outcomes: ['NOT_NOW', 'REFUSED'], after: { state: 'SOME_OUT', askOnly: [1], since: hoursAgo(23.99) },
         },
         {
             about: 'none of the last ones taken for a day', before: someOut(24),
@@ -58,7 +59,7 @@ describe('what a notification comes to after a round of its mails', () => {
         },
         {
             about: 'the server away for the last ones', before: someOut(23),
-            outcomes: ['UNREACHED'], after: { state: 'SOME_OUT', left: [1], since: hoursAgo(23) },
+            outcomes: ['UNREACHED'], after: { state: 'SOME_OUT', askOnly: [1], since: hoursAgo(23) },
         },
         {
             about: 'the server away for the last ones for a day', before: someOut(24),

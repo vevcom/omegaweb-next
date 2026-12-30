@@ -8,6 +8,7 @@ import {
     recipientsWhere,
 } from '@/services/notifications/methods/recipients'
 import { bulkMailRetry, MAX_CONNECTIONS } from '@/services/mail/send/constants'
+import { dispatchNext } from '@/services/notifications/methods/dispatchQueue'
 import { buildWeeklyDigestText } from '@/services/notifications/methods/dispatchWeekly'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { permissionOperations } from '@/services/permissions/operations'
@@ -19,6 +20,7 @@ import { notificationSubscriptionOperations } from '@/services/notifications/sub
 import { activeMembersOf } from 'tests/utils'
 import { sendThrough, startFakeMailServer } from 'tests/fakeMailServer'
 import { createTestUser, readRootChannelId, subscribe, withClockAhead } from 'tests/notificationSetup'
+import webPush from 'web-push'
 import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { NotificationMethods } from '@/services/notifications/types'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -96,6 +98,29 @@ describe('notification recipient resolution', () => {
             .toEqual([bothMethods.id, emailOnly.id].sort())
         expect(await resolveRecipientIds(notification.id, 'emailWeekly'))
             .toEqual([bothMethods.id])
+    })
+
+    test('a push goes to the browsers of those who chose pushes, and not of those who chose mail', async () => {
+        const channelId = await readRootChannelId()
+        for (const [username, methods] of [
+            ['test-by-push', { push: true }],
+            ['test-by-mail', { email: true }],
+        ] as const) {
+            const { id: userId } = await createTestUser(username)
+            await subscribe(userId, channelId, methods)
+            await prisma.browserPushSubscription.create({
+                data: {
+                    userId, pushServiceUrl: `https://push.example.com/${username}`, publicKey: 'key', authSecret: 'secret',
+                },
+            })
+        }
+        const pushes = jest.spyOn(webPush, 'sendNotification').mockResolvedValue({ statusCode: 201, body: '', headers: {} })
+        const { id } = await createTestNotification({ channelId, title: 'test-push' })
+
+        expect(await notificationMethodOperations.dispatchPush.internalCall({ params: { notificationId: id } }))
+            .toEqual({ state: 'OVER', reached: 1 })
+        expect(pushes.mock.calls.map(([{ endpoint }]) => endpoint)).toEqual(['https://push.example.com/test-by-push'])
+        pushes.mockRestore()
     })
 
     test('targeted users intersect with subscribers', async () => {
@@ -414,11 +439,9 @@ describe('mails the mail server does not take', () => {
     }
 
     async function dispatchAgain(id: number) {
-        const [answer] = await Promise.allSettled([
-            notificationMethodOperations.dispatchEmail.internalCall({ params: { notificationId: id } }),
-        ])
+        const outcome = await notificationMethodOperations.dispatchEmail.internalCall({ params: { notificationId: id } })
         const { emailDispatchedAt } = await prisma.notification.findUniqueOrThrow({ where: { id } })
-        return { id, answer, dispatched: emailDispatchedAt !== null }
+        return { id, outcome, dispatched: emailDispatchedAt !== null }
     }
 
     async function queueDigest(username: string, notificationId: number) {
@@ -428,9 +451,9 @@ describe('mails the mail server does not take', () => {
     }
 
     test('a notification is dispatched though the mail to one of several is refused', async () => {
-        const { answer, dispatched } = await dispatch(['test-refused', 'test-taken'])
+        const { outcome, dispatched } = await dispatch(['test-refused', 'test-taken'])
 
-        expect(answer).toEqual({ status: 'fulfilled', value: { recipients: 1, isOver: true } })
+        expect(outcome).toEqual({ state: 'OVER', reached: 1 })
         expect(server.taken).toEqual(['test-taken@test.test'])
         expect(dispatched).toBe(true)
     })
@@ -441,7 +464,7 @@ describe('mails the mail server does not take', () => {
         places = takenAtFirst
         const { id, dispatched } = await dispatch(three)
         expect(dispatched).toBe(false)
-        const nothingNew = { answer: { status: 'fulfilled', value: { recipients: 0, isOver: false } }, dispatched: false }
+        const nothingNew = { outcome: { state: 'SOME_OUT', reached: 0 }, dispatched: false }
         expect(await dispatchAgain(id)).toMatchObject(nothingNew)
         expect(await dispatchAgain(id)).toMatchObject(nothingNew)
         expect(server.taken).toHaveLength(takenAtFirst)
@@ -510,8 +533,8 @@ describe('mails the mail server does not take', () => {
     test('a notification none was taken of asks first those it did not ask, though the first are always lost', async () => {
         // As many as are asked before the server counts as away: the last is on its way as that is found.
         const lost = Array.from({ length: MAX_CONNECTIONS.bulk * 2 - 1 }, (_, index) => `test-lost-at-rcpt${index}`)
-        const { id, answer } = await dispatch([...lost, 'test-behind'])
-        expect(answer.status).toBe('rejected')
+        const { id, outcome } = await dispatch([...lost, 'test-behind'])
+        expect(outcome).toEqual({ state: 'NONE_OUT', reached: 0 })
         expect(server.tried.toSorted()).toEqual(lost.map(username => `${username}@test.test`))
 
         await dispatchAgain(id)
@@ -519,8 +542,8 @@ describe('mails the mail server does not take', () => {
     })
 
     test('a notification none was taken of is tried again for one refused, and for a new subscriber', async () => {
-        const { id, answer } = await dispatch(['test-refused', 'test-later'])
-        expect(answer.status).toBe('rejected')
+        const { id, outcome } = await dispatch(['test-refused', 'test-later'])
+        expect(outcome).toEqual({ state: 'NONE_OUT', reached: 0 })
         server.tried.length = 0
 
         await subscribe((await createTestUser('test-new')).id, await readRootChannelId(), { email: true })
@@ -528,6 +551,35 @@ describe('mails the mail server does not take', () => {
         expect(new Set(server.tried))
             .toEqual(new Set(['test-refused@test.test', 'test-later@test.test', 'test-new@test.test']))
         expect(server.taken).toEqual(['test-new@test.test'])
+    })
+
+    test('each try the server takes none of the mails at is one line in the log, an error', async () => {
+        const lines = [jest.spyOn(logger, 'warn'), jest.spyOn(logger, 'error')]
+        const { id } = await dispatch(['test-later'])
+        await dispatchAgain(id)
+
+        const [warnings, errors] = lines.map(line => line.mock.calls)
+        expect(warnings).toEqual([])
+        const line = [
+            `The mail server took 0 of 1 mails of notification ${id}, and 1 are tried again`,
+            { error: expect.objectContaining({ message: expect.stringContaining('451') }) },
+        ]
+        expect(errors).toEqual([line, line])
+        lines.forEach(spy => spy.mockRestore())
+    })
+
+    test('the log is told how many a dispatch reached, and nothing of a try that reached no one new', async () => {
+        const info = jest.spyOn(logger, 'info')
+        const channelId = await readRootChannelId()
+        await subscribe((await createTestUser('test-taken')).id, channelId, { email: true })
+        await subscribe((await createTestUser('test-later')).id, channelId, { email: true })
+        const { id } = await createTestNotification({ channelId, title: 'test-log' })
+
+        expect(await dispatchNext('email')).toBe(true)
+        expect(await withClockAhead(0.1, () => dispatchNext('email'))).toBe(true)
+        expect(info.mock.calls)
+            .toEqual([[`Notification worker dispatched notification ${id} by email, and reached 1`]])
+        info.mockRestore()
     })
 
     test('nothing is remembered of a notification once it is done', async () => {
@@ -543,9 +595,9 @@ describe('mails the mail server does not take', () => {
 
     test('a notification none was taken of twice is then taken for each, once', async () => {
         places = 0
-        const { id, answer } = await dispatch(three)
-        expect(answer.status).toBe('rejected')
-        expect((await dispatchAgain(id)).answer.status).toBe('rejected')
+        const { id, outcome } = await dispatch(three)
+        expect(outcome).toEqual({ state: 'NONE_OUT', reached: 0 })
+        expect(await dispatchAgain(id)).toMatchObject({ outcome: { state: 'NONE_OUT', reached: 0 } })
 
         places = Infinity
         expect(await dispatchAgain(id)).toMatchObject({ dispatched: true })
@@ -562,7 +614,7 @@ describe('mails the mail server does not take', () => {
     ) => {
         const result = await dispatch([username], ageHours * 60)
 
-        expect(result.answer.status).toBe(dispatched ? 'fulfilled' : 'rejected')
+        expect(result.outcome).toEqual({ state: dispatched ? 'OVER' : 'NONE_OUT', reached: 0 })
         expect(result.dispatched).toBe(dispatched)
     })
 
@@ -644,8 +696,8 @@ describe('mails the mail server does not take', () => {
         await server.stop()
 
         // Also when it is so old that it would be given up if the server had answered.
-        const { id, answer, dispatched } = await dispatch(['test-lost'], 25 * 60)
-        expect(answer.status).toBe('rejected')
+        const { id, outcome, dispatched } = await dispatch(['test-lost'], 25 * 60)
+        expect(outcome).toEqual({ state: 'NONE_OUT', reached: 0 })
         expect(dispatched).toBe(false)
 
         await queueDigest('test-lost', id)

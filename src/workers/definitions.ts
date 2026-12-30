@@ -1,10 +1,6 @@
 import '@ow-server-only'
 import { processNextImage } from '@/services/images/subservice/processingQueue'
-import {
-    dispatchNextEmailNotification,
-    dispatchNextPushNotification,
-    sendDueWeeklyDigests,
-} from '@/services/notifications/methods/dispatchQueue'
+import { dispatchNext, sendDueWeeklyDigests } from '@/services/notifications/methods/dispatchQueue'
 import { pushIsConfigured } from '@/services/notifications/methods/constants'
 import { cacheImageStore, originalImageStore } from '@/services/images/subservice/imageFiles'
 import { ombulStore } from '@/services/ombul/store'
@@ -62,17 +58,8 @@ export const workers = {
         // left to send. Each method fails on its own, so a mail server that is down does not hold
         // back the pushes.
         tick: async () => {
-            const [emailed, pushed] = await Promise.all([
-                dispatchNextEmailNotification().catch((error: unknown) => {
-                    logger.error(`Notification worker failed to dispatch an email: ${error}`)
-                    return false
-                }),
-                dispatchNextPushNotification().catch((error: unknown) => {
-                    logger.error(`Notification worker failed to dispatch a push: ${error}`)
-                    return false
-                }),
-            ])
-            if (emailed || pushed) return true
+            const mayHaveMore = await Promise.all([dispatchNextOrLog('email'), dispatchNextOrLog('push')])
+            if (mayHaveMore.includes(true)) return true
             await sendDueWeeklyDigests()
             return false
         },
@@ -180,3 +167,12 @@ export const workers = {
         },
     },
 } as const satisfies Record<string, Worker>
+
+async function dispatchNextOrLog(name: Parameters<typeof dispatchNext>[0]) {
+    try {
+        return await dispatchNext(name)
+    } catch (error) {
+        logger.error(`Notification worker failed to dispatch a notification by ${name}: ${error}`)
+        return false
+    }
+}

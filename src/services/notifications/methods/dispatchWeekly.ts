@@ -25,17 +25,11 @@ export function buildWeeklyDigestText(user: UserBasicWithEmail, notifications: W
     }).join('\n\n')
 }
 
-/**
- * Sends one user their weekly digest, from the address no one answers, since it spans channels. One whose mail is not
- * valid, such as for a stored address that is none, is skipped, since it would fail the same way at every try.
- *
- * @param now - When the run of the digests began, which its age is counted to.
- */
-export async function sendWeeklyDigest({ user, entries }: WeeklyDigest, now: number): Promise<DigestTry> {
+export async function sendWeeklyDigest({ user, entries }: WeeklyDigest, runBeganAt: number): Promise<DigestTry> {
     const mailTo = notificationMailOf({
         from: noReplyAddress(),
         subjectFor: () => weeklyDigest.subject,
-        textFor: reader => buildWeeklyDigestText(reader, entries.map(({ notification }) => notification)),
+        markdownFor: reader => buildWeeklyDigestText(reader, entries.map(({ notification }) => notification)),
     })
     const made = await mailTo(user)
     if (!made.isValid) {
@@ -46,7 +40,7 @@ export async function sendWeeklyDigest({ user, entries }: WeeklyDigest, now: num
     const handover = await MailHandler.get().toMany.sendOne(made.mail)
     const fate = notificationMethodLib.digestAfterTry(handover.outcome, {
         newestQueuedAt: Math.max(...entries.map(({ createdAt }) => createdAt.getTime())),
-        now,
+        now: runBeganAt,
     })
     logNotTaken(user.id, handover, fate)
     if (fate !== 'KEPT') return { fate }
