@@ -7,6 +7,7 @@ type PropTypes = {
     displayCategory?: boolean
     children?: ReactNode
     className?: string
+    note?: string
 }
 
 /**
@@ -14,9 +15,10 @@ type PropTypes = {
  * @param permission - The permission to display ex. USERS_USE
  * @param children - Displayed to the LEFT of the content
  * @param displayCategory - Display which category the permission is from (default true)
+ * @param note - Said below the description
  * @returns
  */
-export default function Permission({ permission, children, displayCategory = true, className }: PropTypes) {
+export default function Permission({ permission, children, displayCategory = true, className, note }: PropTypes) {
     const permissionInfo = permissionConfig[permission]
 
     return (
@@ -37,6 +39,7 @@ export default function Permission({ permission, children, displayCategory = tru
                     <p className="text-base-content">{permissionInfo.description}</p>
                     {displayCategory ? <><p> - </p><i>{permissionInfo.category}</i></> : <></>}
                 </div>
+                {note && <p className="text-s text-base-content/80">{note}</p>}
             </div>
         </div>
     )

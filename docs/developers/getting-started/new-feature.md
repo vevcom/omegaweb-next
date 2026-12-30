@@ -67,7 +67,7 @@ machine. A pull request has one migration for a feature, so make it again if you
 password `password`. The seed runs at every start, and `seedDevPermissions` gives Harambe's committee every permission there is,
 also one added since the last start. It takes none away, and you need no `docker:reseed`, which would wipe your data. If you were
 signed in already, the session has the permission within five minutes, or at once when you sign in again. In production no group
-has it until an admin gives it on `/admin/group-permissions`.
+has it until an admin gives it on `/admin/permissions-of-groups`.
 
 ## 4. The schemas
 

@@ -32,6 +32,16 @@ export const permissionContract = defineContract('permissions', {
         }).refine(allAllowedAsDefault, allAllowedAsDefaultMessage),
         authorizer: Require.permission('PERMISSION_ADMIN'),
     },
+    updatePermissionsOfGroup: {
+        params: permissionParamsFieldSchemas.pick({
+            groupId: true,
+        }),
+        data: permissionDataFieldSchemas.pick({
+            permissions: true,
+            basedOnPermissions: true,
+        }),
+        authorizer: Require.permission('PERMISSION_ADMIN'),
+    },
     updateGroupPermission: {
         params: permissionParamsFieldSchemas.pick({
             groupId: true,

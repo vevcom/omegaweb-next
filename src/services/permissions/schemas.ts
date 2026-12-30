@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 export const permissionDataFieldSchemas = z.object({
     permissions: z.nativeEnum(Permission).array(),
+    basedOnPermissions: z.nativeEnum(Permission).array(),
     value: z.boolean(),
 })
 
