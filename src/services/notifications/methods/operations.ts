@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { sendNotificationEmails } from './dispatch'
 import { sendNotificationPushes } from './dispatchPush'
 import { pushRecipientIncluder, weeklyDigest } from './constants'
-import { sendWeeklyEmailDigest } from './dispatchWeekly'
+import { sendWeeklyDigest } from './dispatchWeekly'
 import { notificationDispatchIncluder, readChannelChainIds, recipientsWhere } from './recipients'
 import { notificationMethodInternalContract } from './contract'
 import { bulkMailRetry, MAX_CONNECTIONS } from '@/services/mail/send/constants'
@@ -11,6 +11,7 @@ import { userBasicSelection } from '@/services/users/constants'
 import { permissionOperations } from '@/services/permissions/operations'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { channelsById, findChainIds } from '@/services/notifications/channels/subservice/helpers'
+import type { DigestTry, WeeklyDigest } from './types'
 
 /**
  * From when the digest of a user is tried again, by their id, when the mail server has not taken it. The
@@ -195,64 +196,48 @@ export const notificationMethodOperations = {
                 },
             })
 
-            const entriesByUser = new Map<number, typeof outboxEntries>()
-            outboxEntries.forEach(entry => {
-                const userEntries = entriesByUser.get(entry.userId)
-                if (userEntries) userEntries.push(entry)
-                else entriesByUser.set(entry.userId, [entry])
-            })
-
             const now = Date.now()
-            const giveUpBefore = now - weeklyDigest.retryDays * 24 * 60 * 60 * 1000
-            const due = Array.from(entriesByUser.values())
-                .filter(([{ userId }]) => (digestRetryFrom.get(userId) ?? 0) <= now)
+            const due = digestsOf(outboxEntries).filter(({ user }) => (digestRetryFrom.get(user.id) ?? 0) <= now)
 
-            const send = async (userEntries: typeof outboxEntries) => {
-                const { user } = userEntries[0]
+            const send = async (digest: WeeklyDigest) => {
                 // Set before it is sent, so that one that is lost does not stand before the others at the next run.
-                digestRetryFrom.set(user.id, now + weeklyDigest.retryMinutes * 60 * 1000)
-                const outcome = await sendWeeklyEmailDigest(user, userEntries.map(entry => entry.notification))
+                digestRetryFrom.set(digest.user.id, now + weeklyDigest.retryAfterMinutes * 60 * 1000)
+                const tried = await sendWeeklyDigest(digest, now)
+                if (tried.fate === 'KEPT') return tried
 
-                if (outcome === 'NOT_NOW') {
-                    if (userEntries.some(entry => entry.createdAt.getTime() > giveUpBefore)) {
-                        throw new Error(`the mail server has not taken the one of user ${user.id} yet`)
-                    }
-                    logger.error(`Gave up the weekly digest of user ${user.id}, which the mail server never took`)
-                }
-                digestRetryFrom.delete(user.id)
-
-                // Only delete after the mail went out or was skipped for good - a failed digest
-                // keeps its rows and is retried later (at worst duplicating a digest that
-                // failed mid-send).
+                digestRetryFrom.delete(digest.user.id)
                 await prisma.weeklyMailOutboxEntry.deleteMany({
-                    where: {
-                        id: {
-                            in: userEntries.map(entry => entry.id),
-                        },
-                    },
+                    where: { id: { in: digest.entries.map(entry => entry.id) } },
                 })
-
-                return outcome === 'SENT'
+                return tried
             }
 
-            const results: PromiseSettledResult<boolean>[] = []
+            const tries: DigestTry[] = []
             // A silent server can hold each batch for minutes, and the worker may not be held for that many.
             while (due.length > 0 && Date.now() < now + bulkMailRetry.maxMs) {
-                const batch = await Promise.allSettled(due.splice(0, MAX_CONNECTIONS.bulk).map(send))
-                results.push(...batch)
+                const batch = await Promise.all(due.splice(0, MAX_CONNECTIONS.bulk).map(
+                    digest => send(digest).catch((reason: unknown): DigestTry => ({ fate: 'KEPT', reason }))
+                ))
+                tries.push(...batch)
                 // The server is most likely away, and each of the rest could wait out its silence.
-                if (batch.every(({ status }) => status === 'rejected')) break
+                if (batch.every(({ fate }) => fate === 'KEPT')) break
             }
 
-            const failed = results.filter(result => result.status === 'rejected')
-            failed.forEach(result => {
-                if (result.status === 'rejected') logger.error(`Failed to send a weekly digest: ${result.reason}`)
-            })
+            const kept = tries.filter(tried => tried.fate === 'KEPT')
+            kept.forEach(({ reason }) => logger.error(`Failed to send a weekly digest: ${reason}`))
 
-            return {
-                digests: results.filter(result => result.status === 'fulfilled' && result.value).length,
-                failed: failed.length,
-            }
+            return { digests: tries.filter(({ fate }) => fate === 'SENT').length, failed: kept.length }
         },
     }),
 } as const
+
+/** One for each user anything is queued for, in the order of the oldest in each. */
+function digestsOf(outboxEntries: (WeeklyDigest['entries'][number] & Pick<WeeklyDigest, 'user'>)[]) {
+    const digests = new Map<number, WeeklyDigest>()
+    outboxEntries.forEach(entry => {
+        const digest = digests.get(entry.userId)
+        if (digest) digest.entries.push(entry)
+        else digests.set(entry.userId, { user: entry.user, entries: [entry] })
+    })
+    return Array.from(digests.values())
+}

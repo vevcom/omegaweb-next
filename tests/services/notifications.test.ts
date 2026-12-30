@@ -579,8 +579,9 @@ describe('mails the mail server does not take', () => {
         'test-later', 'test-lost-at-message',
     ])('a weekly digest not taken yet (%s) is tried again after an hour and not before, for three days', async username => {
         const { id } = await dispatch([username])
-        await queueDigest(username, id)
+        const userId = await queueDigest(username, id)
         server.tried.length = 0
+        const errors = jest.spyOn(logger, 'error')
         const runAfter = async (hours: number) => {
             await withClockAhead(hours, () => notificationMethodOperations.sendWeeklyMail.internalCall({}))
             return { tried: server.tried.length, kept: await prisma.weeklyMailOutboxEntry.count() }
@@ -590,7 +591,11 @@ describe('mails the mail server does not take', () => {
         expect(await runAfter(0.9)).toEqual({ tried: 1, kept: 1 })
         expect(await runAfter(1.1)).toEqual({ tried: 2, kept: 1 })
         expect(await runAfter(71)).toEqual({ tried: 3, kept: 1 })
+        const givenUp = expect.stringContaining(`Gave up the weekly digest of user ${userId}, which`)
+        expect(errors).not.toHaveBeenCalledWith(givenUp)
         expect(await runAfter(73)).toEqual({ tried: 4, kept: 0 })
+        expect(errors).toHaveBeenCalledWith(givenUp)
+        errors.mockRestore()
     })
 
     test('a weekly digest refused for now is given up by the age of the newest it holds', async () => {

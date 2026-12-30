@@ -70,6 +70,20 @@ describe('what a notification comes to after a round of its mails', () => {
     })
 })
 
+test.each([
+    { outcome: 'TAKEN', queuedHoursAgo: 1, fate: 'SENT' },
+    { outcome: 'REFUSED', queuedHoursAgo: 1, fate: 'SKIPPED' },
+    { outcome: 'NOT_NOW', queuedHoursAgo: 71, fate: 'KEPT' },
+    { outcome: 'NOT_NOW', queuedHoursAgo: 72, fate: 'GIVEN_UP' },
+    { outcome: 'LOST', queuedHoursAgo: 71, fate: 'KEPT' },
+    { outcome: 'LOST', queuedHoursAgo: 72, fate: 'GIVEN_UP' },
+    { outcome: 'UNREACHED', queuedHoursAgo: 73, fate: 'KEPT' },
+] as const)('a digest queued $queuedHoursAgo hours ago whose mail is $outcome is $fate', (
+    { outcome, queuedHoursAgo, fate }
+) => {
+    expect(notificationMethodLib.digestAfterTry(outcome, { newestQueuedAt: hoursAgo(queuedHoursAgo), now })).toBe(fate)
+})
+
 function sentWith(outcomes: MailOutcome['outcome'][]) {
     return outcomes.map((outcome, index): SentTo<number> => {
         const recipient = index + 1

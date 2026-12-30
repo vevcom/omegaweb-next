@@ -1,10 +1,12 @@
 import { linkToNotificationPage, replaceSpecialSymbols } from './helpers'
 import { weeklyDigest } from './constants'
+import { notificationMethodLib } from './lib'
 import { notificationMailOf } from './notificationMail'
 import { MailHandler } from '@/services/mail/send/mailHandler'
 import { noReplyAddress } from '@/services/mail/domains'
 import logger from '@/lib/logger'
-import type { WeeklyDigestNotification } from './types'
+import type { DigestFate, DigestTry, WeeklyDigest, WeeklyDigestNotification } from './types'
+import type { Handover } from '@/lib/smtp/types'
 import type { UserBasicWithEmail } from '@/services/users/types'
 
 /**
@@ -24,41 +26,50 @@ export function buildWeeklyDigestText(user: UserBasicWithEmail, notifications: W
 }
 
 /**
- * Sends one user their weekly digest mail containing the given notifications. The digest spans
- * channels, so it is always sent from the address no one answers rather than a channel's own.
+ * Sends one user their weekly digest, from the address no one answers, since it spans channels. One whose mail is not
+ * valid, such as for a stored address that is none, is skipped, since it would fail the same way at every try.
  *
- * A digest that does not validate (e.g. a stored address that is not a valid email), or that the
- * mail server refuses for good, is logged and skipped rather than thrown: it would fail the same
- * way on every retry, so its outbox rows must be let go.
- *
- * @returns What became of the digest. `NOT_NOW` is one the mail server may take later, or was lost with.
- * It throws when the server was not there.
+ * @param now - When the run of the digests began, which its age is counted to.
  */
-export async function sendWeeklyEmailDigest(
-    user: UserBasicWithEmail,
-    notifications: WeeklyDigestNotification[],
-): Promise<'SENT' | 'SKIPPED' | 'NOT_NOW'> {
+export async function sendWeeklyDigest({ user, entries }: WeeklyDigest, now: number): Promise<DigestTry> {
     const mailTo = notificationMailOf({
         from: noReplyAddress(),
         subjectFor: () => weeklyDigest.subject,
-        textFor: reader => buildWeeklyDigestText(reader, notifications),
+        textFor: reader => buildWeeklyDigestText(reader, entries.map(({ notification }) => notification)),
     })
     const made = await mailTo(user)
     if (!made.isValid) {
         logger.warn(`Skipped the weekly digest of user ${user.id}, the mail is invalid: ${made.problem}`)
-        return 'SKIPPED'
+        return { fate: 'SKIPPED' }
     }
 
     const handover = await MailHandler.get().toMany.sendOne(made.mail)
-    if (handover.outcome === 'TAKEN') return 'SENT'
+    const fate = notificationMethodLib.digestAfterTry(handover.outcome, {
+        newestQueuedAt: Math.max(...entries.map(({ createdAt }) => createdAt.getTime())),
+        now,
+    })
+    logNotTaken(user.id, handover, fate)
+    if (fate !== 'KEPT') return { fate }
 
-    const { outcome, error } = handover
-    if (outcome === 'REFUSED') {
-        logger.error(`Skipped the weekly digest of user ${user.id}, the mail server refused it for good`, { error })
-        return 'SKIPPED'
+    return {
+        fate,
+        reason: handover.outcome === 'UNREACHED'
+            ? handover.error
+            : new Error(`the mail server has not taken the one of user ${user.id} yet`),
     }
-    if (outcome === 'UNREACHED') throw error
+}
 
-    logger.warn(`The mail server has not taken the weekly digest of user ${user.id} yet`, { error })
-    return 'NOT_NOW'
+function logNotTaken(userId: number, handover: Handover, fate: DigestFate) {
+    if (handover.outcome === 'REFUSED') {
+        logger.error(
+            `Skipped the weekly digest of user ${userId}, the mail server refused it for good`,
+            { error: handover.error }
+        )
+    }
+    if (handover.outcome === 'NOT_NOW' || handover.outcome === 'LOST') {
+        logger.warn(`The mail server has not taken the weekly digest of user ${userId} yet`, { error: handover.error })
+    }
+    if (fate === 'GIVEN_UP') {
+        logger.error(`Gave up the weekly digest of user ${userId}, which the mail server never took`)
+    }
 }

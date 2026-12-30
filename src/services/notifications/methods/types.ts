@@ -1,5 +1,6 @@
 import type { pushRecipientIncluder } from './constants'
-import type { Notification, Prisma } from '@/prisma-generated-pn-types'
+import type { UserBasicWithEmail } from '@/services/users/types'
+import type { Notification, Prisma, WeeklyMailOutboxEntry } from '@/prisma-generated-pn-types'
 
 /** A notification with the name of the channel it was sent on, which the mails name. */
 export type NotificationWithChannel = Notification & { channel: { name: string } }
@@ -22,3 +23,14 @@ export type EmailProgress =
 
 /** What a round came to. `givenUp` is how many mails the server never took and is not asked for again. */
 export type EmailStep = EmailProgress | { state: 'OVER', givenUp: number }
+
+/** All that is queued for one user, which goes in one mail. */
+export type WeeklyDigest = {
+    user: UserBasicWithEmail,
+    entries: (WeeklyMailOutboxEntry & { notification: WeeklyDigestNotification })[],
+}
+
+/** What follows for a digest from a try to send it. One that is `KEPT` is tried again, and the others are let go. */
+export type DigestFate = 'SENT' | 'SKIPPED' | 'GIVEN_UP' | 'KEPT'
+
+export type DigestTry = { fate: Exclude<DigestFate, 'KEPT'> } | { fate: 'KEPT', reason: unknown }
