@@ -14,7 +14,7 @@ export const paragraphMarkdownLimits: MarkdownLimits = {
 
 /**
  * The most html a paragraph is rendered to. Prose makes about 1.3 times its markdown, and a long list of
- * one-letter items 3.3 times, so honest markdown stays far below it. What goes over it is a markdown made to grow,
- * such as one link definition used many times.
+ * one-letter items 3.3 times, so honest markdown stays below it. What goes over it is a markdown made to grow,
+ * such as one link definition used many times. Every view of the page sanitizes what is stored again.
  */
-export const maxContentHtmlLength = 1_000_000
+export const maxContentHtmlLength = 400_000

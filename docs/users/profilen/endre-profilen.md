@@ -6,7 +6,7 @@ Her bytter du profilbilde, bio, lenker til sosiale medier, mobilnummer, allergie
 2. Trykk **Innstillinger**, og så **Generelt**.
 3. Endre det du vil:
    - Profilbilde: trykk **Velg bilde**, finn bildet, og trykk **Last opp**.
-   - Bio: skriv rett i feltet. Det lagres av seg selv.
+   - Bio: skriv rett i feltet. Det lagres av seg selv. Den kan ha høyst 5000 tegn.
    - Lenker til profilene dine andre steder: skriv brukernavnet ditt under **Sosiale medier**, slik feltet viser, eller
      lim inn adressen til profilen. Trykk **Lagre**. Tøm feltet for å ta bort en lenke.
    - Mobilnummer, allergier, kjønn, sivilstatus og samtykke til bilder: endre under **Profilinnstillinger**, og trykk

@@ -4,6 +4,7 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import { Require } from '@/auth/authorizer/Require'
 import { appHref } from '@/lib/sites/href'
 import { makeAction } from '@/lib/capabilities/makeAction'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { defineCapabilities, defineContract, defineSubContract } from '@/services/serviceContract'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { defineSoftCheck } from '@/services/softCheck'
@@ -64,6 +65,10 @@ const contract = defineContract('submitterTest', {
         implementationParams: z.object({ ownerId: z.number() }),
         authorizers: { update: allowedByData, destroy: allowedByData },
     }),
+    updateShortNote: {
+        ...noteContract.update.implement({ authorizer: Require.nothing() }),
+        data: z.object({ text: z.string().max(4, 'Høyst 4 tegn') }),
+    },
 })
 
 const capabilities = defineCapabilities(contract, {
@@ -83,6 +88,7 @@ const capabilities = defineCapabilities(contract, {
         read: false,
         operation: ({ data }) => void received.group.push(data),
     })),
+    updateShortNote: makeAction(noteOperations.update.implement(contract.updateShortNote, { ownershipCheck: () => true })),
     notes: {
         update: makeAction(noteOperations.update.implement(contract.notes.update, {
             authorizerData: () => ({ allowed: true }),
@@ -141,6 +147,12 @@ export const UpdateNoteSubmitter = Submitter.fromContract({ entry: noteContract.
     <Field kind="string" name="text" label="Tekst" />
 ))
 export const DestroyNoteSubmitter = Submitter.fromContract({ entry: noteContract.destroy })
+
+/** The update of an owner whose notes are shorter than those of the sub-contract. */
+export const UpdateShortNoteSubmitter = Submitter.setCapability(
+    UpdateNoteSubmitter,
+    ClientCapabilities.under(ClientCapabilities.from(capabilities), 'updateShortNote'),
+)
 
 /** The owner's capabilities of its notes, which the tests make its client capabilities from. */
 export const ownerNoteCapabilities = capabilities.notes

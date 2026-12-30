@@ -33,7 +33,6 @@ import type { FormParts } from '@/lib/capabilities/boundTypes'
 import type { AnyEntryAuthorizer } from '@/services/serviceContract'
 import type { AnySoftCheck } from '@/services/softCheck'
 import type { Context, ReactNode } from 'react'
-import type { z } from 'zod'
 
 /** A form made from its declaration and its body, whose members read the form they stand in and no other's. */
 export function makeForm<
@@ -44,7 +43,7 @@ export function makeForm<
     Sent extends FormValues = Data,
     Props = never,
 >(
-    { dataSchema, kinds, navigateOnSuccess, softCheck, revertToDefaultsOnError, member, inParts }:
+    { kinds, navigateOnSuccess, softCheck, revertToDefaultsOnError, member, inParts }:
         FormDeclaration<Specs, NavigateWith, Result>,
     body?: (members: FormMembers<Data, Specs, Result> & { Progress: ProgressOf }) => FormContent<Props>,
 ): FormParts<FormSide<Data, NavigateWith, Props>, FormCapability<Sent, Result>> {
@@ -101,16 +100,17 @@ export function makeForm<
         const insideAnother = useContext(SubmitterContext)?.saves === 'WHEN_SUBMITTED'
         const autosaving = useAutosaving({ call, refreshOnSuccess })
         const [store] = useState(() => createFormStore(
-            values => (dataSchema === undefined ? [] : checkSent(dataSchema, inParts, values)),
+            // An owner may hold the data of a sub-contract's entry to more than the entry does, as a bio's length.
+            values => (call.data === undefined ? [] : checkSent(call.data, inParts, values)),
             defaultValues,
             autosave ? autosaving : undefined,
             softCheck && {
                 keys: softCheck.reads,
                 issues: (values, startedFrom) => softIssuesOf(
                     softCheck,
-                    leftBySave(dataSchema, values, startedFrom, softCheck.reads),
+                    leftBySave(call.data, values, startedFrom, softCheck.reads),
                 ),
-                settle: (sent, before) => leftBySave(dataSchema, sent, before, softCheck.reads),
+                settle: (sent, before) => leftBySave(call.data, sent, before, softCheck.reads),
             },
             { revertToDefaultsOnError, alwaysSent: member && Object.keys(member) },
         ))
@@ -146,7 +146,6 @@ export function makeForm<
 
 /** `member` is the one the form sends, of a union that its schema takes. */
 type FormDeclaration<Specs extends Record<string, KindSpec>, NavigateWith, Result> = {
-    dataSchema: z.ZodTypeAny | undefined,
     kinds?: Kinds<Specs>,
     navigateOnSuccess?: NavigateOnSuccess<NavigateWith, Result>,
     softCheck?: AnySoftCheck,
