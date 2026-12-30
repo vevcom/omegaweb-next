@@ -2,7 +2,7 @@ import { oidcOperations } from '@/services/auth/oidc/operations'
 import { isPostLogoutRedirectUri, oidcClientOf } from '@/services/auth/oidc/clients'
 import { discoveryDocument } from '@/services/auth/oidc/discovery'
 import { OIDC_CLAIMS, oidcScopes, userClaims } from '@/services/auth/oidc/scopes'
-import { OIDC_CHAT_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES } from '@/services/auth/oidc/scopeNames'
+import { OIDC_CHAT_ACCOUNT_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES } from '@/services/auth/oidc/scopeNames'
 import { jwks, signAccessToken, signIdToken, verifyAccessToken } from '@/services/auth/oidc/tokens'
 import { GET as userinfo } from '@/app/api/oidc/userinfo/route'
 import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
@@ -203,14 +203,16 @@ describe('the OpenID Connect provider', () => {
     test('gives a user their chat account when they sign in to the chat, and says who they are there', async () => {
         const actor = await createUser('chat-scope')
         const forSite = pkce()
-        const { code: siteCode } = await issue(actor, forSite.challenge, { scope: `openid ${OIDC_CHAT_SCOPE}` })
+        const { code: siteCode } = await issue(actor, forSite.challenge, { scope: `openid ${OIDC_CHAT_ACCOUNT_SCOPE}` })
         await expect(exchange(siteCode, forSite.verifier)).resolves.toMatchObject({ scopes: ['openid'] })
         // Signing in to a site is not signing in to the chat.
         expect(await prisma.chatUser.count({ where: { userId: actor.user.id } })).toBe(0)
 
         const chat = { clientId: CHAT_CLIENT, redirectUri: CHAT_REDIRECT_URI }
         const first = pkce()
-        const { code } = await issue(actor, first.challenge, { ...chat, scope: `openid profile email ${OIDC_CHAT_SCOPE}` })
+        const { code } = await issue(actor, first.challenge, {
+            ...chat, scope: `openid profile email ${OIDC_CHAT_ACCOUNT_SCOPE}`,
+        })
         expect(await prisma.chatUser.findUnique({ where: { userId: actor.user.id } }))
             .toMatchObject({ localpart: 'test-oidc-chat-scope' })
 
@@ -218,7 +220,7 @@ describe('the OpenID Connect provider', () => {
             data: { grantType: 'authorization_code', ...chat, code, codeVerifier: first.verifier },
             session: Session.empty(),
         })
-        expect(tokens.scope).toBe(`openid profile email ${OIDC_CHAT_SCOPE}`)
+        expect(tokens.scope).toBe(`openid profile email ${OIDC_CHAT_ACCOUNT_SCOPE}`)
         expect(decode(tokens.id_token)).toMatchObject({
             sub: String(actor.user.id),
             aud: CHAT_CLIENT,
@@ -229,11 +231,47 @@ describe('the OpenID Connect provider', () => {
 
         // The account is the same at the next sign in, whatever their username is by then.
         await prisma.user.update({ where: { id: actor.user.id }, data: { username: 'test-oidc-chat-renamed' } })
-        await issue(actor, pkce().challenge, { ...chat, scope: `openid ${OIDC_CHAT_SCOPE}` })
+        await issue(actor, pkce().challenge, { ...chat, scope: `openid ${OIDC_CHAT_ACCOUNT_SCOPE}` })
         expect(await prisma.chatUser.findMany({ where: { userId: actor.user.id } }))
             .toMatchObject([{ localpart: 'test-oidc-chat-scope' }])
-        await expect(userClaims(actor.user.id, ['openid', OIDC_CHAT_SCOPE]))
+        await expect(userClaims(actor.user.id, ['openid', OIDC_CHAT_ACCOUNT_SCOPE]))
             .resolves.toEqual({ chat_localpart: 'test-oidc-chat-scope' })
+    })
+
+    test.each([
+        OIDC_CHAT_ACCOUNT_SCOPE, 'chat', `${OIDC_CHAT_ACCOUNT_SCOPE} chat`,
+    ])('the scope of the chat account is given as %s, to the chat\'s sign in alone', async name => {
+        const username = `asks-${name.replace(' ', '-')}`
+        const actor = await createUser(username)
+        const signIn = async (client: { clientId: string, redirectUri: string }) => {
+            const { verifier, challenge } = pkce()
+            const { code } = await issue(actor, challenge, { ...client, scope: `openid profile ${name}` })
+            const tokens = await oidcOperations.token({
+                data: { grantType: 'authorization_code', ...client, code, codeVerifier: verifier },
+                session: Session.empty(),
+            })
+            const userInfo = await oidcOperations.userinfo({
+                params: { accessToken: tokens.access_token }, session: Session.empty(),
+            })
+            return { scope: tokens.scope, said: [decode(tokens.id_token), decode(tokens.access_token), userInfo] }
+        }
+
+        const chat = await signIn({ clientId: CHAT_CLIENT, redirectUri: CHAT_REDIRECT_URI })
+        // By the name it was asked for.
+        expect(chat.scope).toBe(`openid profile ${name}`)
+        expect(chat.said[1]).toMatchObject({ scope: `openid profile ${name}` })
+        chat.said.forEach(said => expect(said).toMatchObject({
+            chat_localpart: `test-oidc-${username}`, name: 'Ola Nordmann',
+        }))
+
+        for (const client of [
+            { clientId: CLIENT, redirectUri: REDIRECT_URI },
+            { clientId: WEBMAIL_CLIENT, redirectUri: `${WEBMAIL}/en/auth/callback` },
+        ]) {
+            const other = await signIn(client)
+            expect(other.scope).toBe('openid profile')
+            other.said.forEach(said => expect(said).not.toHaveProperty('chat_localpart'))
+        }
     })
 
     test('gives no chat account for a request it refuses', async () => {
@@ -432,7 +470,7 @@ describe('the OpenID Connect provider', () => {
         expect(client).toMatchObject({
             id: CHAT_CLIENT,
             site: Site.OMEGAWEB,
-            scopes: ['openid', 'profile', 'email', OIDC_CHAT_SCOPE],
+            scopes: ['openid', 'profile', 'email', OIDC_CHAT_ACCOUNT_SCOPE],
             forUsersAlone: true,
         })
         expect(client?.acceptsRedirectUri(CHAT_REDIRECT_URI)).toBe(true)
@@ -557,7 +595,8 @@ describe('the OpenID Connect provider', () => {
         // Its scopes are the list's and its claims the table's: the mail scope so the webmail asks for it, and groups.
         expect(discoveryDocument().scopes_supported).toEqual(OIDC_SCOPES)
         expect(discoveryDocument().claims_supported).toEqual(OIDC_CLAIMS)
-        expect(OIDC_SCOPES).toEqual(['openid', 'profile', 'email', OIDC_MAIL_SCOPE, OIDC_CHAT_SCOPE])
+        // The former name of the chat account's scope is taken and not listed.
+        expect(OIDC_SCOPES).toEqual(['openid', 'profile', 'email', OIDC_MAIL_SCOPE, 'chat_account'])
         expect(OIDC_CLAIMS).toEqual(['sub', ...Object.values(oidcScopes).flatMap(scope => Object.keys(scope.claims))])
         expect(OIDC_CLAIMS).not.toContain('groups')
     })

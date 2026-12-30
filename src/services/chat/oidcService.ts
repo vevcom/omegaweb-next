@@ -4,7 +4,7 @@ import { chatUserOperations } from './users/operations'
 import { Site } from '@/lib/sites/site'
 import { implementSpecialOidcService } from '@/services/auth/oidc/implementSpecialService'
 import { oidcLib } from '@/services/auth/oidc/lib'
-import { OIDC_CHAT_SCOPE } from '@/services/auth/oidc/scopeNames'
+import { OIDC_CHAT_ACCOUNT_SCOPE } from '@/services/auth/oidc/scopeNames'
 
 /**
  * Where the chat's sign in, MAS, takes the code back: its callback for the provider it knows the
@@ -24,7 +24,7 @@ export const chatOidcService = implementSpecialOidcService({
         site: Site.root,
         rendersSite: site => site.isRoot,
     } : null),
-    scopes: ['openid', 'profile', 'email', OIDC_CHAT_SCOPE],
+    scopes: ['openid', 'profile', 'email', OIDC_CHAT_ACCOUNT_SCOPE],
     forUsersAlone: true,
     beforeCode: (userId, caller) => chatUserOperations.optIn({ params: { userId }, caller }),
 })

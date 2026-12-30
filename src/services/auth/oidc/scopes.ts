@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { OIDC_CHAT_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES, isOidcScope } from './scopeNames'
+import { OIDC_CHAT_ACCOUNT_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES, oidcScopeOf } from './scopeNames'
 import { userOperations } from '@/services/users/operations'
 import { chatUserOperations } from '@/services/chat/users/operations'
 import type { OidcScope } from './scopeNames'
@@ -51,7 +51,7 @@ export const oidcScopes = {
      * never names a user itself. The user has it by the time a token is made, since the code the
      * token is traded for gave it to them, see src/services/chat/oidcService.ts.
      */
-    [OIDC_CHAT_SCOPE]: {
+    [OIDC_CHAT_ACCOUNT_SCOPE]: {
         claims: {
             chat_localpart: async user =>
                 (await chatUserOperations.read.internalCall({ params: { userId: user.id } })).localpart,
@@ -69,7 +69,8 @@ export type UserClaims = Record<string, ClaimValue>
 export async function userClaims(userId: number, scopes: readonly string[]): Promise<UserClaims> {
     const user = await userOperations.read.internalCall({ params: { id: userId } })
     const resolvers = scopes
-        .filter(isOidcScope)
+        .map(oidcScopeOf)
+        .filter(scope => scope !== null)
         .flatMap(scope => Object.entries(oidcScopes[scope].claims) as [string, ClaimResolver][])
     const claims = await Promise.all(resolvers.map(async ([claim, resolve]) => [claim, await resolve(user)] as const))
     return Object.fromEntries(claims)
