@@ -5,7 +5,8 @@ import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershi
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
-import { beforeAll, describe, expect, test } from '@jest/globals'
+import logger from '@/lib/logger'
+import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 
 const readOmegaMemberships = (userId: number) => prisma.membership.findMany({
     where: {
@@ -21,6 +22,24 @@ const readOmegaMemberships = (userId: number) => prisma.membership.findMany({
 
 const dropOmegaMemberships = (userId: number) => prisma.membership.deleteMany({
     where: { userId, group: { groupType: 'OMEGA_MEMBERSHIP_GROUP' } },
+})
+
+describe('read', () => {
+    test('logs a level that has no group, and not an id that has none', async () => {
+        const level = await prisma.omegaMembershipGroup.delete({ where: { omegaMembershipLevel: 'SYSKEN' } })
+        const logged = jest.spyOn(logger, 'error').mockImplementation(() => logger)
+
+        await expect(omegaMembershipGroupOperations.read.internalCall({ params: { id: level.id } }))
+            .rejects.toThrow(new Smorekopp('NOT FOUND'))
+        expect(logged).not.toHaveBeenCalled()
+
+        await expect(omegaMembershipGroupOperations.read.internalCall({ params: { omegaMembershipLevel: 'SYSKEN' } }))
+            .rejects.toThrow(new Smorekopp('NOT FOUND'))
+        expect(logged.mock.calls).toEqual([[expect.stringContaining('SYSKEN')]])
+
+        logged.mockRestore()
+        await prisma.omegaMembershipGroup.create({ data: level })
+    })
 })
 
 describe('readUserLevel', () => {

@@ -3,7 +3,8 @@ import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
 import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/operations'
-import { describe, expect, test } from '@jest/globals'
+import logger from '@/lib/logger'
+import { describe, expect, jest, test } from '@jest/globals'
 
 const session = Session.fromJsObject({ memberships: [], permissions: ['CABIN_ADMIN'], user: null })
 
@@ -104,5 +105,15 @@ describe('price periods', () => {
 
         await prisma.releasePeriod.create({ data: { releaseTime: new Date(), releaseUntil: monthsAhead(16) } })
         expect(await cabinPricePeriodOperations.readPublicPeriods.internalCall({})).toEqual(inOrder)
+    })
+
+    test('are not found when none is in force, and that is logged', async () => {
+        await prisma.pricePeriod.deleteMany({ where: { validFrom: { lte: new Date() } } })
+        const logged = jest.spyOn(logger, 'error').mockImplementation(() => logger)
+
+        await expect(cabinPricePeriodOperations.readPublicPeriods.internalCall({}))
+            .rejects.toThrow(new Smorekopp('NOT FOUND'))
+        expect(logged.mock.calls).toEqual([[expect.stringContaining('No price period')]])
+        logged.mockRestore()
     })
 })

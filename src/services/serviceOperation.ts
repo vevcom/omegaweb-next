@@ -751,6 +751,7 @@ function subOperationParts<
 ) {
     type OpensTransaction = OpensTransactionOf<Flag>
     const isRead = serviceOperationConfig.body.read || serviceOperationConfig.isForward
+    const prismaErrorWrapper = <Result>(call: () => Awaitable<Result>) => inServiceErrors(call, { isRead: isRead === true })
 
     const implement = <ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined, Given = Return>(
         implementationArgs:
@@ -1232,8 +1233,14 @@ const prismaErrorCodes: Record<string, [ServiceErrorCode, string]> = {
  * error becomes the service error it stands for (a unique violation is a DUPLICATE, a missing row
  * NOT FOUND), a service error passes through, and anything else is an UNKNOWN ERROR. So everything
  * an operation throws is a Smorekopp, which is what `makeAction` relies on.
+ *
+ * What went wrong is logged. A read that finds no row is not: someone asked for what is not there, such as by an old
+ * link, and is told so. A write whose own query finds none is logged, and a read it calls is not.
  */
-async function prismaErrorWrapper<Result>(call: () => Awaitable<Result>): Promise<Result> {
+async function inServiceErrors<Result>(
+    call: () => Awaitable<Result>,
+    { isRead }: { isRead: boolean },
+): Promise<Result> {
     try {
         return await call()
     } catch (error) {
@@ -1252,8 +1259,8 @@ async function prismaErrorWrapper<Result>(call: () => Awaitable<Result>): Promis
 
         // A missing row while seeding is expected - upsert() reads before it creates - and the tests
         // provoke these errors on purpose, so neither is logged.
-        const expectedSeedNotFound = process.env.SEED === 'true' && error.code === 'P2025'
-        if (process.env.NODE_ENV !== 'test' && !expectedSeedNotFound) {
+        const expectedNotFound = (isRead || process.env.SEED === 'true') && error.code === 'P2025'
+        if (process.env.NODE_ENV !== 'test' && !expectedNotFound) {
             logger.error(error)
         }
         throw new ServiceError(mapped[0], mapped[1])
