@@ -1,82 +1,50 @@
 import { linkToNotificationPage, replaceSpecialSymbols } from './helpers'
-import { emailDispatch } from './constants'
+import { notificationMethodLib } from './lib'
 import { notificationMailOf } from './notificationMail'
 import { MailHandler } from '@/services/mail/send/mailHandler'
 import { sendMailLib } from '@/services/mail/send/lib'
 import logger from '@/lib/logger'
 import { ServiceError } from '@/services/error'
-import type { NotificationToMail } from './types'
+import type { EmailProgress, EmailStep, NotificationToMail } from './types'
 import type { UserBasicWithEmail } from '@/services/users/types'
 import type { MailFor, SentTo } from '@/services/mail/send/types'
 
-/**
- * What the last try of a notification left for the next, by the id of that. When the mail server has, or may have,
- * `SOME` of its mails, `userIds` are all who are left, and `since` is when it first had some. When it has `NONE`, everyone
- * is tried again and `userIds` are those to begin with. In both, those it was not asked to take come first, so that a few
- * it is lost at do not stand before the others. The database holds no such thing, so a worker that is started again
- * sends the notification to everyone.
- */
-const nextTryOf = new Map<number, NextTry>()
-
-type NextTry = { serverHas: 'SOME', userIds: number[], since: number } | { serverHas: 'NONE', userIds: number[] }
+/** By the id of the notification. Kept in memory alone, so a worker started again sends it to everyone. */
+const progressOf = new Map<number, EmailProgress>()
 
 /**
- * Sends a notification as one immediate email per recipient. The recipients are expected to be
- * already resolved (see recipientsWhere) - this only renders and sends.
+ * Sends a notification as one immediate email per recipient, to those the mail server has not taken it for yet. The
+ * recipients are expected to be already resolved, see recipientsWhere. One whose mail is not valid is logged and
+ * skipped, since it would fail the same way at every try.
  *
- * A recipient whose mail does not validate (e.g. a stored address that is not a valid email) is
- * logged and skipped. Throwing instead would stop the mail to everyone else, and the worker would
- * retry the notification forever as it never gets marked dispatched. The same goes for one the mail
- * server refuses for good while it takes others.
- *
- * It throws, for the worker to try the notification again, when the mail server has taken none, also when
- * it refused them for good, since it may then be the server that is wrong and not the addresses. Once it
- * has taken some, or was lost with some on their way, only those left are tried again, see `nextTryOf`, which
- * the log is told as they are left and as they are given up and not at each try. `emailDispatch` says when
- * they are given up. A notification the server was not there for is not given up.
+ * It throws, for the worker to try the notification again, when the mail server has none of its mails, also when
+ * it refused them for good, since it may then be the server that is wrong and not the addresses.
  *
  * @returns How many mails the mail server took, and whether that was the last of the notification.
  */
-export async function sendNotificationEmails(
-    notification: NotificationToMail,
-    users: UserBasicWithEmail[],
-) {
-    const nextTry = nextTryOf.get(notification.id)
-    const left = nextTry?.serverHas === 'SOME' ? nextTry : undefined
-    const first = inOrderOf(nextTry?.userIds ?? [], users, user => user.id)
-    const recipients = left ? first : [...first, ...users.filter(user => !first.includes(user))]
-    const mails = await mailsOf(notification, recipients)
+export async function sendNotificationEmails(notification: NotificationToMail, users: UserBasicWithEmail[]) {
+    const before = progressOf.get(notification.id) ?? { state: 'NONE_OUT', askFirst: [] }
+    const sent = await MailHandler.get().toMany.send(await mailsOf(notification, whoToAsk(before, users)))
+    const after = notificationMethodLib.afterRound(before, sent, {
+        createdAt: notification.createdAt.getTime(),
+        now: Date.now(),
+    })
 
-    const sent = await MailHandler.get().toMany.send(mails)
-    const taken = sent.filter(({ outcome }) => outcome === 'TAKEN').length
-    const userIds = sent.filter(sendMailLib.isLeft).map(({ recipient }) => recipient)
-    const since = left?.since
-        ?? (sendMailLib.serverHas(sent) === 'SOME' ? Date.now() : notification.createdAt.getTime())
-    const outcome = mails.length === 0 ? 'DONE' : outcomeOf(sent, { isFirstTry: left === undefined, since })
+    logStep(notification.id, before, after, sent)
+    remember(notification.id, after)
+    if (after.state === 'NONE_OUT') throw new ServiceError('UNKNOWN ERROR', 'E-posttjeneren tok ingen av e-postene.')
+    return { taken: countTaken(sent), isOver: after.state === 'OVER' }
+}
 
-    if (!left && (outcome === 'NONE_TAKEN' || outcome === 'SOME_LEFT')) {
-        logger.warn(
-            `The mail server took ${taken} of ${mails.length} mails of notification ${notification.id}, `
-            + `and ${outcome === 'SOME_LEFT' ? userIds.length : mails.length} are tried again`,
-            { error: sendMailLib.reasonOf(sent) }
-        )
-    }
-    if (outcome === 'NONE_TAKEN' || outcome === 'SOME_LEFT') {
-        nextTryOf.set(
-            notification.id,
-            outcome === 'SOME_LEFT' ? { serverHas: 'SOME', userIds, since } : { serverHas: 'NONE', userIds }
-        )
-        if (outcome === 'NONE_TAKEN') throw new ServiceError('UNKNOWN ERROR', 'E-posttjeneren tok ingen av e-postene.')
-        return { taken, isOver: false }
-    }
-    if (outcome === 'GIVEN_UP') {
-        logger.error(
-            `Gave up ${mails.length - taken} mails of notification ${notification.id}, which the mail server never took`,
-            { error: sendMailLib.reasonOf(sent) }
-        )
-    }
-    nextTryOf.delete(notification.id)
-    return { taken, isOver: true }
+function whoToAsk(progress: EmailProgress, users: UserBasicWithEmail[]) {
+    if (progress.state === 'SOME_OUT') return inOrderOf(progress.left, users)
+    const first = inOrderOf(progress.askFirst, users)
+    return [...first, ...users.filter(user => !first.includes(user))]
+}
+
+function remember(notificationId: number, step: EmailStep) {
+    if (step.state === 'OVER') progressOf.delete(notificationId)
+    else progressOf.set(notificationId, step)
 }
 
 /** The mails to those whose mail is valid. The log is told of the others. */
@@ -100,24 +68,30 @@ async function mailsOf(notification: NotificationToMail, users: UserBasicWithEma
     return mails.flat()
 }
 
-/**
- * What it means for a notification what became of its mails. `NONE_TAKEN` is only of the first try, since once the
- * server may have some, those left are `SOME_LEFT` until they are taken or given up.
- */
-function outcomeOf(
-    sent: SentTo<number>[],
-    { isFirstTry, since }: { isFirstTry: boolean, since: number },
-): 'DONE' | 'SOME_LEFT' | 'NONE_TAKEN' | 'GIVEN_UP' {
-    const serverHas = sendMailLib.serverHas(sent)
-    const noneTaken = isFirstTry && serverHas !== 'SOME'
-    if (!noneTaken && !sent.some(sendMailLib.isLeft)) return 'DONE'
-
-    const wasNeverThere = isFirstTry && serverHas === 'NONE_SINCE_AWAY'
-    if (!wasNeverThere && Date.now() - since >= emailDispatch.maxAgeHours * 60 * 60 * 1000) return 'GIVEN_UP'
-    return noneTaken ? 'NONE_TAKEN' : 'SOME_LEFT'
+/** Tells the log as mails are first left and as they are given up, and not at each try between. */
+function logStep(notificationId: number, before: EmailProgress, after: EmailStep, sent: SentTo<number>[]) {
+    const error = sendMailLib.reasonOf(sent)
+    if (after.state === 'OVER') {
+        if (after.givenUp === 0) return
+        logger.error(
+            `Gave up ${after.givenUp} mails of notification ${notificationId}, which the mail server never took`,
+            { error }
+        )
+    } else if (before.state === 'NONE_OUT') {
+        const triedAgain = after.state === 'SOME_OUT' ? after.left.length : sent.length
+        logger.warn(
+            `The mail server took ${countTaken(sent)} of ${sent.length} mails of notification ${notificationId}, `
+            + `and ${triedAgain} are tried again`,
+            { error }
+        )
+    }
 }
 
-/** The items whose key is among `keys`, in the order of those. */
-function inOrderOf<Key, Item>(keys: Key[], items: Item[], keyOf: (item: Item) => Key) {
-    return keys.flatMap(key => items.filter(item => keyOf(item) === key))
+function countTaken(sent: SentTo<number>[]) {
+    return sent.filter(({ outcome }) => outcome === 'TAKEN').length
+}
+
+/** The users whose id is among `ids`, in the order of those. */
+function inOrderOf(ids: number[], users: UserBasicWithEmail[]) {
+    return ids.flatMap(id => users.filter(user => user.id === id))
 }

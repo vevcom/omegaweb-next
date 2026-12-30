@@ -33,7 +33,7 @@ async function claimNextNotification(
 }
 
 function claimNextEmailNotification() {
-    const staleClaimCutoff = new Date(Date.now() - emailDispatch.staleClaimMinutes * 60 * 1000)
+    const staleClaimCutoff = new Date(Date.now() - emailDispatch.retryAfterMinutes * 60 * 1000)
     return claimNextNotification({
         emailDispatchedAt: null,
         channel: {

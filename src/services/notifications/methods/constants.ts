@@ -22,16 +22,12 @@ export const weeklyDigest = {
 /** Config for the immediate email dispatching. */
 export const emailDispatch = {
     /**
-     * How long a dispatch can hold its claim before it is considered dead and another worker may
-     * retry the notification. A retry after a crash mid-send can duplicate mails to some
-     * recipients, which beats silently losing the notification.
+     * How long after a try began the notification is tried again, for the mails left or since the worker died. A slow mail
+     * server can hold a try for longer, which is safe only because there is one worker (deploy/base/worker.yaml).
      */
-    staleClaimMinutes: 5,
-    /**
-     * How old a notification may be and still be tried again when the mail server took none of its mails, and how
-     * long after it first took some it is tried for those left.
-     */
-    maxAgeHours: 24,
+    retryAfterMinutes: 5,
+    /** From when the mail server first had some of the mails, or from when the notification was made while it has none. */
+    giveUpAfterHours: 24,
 } as const
 
 /** Config for the worker's push dispatching. */
