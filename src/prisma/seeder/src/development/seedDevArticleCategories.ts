@@ -1,6 +1,7 @@
 import { articleCategoryOperations } from '@/services/articleCategories/operations'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
 import { upsert } from '@/seeder/src/upsert'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { buildArticleFromConfig } from '@/seeder/src/buildArticleFromConfig'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 import type { Data } from '@/services/serviceOperation'
@@ -148,12 +149,10 @@ async function upsertArticleInCategory(
     article: SeedArticleConfig
 ) {
     return upsert({
-        checkExistence: () => prisma.article.findUnique({
-            where: {
-                articleCategoryId_name: { articleCategoryId: articleCategory.id, name: article.name }
-            },
-            select: { id: true }
-        }),
+        checkExistence: () => prisma8Of(prisma).orm.public.Article
+            .where({ articleCategoryId: articleCategory.id, name: article.name })
+            .select('id')
+            .first(),
         create: () => createArticleInCategory(prisma, articleCategory.id, article),
         update: () => {},
     })

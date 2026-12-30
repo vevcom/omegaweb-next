@@ -2,6 +2,8 @@ import { companyOperations } from '@/services/careers/companies/operations'
 import { standardStoreFiles } from '@/lib/standardStore/files'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
 import { upsert } from '@/seeder/src/upsert'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 import type { StandardStoreFile } from '@/lib/standardStore/files'
 import type { Data } from '@/services/serviceOperation'
@@ -49,10 +51,7 @@ export const seedCompanies = defineSeedOperation(async (prisma: PrismaClient) =>
 
 async function upsertCompany(prisma: PrismaClient, company: SeedCompanyConfig) {
     return upsert({
-        checkExistence: () => prisma.company.findUnique({
-            where: { name: company.name },
-            select: { id: true },
-        }),
+        checkExistence: () => prisma8Of(prisma).orm.public.Company.where({ name: company.name }).select('id').first(),
         create: () => createCompany(prisma, company),
         update: () => uploadMissingLogo(prisma, company),
     })
@@ -68,10 +67,10 @@ async function createCompany(prisma: PrismaClient, company: SeedCompanyConfig) {
             params: { id: createdCompany.id },
             data: { sponsorTier: company.sponsor.sponsorTier },
         })
-        await prisma.company.update({
-            where: { id: createdCompany.id },
-            data: { website: company.sponsor.website },
-        })
+        await orNotFound(prisma8Of(prisma).orm.public.Company
+            .whereUnique({ id: createdCompany.id })
+            .select('id')
+            .updateFirst({ website: company.sponsor.website }))
     }
 
     await uploadLogo(createdCompany.id, company.logo)
@@ -86,10 +85,10 @@ async function createCompany(prisma: PrismaClient, company: SeedCompanyConfig) {
  * company that has a logo is untouched, so one swapped through the admin pages stays swapped.
  */
 async function uploadMissingLogo(prisma: PrismaClient, company: SeedCompanyConfig) {
-    const existing = await prisma.company.findUniqueOrThrow({
-        where: { name: company.name },
-        select: { id: true, logoImageId: true },
-    })
+    const existing = await prisma8Of(prisma).orm.public.Company
+        .where({ name: company.name })
+        .select('id', 'logoImageId')
+        .firstOrThrow()
     if (existing.logoImageId !== null) return
 
     await uploadLogo(existing.id, company.logo)

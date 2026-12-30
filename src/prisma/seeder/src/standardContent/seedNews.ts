@@ -1,6 +1,7 @@
 import { newsOperations } from '@/services/news/operations'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
 import { upsert } from '@/seeder/src/upsert'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { buildArticleFromConfig } from '@/seeder/src/buildArticleFromConfig'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 import type { Data } from '@/services/serviceOperation'
@@ -41,16 +42,16 @@ export const seedNews = defineSeedOperation(async (prisma: PrismaClient) => {
 
 /**
  * There is no service operation to look up a news article by name (only by id), so existence is
- * checked with a plain prisma read. On update nothing is touched - an admin may have since edited
+ * checked with a plain read. On update nothing is touched - an admin may have since edited
  * the news article's content through the CMS, so existing content is never reconciled with the
  * seed config.
  */
 async function upsertNews(prisma: PrismaClient, news: SeedNewsConfig) {
     return upsert({
-        checkExistence: () => prisma.newsArticle.findFirst({
-            where: { articleName: news.article.name },
-            select: { id: true }
-        }),
+        checkExistence: () => prisma8Of(prisma).orm.public.NewsArticle
+            .where({ articleName: news.article.name })
+            .select('id')
+            .first(),
         create: () => createNews(prisma, news),
         update: () => {},
     })

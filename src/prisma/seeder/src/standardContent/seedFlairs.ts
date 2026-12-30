@@ -2,6 +2,7 @@ import { flairOperations } from '@/services/flairs/operations'
 import { standardStoreFiles } from '@/lib/standardStore/files'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
 import { upsert } from '@/seeder/src/upsert'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 import type { StandardStoreFile } from '@/lib/standardStore/files'
 import type { Data } from '@/services/serviceOperation'
@@ -49,10 +50,7 @@ export const seedFlairs = defineSeedOperation(async (prisma: PrismaClient) => {
 
 async function upsertFlair(prisma: PrismaClient, flair: SeedFlairConfig) {
     return upsert({
-        checkExistence: () => prisma.flair.findFirst({
-            where: { name: flair.name },
-            select: { id: true }
-        }),
+        checkExistence: () => prisma8Of(prisma).orm.public.Flair.where({ name: flair.name }).select('id').first(),
         create: () => createFlair(flair),
         update: () => {},
     })

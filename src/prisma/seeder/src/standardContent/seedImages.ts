@@ -5,6 +5,7 @@ import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { standardStoreFiles } from '@/lib/standardStore/files'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
 import { upsert } from '@/seeder/src/upsert'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 import type { StandardStoreFile } from '@/lib/standardStore/files'
 
@@ -69,10 +70,7 @@ export const seedImages = defineSeedOperation(async (prisma: PrismaClient) => {
 
 async function upsertStandardImage(prisma: PrismaClient, standardImage: StandardImage) {
     return upsert({
-        checkExistence: () => prisma.image.findUnique({
-            where: { standardImage },
-            select: { id: true }
-        }),
+        checkExistence: () => prisma8Of(prisma).orm.public.Image.where({ standardImage }).select('id').first(),
         create: () => standardImageCollectionOperations.internal.generateStandardImageFromConfig.internalCall({
             params: { standardImage }
         }),
@@ -112,10 +110,10 @@ async function upsertDynamicImageForCms(
     imageConfig: typeof seedDynamicImagesForCms[number]
 ) {
     return upsert({
-        checkExistence: () => prisma.image.findFirst({
-            where: { collectionId, name: imageConfig.name },
-            select: { id: true }
-        }),
+        checkExistence: () => prisma8Of(prisma).orm.public.Image
+            .where({ collectionId, name: imageConfig.name })
+            .select('id')
+            .first(),
         create: async () => dynamicImageOperations.imageCollection.uploadImage.internalCall({
             data: await imageConfig.standardStoreFile.imageUploadData({
                 name: imageConfig.name,
@@ -144,16 +142,10 @@ export async function getImageForCmsImageRelation(
     image: ImagesAvailablieForCms,
     prisma: PrismaClient
 ) {
-    if ('standardImage' in image) {
-        return await prisma.image.findUniqueOrThrow({
-            where: {
-                standardImage: image.standardImage
-            }
-        })
-    }
-    return await prisma.image.findFirstOrThrow({
-        where: {
-            name: image.dynamicImageSeededForCmsName
-        }
-    })
+    return await prisma8Of(prisma).orm.public.Image
+        .where('standardImage' in image
+            ? { standardImage: image.standardImage }
+            : { name: image.dynamicImageSeededForCmsName })
+        .select('id')
+        .firstOrThrow()
 }

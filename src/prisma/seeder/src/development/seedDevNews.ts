@@ -1,16 +1,17 @@
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
 const OLD_NEWS_COUNT = 60
 const ACTIVE_NEWS_COUNT = 10
 
 export const seedDevNews = defineSeedOperation(async (prisma: PrismaClient) => {
-    const order = await prisma.omegaOrder.findFirst()
+    const { OmegaOrder, Image } = prisma8Of(prisma).orm.public
+    const order = await OmegaOrder.select('order').first()
     if (!order) throw new Error('No omega order found to seed news to')
 
-    const image = await prisma.image.findUniqueOrThrow({
-        where: { standardImage: 'REALFAGSBYGGET' }
-    })
+    const image = await Image.where({ standardImage: 'REALFAGSBYGGET' }).select('id').firstOrThrow()
 
     const oldEndDateTime = new Date()
     oldEndDateTime.setDate(oldEndDateTime.getDate() - 365)
@@ -39,43 +40,29 @@ export const seedDevNews = defineSeedOperation(async (prisma: PrismaClient) => {
 
 async function upsertTestNews(
     prisma: PrismaClient,
-    news: { name: string, description: string, endDateTime: Date, imageId: number }
+    { name, description, endDateTime, imageId }: {
+        name: string,
+        description: string,
+        endDateTime: Date,
+        imageId: number,
+    }
 ) {
-    const existingNews = await prisma.newsArticle.findFirst({
-        where: { articleName: news.name },
-        select: { id: true }
-    })
+    const { NewsArticle } = prisma8Of(prisma).orm.public
+    const existingNews = await NewsArticle.where({ articleName: name }).select('id').first()
+    if (existingNews) {
+        await orNotFound(NewsArticle.whereUnique({ id: existingNews.id }).select('id').updateFirst({ endDateTime }))
+        return
+    }
 
-    return prisma.newsArticle.upsert({
-        where: { id: existingNews?.id ?? -1 },
-        update: {
-            endDateTime: news.endDateTime,
-        },
-        create: {
-            description: news.description,
-            endDateTime: news.endDateTime,
-            article: {
-                create: {
-                    name: news.name,
-                    coverImage: {
-                        create: {
-                            image: {
-                                connect: { id: news.imageId }
-                            }
-                        }
-                    }
-                }
-            },
-            visibilityRegular: {
-                create: {}
-            },
-            // A requirement with no conditions can never be satisfied, so the admin level admits
-            // only those who bypass it with NEWS_ADMIN - seeded news belongs to no group.
-            visibilityAdmin: {
-                create: {
-                    requirements: { create: [{}] }
-                }
-            }
-        }
+    await NewsArticle.create({
+        description,
+        endDateTime,
+        article: article => article.create({ name, coverImage: coverImage => coverImage.create({ imageId }) }),
+        visibilityRegular: visibility => visibility.create({}),
+        // A requirement with no conditions can never be satisfied, so the admin level admits
+        // only those who bypass it with NEWS_ADMIN - seeded news belongs to no group.
+        visibilityAdmin: visibility => visibility.create({
+            requirements: requirements => requirements.create([{}]),
+        }),
     })
 }

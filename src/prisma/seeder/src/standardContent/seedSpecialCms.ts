@@ -6,6 +6,7 @@ import { articleOperations } from '@/cms/articles/operations'
 import { buildArticleFromConfig, CMS_PARAGRAPHS_DIR } from '@/seeder/src/buildArticleFromConfig'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
 import { upsert } from '@/seeder/src/upsert'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { SpecialCmsArticle, SpecialCmsImage, SpecialCmsLink, SpecialCmsParagraph } from '@/prisma-generated-pn/enums'
 import { readFileSync } from 'fs'
 import { join } from 'path'
@@ -160,10 +161,7 @@ async function upsertSpecialCmsImage(
     imageConfig: ImagesAvailablieForCms
 ) {
     return upsert({
-        checkExistence: () => prisma.cmsImage.findUnique({
-            where: { special },
-            select: { id: true }
-        }),
+        checkExistence: () => prisma8Of(prisma).orm.public.CmsImage.where({ special }).select('id').first(),
         create: async () => {
             const cmsImage = await cmsImageOperations.createSpecial.internalCall({
                 params: { special }
@@ -184,10 +182,7 @@ async function upsertSpecialCmsParagraph(
     file: string
 ) {
     return upsert({
-        checkExistence: () => prisma.cmsParagraph.findUnique({
-            where: { special },
-            select: { id: true }
-        }),
+        checkExistence: () => prisma8Of(prisma).orm.public.CmsParagraph.where({ special }).select('id').first(),
         create: async () => {
             const paragraph = await cmsParagraphOperations.createSpecial.internalCall({
                 params: { special }
@@ -207,10 +202,7 @@ async function upsertSpecialCmsLink(
     link: SeedCmsLinkConfig
 ) {
     return upsert({
-        checkExistence: () => prisma.cmsLink.findUnique({
-            where: { special },
-            select: { id: true }
-        }),
+        checkExistence: () => prisma8Of(prisma).orm.public.CmsLink.where({ special }).select('id').first(),
         create: async () => {
             const cmsLink = await cmsLinkOperations.createSpecial.internalCall({
                 params: { special }
@@ -230,10 +222,7 @@ async function upsertSpecialCmsArticle(
     article: SeedArticleConfig
 ) {
     return upsert({
-        checkExistence: () => prisma.article.findUnique({
-            where: { special },
-            select: { id: true }
-        }),
+        checkExistence: () => prisma8Of(prisma).orm.public.Article.where({ special }).select('id').first(),
         create: () => createSpecialCmsArticle(prisma, special, article),
         update: () => {},
     })
