@@ -2,7 +2,7 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import React from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faInbox } from '@fortawesome/free-solid-svg-icons'
-import type { AppHref } from '@/lib/sites/href'
+import type { Link } from '@/lib/routes/link'
 
 export default function LoggedInSection({
     title,
@@ -13,7 +13,7 @@ export default function LoggedInSection({
     children,
 }: {
     title: string,
-    link: AppHref,
+    link: Link,
     /** 'rows' stacks full-width children instead of laying them out as a card grid. */
     layout?: 'grid' | 'rows',
     /** How much of the island row this section claims once there is room for two. */
@@ -43,7 +43,7 @@ export default function LoggedInSection({
             [&>h4]:text-xl [&>h4]:font-bold [&>h4]:font-secondary
         ">
             <h4 className="text-base-content">{title}</h4>
-            <SiteLink href={link} className="
+            <SiteLink to={link} className="
                 shrink-0 flex items-center h-10 px-4 rounded-inner btn-base text-m font-medium whitespace-nowrap
                 no-underline
                 hover:no-underline

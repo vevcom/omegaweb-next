@@ -14,7 +14,7 @@ import ColorInput from '@/components/UI/ColorInput'
 import { SelectString, SelectNumber } from '@/components/UI/Select'
 import ProgressBar from '@/components/ProgressBar/ProgressBar'
 import Card from '@/components/UI/Card'
-import { appHref } from '@/lib/sites/href'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPencil, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons'
 
@@ -86,11 +86,11 @@ export default function Components() {
                 </div>
                 <h3>Links that look like buttons</h3>
                 <div className="flex flex-wrap items-center gap-4">
-                    <ButtonLink href={appHref('/admin/components')}>ButtonLink</ButtonLink>
-                    <ButtonLink href={appHref('/admin/components')} color="neutral" size="s">
+                    <ButtonLink to={adminRoutes.components}>ButtonLink</ButtonLink>
+                    <ButtonLink to={adminRoutes.components} color="neutral" size="s">
                         Small ButtonLink
                     </ButtonLink>
-                    <ButtonLink href={appHref('/admin/components')} variant="text">Text ButtonLink</ButtonLink>
+                    <ButtonLink to={adminRoutes.components} variant="text">Text ButtonLink</ButtonLink>
                 </div>
                 <h3>Submit</h3>
                 <form className="flex flex-wrap items-start gap-4">

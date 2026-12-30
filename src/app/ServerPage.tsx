@@ -4,9 +4,11 @@ import PageTitleSetter from '@/contexts/PageTitleSetter'
 import { Smorekopp } from '@/services/error'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
-import { authLinks } from '@/pageKits/auth/links'
+import { signInHref } from '@/pageKits/auth/flowHrefs'
+import { authRoutes } from '@/pageKits/auth/routes'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { domainContextOfRequest, redirectToServingDomain, siteRedirect } from '@/app/domainContextOfRequest'
+import { paramsOf, searchOf } from '@/lib/routes/routes'
 import { notFound, unstable_rethrow as unstableRethrow } from 'next/navigation'
 import { cache } from 'react'
 import type { ErrorCode } from '@/services/error'
@@ -16,19 +18,20 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import type { Awaitable } from '@/lib/awaitable'
 import type { ServedOn } from '@/lib/sites/context'
+import type { LayoutRoute, PageRoute, RawParams } from '@/lib/routes/routes'
 
 export type SearchParams = Record<string, string | string[] | undefined>
 
 export type ServerPageSession = AnySession
 
 /**
- * The arguments a serverPage operation receives. Pages with route params annotate their
- * operation callback with this to declare the params' shape:
+ * The arguments a serverPage operation receives. A page with a `route` has them read and typed by it. Another
+ * gets the params encoded, and annotates its operation callback with this to declare their shape:
  * `operation: ({ params }: PageOperationArgs<{ id: string }>) => ...`
  */
-export type PageOperationArgs<Params extends object = object> = {
+export type PageOperationArgs<Params extends object = object, Search = SearchParams> = {
     params: Params,
-    searchParams: SearchParams,
+    searchParams: Search,
     session: ServerPageSession,
 }
 
@@ -107,8 +110,9 @@ async function redirectUnregistered(session: ServerPageSession) {
  */
 async function authPathWithCallback(page: 'login' | 'register') {
     const context = await domainContextOfRequest()
-    const links = authLinks(authPagesOf(context.site()))
-    return links[page]({ callbackUrl: context.path })
+    const config = authPagesOf(context.site())
+    const callbackUrl = context.path
+    return page === 'login' ? signInHref(config, { callbackUrl }) : authRoutes(config).register.query({ callbackUrl })
 }
 
 /**
@@ -137,6 +141,8 @@ async function authPathWithCallback(page: 'login' | 'register') {
  * the same path and query, before anything else runs. A page is served on its site unless it sets
  * `servedOn`.
  *
+ * @param route - The page's own, from the `routes.ts` of its part, whose links lead here. The operation gets the
+ * params and the search parameters it declares, decoded and typed. An address it cannot read is a page not found.
  * @param allowUnregistered - Lets a logged-in user who has not accepted the terms see the page.
  * For the pages registration itself takes: /register and the email verification before it.
  * @param servedOn - Optional: `'auth-domain'` for a page served on the domain that signs users in
@@ -183,10 +189,12 @@ export function serverPage<
     Params extends object,
     Data,
     Authorizers extends CapabilityAuthorizers<Authorizers> = Record<never, never>,
->({ allowUnregistered = false, servedOn, operation, capabilities, metadata, render }: {
+    Search = SearchParams,
+>({ route, allowUnregistered = false, servedOn, operation, capabilities, metadata, render }: {
+    route?: PageRoute<Params, Search>,
     allowUnregistered?: boolean,
     servedOn?: ServedOn,
-    operation: (args: PageOperationArgs<Params>) => Awaitable<Data>,
+    operation: (args: PageOperationArgs<Params, Search>) => Awaitable<Data>,
     capabilities?: CapabilitiesOf<Data, Authorizers>,
     metadata?: (data: Data) => Metadata,
     render: (args: {
@@ -195,30 +203,34 @@ export function serverPage<
         session: ServerPageSession,
     }) => Awaitable<ReactNode>,
 }): {
-    page: (props: PageProps<Params>) => Promise<ReactNode>,
-    generateMetadata: (props: PageProps<Params>) => Promise<Metadata>,
+    page: (props: PageProps<object>) => Promise<ReactNode>,
+    generateMetadata: (props: PageProps<object>) => Promise<Metadata>,
 } {
     // The operation must run at most once per request even though both the page and
     // generateMetadata need its result. React `cache` memoizes per request, but only on
     // argument identity - and Next does not guarantee that the page and generateMetadata
     // receive identical params/searchParams promise instances. Serializing the resolved
     // (JSON-safe) values gives a stable key to memoize on.
-    const serializeProps = async ({ params, searchParams }: PageProps<Params>) =>
+    const serializeProps = async ({ params, searchParams }: PageProps<object>) =>
         JSON.stringify({ params: await params, searchParams: await searchParams })
 
     const load = cache(async (serializedProps: string) => {
         const { params, searchParams } = JSON.parse(serializedProps) as {
-            params: Params,
+            params: object,
             searchParams: SearchParams,
         }
         await redirectToServingDomain(servedOn)
         const session = await RenderCacheServerSession.fromNextAuth()
         if (!allowUnregistered) await redirectUnregistered(session)
-        const data = await operation({ params, searchParams, session })
+        const data = await operation({
+            params: paramsAt(route, params),
+            searchParams: searchAt(route, searchParams),
+            session,
+        })
         return { data, session, allowed: allowedOfPage(capabilities, data, session) }
     })
 
-    const page = async (props: PageProps<Params>): Promise<ReactNode> => {
+    const page = async (props: PageProps<object>): Promise<ReactNode> => {
         try {
             const loaded = await load(await serializeProps(props))
             const pageTitle = metadata ? metadata(loaded.data).title : undefined
@@ -233,7 +245,7 @@ export function serverPage<
         }
     }
 
-    const generateMetadata = async (props: PageProps<Params>): Promise<Metadata> => {
+    const generateMetadata = async (props: PageProps<object>): Promise<Metadata> => {
         if (!metadata) return {}
         try {
             const loaded = await load(await serializeProps({ ...props, params: props.params.then(encodedAsPageParams) }))
@@ -245,6 +257,25 @@ export function serverPage<
     }
 
     return { page, generateMetadata }
+}
+
+/** The params as the operation gets them: read by the route, or as they are without one. */
+function paramsAt<Params extends object>(route: LayoutRoute<Params> | undefined, params: object): Params
+function paramsAt(route: LayoutRoute<object> | undefined, params: object): object {
+    return route ? paramsOf(route, decodedParams(params)) ?? notFound() : params
+}
+
+function searchAt<Search>(route: PageRoute<object, Search> | undefined, searchParams: SearchParams): Search
+function searchAt(route: PageRoute<object, unknown> | undefined, searchParams: SearchParams): unknown {
+    return route ? searchOf(route, searchParams) : searchParams
+}
+
+/** Next hands over params percent-encoded, and a route reads them decoded. This is the one time they are decoded. */
+function decodedParams(params: object): RawParams {
+    return Object.fromEntries(Object.entries(params).map(([name, value]: [string, unknown]) => [
+        name,
+        Array.isArray(value) ? value.map(part => decodeURIComponent(String(part))) : decodeURIComponent(String(value)),
+    ]))
 }
 
 /**
@@ -288,6 +319,7 @@ type LayoutProps<Params extends object> = {
  * Not for the root layout - it renders the document itself, so it has nothing to show an error
  * view in. It reads nothing but the session, and has nothing to show if that read fails.
  *
+ * @param route - As for {@link serverPage}: that of the page or the folder the layout stands at.
  * @param allowUnregistered - As for {@link serverPage}: for a layout the registration pages live
  * under, which then leaves the check to its pages.
  * @param operation - Loads everything the layout needs. Throwing a service error inside it
@@ -299,8 +331,8 @@ type LayoutProps<Params extends object> = {
  *
  * @example
  * export default serverLayout({
- *     operation: ({ params }: LayoutOperationArgs<{ category: string }>) =>
- *         articleCategoryServerCapabilities.read({ params: { name: decodeURIComponent(params.category) } }),
+ *     route: articleRoutes.category,
+ *     operation: ({ params }) => articleCategoryServerCapabilities.read({ params: { name: params.category } }),
  *     render: ({ data: category, children }) => <SideBar category={category}>{children}</SideBar>,
  * })
  */
@@ -308,7 +340,8 @@ export function serverLayout<
     Params extends object,
     Data,
     Authorizers extends CapabilityAuthorizers<Authorizers> = Record<never, never>,
->({ allowUnregistered = false, operation, capabilities, render }: {
+>({ route, allowUnregistered = false, operation, capabilities, render }: {
+    route?: LayoutRoute<Params>,
     allowUnregistered?: boolean,
     operation: (args: LayoutOperationArgs<Params>) => Awaitable<Data>,
     capabilities?: CapabilitiesOf<Data, Authorizers>,
@@ -318,12 +351,12 @@ export function serverLayout<
         children: ReactNode,
         session: ServerPageSession,
     }) => Awaitable<ReactNode>,
-}): (props: LayoutProps<Params>) => Promise<ReactNode> {
+}): (props: LayoutProps<object>) => Promise<ReactNode> {
     return async ({ params, children }) => {
         try {
             const loaded = await withPageSession(async session => {
                 if (!allowUnregistered) await redirectUnregistered(session)
-                const data = await operation({ params: await params, session })
+                const data = await operation({ params: paramsAt(route, await params), session })
                 return { data, session, allowed: allowedOfPage(capabilities, data, session) }
             })
             return await render({ ...loaded, children })

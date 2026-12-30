@@ -14,7 +14,7 @@ import { Paging } from '@/components/Paging/Paging'
 import { PagingContext } from '@/contexts/paging/PagingContext'
 import { useSpecialImagePanels } from '@/components/Image/ImagePanel/useSpecialImagePanels'
 import useAction from '@/hooks/capabilities/useAction'
-import { appHref } from '@/lib/sites/href'
+import { imageCollectionRoutes } from '@/app/(omegaweb)/image-collections/routes'
 import { useMemo, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faInfo } from '@fortawesome/free-solid-svg-icons'
@@ -227,7 +227,7 @@ export default function CmsImageEditor({ cmsImage, capability, specialCollection
                     mobile:-top-[2%] mobile:-right-[2%]
                     max-mobile:top-[2%] max-mobile:left-[2%]
                 "
-                href={appHref('/image-collections/')}
+                to={imageCollectionRoutes.list}
             >
                 Gå til bilder
             </ButtonLink>

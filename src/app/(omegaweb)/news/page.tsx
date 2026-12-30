@@ -9,9 +9,10 @@ import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import { newsCapabilities } from '@/capabilities/news/capabilities'
 import { serverPage } from '@/app/ServerPage'
-import { appHref } from '@/lib/sites/href'
+import { newsRoutes } from '@/app/(omegaweb)/news/routes'
 
 const { page, generateMetadata } = serverPage({
+    route: newsRoutes.list,
     operation: () => ({}),
     capabilities: () => ({
         create: { capability: newsCapabilities.create },
@@ -21,7 +22,7 @@ const { page, generateMetadata } = serverPage({
         <PageWrapper
             headerItem={
                 <div className="flex items-center gap-4">
-                    <ArchiveLink href={appHref('/news/archive')} />
+                    <ArchiveLink href={newsRoutes.archive.href} />
                     <Form.Allowed submitter={CreateNewsSubmitter}>
                         <AddHeaderItemPopUp popUpKey="createNewsPop">
                             <div className="min-w-[20vw]">

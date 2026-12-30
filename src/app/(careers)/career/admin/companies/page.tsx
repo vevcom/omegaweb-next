@@ -4,13 +4,14 @@ import { CreateCompanySubmitter } from '@/components/Company/CompanySubmitters'
 import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import { careerAdminRoutes } from '@/app/(careers)/career/admin/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session, searchParams }: PageOperationArgs) => {
+    route: careerAdminRoutes.companies,
+    operation: async ({ session, searchParams }) => {
         await careerAdminNavDef.authorize('companies', session)
-        return readCompanyBrowser(searchParams)
+        return readCompanyBrowser(searchParams.companyName)
     },
     metadata: () => ({ title: 'Bedrifter' }),
     render: ({ data }) => (

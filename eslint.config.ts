@@ -177,6 +177,15 @@ const noResolvedHrefTagging = {
     message: 'Only DomainContext.resolveHref marks an href as resolved for the domain.',
 }
 
+// Services and client components link too, so a routes file is data that anything may import.
+const onlyPureImportsInRoutes = {
+    regex: '^(?!@/lib/routes/|@/lib/queryParams/queryParams$|@/prisma-generated-pn-types$|(\\./|@/app/.*/)(config|routes)$'
+        + '|@/pageKits/\\w+/routes$)',
+    allowTypeImports: true,
+    message: 'A routes.ts declares pages and imports only what that takes: @/lib/routes, the query params, a config, '
+        + 'another routes.ts, and types.',
+}
+
 const noHostLocalGetters = [
     { property: 'getDate', message: 'Host-local getter - use getUTCDate or an explicitly-zoned formatter.' },
     { property: 'getMonth', message: 'Host-local getter - use getUTCMonth or an explicitly-zoned formatter.' },
@@ -1007,6 +1016,19 @@ const eslintConfig = defineConfig([
         }
     },
     {
+        // The pages of a part of a site, declared beside them.
+        files: ['src/app/**/routes.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [...restrictedImportsEverywhere, onlyPureImportsInRoutes],
+                    paths: [noNextLink, noNextRouter, noNextRedirect],
+                },
+            ],
+        }
+    },
+    {
         // The UI of a sub-service declares its forms of its sub-contract with Submitter.fromContract.
         files: ['src/app/_components/**/*.{ts,tsx}'],
         rules: {
@@ -1240,9 +1262,9 @@ const eslintConfig = defineConfig([
         }
     },
     {
-        // The two places next/link is used: SiteLink wraps it, and its bar reads the link's status.
+        // The two places next/link is used: SiteLink's HrefLink wraps it, and its bar reads the link's status.
         files: [
-            'src/app/_components/SiteLink/SiteLink.tsx',
+            'src/app/_components/SiteLink/HrefLink.tsx',
             'src/app/_components/SiteLink/FollowedLinkBar.tsx',
         ],
         rules: {

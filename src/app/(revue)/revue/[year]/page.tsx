@@ -2,7 +2,8 @@ import CreateRevueGroup from './CreateRevueGroup'
 import RevueSettings from './RevueSettings'
 import { getRevue } from './getRevue'
 import { revueClientCapabilities } from '@/capabilities/revue/clientCapabilities'
-import { revueLinks } from '@/app/(revue)/links'
+import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
+import { revueRoutes } from '@/app/(revue)/routes'
 import { CreateRevueSubGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import { groupTypesConfig } from '@/services/groups/constants'
@@ -17,10 +18,10 @@ import SiteLink from '@/components/SiteLink/SiteLink'
 import { serverPage } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowLeft, faArrowRight } from '@fortawesome/free-solid-svg-icons'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ year: string }>) => {
+    route: revueYearRoutes.revue,
+    operation: async ({ params }) => {
         const revue = await getRevue(params.year)
         return { revue, groups: await revueGroupServerCapabilities.readManyInRevue({ params: { revueId: revue.id } }) }
     },
@@ -33,7 +34,7 @@ const { page, generateMetadata } = serverPage({
                     {groups.map(group => (
                         <li key={group.id}>
                             <SiteLink
-                                href={revueLinks.revueGroup(revue, group)}
+                                to={revueYearRoutes.revue(revue).group(group)}
                                 className="
                                     group flex items-center gap-4 h-full p-5 rounded-round border-l-4 border-accent
                                     bg-base-200 text-base-content no-underline transition-colors
@@ -71,7 +72,7 @@ const { page, generateMetadata } = serverPage({
         return <div className="flex flex-col gap-8">
             <div className="flex flex-col gap-4">
                 <div className="flex justify-between items-center">
-                    <SiteLink href={revueLinks.frontpage()} className="
+                    <SiteLink to={revueRoutes.frontpage} className="
                         inline-flex items-center gap-2 text-m
                         [&_svg]:size-[0.85em]!
                     ">

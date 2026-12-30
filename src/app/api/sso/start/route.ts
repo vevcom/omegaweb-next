@@ -6,11 +6,11 @@ import { codeChallengeOf, newSsoState, setSsoStateCookie } from '@/auth/sso/stat
 import { sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
 import { SSO_CALLBACK_PATH, oidcPaths, oidcProtocol } from '@/services/auth/oidc/constants'
 import { toWire } from '@/services/auth/oidc/wire'
-import { authLinks } from '@/pageKits/auth/links'
+import { omegaRoutes } from '@/app/(omegaweb)/routes'
+import { authRoutes } from '@/pageKits/auth/routes'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { DomainContext, isAppWidePath } from '@/lib/sites/context'
-import { appHref } from '@/lib/sites/href'
 import { Site } from '@/lib/sites/site'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
@@ -26,7 +26,8 @@ import type { NextRequest } from 'next/server'
  */
 export async function GET(request: NextRequest) {
     const context = domainContextOf(request)
-    const callbackUrl = QueryParams.callbackUrl.decode(Object.fromEntries(request.nextUrl.searchParams)) ?? appHref('/')
+    const callbackUrl = QueryParams.callbackUrl.decode(Object.fromEntries(request.nextUrl.searchParams))
+        ?? omegaRoutes.frontpage.href
     const site = Site.ofPath(callbackUrl)
 
     if (context.isDedicatedAuthDomain() && !isAppWidePath(callbackUrl)) {
@@ -34,7 +35,8 @@ export async function GET(request: NextRequest) {
     }
     if (context.isAuthDomain()) {
         if (await readSessionToken(request)) return NextResponse.redirect(redirectUrlFor(request, callbackUrl))
-        return NextResponse.redirect(DomainContext.authDomainUrl(authLinks(authPagesOf(site)).loginForm({ callbackUrl })))
+        const form = authRoutes(authPagesOf(site)).loginForm.query({ callbackUrl })
+        return NextResponse.redirect(DomainContext.authDomainUrl(form.href))
     }
 
     const domain = DomainContext.domainOfHost(context.domain)

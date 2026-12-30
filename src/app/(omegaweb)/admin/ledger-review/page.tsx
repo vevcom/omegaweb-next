@@ -4,11 +4,12 @@ import { manualReviewServerCapabilities } from '@/capabilities/ledger/transactio
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { displayAmount } from '@/lib/currency/convert'
 import Date from '@/components/Date/Date'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.ledgerReview,
+    operation: async ({ session }) => {
         await authorizeAdminPage('ledger-review', session)
         return manualReviewServerCapabilities.readOpen({})
     },

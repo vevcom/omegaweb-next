@@ -4,7 +4,7 @@ import { LedgerAccountPaging } from '@/contexts/paging/LedgerAccountPaging'
 import { Paging } from '@/components/Paging/Paging'
 import { displayAmount } from '@/lib/currency/convert'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { ledgerAccountName } from '@/services/ledger/accounts/ledgerAccountName'
 
 export default function LedgerAccountList() {
@@ -19,7 +19,7 @@ export default function LedgerAccountList() {
             renderer={account =>
                 <tr key={account.id}>
                     <td>
-                        <SiteLink href={appHref(`/admin/accounts/${account.id}`)}>{ledgerAccountName(account)}</SiteLink>
+                        <SiteLink to={adminRoutes.accounts.account(account)}>{ledgerAccountName(account)}</SiteLink>
                     </td>
                     <td>{displayAmount(account.balance.amount, false)}</td>
                 </tr>

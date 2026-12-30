@@ -8,15 +8,14 @@ import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import { QueryParams } from '@/lib/queryParams/queryParams'
-import { appHref } from '@/lib/sites/href'
-import type { PageOperationArgs } from '@/app/ServerPage'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ searchParams, session }: PageOperationArgs) => {
+    route: adminRoutes.dots,
+    operation: async ({ searchParams, session }) => {
         await authorizeAdminPage('dots', session)
-        const userId = QueryParams.userId.decode(searchParams)
-        const onlyActive = QueryParams.onlyActive.decode(searchParams) ?? false
+        const { userId } = searchParams
+        const onlyActive = searchParams.onlyActive ?? false
 
         if (userId === null) {
             const groups = await groupServerCapabilities.readExpandedOfAllTypes({})
@@ -51,14 +50,11 @@ const { page, generateMetadata } = serverPage({
             <PageWrapper>
                 <div className="p-4 flex flex-col gap-4">
                     <div className="flex flex-row flex-wrap items-center gap-2">
-                        <ButtonLink className="font-light m-0!" href={appHref('/admin/dots')}>
+                        <ButtonLink className="font-light m-0!" to={adminRoutes.dots}>
                             Velg en annen bruker
                         </ButtonLink>
                         <ButtonLink className="font-light m-0!"
-                            href={appHref(
-                                `/admin/dots?${QueryParams.userId.encodeUrl(data.userId)}` +
-                                `&${QueryParams.onlyActive.encodeUrl(!data.onlyActive)}`
-                            )}
+                            to={adminRoutes.dots.query({ userId: data.userId, onlyActive: !data.onlyActive })}
                         >
                             {data.onlyActive ? 'Vis alle prikker' : 'Vis kun aktive prikker'}
                         </ButtonLink>

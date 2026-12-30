@@ -1,13 +1,11 @@
 import TransactionList from '@/components/Ledger/Transactions/LedgerTransactionList'
 import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
-import { notFound } from 'next/navigation'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ accountId: string }>) => {
-        const accountId = Number(params.accountId)
-        if (!accountId) notFound()
+    route: adminRoutes.accounts.account.transactions,
+    operation: async ({ params: { accountId } }) => {
         // An account the user may not read, or that is not there, is owned by no one the list
         // could be for, as the read of a page counts it.
         const account = await withFallback(

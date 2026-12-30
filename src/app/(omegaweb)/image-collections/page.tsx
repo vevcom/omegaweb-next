@@ -13,17 +13,16 @@ import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import { dynamicImageServerCapabilities } from '@/capabilities/images/dynamic/serverCapabilities'
-import { QueryParams } from '@/lib/queryParams/queryParams'
+import { imageCollectionRoutes } from '@/app/(omegaweb)/image-collections/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const pageSize = 12
 const makeNewCollectionPopUpKey = 'MakeNewCollection'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ searchParams }: PageOperationArgs) => {
-        const showOnlyCollectionsSessionAdministrates =
-            QueryParams.onlyAdministratedCollections.decode(searchParams) ?? false
+    route: imageCollectionRoutes.list,
+    operation: async ({ searchParams }) => {
+        const showOnlyCollectionsSessionAdministrates = searchParams.onlyAdministratedCollections ?? false
         const details = { showOnlyCollectionsSessionAdministrates }
 
         const [collections, specialCollections] = await Promise.all([

@@ -1,6 +1,6 @@
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { displayDate } from '@/lib/dates/displayDate'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import type { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
 
 export type CommitteeParticipationPeriodType =
@@ -8,6 +8,7 @@ export type CommitteeParticipationPeriodType =
 
 
 export function PeriodSection({ period, shortName }: { period: CommitteeParticipationPeriodType, shortName: string }) {
+    const { applicationPeriods } = committeeRoutes.committee({ shortName })
     const currentPeriodClassName = period.isOpen
         ? 'font-bold bg-[hsla(120,100%,70%,0.288)] [&_a]:text-inherit [&_a]:underline'
         : ''
@@ -18,9 +19,7 @@ export function PeriodSection({ period, shortName }: { period: CommitteeParticip
     return (
         <tr>
             <td className={entriesClassName} >
-                <SiteLink
-                    href={omegaLinks.committeePage({ shortName }, `application-periods/${period.participationId}`)}
-                >
+                <SiteLink to={applicationPeriods.participation({ id: period.participationId })}>
                     {period.name}
                 </SiteLink>
             </td>

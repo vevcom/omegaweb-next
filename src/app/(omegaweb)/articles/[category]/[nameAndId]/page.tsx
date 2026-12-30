@@ -2,21 +2,18 @@ import { articleCategoryClientCapabilities } from '@/capabilities/articleCategor
 import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { articleCategoryServerCapabilities } from '@/capabilities/articleCategories/serverCapabilities'
-import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
+import { articleRoutes } from '@/app/(omegaweb)/articles/routes'
 import { serverPage } from '@/app/ServerPage'
 import { articleAuthorizerData } from '@/components/Cms/Article/articleAuthorizerData'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ category: string, nameAndId: string }>) => {
-        const articleId = decodeVevenUriHandleError(params.nameAndId)
-        const categoryName = decodeURIComponent(params.category)
-
+    route: articleRoutes.category.article,
+    operation: async ({ params: { category, nameAndId } }) => {
         const [articleCategory, article] = await Promise.all([
-            articleCategoryServerCapabilities.read({ params: { name: categoryName } }),
+            articleCategoryServerCapabilities.read({ params: { name: category } }),
             articleCategoryServerCapabilities.readArticleInCategory({
-                implementationParams: { articleCategoryName: categoryName },
-                params: { articleId },
+                implementationParams: { articleCategoryName: category },
+                params: { articleId: nameAndId.id },
             }),
         ])
 

@@ -9,11 +9,12 @@ import { admissionServerCapabilities } from '@/capabilities/admission/serverCapa
 import { admissionDisplayNames, allAdmissions } from '@/services/admission/constants'
 import { OMEGA_MEMBERSHIP_LEVEL_RANKING, OmegaMembershipLevelConfig } from '@/services/groups/constants'
 import { sexConfig } from '@/services/users/constants'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
+    route: userRoutes.user.membershipStatus,
+    operation: async ({ params, session }) => {
         const { profile } = await getProfileForUserPage(params, 'membership-status', session)
         const userId = profile.user.id
 

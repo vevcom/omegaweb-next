@@ -6,13 +6,14 @@ import { newsServerCapabilities } from '@/capabilities/news/serverCapabilities'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
+import { newsRoutes } from '@/app/(omegaweb)/news/routes'
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 
 const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
+    route: newsRoutes.archive,
     operation: async () => newsServerCapabilities.readOldPage({
         params: {
             paging: {
@@ -28,7 +29,7 @@ const { page, generateMetadata } = serverPage({
     metadata: () => ({ title: 'Nyhetsarkiv' }),
     render: ({ data: serverRendered }) => (
         <PageWrapper headerItem={
-            <SiteLink href={appHref('/news')} aria-label="Til nyhetene" className="
+            <SiteLink to={newsRoutes.list} aria-label="Til nyhetene" className="
                 text-base-content
                 [&_svg]:size-[30px]!
             ">

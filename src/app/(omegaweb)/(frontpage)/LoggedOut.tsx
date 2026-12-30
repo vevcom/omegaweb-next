@@ -17,9 +17,11 @@ import StandardImageServer from '@/components/Image/StandardImageServer'
 import Footer from '@/components/Footer/Footer'
 import PageTitleSetter from '@/contexts/PageTitleSetter'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { omegaAuthLinks } from '@/app/(omegaweb)/(auth)/links'
-import { careerLinks } from '@/app/(careers)/links'
-import { appHref, externalHref } from '@/lib/sites/href'
+import { newStudentRoutes } from '@/app/(omegaweb)/new-student/routes'
+import { careerRoutes } from '@/app/(careers)/routes'
+import { omegaAuthPages } from '@/app/(omegaweb)/(auth)/config'
+import { signInHref } from '@/pageKits/auth/flowHrefs'
+import { externalHref } from '@/lib/sites/href'
 import { faAngleDown } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { PropTypes as FooterProps } from '@/components/Footer/Footer'
@@ -48,15 +50,15 @@ export default function LoggedOutLandingPage({ footer }: { footer: FooterProps }
                         <ButtonLink color="neutral" className={`
                             font-medium
                             ${ctaLayout}
-                        `} href={omegaAuthLinks.login()}>Logg inn</ButtonLink>
+                        `} href={signInHref(omegaAuthPages)}>Logg inn</ButtonLink>
                         <ButtonLink className={`
                             font-bold
                             ${ctaLayout}
-                        `} href={appHref('/new-student')}>Ny student</ButtonLink>
+                        `} to={newStudentRoutes.page}>Ny student</ButtonLink>
                         <ButtonLink color="neutral" className={`
                             font-medium
                             ${ctaLayout}
-                        `} href={careerLinks.frontpage()} toMainDomainServingSite>For bedrifter</ButtonLink>
+                        `} to={careerRoutes.frontpage} toMainDomainServingSite>For bedrifter</ButtonLink>
 
                         <SiteLink
                             className={scrollDownClassName}

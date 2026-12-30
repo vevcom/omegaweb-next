@@ -1,3 +1,4 @@
+import { omegaNotFoundRoutes } from '@/app/(omegaweb)/[...notFound]/routes'
 import { serverPage } from '@/app/ServerPage'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
  * root layout has no navigation of its own, and a not-found page there would stand bare.
  */
 const { page } = serverPage({
+    route: omegaNotFoundRoutes.notFound,
     allowUnregistered: true,
     operation: () => notFound(),
     render: () => null,

@@ -1,13 +1,12 @@
 import { CreateCompanyUserSubmitter } from './CompanyUserSubmitters'
 import { getCompany } from '@/app/(careers)/career/companies/[nameAndId]/getCompany'
-import { careerLinks } from '@/app/(careers)/links'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { companyUserServerCapabilities } from '@/capabilities/careers/companies/users/serverCapabilities'
 import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const sectionClassName = `
     p-8 bg-base-200 border border-careers-line
@@ -16,8 +15,9 @@ const sectionClassName = `
 
 /** The users of a company, and the form for registering a new one. */
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) => {
-        const company = await getCompany(params.nameAndId)
+    route: companyRoutes.company.users,
+    operation: async ({ params }) => {
+        const company = await getCompany(params.nameAndId.id)
         const companyUsers = await companyUserServerCapabilities.readOfCompany({ params: { companyId: company.id } })
         return { company, companyUsers }
     },
@@ -36,7 +36,7 @@ const { page, generateMetadata } = serverPage({
                         {companyUsers.map(companyUser => (
                             <li key={companyUser.id} className="flex flex-wrap items-baseline gap-x-4 py-3">
                                 <SiteLink
-                                    href={careerLinks.companyUser(company, companyUser)}
+                                    to={companyRoutes.company(company).users.user(companyUser)}
                                     className="text-m font-semibold text-careers-navy"
                                 >
                                     {companyUser.firstname} {companyUser.lastname}

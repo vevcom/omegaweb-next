@@ -20,7 +20,7 @@ import { applyReordering } from '@/lib/reordering'
 import { GroupType } from '@/prisma-generated-pn-types'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { implementSearchOperation } from '@/services/search/implement'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
@@ -65,7 +65,7 @@ const search = implementSearchOperation(committeeContract.search, {
     },
     toSearchResult: committee => ({
         key: `committee-${committee.id}`,
-        href: omegaLinks.committee(committee),
+        href: committeeRoutes.committee(committee).href,
         label: committee.name,
         sublabel: committee.group.pensioned ? 'Pensjonert' : undefined,
         image: committee.logoImage,

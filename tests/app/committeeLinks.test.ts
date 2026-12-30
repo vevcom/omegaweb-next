@@ -1,4 +1,4 @@
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { committeeNavDef } from '@/app/(omegaweb)/committees/[shortName]/committeeNavDef'
 import { committeeDataFieldSchemas } from '@/services/groups/committees/schemas'
 import { describe, expect, test } from '@jest/globals'
@@ -7,7 +7,7 @@ describe.each(['vevcom', '50%', 'a b', 'prøvkom', 'a/b', 'a?b#c'])('the links t
     const shortName = committeeDataFieldSchemas.shape.shortName.parse(name)
 
     test('lead to the committee', () => {
-        expect(partsOf(omegaLinks.committee({ shortName }))).toEqual(['committees', name])
+        expect(partsOf(committeeRoutes.committee({ shortName }).href)).toEqual(['committees', name])
     })
 
     test('lead to each page of the committee\'s menu', () => {

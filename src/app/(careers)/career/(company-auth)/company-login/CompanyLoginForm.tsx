@@ -1,8 +1,10 @@
 'use client'
 import { careerSignInUrl, signInAsCompanyUser } from '@/app/(careers)/career/(company-auth)/companyLogin'
-import { careersAuthLinks } from '@/app/(careers)/career/(auth)/links'
+import { careerRoutes } from '@/app/(careers)/routes'
+import { careersAuthRoutes } from '@/app/(careers)/career/(auth)/routes'
+import { companyForgotPasswordRoutes } from '@/app/(careers)/career/(company-auth)/company-forgot-password/routes'
 import { careersAuthPages } from '@/app/(careers)/career/(auth)/config'
-import { careerLinks } from '@/app/(careers)/links'
+import { signInHref } from '@/pageKits/auth/flowHrefs'
 import TextInput from '@/UI/TextInput'
 import SubmitButton from '@/UI/SubmitButton'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -25,7 +27,7 @@ const errorMessages: Record<CompanyLoginError, string> = {
  */
 export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref | null }) {
     const session = useSession()
-    const landOn = careerSignInUrl(callbackUrl ?? careerLinks.frontpage())
+    const landOn = careerSignInUrl(callbackUrl ?? careerRoutes.frontpage.href)
     const [error, setError] = useState<CompanyLoginError | null>(null)
     const [pending, setPending] = useState(false)
     const [signedIn, setSignedIn] = useState(false)
@@ -63,7 +65,7 @@ export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref
                     {user && ' Logg ut for å logge inn som en bedriftsbruker.'}
                 </p>
                 <a href={landOn}>Fortsett</a>
-                <SiteLink href={careersAuthLinks.logout()}>Logg ut</SiteLink>
+                <SiteLink to={careersAuthRoutes.logout}>Logg ut</SiteLink>
             </>
         }
     }
@@ -72,7 +74,7 @@ export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref
         <LoginSwitch
             names={careersAuthPages.secondLogin.names}
             current="second"
-            otherHref={careersAuthLinks.login({ callbackUrl: callbackUrl ?? undefined })}
+            otherHref={signInHref(careersAuthPages, { callbackUrl: callbackUrl ?? undefined })}
         />
         <h1>Bedriftsinnlogging</h1>
         {/* POST, so a submit before the page is hydrated never puts the password in the url. */}
@@ -91,7 +93,7 @@ export default function CompanyLoginForm({ callbackUrl }: { callbackUrl: AppHref
         </form>
 
         <SiteLink
-            href={careerLinks.companyForgotPassword()}
+            to={companyForgotPasswordRoutes.page}
             servedOn="auth-domain"
             className="self-start my-4 text-s"
         >

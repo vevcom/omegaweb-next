@@ -1,11 +1,12 @@
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faScrewdriverWrench } from '@fortawesome/free-solid-svg-icons'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: ({ session }: PageOperationArgs) => authorizeAdminPage(null, session),
+    route: adminRoutes.frontpage,
+    operation: ({ session }) => authorizeAdminPage(null, session),
     metadata: () => ({ title: 'Administrasjon' }),
     render: () => (
         <div className="w-full h-full flex flex-col items-center">

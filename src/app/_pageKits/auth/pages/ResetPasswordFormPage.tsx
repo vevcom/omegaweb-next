@@ -1,16 +1,15 @@
 import { ResetPasswordForm } from '@/pageKits/auth/components/userAccountFlowComponents'
-import { QueryParams } from '@/lib/queryParams/queryParams'
+import { authRoutes } from '@/pageKits/auth/routes'
 import { authServerCapabilities } from '@/capabilities/auth/serverCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 export function resetPasswordFormPage(config: AuthPagesConfig) {
     return serverPage({
+        route: authRoutes(config).resetPasswordForm,
         servedOn: 'auth-domain',
         allowUnregistered: true,
-        operation: async ({ searchParams }: PageOperationArgs) => {
-            const token = QueryParams.token.decode(searchParams)
+        operation: async ({ searchParams: { token } }) => {
             if (!token) return { token: null, valid: false, email: null }
             const verified = await withFallback(
                 authServerCapabilities.accountFlows.verifyResetPasswordToken({ params: { token } }),

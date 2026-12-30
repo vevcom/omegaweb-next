@@ -1,11 +1,12 @@
 import LinkFeideAccountForm from './LinkFeideAccountForm'
 import CreateUserForm from '@/components/User/CreateUserForm'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: ({ session }: PageOperationArgs) => authorizeAdminPage('users', session),
+    route: adminRoutes.users,
+    operation: ({ session }) => authorizeAdminPage('users', session),
     metadata: () => ({ title: 'Brukere' }),
     render: () => (
         <div className="

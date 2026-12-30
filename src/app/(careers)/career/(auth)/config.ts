@@ -1,4 +1,4 @@
-import { careerLinks } from '@/app/(careers)/links'
+import { companyLoginRoutes } from '@/app/(careers)/career/(company-auth)/company-login/routes'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
 
 /**
@@ -15,7 +15,7 @@ export const careersAuthPages = {
         + 'bruker på Omegas nettsider. Den samme brukeren gjelder både på Contactor og på Omegaveven.',
     asksSex: false,
     secondLogin: {
-        href: careerLinks.companyLogin(),
+        href: companyLoginRoutes.page.href,
         names: { user: 'Logg inn som student', second: 'Logg inn som bedrift' },
     },
 } satisfies AuthPagesConfig

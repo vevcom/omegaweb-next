@@ -3,15 +3,13 @@ import { imageCollectionVisibility } from './imageCollectionVisibility'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
-import { appHref } from '@/lib/sites/href'
+import { imageCollectionRoutes } from '@/app/(omegaweb)/image-collections/routes'
 import type { PopUpKeyType } from '@/contexts/PopUp'
 
 export const CreateImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.createCollection,
     kinds: imageCollectionVisibility.kinds,
-    navigateOnSuccess: (saved, navigateWith, collection) => (
-        appHref(`/image-collections/dynamic/${encodeURIComponent(collection.name)}`)
-    ),
+    navigateOnSuccess: (saved, navigateWith, collection) => imageCollectionRoutes.dynamic(collection).href,
 }, ({ Field }) => <>
     <Field kind="string" name="collectionName" label="Navn" />
     <Field kind="string" name="collectionDescription" label="Beskrivelse" />

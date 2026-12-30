@@ -1,7 +1,7 @@
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
-import { appHref } from '@/lib/sites/href'
+import { reportRoutes } from '@/app/(omegaweb)/report/routes'
 import { externalHref } from '@/lib/sites/href'
 import type { ReactNode } from 'react'
 import type { ExternalHref } from '@/lib/sites/href'
@@ -480,7 +480,7 @@ export default function TermsArticle() {
 
             <h3>Varsling</h3>
             <p>
-                Opplever du noe som ikke skal skje i Omega, kan du <SiteLink href={appHref('/report')}>varsle her</SiteLink>.
+                Opplever du noe som ikke skal skje i Omega, kan du <SiteLink to={reportRoutes.page}>varsle her</SiteLink>.
             </p>
         </article>
     )

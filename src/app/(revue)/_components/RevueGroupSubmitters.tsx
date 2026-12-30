@@ -1,6 +1,6 @@
 'use client'
-import { revueLinks } from '@/app/(revue)/links'
-import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
+import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
+import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 import type { AppHref } from '@/lib/sites/href'
@@ -48,5 +48,5 @@ export const DestroyRevueGroupSubmitter = Submitter.fromCapability({
 })
 
 function revueGroupHref(shownIn: RevueGroupShownIn, group: { name: string }) {
-    return shownIn === 'admin' ? revueAdminLinks.group(group) : revueLinks.revueGroup(shownIn, group)
+    return shownIn === 'admin' ? revueAdminRoutes.groups.group(group).href : revueYearRoutes.revue(shownIn).group(group).href
 }

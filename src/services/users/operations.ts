@@ -12,7 +12,7 @@ import {
 import { profileImageCollection } from './profileImageCollection'
 import { vevenMailAddressOperations } from './vevenMailAddress'
 import { implementSearchOperation } from '@/services/search/implement'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { Site } from '@/lib/sites/site'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
@@ -274,7 +274,7 @@ export const userOperations = {
         },
         toSearchResult: user => ({
             key: `user-${user.id}`,
-            href: omegaLinks.user(user),
+            href: userRoutes.user(user).href,
             label: `${user.firstname} ${user.lastname}`,
             sublabel: `@${user.username}`,
             image: user.image,

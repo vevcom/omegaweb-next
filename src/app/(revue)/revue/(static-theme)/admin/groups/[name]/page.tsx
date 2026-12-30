@@ -4,8 +4,8 @@ import ManageRevueSubGroupMembers from '@/app/(revue)/_components/ManageRevueSub
 import { UpdateRevueGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
-import { revueLinks } from '@/app/(revue)/links'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
+import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -18,8 +18,8 @@ import { groupTypesConfig } from '@/services/groups/constants'
 import { revueSubGroupServerCapabilities } from '@/capabilities/groups/revueSubGroups/serverCapabilities'
 import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
+import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const sectionClassName = `
     flex flex-col gap-4 p-4 rounded-round bg-base-200
@@ -27,9 +27,10 @@ const sectionClassName = `
 `
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ name: string }>) => {
+    route: revueAdminRoutes.groups.group,
+    operation: async ({ params, session }) => {
         await revueAdminNavDef.authorize('groups', session)
-        const revueGroup = await revueGroupServerCapabilities.read({ params: { name: decodeURIComponent(params.name) } })
+        const revueGroup = await revueGroupServerCapabilities.read({ params })
         const subGroup = revueGroup.revueSubGroup?.group
         const [members, currentOrder] = await Promise.all([
             subGroup ? revueSubGroupServerCapabilities.groupType.readMembers({ params: { groupId: subGroup.id } }) : [],
@@ -46,7 +47,7 @@ const { page, generateMetadata } = serverPage({
                     <span>{groupTypesConfig[revueGroup.type].name}</span>
                     {subGroup && <span>Orden {subGroup.order}{subGroup.pensioned && ', pensjonert'}</span>}
                     {revueGroup.committee && (
-                        <SiteLink href={omegaLinks.committee(revueGroup.committee)} toMainDomainServingSite>
+                        <SiteLink to={committeeRoutes.committee(revueGroup.committee)} toMainDomainServingSite>
                             {revueGroup.committee.name} på Omegaveven
                         </SiteLink>
                     )}
@@ -62,7 +63,7 @@ const { page, generateMetadata } = serverPage({
                     : <ul className="m-0 p-0 list-none flex flex-col gap-1">
                         {revueGroup.revues.map(({ revue, order }) => (
                             <li key={revue.year}>
-                                <SiteLink href={revueLinks.revueGroup(revue, revueGroup)}>{revue.name}</SiteLink>
+                                <SiteLink to={revueYearRoutes.revue(revue).group(revueGroup)}>{revue.name}</SiteLink>
                                 <span className="text-base-content/80"> ({revue.year}), orden {order}</span>
                             </li>
                         ))}

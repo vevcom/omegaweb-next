@@ -1,8 +1,10 @@
 import { showsSeveralKinds } from './config'
-import { QueryParams } from '@/lib/queryParams/queryParams'
+import { eventRoutes } from './routes'
 import type { EventPagesConfig } from './config'
 import type { EventListFilter } from './links'
-import type { SearchParams } from '@/app/ServerPage'
+
+/** The search parameters of a list, as its route reads them. */
+type EventListSearch = { eventTags: string[] | null, eventKinds: string[] | null, search: string | null }
 
 /**
  * What the visitor has narrowed a list to, from the url: tags where the pages take a tag filter, and
@@ -10,13 +12,13 @@ import type { SearchParams } from '@/app/ServerPage'
  */
 export function eventListFilterOf(
     config: EventPagesConfig,
-    searchParams: SearchParams,
+    { eventTags, eventKinds, search }: EventListSearch,
 ): Required<EventListFilter> {
-    const pickedKinds = QueryParams.eventKinds.decode(searchParams) ?? []
+    const pickedKinds = eventKinds ?? []
     return {
-        tagNames: config.tagFilter ? QueryParams.eventTags.decode(searchParams) : null,
+        tagNames: config.tagFilter ? eventTags : null,
         kinds: showsSeveralKinds(config) ? config.kindsToShow.filter(kind => pickedKinds.includes(kind)) : [],
-        search: QueryParams.search.decode(searchParams) ?? '',
+        search: search ?? '',
     }
 }
 
@@ -27,6 +29,17 @@ export function eventListParams(config: EventPagesConfig, filter: Required<Event
         kinds: filter.kinds.length ? filter.kinds : config.kindsToShow,
         name: filter.search || undefined,
     }
+}
+
+/** The link to the list of coming events, or to the archive, for what narrows the list it is shown on. */
+export function narrowedListOf(config: EventPagesConfig, archive: boolean) {
+    const pages = eventRoutes(config)
+    const list = archive ? pages.archive : pages.list
+    return ({ tagNames, kinds, search }: EventListFilter) => list.query({
+        eventTags: tagNames?.length ? tagNames : null,
+        eventKinds: kinds?.length ? kinds : null,
+        search: search || null,
+    })
 }
 
 /** The picked items with the item added, or removed when it is among them, for a link that toggles it. */

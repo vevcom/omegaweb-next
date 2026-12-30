@@ -5,10 +5,12 @@ import { Form } from '@/components/Form/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { ombulServerCapabilities } from '@/capabilities/ombul/serverCapabilities'
+import { ombulRoutes } from '@/app/(omegaweb)/ombul/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import type { ExpandedOmbul } from '@/services/ombul/types'
 
 const { page, generateMetadata } = serverPage({
+    route: ombulRoutes.list,
     operation: async () => {
         const [latestOmbul, ombuls] = await Promise.all([
             withFallback(ombulServerCapabilities.readLatest({}), null),

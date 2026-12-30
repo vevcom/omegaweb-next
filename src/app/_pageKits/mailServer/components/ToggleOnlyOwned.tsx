@@ -1,5 +1,5 @@
 'use client'
-import { mailServerLinks } from '@/pageKits/mailServer/links'
+import { mailServerRoutes } from '@/pageKits/mailServer/routes'
 import Checkbox from '@/components/UI/Checkbox'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
@@ -19,12 +19,12 @@ export default function ToggleOnlyOwned({
     onlyOwned: boolean,
 }) {
     const { replace } = useSiteRouter()
-    const links = mailServerLinks(config)
+    const page = mailServerRoutes(config).part({ part })
 
     return <Checkbox
         name="onlyOwned"
         label="Bare det jeg eier"
         checked={onlyOwned}
-        onChange={event => replace(links.part(part, event.target.checked))}
+        onChange={event => replace(event.target.checked ? page.query({ onlyOwned: true }) : page)}
     />
 }

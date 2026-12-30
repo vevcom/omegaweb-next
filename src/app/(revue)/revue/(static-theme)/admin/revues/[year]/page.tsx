@@ -1,13 +1,12 @@
 import RevueAdminMetaForms from './RevueAdminMetaForms'
 import RevueGroupsInRevueForms from './RevueGroupsInRevueForms'
-import { revueLinks } from '@/app/(revue)/links'
+import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
-import yearFromParam from '@/app/(revue)/revue/[year]/yearFromParam'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { revueServerCapabilities } from '@/capabilities/revue/serverCapabilities'
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
+import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const sectionClassName = `
     flex flex-col gap-4 p-4 rounded-round bg-base-200
@@ -15,9 +14,10 @@ const sectionClassName = `
 `
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ year: string }>) => {
+    route: revueAdminRoutes.revues.revue,
+    operation: async ({ params, session }) => {
         await revueAdminNavDef.authorize('revues', session)
-        const revue = await revueServerCapabilities.read({ params: { year: yearFromParam(params.year) } })
+        const revue = await revueServerCapabilities.read({ params })
         const [groupsInRevue, groups] = await Promise.all([
             revueGroupServerCapabilities.readManyInRevue({ params: { revueId: revue.id } }),
             revueGroupServerCapabilities.readMany({}),
@@ -31,7 +31,7 @@ const { page, generateMetadata } = serverPage({
                 <h1 className="m-0">{revue.name}</h1>
                 <div className="flex flex-wrap gap-x-6 gap-y-1 text-base-content/80 text-s">
                     <span>{revue.year}</span>
-                    <SiteLink href={revueLinks.revue(revue)}>Revyens side</SiteLink>
+                    <SiteLink to={revueYearRoutes.revue(revue)}>Revyens side</SiteLink>
                 </div>
             </header>
 

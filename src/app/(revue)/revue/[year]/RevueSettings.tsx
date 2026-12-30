@@ -1,5 +1,5 @@
-import { revueLinks } from '@/app/(revue)/links'
-import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
+import { revueRoutes } from '@/app/(revue)/routes'
+import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
 import RevueMetaForms from '@/app/(revue)/_components/RevueMetaForms'
 import { UpdateRevueSubmitter } from '@/app/(revue)/_components/RevueSubmitters'
 import { Form } from '@/components/Form/Form'
@@ -33,9 +33,9 @@ export default function RevueSettings({ revue }: PropTypes) {
                         revue={revue}
                         closePopUpOnSuccess={popUpKey}
                         on="revue"
-                        hrefAfterDestroy={revueLinks.frontpage()}
+                        hrefAfterDestroy={revueRoutes.frontpage.href}
                     />
-                    <SiteLink href={revueAdminLinks.revue(revue)}>Grupper i revyen</SiteLink>
+                    <SiteLink to={revueAdminRoutes.revues.revue(revue)}>Grupper i revyen</SiteLink>
                 </div>
             </PopUp>
         </Form.Editable>

@@ -1,14 +1,12 @@
 import CompanyUserSettings from './CompanyUserSettings'
 import { getCompany } from '@/app/(careers)/career/companies/[nameAndId]/getCompany'
-import { careerLinks } from '@/app/(careers)/links'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { companyUserServerCapabilities } from '@/capabilities/careers/companies/users/serverCapabilities'
 import { companyUserCapabilities } from '@/capabilities/careers/companies/users/capabilities'
 import { Smorekopp } from '@/services/error'
-import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
 import { displayDate } from '@/lib/dates/displayDate'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const sectionClassName = `
     p-8 bg-base-200 border border-careers-line
@@ -17,10 +15,11 @@ const sectionClassName = `
 
 /** One user of a company: who they are, and the forms for changing it. */
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ nameAndId: string, userNameAndId: string }>) => {
-        const company = await getCompany(params.nameAndId)
+    route: companyRoutes.company.users.user,
+    operation: async ({ params }) => {
+        const company = await getCompany(params.nameAndId.id)
         const companyUser = await companyUserServerCapabilities.read({
-            params: { id: decodeVevenUriHandleError(params.userNameAndId) },
+            params: { id: params.userNameAndId.id },
         })
         if (companyUser.companyId !== company.id) throw new Smorekopp('NOT FOUND')
         return { company, companyUser }
@@ -37,7 +36,7 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: { company, companyUser }, allowed, session }) => (
         <>
             <section className={sectionClassName}>
-                <SiteLink href={careerLinks.companyUsers(company)} className="text-s text-base-content/80">
+                <SiteLink to={companyRoutes.company(company).users} className="text-s text-base-content/80">
                     Alle brukere
                 </SiteLink>
                 <h2 className="mt-2 mb-6 text-l text-careers-navy">
@@ -71,7 +70,7 @@ const { page, generateMetadata } = serverPage({
                 `}>
                     <CompanyUserSettings
                         companyUser={companyUser}
-                        usersHref={careerLinks.companyUsers(company)}
+                        usersHref={companyRoutes.company(company).users.href}
                         viewerId={session.companyUser?.id}
                     />
                 </section>

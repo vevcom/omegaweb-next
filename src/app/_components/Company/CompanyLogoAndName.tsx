@@ -1,6 +1,6 @@
 import Image from '@/components/Image/Image'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { careerLinks } from '@/app/(careers)/links'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type { CompanyExpanded } from '@/services/careers/companies/types'
 
@@ -31,7 +31,7 @@ export default function CompanyLogoAndName({ company, allowed }: PropTypes) {
                 "
             />}
             {allowed?.readCompany.authorized
-                ? <SiteLink href={careerLinks.company(company)} className="truncate">{company.name}</SiteLink>
+                ? <SiteLink to={companyRoutes.company(company)} className="truncate">{company.name}</SiteLink>
                 : <span className="truncate">{company.name}</span>}
         </div>
     )

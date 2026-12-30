@@ -1,4 +1,3 @@
-import yearFromParam from './yearFromParam'
 import { revueServerCapabilities } from '@/capabilities/revue/serverCapabilities'
 import { cache } from 'react'
 
@@ -7,6 +6,4 @@ import { cache } from 'react'
  * page ask. Meant to be called from a serverPage or serverLayout operation. A year that is no revue
  * throws NOT FOUND, which they render as the not-found page.
  */
-export const getRevue = cache(async (year: string) => revueServerCapabilities.read({
-    params: { year: yearFromParam(year) },
-}))
+export const getRevue = cache((year: number) => revueServerCapabilities.read({ params: { year } }))

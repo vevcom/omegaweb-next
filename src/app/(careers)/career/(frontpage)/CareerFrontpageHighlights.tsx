@@ -1,6 +1,7 @@
-import { careerJobAdLinks } from '@/app/(careers)/career/job-ads/links'
+import { careerJobAdRoutes } from '@/app/(careers)/career/job-ads/routes'
 import { careerEventKinds } from '@/app/(careers)/eventKinds'
-import { eventHomeLinks, eventLinks } from '@/pageKits/events/links'
+import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
+import { eventRoutes } from '@/pageKits/events/routes'
 import { eventHomePages } from '@/pageKits/events/homePages'
 import { eventKinds } from '@/services/events/kinds'
 import { bandClassName, innerClassName } from '@/app/(careers)/_lib/careersClassNames'
@@ -30,7 +31,7 @@ function itemsOf({ id, event, jobAd }: ExpandedCareerFrontpageHighlight): Item[]
     if (event) {
         return [{
             key: `event-${id}`,
-            href: eventHomeLinks(event).event(event),
+            href: eventHomeRoutes(event).event(event).href,
             kind: eventKinds[event.kind].name,
             title: event.name,
             detail: displayDate(event.eventStart, false),
@@ -41,7 +42,7 @@ function itemsOf({ id, event, jobAd }: ExpandedCareerFrontpageHighlight): Item[]
     if (jobAd) {
         return [{
             key: `jobAd-${id}`,
-            href: careerJobAdLinks.jobAd(jobAd),
+            href: careerJobAdRoutes.jobAd(jobAd).href,
             kind: 'Jobbannonse',
             title: jobAd.articleName,
             detail: jobAd.company.name,
@@ -75,7 +76,7 @@ export default function CareerFrontpageHighlights({ highlights }: PropTypes) {
                         {careerEventKinds.map(kind => (
                             <SiteLink
                                 key={kind}
-                                href={eventLinks(eventHomePages[kind]).list()}
+                                to={eventRoutes(eventHomePages[kind]).list}
                                 className="text-careers-navy text-m font-semibold"
                             >
                                 Alle {eventHomePages[kind].titles.current.toLowerCase()} →

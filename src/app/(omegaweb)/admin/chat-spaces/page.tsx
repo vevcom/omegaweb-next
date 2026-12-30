@@ -1,16 +1,16 @@
 import { CreateManualChatSpaceSubmitter } from './ManualChatSpaceSubmitters'
 import { manualChatSpaceServerCapabilities } from '@/capabilities/manualChat/serverCapabilities'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.chatSpaces,
+    operation: async ({ session }) => {
         await authorizeAdminPage('chat-spaces', session)
         return manualChatSpaceServerCapabilities.readAll({})
     },
@@ -41,7 +41,7 @@ const { page, generateMetadata } = serverPage({
                     {spaces.map(space => (
                         <tr key={space.id}>
                             <th>
-                                <SiteLink href={appHref(`/admin/chat-spaces/${space.id}`)}>{space.name}</SiteLink>
+                                <SiteLink to={adminRoutes.chatSpaces.space(space)}>{space.name}</SiteLink>
                             </th>
                             <td>
                                 {space.admins.length === 0 && 'Ingen ennå'}

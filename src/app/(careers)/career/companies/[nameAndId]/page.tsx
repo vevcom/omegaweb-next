@@ -6,15 +6,16 @@ import Image from '@/components/Image/Image'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
 import { jobAdServerCapabilities } from '@/capabilities/careers/jobAds/serverCapabilities'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const LOGO_WIDTH = 320
 
 /** A company's own page: what it says about itself, its job ads and its events. */
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) => {
-        const company = await getCompany(params.nameAndId)
+    route: companyRoutes.company,
+    operation: async ({ params }) => {
+        const company = await getCompany(params.nameAndId.id)
         const [jobAds, eventsOfKinds] = await Promise.all([
             withFallback(
                 jobAdServerCapabilities.readOfCompany({ params: { companyId: company.id } }),

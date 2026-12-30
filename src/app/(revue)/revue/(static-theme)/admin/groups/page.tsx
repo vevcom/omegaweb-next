@@ -1,8 +1,8 @@
 import CreateRevueGroupForms from './CreateRevueGroupForms'
 import { CreateRevueSubGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
-import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
+import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
-import { omegaLinks } from '@/app/(omegaweb)/links'
 import { Form } from '@/components/Form/Form'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
@@ -12,12 +12,12 @@ import { revueSubGroupServerCapabilities } from '@/capabilities/groups/revueSubG
 import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const createPopUpKey = 'CreateRevueGroup'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: revueAdminRoutes.groups,
+    operation: async ({ session }) => {
         await revueAdminNavDef.authorize('groups', session)
         const [revueGroups, subGroups, currentOrder, committees] = await Promise.all([
             revueGroupServerCapabilities.readMany({}),
@@ -37,7 +37,7 @@ const { page, generateMetadata } = serverPage({
                 order: subGroup.order,
                 members: subGroup.members,
                 pensioned: subGroup.pensioned,
-                href: revueAdminLinks.group(revueGroup),
+                href: revueAdminRoutes.groups.group(revueGroup),
             }] : []
         })
         const committeeKinds = revueGroups.filter(revueGroup => revueGroup.committee)
@@ -76,10 +76,10 @@ const { page, generateMetadata } = serverPage({
                                 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 border-t
                                 border-base-300
                             ">
-                                <SiteLink href={revueAdminLinks.group(revueGroup)} className="font-semibold">
+                                <SiteLink to={revueAdminRoutes.groups.group(revueGroup)} className="font-semibold">
                                     {revueGroup.name}
                                 </SiteLink>
-                                <SiteLink href={omegaLinks.committee(revueGroup.committee)} toMainDomainServingSite>
+                                <SiteLink to={committeeRoutes.committee(revueGroup.committee)} toMainDomainServingSite>
                                     {revueGroup.committee.name} på Omegaveven
                                 </SiteLink>
                             </li>

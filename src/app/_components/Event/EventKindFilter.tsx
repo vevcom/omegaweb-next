@@ -1,5 +1,4 @@
-import { eventListLink } from '@/pageKits/events/links'
-import { toggled } from '@/pageKits/events/filter'
+import { narrowedListOf, toggled } from '@/pageKits/events/filter'
 import { showsSeveralKinds } from '@/pageKits/events/config'
 import { eventKinds } from '@/services/events/kinds'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -17,13 +16,13 @@ export default function EventKindFilter({ config, filter, archive = false }: {
     archive?: boolean,
 }) {
     if (!showsSeveralKinds(config)) return null
-    const listHref = eventListLink(config, archive)
+    const linkTo = narrowedListOf(config, archive)
     const pickedKinds = filter.kinds ?? []
     const nonePicked = pickedKinds.length === 0
 
     return <nav aria-label="Type arrangement" className="flex flex-wrap items-center gap-1">
         <SiteLink
-            href={listHref({ ...filter, kinds: [] })}
+            to={linkTo({ ...filter, kinds: [] })}
             aria-current={nonePicked ? 'true' : undefined}
             className={choiceClassName(nonePicked)}
         >
@@ -33,7 +32,7 @@ export default function EventKindFilter({ config, filter, archive = false }: {
             const picked = pickedKinds.includes(kind)
             return <SiteLink
                 key={kind}
-                href={listHref({ ...filter, kinds: toggled(pickedKinds, kind) })}
+                to={linkTo({ ...filter, kinds: toggled(pickedKinds, kind) })}
                 aria-current={picked ? 'true' : undefined}
                 className={choiceClassName(picked)}
             >

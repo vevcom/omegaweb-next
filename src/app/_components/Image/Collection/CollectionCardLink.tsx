@@ -1,18 +1,11 @@
 import CollectionCard from './CollectionCard'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
+import { imageCollectionRoutes } from '@/app/(omegaweb)/image-collections/routes'
 import type { ExpandedImageCollection } from '@/services/images/subservice/types'
-import type { AppHref } from '@/lib/sites/href'
 
 type PropTypes = {
     collection: ExpandedImageCollection,
     className?: string,
-}
-
-function collectionHref(collection: ExpandedImageCollection): AppHref {
-    return appHref(collection.special
-        ? `/image-collections/special/${encodeURIComponent(collection.special)}`
-        : `/image-collections/dynamic/${encodeURIComponent(collection.name)}`)
 }
 
 /**
@@ -22,8 +15,12 @@ function collectionHref(collection: ExpandedImageCollection): AppHref {
  */
 export default function CollectionCardLink({ collection, className }: PropTypes) {
     return (
-        <SiteLink href={collectionHref(collection)} className={className}>
+        <SiteLink to={linkToCollection(collection)} className={className}>
             <CollectionCard collection={collection} />
         </SiteLink>
     )
+}
+
+function linkToCollection({ special, name }: ExpandedImageCollection) {
+    return special ? imageCollectionRoutes.special({ special }) : imageCollectionRoutes.dynamic({ name })
 }

@@ -1,4 +1,4 @@
-import { revueLinks } from '@/app/(revue)/links'
+import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
 import RevueGroupMetaForms from '@/app/(revue)/_components/RevueGroupMetaForms'
 import { UpdateRevueGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
 import { Form } from '@/components/Form/Form'
@@ -34,7 +34,7 @@ export default function RevueGroupSettings({ group, pensioned, revue }: PropType
                     pensioned={pensioned}
                     closePopUpOnSuccess={popUpKey}
                     shownIn={{ year: revue.year }}
-                    hrefAfterDestroy={revueLinks.revue(revue)}
+                    hrefAfterDestroy={revueYearRoutes.revue(revue).href}
                 />
             </PopUp>
         </Form.Editable>

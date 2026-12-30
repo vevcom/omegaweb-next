@@ -1,16 +1,15 @@
 import CommitteeCard from '@/components/Committee/CommitteeCard/CommitteeCard'
 import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import SearchBar from '@/UI/SearchBar'
-import { QueryParams } from '@/lib/queryParams/queryParams'
 import { serverPage } from '@/app/ServerPage'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ searchParams }: PageOperationArgs) => {
-        const search = QueryParams.search.decode(searchParams) ?? ''
+    route: committeeRoutes.list,
+    operation: async ({ searchParams }) => {
+        const search = searchParams.search ?? ''
         return {
             search,
             committees: (await committeeServerCapabilities.search({ params: { query: search } })).rows,
@@ -32,7 +31,7 @@ const { page, generateMetadata } = serverPage({
                     <CommitteeCard
                         key={committee.id}
                         title={committee.name}
-                        href={omegaLinks.committee(committee)}
+                        href={committeeRoutes.committee(committee).href}
                         image={committee.logoImage}
                     />
                 ))}

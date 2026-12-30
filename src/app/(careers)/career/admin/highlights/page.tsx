@@ -8,8 +8,8 @@ import { isHighlightShowable } from '@/services/careers/frontpage/highlights/con
 import { eventKinds } from '@/services/events/kinds'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { displayDate } from '@/lib/dates/displayDate'
+import { careerAdminRoutes } from '@/app/(careers)/career/admin/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 import type { ExpandedCareerFrontpageHighlight } from '@/services/careers/frontpage/highlights/types'
 
 /** The front page only shows the highlight if the target still qualifies, so a disqualified one is hidden. */
@@ -20,7 +20,8 @@ function statusOf(highlight: ExpandedCareerFrontpageHighlight, now: Date) {
 }
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: careerAdminRoutes.highlights,
+    operation: async ({ session }) => {
         await careerAdminNavDef.authorize('highlights', session)
         const [highlights, targets] = await Promise.all([
             careerFrontpageHighlightServerCapabilities.readMany({}),

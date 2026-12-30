@@ -1,15 +1,16 @@
 import BumpClasses from './BumpClasses'
 import { classServerCapabilities } from '@/capabilities/groups/classes/serverCapabilities'
 import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
 import { CLASS_LEVEL_ORDERING } from '@/services/groups/constants'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.classes,
+    operation: async ({ session }) => {
         await authorizeAdminPage('classes', session)
         const [classRows, expandedClasses, currentOrder] = await Promise.all([
             classServerCapabilities.readMany({}),

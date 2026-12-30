@@ -6,12 +6,13 @@ import {
     manualNotificationChannelServerCapabilities,
 } from '@/capabilities/notifications/channels/manual/serverCapabilities'
 import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.sendNotification,
+    operation: async ({ session }) => {
         await authorizeAdminPage('send-notification', session)
         return manualNotificationChannelServerCapabilities.readMany({})
     },

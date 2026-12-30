@@ -1,5 +1,5 @@
 import LogOut from '@/pageKits/auth/components/LogOut'
-import { authLinks } from '@/pageKits/auth/links'
+import { afterLogoutHref } from '@/pageKits/auth/flowHrefs'
 import { redirectToServingDomain } from '@/app/domainContextOfRequest'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
 
@@ -10,6 +10,6 @@ import type { AuthPagesConfig } from '@/pageKits/auth/config'
 export function logoutPage(config: AuthPagesConfig) {
     return async function LogoutPage() {
         await redirectToServingDomain()
-        return <LogOut callbackUrl={authLinks(config).afterLogout()} />
+        return <LogOut callbackUrl={afterLogoutHref(config)} />
     }
 }

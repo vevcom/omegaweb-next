@@ -10,7 +10,7 @@ import type { SiteName } from './site'
  * is carried by name, since a config is plain data that passes to client components. A kit that is
  * only ever mounted at the site's root says so with `PagesMount<''>`.
  */
-export type PagesMount<MountPath extends string = string> = {
+export type PagesMount<MountPath extends '' | `/${string}` = '' | `/${string}`> = {
     site: SiteName,
     /** Where under the site's root the pages are mounted. '' for the root itself. */
     mountPath: MountPath,

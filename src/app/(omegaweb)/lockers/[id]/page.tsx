@@ -22,7 +22,7 @@ import { displayDate } from '@/lib/dates/displayDate'
 import { Require } from '@/auth/authorizer/Require'
 import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
-import { appHref } from '@/lib/sites/href'
+import { lockerRoutes } from '@/app/(omegaweb)/lockers/routes'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const lockerClassName = 'flex flex-wrap items-start gap-4 my-4'
@@ -65,7 +65,7 @@ const { page, generateMetadata } = serverPage({
     },
     metadata: (data) => ({ title: data.locker ? `Skap ${data.lockerId}` : 'Skap' }),
     render: ({ data }) => {
-        const header = <BackLink href={appHref('/lockers')} label="Alle skap" />
+        const header = <BackLink href={lockerRoutes.list.href} label="Alle skap" />
 
         if (!data.locker) {
             return (

@@ -3,12 +3,13 @@ import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDe
 import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import HeaderItemLink from '@/components/HeaderItems/HeaderItemLink'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import { serverPage } from '@/app/ServerPage'
 import { faTools } from '@fortawesome/free-solid-svg-icons'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: ({ searchParams }: PageOperationArgs) => readCompanyBrowser(searchParams),
+    route: companyRoutes.list,
+    operation: ({ searchParams }) => readCompanyBrowser(searchParams.companyName),
     capabilities: () => ({
         administer: { capability: companyCapabilities.create },
     }),

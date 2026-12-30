@@ -9,12 +9,11 @@ import {
 import {
     specialNotificationChannelServerCapabilities,
 } from '@/capabilities/notifications/channels/special/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import RowLink from '@/components/Table/RowLink'
-import { appHref } from '@/lib/sites/href'
 import type { ExpandedNotificationChannel } from '@/services/notifications/types'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 type ChannelRow = {
     channel: ExpandedNotificationChannel,
@@ -52,7 +51,8 @@ function orderByHierarchy(channels: ExpandedNotificationChannel[]): ChannelRow[]
 }
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.notificationChannels,
+    operation: async ({ session }) => {
         await authorizeAdminPage('notification-channels', session)
         const [special, manual] = await Promise.all([
             specialNotificationChannelServerCapabilities.readMany({}),
@@ -96,7 +96,7 @@ const { page, generateMetadata } = serverPage({
                                             "
                                             aria-hidden="true"
                                         /> : null}
-                                        <RowLink href={appHref(`/admin/notification-channels/${channel.id}`)}>
+                                        <RowLink href={adminRoutes.notificationChannels.channel(channel)}>
                                             {channel.name}
                                         </RowLink>
                                     </span>

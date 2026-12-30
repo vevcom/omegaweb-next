@@ -1,5 +1,5 @@
 import EventTag from './EventTag'
-import { eventListLink } from '@/pageKits/events/links'
+import { narrowedListOf } from '@/pageKits/events/filter'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { EventTag as EventTagT } from '@/prisma-generated-pn-types'
 import type { EventPagesConfig } from '@/pageKits/events/config'
@@ -14,7 +14,7 @@ export default function PickedEventTags({ config, filter, eventTags, archive = f
     /** Whether the list is the archive rather than the coming events. */
     archive?: boolean,
 }) {
-    const listHref = eventListLink(config, archive)
+    const linkTo = narrowedListOf(config, archive)
     const pickedTagNames = filter.tagNames ?? []
 
     return <div className="
@@ -26,7 +26,7 @@ export default function PickedEventTags({ config, filter, eventTags, archive = f
     ">
         {eventTags.filter(tag => pickedTagNames.includes(tag.name)).map(tag => <SiteLink
             key={tag.name}
-            href={listHref({ ...filter, tagNames: pickedTagNames.filter(name => name !== tag.name) })}
+            to={linkTo({ ...filter, tagNames: pickedTagNames.filter(name => name !== tag.name) })}
         >
             <EventTag eventTag={tag} />
         </SiteLink>)}

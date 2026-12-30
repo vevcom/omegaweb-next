@@ -1,7 +1,7 @@
 import RevueNavBar from './RevueNavBar'
 import RevueFooter from './RevueFooter'
 import { innerClassName } from '@/app/(revue)/_lib/revueClassNames'
-import { revueAuthLinks } from '@/app/(revue)/revue/(static-theme)/(auth)/links'
+import { revueAuthRoutes } from '@/app/(revue)/revue/(static-theme)/(auth)/routes'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
 import CompanyUserBand from '@/components/CompanyUserBand/CompanyUserBand'
 import SiteTheme from '@/components/SiteTheme/SiteTheme'
@@ -37,7 +37,7 @@ export default async function RevueShell({ theme, children }: PropTypes) {
         >
             <SiteTheme colors={theme} />
             <StatusBarStrip />
-            <CompanyUserBand companyUser={companyUser} logoutHref={revueAuthLinks.logout()} />
+            <CompanyUserBand companyUser={companyUser} logoutHref={revueAuthRoutes.logout.href} />
             <RevueNavBar username={username} hasAdminPages={hasAdminPages} />
             <main className={`
                 ${innerClassName}

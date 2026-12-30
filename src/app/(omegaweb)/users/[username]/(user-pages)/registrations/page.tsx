@@ -3,13 +3,14 @@ import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { eventRegistrationServerCapabilities } from '@/capabilities/events/registration/serverCapabilities'
-import { omegaEventLinks } from '@/app/(omegaweb)/events/links'
+import { omegaEventRoutes } from '@/app/(omegaweb)/events/routes'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
+    route: userRoutes.user.registrations,
+    operation: async ({ params, session }) => {
         const { profile } = await getProfileForUserPage(params, 'registrations', session)
         const registrations = await eventRegistrationServerCapabilities.readUpcomingOfUser({
             params: { userId: profile.user.id, kinds: omegaEventPages.kindsToShow },
@@ -22,7 +23,7 @@ const { page, generateMetadata } = serverPage({
             {data.registrations.length === 0 ? (
                 <p>
                     Ingen påmeldinger til kommende arrangementer.{' '}
-                    <SiteLink href={omegaEventLinks.list()}>Se hvad der hender</SiteLink>
+                    <SiteLink to={omegaEventRoutes.list}>Se hvad der hender</SiteLink>
                 </p>
             ) : (
                 <div className="row-list">

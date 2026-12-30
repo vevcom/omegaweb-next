@@ -1,4 +1,4 @@
-import { jobAdLinks } from '@/pageKits/jobAds/links'
+import { jobAdRoutes } from '@/pageKits/jobAds/routes'
 import Image from '@/components/Image/Image'
 import SponsorBadge from '@/components/Company/SponsorBadge'
 import { osloDateTime } from '@/lib/dates/oslo'
@@ -20,7 +20,7 @@ export default function JobAd({ jobAd, config }: PropTypes) {
 
     return (
         <SiteLink
-            href={jobAdLinks(config).jobAd(jobAd)}
+            to={jobAdRoutes(config).jobAd(jobAd)}
             className="list-row"
         >
             <div className="list-row-thumb">

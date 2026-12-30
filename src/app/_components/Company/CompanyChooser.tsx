@@ -4,7 +4,7 @@ import CompanyList from '@/components/Company/CompanyList'
 import { Paging } from '@/components/Paging/Paging'
 import TextInput from '@/components/UI/TextInput'
 import { CompanyPaging } from '@/contexts/paging/CompanyPaging'
-import { careerLinks } from '@/app/(careers)/links'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import type { ChangeEvent } from 'react'
 
 type PropTypes = {
@@ -30,7 +30,7 @@ export default function CompanyChooser({ className }: PropTypes) {
                     name="name"
                     onChange={handleNameFilter}
                 />
-                <ButtonLink href={careerLinks.companies()} color="neutral" className="m-0 whitespace-nowrap">
+                <ButtonLink to={companyRoutes.list} color="neutral" className="m-0 whitespace-nowrap">
                     Administrer bedrifter
                 </ButtonLink>
             </div>

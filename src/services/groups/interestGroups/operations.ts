@@ -13,7 +13,7 @@ import { GroupType } from '@/prisma-generated-pn-types'
 import { implementSpecialCmsParagraphs } from '@/cms/paragraphs/implement'
 import { implementArticleSectionOperations } from '@/cms/articleSections/implement'
 import { implementSearchOperation } from '@/services/search/implement'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { interestGroupRoutes } from '@/app/(omegaweb)/interest-groups/routes'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 const commonGroupOperations = implementGroupType(interestGroupContract.groupType, GroupType.INTEREST_GROUP)
@@ -106,7 +106,7 @@ export const interestGroupOperations = {
         }),
         toSearchResult: interestGroup => ({
             key: `interest-group-${interestGroup.id}`,
-            href: omegaLinks.interestGroup(interestGroup),
+            href: interestGroupRoutes.interestGroup(interestGroup).href,
             label: interestGroup.name,
             sublabel: interestGroup.group.pensioned ? 'Pensjonert' : undefined,
             image: null,

@@ -1,6 +1,6 @@
 import ButtonLink from '@/components/UI/ButtonLink'
-import { revueLinks } from '@/app/(revue)/links'
-import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
+import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
+import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { revueThemeOf } from '@/app/(revue)/_lib/revueTheme'
 import { scopedThemeProps } from '@/lib/theme'
@@ -14,10 +14,10 @@ export default function RevueRow({ revue }: PropTypes) {
     return <li {...scopedThemeProps(revueThemeOf(revue))} className="
         flex items-center justify-between gap-4 px-4 py-3 border-t border-base-300 bg-base-100 text-base-content
     ">
-        <SiteLink href={revueLinks.revue(revue)} className="min-w-0 text-inherit">
+        <SiteLink to={revueYearRoutes.revue(revue)} className="min-w-0 text-inherit">
             <span className="font-semibold">{revue.name}</span>
             <span className="text-base-content/80"> ({revue.year})</span>
         </SiteLink>
-        <ButtonLink href={revueAdminLinks.revue(revue)} color="neutral" className="m-0">Administrer</ButtonLink>
+        <ButtonLink to={revueAdminRoutes.revues.revue(revue)} color="neutral" className="m-0">Administrer</ButtonLink>
     </li>
 }

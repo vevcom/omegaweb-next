@@ -13,7 +13,7 @@ import Image from '@/components/Image/Image'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { careerLinks } from '@/app/(careers)/links'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import { CompanySelectionContext } from '@/contexts/CompanySelection'
 import { useContext } from 'react'
 import type { CompanySponsorTier } from '@/prisma-generated-pn-types'
@@ -124,7 +124,7 @@ function Details({ company, showSettings }: { company: CompanyExpanded, showSett
         `}>
             <h2>
                 {selectable ? company.name : (
-                    <SiteLink href={careerLinks.company(company)} className="relative z-1 text-inherit">
+                    <SiteLink to={companyRoutes.company(company)} className="relative z-1 text-inherit">
                         {company.name}
                     </SiteLink>
                 )}

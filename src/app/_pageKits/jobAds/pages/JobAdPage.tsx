@@ -10,7 +10,7 @@ import Company from '@/components/Company/Company'
 import Date from '@/components/Date/Date'
 import { jobAdServerCapabilities } from '@/capabilities/careers/jobAds/serverCapabilities'
 import { jobAdType } from '@/services/careers/jobAds/constants'
-import { decodeVevenUriHandleError } from '@/lib/urlEncoding'
+import { jobAdRoutes } from '@/pageKits/jobAds/routes'
 import { serverPage } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
@@ -22,12 +22,11 @@ import {
     faXmarkCircle
 } from '@fortawesome/free-solid-svg-icons'
 import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 /** One job ad, rendered under the config's path on both Omega's site and the career site. */
 export const jobAdPage = (config: JobAdPagesConfig) => serverPage({
-    operation: async ({ params }: PageOperationArgs<{ nameAndId: string }>) =>
-        jobAdServerCapabilities.read({ params: { id: decodeVevenUriHandleError(params.nameAndId) } }),
+    route: jobAdRoutes(config).jobAd,
+    operation: ({ params }) => jobAdServerCapabilities.read({ params: { id: params.nameAndId.id } }),
     metadata: (jobAd) => ({ title: jobAd.article.name }),
     render: ({ data: jobAd }) => (
         <div className="min-h-full flex flex-col">

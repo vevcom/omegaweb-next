@@ -3,7 +3,7 @@ import EventSetupFields from './EventSetupFields'
 import { eventSetupKinds } from './EventSetupKinds'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
-import { eventLinks } from '@/pageKits/events/links'
+import { eventRoutesFrom } from '@/pageKits/events/routesOfEvent'
 import type { BodyProps as EventSetupProps } from './EventSetupForm'
 import type { EventPagesConfig } from '@/pageKits/events/config'
 import type { EventKind } from '@/prisma-generated-pn-types'
@@ -16,7 +16,9 @@ const eventSetupConfig = {
     navigateOnSuccess: (
         saved: { name?: unknown },
         { config, id, kind }: { config: EventPagesConfig, id: number, kind: EventKind },
-    ) => (typeof saved.name === 'string' ? eventLinks(config).event({ name: saved.name, id, kind }) : null),
+    ) => (typeof saved.name === 'string'
+        ? eventRoutesFrom(config, { kind }).event({ name: saved.name, id }).href
+        : null),
 }
 
 /** What the body of the setup form and each part it is split into is given. */

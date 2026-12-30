@@ -12,12 +12,13 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import { manualChatSpaceServerCapabilities } from '@/capabilities/manualChat/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: ({ params }: PageOperationArgs<{ spaceId: string }>) =>
-        manualChatSpaceServerCapabilities.read({ params: { spaceId: Number(params.spaceId) } }),
+    route: adminRoutes.chatSpaces.space,
+    operation: ({ params }) =>
+        manualChatSpaceServerCapabilities.read({ params: { spaceId: params.spaceId } }),
     capabilities: ({ admins }) => ({
         addMembers: {
             capability: manualChatSpaceCapabilities.chatSpace.addMembers,

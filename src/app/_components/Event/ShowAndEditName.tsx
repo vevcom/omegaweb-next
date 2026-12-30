@@ -2,7 +2,7 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventCapabilities } from '@/capabilities/events/capabilities'
-import { eventLinks } from '@/pageKits/events/links'
+import { eventRoutesFrom } from '@/pageKits/events/routesOfEvent'
 import type { Event } from '@/prisma-generated-pn-types'
 import type { EventAccess } from '@/services/events/types'
 import type { EventPagesConfig } from '@/pageKits/events/config'
@@ -10,7 +10,9 @@ import type { EventPagesConfig } from '@/pageKits/events/config'
 const EventNameSubmitter = Submitter.fromCapability(
     {
         capability: eventCapabilities.updateName,
-        navigateOnSuccess: (saved, config: EventPagesConfig, event) => eventLinks(config).event(event),
+        navigateOnSuccess: (saved, config: EventPagesConfig, event) => (
+            eventRoutesFrom(config, event).event(event).href
+        ),
     },
     ({ Field, Values }) => <>
         <Field kind="inPlaceText" name="name" label="Navn" as="h1" errorRoom={false} />

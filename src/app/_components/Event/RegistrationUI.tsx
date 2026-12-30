@@ -13,8 +13,8 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import SubmitButton from '@/components/UI/SubmitButton'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import { authLinks } from '@/pageKits/auth/links'
-import { eventLinks } from '@/pageKits/events/links'
+import { signInHref } from '@/pageKits/auth/flowHrefs'
+import { eventRoutesFrom } from '@/pageKits/events/routesOfEvent'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { eventKinds } from '@/services/events/kinds'
 import { displaySlot, slotClock } from '@/services/events/slots/display'
@@ -82,7 +82,9 @@ export default function RegistrationUI({
         return <p className="m-0 text-base-content/80">Du kan ikke melde deg på som bedrift.</p>
     }
     if (!session.data?.user) {
-        const loginHref = authLinks(config.authPages).login({ callbackUrl: eventLinks(config).event(event) })
+        const loginHref = signInHref(config.authPages, {
+            callbackUrl: eventRoutesFrom(config, event).event(event).href,
+        })
         return <SiteLink href={loginHref}>Logg inn for å melde deg på</SiteLink>
     }
 

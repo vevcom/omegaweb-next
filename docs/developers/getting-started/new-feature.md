@@ -279,8 +279,21 @@ The compiler holds each `name` to the schema. A form with no fields is a button.
 
 ## 10. The way to the page
 
-An admin page is an item of `adminNavDef` in `src/app/(omegaweb)/admin/adminNavDef.ts`. It comes before the page, since the page
-names the item by its `key`, and does not compile until the item is there. The item goes in the `items` of the group it is shown
+A page is declared in the `routes.ts` of the top-level folder it stands in, which for the admin pages is
+`src/app/(omegaweb)/admin/routes.ts`. It is one line, with the name links have for the page and the name of its folder:
+
+```ts
+export const adminRoutes = routes({ site: 'OMEGAWEB', mount: '/admin' }, {
+    // ...
+    licenses: page('licenses'),
+    // ...
+})
+```
+
+A page in a new top-level folder gets a `routes.ts` of its own there. See [Routes and links](../frontend/routes.md).
+
+An admin page is also an item of `adminNavDef` in `src/app/(omegaweb)/admin/adminNavDef.ts`. It comes before the page, since the
+page names the item by its `key`, and does not compile until the item is there. The item goes in the `items` of the group it is shown
 under in the menu:
 
 ```ts
@@ -293,7 +306,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'licenses',
                 name: 'Lisenser',
-                href: appHref('/admin/licenses'),
+                href: adminRoutes.licenses.href,
                 needsCapabilities: () => [
                     { capability: licenseCapabilities.create },
                     { capability: licenseCapabilities.update },
@@ -311,11 +324,13 @@ and the page always agree.
 ## 11. The page
 
 `src/app/(omegaweb)/admin/licenses/page.tsx` is a server component, so it calls the operation through the server capabilities and
-not through an action. ESLint refuses importing `operations.ts` in a page. The folder is the address:
+not through an action. ESLint refuses importing `operations.ts` in a page. The folder is the address, and the page takes the
+route declared for it:
 
 ```tsx
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.licenses,
+    operation: async ({ session }) => {
         await authorizeAdminPage('licenses', session)
         return licenseServerCapabilities.readAll({})
     },

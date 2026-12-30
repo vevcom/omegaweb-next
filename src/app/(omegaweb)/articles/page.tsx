@@ -1,10 +1,10 @@
 import AddCategory from './AddCategory'
 import { CreateArticleCategorySubmitter } from './ArticleCategorySubmitters'
-import { articleCategoryHref } from './articleCategoryHref'
 import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import ImageCard from '@/components/ImageCard/ImageCard'
 import { articleCategoryServerCapabilities } from '@/capabilities/articleCategories/serverCapabilities'
+import { articleRoutes } from '@/app/(omegaweb)/articles/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import WithGroups from '@/components/Group/WithGroups'
@@ -12,6 +12,7 @@ import Skeleton from '@/components/UI/Skeleton'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
 
 const { page, generateMetadata } = serverPage({
+    route: articleRoutes.categories,
     operation: async () => articleCategoryServerCapabilities.readAll({}),
     capabilities: () => ({
         create: { capability: articleCategoryCapabilities.create },
@@ -39,7 +40,7 @@ const { page, generateMetadata } = serverPage({
                             <ImageCard
                                 key={category.id}
                                 title={category.name}
-                                href={articleCategoryHref(category)}
+                                href={articleRoutes.category(category).href}
                                 image={category.coverImage}
                             >
                                 {category.description}

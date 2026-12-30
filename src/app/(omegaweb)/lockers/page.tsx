@@ -5,11 +5,13 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { LockerPaging } from '@/contexts/paging/LockerPaging'
 import { Paging } from '@/components/Paging/Paging'
 import { lockerServerCapabilities } from '@/capabilities/lockers/serverCapabilities'
+import { lockerRoutes } from '@/app/(omegaweb)/lockers/routes'
 import { serverPage } from '@/app/ServerPage'
 
 const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
+    route: lockerRoutes.list,
     operation: () => lockerServerCapabilities.readPage({
         params: { paging: { page: { pageSize, page: 0, cursor: null }, details: undefined } },
     }),

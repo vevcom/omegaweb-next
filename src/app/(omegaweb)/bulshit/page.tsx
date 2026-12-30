@@ -5,11 +5,13 @@ import { BulshitPaging } from '@/contexts/paging/BulshitPaging'
 import { Paging } from '@/components/Paging/Paging'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { bulshitServerCapabilities } from '@/capabilities/bulshit/serverCapabilities'
+import { bulshitRoutes } from '@/app/(omegaweb)/bulshit/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 
 const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
+    route: bulshitRoutes.page,
     // Someone who may not read the page still gets it, empty - they may be allowed to create.
     operation: async () => withFallback(
         bulshitServerCapabilities.readPage({

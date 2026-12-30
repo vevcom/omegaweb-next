@@ -7,13 +7,14 @@ import { sortObjectsByName } from '@/lib/sortObjects'
 import { displayAmount } from '@/lib/currency/convert'
 import { productServerCapabilities } from '@/capabilities/shop/product/serverCapabilities'
 import { standardImageCollectionServerCapabilities } from '@/capabilities/images/standard/serverCapabilities'
+import { shopRoutes } from '@/app/(omegaweb)/shop/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import Image from '@/components/Image/Image'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
 
 /** The product catalogue across every shop. Which shops sell a product is on its own page. */
 const { page, generateMetadata } = serverPage({
+    route: shopRoutes.products,
     operation: async () => ({
         products: await productServerCapabilities.readMany({}),
         defaultImage: await withFallback(
@@ -61,7 +62,7 @@ const { page, generateMetadata } = serverPage({
                             <SiteLink
                                 style={{ display: 'contents' }}
                                 aria-label={`Gå til produktsiden for ${product.name}`}
-                                href={appHref(`/shop/products/${product.id}`)}
+                                to={shopRoutes.products.product(product)}
                                 passHref
                             >
                                 {product.name}

@@ -22,7 +22,7 @@ jest.mock('../../src/hooks/useSiteRouter', () => ({
 jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 jest.mock('../../src/app/_components/SiteLink/SiteLink', () => ({
     __esModule: true,
-    default: ({ href, children }: { href: string, children: ReactNode }) => <a href={href}>{children}</a>,
+    default: ({ to, children }: { to: { href: string }, children: ReactNode }) => <a href={to.href}>{children}</a>,
 }))
 jest.mock('../../src/app/_components/PopUp/PopUp', () => ({ __esModule: true, default: () => null }))
 const loading = import('@/app/(omegaweb)/articles/[category]/SideBar')

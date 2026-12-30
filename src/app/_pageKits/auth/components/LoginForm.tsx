@@ -4,7 +4,8 @@ import Button from '@/UI/Button'
 import SubmitButton from '@/UI/SubmitButton'
 import { useSession } from '@/auth/session/useSession'
 import useDomainContext from '@/hooks/useDomainContext'
-import { authLinks, secondLoginHref } from '@/pageKits/auth/links'
+import { secondLoginHref } from '@/pageKits/auth/links'
+import { authRoutes } from '@/pageKits/auth/routes'
 import { ssoStartHref } from '@/auth/sso/links'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import LoginSwitch from '@/components/LoginSwitch/LoginSwitch'
@@ -87,7 +88,7 @@ export default function LoginForm({ config, callbackUrl: callbackAppPath, destin
         return <>
             <p>Du er allerede logget inn som {signedInAs}.</p>
             <SiteLink href={ssoStartHref(callbackAppPath)}>Fortsett</SiteLink>
-            <SiteLink href={authLinks(config).logout()}>Logg ut</SiteLink>
+            <SiteLink to={authRoutes(config).logout}>Logg ut</SiteLink>
         </>
     }
 
@@ -124,7 +125,7 @@ export default function LoginForm({ config, callbackUrl: callbackAppPath, destin
         </Button>
 
         <SiteLink
-            href={authLinks(config).sendResetPasswordEmail()}
+            to={authRoutes(config).sendResetPasswordEmail}
             servedOn="auth-domain"
             className="
                 self-start

@@ -4,12 +4,13 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import { apiKeyServerCapabilities } from '@/capabilities/apiKeys/serverCapabilities'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import Date from '@/app/_components/Date/Date'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ name: string }>) =>
-        apiKeyServerCapabilities.read({ params: { name: decodeURIComponent(params.name) } }),
+    route: adminRoutes.apiKeys.apiKey,
+    operation: async ({ params }) =>
+        apiKeyServerCapabilities.read({ params: { name: params.name } }),
     metadata: () => ({ title: 'API-nøkkel' }),
     render: ({ data: apiKey }) => (
         <PageWrapper>

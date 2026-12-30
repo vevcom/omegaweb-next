@@ -1,9 +1,10 @@
 import CareersWordmark from './CareersWordmark'
 import { CareersMobileMenu, CareersNavDropdown } from './CareersNavMenus'
 import { careersAuthPages } from '@/app/(careers)/career/(auth)/config'
-import { careersAuthLinks } from '@/app/(careers)/career/(auth)/links'
-import { careerLinks } from '@/app/(careers)/links'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { omegaRoutes } from '@/app/(omegaweb)/routes'
+import { companyLoginRoutes } from '@/app/(careers)/career/(company-auth)/company-login/routes'
+import { careerRoutes } from '@/app/(careers)/routes'
+import { careersAuthRoutes } from '@/app/(careers)/career/(auth)/routes'
 import { innerClassName } from '@/app/(careers)/_lib/careersClassNames'
 import { CAREERS_CONTACT_HREF } from '@/app/(careers)/_lib/careersSite'
 import EditModeSwitch from '@/components/EditModeSwitch/EditModeSwitch'
@@ -71,7 +72,7 @@ export default function CareersNavBar({ links, accountLinks, loggedIn, companyLi
                 <SiteLink key={link.key} href={link.href} className={itemClassName}>{link.name}</SiteLink>
             ))}
             {showOmegaLink && (
-                <SiteLink href={omegaLinks.frontpage()} toMainDomainServingSite className={itemClassName}>
+                <SiteLink to={omegaRoutes.frontpage} toMainDomainServingSite className={itemClassName}>
                     Til Omegaveven
                 </SiteLink>
             )}
@@ -81,7 +82,7 @@ export default function CareersNavBar({ links, accountLinks, loggedIn, companyLi
     const loginDropdown = (
         <CareersNavDropdown label="Logg inn">
             <LoginLink config={careersAuthPages} className={dropdownItemClassName}>Som student</LoginLink>
-            <SiteLink href={careerLinks.companyLogin()} servedOn="auth-domain" className={dropdownItemClassName}>
+            <SiteLink to={companyLoginRoutes.page} servedOn="auth-domain" className={dropdownItemClassName}>
                 Som bedrift
             </SiteLink>
         </CareersNavDropdown>
@@ -94,7 +95,7 @@ export default function CareersNavBar({ links, accountLinks, loggedIn, companyLi
                 h-20 flex items-center justify-between gap-6
             `}>
                 <SiteLink
-                    href={careerLinks.frontpage()}
+                    to={careerRoutes.frontpage}
                     className="shrink-0 no-underline"
                     aria-label="Contactor, til forsiden"
                 >
@@ -120,7 +121,7 @@ export default function CareersNavBar({ links, accountLinks, loggedIn, companyLi
                         {loggedIn ? (
                             <CareersNavDropdown label="Min side">
                                 {accountItems(dropdownItemClassName)}
-                                <SiteLink href={careersAuthLinks.logout()} className={dropdownItemClassName}>
+                                <SiteLink to={careersAuthRoutes.logout} className={dropdownItemClassName}>
                                     Logg ut
                                 </SiteLink>
                             </CareersNavDropdown>
@@ -162,7 +163,7 @@ export default function CareersNavBar({ links, accountLinks, loggedIn, companyLi
                         ))}
                         {accountItems(mobileItemClassName)}
                         {loggedIn ? (
-                            <SiteLink href={careersAuthLinks.logout()} className={mobileItemClassName}>Logg ut</SiteLink>
+                            <SiteLink to={careersAuthRoutes.logout} className={mobileItemClassName}>Logg ut</SiteLink>
                         ) : (
                             <>
                                 <LoginLink config={careersAuthPages} className={`
@@ -171,7 +172,7 @@ export default function CareersNavBar({ links, accountLinks, loggedIn, companyLi
                                 `}>
                                     Logg inn som student
                                 </LoginLink>
-                                <SiteLink href={careerLinks.companyLogin()} servedOn="auth-domain" className={`
+                                <SiteLink to={companyLoginRoutes.page} servedOn="auth-domain" className={`
                                     ${mobileItemClassName}
                                     min-[480px]:hidden
                                 `}>

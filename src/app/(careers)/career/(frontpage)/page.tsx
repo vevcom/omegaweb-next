@@ -1,6 +1,6 @@
 import CareersHeroShape from '@/app/(careers)/career/(frontpage)/CareersHeroShape'
 import CareerFrontpageHighlights from '@/app/(careers)/career/(frontpage)/CareerFrontpageHighlights'
-import { careerLinks } from '@/app/(careers)/links'
+import { careerAboutRoutes } from '@/app/(careers)/career/about/routes'
 import {
     badgeClassName,
     bandClassName,
@@ -21,6 +21,7 @@ import { careersFrontpageServerCapabilities } from '@/capabilities/careers/front
 import {
     careerFrontpageHighlightServerCapabilities,
 } from '@/capabilities/careers/frontpage/highlights/serverCapabilities'
+import { careerRoutes } from '@/app/(careers)/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -62,6 +63,7 @@ const programmeLinkClassName = `
 `
 
 const { page, generateMetadata } = serverPage({
+    route: careerRoutes.frontpage,
     operation: () => withFallback(careerFrontpageHighlightServerCapabilities.readCurrent({}), []),
     // Absolute: the layout's "| Contactor NTNU" template only applies to the segments under it,
     // and the frontpage is the site's own name.
@@ -205,7 +207,7 @@ const { page, generateMetadata } = serverPage({
                                 `}
                                 {...paragraphActions}
                             />
-                            <SiteLink href={careerLinks.about()} className={`
+                            <SiteLink to={careerAboutRoutes.page} className={`
                                 ${buttonClassName}
                                 mt-8 bg-careers-navy text-white
                                 hover:bg-careers-navy-dark

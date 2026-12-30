@@ -2,7 +2,7 @@
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { authLinks } from '@/pageKits/auth/links'
+import { authRoutes } from '@/pageKits/auth/routes'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
 import type { AppHref } from '@/lib/sites/href'
@@ -53,6 +53,6 @@ function RegisterWhenVerified({ members: { Step }, props: { config, callbackUrl 
 >) {
     const { push } = useSiteRouter()
     return <Step afterSave={({ verified }) => {
-        if (verified) push(authLinks(config).register({ callbackUrl }), { servedOn: 'auth-domain' })
+        if (verified) push(authRoutes(config).register.query({ callbackUrl }), { servedOn: 'auth-domain' })
     }} />
 }

@@ -10,9 +10,9 @@ import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/components/Header
 import DateDisplay from '@/components/Date/Date'
 import { dotFreezePeriodServerCapabilities } from '@/capabilities/dots/freezePeriods/serverCapabilities'
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const statusBadge = 'py-[0.2em] px-[0.6em] rounded-[0.4em] whitespace-nowrap'
 
@@ -34,7 +34,8 @@ const statusClass: Record<FreezePeriodStatus['style'], string> = {
 const createPopUpKey = 'createDotFreezePeriod'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.dotsFreezePeriods,
+    operation: async ({ session }) => {
         await authorizeAdminPage('dots-freeze-periods', session)
         return dotFreezePeriodServerCapabilities.readAll({})
     },

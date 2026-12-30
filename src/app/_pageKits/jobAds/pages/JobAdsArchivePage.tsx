@@ -1,4 +1,4 @@
-import { jobAdLinks } from '@/pageKits/jobAds/links'
+import { jobAdRoutes } from '@/pageKits/jobAds/routes'
 import JobAdInactiveList from '@/components/JobAds/JobAdInactiveList'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { JobAdInactivePaging } from '@/contexts/paging/JobAdInactivePaging'
@@ -11,13 +11,13 @@ import type { JobAdPagesConfig } from '@/pageKits/jobAds/config'
 
 /** The archive of inactive job ads, rendered under `${path}/archive` on both Omega's site and the career site. */
 export function jobAdsArchivePage(config: JobAdPagesConfig) {
-    const links = jobAdLinks(config)
     return serverPage({
+        route: jobAdRoutes(config).archive,
         operation: () => ({}),
         metadata: () => ({ title: 'Arkiverte jobbannonser' }),
         render: () => (
             <PageWrapper headerItem={
-                <SiteLink href={links.list()} className="
+                <SiteLink to={jobAdRoutes(config).list} className="
                     text-base-content
                     [&_svg]:size-[30px]!
                 ">

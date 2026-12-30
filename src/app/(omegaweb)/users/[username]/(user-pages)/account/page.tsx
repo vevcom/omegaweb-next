@@ -12,13 +12,13 @@ import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabi
 import { paymentCapabilities } from '@/capabilities/ledger/payments/capabilities'
 import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capabilities'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { Suspendful } from '@/app/Suspendful'
-import { omegaLinks } from '@/app/(omegaweb)/links'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
+    route: userRoutes.user.account,
+    operation: async ({ params, session }) => {
         const { profile } = await getProfileForUserPage(params, 'account', session)
 
         const ledgerAccount = await ledgerAccountServerCapabilities.read({ params: { userId: profile.user.id } })
@@ -81,7 +81,7 @@ const { page, generateMetadata } = serverPage({
                 section={LedgerAccountTransactionSummary}
                 props={{
                     accountId: data.ledgerAccount.id,
-                    transactionsHref: omegaLinks.userPage(data, 'account/transactions'),
+                    transactionsHref: userRoutes.user(data).account.transactions.href,
                 }}
             />
         </div>

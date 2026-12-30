@@ -9,11 +9,12 @@ import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { lockerLocationServerCapabilities } from '@/capabilities/lockers/locations/serverCapabilities'
 import { CreateLockerSubmitter } from '@/app/(omegaweb)/lockers/LockerSubmitters'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.lockers,
+    operation: async ({ session }) => {
         await authorizeAdminPage('lockers', session)
         return lockerLocationServerCapabilities.readAll({})
     },

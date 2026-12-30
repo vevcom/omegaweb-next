@@ -1,6 +1,6 @@
 'use client'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { docsHref } from '@/services/docs/docsHref'
+import { docsRoutes } from '@/app/(omegaweb)/docs/routes'
 import { useParams } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -73,10 +73,11 @@ function NodeList({ nodes, current, first }: PropTypes) {
 }
 
 function NodeLink({ node, current }: { node: DocsNode, current: string }) {
+    const [tab, ...path] = node.path
     const isCurrent = node.path.join('/') === current
     return (
         <SiteLink
-            href={docsHref(node.path)}
+            to={docsRoutes.tab({ tab }).node({ path })}
             // The tree holds every page, and Next would fetch each one in view ahead of a click.
             prefetch={false}
             aria-current={isCurrent ? 'page' : undefined}

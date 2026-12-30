@@ -2,8 +2,9 @@ import { userCapabilities } from '@/capabilities/users/capabilities'
 import { admissionCapabilities } from '@/capabilities/admission/capabilities'
 import { revueGroupCapabilities } from '@/capabilities/revue/groups/capabilities'
 import { manualChatSpaceCapabilities } from '@/capabilities/manualChat/capabilities'
-import { omegaMailServerLinks } from '@/app/(omegaweb)/admin/mail/links'
-import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
+import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
+import { omegaMailServerRoutes } from '@/app/(omegaweb)/admin/mail/routes'
 import { manualNotificationChannelCapabilities } from '@/capabilities/notifications/channels/manual/capabilities'
 import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
 import { dotCapabilities } from '@/capabilities/dots/capabilities'
@@ -29,7 +30,6 @@ import { promoCapabilities } from '@/capabilities/promo/capabilities'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
 import { defineGroupedNavDef } from '@/lib/navDef/groupedNavDef'
-import { appHref } from '@/lib/sites/href'
 import {
     faChild,
     faKey,
@@ -62,13 +62,13 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'users',
                 name: 'Brukere',
-                href: appHref('/admin/users'),
+                href: adminRoutes.users.href,
                 needsCapabilities: () => [{ capability: userCapabilities.create }],
             },
             {
                 key: 'users/archived',
                 name: 'Arkiverte brukere',
-                href: appHref('/admin/users/archived'),
+                href: adminRoutes.users.archived.href,
                 needsCapabilities: () => [{ capability: userCapabilities.readArchivedPage }],
             },
         ],
@@ -79,7 +79,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'admission',
                 name: 'Opptak',
-                href: appHref('/admin/admission'),
+                href: adminRoutes.admissions.href,
                 needsCapabilities: ({ session }) => [
                     { capability: omegaMembershipGroupCapabilities.updateUserLevel },
                     { capability: omegaMembershipGroupCapabilities.updateUserOrder },
@@ -92,7 +92,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'state-of-omega',
                 name: 'Omegas tilstand',
-                href: appHref('/admin/state-of-omega'),
+                href: adminRoutes.stateOfOmega.href,
                 needsCapabilities: () => [{ capability: omegaOrderCapabilities.create }],
             },
         ],
@@ -103,7 +103,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'classes',
                 name: 'Klasser',
-                href: appHref('/admin/classes'),
+                href: adminRoutes.classes.href,
                 needsCapabilities: () => [
                     { capability: classCapabilities.bumpClasses },
                     { capability: classCapabilities.changeClassOfUser },
@@ -112,7 +112,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'committees',
                 name: 'Komitéer',
-                href: appHref('/admin/committees'),
+                href: adminRoutes.committees.href,
                 needsCapabilities: () => [
                     { capability: committeeCapabilities.create },
                     { capability: committeeCapabilities.update, authorizerData: { pensioned: false } },
@@ -121,13 +121,13 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'interest-groups',
                 name: 'Interessegrupper',
-                href: appHref('/admin/interest-groups'),
+                href: adminRoutes.interestGroups.href,
                 needsCapabilities: () => [{ capability: interestGroupCapabilities.create }],
             },
             {
                 key: 'omega-membership-groups',
                 name: 'Medlemsgrupper',
-                href: appHref('/admin/omega-membership-groups'),
+                href: adminRoutes.omegaMembershipGroups.href,
                 needsCapabilities: () => [
                     { capability: omegaMembershipGroupCapabilities.updateUserLevel },
                     { capability: omegaMembershipGroupCapabilities.updateUserOrder },
@@ -136,7 +136,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'study-programmes',
                 name: 'Studieprogrammer',
-                href: appHref('/admin/study-programmes'),
+                href: adminRoutes.studyProgrammes.href,
                 needsCapabilities: () => [
                     { capability: studyProgrammeCapabilities.create },
                     { capability: studyProgrammeCapabilities.update },
@@ -145,7 +145,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'manual-groups',
                 name: 'Andre grupper',
-                href: appHref('/admin/manual-groups'),
+                href: adminRoutes.manualGroups.href,
                 needsCapabilities: () => [
                     { capability: manualGroupCapabilities.create },
                     { capability: manualGroupCapabilities.update, authorizerData: { pensioned: false } },
@@ -154,13 +154,13 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'revue-sub-groups',
                 name: 'Revyundergrupper',
-                href: revueAdminLinks.groups(),
+                href: revueAdminRoutes.groups.href,
                 needsCapabilities: () => [{ capability: revueGroupCapabilities.readMany }],
             },
             {
                 key: 'chat-spaces',
                 name: 'Chatområder',
-                href: appHref('/admin/chat-spaces'),
+                href: adminRoutes.chatSpaces.href,
                 needsCapabilities: () => [{ capability: manualChatSpaceCapabilities.readAll }],
             },
         ],
@@ -171,7 +171,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'group-permissions',
                 name: 'Gruppetilganger',
-                href: appHref('/admin/group-permissions'),
+                href: adminRoutes.groupPermissions.href,
                 needsCapabilities: () => [{
                     allOf: [
                         { capability: permissionCapabilities.updateGroupPermission },
@@ -182,13 +182,13 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'default-permissions',
                 name: 'Standardtilganger',
-                href: appHref('/admin/default-permissions'),
+                href: adminRoutes.defaultPermissions.href,
                 needsCapabilities: () => [{ capability: permissionCapabilities.updateDefaultPermissions }],
             },
             {
                 key: 'api-keys',
                 name: 'API-nøkler',
-                href: appHref('/admin/api-keys'),
+                href: adminRoutes.apiKeys.href,
                 needsCapabilities: () => [{ capability: apiKeyCapabilities.readMany }],
             },
         ],
@@ -199,7 +199,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'notification-channels',
                 name: 'Varslingskanaler',
-                href: appHref('/admin/notification-channels'),
+                href: adminRoutes.notificationChannels.href,
                 needsCapabilities: () => [
                     { capability: manualNotificationChannelCapabilities.create },
                     { capability: manualNotificationChannelCapabilities.update },
@@ -208,7 +208,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'send-notification',
                 name: 'Send varsel',
-                href: appHref('/admin/send-notification'),
+                href: adminRoutes.sendNotification.href,
                 needsCapabilities: () => [{ capability: manualNotificationChannelCapabilities.createNotification }],
             },
         ],
@@ -219,19 +219,19 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'mail/mailingList',
                 name: 'E-postlister',
-                href: omegaMailServerLinks.part('mailingList'),
+                href: omegaMailServerRoutes.part({ part: 'mailingList' }).href,
                 needsCapabilities: mailServerNavCapabilities,
             },
             {
                 key: 'mail/alias',
                 name: 'E-postalias',
-                href: omegaMailServerLinks.part('alias'),
+                href: omegaMailServerRoutes.part({ part: 'alias' }).href,
                 needsCapabilities: mailServerNavCapabilities,
             },
             {
                 key: 'mail/mailaddressExternal',
                 name: 'Eksterne adresser',
-                href: omegaMailServerLinks.part('mailaddressExternal'),
+                href: omegaMailServerRoutes.part({ part: 'mailaddressExternal' }).href,
                 needsCapabilities: mailServerNavCapabilities,
             },
         ],
@@ -242,7 +242,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'dots',
                 name: 'Prikker',
-                href: appHref('/admin/dots'),
+                href: adminRoutes.dots.href,
                 needsCapabilities: () => [
                     { capability: dotCapabilities.update },
                     { capability: dotCapabilities.destroy },
@@ -251,7 +251,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'dots-freeze-periods',
                 name: 'Frysperioder',
-                href: appHref('/admin/dots-freeze-periods'),
+                href: adminRoutes.dotsFreezePeriods.href,
                 needsCapabilities: () => [
                     { capability: dotFreezePeriodCapabilities.create },
                     { capability: dotFreezePeriodCapabilities.update },
@@ -265,7 +265,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'cabin-periods',
                 name: 'Perioder',
-                href: appHref('/admin/cabin-periods'),
+                href: adminRoutes.cabinPeriods.href,
                 needsCapabilities: () => [
                     { capability: cabinReleasePeriodCapabilities.create },
                     { capability: cabinPricePeriodCapabilities.create },
@@ -274,13 +274,13 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'cabin-product',
                 name: 'Produkter',
-                href: appHref('/admin/cabin-product'),
+                href: adminRoutes.cabinProducts.href,
                 needsCapabilities: () => [{ capability: cabinProductCapabilities.create }],
             },
             {
                 key: 'cabin-booking',
                 name: 'Bookinger',
-                href: appHref('/admin/cabin-booking'),
+                href: adminRoutes.cabinBookings.href,
                 needsCapabilities: () => [{ capability: cabinBookingCapabilities.readMany }],
             },
         ],
@@ -291,13 +291,13 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'accounts',
                 name: 'Kontoer',
-                href: appHref('/admin/accounts'),
+                href: adminRoutes.accounts.href,
                 needsCapabilities: () => [{ capability: ledgerAccountCapabilities.readPage }],
             },
             {
                 key: 'ledger-review',
                 name: 'Trenger oppfølging',
-                href: appHref('/admin/ledger-review'),
+                href: adminRoutes.ledgerReview.href,
                 needsCapabilities: () => [{ capability: manualReviewCapabilities.readOpen }],
             },
         ],
@@ -308,13 +308,13 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'promo',
                 name: 'Promo',
-                href: appHref('/admin/promo'),
+                href: adminRoutes.promos.href,
                 needsCapabilities: () => [{ capability: promoCapabilities.readAll }],
             },
             {
                 key: 'licenses',
                 name: 'Lisenser',
-                href: appHref('/admin/licenses'),
+                href: adminRoutes.licenses.href,
                 needsCapabilities: () => [
                     { capability: licenseCapabilities.create },
                     { capability: licenseCapabilities.update },
@@ -323,7 +323,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'flairs',
                 name: 'Flairs',
-                href: appHref('/admin/flairs'),
+                href: adminRoutes.flairs.href,
                 needsCapabilities: () => [
                     { capability: flairCapabilities.create },
                     { capability: flairCapabilities.update },
@@ -332,7 +332,7 @@ export const adminNavDef = defineGroupedNavDef([
             {
                 key: 'lockers',
                 name: 'Skap',
-                href: appHref('/admin/lockers'),
+                href: adminRoutes.lockers.href,
                 needsCapabilities: () => [
                     { capability: lockerCapabilities.create },
                     { capability: lockerLocationCapabilities.create },
@@ -343,7 +343,7 @@ export const adminNavDef = defineGroupedNavDef([
                 // A showcase with nothing of its own to administer: it is for whoever administers
                 // anything else, and must not be what puts the admin button in front of someone.
                 name: 'Komponenter',
-                href: appHref('/admin/components'),
+                href: adminRoutes.components.href,
                 needsCapabilities: ({ session }) => capabilitiesOfOtherPages(session),
             },
         ],

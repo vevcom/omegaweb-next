@@ -12,20 +12,21 @@ import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/app/_components/H
 import { cabinProductServerCapabilities } from '@/capabilities/cabin/product/serverCapabilities'
 import { cabinPricePeriodServerCapabilities } from '@/capabilities/cabin/pricePeriod/serverCapabilities'
 import PageWrapper from '@/app/_components/PageWrapper/PageWrapper'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { displayDate } from '@/lib/dates/displayDate'
 import SimpleTable from '@/app/_components/Table/SimpleTable'
 import { displayAmount } from '@/lib/currency/convert'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { externalHref } from '@/lib/sites/href'
-import type { PageOperationArgs } from '@/app/ServerPage'
 import type { CabinProductPrice, PricePeriod } from '@/prisma-generated-pn-types'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ product: string }>) => {
+    route: adminRoutes.cabinProducts.product,
+    operation: async ({ params }) => {
         const [product, pricePeriods] = await Promise.all([
             cabinProductServerCapabilities.read({
-                params: { id: parseInt(decodeURIComponent(params.product), 10) },
+                params: { id: params.product },
             }),
             cabinPricePeriodServerCapabilities.readUnreleasedPeriods({}),
         ])

@@ -1,6 +1,7 @@
 import { studyProgrammeClientCapabilities } from '@/capabilities/groups/studyProgrammes/clientCapabilities'
 import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgrammes/capabilities'
 import { studyProgrammeServerCapabilities } from '@/capabilities/groups/studyProgrammes/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -11,7 +12,6 @@ import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import { ClassLevelConfig } from '@/services/groups/constants'
 import { notFound } from 'next/navigation'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 /**
  * Administers one study programme's members.
@@ -21,10 +21,8 @@ import type { PageOperationArgs } from '@/app/ServerPage'
  * A member removed here stays removed: Feide only acts on a programme the first time it reports it.
  */
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ id: string }>) => {
-        const id = Number(params.id)
-        if (!Number.isInteger(id)) notFound()
-
+    route: adminRoutes.studyProgrammes.studyProgramme,
+    operation: async ({ params: { id } }) => {
         const studyProgramme = await studyProgrammeServerCapabilities.read({ params: { id } })
 
         const [expandedGroups, members] = await Promise.all([

@@ -1,7 +1,11 @@
 import { authPagePaths } from '@/pageKits/auth/paths'
+import { afterLoginHref, afterLogoutHref, signInHref, termsHrefs } from '@/pageKits/auth/flowHrefs'
 import { authLinks, secondLoginCallbackUrl, secondLoginHref } from '@/pageKits/auth/links'
 import { omegaAuthPages } from '@/app/(omegaweb)/(auth)/config'
 import { careersAuthPages } from '@/app/(careers)/career/(auth)/config'
+import { revueAuthPages } from '@/app/(revue)/revue/(static-theme)/(auth)/config'
+import { omegaAuthRoutes } from '@/app/(omegaweb)/(auth)/routes'
+import { careersAuthRoutes } from '@/app/(careers)/career/(auth)/routes'
 import { appHref } from '@/lib/sites/href'
 import { Site } from '@/lib/sites/site'
 import { describe, expect, test } from '@jest/globals'
@@ -51,6 +55,22 @@ describe('the auth page kit', () => {
         expect(onOmega.verifyEmail('abc')).toBe('/verify-email?token=abc')
         expect(onCareers.terms()).toBe('/career/terms')
         expect(onCareers.afterLogin()).toBe('/career')
+    })
+
+    test('links its pages through its routes, and has hrefs for where the flow goes beside them', () => {
+        const page = appHref('/career/job-ads')
+        expect(careersAuthRoutes.loginForm.query({ callbackUrl: page, destination: page }).href)
+            .toBe(authLinks(careersAuthPages).loginForm({ callbackUrl: page, destination: page }))
+        expect(omegaAuthRoutes.verifyEmail.query({ token: 'a+b' }).href).toBe(authLinks(omegaAuthPages).verifyEmail('a+b'))
+        expect(careersAuthRoutes.logout.href).toBe('/career/logout')
+
+        expect(signInHref(omegaAuthPages)).toBe('/api/sso/start?callbackUrl=%2Fusers%2Fme')
+        expect(signInHref(careersAuthPages, { callbackUrl: page })).toBe('/api/sso/start?callbackUrl=%2Fcareer%2Fjob-ads')
+        for (const config of [omegaAuthPages, careersAuthPages, revueAuthPages]) {
+            const links = authLinks(config)
+            expect([afterLoginHref(config), afterLogoutHref(config), termsHrefs[config.site]])
+                .toEqual([links.afterLogin(), links.afterLogout(), links.terms()])
+        }
     })
 
     test('takes the page the visitor was going to along to the login form and on to the site\'s second login', () => {

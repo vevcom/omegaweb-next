@@ -1,7 +1,7 @@
 'use client'
 import { useNavMenu } from '@/contexts/NavMenu'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
+import { omegaRoutes } from '@/app/(omegaweb)/routes'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 
@@ -12,7 +12,7 @@ export default function HomeLogoLink({ className, children }: { className?: stri
     return (
         <SiteLink
             className={className}
-            href={appHref('/')}
+            to={omegaRoutes.frontpage}
             aria-label={pathname === '/' ? 'Åpne meny' : 'Gå til hjemmesiden'}
             onClick={event => {
                 if (pathname !== '/') return

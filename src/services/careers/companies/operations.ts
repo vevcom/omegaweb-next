@@ -11,7 +11,7 @@ import { invalidateCompanySessionData } from '@/services/auth/invalidateSession'
 import { takeAdvisoryLock } from '@/lib/advisoryLocks'
 import { cursorPagingSelection } from '@/lib/paging/cursorPagingSelection'
 import { implementSearchOperation } from '@/services/search/implement'
-import { careerLinks } from '@/app/(careers)/links'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import { CompanySponsorTier } from '@/prisma-generated-pn-types'
 import type { CompanyExpanded, SponsorCompany } from './types'
 
@@ -61,7 +61,7 @@ export const companyOperations = {
         }),
         toSearchResult: company => ({
             key: `company-${company.id}`,
-            href: careerLinks.company(company),
+            href: companyRoutes.company(company).href,
             label: company.name,
             image: company.logoImage,
         }),

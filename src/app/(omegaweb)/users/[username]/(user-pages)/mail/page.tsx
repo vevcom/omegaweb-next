@@ -9,9 +9,9 @@ import MailAddressForm from '@/components/Mail/MailAddressForm'
 import MailForwardingForm from '@/components/Mail/MailForwardingForm'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { externalHref } from '@/lib/sites/href'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 /**
  * The mail of a user on our domains. Their own address, whose mail is in their mailbox in the
@@ -25,7 +25,8 @@ import type { PageOperationArgs } from '@/app/ServerPage'
  * the address alone.
  */
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
+    route: userRoutes.user.mail,
+    operation: async ({ params, session }) => {
         const { profile } = await getProfileForUserPage(params, 'mail', session)
         const userId = profile.user.id
         const [aliases, vevenMailAddress] = await Promise.all([

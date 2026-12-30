@@ -1,4 +1,4 @@
-import { careerLinks } from '@/app/(careers)/links'
+import { companyRoutes } from '@/app/(careers)/career/companies/routes'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBuilding } from '@fortawesome/free-solid-svg-icons'
@@ -31,7 +31,7 @@ export default function CompanyUserBand({ companyUser, logoutHref }: PropTypes) 
                 Du er logget inn som bedriftsbruker for {companyUser.company.name}. Det du kan gjøre som bedrift,
                 finner du på{' '}
                 <SiteLink
-                    href={careerLinks.company(companyUser.company)}
+                    to={companyRoutes.company(companyUser.company)}
                     toMainDomainServingSite
                     className="font-semibold text-inherit underline"
                 >

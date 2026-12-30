@@ -1,20 +1,19 @@
-import { revueLinks } from '@/app/(revue)/links'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
+import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
 import UserProfile from '@/components/User/UserProfile'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import { groupTypesConfig } from '@/services/groups/constants'
+import { revueUserRoutes } from '@/app/(revue)/revue/(static-theme)/users/routes'
 import { serverPage } from '@/app/ServerPage'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faArrowRight, faGear } from '@fortawesome/free-solid-svg-icons'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
-        const profile = await userServerCapabilities.readProfile({
-            params: { username: decodeURIComponent(params.username) },
-        })
+    route: revueUserRoutes.user,
+    operation: async ({ params, session }) => {
+        const profile = await userServerCapabilities.readProfile({ params })
         const revueGroups = await revueGroupServerCapabilities.readManyOfUser({ params: { userId: profile.user.id } })
         return { profile, revueGroups, isOwnProfile: profile.user.id === session.user?.id }
     },
@@ -25,7 +24,7 @@ const { page, generateMetadata } = serverPage({
                 profile={profile}
                 actions={isOwnProfile && (
                     <SiteLink
-                        href={omegaLinks.userSettings(profile.user)}
+                        to={userRoutes.user(profile.user).settings}
                         toMainDomainServingSite
                         className="
                             inline-flex items-center gap-2 text-m
@@ -44,7 +43,7 @@ const { page, generateMetadata } = serverPage({
                         {revueGroups.map(revueGroup => (
                             <li key={`${revueGroup.revue.year}-${revueGroup.name}`}>
                                 <SiteLink
-                                    href={revueLinks.revueGroup(revueGroup.revue, revueGroup)}
+                                    to={revueYearRoutes.revue(revueGroup.revue).group(revueGroup)}
                                     className="
                                         group flex items-center gap-4 p-4 rounded-round border-l-4 border-accent
                                         bg-base-200 text-base-content no-underline transition-colors

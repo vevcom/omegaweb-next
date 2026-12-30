@@ -1,7 +1,7 @@
 'use client'
 import { newMailOwners } from './mailOwnersVisibility'
 import OwnersField from './OwnersField'
-import { mailServerLinks } from '@/pageKits/mailServer/links'
+import { mailServerRoutes } from '@/pageKits/mailServer/routes'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -12,7 +12,7 @@ export const CreateMailAliasSubmitter = Submitter.fromCapability(
         capability: mailAliasCapabilities.create,
         kinds: { ...Form.kinds, owners: newMailOwners.kind },
         navigateOnSuccess: (saved, config: MailServerPagesConfig, created) => (
-            mailServerLinks(config).node('alias', created.id)
+            mailServerRoutes(config).nodesOf({ type: 'alias' }).node(created).href
         ),
     },
     ({ Field }) => ({ domains }: { domains: string[] }) => <>
@@ -37,5 +37,7 @@ export const UpdateMailAliasDescriptionSubmitter = Submitter.fromCapability(
 
 export const DestroyMailAliasSubmitter = Submitter.fromCapability({
     capability: mailAliasCapabilities.destroy,
-    navigateOnSuccess: (saved, config: MailServerPagesConfig) => mailServerLinks(config).part('alias'),
+    navigateOnSuccess: (saved, config: MailServerPagesConfig) => (
+        mailServerRoutes(config).part({ part: 'alias' }).href
+    ),
 })

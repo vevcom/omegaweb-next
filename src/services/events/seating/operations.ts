@@ -4,7 +4,7 @@ import { placesOf } from './plan'
 import { registrantName } from '@/services/events/registration/registrantName'
 import { readEventAccess } from '@/services/events/access'
 import { lockEvent, seatedInEvent } from '@/services/events/registration/queue'
-import { eventHomeLinks } from '@/pageKits/events/links'
+import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
 import { ServiceError } from '@/services/error'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
@@ -344,7 +344,7 @@ async function notifyGuests(
     })
     await eventNotificationOperations.internal.createInfoNotification.internalCall({
         params: { channelId: event.infoNotificationChannelId },
-        data: { title, message: message(event.name), url: eventHomeLinks(event).event(event), audience: { userIds } },
+        data: { title, message: message(event.name), url: eventHomeRoutes(event).event(event).href, audience: { userIds } },
     })
 }
 

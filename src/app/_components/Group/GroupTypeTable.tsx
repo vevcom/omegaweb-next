@@ -1,4 +1,6 @@
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { hrefOfLink } from '@/lib/routes/link'
+import type { Link } from '@/lib/routes/link'
 import type { AppHref } from '@/lib/sites/href'
 
 export type GroupTypeTableRow = {
@@ -11,7 +13,7 @@ export type GroupTypeTableRow = {
      * Where this group is administered. Left out for group types that have nowhere to go - a class,
      * for instance, is not administered per group.
      */
-    href?: AppHref,
+    href?: Link | AppHref,
     /**
      * Whether the group has been pensioned. A pensioned group is not waiting to be migrated, so it
      * is not flagged for being behind - it is simply done.
@@ -73,7 +75,7 @@ export default function GroupTypeTable({
 
                     return (
                         <tr key={row.key}>
-                            <th>{row.href ? <SiteLink href={row.href}>{row.name}</SiteLink> : row.name}</th>
+                            <th>{row.href ? <SiteLink href={hrefOfLink(row.href)}>{row.name}</SiteLink> : row.name}</th>
                             <td className={row.pensioned ? 'text-base-content/80' : ''}>
                                 <span className={orderClass}>{row.order}</span>
                                 {behind && (

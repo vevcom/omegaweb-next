@@ -4,12 +4,13 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { flairServerCapabilities } from '@/capabilities/flairs/serverCapabilities'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { serverPage } from '@/app/ServerPage'
 import Flair from '@/components/Flair/Flair'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
+    route: userRoutes.user.flairs,
+    operation: async ({ params, session }) => {
         const { profile } = await getProfileForUserPage(params, 'flairs', session)
 
         const [usersFlairs, allFlairs] = await Promise.all([

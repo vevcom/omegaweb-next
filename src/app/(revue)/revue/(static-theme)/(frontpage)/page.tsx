@@ -1,6 +1,6 @@
 import CreateRevue from './CreateRevue'
 import { revueFrontpageClientCapabilities } from '@/capabilities/revue/frontpage/clientCapabilities'
-import { revueLinks } from '@/app/(revue)/links'
+import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
 import { revueFrontpageServerCapabilities } from '@/capabilities/revue/frontpage/serverCapabilities'
 import { revueServerCapabilities } from '@/capabilities/revue/serverCapabilities'
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
@@ -9,6 +9,7 @@ import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { revueThemeOf } from '@/app/(revue)/_lib/revueTheme'
+import { revueRoutes } from '@/app/(revue)/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -21,6 +22,7 @@ const linkClassName = `
 `
 
 const { page, generateMetadata } = serverPage({
+    route: revueRoutes.frontpage,
     operation: async () => ({
         article: await revueFrontpageServerCapabilities.mainRevueInfo.read({}),
         revues: await revueServerCapabilities.readMany({}),
@@ -37,7 +39,7 @@ const { page, generateMetadata } = serverPage({
             <CreateRevue groups={groupsForNewRevue} />
             {currentRevue && (
                 <SiteLink
-                    href={revueLinks.revue(currentRevue)}
+                    to={revueYearRoutes.revue(currentRevue)}
                     className={linkClassName}
                 >
                     <RevueCover
@@ -90,7 +92,7 @@ const { page, generateMetadata } = serverPage({
                         {earlierRevues.map(revue => (
                             <li key={revue.id}>
                                 <SiteLink
-                                    href={revueLinks.revue(revue)}
+                                    to={revueYearRoutes.revue(revue)}
                                     className={linkClassName}
                                 >
                                     <RevueCover

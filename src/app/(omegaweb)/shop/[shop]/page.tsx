@@ -15,18 +15,19 @@ import { AddHeaderItemPopUp, SettingsHeaderItemPopUp } from '@/components/Header
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
+import { shopRoutes } from '@/app/(omegaweb)/shop/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { allowedToJsObject } from '@/auth/authorizer/capabilities'
 import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
 import { shopServerCapabilities } from '@/capabilities/shop/shop/serverCapabilities'
 import { purchaseCapabilities } from '@/capabilities/shop/purchase/capabilities'
 import { productClientCapabilities } from '@/capabilities/shop/product/clientCapabilities'
-import type { PageOperationArgs } from '@/app/ServerPage'
 import type { ExtendedShop, ShopPageProduct } from '@/services/shop/shop/types'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ shop: string }>) => {
-        const shop = await shopServerCapabilities.read({ params: { shopId: parseInt(params.shop, 10) } })
+    route: shopRoutes.shop,
+    operation: async ({ params, session }) => {
+        const shop = await shopServerCapabilities.read({ params: { shopId: params.shop } })
 
         // The products to connect and the accounts feed the controls of those who administer the
         // shop, so they are loaded for no one else. Each falls back to empty rather than taking

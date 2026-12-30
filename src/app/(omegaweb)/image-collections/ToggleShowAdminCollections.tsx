@@ -1,8 +1,7 @@
 'use client'
 import Checkbox from '@/UI/Checkbox'
-import { QueryParams } from '@/lib/queryParams/queryParams'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import { appHref } from '@/lib/sites/href'
+import { imageCollectionRoutes } from '@/app/(omegaweb)/image-collections/routes'
 import type { ChangeEvent } from 'react'
 
 type PropTypes = {
@@ -25,7 +24,7 @@ export default function ToggleShowAdminCollections({
     const { replace } = useSiteRouter()
 
     const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-        replace(appHref(`/image-collections/?${QueryParams.onlyAdministratedCollections.encodeUrl(event.target.checked)}`))
+        replace(imageCollectionRoutes.list.query({ onlyAdministratedCollections: event.target.checked }))
     }
 
     return (

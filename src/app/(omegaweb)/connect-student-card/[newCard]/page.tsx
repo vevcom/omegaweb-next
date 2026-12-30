@@ -1,11 +1,12 @@
 import ConnectStudentCardForm from './ConnectStudentCardForm'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
+import { studentCardRoutes } from '@/app/(omegaweb)/connect-student-card/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ newCard: string }>) => ({
+    route: studentCardRoutes.connect,
+    operation: async ({ params, session }) => ({
         studentCard: params.newCard,
         currentStudentCard: session.user
             ? (await userServerCapabilities.read({ params: { id: session.user.id } })).studentCard

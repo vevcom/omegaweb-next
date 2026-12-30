@@ -24,9 +24,11 @@ Pages are built with `serverPage` from `@/app/ServerPage`. The example below is 
 
 ```tsx
 import { omegaquoteServerCapabilities } from '@/capabilities/omegaquotes/serverCapabilities'
+import { omegaquoteRoutes } from '@/app/(omegaweb)/omegaquotes/routes'
 import { serverPage } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
+    route: omegaquoteRoutes.page,
     operation: () => omegaquoteServerCapabilities.readPage({
         params: { paging: { page: { pageSize, page: 0, cursor: null }, details: undefined } },
     }),
@@ -49,6 +51,7 @@ export default page
 export { generateMetadata }
 ```
 
+- `route` is the page's own, from the `routes.ts` of its part. The operation gets `params` and `searchParams` read, decoded and typed by it, see [Routes and links](routes.md).
 - `operation` loads everything the page needs, through server capabilities. It runs once per request, shared by the page and `generateMetadata`.
 - A read happens in the `operation` of a `serverPage`, a `serverLayout` or a `Suspendful`, never in a bare async component: a component is handed what it shows, as the frontpage hands its footer the version and the sponsors. Some components still read for themselves, and [Other server components](#other-server-components-withpagesession) names every one. Nothing new does.
 - A service error thrown from `operation` renders `ServiceErrorView` in place of the page; `NOT FOUND` becomes `notFound()` and `UNAUTHENTICATED` redirects to login. Wrap calls whose failure should not take the page down in `withFallback(promise, fallback)`. It falls back on every service error; pass the error codes as a third argument to fall back only on those, for example `withFallback(promise, null, ['NOT FOUND'])`.
@@ -56,17 +59,17 @@ export { generateMetadata }
 - The page title comes from `metadata`. Don't render `PageTitleSetter` in a page built with `serverPage`.
 - A logged-in user who has not finished registering (accepted the terms on `/register`) is sent there by `serverPage` and `serverLayout` before `operation` runs. Only the registration pages pass `allowUnregistered: true`.
 - A page is served on its site. Only the pages of the auth kit and of the company login pass `servedOn: 'auth-domain'`, see [Authentication](../architecture/authentication.md). A request on a domain that does not serve the page is redirected before anything else runs. Every page is built with `serverPage` for that reason too, also one that loads nothing; the logout page is the one exception and sends the request on itself.
-- A link to a page is a `SiteLink`, never `next/link`. While the router follows one, a bar shows at the top of the page (`FollowedLinkBar`), so a link needs no mark of its own that says it was clicked. A link that is taken away by its own click takes the bar with it, so what takes its links away when one is followed closes with `useCloseWithPage`, as the menus of `useMenu` and the search do. What closes on navigation, as Omega's phone menu and the pop-ups do, or keeps its links mounted, as the admin's side bar does, needs nothing. No bar shows for a page opened with `useSiteRouter`, such as by a click on a row of a user list or by a form that goes on after a save, or for the browser's back button.
+- A link to a page is a `SiteLink` given a link from the page's routes, never `next/link`, see [Routes and links](routes.md#linking-to-a-page). While the router follows one, a bar shows at the top of the page (`FollowedLinkBar`), so a link needs no mark of its own that says it was clicked. A link that is taken away by its own click takes the bar with it, so what takes its links away when one is followed closes with `useCloseWithPage`, as the menus of `useMenu` and the search do. What closes on navigation, as Omega's phone menu and the pop-ups do, or keeps its links mounted, as the admin's side bar does, needs nothing. No bar shows for a page opened with `useSiteRouter`, such as by a click on a row of a user list or by a form that goes on after a save, or for the browser's back button.
 - No site has a `loading.tsx` above its pages, so the server answers when `operation` is done, with the status the page has: 404 for one that does not exist, 307 for a redirect. Behind a `loading.tsx` it would answer 200 before it knows, with the 404 or the redirect streamed in. A read that is slow stands in a `Suspendful` instead, see [Sections of a page](sections.md).
 
 ## Layouts: `serverLayout`
 
-Layouts that load data are built with `serverLayout`, also from `@/app/ServerPage`. It works like `serverPage` for layouts. The operation gets `params` and `session`; layouts have no `searchParams`. `render` also receives `children`:
+Layouts that load data are built with `serverLayout`, also from `@/app/ServerPage`. It works like `serverPage` for layouts, and takes the route of the page or folder it stands at. The operation gets `params` and `session`; layouts have no `searchParams`. `render` also receives `children`:
 
 ```tsx
 export default serverLayout({
-    operation: ({ params }: LayoutOperationArgs<{ category: string }>) =>
-        articleCategoryServerCapabilities.read({ params: { name: decodeURIComponent(params.category) } }),
+    route: articleRoutes.category,
+    operation: ({ params }) => articleCategoryServerCapabilities.read({ params: { name: params.category } }),
     render: ({ data: category, children }) => <SideBar category={category}>{children}</SideBar>,
 })
 ```

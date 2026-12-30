@@ -5,16 +5,17 @@ import { ReorderCommitteesSubmitter } from './CommitteeOrderSubmitters'
 import { Form } from '@/components/Form/Form'
 import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import GroupTypeTable from '@/components/Group/GroupTypeTable'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import { omegaLinks } from '@/app/(omegaweb)/links'
-import type { PageOperationArgs } from '@/app/ServerPage'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.committees,
+    operation: async ({ session }) => {
         await authorizeAdminPage('committees', session)
         const [committees, expandedGroups, currentOrder] = await Promise.all([
             committeeServerCapabilities.readAll({}),
@@ -33,7 +34,7 @@ const { page, generateMetadata } = serverPage({
                 order: expanded.order,
                 members: expanded.members,
                 pensioned: committee.group.pensioned,
-                href: omegaLinks.committeePage(committee, 'admin'),
+                href: committeeRoutes.committee(committee).admin,
             }] : []
         })
 

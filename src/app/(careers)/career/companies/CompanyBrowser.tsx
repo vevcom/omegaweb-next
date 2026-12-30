@@ -5,9 +5,7 @@ import CompanyList from '@/components/Company/CompanyList'
 import { companyListRenderer } from '@/components/Company/CompanyListRenderer'
 import CompanyListFilter from '@/components/Company/CompanyListFilter'
 import SponsorLegend from '@/components/Company/SponsorLegend'
-import { QueryParams } from '@/lib/queryParams/queryParams'
 import { withFallback } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 import type { CompanyExpanded } from '@/services/careers/companies/types'
 
 const pageSize = 10
@@ -18,9 +16,9 @@ type PropTypes = {
     disableEditing?: boolean,
 }
 
-/** The first page of companies for `CompanyBrowser`, filtered by the query's name. */
-export async function readCompanyBrowser(searchParams: PageOperationArgs['searchParams']) {
-    const name = QueryParams.companyName.decode(searchParams) ?? undefined
+/** The first page of companies for `CompanyBrowser`, filtered by `companyName` when given. */
+export async function readCompanyBrowser(companyName: string | null) {
+    const name = companyName ?? undefined
     const serverRenderedData = await withFallback(
         companyServerCapabilities.readPage({
             params: {

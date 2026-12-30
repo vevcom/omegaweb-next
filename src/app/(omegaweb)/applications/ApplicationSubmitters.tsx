@@ -3,7 +3,7 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { applicationCapabilities } from '@/capabilities/applications/capabilities'
 import { applicationPeriodCapabilities } from '@/capabilities/applications/periods/capabilities'
-import { appHref } from '@/lib/sites/href'
+import { applicationRoutes } from '@/app/(omegaweb)/applications/routes'
 import type { ExpandedCommittee } from '@/services/groups/committees/types'
 
 type ApplicationPeriodProps = {
@@ -57,7 +57,7 @@ export const RemoveAllApplicationTextsSubmitter = Submitter.fromCapability({
 
 export const DestroyApplicationPeriodSubmitter = Submitter.fromCapability({
     capability: applicationPeriodCapabilities.destroy,
-    navigateOnSuccess: () => appHref('/applications'),
+    navigateOnSuccess: () => applicationRoutes.list.href,
 })
 
 export const CreateApplicationSubmitter = Submitter.fromCapability({
@@ -91,7 +91,7 @@ function ApplicationPeriodFields({ members: { Field }, props: { committees } }: 
 
 /** The page of a period is named by the period, so a save goes to it by the name saved. */
 function periodBySavedName(saved: Record<string, unknown>) {
-    return typeof saved.name === 'string' ? appHref(`/applications/${encodeURIComponent(saved.name)}`) : null
+    return typeof saved.name === 'string' ? applicationRoutes.period({ name: saved.name }).href : null
 }
 
 function removalQuestion(removed: ParticipatingCommittee[]) {

@@ -1,8 +1,9 @@
 import RevueWordmark from './RevueWordmark'
 import { revueAuthPages } from '@/app/(revue)/revue/(static-theme)/(auth)/config'
-import { revueAuthLinks } from '@/app/(revue)/revue/(static-theme)/(auth)/links'
+import { omegaRoutes } from '@/app/(omegaweb)/routes'
+import { revueAuthRoutes } from '@/app/(revue)/revue/(static-theme)/(auth)/routes'
+import { revueTermsRoutes } from '@/app/(revue)/revue/(static-theme)/terms/routes'
 import { innerClassName } from '@/app/(revue)/_lib/revueClassNames'
-import { omegaLinks } from '@/app/(omegaweb)/links'
 import LoginLink from '@/pageKits/auth/components/LoginLink'
 import SiteLink from '@/components/SiteLink/SiteLink'
 
@@ -34,12 +35,12 @@ export default function RevueFooter({ loggedIn }: PropTypes) {
                     flex flex-col items-start gap-3
                     mobile:items-end
                 ">
-                    <SiteLink href={omegaLinks.frontpage()} toMainDomainServingSite className={linkClassName}>
+                    <SiteLink to={omegaRoutes.frontpage} toMainDomainServingSite className={linkClassName}>
                         Omegaveven
                     </SiteLink>
-                    <SiteLink href={revueAuthLinks.terms()} className={linkClassName}>Vilkår og personvern</SiteLink>
+                    <SiteLink to={revueTermsRoutes.page} className={linkClassName}>Vilkår og personvern</SiteLink>
                     {loggedIn
-                        ? <SiteLink href={revueAuthLinks.logout()} className={linkClassName}>Logg ut</SiteLink>
+                        ? <SiteLink to={revueAuthRoutes.logout} className={linkClassName}>Logg ut</SiteLink>
                         : <LoginLink config={revueAuthPages} className={linkClassName} />}
                 </nav>
             </div>

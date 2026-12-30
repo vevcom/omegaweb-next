@@ -2,7 +2,7 @@
 import { Submitter } from '@/components/Submitter/Submitter'
 import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { promoCapabilities } from '@/capabilities/promo/capabilities'
-import { appHref } from '@/lib/sites/href'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 
 export const CreatePromoSubmitter = Submitter.fromCapability({
     capability: promoCapabilities.create,
@@ -34,5 +34,5 @@ export const UpdatePromoImageSubmitter = Submitter.fromCapability({
 
 export const DestroyPromoSubmitter = Submitter.fromCapability({
     capability: promoCapabilities.destroy,
-    navigateOnSuccess: () => appHref('/admin/promo'),
+    navigateOnSuccess: () => adminRoutes.promos.href,
 })

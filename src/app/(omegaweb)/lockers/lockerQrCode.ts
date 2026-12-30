@@ -1,4 +1,4 @@
-import { appHref } from '@/lib/sites/href'
+import { lockerRoutes } from '@/app/(omegaweb)/lockers/routes'
 import type { AppHref } from '@/lib/sites/href'
 /**
  * The locker page a scanned QR code points at, or null if it points anywhere else. The codes on the
@@ -10,7 +10,7 @@ export function lockerPathOfQrCode(text: string, origin: string): AppHref | null
     try {
         const url = new URL(text.trim(), origin)
         const match = /^\/lockers\/(\d+)\/?$/.exec(url.pathname)
-        return match ? appHref(`/lockers/${Number(match[1])}`) : null
+        return match ? lockerRoutes.locker({ id: Number(match[1]) }).href : null
     } catch {
         return null
     }

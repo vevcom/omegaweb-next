@@ -1,22 +1,22 @@
 import CreateApiKeyForm from './CreateApiKeyForm'
-import { apiKeyHref } from './apiKeyHref'
 import { CreateApiKeySubmitter } from './ApiKeySubmitters'
 import { Form } from '@/components/Form/Form'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import { apiKeyServerCapabilities } from '@/capabilities/apiKeys/serverCapabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import Date from '@/components/Date/Date'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import RowLink from '@/components/Table/RowLink'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const popUpKey = 'createApiKey'
 const activeKeyClass = 'bg-[color-mix(in_srgb,var(--color-success),white_50%)] text-success'
 const inactiveKeyClass = 'bg-[color-mix(in_srgb,var(--color-error),white_50%)] text-error'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ session }: PageOperationArgs) => {
+    route: adminRoutes.apiKeys,
+    operation: async ({ session }) => {
         await authorizeAdminPage('api-keys', session)
         return apiKeyServerCapabilities.readMany({})
     },
@@ -50,7 +50,7 @@ const { page, generateMetadata } = serverPage({
                                 `}
                             >
                                 <td>
-                                    <RowLink href={apiKeyHref(apiKey.name)}>
+                                    <RowLink href={adminRoutes.apiKeys.apiKey(apiKey)}>
                                         {apiKey.name}
                                     </RowLink>
                                 </td>

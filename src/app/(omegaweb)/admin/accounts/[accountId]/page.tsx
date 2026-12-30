@@ -17,23 +17,16 @@ import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capa
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { runCapability } from '@/auth/authorizer/capabilities'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { Suspendful } from '@/app/Suspendful'
-import { appHref } from '@/lib/sites/href'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPencil } from '@fortawesome/free-solid-svg-icons'
-import { notFound } from 'next/navigation'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ accountId: string }>) => {
-        const accountId = Number(params.accountId)
-
-        if (!accountId) {
-            notFound()
-        }
-
+    route: adminRoutes.accounts.account,
+    operation: async ({ params: { accountId }, session }) => {
         const { member, ...ledgerAccount } = await ledgerAccountServerCapabilities.read({
             params: { ledgerAccountId: accountId },
         })
@@ -82,7 +75,7 @@ const { page, generateMetadata } = serverPage({
             {member && (
                 <p className="px-(--card-padding) pt-(--card-padding)">
                     Kontoen tilhører{' '}
-                    <SiteLink href={omegaLinks.user(member)}>{member.firstname} {member.lastname}</SiteLink>
+                    <SiteLink to={userRoutes.user(member)}>{member.firstname} {member.lastname}</SiteLink>
                 </p>
             )}
             {ledgerAccount.type === 'GROUP' && allowed.update.authorized && (
@@ -140,7 +133,7 @@ const { page, generateMetadata } = serverPage({
                 section={LedgerAccountTransactionSummary}
                 props={{
                     accountId: ledgerAccount.id,
-                    transactionsHref: appHref(`/admin/accounts/${ledgerAccount.id}/transactions`),
+                    transactionsHref: adminRoutes.accounts.account(ledgerAccount).transactions.href,
                 }}
             />
         </div>

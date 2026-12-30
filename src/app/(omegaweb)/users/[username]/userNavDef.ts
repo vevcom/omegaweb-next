@@ -17,9 +17,9 @@ import { studyProgrammeCapabilities } from '@/capabilities/groups/studyProgramme
 import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
 import { notificationSubscriptionCapabilities } from '@/capabilities/notifications/subscription/capabilities'
 import { stripeCustomerCapabilities } from '@/capabilities/stripeCustomers/capabilities'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { defineNavDef } from '@/lib/navDef/navDef'
-import { appHref } from '@/lib/sites/href'
 import {
     faCalendarCheck,
     faCircleDot,
@@ -54,7 +54,7 @@ export type UserNavSubject = {
  * one thing there says nothing about the rest.
  */
 export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject) {
-    const page = <const Key extends string>(key: Key) => ({ key, href: omegaLinks.userPage({ username }, key) })
+    const user = userRoutes.user({ username })
 
     /**
      * What being a member is about: who you are, your ID, your money, your standing and your groups.
@@ -64,20 +64,22 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
         {
             key: 'profile',
             name: 'Profil',
-            href: omegaLinks.user({ username }),
+            href: user.href,
             icon: faUser,
             needsCapabilities: () => [
                 { capability: userCapabilities.readProfile, authorizerData: { userField: { username } } },
             ],
         },
         {
-            ...page('omegaid'),
+            key: 'omegaid',
+            href: user.omegaId.href,
             name: 'Omega-ID',
             icon: faQrcode,
             needsCapabilities: () => [{ capability: omegaIdCapabilities.generate, authorizerData: { userId } }],
         },
         {
-            ...page('registrations'),
+            key: 'registrations',
+            href: user.registrations.href,
             name: 'Påmeldinger',
             icon: faCalendarCheck,
             needsCapabilities: () => [
@@ -85,7 +87,8 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             ],
         },
         {
-            ...page('mail'),
+            key: 'mail',
+            href: user.mail.href,
             // Your address and the aliases you receive mail on: yours alone, as the mail is. A user
             // admin gets in to change the address, and sees no aliases.
             name: 'E-post',
@@ -96,13 +99,15 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             ],
         },
         {
-            ...page('chat'),
+            key: 'chat',
+            href: user.chat.href,
             name: 'Chat',
             icon: faComments,
             needsCapabilities: () => [{ capability: chatUserCapabilities.readSpaces, authorizerData: { userId } }],
         },
         {
-            ...page('account'),
+            key: 'account',
+            href: user.account.href,
             // The page only ever shows the session user's own account.
             name: 'Konto',
             icon: faMoneyBill,
@@ -111,7 +116,8 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             ],
         },
         {
-            ...page('membership-status'),
+            key: 'membership-status',
+            href: user.membershipStatus.href,
             // Reading the trials is the floor: the level itself is on the profile anyway, so it is the
             // trials - and being able to act on them - that make this page worth opening.
             name: 'Medlemsstatus',
@@ -127,7 +133,8 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             ],
         },
         {
-            ...page('groups'),
+            key: 'groups',
+            href: user.groups.href,
             // Every group type guards its own memberships, and any one of them is something to show.
             name: 'Grupper',
             icon: faUsers,
@@ -142,7 +149,8 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             ],
         },
         {
-            ...page('dots'),
+            key: 'dots',
+            href: user.dots.href,
             name: 'Prikker',
             icon: faCircleDot,
             needsCapabilities: () => [
@@ -159,7 +167,8 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
      */
     const settings = defineNavDef([
         {
-            ...page('settings'),
+            key: 'settings',
+            href: user.settings.href,
             name: 'Generelt',
             icon: faSliders,
             needsCapabilities: () => [
@@ -173,7 +182,8 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             ],
         },
         {
-            ...page('notifications'),
+            key: 'notifications',
+            href: user.notifications.href,
             name: 'Varslinger',
             icon: faPaperPlane,
             needsCapabilities: () => [
@@ -182,7 +192,8 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             ],
         },
         {
-            ...page('theme'),
+            key: 'theme',
+            href: user.theme.href,
             name: 'Tema',
             icon: faSwatchbook,
             needsCapabilities: () => [
@@ -190,7 +201,8 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             ],
         },
         {
-            ...page('permissions'),
+            key: 'permissions',
+            href: user.permissions.href,
             name: 'Tilganger',
             icon: faKey,
             needsCapabilities: () => [{
@@ -199,7 +211,8 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             }],
         },
         {
-            ...page('flairs'),
+            key: 'flairs',
+            href: user.flairs.href,
             name: 'Kapper',
             icon: faHatWizard,
             needsCapabilities: () => [{ capability: flairCapabilities.assignToUser }],
@@ -208,7 +221,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             key: 'ledger-account' as const,
             // Offered on the terms of the list of accounts, which leads to the same page.
             name: 'Administrer konto',
-            href: appHref(`/admin/accounts/${ledgerAccountId}`),
+            href: adminRoutes.accounts.account({ id: ledgerAccountId }).href,
             icon: faMoneyBill,
             needsCapabilities: () => [{ capability: ledgerAccountCapabilities.readPage }],
         }]),

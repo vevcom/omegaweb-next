@@ -1,11 +1,11 @@
+import { mailServerPartArray } from './routes'
 import { defineLinks } from '@/lib/sites/defineLinks'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import type { AppHref } from '@/lib/sites/href'
 import type { MailListTypes } from '@/services/mail/types'
 import type { MailServerPagesConfig } from './config'
 
-/** The parts of the mail server with a page of their own, as the url names them. */
-export const mailServerPartArray = ['mailingList', 'alias', 'mailaddressExternal'] as const
+export { mailServerPartArray }
 export type MailServerPart = typeof mailServerPartArray[number]
 
 export type MailServerLinks = {

@@ -3,7 +3,7 @@ import { articleCategoryVisibility } from './articleCategoryVisibility'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
-import { appHref } from '@/lib/sites/href'
+import { articleRoutes } from '@/app/(omegaweb)/articles/routes'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faX } from '@fortawesome/free-solid-svg-icons'
 
@@ -33,7 +33,7 @@ export const UpdateArticleCategorySubmitter = Submitter.fromCapability(
 
 export const DestroyArticleCategorySubmitter = Submitter.fromCapability({
     capability: articleCategoryCapabilities.destroy,
-    navigateOnSuccess: () => appHref('/articles'),
+    navigateOnSuccess: () => articleRoutes.categories.href,
 })
 
 export const AddArticleToCategorySubmitter = Submitter.fromCapability({

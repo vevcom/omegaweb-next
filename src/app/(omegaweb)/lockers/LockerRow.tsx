@@ -1,7 +1,7 @@
 import { inferGroupNameIfValid } from '@/lib/groups/inferGroupName'
 import { displayDate } from '@/lib/dates/displayDate'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
+import { lockerRoutes } from '@/app/(omegaweb)/lockers/routes'
 import type { LockerWithReservation } from '@/services/lockers/types'
 
 export const lockerRowClassName = `
@@ -34,7 +34,7 @@ export default function LockerRow({ locker }: PropTypes) {
 
     return (
         <SiteLink
-            href={appHref(`/lockers/${locker.id}`)}
+            to={lockerRoutes.locker(locker)}
             className={`
                 ${lockerRowClassName}
                 even:bg-[color-mix(in_srgb,var(--color-base-200),white_3%)]

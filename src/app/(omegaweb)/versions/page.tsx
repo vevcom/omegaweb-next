@@ -4,11 +4,13 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { VersionPaging } from '@/contexts/paging/VersionPaging'
 import { Paging } from '@/components/Paging/Paging'
 import { versionsServerCapabilities } from '@/capabilities/versions/serverCapabilities'
+import { versionRoutes } from '@/app/(omegaweb)/versions/routes'
 import { serverPage } from '@/app/ServerPage'
 
 const pageSize = 20
 
 const { page, generateMetadata } = serverPage({
+    route: versionRoutes.page,
     operation: () => versionsServerCapabilities.readPage({
         params: { paging: { page: { pageSize, page: 0, cursor: null }, details: undefined } },
     }),

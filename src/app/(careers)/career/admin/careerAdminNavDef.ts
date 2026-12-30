@@ -1,4 +1,5 @@
-import { careerAdminLinks } from './links'
+import { careerAdminRoutes } from '@/app/(careers)/career/admin/routes'
+import { careerMailServerRoutes } from '@/app/(careers)/career/admin/mail/routes'
 import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
 import { careerFrontpageHighlightCapabilities } from '@/capabilities/careers/frontpage/highlights/capabilities'
 import { mailServerNavCapabilities } from '@/pageKits/mailServer/navCapabilities'
@@ -10,21 +11,21 @@ export const careerAdminNavDef = defineNavDef([
     {
         key: 'companies',
         name: 'Bedrifter',
-        href: careerAdminLinks.companies(),
+        href: careerAdminRoutes.companies.href,
         icon: faBuilding,
         needsCapabilities: () => [{ capability: companyCapabilities.create }],
     },
     {
         key: 'highlights',
         name: 'Fremhevinger',
-        href: careerAdminLinks.highlights(),
+        href: careerAdminRoutes.highlights.href,
         icon: faStar,
         needsCapabilities: () => [{ capability: careerFrontpageHighlightCapabilities.readMany }],
     },
     {
         key: 'mail',
         name: 'E-posttjener',
-        href: careerAdminLinks.mail(),
+        href: careerMailServerRoutes.frontpage.href,
         icon: faEnvelopesBulk,
         needsCapabilities: mailServerNavCapabilities,
     },

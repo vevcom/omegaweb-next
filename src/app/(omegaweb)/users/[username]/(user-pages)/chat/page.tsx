@@ -10,14 +10,16 @@ import { chatClientOrigin } from '@/services/chat/constants'
 import { chatServerCapabilities } from '@/capabilities/chat/serverCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import UpdateNotificationSubscription from '@/components/Notifications/UpdateNotificationSubscription'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
+import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
-import { appHref, externalHref } from '@/lib/sites/href'
-import { omegaLinks } from '@/app/(omegaweb)/links'
-import type { PageOperationArgs } from '@/app/ServerPage'
+import { externalHref } from '@/lib/sites/href'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import type { SubscribableChannel } from '@/components/Notifications/UpdateNotificationSubscription'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params, session }: PageOperationArgs<{ username: string }>) => {
+    route: userRoutes.user.chat,
+    operation: async ({ params, session }) => {
         const { profile } = await getProfileForUserPage(params, 'chat', session)
         const ofUser = { params: { userId: profile.user.id } }
         const [{ hasChatAccount, spaces }, administeredSpaces, chatChannel, directAndGroupChannel] = await Promise.all([
@@ -109,7 +111,7 @@ const { page, generateMetadata } = serverPage({
                                             <span className="font-medium">{space.name}</span>
                                             {space.committee && (
                                                 <SiteLink
-                                                    href={omegaLinks.committee(space.committee)}
+                                                    to={committeeRoutes.committee(space.committee)}
                                                     className="text-base-content/80"
                                                 >
                                                 Komiteen
@@ -131,7 +133,7 @@ const { page, generateMetadata } = serverPage({
                         <ul className="m-0 p-0 list-none flex flex-col gap-2">
                             {administeredSpaces.map(space => (
                                 <li key={space.id}>
-                                    <SiteLink href={appHref(`/admin/chat-spaces/${space.id}`)}>{space.name}</SiteLink>
+                                    <SiteLink to={adminRoutes.chatSpaces.space(space)}>{space.name}</SiteLink>
                                 </li>
                             ))}
                         </ul>

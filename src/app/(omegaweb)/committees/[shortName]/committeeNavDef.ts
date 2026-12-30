@@ -1,23 +1,24 @@
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
 import { committeeParticipationCapabilities } from '@/capabilities/applications/committeeParticipation/capabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { faCog, faComments, faHome, faInfo, faScroll, faUsers } from '@fortawesome/free-solid-svg-icons'
 
 /** The pages of a committee, in the order they are shown. */
 export function committeeNavDef({ shortName, groupId }: { shortName: string, groupId: number }) {
-    const page = <const Key extends string>(key: Key) => ({ key, href: omegaLinks.committeePage({ shortName }, key) })
+    const committee = committeeRoutes.committee({ shortName })
 
     return defineNavDef([
         {
             key: 'frontpage',
             name: 'Forside',
-            href: omegaLinks.committee({ shortName }),
+            href: committee.href,
             icon: faHome,
             needsCapabilities: () => [{ capability: committeeCapabilities.read }],
         },
         {
-            ...page('admin'),
+            key: 'admin',
+            href: committee.admin.href,
             name: 'Innstillinger',
             icon: faCog,
             needsCapabilities: () => [{ allOf: [
@@ -26,7 +27,8 @@ export function committeeNavDef({ shortName, groupId }: { shortName: string, gro
             ] }],
         },
         {
-            ...page('application-periods'),
+            key: 'application-periods',
+            href: committee.applicationPeriods.href,
             name: 'Søknadsperioder',
             icon: faScroll,
             needsCapabilities: () => [{
@@ -35,7 +37,8 @@ export function committeeNavDef({ shortName, groupId }: { shortName: string, gro
             }],
         },
         {
-            ...page('members'),
+            key: 'members',
+            href: committee.members.href,
             name: 'Medlemmer',
             icon: faUsers,
             needsCapabilities: () => [
@@ -43,13 +46,15 @@ export function committeeNavDef({ shortName, groupId }: { shortName: string, gro
             ],
         },
         {
-            ...page('chat'),
+            key: 'chat',
+            href: committee.chat.href,
             name: 'Chat',
             icon: faComments,
             needsCapabilities: () => [{ capability: committeeCapabilities.readChatSpace, authorizerData: { groupId } }],
         },
         {
-            ...page('about'),
+            key: 'about',
+            href: committee.about.href,
             name: 'Om',
             icon: faInfo,
             needsCapabilities: () => [{ capability: committeeCapabilities.readArticle }],

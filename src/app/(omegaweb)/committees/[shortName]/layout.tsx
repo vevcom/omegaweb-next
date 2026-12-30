@@ -5,11 +5,12 @@ import PageTitleSetter from '@/contexts/PageTitleSetter'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import CommitteeImage from '@/components/Committee/CommitteeImage/CommitteeImage'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { serverLayout } from '@/app/ServerPage'
-import type { LayoutOperationArgs } from '@/app/ServerPage'
 
 export default serverLayout({
-    operation: async ({ params, session }: LayoutOperationArgs<{ shortName: string }>) => {
+    route: committeeRoutes.committee,
+    operation: async ({ params, session }) => {
         const committee = await getCommittee(params.shortName)
         const navDef = committeeNavDef(committee)
         return { committee, navLinks: await navDef.visible(session) }

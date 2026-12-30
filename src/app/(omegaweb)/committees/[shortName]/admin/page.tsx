@@ -17,8 +17,8 @@ import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCapabilities'
+import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const sectionClassName = `
     flex flex-col gap-4 p-4 rounded-round layer
@@ -26,7 +26,8 @@ const sectionClassName = `
 `
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ params }: PageOperationArgs<{ shortName: string }>) => {
+    route: committeeRoutes.committee.admin,
+    operation: async ({ params }) => {
         const committee = await getCommittee(params.shortName)
 
         // Every membership, not just the active ones of the current order: the management UI can

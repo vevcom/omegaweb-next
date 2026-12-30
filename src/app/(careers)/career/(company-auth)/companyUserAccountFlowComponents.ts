@@ -2,7 +2,8 @@
 import { careerSignInUrl, signInAsCompanyUser } from '@/app/(careers)/career/(company-auth)/companyLogin'
 import CompanyUserEmailVerified from '@/app/(careers)/career/(company-auth)/CompanyUserEmailVerified'
 import { implementAccountFlowComponents } from '@/components/AccountFlows/AccountFlowComponents'
-import { careerLinks } from '@/app/(careers)/links'
+import { careerRoutes } from '@/app/(careers)/routes'
+import { companyLoginRoutes } from '@/app/(careers)/career/(company-auth)/company-login/routes'
 import { companyUserAuthClientCapabilities } from '@/capabilities/careers/companies/users/auth/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 
@@ -12,8 +13,8 @@ const companyUserAccountFlowComponents = implementAccountFlowComponents({
     resetPasswordForm: { title: 'Velg passord', submitText: 'Lagre passord og logg inn' },
     afterPasswordChosen: {
         signIn: async (email, password) => await signInAsCompanyUser(email, password) === null,
-        signedIn: () => careerSignInUrl(careerLinks.frontpage()),
-        signInFailed: careerLinks.companyLogin(),
+        signedIn: () => careerSignInUrl(careerRoutes.frontpage.href),
+        signInFailed: companyLoginRoutes.page.href,
     },
     EmailVerified: CompanyUserEmailVerified,
 })

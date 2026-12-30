@@ -3,14 +3,15 @@ import { CreateApplicationPeriodSubmitter } from './ApplicationSubmitters'
 import { Form } from '@/components/Form/Form'
 import { applicationPeriodServerCapabilities } from '@/capabilities/applications/periods/serverCapabilities'
 import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
+import { applicationRoutes } from '@/app/(omegaweb)/applications/routes'
 import { serverPage } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import Date from '@/components/Date/Date'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { appHref } from '@/lib/sites/href'
 
 const { page, generateMetadata } = serverPage({
+    route: applicationRoutes.list,
     operation: async () => {
         const [periods, committees] = await Promise.all([
             applicationPeriodServerCapabilities.readAll({}),
@@ -39,7 +40,7 @@ const { page, generateMetadata } = serverPage({
             ">
                 {data.periods.map((period) => (
                     <li key={period.name}>
-                        <SiteLink href={appHref(`/applications/${encodeURIComponent(period.name)}`)}>
+                        <SiteLink to={applicationRoutes.period(period)}>
                             {period.name}
                         </SiteLink>
                         <Date date={period.endDate} includeTime />

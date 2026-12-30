@@ -1,10 +1,11 @@
 import RevueAdminSidebar from './RevueAdminSidebar'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
+import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
 import { serverLayout } from '@/app/ServerPage'
-import type { LayoutOperationArgs } from '@/app/ServerPage'
 
 export default serverLayout({
-    operation: ({ session }: LayoutOperationArgs) => revueAdminNavDef.visible(session),
+    route: revueAdminRoutes.frontpage,
+    operation: ({ session }) => revueAdminNavDef.visible(session),
     render: ({ data: links, children }) => (
         <div className="
             flex gap-8

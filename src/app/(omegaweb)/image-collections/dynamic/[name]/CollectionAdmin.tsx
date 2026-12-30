@@ -12,7 +12,7 @@ import Button from '@/components/UI/Button'
 import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import ProgressBar from '@/components/ProgressBar/ProgressBar'
 import { imageBatches } from '@/services/images/subservice/imageBatches'
-import { appHref } from '@/lib/sites/href'
+import { imageCollectionRoutes } from '@/app/(omegaweb)/image-collections/routes'
 import { useState } from 'react'
 import type { ExpandedImageCollection } from '@/services/images/subservice/types'
 import type { DoubleLevelVisibilityMatrix } from '@/services/visibility/types'
@@ -21,7 +21,7 @@ const UpdateImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.updateCollection,
     // The page is addressed by the collection's name, so a renamed collection is found under its new one.
     navigateOnSuccess: (saved, { name }: { name: string }, collection) => (
-        collection.name === name ? null : appHref(`/image-collections/dynamic/${encodeURIComponent(collection.name)}`)
+        collection.name === name ? null : imageCollectionRoutes.dynamic(collection).href
     ),
 }, ({ Field }) => <>
     <Field kind="string" name="collectionName" label="Navn" />
@@ -30,7 +30,7 @@ const UpdateImageCollectionSubmitter = Submitter.fromCapability({
 
 const DestroyImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.destroyCollection,
-    navigateOnSuccess: () => appHref('/image-collections'),
+    navigateOnSuccess: () => imageCollectionRoutes.list.href,
 })
 
 const UploadImageSubmitter = Submitter.fromCapability({

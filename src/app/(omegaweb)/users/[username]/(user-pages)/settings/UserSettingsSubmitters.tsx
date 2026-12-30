@@ -1,5 +1,5 @@
 'use client'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { userCapabilities } from '@/capabilities/users/capabilities'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -19,7 +19,7 @@ const relationshipOptions = Object.values(RelationshipStatus).map(relationshipSt
 export const UpdateUserSubmitter = Submitter.fromCapability({
     capability: userCapabilities.update,
     // The user's pages live under the username, so a new one moves them.
-    navigateOnSuccess: (saved, navigateWith, user) => omegaLinks.userSettings(user),
+    navigateOnSuccess: (saved, navigateWith, user) => userRoutes.user(user).settings.href,
 }, ({ Field }) => <>
     <Field kind="string" label="Fornavn" name="firstname" />
     <Field kind="string" label="Etternavn" name="lastname" />

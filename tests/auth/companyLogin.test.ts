@@ -6,6 +6,7 @@ import { sessionFromCookie } from '@/auth/sso/session'
 import { companyLoginCallbackUrl } from '@/app/(careers)/career/(company-auth)/company-login/companyLoginCallbackUrl'
 import { DomainConfig } from '@/lib/sites/domainConfig'
 import { DomainContext } from '@/lib/sites/context'
+import { QueryParams } from '@/lib/queryParams/queryParams'
 import { prisma } from '@/prisma-pn-client-instance'
 import { companyUserAuthOperations } from '@/services/careers/companies/users/auth/operations'
 import { recordSentMail } from 'tests/utils'
@@ -177,14 +178,16 @@ test('the links of the mails to a company user go to the auth domain', async () 
 })
 
 describe('the page the company login lands on', () => {
-    const landing = (callbackUrl: string) => companyLoginCallbackUrl({ callbackUrl })
+    const landing = (callbackUrl: string) => (
+        companyLoginCallbackUrl(QueryParams.callbackUrl.decode({ callbackUrl }))
+    )
 
     test('is a page of the career site', () => {
         expect(landing('/career/job-ads/stilling-12')).toBe('/career/job-ads/stilling-12')
         expect(landing('/career')).toBe('/career')
         expect(landing('/career/companies?company-name=a#b')).toBe('/career/companies?company-name=a#b')
         expect(landing('/career#jobs')).toBe('/career#jobs')
-        expect(companyLoginCallbackUrl({})).toBeNull()
+        expect(companyLoginCallbackUrl(null)).toBeNull()
     })
 
     test('is nothing that leaves the app or the career site, so the login lands on the frontpage', () => {

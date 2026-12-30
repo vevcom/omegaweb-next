@@ -2,8 +2,8 @@
 import { revueGroupsAtOrdersKind, tickedRevueGroupOrderKind } from './RevueGroupOrderKinds'
 import { revueKinds } from './RevueKinds'
 import { RevuePaletteFields } from './RevuePaletteFields'
-import { revueLinks } from '@/app/(revue)/links'
-import { revueAdminLinks } from '@/app/(revue)/revue/(static-theme)/admin/links'
+import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
+import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
 import { defaultRevuePalette } from '@/app/(revue)/_lib/revueTheme'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -26,7 +26,7 @@ export const UpdateRevueSubmitter = Submitter.fromCapability(
         // A revue's year is its address, so a new year goes to it.
         navigateOnSuccess: (saved, { year, on }: RevueSettingsOn, updated) => {
             if (updated.year === year) return null
-            return on === 'admin' ? revueAdminLinks.revue(updated) : revueLinks.revue(updated)
+            return on === 'admin' ? revueAdminRoutes.revues.revue(updated).href : revueYearRoutes.revue(updated).href
         },
     },
     ({ Field, Values }) => ({ palette }: { palette: RevuePalette }) => <>
@@ -48,7 +48,9 @@ export const CreateRevueSubmitter = Submitter.fromCapability(
             revueGroupsAtOrders: revueGroupsAtOrdersKind,
             tickedRevueGroupOrder: tickedRevueGroupOrderKind,
         },
-        navigateOnSuccess: (saved, on: RevueCreatedOn, created) => (on === 'frontpage' ? revueLinks.revue(created) : null),
+        navigateOnSuccess: (saved, on: RevueCreatedOn, created) => (
+            on === 'frontpage' ? revueYearRoutes.revue(created).href : null
+        ),
     },
     ({ Field, List, Values }) => ({ groups }: { groups: RevueGroupsForNewRevue | null }) => {
         const revueFields = <>

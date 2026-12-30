@@ -5,7 +5,7 @@ import { ResetPasswordTemplate } from '@/lib/email/templates/resetPassword'
 import { generateResetPasswordJWT } from '@/services/accountFlows/tokens'
 import { userOperations } from '@/services/users/operations'
 import { DomainContext } from '@/lib/sites/context'
-import { authLinks } from '@/pageKits/auth/links'
+import { authRoutes } from '@/pageKits/auth/routes'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { z } from 'zod'
 import type { Site } from '@/lib/sites/site'
@@ -20,7 +20,7 @@ export async function sendResetPasswordMail(email: string, site: Site) {
 
     const jwt = generateResetPasswordJWT('resetpassword', user.id, user.email, resetPasswordExpiration)
 
-    const link = DomainContext.authDomainUrl(authLinks(authPagesOf(site)).resetPasswordForm(jwt))
+    const link = DomainContext.authDomainUrl(authRoutes(authPagesOf(site)).resetPasswordForm.query({ token: jwt }).href)
 
     await sendMailOperations.sendSystemMail.internalCall({
         data: {

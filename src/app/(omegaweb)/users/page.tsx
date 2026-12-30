@@ -7,13 +7,13 @@ import { Form } from '@/components/Form/Form'
 import UserListFiltersProvider from '@/contexts/UserListFilters'
 import UserListFiltersToggle from '@/components/User/UserList/UserListFiltersToggle'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
-import { QueryParams } from '@/lib/queryParams/queryParams'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { serverPage } from '@/app/ServerPage'
-import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
-    operation: async ({ searchParams }: PageOperationArgs) => ({
-        search: QueryParams.search.decode(searchParams) ?? '',
+    route: userRoutes.list,
+    operation: async ({ searchParams }) => ({
+        search: searchParams.search ?? '',
         groups: await groupServerCapabilities.readExpandedOfAllTypes({}),
     }),
     metadata: () => ({ title: 'Brukere' }),

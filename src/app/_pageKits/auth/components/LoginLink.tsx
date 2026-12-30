@@ -1,6 +1,6 @@
 'use client'
 import useDomainContext from '@/hooks/useDomainContext'
-import { authLinks } from '@/pageKits/auth/links'
+import { signInHref } from '@/pageKits/auth/flowHrefs'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import type { AuthPagesConfig } from '@/pageKits/auth/config'
 import type { ReactNode } from 'react'
@@ -14,5 +14,5 @@ type PropTypes = {
 /** The login of a site in its navigation, coming back to the page it sits on. */
 export default function LoginLink({ config, className, children = 'Logg inn' }: PropTypes) {
     const { path } = useDomainContext()
-    return <SiteLink href={authLinks(config).login({ callbackUrl: path })} className={className}>{children}</SiteLink>
+    return <SiteLink href={signInHref(config, { callbackUrl: path })} className={className}>{children}</SiteLink>
 }

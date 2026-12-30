@@ -1,5 +1,5 @@
 import ImageCard from '@/components/ImageCard/ImageCard'
-import { omegaLinks } from '@/app/(omegaweb)/links'
+import { newsRoutes } from '@/app/(omegaweb)/news/routes'
 import type { SimpleNewsArticle } from '@/services/news/types'
 
 type PropTypes = {
@@ -9,7 +9,7 @@ type PropTypes = {
 export default function NewsCard({ news }: PropTypes) {
     return (
         <ImageCard
-            href={omegaLinks.news(news)}
+            href={newsRoutes.article(news).href}
             title={news.articleName}
             image={news.coverImage}
         >
