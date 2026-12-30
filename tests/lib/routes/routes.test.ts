@@ -105,7 +105,7 @@ describe('a route', () => {
     })
 })
 
-test('a part tells the addresses of its pages, and a page its own', () => {
+test('a part tells the addresses of its pages, and a page or a folder its own', () => {
     expect(addressesOfRoutes(careers)).toEqual([
         '/career', '/career/users/[username]', '/career/users/[username]/posts',
         '/career/users/[username]/posts/[postId]', '/career/companies', '/career/companies/[nameAndId]',
@@ -115,5 +115,6 @@ test('a part tells the addresses of its pages, and a page its own', () => {
     expect(addressesOfRoutes({})).toBeNull()
     expect(addressOfRoute(user.posts.post)).toBe('/career/users/[username]/posts/[postId]')
     expect(addressOfRoute(careers.index)).toBe('/career')
-    expect(addressOfRoute(kind)).toBeNull()
+    expect(addressOfRoute(kind)).toBe('/career/kinds/[kind]')
+    expect(addressOfRoute(user({ username: 'a' }))).toBeNull()
 })

@@ -99,20 +99,17 @@ export function addressesOfRoutes(part: unknown): string[] | null {
     return isPart(part) ? part[addresses] : null
 }
 
-/** The address of a page, its data in brackets as the folders have it. Null for what is no page's route. */
+/** The address of a page or a folder, its data in brackets as the folders have it. Null for what is no route. */
 export function addressOfRoute(route: unknown): string | null {
-    return isPageRoute(route) ? route[placed].address : null
+    return isRoute(route) ? route[placed].address : null
 }
 
 function isPart(part: unknown): part is Routes<SiteName, Pages> {
     return typeof part === 'object' && part !== null && addresses in part
 }
 
-function isPageRoute(route: unknown): route is PageRoute<object, unknown> {
-    if (route === null || (typeof route !== 'object' && typeof route !== 'function') || !(placed in route)) return false
-    const place = route[placed]
-    return typeof place === 'object' && place !== null && 'node' in place
-        && typeof place.node === 'object' && place.node !== null && 'hasPage' in place.node && place.node.hasPage === true
+function isRoute(route: unknown): route is LayoutRoute<object> {
+    return route !== null && (typeof route === 'object' || typeof route === 'function') && placed in route
 }
 
 /** Where a node stands: under the path of the one above it, with the data of all of them. */

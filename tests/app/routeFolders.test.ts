@@ -6,12 +6,22 @@ import { dirname, resolve } from 'node:path'
 
 /*
  * Every top-level folder of a site's addresses is a part with its own routes.ts, the site's top is one more, and so is
- * a page kit wherever it is mounted. Folders in parentheses are seen through.
+ * a page kit wherever it is mounted. Folders in parentheses are seen through. Every page takes its route, and so does
+ * every layout built with serverLayout.
  */
+
+/** What takes no route, and why. A page of a kit is named by the file of the kit. */
+const withoutRoute = new Map([
+    ['(omegaweb)/lockers/[id]/page.tsx', 'shows a view of its own for an id that is no number'],
+    ['(revue)/revue/[year]/layout.tsx', 'keeps the plain theme for what is no year'],
+    ['_pageKits/auth/pages/LogoutPage.tsx', 'is not built with serverPage'],
+    ['_pageKits/mailServer/pages/MailServerFrontpage.tsx', 'is not built with serverPage, and only sends the visitor on'],
+])
 
 const appDir = resolve(process.cwd(), 'src/app')
 const files = readdirSync(appDir, { recursive: true, encoding: 'utf8' }).filter(file => file.startsWith('('))
 const pageFiles = files.filter(file => /(^|\/)page\.tsx$/.test(file))
+const layoutFiles = files.filter(file => /(^|\/)layout\.tsx$/.test(file) && sourceOf(file).includes('serverLayout('))
 const routesFiles = files.filter(file => /(^|\/)routes\.ts$/.test(file))
 
 /** What each routes.ts exports of parts, by name. A page names its route by it. */
@@ -32,6 +42,11 @@ test('every routes.ts gives one part, by a name no other has', () => {
 
 test('the pages are found', () => {
     expect(pageFiles.length).toBeGreaterThan(150)
+    expect(layoutFiles.length).toBeGreaterThan(5)
+})
+
+test('what is listed as without a route has none', () => {
+    expect(Array.from(withoutRoute.keys()).filter(file => namesRoute(sourceOf(file)))).toEqual([])
 })
 
 test('a routes.ts stands at the top of a site, in a top-level folder of it, or where a page kit is mounted', () => {
@@ -54,11 +69,11 @@ describe.each(routesFiles)('%s', routesFile => {
             .toEqual(pagesOfPart.map(file => addressOf(dirname(file))).toSorted())
     })
 
-    test('has no page that takes the route of another', () => {
-        const taken = pagesOfPart
-            .map(file => ({ file, route: routeTakenBy(file, routesFile) }))
-            .filter(({ route }) => route !== null)
-        expect(taken).toEqual(taken.map(({ file }) => ({ file, route: addressOf(dirname(file)) })))
+    test('has pages and layouts that each take their own route', () => {
+        const takers = [...pagesOfPart, ...layoutFiles.filter(file => routesFileOf(file) === routesFile)]
+            .filter(file => !withoutRoute.has(fileNamingRoute(file)))
+        expect(takers.map(file => ({ file, route: routeTakenBy(file, routesFile) })))
+            .toEqual(takers.map(file => ({ file, route: addressServedBy(file) })))
     })
 })
 
@@ -67,44 +82,56 @@ function addressOf(folder: string) {
     return `/${folder.split('/').filter(name => !name.startsWith('(')).join('/')}`
 }
 
+/** The address a page or a layout stands at. The layout of a whole site stands above the folder of its address. */
+function addressServedBy(file: string) {
+    return isSiteTop(file) ? addressesOfRoutes(partOf(`${dirname(file)}/routes.ts`))?.at(0) : addressOf(dirname(file))
+}
+
 function depthInSite(folder: string) {
     const address = addressOf(folder)
     return Site.ofPath(address).pathOn(address).split('/').filter(name => name !== '').length
 }
 
-function isSiteTop(routesFile: string) {
-    return !dirname(routesFile).includes('/')
+function isSiteTop(file: string) {
+    return !dirname(file).includes('/')
 }
 
 function isMountOfKit(routesFile: string) {
     return /from '@\/pageKits\/\w+\/routes'/.test(sourceOf(routesFile))
 }
 
-/** The nearest routes.ts above a page. */
-function routesFileOf(pageFile: string): string | null {
+/** The nearest routes.ts above a page or a layout. */
+function routesFileOf(servedFile: string): string | null {
     return routesFiles
-        .filter(file => pageFile.startsWith(`${dirname(file)}/`))
+        .filter(file => servedFile.startsWith(`${dirname(file)}/`))
         .toSorted((one, other) => other.length - one.length)
         .at(0) ?? null
 }
 
 /**
- * The address of the route a page is given, read from its source: `route: fooRoutes.bar`, or, for a page of a kit,
- * `route: fooRoutes(config).bar` where the kit makes it, with the config of the mount.
+ * The address of the route a page or a layout is given, read from its source: `route: fooRoutes.bar`, or, for a page of a
+ * kit, `route: fooRoutes(config).bar` where the kit makes it, with the config of the mount. What is written in any other
+ * way is told as such, and is no address.
  */
-function routeTakenBy(pageFile: string, routesFile: string): string | null {
-    const source = sourceOf(pageFile)
-    const [, own] = /\broute: (\w+(?:\.\w+)+)/.exec(source) ?? []
-    if (own) {
-        const [name, ...members] = own.split('.')
-        return addressOfRoute(memberOf(partNamed(name), members)) ?? `no route: ${own}`
-    }
-    const [, kitPage] = /from '@\/pageKits\/(\w+\/pages\/\w+)'/.exec(source) ?? []
-    if (!kitPage) return null
-    const [, ofKit] = /\broute: \w+\(config\)\.(\w+(?:\.\w+)*)/.exec(sourceOf(`_pageKits/${kitPage}.tsx`)) ?? []
-    if (!ofKit) return null
-    if (!source.includes(`from '@/app/${dirname(routesFile)}/config'`)) return 'the config of another mount'
-    return addressOfRoute(memberOf(partOf(routesFile), ofKit.split('.'))) ?? `no route: ${ofKit}`
+function routeTakenBy(file: string, routesFile: string): string {
+    const naming = fileNamingRoute(file)
+    const source = sourceOf(naming)
+    if (!namesRoute(source)) return 'takes no route'
+    const [, part, config, members] = /\broute: (\w+)(\(config\))?\.(\w+(?:\.\w+)*),?\n/.exec(source) ?? []
+    if (!part || (naming !== file) !== (config !== undefined)) return 'takes a route this test cannot read'
+    const configOfMount = `from '@/app/${dirname(routesFile)}/config'`
+    if (config && !sourceOf(file).includes(configOfMount)) return 'the config of another mount'
+    return addressOfRoute(memberOf(config ? partOf(routesFile) : partNamed(part), members.split('.'))) ?? 'no such route'
+}
+
+/** The file a page's route is written in: that of the kit for a page of one, and else its own. */
+function fileNamingRoute(file: string) {
+    const [, kitPage] = /from '@\/pageKits\/(\w+\/pages\/\w+)'/.exec(sourceOf(file)) ?? []
+    return kitPage ? `_pageKits/${kitPage}.tsx` : file
+}
+
+function namesRoute(source: string) {
+    return /\broute\s*[:,]/.test(source)
 }
 
 function partOf(routesFile: string): unknown {
