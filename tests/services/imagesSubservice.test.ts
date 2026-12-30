@@ -807,10 +807,11 @@ describe('the upload of many images to a collection', () => {
         expect(images.map(({ name }) => name)).toEqual(['første', 'andre'])
     })
 
+    const tooLong = 'Navnet kan være høyst 50 tegn. Gi filen et kortere navn, eller slå av «Bruk filnavn som navn».'
     test.each([
         { name: 'b', useFileName: false, message: 'b.png: Navnet må være minst 2 tegn' },
-        { name: 'x'.repeat(51), useFileName: true, message: `${'x'.repeat(51)}.png: Navnet kan være høyst 50 tegn` },
-        { name: 'x'.repeat(101), useFileName: true, message: `${'x'.repeat(101)}.png: Navnet kan være høyst 50 tegn` },
+        { name: 'x'.repeat(51), useFileName: true, message: `${'x'.repeat(51)}.png: ${tooLong}` },
+        { name: 'x'.repeat(101), useFileName: true, message: `${'x'.repeat(101)}.png: ${tooLong}` },
         { name: 'x'.repeat(101), useFileName: false, message: `${'x'.repeat(101)}.png: Navnet kan være høyst 100 tegn` },
     ])('saves nothing and says which when the name of one of them is refused: $message', async ({
         name, useFileName, message,
@@ -820,6 +821,26 @@ describe('the upload of many images to a collection', () => {
         expect(await prisma.image.count({ where: { collectionId } })).toBe(0)
         expect(refusal).toMatchObject({
             parseError: { error: { issues: [{ path: ['imageFiles', 1], message }] } },
+        })
+    })
+
+    test.each([
+        ['photo.png', 'photo'],
+        ['ab.c.d.png', 'ab.c.d'],
+        ['a.b.c.png', 'a.b.c'],
+        ['a..png', 'a.'],
+        ['photo', 'photo'],
+        ['photo.', 'photo'],
+        ['Blåtur på fjellet 12.05.26.png', 'Blåtur på fjellet 12.05.26'],
+        [`${'x'.repeat(48)}.x.png`, `${'x'.repeat(48)}.x`],
+    ])('calls the image of the file «%s» «%s»', async (fileName, name) => {
+        await uploadMany([new File([pngBuffer], fileName, { type: 'image/png' })])
+        expect(await prisma.image.findFirst({ where: { collectionId } })).toMatchObject({ name, alt: name })
+    })
+
+    test.each(['.png', 'a.png'])('refuses the name of the file «%s» as too short', async fileName => {
+        await expect(uploadMany([new File([pngBuffer], fileName, { type: 'image/png' })])).rejects.toMatchObject({
+            parseError: { error: { issues: [{ message: `${fileName}: Navnet må være minst 2 tegn` }] } },
         })
     })
 

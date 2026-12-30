@@ -28,7 +28,8 @@ En komité, klasse eller interessegruppe du legger til her, gjelder bare for ord
 1. Trykk på pilen opp øverst på siden for albumet.
 2. Trykk på den stiplede boksen øverst i vinduet, og velg bildene. De kommer i lista under boksen.
 3. Skriv gjerne hvem som tok dem under **Kreditering**, og velg **Lisens**.
-4. Slå på **Bruk filnavn som navn** hvis bildene skal hete det samme som filene.
+4. Slå på **Bruk filnavn som navn** hvis bildene skal hete det samme som filene, uten endelsen, for eksempel
+   `.png`.
 5. Trykk på den blå knappen **Last opp**, og vent til vinduet lukker seg.
 
 Trykk **Last opp ett bilde** hvis du vil gi bildet et eget navn og en **Alternativ tekst**, som leses opp for dem som ikke
