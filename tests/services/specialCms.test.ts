@@ -86,7 +86,7 @@ describe('special cms parts of an owner', () => {
             params: { special: 'FRONTPAGE_2' },
         })
         const before = await prisma.cmsParagraph.findUniqueOrThrow({ where: { id: paragraph.id } })
-        const markdown = `[a]: https://omega.ntnu.no/${'a'.repeat(10_000)}\n\n${'[a] '.repeat(1_000)}`
+        const markdown = `[a]: https://omega.ntnu.no/${'a'.repeat(500)}\n\n${'[a] '.repeat(1_000)}`
 
         await expect(frontpageOperations.cmsParagraphs.updateContent({
             params: { paragraphId: paragraph.id },

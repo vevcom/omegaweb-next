@@ -3,6 +3,10 @@ import { Session } from '@/auth/session/Session'
 import { ParseError, Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { userOperations } from '@/services/users/operations'
+import { bioMaxLength } from '@/services/users/constants'
+import { paragraphMarkdownLimits } from '@/services/cms/paragraphs/constants'
+import { parseData } from '@/services/parseData'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 import { decryptAndComparePassword } from '@/auth/passwordHash'
 import { describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
@@ -360,6 +364,59 @@ describe('the profile picture', () => {
             params: { paging: { page: { pageSize: 10, page: 0, cursor: null } } },
             session: admin,
         })).resolves.toBeInstanceOf(Array)
+    })
+})
+
+describe('updateBioParagraphContent', () => {
+    const tooLong = 'Bioen er for lang: den kan ha høyst 5000 tegn.'
+
+    const bioOf = async (userId: number) => (await prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: { bioParagraph: true },
+    })).bioParagraph
+
+    const saveBio = async (user: Awaited<ReturnType<typeof createInvitedUser>>, markdown: string) =>
+        userOperations.updateBioParagraphContent({
+            implementationParams: { userId: user.id },
+            params: { paragraphId: (await bioOf(user.id)).id },
+            data: { markdown },
+            session: sessionOf(user),
+        })
+
+    test('the form says how long a bio may be, also of one longer than any paragraph may be', () => {
+        const { data } = userCapabilities.updateBioParagraphContent
+        expect(parseData(data, { markdown: 'a'.repeat(bioMaxLength) }).success).toBe(true)
+        expect(parseData(data, { markdown: 'a'.repeat(paragraphMarkdownLimits.length + 1) }).error?.issues)
+            .toEqual([expect.objectContaining({ path: ['markdown'], message: tooLong })])
+    })
+
+    test('a bio of the most it may hold is saved, and one longer is refused with how long it may be', async () => {
+        const user = await createInvitedUser('biolength')
+        const longest = 'a'.repeat(bioMaxLength)
+
+        expect(await saveBio(user, longest)).toMatchObject({ contentMd: longest })
+        await expect(saveBio(user, `${longest}b`)).rejects.toMatchObject({
+            errorCode: 'BAD DATA',
+            parseError: { error: { issues: [{ path: ['markdown'], message: tooLong }] } },
+        })
+        expect(await bioOf(user.id)).toMatchObject({ contentMd: longest })
+    })
+
+    test('a longer bio stored before the limit is still read whole, and stays when its next save is refused', async () => {
+        const user = await createInvitedUser('biostored')
+        const contentMd = 'a'.repeat(20_000)
+        const contentHtml = `<p>${contentMd}</p>`
+        await prisma.cmsParagraph.update({
+            where: { id: (await bioOf(user.id)).id },
+            data: { contentMd, contentHtml },
+        })
+
+        await expect(saveBio(user, `${contentMd}b`)).rejects.toMatchObject({ errorCode: 'BAD DATA' })
+        const { user: read } = await userOperations.readProfile({
+            params: { username: user.username },
+            session: sessionOf(user),
+        })
+        expect(read.bioParagraph).toMatchObject({ contentMd, contentHtml })
     })
 })
 

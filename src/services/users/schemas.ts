@@ -1,4 +1,6 @@
-import { profileImageExtensions } from './constants'
+import { bioMaxLength, profileImageExtensions } from './constants'
+import { paragraphMarkdownLimits } from '@/services/cms/paragraphs/constants'
+import { costlyMarkdownIssue } from '@/lib/markdown/markdownCost'
 import { imageFileSchemaOf } from '@/services/images/subservice/schemas'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { Sex, RelationshipStatus, Theme } from '@/prisma-generated-pn/enums'
@@ -7,6 +9,16 @@ import { unreachableUsernames } from '@/lib/sites/userPath'
 import { z } from 'zod'
 
 const acceptTermsMessage = 'Du må godta vilkårene for å bruke siden.'
+
+/** The markdown of a bio, held to its own length before the limits of every paragraph, whose length is another. */
+export const userBioDataSchema = z.object({
+    markdown: z.string().superRefine((markdown, context) => {
+        const issue = markdown.length > bioMaxLength
+            ? `Bioen er for lang: den kan ha høyst ${bioMaxLength} tegn.`
+            : costlyMarkdownIssue(markdown, paragraphMarkdownLimits)
+        if (issue) context.addIssue({ code: z.ZodIssueCode.custom, message: issue })
+    }),
+})
 
 export const userDataFieldSchemas = z.object({
     username: z.string().max(50).min(2).toLowerCase()

@@ -77,9 +77,7 @@ const shows = defineKind.controlled<{ writes: string, props: Record<never, never
 describe('a form that starts over', () => {
     test('makes nothing anew under it that is no field, such as an inner submitter with what it holds unsaved', () => {
         const { DecidedForm } = madeForm()
-        const { DecidedForm: InnerForm } = form[0].makeForm<{ text: string }, SpecsOf<typeof everyKind>, never>({
-            dataSchema: z.object({ text: z.string() }),
-        })
+        const { DecidedForm: InnerForm } = form[0].makeForm<{ text: string }, SpecsOf<typeof everyKind>, never>({})
         const inner = <InnerForm
             decided={savedBy(z.object({ text: z.string() }))}
             target="inner"
@@ -172,7 +170,7 @@ function RemembersWhatItWasGiven() {
 
 /** A form that saves itself and puts back what it started from when a save is refused. */
 function madeForm() {
-    return form[0].makeForm<Values, SpecsOf<typeof everyKind>, never>({ dataSchema: schema, revertToDefaultsOnError: true })
+    return form[0].makeForm<Values, SpecsOf<typeof everyKind>, never>({ revertToDefaultsOnError: true })
 }
 
 function heldStore() {

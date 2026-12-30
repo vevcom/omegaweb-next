@@ -24,7 +24,8 @@ import { sendEmailChangedMail } from '@/lib/email/systemMail/emailChanged'
 import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
 import { sendUserInvitationEmail } from '@/lib/email/systemMail/userInvitation'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import { ServiceError } from '@/services/error'
+import { parseData } from '@/services/parseData'
+import { ParseError, ServiceError } from '@/services/error'
 import { socialInputsSelection } from '@/services/socialIcons/constants'
 import { implementSocialIconsUpdate } from '@/services/socialIcons/implement'
 import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
@@ -358,6 +359,10 @@ export const userOperations = {
                 where: { id: implementationParams.userId },
                 select: { bioParagraphId: true },
             })).bioParagraphId === params.paragraphId,
+        beforeRun: ({ data }) => {
+            const bioParse = parseData(userContract.updateBioParagraphContent.data, data)
+            if (!bioParse.success) throw new ParseError(bioParse, 'data')
+        },
     }),
 
     updateSocialIcons: implementSocialIconsUpdate(userContract.updateSocialIcons, {

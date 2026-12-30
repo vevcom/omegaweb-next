@@ -55,9 +55,8 @@ const AUTOSAVE_DELAY = 1000
 
 /**
  * What `Submitter.fromCapability` and `Submitter.fromContract` build on: the form taking its capability decided,
- * `DecidedForm`, and its members. `dataSchema` is the schema the capability's
- * data is checked with, and `softCheck` the one its values are checked with softly. `Sent` is what
- * the capability takes, of which the form's `Data` is the `member`, when it is given one.
+ * `DecidedForm`, and its members. The values are checked with the schema of that capability, and softly with
+ * `softCheck`. `Sent` is what the capability takes, of which the form's `Data` is the `member`, when it is given one.
  */
 export function makeForm<
     Data extends Sent,
@@ -66,7 +65,6 @@ export function makeForm<
     Result = unknown,
     Sent extends FormValues = Data,
 >({
-    dataSchema,
     kinds,
     navigateOnSuccess,
     softCheck,
@@ -74,7 +72,6 @@ export function makeForm<
     member,
     inParts,
 }: {
-    dataSchema: z.ZodTypeAny | undefined,
     kinds?: Kinds<Specs>,
     // A method, whose parameters the compiler compares both ways, so that one that takes a `navigateWith` fits:
     // `NavigateWithInput` holds every mount to give it that, and gives none to the others.
@@ -148,16 +145,17 @@ export function makeForm<
             lastSaves, saveBar, target, defaultValues, startRefresh, refresh: refreshAsLastGiven,
         })
         const [store] = useState(() => createFormStore(
-            values => (dataSchema === undefined ? [] : checkSent(dataSchema, inParts, values)),
+            // An owner may hold the data of a sub-contract's entry to more than the entry does, as a bio's length.
+            values => (decided.data === undefined ? [] : checkSent(decided.data, inParts, values)),
             defaultValues,
             autosave ? { delayMs: AUTOSAVE_DELAY, save: values => saveItself(latest.current, values) } : undefined,
             softCheck && {
                 keys: softCheck.reads,
                 issues: (values, startedFrom) => softIssuesOf(
                     softCheck,
-                    leftBySave(dataSchema, values, startedFrom, softCheck.reads),
+                    leftBySave(decided.data, values, startedFrom, softCheck.reads),
                 ),
-                settle: (sent, before) => leftBySave(dataSchema, sent, before, softCheck.reads),
+                settle: (sent, before) => leftBySave(decided.data, sent, before, softCheck.reads),
             },
             { revertToDefaultsOnError, alwaysSent: member && Object.keys(member) },
         ))
