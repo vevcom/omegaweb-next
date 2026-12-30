@@ -21,6 +21,9 @@ export type UserProfile = Prisma.UserGetPayload<{ select: typeof userProfileSele
 export type UserFiltered = Prisma.UserGetPayload<{ select: typeof userPrivateSelection }>
 export type UserBasicWithEmail = UserBasic & Pick<UserProfile, 'email'>
 
+/** By the id of the user. */
+export type RelationshipStatuses = Partial<Record<number, RelationshipStatus>>
+
 export type StandardMembeships = {
     class?: ClassLevel
     studyProgramme?: string

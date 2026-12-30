@@ -8,8 +8,7 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { ClassLevelConfig } from '@/services/groups/constants'
-import { sexConfig } from '@/services/users/constants'
-import { RelationshipStatus } from '@/prisma-generated-pn-types'
+import { relationshipStatusConfig, sexConfig } from '@/services/users/constants'
 import { userLib } from '@/services/users/lib'
 import type { userOperations } from '@/services/users/operations'
 import type { ReactNode } from 'react'
@@ -36,13 +35,6 @@ export const profileLabelClassName = 'w-[10em] inline-block font-medium text-pri
 export default function UserProfile({ profile, highlights, groups, actions, details }: PropTypes) {
     const { activeStudyProgrammes } = profile.groups
     const omegaMembership = profile.omegaMembership
-
-    // NOT_SPECIFIED has no colour, so its profile picture gets no ring.
-    const relationshipColour: Partial<Record<RelationshipStatus, string>> = {
-        [RelationshipStatus.SINGLE]: 'green',
-        [RelationshipStatus.ITS_COMPLICATED]: 'yellow',
-        [RelationshipStatus.TAKEN]: 'red',
-    }
 
     function memberhipTitle(): string {
         switch (omegaMembership.level) {
@@ -86,7 +78,7 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
             <ProfilePicture
                 width={240}
                 profileImage={profile.user.image}
-                ringColor={relationshipColour[profile.user.relationshipStatus]}
+                ringColor={relationshipStatusConfig[profile.user.relationshipStatus].ringColor}
             />
             <div
                 className="

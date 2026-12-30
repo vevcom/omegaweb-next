@@ -58,6 +58,7 @@ export const userParamsFieldSchemas = z.object({
     id: z.number(),
     site: siteNameSchema,
     userId: z.number(),
+    userIds: z.array(z.number()),
     username: z.string(),
     firstname: z.string(),
     lastname: z.string(),

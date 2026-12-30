@@ -3,19 +3,20 @@ import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { serverPage } from '@/app/ServerPage'
 import UserCard from '@/components/User/UserCard'
+import { relationshipStatusesFor } from '@/components/User/relationshipStatusesFor'
 
 const { page, generateMetadata } = serverPage({
     route: committeeRoutes.committee.members,
-    operation: async ({ params }) => {
+    operation: async ({ params, session }) => {
         const committee = await getCommittee(params.shortName)
         const members = await committeeServerCapabilities.groupType.readMembers({
             params: {
                 groupId: committee.groupId,
             }
         })
-        return members
+        return { members, relationshipStatuses: await relationshipStatusesFor(session, members) }
     },
-    render: ({ data: members }) => {
+    render: ({ data: { members, relationshipStatuses } }) => {
         const membersGroupedByOrder = members.reduce((acc, member) => {
             const order = member.order
             if (!acc[order]) {
@@ -41,6 +42,7 @@ const { page, generateMetadata } = serverPage({
                                 key={i}
                                 user={member.user}
                                 subText={member.title}
+                                relationshipStatus={relationshipStatuses[member.userId]}
                             />
                         ))}
                     </div>

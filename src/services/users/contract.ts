@@ -50,6 +50,12 @@ export const userContract = defineContract('users', {
         params: username,
         authorizer: userFieldOrUsersUse,
     },
+    // Apart from the reads of a group's members and of an event's registrations, since those also reach some who
+    // may not open a profile.
+    readRelationshipStatuses: {
+        params: userParamsFieldSchemas.pick({ userIds: true }),
+        authorizer: Require.permission('USERS_USE'),
+    },
     readPage: {
         params: userReadPageParamsSchema,
         authorizer: Require.permission('USERS_USE'),

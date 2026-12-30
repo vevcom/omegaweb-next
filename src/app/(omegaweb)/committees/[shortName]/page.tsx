@@ -5,12 +5,13 @@ import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import SocialIcons, { socialIconsOnPageClassName } from '@/components/SocialIcons/SocialIcons'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import UserCard from '@/components/User/UserCard'
+import { relationshipStatusesFor } from '@/components/User/relationshipStatusesFor'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { serverPage } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
     route: committeeRoutes.committee,
-    operation: async ({ params }) => {
+    operation: async ({ params, session }) => {
         const committee = await getCommittee(params.shortName)
 
         const [paragraph, members] = await Promise.all([
@@ -23,7 +24,9 @@ const { page, generateMetadata } = serverPage({
             }),
         ])
 
-        return { committee, paragraph, members }
+        const relationshipStatuses = await relationshipStatusesFor(session, members)
+
+        return { committee, paragraph, members, relationshipStatuses }
     },
     metadata: (data) => ({ title: data.committee.name }),
     render: ({ data }) => (
@@ -61,6 +64,7 @@ const { page, generateMetadata } = serverPage({
                     key={i}
                     user={member.user}
                     subText={member.title}
+                    relationshipStatus={data.relationshipStatuses[member.userId]}
                 />)}
             </div>
         </div>

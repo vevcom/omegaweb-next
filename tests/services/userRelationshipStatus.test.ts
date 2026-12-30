@@ -114,3 +114,25 @@ describe('the lists of those whose profile the reader may not open', () => {
         await expect(read({ relationshipStatus: 'SINGLE' })).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
     })
 })
+
+describe('the status of given users', () => {
+    const idsOf = async (...usernames: string[]) => (await prisma.user.findMany({
+        where: { username: { in: usernames } },
+        select: { id: true },
+        orderBy: { username: 'asc' },
+    })).map(({ id }) => id)
+
+    test('is read by a member, but for the archived', async () => {
+        const userIds = await idsOf('single-a', 'single-archived', 'single-taken')
+        expect(await userOperations.readRelationshipStatuses({ params: { userIds }, session: sessionOf('USERS_USE') }))
+            .toEqual({ [userIds[0]]: 'SINGLE', [userIds[2]]: 'TAKEN' })
+    })
+
+    test('is not read by one who may not read profiles', async () => {
+        const user = await insertTestUser('group-admin')
+        await expect(userOperations.readRelationshipStatuses({
+            params: { userIds: await idsOf('single-a') },
+            session: testSession({ user, permissions: ['COMMITTEE_USE'] }),
+        })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+    })
+})

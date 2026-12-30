@@ -2,8 +2,10 @@ import UserDisplayName from './UserDisplayName'
 import ProfilePicture from './ProfilePicture'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
+import { relationshipStatusConfig } from '@/services/users/constants'
 import type { CSSProperties } from 'react'
 import type { ExpandedImage } from '@/services/images/subservice/types'
+import type { RelationshipStatus } from '@/prisma-generated-pn-types'
 import type { UserCard as UserCardData } from '@/services/users/types'
 
 // TODO: Make nice and add picture
@@ -11,12 +13,15 @@ export default function UserCard({
     user,
     className,
     subText,
+    relationshipStatus,
 }: {
     user: UserCardData & {
         image: ExpandedImage
     },
     className?: string,
     subText?: string,
+    /** Draws its ring around the picture. Given only where the reader may see it, see `relationshipStatusesFor`. */
+    relationshipStatus?: RelationshipStatus,
 }) {
     const [topFlair] = [...user.flairs].sort((flairA, flairB) => flairA.rank - flairB.rank)
 
@@ -33,7 +38,11 @@ export default function UserCard({
             '--flairColor': `rgb(${topFlair.colorR}, ${topFlair.colorG}, ${topFlair.colorB})`,
         } as CSSProperties : undefined}
     >
-        <ProfilePicture profileImage={user.image} width={60} />
+        <ProfilePicture
+            profileImage={user.image}
+            width={60}
+            ringColor={relationshipStatus && relationshipStatusConfig[relationshipStatus].ringColor}
+        />
         <div>
             <h6>
                 <UserDisplayName user={user} width={18} />

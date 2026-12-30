@@ -1,5 +1,5 @@
 import { expandedImageIncluder, rasterExtensions } from '@/services/images/subservice/constants'
-import type { Prisma, Sex } from '@/prisma-generated-pn-types'
+import type { Prisma, RelationshipStatus, Sex } from '@/prisma-generated-pn-types'
 import type { UserPartition } from './types'
 
 export const maxNumberOfGroupsInFilter = 7
@@ -126,15 +126,19 @@ export const sexConfig = {
     }
 } as const satisfies Record<Sex, { title: string, pronoun: string, label: string }>
 
-export const relationshipStatusConfig = {
+/** `ringColor` is that of the ring around the user's picture. One who has not said gets no ring. */
+export const relationshipStatusConfig: Record<RelationshipStatus, { label: string, ringColor?: string }> = {
     SINGLE: {
-        label: 'Singel'
+        label: 'Singel',
+        ringColor: 'green',
     },
     TAKEN: {
-        label: 'I et forhold'
+        label: 'I et forhold',
+        ringColor: 'red',
     },
     ITS_COMPLICATED: {
-        label: 'Det er komplisert'
+        label: 'Det er komplisert',
+        ringColor: 'yellow',
     },
     NOT_SPECIFIED: {
         label: 'Ikke spesifisert'

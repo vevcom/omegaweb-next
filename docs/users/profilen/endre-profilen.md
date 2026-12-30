@@ -26,8 +26,11 @@ De som kan se profilen din, ser
 - komiteer, også dem du var med i før, og interessegruppene du er med i nå.
 
 Sivilstatusen du har valgt, står også i lista under **Broedre iitem Systre**, der andre kan velge å se bare dem med en
-bestemt sivilstatus. Har du skrevet en egen tekst om sivilstatusen, vises teksten bare på profilen. Velger du **Ikke
-spesifisert**, vises ingen av delene.
+bestemt sivilstatus. Har du skrevet en egen tekst om sivilstatusen, vises teksten bare på profilen.
+
+Sivilstatusen vises også som en farget ring rundt bildet ditt, på profilen og blant medlemmene av komiteer og
+interessegrupper: grønn for **Singel**, rød for **I et forhold** og gul for **Det er komplisert**. Velger du **Ikke
+spesifisert**, vises verken status, tekst eller ring.
 
 Mobilnummer og allergier vises ikke på profilen. Melder du deg på et arrangement, ser de som administrerer
 det både e-post, mobilnummer og allergier.

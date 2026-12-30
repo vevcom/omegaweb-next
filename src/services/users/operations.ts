@@ -38,7 +38,7 @@ import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import logger from '@/lib/logger'
 import crypto from 'node:crypto'
-import type { UserPagingReturn } from './types'
+import type { RelationshipStatuses, UserPagingReturn } from './types'
 import type { userReadPageParamsSchema } from './schemas'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
@@ -223,6 +223,21 @@ export const userOperations = {
 
             return { user, groups, class: userClass, omegaMembership }
         }
+    }),
+
+    /**
+     * The relationship status of each of the users, by their id. An archived user is left out, since nobody can open
+     * their profile.
+     */
+    readRelationshipStatuses: defineOperation(userContract.readRelationshipStatuses, {
+        read: true,
+        operation: async ({ prisma, params }): Promise<RelationshipStatuses> => {
+            const users = await prisma.user.findMany({
+                where: { id: { in: params.userIds }, ...userPartitions.unarchived },
+                select: { id: true, relationshipStatus: true },
+            })
+            return Object.fromEntries(users.map(user => [user.id, user.relationshipStatus]))
+        },
     }),
 
     /**

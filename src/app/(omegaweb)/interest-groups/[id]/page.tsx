@@ -12,13 +12,14 @@ import MigrateGroup from '@/components/Group/MigrateGroup'
 import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import UserCard from '@/components/User/UserCard'
+import { relationshipStatusesFor } from '@/components/User/relationshipStatusesFor'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import { userLib } from '@/services/users/lib'
 
 const { page, generateMetadata } = serverPage({
     route: interestGroupRoutes.interestGroup,
-    operation: async ({ params }) => {
+    operation: async ({ params, session }) => {
         const interestGroup = await interestGroupServerCapabilities.read({ params })
         const [members, expandedGroups, currentOrder] = await Promise.all([
             interestGroupServerCapabilities.groupType.readMembers({ params: { groupId: interestGroup.groupId } }),
@@ -28,7 +29,9 @@ const { page, generateMetadata } = serverPage({
 
         const expanded = expandedGroups.find(group => group.id === interestGroup.groupId)
 
-        return { interestGroup, members, expanded, currentOrder }
+        const relationshipStatuses = await relationshipStatusesFor(session, members)
+
+        return { interestGroup, members, relationshipStatuses, expanded, currentOrder }
     },
     capabilities: ({ interestGroup }) => ({
         addMembers: {
@@ -38,7 +41,7 @@ const { page, generateMetadata } = serverPage({
     }),
     metadata: (data) => ({ title: data.interestGroup.name }),
     render: ({ data, allowed }) => {
-        const { interestGroup, members, expanded, currentOrder } = data
+        const { interestGroup, members, relationshipStatuses, expanded, currentOrder } = data
         const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
         const migration = ClientCapabilities.bind(
             ClientCapabilities.under(interestGroupClientCapabilities, 'migration'),
@@ -118,6 +121,7 @@ const { page, generateMetadata } = serverPage({
                                     key={member.userId}
                                     user={member.user}
                                     subText={member.active ? member.title : `${member.title} (inaktiv)`}
+                                    relationshipStatus={relationshipStatuses[member.userId]}
                                 />
                             ))}
                         </div>
