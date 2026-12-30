@@ -319,6 +319,13 @@ describe('what a form does', () => {
             .toThrow('A step is inside a form that saves itself')
     })
 
+    test('a button that saves throws in a form that does not save itself', () => {
+        const { SaveWithSubmitter } = fixtures
+        expect(renderToStaticMarkup(<Form.Form submitter={SaveWithSubmitter} autosave />)).toContain('På Lerkendal')
+        expect(() => renderToStaticMarkup(<Form.Form submitter={SaveWithSubmitter} />))
+            .toThrow('A SaveWith is inside a form')
+    })
+
     test('with saveBar says whether anything is unsaved', () => {
         const { RenameSubmitter } = fixtures
         expect(renderToStaticMarkup(

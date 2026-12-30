@@ -21,11 +21,12 @@ områdene dine under **Chatområder**.
 ## Velg varsler fra chatten
 
 1. Gå til **Chat** på profilen din.
-2. Velg hva du vil ha under **Varsler**, og trykk **Lagre**. Det gjelder alt på chatten.
+2. Velg hva du vil ha under **Varsler**. Valget lagres med en gang, og gjelder alt på chatten.
 3. For hvert chatområde kan du velge noe eget for **Omtaler**, som er meldinger som nevner deg, og
    **Alle andre meldinger**.
 
-Vil du ikke ha noen varsler, fjerner du alle kryssene og trykker **Med underkanaler**.
+Vil du ikke ha noen varsler, fjerner du alle kryssene og trykker på ikonet **Bruk også for underkanalene** ved siden
+av dem. Svar **Ja** når du blir spurt.
 
 ## Hvis det ikke virker
 
