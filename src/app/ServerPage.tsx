@@ -43,6 +43,21 @@ type PageProps<Params extends object> = {
 /** The capabilities a page or layout declares, built from its data and the session of the request. */
 export type CapabilitiesOf<Data, Authorizers> = (data: Data, session: ServerPageSession) => Authorizers
 
+/** What {@link serverPage} builds a page from. */
+export type ServerPageDefinition<Params extends object, Data, Authorizers, Search> = {
+    route?: PageRoute<Params, Search>,
+    allowUnregistered?: boolean,
+    servedOn?: ServedOn,
+    operation: (args: PageOperationArgs<Params, Search>) => Awaitable<Data>,
+    capabilities?: CapabilitiesOf<Data, Authorizers>,
+    metadata?: (data: Data) => Metadata,
+    render: (args: {
+        data: Data,
+        allowed: AllowedOf<Authorizers>,
+        session: ServerPageSession,
+    }) => Awaitable<ReactNode>,
+}
+
 /** What `render` is given: the result of each capability the page declared, under the same key. */
 export type AllowedOf<Authorizers> = AllowedCapabilities<Extract<keyof Authorizers, string>>
 
@@ -190,19 +205,9 @@ export function serverPage<
     Data,
     Authorizers extends CapabilityAuthorizers<Authorizers> = Record<never, never>,
     Search = SearchParams,
->({ route, allowUnregistered = false, servedOn, operation, capabilities, metadata, render }: {
-    route?: PageRoute<Params, Search>,
-    allowUnregistered?: boolean,
-    servedOn?: ServedOn,
-    operation: (args: PageOperationArgs<Params, Search>) => Awaitable<Data>,
-    capabilities?: CapabilitiesOf<Data, Authorizers>,
-    metadata?: (data: Data) => Metadata,
-    render: (args: {
-        data: Data,
-        allowed: AllowedOf<Authorizers>,
-        session: ServerPageSession,
-    }) => Awaitable<ReactNode>,
-}): {
+>({
+    route, allowUnregistered = false, servedOn, operation, capabilities, metadata, render,
+}: ServerPageDefinition<Params, Data, Authorizers, Search>): {
     page: (props: PageProps<object>) => Promise<ReactNode>,
     generateMetadata: (props: PageProps<object>) => Promise<Metadata>,
 } {

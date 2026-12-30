@@ -8,7 +8,7 @@ import type { QueryParam } from '@/lib/queryParams/queryParam'
 const placed: unique symbol = Symbol('placed')
 const addresses: unique symbol = Symbol('addresses')
 
-/** Where a part of a site stands. Plain data, so a page kit's config passes it on to client components. */
+/** Where a part of a site stands. Plain data, so a page kit passes it on to client components. */
 export type Mount<OnSite extends SiteName = SiteName> = {
     site: OnSite,
     /** The path under the site's top, such as `/committees`. '' for the top itself. */
@@ -69,9 +69,31 @@ type SearchOf<Query extends QueryDeclaration> = {
 }
 
 /**
+ * The name of each page of a part, as its links have it: `event`, and `event.attendance` for one under it. A folder
+ * without a page has none.
+ */
+export type PageName<Part> = { [Name in keyof Part & string]: NamesFrom<Name, NodeOf<Part[Name]>> }[keyof Part & string]
+type NamesFrom<Name extends string, Node> = Node extends RouteNode
+    ? (Node['hasPage'] extends true ? Name : never) | NamesUnder<Name, Node['pages']>
+    : never
+// Of what may be any pages, as in the body of a generic function, the names have no end.
+type NamesUnder<Name extends string, Below> = string extends keyof Below
+    ? string
+    : { [Under in keyof Below & string]: NamesFrom<`${Name}.${Under}`, Below[Under]> }[keyof Below & string]
+type NodeOf<Page> = Page extends { readonly [placed]: { readonly node: infer Node } } ? Node : never
+type EntryNamed<Part, Name> = Name extends keyof Part
+    ? Part[Name]
+    : (Name extends `${infer First}.${infer Rest}` ? EntryNamed<Part[First & keyof Part], Rest> : never)
+
+/** What the page with a name gets of its address. */
+export type ParamsNamed<Part, Name> = EntryNamed<Part, Name> extends LayoutRoute<infer Params> ? Params : never
+/** The search parameters the page with a name declares. */
+export type SearchNamed<Part, Name> = EntryNamed<Part, Name> extends PageRoute<object, infer Search> ? Search : never
+
+/**
  * Declares every page of one part of a site, in the `routes.ts` beside them, at the path of the site they are
- * mounted at. Every link to them and what each page gets of its address come from it. A page kit is the same as
- * a function of its config.
+ * mounted at. Every link to them and what each page gets of its address come from it. A page kit is
+ * made from a function that calls it, see `PageKit`.
  */
 export function routes<const OnSite extends SiteName, Below extends Pages>(
     mount: Mount<OnSite>, pages: Below,
@@ -82,6 +104,18 @@ export function routes({ site, mount }: Mount, pages: RouteNode['pages']): objec
         [addresses]: Object.values(pages).flatMap(node => addressesOf(node, at.path)),
         ...entriesUnder(pages, at),
     }
+}
+
+/** The route of the page with a name. */
+export function routeNamed<Part extends object, Name extends PageName<Part>>(
+    part: Part, name: Name,
+): PageRoute<ParamsNamed<Part, Name>, SearchNamed<Part, Name>>
+export function routeNamed(part: object, name: string): PageRoute<object, unknown> {
+    const entry = name.split('.').reduce<unknown>((above, member) => (
+        (typeof above === 'object' && above !== null) || typeof above === 'function' ? Reflect.get(above, member) : null
+    ), part)
+    if (!isPageRoute(entry)) throw new Error(`No page is named ${name}`)
+    return entry
 }
 
 /** What stands in the address of a page, or of a layout at its folder. Null when a part cannot be read. */
@@ -108,7 +142,11 @@ function isPart(part: unknown): part is Routes<SiteName, Pages> {
     return typeof part === 'object' && part !== null && addresses in part
 }
 
-function isRoute(route: unknown): route is LayoutRoute<object> {
+function isPageRoute(route: unknown): route is PageRoute<object, unknown> {
+    return isRoute(route) && route[placed].node.hasPage
+}
+
+function isRoute(route: unknown): route is Placed<RouteNode, object> {
     return route !== null && (typeof route === 'object' || typeof route === 'function') && placed in route
 }
 
