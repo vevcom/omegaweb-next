@@ -13,6 +13,7 @@ import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/c
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
+import Table from '@/components/Table/Table'
 
 const statusBadge = 'py-[0.2em] px-[0.6em] rounded-[0.4em] whitespace-nowrap'
 
@@ -70,7 +71,7 @@ const { page, generateMetadata } = serverPage({
                     {
                         freezePeriods.length === 0 ?
                             <i>Ingen frysperioder er lagt inn</i> :
-                            <table className="ohma-table">
+                            <Table>
                                 <thead>
                                     <tr>
                                         <th>Start</th>
@@ -135,7 +136,7 @@ const { page, generateMetadata } = serverPage({
                                         )
                                     })}
                                 </tbody>
-                            </table>
+                            </Table>
                     }
                 </div>
             </PageWrapper>

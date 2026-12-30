@@ -9,6 +9,7 @@ import { serverPage } from '@/app/ServerPage'
 import Date from '@/components/Date/Date'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import RowLink from '@/components/Table/RowLink'
+import Table from '@/components/Table/Table'
 
 const popUpKey = 'createApiKey'
 const activeKeyClass = 'bg-[color-mix(in_srgb,var(--color-success),white_50%)] text-success'
@@ -29,40 +30,38 @@ const { page, generateMetadata } = serverPage({
                 </AddHeaderItemPopUp>
             </Form.Allowed>
         }>
-            <div className="max-mobile:max-w-[80vw] max-mobile:overflow-y-scroll">
-                <table className="ohma-table">
-                    <thead>
-                        <tr>
-                            <th>Navn</th>
-                            <th>Opprettet</th>
-                            <th>Sist oppdatert</th>
-                            <th>Utløper</th>
-                            <th>Status</th>
+            <Table>
+                <thead>
+                    <tr>
+                        <th>Navn</th>
+                        <th>Opprettet</th>
+                        <th>Sist oppdatert</th>
+                        <th>Utløper</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {apiKeys.map(apiKey => (
+                        <tr
+                            key={apiKey.id}
+                            className={`
+                                relative
+                                ${apiKey.active ? activeKeyClass : inactiveKeyClass}
+                            `}
+                        >
+                            <td>
+                                <RowLink href={adminRoutes.apiKeys.apiKey(apiKey)}>
+                                    {apiKey.name}
+                                </RowLink>
+                            </td>
+                            <td><Date date={apiKey.createdAt} /></td>
+                            <td><Date date={apiKey.updatedAt} /></td>
+                            <td>{apiKey.expiresAt ? <Date date={apiKey.expiresAt} /> : 'Ikke satt'}</td>
+                            <td>{apiKey.active ? 'AKTIV' : 'INAKTIV'}</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {apiKeys.map(apiKey => (
-                            <tr
-                                key={apiKey.id}
-                                className={`
-                                    relative
-                                    ${apiKey.active ? activeKeyClass : inactiveKeyClass}
-                                `}
-                            >
-                                <td>
-                                    <RowLink href={adminRoutes.apiKeys.apiKey(apiKey)}>
-                                        {apiKey.name}
-                                    </RowLink>
-                                </td>
-                                <td><Date date={apiKey.createdAt} /></td>
-                                <td><Date date={apiKey.updatedAt} /></td>
-                                <td>{apiKey.expiresAt ? <Date date={apiKey.expiresAt} /> : 'Ikke satt'}</td>
-                                <td>{apiKey.active ? 'AKTIV' : 'INAKTIV'}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+                    ))}
+                </tbody>
+            </Table>
         </PageWrapper>
     ),
 })

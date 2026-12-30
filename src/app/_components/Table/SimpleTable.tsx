@@ -1,4 +1,5 @@
 import RowLink from './RowLink'
+import Table from './Table'
 import type { ReactNode } from 'react'
 import type { Link } from '@/lib/routes/link'
 import type { AppHref } from '@/lib/sites/href'
@@ -12,7 +13,7 @@ export default function SimpleTable<T extends string[]>({
     body: { [K in keyof T]: ReactNode }[],
     links?: (Link | AppHref)[],
 }) {
-    return <table className="ohma-table">
+    return <Table>
         <thead>
             <tr>
                 {header.map((item, i) => <th key={i}>{item}</th>)}
@@ -25,5 +26,5 @@ export default function SimpleTable<T extends string[]>({
                 </td>)}
             </tr>)}
         </tbody>
-    </table>
+    </Table>
 }

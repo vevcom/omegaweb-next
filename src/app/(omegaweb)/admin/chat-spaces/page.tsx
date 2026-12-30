@@ -7,6 +7,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import Table from '@/components/Table/Table'
 
 const { page, generateMetadata } = serverPage({
     route: adminRoutes.chatSpaces,
@@ -34,7 +35,7 @@ const { page, generateMetadata } = serverPage({
                 Chatområder som ikke er en komités. Hvert område styres av dem som velges til det, som bestemmer
                 rommene og medlemmene. Komiteenes chatområder styres fra komiteens egen side.
             </p>
-            <table className="ohma-table">
+            <Table>
                 <thead>
                     <tr>
                         <th>Navn</th>
@@ -56,7 +57,7 @@ const { page, generateMetadata } = serverPage({
                         </tr>
                     ))}
                 </tbody>
-            </table>
+            </Table>
         </PageWrapper>
     ),
 })
