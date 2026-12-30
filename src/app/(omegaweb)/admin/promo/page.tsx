@@ -52,6 +52,7 @@ const { page, generateMetadata } = serverPage({
                         </>,
                         promo.startDate <= now && promo.endDate >= now ? 'Aktiv' : 'Inaktiv',
                     ])}
+                    emptyText="Ingen promoer ennå."
                     links={promos.map(promo => adminRoutes.promos.promo(promo))}
                 />
             </PageWrapper>

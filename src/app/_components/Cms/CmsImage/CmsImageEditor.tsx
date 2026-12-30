@@ -217,6 +217,7 @@ export default function CmsImageEditor({ cmsImage, capability, specialCollection
                     >
                         <Paging.EndlessScroll
                             paging={DynamicImageCollectionPaging}
+                            emptyText="Du administrerer ingen bildesamlinger."
                             renderer={renderCollection}
                         />
                     </Paging.Provider>

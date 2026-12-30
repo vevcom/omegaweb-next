@@ -15,32 +15,31 @@ export default function LedgerAccountList() {
         details={{ accountType: 'GROUP' }}
         serverRenderedData={[]}
     >
-        <Paging.EndlessScroll
-            paging={LedgerAccountPaging}
-            renderer={account =>
-                <tr key={account.id}>
-                    <td>
-                        <SiteLink to={adminRoutes.accounts.account(account)}>{ledgerAccountName(account)}</SiteLink>
-                    </td>
-                    <td>{displayAmount(account.balance.amount, false)}</td>
+        <Table>
+            <thead>
+                <tr>
+                    <th>Navn</th>
+                    <th>Saldo</th>
                 </tr>
-            }
-            wrapper={children =>
-                <Table>
-                    <thead>
-                        <tr>
-                            <th>Navn</th>
-                            <th>Saldo</th>
+            </thead>
+            <tbody className="
+                [&_td]:text-base-content
+                [&_a]:text-primary
+            ">
+                <Paging.EndlessScroll
+                    paging={LedgerAccountPaging}
+                    columns={2}
+                    emptyText="Ingen gruppekontoer ennå."
+                    renderer={account =>
+                        <tr key={account.id}>
+                            <td>
+                                <SiteLink to={adminRoutes.accounts.account(account)}>{ledgerAccountName(account)}</SiteLink>
+                            </td>
+                            <td>{displayAmount(account.balance.amount, false)}</td>
                         </tr>
-                    </thead>
-                    <tbody className="
-                        [&_td]:text-base-content
-                        [&_a]:text-primary
-                    ">
-                        {children}
-                    </tbody>
-                </Table>
-            }
-        />
+                    }
+                />
+            </tbody>
+        </Table>
     </Paging.Provider>
 }

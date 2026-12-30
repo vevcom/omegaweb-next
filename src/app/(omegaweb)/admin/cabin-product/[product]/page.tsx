@@ -89,6 +89,7 @@ const { page, generateMetadata } = serverPage({
                     'Endre',
                     'Slett'
                 ]}
+                emptyText="Ingen priser ennå."
                 body={data.product.CabinProductPrice.map(priceObj => [
                     priceObj.description,
                     displayAmount(priceObj.price),

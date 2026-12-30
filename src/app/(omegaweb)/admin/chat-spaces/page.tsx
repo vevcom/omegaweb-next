@@ -7,6 +7,7 @@ import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import EmptyRow from '@/components/Table/EmptyRow'
 import Table from '@/components/Table/Table'
 
 const { page, generateMetadata } = serverPage({
@@ -44,6 +45,7 @@ const { page, generateMetadata } = serverPage({
                     </tr>
                 </thead>
                 <tbody>
+                    {spaces.length === 0 && <EmptyRow columns={3}>Ingen chatområder ennå.</EmptyRow>}
                     {spaces.map(space => (
                         <tr key={space.id}>
                             <th>

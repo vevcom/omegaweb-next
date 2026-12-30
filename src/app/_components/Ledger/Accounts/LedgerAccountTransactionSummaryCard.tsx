@@ -1,5 +1,6 @@
 import Card from '@/components/UI/Card'
 import ButtonLink from '@/components/UI/ButtonLink'
+import EmptyText from '@/components/UI/EmptyText'
 import LedgerTransactionRow from '@/components/Ledger/Transactions/LedgerTransactionRow'
 import LedgerTransactionTable, { emptyTransactionsText } from '@/components/Ledger/Transactions/LedgerTransactionTable'
 import { componentWithSkeleton } from '@/app/componentWithSkeleton'
@@ -25,7 +26,7 @@ export const LedgerAccountTransactionSummary = componentWithSkeleton<Known, Read
     ({ accountId, transactionsHref, loaded, Skeleton, transactions }) => (
         <Card>
             <h2 className="text-base-content">Transaksjoner</h2>
-            {loaded && transactions.length === 0 ? <p className="text-base-content">{emptyTransactionsText}</p> : (
+            {loaded && transactions.length === 0 ? <EmptyText>{emptyTransactionsText}</EmptyText> : (
                 <LedgerTransactionTable>
                     {loaded ? transactions.map(transaction => (
                         <LedgerTransactionRow key={transaction.id} accountId={accountId} transaction={transaction} />

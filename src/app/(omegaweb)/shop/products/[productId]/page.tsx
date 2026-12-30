@@ -9,6 +9,7 @@ import { shopRoutes } from '@/app/(omegaweb)/shop/routes'
 import { serverPage } from '@/app/ServerPage'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { noImagePicked } from '@/components/Cms/CmsImage/noImagePicked'
+import EmptyRow from '@/components/Table/EmptyRow'
 import Table from '@/components/Table/Table'
 
 /** One product of the catalogue: what it is, and the shops that sell it. */
@@ -53,6 +54,7 @@ const { page, generateMetadata } = serverPage({
                     </tr>
                 </thead>
                 <tbody>
+                    {product.ShopProduct.length === 0 && <EmptyRow columns={3}>Ingen butikker selger produktet.</EmptyRow>}
                     {product.ShopProduct.map(shopProduct => <tr key={shopProduct.shopId}>
                         <td>
                             <SiteLink to={shopRoutes.shop({ id: shopProduct.shopId })}>{shopProduct.shop.name}</SiteLink>

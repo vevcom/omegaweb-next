@@ -48,6 +48,7 @@ export default function ImageCollectionList({ serverRendered, specialCollections
                     {serverRendered} {/* Rendered on server (page.tsx) hopefully in the right way*/}
                     <Paging.EndlessScroll
                         paging={DynamicImageCollectionPaging}
+                        emptyText="Ingen bildealbum å vise."
                         loadingInfoClassName="loading-control"
                         renderer={
                             (collection, i) => (
