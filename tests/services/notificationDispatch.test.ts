@@ -25,7 +25,7 @@ let sending: ReturnType<typeof sendThrough>
 let refusals: Record<string, string> = {}
 let channelId: number
 let worker: Awaited<ReturnType<typeof startWorker>>
-/** One tick of the notification worker, which is all that dispatches. */
+/** One tick of each notification worker, which are all that dispatch. */
 const tick = async () => worker.tick()
 
 beforeAll(async () => {
@@ -170,7 +170,7 @@ test('a notification waits unpushed while the server has no keys to push with', 
         .toMatchObject({ pushDispatchStartedAt: null, pushDispatchedAt: null })
 })
 
-describe('one tick of the notification worker', () => {
+describe('one tick of the notification workers', () => {
     let errors: ReturnType<typeof spyOnErrors>
     beforeEach(() => {
         errors = spyOnErrors()
@@ -237,6 +237,23 @@ describe('one tick of the notification worker', () => {
         expect(await tick()).toBe(true)
         expect(byEmail.titlesSent()).toEqual(['both'])
         expect(errors).toHaveBeenCalledWith(expect.stringContaining('Notification worker failed'))
+    })
+
+    test('pushes all there is to push while a mail is held up', async () => {
+        await createSubscriber('test-subscriber')
+        await notify({ emailWeeklyDispatchedAt: done, title: 'first', createdAt: minutesAgo(2) })
+        await notify({ emailWeeklyDispatchedAt: done, title: 'second', createdAt: minutesAgo(1) })
+        const mail = heldUp()
+        worker.render.mockImplementationOnce(() => mail.arrival)
+
+        const runs = Promise.all(worker.ticks.map(untilIdle))
+        await waitUntil(() => worker.render.mock.calls.length > 0 && byPush.titlesSent().length === 2)
+        const pushedMeanwhile = byPush.titlesSent()
+        mail.arrive('<p>first</p>')
+        await runs
+
+        expect(pushedMeanwhile).toEqual(['first', 'second'])
+        expect(byEmail.titlesSent()).toEqual(['first', 'second'])
     })
 
     test('mails no one again when it could not write down that all are mailed, and does so at the next try', async () => {
@@ -483,7 +500,16 @@ async function startWorker({ vapidPublicKey, vapidPrivateKey }: { vapidPublicKey
     const { default: logger } = await import('@/lib/logger')
     const { render } = await import('@react-email/render')
     const { WebPushError } = await import('web-push')
-    return { tick: workers.notifications.tick, logger, render: jest.mocked(render), WebPushError }
+    const ticks = Object.entries(workers)
+        .filter(([name]) => name.startsWith('notification'))
+        .map(([, { tick: tickOfOne }]) => async () => await tickOfOne(() => {}) === true)
+    return {
+        ticks,
+        tick: async () => (await Promise.all(ticks.map(tickOfOne => tickOfOne()))).includes(true),
+        logger,
+        render: jest.mocked(render),
+        WebPushError,
+    }
 }
 
 /** One subscribed to the channel by mail and by push, with one browser. */
@@ -520,6 +546,25 @@ function minutesAgo(count: number) {
 
 function withClockAt<Result>(time: DateTime, run: () => Promise<Result>) {
     return withClockAhead(time.diffNow().as('hours'), run)
+}
+
+/** Ticks until there is nothing more, as the worker's process does. */
+async function untilIdle(tickOfOne: () => Promise<boolean>) {
+    while (await tickOfOne());
+}
+
+function heldUp() {
+    let arrive: (html: string) => void = () => {}
+    const arrival = new Promise<string>(resolve => {
+        arrive = resolve
+    })
+    return { arrival, arrive: (html: string) => arrive(html) }
+}
+
+/** Gives up waiting after two seconds, for the test to say what is missing. */
+async function waitUntil(isSo: () => boolean) {
+    const giveUpAt = performance.now() + 2000
+    while (!isSo() && performance.now() < giveUpAt) await new Promise(resolve => setTimeout(resolve, 10))
 }
 
 /** Runs something while the database refuses a change, such as `DELETE ON "User"`. */

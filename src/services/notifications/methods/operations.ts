@@ -21,8 +21,7 @@ const digestRetryFrom = new Map<number, number>()
 
 export const notificationMethodOperations = {
     /**
-     * The caller (the notification worker) is responsible for claiming the notification first, so two workers never
-     * dispatch the same one.
+     * The caller is responsible for claiming the notification first, so two workers never dispatch the same one.
      */
     dispatchEmail: defineSubOperation(notificationMethodInternalContract.dispatchEmail, {
         read: false,
@@ -144,8 +143,6 @@ export const notificationMethodOperations = {
     }),
 
     /**
-     * Called by the notification worker after materializeWeeklyOutbox, never from a request.
-     *
      * @returns How many digests were sent and how many are to be tried again. One that is skipped or given up is neither.
      */
     sendWeeklyMail: defineSubOperation(notificationMethodInternalContract.sendWeeklyMail, {

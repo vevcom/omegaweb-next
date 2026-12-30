@@ -48,21 +48,24 @@ export const workers = {
         tick: processNextImage,
     },
 
-    /** Sends all notifications: immediate emails and pushes, and the weekly digest mails. */
-    notifications: {
-        name: 'Notification worker',
+    /** Sends the immediate emails of notifications, and the weekly digests once there are none of those left. */
+    notificationMails: {
+        name: 'Notification mail worker',
         // How long to wait before looking again once there is nothing to send. Also how soon a due
         // weekly digest goes out.
         intervalMs: 5 * 1000,
-        // Immediate emails and pushes come first; the digest is only looked at once there are none
-        // left to send. Each method fails on its own, so a mail server that is down does not hold
-        // back the pushes.
         tick: async () => {
-            const mayHaveMore = await Promise.all([dispatchNextOrLog('email'), dispatchNextOrLog('push')])
-            if (mayHaveMore.includes(true)) return true
+            if (await dispatchNextOrLog('email')) return true
             await sendDueWeeklyDigests()
             return false
         },
+    },
+
+    /** Pushes notifications to browsers. A worker of its own, so a slow mail server does not hold the pushes back. */
+    notificationPushes: {
+        name: 'Notification push worker',
+        intervalMs: 5 * 1000,
+        tick: () => dispatchNextOrLog('push'),
     },
 
     /** Runs what a domain does once a payment for it has succeeded, e.g. confirming a cabin booking. */
