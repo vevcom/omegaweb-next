@@ -8,10 +8,11 @@ import { standardImageCollectionOperations } from '@/services/images/standard/op
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 
 export const committeeParticipationOperations = {
+    /** A committee's participation in a period. That of another committee is NOT FOUND, whoever asks. */
     read: defineOperation(committeeParticipationContract.read, {
         read: true,
         authorizerData: async ({ prisma, params }) => ({
-            groupId: (await readParticipationOwner(prisma, params.participationId)).groupId
+            groupId: (await readParticipationOwner(prisma, params.participationId, params.committeeId)).groupId
         }),
         operation: async ({ prisma, params }) => {
             const defaultProfileImage = await standardImageCollectionOperations.readStandardImage.internalCall({
@@ -19,7 +20,8 @@ export const committeeParticipationOperations = {
             })
             const participation = await prisma.committeeParticipationInApplicationPeriod.findUniqueOrThrow({
                 where: {
-                    id: params.participationId
+                    id: params.participationId,
+                    committeeId: params.committeeId,
                 },
                 select: {
                     committee: { select: { name: true } },
@@ -132,9 +134,10 @@ export const committeeParticipationOperations = {
 async function readParticipationOwner(
     prisma: PrismaPossibleTransaction<false>,
     participationId: number,
+    committeeId?: number,
 ) {
     const participation = await prisma.committeeParticipationInApplicationPeriod.findUniqueOrThrow({
-        where: { id: participationId },
+        where: { id: participationId, committeeId },
         select: {
             paragraphId: true,
             videoLinkId: true,
