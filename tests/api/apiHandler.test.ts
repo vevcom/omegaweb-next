@@ -46,4 +46,10 @@ describe('the api handler', () => {
         expect(badData.status).toBe(400)
         expect(await badData.json()).toMatchObject({ errorCode: 'BAD DATA', errors: [{ path: ['name'] }] })
     })
+
+    test.each(['null', '0', 'false', '""'])('the body %j is BAD DATA', async body => {
+        const response = await handler(new Request('https://omega.ntnu.no/api/v1/things?id=3', { method: 'PUT', body }))
+        expect(response.status).toBe(400)
+        expect(await response.json()).toMatchObject({ errorCode: 'BAD DATA', errors: [{ message: expect.any(String) }] })
+    })
 })

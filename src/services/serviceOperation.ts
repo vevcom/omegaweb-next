@@ -769,8 +769,8 @@ function subOperationParts<
             implementationParamsParse: z.SafeParseReturnType<unknown, unknown> | undefined,
         ): args is ServiceOperationExecuteArgs<'SAFE', ParamsSchema, DataSchema, ImplementationParamsSchema> => {
             const paramsMatch = Boolean(args.params) === Boolean(serviceOperationConfig.paramsSchema)
-            const dataMatches = Boolean(args.data) === Boolean(serviceOperationConfig.dataSchema)
-            // Boolean-truthiness can't be used here like it is for params/data above: an
+            const dataMatches = (args.data !== undefined) === Boolean(serviceOperationConfig.dataSchema)
+            // Boolean-truthiness can't be used here like it is for params above: an
             // implementationParamsSchema of z.undefined() is a valid, truthy schema whose only
             // correct value is the falsy `undefined` - so this reads the schema's parse outcome
             // instead of comparing truthiness of the schema and the value.
@@ -825,7 +825,7 @@ function subOperationParts<
 
                 args.params = paramsParse.data
             }
-            if (args.data) {
+            if (args.data !== undefined) {
                 const dataSchema = serviceOperationConfig.dataSchema
                 if (!dataSchema) {
                     throw new Smorekopp(
