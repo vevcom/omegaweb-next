@@ -11,11 +11,17 @@ const DeletePaymentMethodSubmitter = Submitter.fromCapability(
     { capability: stripeCustomerCapabilities.deleteSavedPaymentMethod },
     () => <>
         <Form.SubmitError className="m-0 text-s" />
-        <Form.UnstyledSubmitButton className="
-            text-l text-base-content/80 justify-self-end size-[20px] bg-white border-none rounded-full cursor-pointer
-            transition-[background] duration-500 flex justify-center items-center
-            hover:bg-[color-mix(in_srgb,white,black_10%)]
-        ">
+        <Form.UnstyledSubmitButton
+            className="
+                text-l text-base-content/80 justify-self-end size-[20px] bg-white border-none rounded-full cursor-pointer
+                transition-[background] duration-500 flex justify-center items-center
+                hover:bg-[color-mix(in_srgb,white,black_10%)]
+            "
+            confirmation={{
+                confirm: true,
+                text: 'Er du sikker på at du vil fjerne dette kortet? Det må legges inn på nytt for å lagres igjen.',
+            }}
+        >
             <FontAwesomeIcon icon={faXmark}/>
         </Form.UnstyledSubmitButton>
     </>,

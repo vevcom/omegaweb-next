@@ -1,3 +1,4 @@
+import 'tests/askedInPlace'
 import { manualNotificationChannelClientCapabilities } from '@/capabilities/notifications/channels/manual/clientCapabilities'
 import { Session } from '@/auth/session/Session'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
@@ -6,16 +7,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 const mockSession = Session.fromJsObject({ user: null, permissions: ['NOTIFICATION_ADMIN', 'USERS_ADMIN'], memberships: [] })
 
-// The session and the router are read from providers a page has, and what asks before a submit is its question alone,
-// which is otherwise shown only once its button is pressed. What renders is imported after the mocks, since an
+// The session and the router are read from providers a page has. What renders is imported after the mocks, since an
 // import at the top is run before them.
 jest.mock('../../src/auth/session/useSession', () => ({ useSession: () => ({ loading: false, session: mockSession }) }))
 jest.mock('../../src/hooks/useSiteRouter', () => ({ __esModule: true, default: () => ({}) }))
 jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
-jest.mock('../../src/app/_components/UI/ConfirmedSubmit', () => ({
-    __esModule: true,
-    default: ({ text }: { text?: string }) => <q>{text}</q>,
-}))
 const loading = Promise.all([
     import('@/components/Notifications/CreateNotificationForm'),
     import('@/app/(omegaweb)/admin/users/LinkFeideAccountSubmitters'),

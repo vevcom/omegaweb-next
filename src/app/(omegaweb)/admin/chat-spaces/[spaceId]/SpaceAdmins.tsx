@@ -37,6 +37,10 @@ export default function SpaceAdmins({ spaceId, admins }: { spaceId: number, admi
                         submitText="Fjern"
                         submitColor="error"
                         refreshOnSuccess
+                        confirmation={{
+                            confirm: true,
+                            text: `Fjerne ${admin.firstname} ${admin.lastname} fra dem som styrer chatområdet?`,
+                        }}
                     />
                 </div>
             ))}

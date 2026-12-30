@@ -1,8 +1,7 @@
+import { mountedInFakeDocument } from 'tests/fakeDocument'
 import { Session } from '@/auth/session/Session'
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
-import { createRoot } from 'react-dom/client'
-import type { Root } from 'react-dom/client'
 
 const deadline = Date.UTC(2026, 7, 20, 12)
 const mockSession = {
@@ -19,7 +18,7 @@ jest.mock('../../src/app/_capabilities/applications/periods/actions', () => ({
 }))
 const loading = import('@/app/(omegaweb)/applications/[periodName]/countdown/FinalCountdown')
 
-let root: Root
+let unmount: () => Promise<void>
 let stored: number
 let countedAt: number[]
 
@@ -35,7 +34,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
-    await act(() => Promise.resolve(root.unmount()))
+    await unmount()
     jest.useRealTimers()
 })
 
@@ -74,15 +73,10 @@ test('the counting ends once a count begun a minute after the deadline is in', a
 /** The countdown opened twelve seconds before the deadline, as its page does. */
 async function opened() {
     const { default: FinalCountdown } = await loading
-    const document = elementsOnlyDocument()
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, window: document.defaultView })
-    if (!isElement(document.body)) throw new Error('The body is no element.')
-    root = createRoot(document.body)
-    const end = new Date(deadline)
-    // An act given a function that returns no promise is not awaited, and its effects run after it.
-    await act(() => Promise.resolve(root.render(<FinalCountdown periodName="Høst" end={end} />)))
+    const page = await mountedInFakeDocument(<FinalCountdown periodName="Høst" end={new Date(deadline)} />)
+    unmount = page.unmount
     return {
-        text: () => textOf(document.body).replace(/\s+/g, ' '),
+        text: () => page.text().replace(/\s+/g, ' '),
         /** Lets the time run to so long after the deadline, with a render for each step of it, as in a browser. */
         waitUntil: async (afterDeadline: number) => {
             while (Date.now() < deadline + afterDeadline) {
@@ -90,56 +84,5 @@ async function opened() {
                 await act(() => jest.advanceTimersByTimeAsync(step))
             }
         },
-    }
-}
-
-type FakeNode = { nodeType: number, nodeValue?: string, children?: FakeNode[] }
-
-function textOf(node: FakeNode): string {
-    return node.nodeType === 3 ? node.nodeValue ?? '' : (node.children ?? []).map(textOf).join('')
-}
-
-function isElement(node: unknown): node is Element {
-    return typeof node === 'object' && node !== null && 'nodeType' in node && node.nodeType === 1
-}
-
-/** A document that holds only what the countdown needs, since the tests have no browser. */
-function elementsOnlyDocument() {
-    const view = { HTMLIFrameElement: class {} }
-    const document = {
-        nodeType: 9,
-        defaultView: view,
-        activeElement: null,
-        addEventListener: () => undefined,
-        createTextNode: (text: string) => ({ nodeType: 3, nodeValue: text }),
-        createElement: (nodeName: string) => elementNode(nodeName.toUpperCase()),
-        body: elementNode('BODY'),
-    }
-    Object.assign(view, { document })
-    return document
-
-    function elementNode(nodeName: string) {
-        const children: FakeNode[] = []
-        return {
-            nodeType: 1,
-            nodeName,
-            tagName: nodeName,
-            children,
-            classList: { add: () => undefined, remove: () => undefined },
-            get ownerDocument(): unknown {
-                return document
-            },
-            namespaceURI: 'http://www.w3.org/1999/xhtml',
-            addEventListener: () => undefined,
-            setAttribute: () => undefined,
-            removeAttribute: () => undefined,
-            appendChild: (child: FakeNode) => children.push(child),
-            insertBefore: (child: FakeNode, before: FakeNode) => children.splice(children.indexOf(before), 0, child),
-            removeChild: (child: FakeNode) => children.splice(children.indexOf(child), 1),
-            set textContent(text: string) {
-                children.length = 0
-                if (text !== '') children.push({ nodeType: 3, nodeValue: text })
-            },
-        }
     }
 }

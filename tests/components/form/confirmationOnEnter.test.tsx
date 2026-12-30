@@ -1,3 +1,4 @@
+import { propsOf, textOf } from 'tests/fakeDocument'
 import { createFormStore } from '@/components/Form/formStore'
 import { UnstyledSubmitButton } from '@/components/Form/SubmitParts'
 import { SubmitterContext, submitterStateOf } from '@/components/Form/submitterContext'
@@ -144,16 +145,6 @@ function isElement(node: unknown): node is HTMLElement & FakeNode {
 
 function within(node: FakeNode): FakeNode[] {
     return (node.children ?? []).flatMap(child => [child, ...within(child)])
-}
-
-function textOf(node: FakeNode): string {
-    return node.nodeType === 3 ? node.nodeValue ?? '' : (node.children ?? []).map(textOf).join('')
-}
-
-/** What React last rendered the element with, which it keeps on it under a key of its own. */
-function propsOf(node: FakeNode): Record<string, unknown> {
-    const props = Object.entries(node).find(([key]) => key.startsWith('__reactProps$'))?.[1]
-    return typeof props === 'object' && props !== null ? { ...props } : {}
 }
 
 function isHandler(prop: unknown): prop is (event: { preventDefault: () => void }) => void {
