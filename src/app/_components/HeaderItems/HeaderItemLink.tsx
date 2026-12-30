@@ -23,11 +23,7 @@ export default function HeaderItemLink({ href, label, icon, iconOnlyScale }: Pro
                 href={href}
                 aria-label={label}
                 title={label}
-                className="
-                    grid place-items-center rounded-inner bg-base-300 text-base-content no-underline
-                    transition-[background-color,color] duration-300
-                    hover:bg-base-300 hover:text-base-content hover:no-underline
-                "
+                className="header-pill-link justify-center"
                 style={{ width: iconOnlyScale, height: iconOnlyScale }}
             >
                 <FontAwesomeIcon icon={icon} style={{ width: iconScale, height: iconScale }} />

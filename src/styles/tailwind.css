@@ -183,8 +183,8 @@
     gap: calc(1.5 * var(--gap));
     height: 40px;
     border-radius: calc(var(--rounding) - var(--gap));
-    background-color: var(--color-base-300);
-    color: var(--color-base-content);
+    background-color: var(--pill-color, var(--color-base-300));
+    color: var(--pill-fg, var(--color-base-content));
 }
 
 @utility header-pill-link {
@@ -194,8 +194,8 @@
     transition: background-color .3s, color .3s, box-shadow .3s;
 
     &:hover {
-        background-color: var(--color-base-300);
-        color: var(--color-base-content);
+        background-color: color-mix(in oklab, var(--pill-color, var(--color-base-300)), #000 7%);
+        color: var(--pill-fg, var(--color-base-content));
         text-decoration: none;
     }
 
@@ -208,13 +208,19 @@
     & svg {
         width: 16px;
         height: 16px;
-        color: var(--color-base-content);
+        color: inherit;
         transition: color .3s;
     }
 
     &:hover svg {
-        color: var(--color-primary);
+        color: var(--pill-fg, var(--color-primary));
     }
+}
+
+@utility header-pill-link-primary {
+    @apply header-pill-link;
+    --pill-color: var(--color-primary);
+    --pill-fg: var(--color-primary-content);
 }
 
 @utility ohma-table {

@@ -26,14 +26,8 @@ function createIconPopUp(icon: FontAwesomeIconProps['icon'], scale?: number): (p
 }
 
 const colorClassNames = {
-    neutral: `
-        bg-base-200 text-base-content
-        hover:bg-base-300
-    `,
-    primary: `
-        bg-primary text-primary-content
-        hover:bg-[color-mix(in_oklab,var(--color-primary),#000_7%)]
-    `,
+    neutral: 'header-pill-link',
+    primary: 'header-pill-link-primary',
 }
 
 function createHeaderItemPopUp(
@@ -46,6 +40,7 @@ function createHeaderItemPopUp(
                                   PropTypes) {
         const buttonScale = overrideScale ?? scale
         const iconScale = Math.round(buttonScale * (label ? 0.4 : 0.55))
+        const labelledClassName = icon ? 'pr-3.5 pl-5' : 'px-5'
         const iconStyle = { width: `${iconScale}px`, height: `${iconScale}px` }
 
         return <PopUp
@@ -53,7 +48,7 @@ function createHeaderItemPopUp(
             showButtonContent = {
                 label ? (
                     <>
-                        <span className="text-m font-medium whitespace-nowrap">{label}</span>
+                        <span>{label}</span>
                         {icon && <FontAwesomeIcon style={iconStyle} icon={icon} />}
                     </>
                 ) : icon && (
@@ -65,12 +60,9 @@ function createHeaderItemPopUp(
                 ...(label ? {} : { width: `${buttonScale}px` }),
             }}
             showButtonClass={`
-                border-none rounded-inner cursor-pointer transition-[background-color,color,box-shadow] duration-300
+                border-none
                 ${colorClassNames[color]}
-                ${label
-        ? `flex flex-row items-center gap-3 ${icon ? 'pr-3.5 pl-5' : 'px-5'} [&_svg]:transition-colors `
-                        + `[&_svg]:duration-300 ${color === 'neutral' ? 'hover:[&_svg]:text-primary' : ''}`
-        : 'grid place-items-center shrink-0'}
+                ${label ? labelledClassName : 'justify-center shrink-0'}
                 ${showButtonClass ?? ''}
             `}
         >
