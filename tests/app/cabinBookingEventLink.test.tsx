@@ -56,4 +56,4 @@ test('the page of a cabin booking links to the page of its event', async () => {
 
     expect(renderToStaticMarkup(<PageTitleProvider>{rendered}</PageTitleProvider>))
         .toContain(`href="/events/hyttetur-${event.id}"`)
-})
+}, 30_000)

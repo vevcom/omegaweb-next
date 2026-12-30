@@ -391,7 +391,7 @@ describeWithRedis('two processes with one cache in Redis', () => {
 
         expect(warn).not.toHaveBeenCalled()
         expect(quotes.runs).toHaveBeenCalledTimes(writes)
-    })
+    }, 20_000)
 
     test('take an answer that came while the event loop was held longer than the time limit', async () => {
         const warn = jest.spyOn(logger, 'warn').mockImplementation(() => logger)

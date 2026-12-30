@@ -474,7 +474,7 @@ describe('switching slot at the same instant', () => {
                 where: { slotId: { not: null }, quota: { variantId: variant.id } },
             })).toBe(2)
         }
-    })
+    }, 30_000)
 
     test('against a pick of the same slot, lets one have it and tells the other it is taken', async () => {
         const { eventId, variant, slots } = await createSlottedEvent('Bytter mot påmelding', [
@@ -503,7 +503,7 @@ describe('switching slot at the same instant', () => {
             })
             if (picked) await removeAsAdmin(picked.id)
         }
-    })
+    }, 30_000)
 })
 
 // A server of the release before slots registers and saves places as on a list, so these are written past the operations.

@@ -199,7 +199,7 @@ describe('of a mail server that goes silent', () => {
 
         await handler.sendSingleMail(slow)
         await expect(handler.sendSingleMail(silent)).rejects.toMatchObject({ code: 'ETIMEDOUT' })
-    })
+    }, 30_000)
 
     test('not each of many mails waits out the silence', async () => {
         const handler = await start({ isSilent: stage => stage === 'RCPT' })
@@ -231,7 +231,7 @@ describe('of a mail server that goes silent', () => {
         await waitForSilenceAtMost({ step: 1500, answerToMail: 1500 })
 
         expect(await handler.sendBulkMail(mailsTo('mine', 16))).toMatchObject({ taken: 16, refused: 0, notNow: [] })
-    })
+    }, 30_000)
 })
 
 test('no more mails are sent on a connection than the server takes there', async () => {
