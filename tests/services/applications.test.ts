@@ -3,10 +3,10 @@ import { insertTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
+import { takeAdvisoryLockOnIds } from '@/lib/advisoryLocks'
 import { applicationOperations } from '@/services/applications/operations'
 import { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
-import { lockApplicationsOfUsers } from '@/services/applications/renumberPriorities'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from '@jest/globals'
 import type { Permission, Prisma } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -58,6 +58,9 @@ const apply = (participationId: number, tx?: Prisma.TransactionClient) => applic
 const prioritize = (committeeParticipationIds: number[], session = sessionOf(['APPLICATION_USE'])) => (
     applicationOperations.prioritize({ params: { userId: user.id, periodId }, data: { committeeParticipationIds }, session })
 )
+
+/** Stands in for another request of the user, which has the lock on their priorities until the transaction is over. */
+const holdPrioritiesOfUser = (tx: Prisma.TransactionClient) => takeAdvisoryLockOnIds(tx, 'applicationsOfUser', [user.id])
 
 beforeAll(async () => {
     [user, otherUser] = await Promise.all(['applications-test', 'applications-test-other'].map(username => (
@@ -117,6 +120,26 @@ afterAll(async () => {
     await prisma.applicationPeriod.deleteMany({ where: { name: { in: [periodName, otherPeriodName] } } })
     await prisma.committee.deleteMany({ where: { id: { in: committeeIds } } })
     await prisma.user.deleteMany({ where: { username: { in: ['applications-test', 'applications-test-other'] } } })
+})
+
+describe('a user who applies in two periods', () => {
+    afterEach(() => prisma.application.deleteMany({ where: { userId: user.id } }))
+
+    test('has priorities of their own in each, also when an application in one of them is deleted', async () => {
+        const { a, b, ofOtherPeriod } = participationOf
+        const otherPeriod = await prisma.applicationPeriod.findUniqueOrThrow({ where: { name: otherPeriodName } })
+        await apply(a)
+        await apply(b)
+        await apply(ofOtherPeriod)
+        expect(await priorities(otherPeriod.id)).toEqual([[ofOtherPeriod, 1]])
+
+        await applicationOperations.destroy({
+            params: { userId: user.id, committeeParticipationId: a },
+            session: sessionOf(['APPLICATION_USE']),
+        })
+        expect(await priorities()).toEqual([[b, 1]])
+        expect(await priorities(otherPeriod.id)).toEqual([[ofOtherPeriod, 1]])
+    })
 })
 
 describe('requests of one user at the same moment', () => {
@@ -313,7 +336,7 @@ describe('a committee leaving a period while its applicant is at work', () => {
         // The order is first in line for the user's lock. Did it not hold the participations by then, the change would
         // take them and wait behind it, and each would have what the other needs next.
         const { sent } = await prisma.$transaction(async tx => {
-            await lockApplicationsOfUsers(tx, [user.id])
+            await holdPrioritiesOfUser(tx)
             const ordering = settled(order([alsoStaying, staying, leaving]))
             await queriesWaitForALock(1)
             const changing = settled(removeCommittee())
@@ -610,5 +633,18 @@ describe('an application outside the time of its period', () => {
             session: sessionOf(['APPLICATION_USE']),
         })
         expect(await textsInPeriod()).toEqual([text])
+    })
+
+    test.each([
+        { when: 'before the start', startsInDays: 1, endsInDays: 2, refusal: notStarted },
+        { when: 'after the end', startsInDays: -2, endsInDays: -1, refusal: over },
+    ])('$when is refused without waiting for another request of the user', async ({ startsInDays, endsInDays, refusal }) => {
+        await movePeriod(startsInDays, endsInDays)
+
+        // Did it wait, the transaction it waits for would run out of time and be refused.
+        await prisma.$transaction(async tx => {
+            await holdPrioritiesOfUser(tx)
+            await expect(apply(participationOf.ofOtherPeriod)).rejects.toMatchObject(refusal)
+        })
     })
 })
