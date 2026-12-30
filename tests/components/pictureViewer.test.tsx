@@ -42,6 +42,15 @@ test('the large view of a picture is closed when the browser asks it to, as it d
     expect(page.all('BUTTON')).toHaveLength(images.length)
 })
 
+test('the large view has the focus when the link that had it goes with its picture', async () => {
+    page.focusOn(page.all('A')[0])
+    expect(page.focused()).toBe('A CC')
+
+    await page.press('Neste bilde')
+    expect(page.all('A')).toEqual([])
+    expect(page.focused()).toBe('DIALOG')
+})
+
 function imageOf(id: number, license: Partial<Pick<ExpandedImage, 'licenseName' | 'licenseLink'>>): ExpandedImage {
     return {
         id,

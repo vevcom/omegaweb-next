@@ -1,5 +1,6 @@
 import SubmitButtonContent from './SubmitButtonContent'
 import { PopUpDialog } from '@/components/PopUp/PopUp'
+import { useFocusWhenGone } from '@/components/PopUp/focusWhenLost'
 import Button from '@/components/UI/Button'
 import { PopUpContext } from '@/contexts/PopUp'
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
@@ -56,6 +57,7 @@ export default function ConfirmedSubmit({
     // Outside the form, whose classes would reach the question too.
     const container = useContext(PopUpContext)?.container
     const askingButtonRef = useRef<HTMLButtonElement>(null)
+    useFocusWhenGone(askingButtonRef)
     const noButtonRef = useRef<HTMLButtonElement>(null)
 
     // A refusal is shown in the form, which the question stands in front of.

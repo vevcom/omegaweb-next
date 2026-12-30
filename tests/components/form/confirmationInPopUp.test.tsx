@@ -3,6 +3,7 @@ import { Session } from '@/auth/session/Session'
 import { DomainContext } from '@/lib/sites/context'
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
+import type { ReactNode } from 'react'
 
 const mockSignedOut = { loading: false, session: Session.empty() }
 const mockDomain = DomainContext.fromAppPath('omega.ntnu.no', '/')
@@ -26,7 +27,7 @@ const loading = Promise.all([
 ])
 
 beforeEach(() => {
-    jest.useFakeTimers()
+    jest.useFakeTimers({ doNotFake: ['queueMicrotask'] })
 })
 
 afterEach(() => {
@@ -59,5 +60,20 @@ test('a question answered with yes is closed well before the pop-up it was asked
     expect(await openAfter(500)).toBe(2)
     expect(await openAfter(1000)).toBe(1)
     expect(await openAfter(1000)).toBe(0)
+    await page.unmount()
+})
+
+test.each([
+    ['open', [], 'Lukk'],
+    ['closed', ['Lukk'], 'Innstillinger'],
+])('the focus goes to the list when a row goes with its pop-up %s', async (_name, presses, focused) => {
+    const [, , { default: PopUp }, { default: PopUpProvider }] = await loading
+    const list = (rows: ReactNode) => <PopUpProvider><main><ul>{rows}</ul></main></PopUpProvider>
+    const page = await mountedInFakeDocument(list(<PopUp popUpKey="row" showButtonContent="Innstillinger">Tekst</PopUp>))
+    for (const pressed of ['Innstillinger', ...presses]) await page.press(pressed)
+    expect(page.focused()).toBe(`BUTTON ${focused}`)
+
+    await page.render(list(null))
+    expect(page.focused()).toBe('UL')
     await page.unmount()
 })
