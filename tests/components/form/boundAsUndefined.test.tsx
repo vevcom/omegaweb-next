@@ -1,7 +1,7 @@
 import { ownerNoteCapabilities } from './boundFixtures'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-// eslint-disable-next-line no-restricted-imports -- A test of the walk itself, which opens what was bound.
-import { walked } from '@/lib/capabilities/bound'
+// eslint-disable-next-line no-restricted-imports -- It opens what was bound, as the capability hooks do.
+import { openedEntry } from '@/lib/capabilities/bound'
 import { expect, test } from '@jest/globals'
 
 const boundInClientFile = {
@@ -23,7 +23,7 @@ test.each([
     const inServerFile = ClientCapabilities.bind(referenceTo(inClientFile), { [key]: undefined })
     const inBrowser = { ...inServerFile, of: inClientFile }
 
-    expect(walked<{ owner: unknown }>(inBrowser, { withForm: false }).owner).toEqual(boundInClientFile)
+    expect(openedEntry(inBrowser).owner).toEqual(boundInClientFile)
 })
 
 /** What a server file holds of an export of a client file, which does not say that it is a bound value. */

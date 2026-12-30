@@ -6,7 +6,7 @@ import type { FormValues } from '@/components/Form/formStore'
 import type { KindSpec, Kinds, SpecsOf } from '@/components/Form/Kinds/kind'
 import type { kinds as everyKind } from '@/components/Form/Kinds/kinds'
 import type { CallableCapability } from '@/hooks/capabilities/decidedCapability'
-import type { SubmitterWhat } from '@/lib/capabilities/bound'
+import type { SubmitterWhat } from '@/lib/capabilities/boundTypes'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { AppHref } from '@/lib/sites/href'
 import type {

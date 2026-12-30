@@ -1,9 +1,8 @@
-import { atTheTop, bindValues, stepUnder } from '@/lib/capabilities/bound'
+import { after, atTheTop } from '@/lib/capabilities/bound'
 import type {
     Acting,
     ActionsOf,
     Bound,
-    BoundData,
     EntryParams,
     Flat,
     Invariant,
@@ -14,7 +13,8 @@ import type {
     UnboundOfBound,
     ValuesToBind,
     WhatOfBound,
-} from '@/lib/capabilities/bound'
+} from '@/lib/capabilities/boundTypes'
+import type { BoundValue } from '@/lib/capabilities/bound'
 import type {
     AnySubContractEntry,
     ImplementationOf,
@@ -77,7 +77,7 @@ function from<Capabilities extends object>(capabilities: Capabilities): At<Capab
  * is that of the part stepped into, and below what is bound, the part of it under the key.
  */
 function under<X, Key extends GroupKeyOf<WhatOfBound<X>>>(x: X & MadeByClientCapabilities<X>, key: Key): Under<X, Key> {
-    return stepUnder(x, key)
+    return after(x, { under: key })
 }
 
 /** Binds values to client capabilities, or to those bound already: those still to bind, each once. */
@@ -85,7 +85,7 @@ function bind<X, Key extends string>(
     x: X & MadeByClientCapabilities<X>,
     values: ValuesToBind<UnboundOfBound<X>, Key>,
 ): Bound<WhatOfBound<X>, Flat<Omit<UnboundOfBound<X>, Key>>, ActionsOf<X>> {
-    return bindValues(x, values)
+    return after(x, { bind: values })
 }
 
 /**
@@ -118,7 +118,7 @@ type CapabilitiesOf<X> = X extends { readonly [capabilitiesAt]?: Invariant<infer
 /** Refuses what `ClientCapabilities` did not make: a service's capabilities as they are, and a submitter. */
 type MadeByClientCapabilities<X> = X extends { readonly form: unknown }
     ? 'A submitter is bound with Submitter.bind'
-    : X extends BoundData
+    : X extends BoundValue
         ? WhatOfBound<X> extends SubmitterWhat<unknown, unknown>
             ? 'A submitter is bound with Submitter.bind'
             : unknown

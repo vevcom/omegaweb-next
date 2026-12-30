@@ -1,11 +1,10 @@
 import { makeSubmitter, makeContractSubmitter } from '@/components/Submitter/makeSubmitter'
-import { bindValues, givenForm } from '@/lib/capabilities/bound'
+import { after } from '@/lib/capabilities/bound'
 import type { ContractSubmitter, SubmitterData, WithCapability as WithCapabilityOf } from '@/components/Submitter/bound'
 import type { BodyOf as BodyOfConfig } from '@/components/Submitter/makeSubmitter'
 import type {
     ActionsOf,
     Bound,
-    BoundData,
     CallableEntry,
     Carrying,
     Flat,
@@ -15,7 +14,8 @@ import type {
     UnboundOfBound,
     ValuesToBind,
     WhatOfBound,
-} from '@/lib/capabilities/bound'
+} from '@/lib/capabilities/boundTypes'
+import type { BoundValue } from '@/lib/capabilities/bound'
 
 /**
  * A declared form, which `Form.Form` mounts and `Form.Editable` and `Form.Allowed` gate by. `Submitter.fromCapability`
@@ -52,7 +52,7 @@ function setCapability<
     submitter: ContractSubmitter<Implementation, What>,
     capability: Capability & CallableEntry<WhatOfBound<Capability>, ActionsOf<Capability>>,
 ): Bound<What, UnboundOf<Capability>> {
-    return givenForm(capability, submitter)
+    return after(capability, { form: submitter })
 }
 
 /** Binds values to a submitter, or to one bound already: those still to bind, each once. */
@@ -60,13 +60,13 @@ function bind<X, Key extends string>(
     submitter: X & OfASubmitter<X>,
     values: ValuesToBind<UnboundOf<X>, Key>,
 ): Bound<WhatOf<X>, Flat<Omit<UnboundOf<X>, Key>>> {
-    return bindValues(submitter, values)
+    return after(submitter, { bind: values })
 }
 
 /** Refuses what is no submitter: client capabilities, which are bound with `ClientCapabilities.bind`. */
 type OfASubmitter<X> = X extends SubmitterData
     ? unknown
-    : X extends BoundData
+    : X extends BoundValue
         ? WhatOfBound<X> extends PlainEntry<unknown, unknown, unknown>
             ? 'Not a submitter: a plain capability is given to Submitter.fromCapability'
             : WhatOfBound<X> extends SubmitterWhat<unknown, unknown>
@@ -79,4 +79,4 @@ type WhatOf<X> = X extends SubmitterData & Carrying<Invariant<infer What>, unkno
 type UnboundOf<X> = X extends SubmitterData & Carrying<unknown, Invariant<infer Unbound>> ? Unbound : UnboundOfBound<X>
 
 /** A bound value of what it is, whatever is still to bind. */
-type BoundWhatever<What> = BoundData & Carrying<Invariant<What>, (value: never) => unknown>
+type BoundWhatever<What> = BoundValue & Carrying<Invariant<What>, (value: never) => unknown>

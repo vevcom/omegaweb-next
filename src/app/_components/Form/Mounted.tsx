@@ -3,7 +3,9 @@ import { walked } from '@/lib/capabilities/bound'
 import type { Gated, Mountable, NothingLeftToBind, AuthorizerDataBound } from './mountable'
 import type { FormParts } from './MakeForm'
 import type { AllowedProps, EditableProps } from './EditMode'
-import type { OwnerValues } from '@/lib/capabilities/bound'
+import type { SubmitterData } from '@/components/Submitter/bound'
+import type { BoundValue, BoundValues, Opened } from '@/lib/capabilities/bound'
+import type { Carrying, SubmitterWhat } from '@/lib/capabilities/boundTypes'
 import type { ReactNode } from 'react'
 
 /**
@@ -14,7 +16,7 @@ import type { ReactNode } from 'react'
 export function MountedForm<Side, Implementation, Unbound>(
     props: Side & { submitter: Mountable<Side, Implementation, Unbound> & NothingLeftToBind<Unbound> },
 ) {
-    const { form: { Mount }, capability, owner } = walked<Found<Side>>(props.submitter, { withForm: true })
+    const { form: { Mount }, capability, owner } = openedForm(props.submitter)
     return <Mount capability={capability} side={props} owner={owner} />
 }
 
@@ -22,7 +24,7 @@ export function MountedForm<Side, Implementation, Unbound>(
 export function MountedEditable<Side, Implementation, Unbound>(
     props: EditableProps & { submitter: Mountable<Side, Implementation, Unbound> & AuthorizerDataBound<Unbound> },
 ) {
-    const { form: { Editable }, capability, owner } = walked<Found<Side>>(props.submitter, { withForm: true })
+    const { form: { Editable }, capability, owner } = openedForm(props.submitter)
     return <Editable capability={capability} gate={props} owner={owner} />
 }
 
@@ -44,13 +46,18 @@ export function MountedAllowed<Side, Implementation, Unbound>(
             props.fallback,
         )
     }
-    const { form: { Allowed }, capability, owner } = walked<Found<Side>>(props.submitter, { withForm: true })
+    const { form: { Allowed }, capability, owner } = openedForm(props.submitter)
     return <Allowed capability={capability} gate={props} owner={owner} />
 }
 
 function AnyAllowed({ submitter, ...gate }: AllowedProps & { submitter: Gated }) {
-    const { form: { Allowed }, capability, owner } = walked<Found<unknown>>(submitter, { withForm: true })
+    const { form: { Allowed }, capability, owner } = openedForm(submitter)
     return <Allowed capability={capability} gate={gate} owner={owner} />
 }
 
-type Found<Side> = { form: FormParts<Side, object, OwnerValues>, capability: object, owner: OwnerValues }
+/** The form a submitter stands for, which takes the `Side` the submitter says, with its capability and what is bound. */
+function openedForm<Side>(
+    submitter: (BoundValue | SubmitterData) & Carrying<(value: never) => SubmitterWhat<Side, unknown>, unknown>,
+) {
+    return walked<Opened<object> & { readonly form: FormParts<Side, object, BoundValues> }>(submitter, { withForm: true })
+}

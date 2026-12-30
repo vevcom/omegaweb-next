@@ -1,5 +1,6 @@
 import type { CapabilitySubmitter, SubmitterData } from '@/components/Submitter/bound'
-import type { Bound, BoundData, Carrying, StillToBind, SubmitterWhat } from '@/lib/capabilities/bound'
+import type { BoundValue } from '@/lib/capabilities/bound'
+import type { Bound, Carrying, StillToBind, SubmitterWhat } from '@/lib/capabilities/boundTypes'
 
 /**
  * A submitter that `Form.Form` mounts: bound, or one made from a capability with nothing bound, of which `Side` is what
@@ -10,7 +11,7 @@ export type Mountable<Side, Implementation, Unbound> =
     | CapabilitySubmitter<SubmitterWhat<Side, Implementation>, Unbound>
 
 /** A submitter of any form, bound or not, whose authorizer data is bound, of which only a gate is rendered. */
-export type Gated = (BoundData | SubmitterData) & Carrying<
+export type Gated = (BoundValue | SubmitterData) & Carrying<
     (value: never) => SubmitterWhat<unknown, unknown>,
     (value: never) => { readonly [key: string]: unknown, readonly authorizerData?: never }
 >

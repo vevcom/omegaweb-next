@@ -6,7 +6,7 @@ import type {
     Invariant,
     NothingUnbound,
     ParamsNeeded,
-} from '@/lib/capabilities/bound'
+} from '@/lib/capabilities/boundTypes'
 import type { AnyEntryAuthorizer, EntryAuthorizerData } from '@/services/serviceContract'
 
 declare const formOfEntry: unique symbol
