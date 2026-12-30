@@ -177,6 +177,7 @@ describe('the unstyled submit button and the error the shared button shows', () 
 
 test.each([
     { name: 'Delete', icon: 'trash' },
+    { name: 'Deactivate', icon: 'eye-slash' },
 ] as const)('Form.IconSubmitButton.$name shows its own icon, and has its label as name and tooltip', ({ name, icon }) => {
     const IconSubmitButton = Form.IconSubmitButton[name]
     const store = createFormStore(() => [])

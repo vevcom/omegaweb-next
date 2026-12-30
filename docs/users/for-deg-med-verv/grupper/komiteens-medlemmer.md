@@ -12,9 +12,9 @@ Der kan du:
 - gi en tittel: skriv i feltet **Tittel**, og trykk **Lagre**,
 - velge administrator: trykk **Gjør til admin**, eller **Fjern admin** og svar **Ja**,
 - endre rekkefølgen: dra i medlemmene. Den lagres av seg selv,
-- ta noen ut: trykk **Fjern**. Medlemskapet blir stående i historikken.
+- ta noen ut: trykk på øyet med strek over, og svar **Ja**. Medlemskapet blir stående i historikken.
 
-Bruk **Slett** bare når noen er lagt inn ved en feil. Det kan ikke angres.
+Bruk søppelbøtta bare når noen er lagt inn ved en feil. Det kan ikke angres.
 
 ## Når Omega går til en ny orden
 

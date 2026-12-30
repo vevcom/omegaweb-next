@@ -3,6 +3,8 @@ import { testSession } from 'tests/utils'
 import { createActionError } from '@/services/actionError'
 import { omegaMailServerPages } from '@/app/(omegaweb)/admin/mail/config'
 import { hrefOfLink } from '@/lib/routes/link'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { groupMembersAuthorizerData } from '@/components/Group/groupMembersAuthorizerData'
 import { DomainContext } from '@/lib/sites/context'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { act } from 'react'
@@ -12,6 +14,7 @@ import type { Link } from '@/lib/routes/link'
 import type * as ArticleCategoryActions from '@/capabilities/articleCategories/actions'
 import type * as LedgerAccountActions from '@/capabilities/ledger/accounts/actions'
 import type * as MailActions from '@/capabilities/mail/actions'
+import type * as CommitteeActions from '@/capabilities/groups/committees/actions'
 import type * as ManualGroupActions from '@/capabilities/groups/manualGroups/actions'
 import type * as PricePeriodActions from '@/capabilities/cabin/pricePeriod/actions'
 import type * as ReleasePeriodActions from '@/capabilities/cabin/releasePeriod/actions'
@@ -23,6 +26,7 @@ const mockSession: AnySession = testSession({
     permissions: [
         'LEDGER_USE', 'LEDGER_ADMIN', 'ARTICLE_CATEGORY_ADMIN', 'MAILSERVER_ADMIN', 'MANUAL_GROUP_ADMIN', 'CABIN_ADMIN',
     ],
+    memberships: [{ groupId: 1, order: 105, active: true, admin: true }],
 })
 const mockDomain = DomainContext.fromAppPath('omega.ntnu.no', '/')
 const mockPush = jest.fn<(to: Link) => void>()
@@ -70,6 +74,11 @@ jest.mock('../../src/app/_capabilities/groups/manualGroups/actions', () => ({
     ...jest.requireActual<typeof ManualGroupActions>('../../src/app/_capabilities/groups/manualGroups/actions'),
     destroyManualGroupAction: (...sent: unknown[]) => mockSend(...sent),
 }))
+jest.mock('../../src/app/_capabilities/groups/committees/actions', () => ({
+    ...jest.requireActual<typeof CommitteeActions>('../../src/app/_capabilities/groups/committees/actions'),
+    removeCommitteeMembersAction: (...sent: unknown[]) => mockSend('remove', ...sent),
+    destroyCommitteeMembershipAction: (...sent: unknown[]) => mockSend('destroy', ...sent),
+}))
 jest.mock('../../src/app/_capabilities/cabin/releasePeriod/actions', () => ({
     ...jest.requireActual<typeof ReleasePeriodActions>('../../src/app/_capabilities/cabin/releasePeriod/actions'),
     destroyReleasePeriodAction: (...sent: unknown[]) => mockSend(...sent),
@@ -86,6 +95,8 @@ const loading = Promise.all([
     import('@/pageKits/mailServer/components/MailFlow'),
     import('@/app/(omegaweb)/admin/manual-groups/DestroyManualGroup'),
     import('@/app/(omegaweb)/admin/cabin-periods/PageStateWrapper'),
+    import('@/components/Group/ManageGroupMembers'),
+    import('@/capabilities/groups/committees/clientCapabilities'),
 ])
 
 let page: Awaited<ReturnType<typeof mountedInFakeDocument>>
@@ -157,6 +168,22 @@ const crosses = [
         name: 'Slett prisperioden fra 01.05.2101',
         question: 'Er du sikker på at du vil slette denne prisperioden? Dette sletter alle priser knyttet til perioden.',
         sent: [{ params: { id: 4 } }],
+        afterwards: { pushes: [], refreshes: 1 },
+    },
+    {
+        of: 'a member who is to stand as inactive',
+        list: membersOfCommittee,
+        name: 'Fjern Mona fra gruppen, medlemskapet blir stående som inaktivt',
+        question: 'Fjerne Mona fra gruppen i orden 105? Medlemskapet blir satt inaktivt.',
+        sent: ['remove', { params: { groupId: 1, order: 105 } }, { data: { userIds: [12] } }],
+        afterwards: { pushes: [], refreshes: 1 },
+    },
+    {
+        of: 'a membership',
+        list: membersOfCommittee,
+        name: 'Slett medlemskapet til Mona for godt',
+        question: 'Slette medlemskapet til Mona i orden 105 for godt?',
+        sent: ['destroy', { params: { groupId: 1, order: 105 } }, { data: { userId: 12 } }],
         afterwards: { pushes: [], refreshes: 1 },
     },
 ]
@@ -327,5 +354,23 @@ async function cabinPeriods() {
             { id: 4, validFrom: new Date('2101-05-01T12:00') },
         ]}
         currentReleasePeriod={{ id: 1, ...released }}
+    />
+}
+
+async function membersOfCommittee() {
+    const [, , , , , , , { ManageGroupMembers }, { committeeClientCapabilities }] = await loading
+    return <ManageGroupMembers
+        capabilities={ClientCapabilities.bind(ClientCapabilities.under(committeeClientCapabilities, 'members'), {
+            authorizerData: groupMembersAuthorizerData({ groupId: 1, pensioned: false }),
+        })}
+        groupId={1}
+        groupOrder={105}
+        orders={[{
+            order: 105,
+            members: [
+                { userId: 11, name: 'Anne', title: 'Leder', admin: true, active: true },
+                { userId: 12, name: 'Mona', title: 'Medlem', admin: false, active: true },
+            ],
+        }]}
     />
 }

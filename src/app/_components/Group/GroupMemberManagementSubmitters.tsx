@@ -19,7 +19,14 @@ export const AddGroupMembersSubmitter = Submitter.fromContract(
 
 export const RemoveGroupMembersSubmitter = Submitter.fromContract(
     { entry: groupMemberManagementContract.removeMembers },
-    ({ Field }) => <Field kind="hidden" name="userIds" label="Medlem" />,
+    ({ Field }) => ({ name, confirmation }: MemberOutProps) => <>
+        <Field kind="hidden" name="userIds" label="Medlem" />
+        <Form.IconSubmitButton.Deactivate
+            label={`Fjern ${name} fra gruppen, medlemskapet blir stående som inaktivt`}
+            confirmation={confirmation}
+        />
+        <Form.SubmitError errorRoom={false} alignRight />
+    </>,
 )
 
 export const SetGroupMemberAdminSubmitter = Submitter.fromContract(
@@ -41,8 +48,18 @@ export const SetGroupMemberTitleSubmitter = Submitter.fromContract(
 
 export const DestroyGroupMembershipSubmitter = Submitter.fromContract(
     { entry: groupMemberManagementContract.destroyMembership },
-    ({ Field }) => <Field kind="hidden" name="userId" label="Medlem" />,
+    ({ Field }) => ({ name, confirmation }: MemberOutProps) => <>
+        <Field kind="hidden" name="userId" label="Medlem" />
+        <Form.IconSubmitButton.Delete
+            label={`Slett medlemskapet til ${name} for godt`}
+            confirmation={confirmation}
+        />
+        <Form.SubmitError errorRoom={false} alignRight />
+    </>,
 )
+
+/** The member the button stands at, and what it asks. */
+type MemberOutProps = { name: string, confirmation: string }
 
 /** The order the users are added at, which the button names, and what the user list reads its users with. */
 type AddGroupMembersProps = {

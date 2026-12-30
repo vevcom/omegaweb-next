@@ -4,7 +4,13 @@ import { useRow } from './rowContext'
 import SaveStatus from './SaveStatus'
 import Section from './Section'
 import SubmitButton from './SubmitButton'
-import { DeleteCross, DeleteIconSubmitButton, SubmitError, UnstyledSubmitButton } from './SubmitParts'
+import {
+    DeactivateIconSubmitButton,
+    DeleteCross,
+    DeleteIconSubmitButton,
+    SubmitError,
+    UnstyledSubmitButton,
+} from './SubmitParts'
 import { MountedAllowed, MountedEditable, MountedForm } from './Mounted'
 import Tab from './Tab'
 import Text from './Text'
@@ -31,7 +37,7 @@ export const Form = {
     SaveStatus,
     SubmitButton,
     UnstyledSubmitButton,
-    IconSubmitButton: { Delete: DeleteIconSubmitButton },
+    IconSubmitButton: { Delete: DeleteIconSubmitButton, Deactivate: DeactivateIconSubmitButton },
     DeleteCross,
     SubmitError,
     Section,

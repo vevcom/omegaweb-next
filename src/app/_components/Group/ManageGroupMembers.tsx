@@ -229,6 +229,7 @@ function GroupMembers({
         grid grid-cols-(--member-columns) items-center gap-4 py-2 px-4 rounded-round layer
         ${memberRowStackingClassName}
         [&_p:empty]:min-h-0 [&_p:empty]:m-0
+        has-[[role=alert]:not(:empty)]:z-1
     `
     const memberCells = (member: ManageGroupMembersMember) => (
         <>
@@ -277,31 +278,28 @@ function GroupMembers({
             </Form.Allowed>}
             {/* Removing and deleting share a column, so a row needs no more width for the one than for the other. */}
             <Form.Allowed anyOf={[removeMembers, destroyMembership]}>
-                <span className="
-                    flex flex-col gap-1 min-w-0
-                    [&_button]:w-full
-                    [&>*]:mt-0
-                ">
+                <span className="flex justify-end gap-2 min-w-0">
                     {member.active && (
                         <Form.Form
                             submitter={Submitter.bind(removeMembers, { params })}
                             defaultValues={{ userIds: [member.userId] }}
-                            submitText="Fjern"
-                            submitColor="error"
+                            submitButton={false}
+                            className="w-auto!"
                             refreshOnSuccess
-                            confirmation={
-                                `Fjerne ${member.name} fra gruppen i orden `
-                                + `${selectedOrder}? Medlemskapet blir satt inaktivt.`
-                            }
+                            props={{
+                                name: member.name,
+                                confirmation: `Fjerne ${member.name} fra gruppen i orden `
+                                    + `${selectedOrder}? Medlemskapet blir satt inaktivt.`,
+                            }}
                         />
                     )}
                     <Form.Form
                         submitter={Submitter.bind(destroyMembership, { params })}
                         defaultValues={{ userId: member.userId }}
-                        submitText="Slett"
-                        submitColor="neutral"
+                        submitButton={false}
+                        className="w-auto!"
                         refreshOnSuccess
-                        confirmation={destroyConfirmation(member, selectedOrder)}
+                        props={{ name: member.name, confirmation: destroyConfirmation(member, selectedOrder) }}
                     />
                 </span>
             </Form.Allowed>
@@ -515,10 +513,11 @@ function orderOf(typed: string, groupOrder: number) {
 
 function destroyConfirmation(member: ManageGroupMembersMember, order: number) {
     const kept = member.active
-        ? `Har ${member.name} gått ut av gruppen, bruk «Fjern» i stedet: da står medlemskapet igjen i gruppens historikk.`
+        ? `Har ${member.name} gått ut av gruppen, trykk på øyet med strek over i stedet: `
+            + 'da står medlemskapet igjen i gruppens historikk.'
         : 'Det er inaktivt og står i gruppens historikk.'
     return `Slette medlemskapet til ${member.name} i orden ${order} for godt? ${kept} `
-        + '«Slett» er for et medlemskap som aldri skulle vært der, og kan ikke angres.'
+        + 'Å slette er for et medlemskap som aldri skulle vært der, og kan ikke angres.'
 }
 
 function titleText(member: ManageGroupMembersMember) {

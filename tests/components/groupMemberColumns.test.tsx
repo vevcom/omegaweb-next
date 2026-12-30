@@ -134,8 +134,8 @@ function membersRendered(groups: Record<
             grip: row.includes('Dra for å flytte'),
             titleForm: row.includes('name="title"'),
             adminButton: /Fjern admin|Gjør til admin/.test(row),
-            remove: row.includes('>Fjern<'),
-            destroy: row.includes('>Slett<'),
+            remove: /aria-label="Fjern [^"]* fra gruppen/.test(row),
+            destroy: row.includes('aria-label="Slett medlemskapet'),
         })),
     }
 }
