@@ -47,6 +47,10 @@ account's.** Handling the event may also have failed, and then the app's log say
 - A refund or a dispute made at Stripe is flagged for an admin on `/admin/ledger-review`.
 - What throws is answered with `500`, so that Stripe sends the event again. An event handled twice must therefore do
   no harm.
+- A user has one customer at Stripe, which `stripeCustomerOperations.readOrCreate` makes with an idempotency key, so
+  that two requests at once are given the same. Stripe repeats its own failure for a key too, so after one the customer
+  is asked for once more without it. No lock is held for it, since a call to Stripe would keep the
+  transaction and its connection open.
 - A payment left waiting is cancelled by the ledger's sweeper, see
   [Background workers](../architecture/workers.md), or when the one who holds the place at the event or the cabin
   booking pays again.
