@@ -1,5 +1,6 @@
 import styles from './EventPage.module.scss'
 import { readEventAdministration } from './readEventAdministration'
+import { readEventAsRegistrant } from './readEventAsRegistrant'
 import { readEventPageAccess } from './readEventPageAccess'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { eventPageKit } from '@/pageKits/events/kit'
@@ -33,7 +34,6 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { eventTagServerCapabilities } from '@/capabilities/events/tags/serverCapabilities'
 import { committeeServerCapabilities } from '@/capabilities/groups/committees/serverCapabilities'
 import { eventServerCapabilities } from '@/capabilities/events/serverCapabilities'
-import { eventRegistrationServerCapabilities } from '@/capabilities/events/registration/serverCapabilities'
 import {
     notificationSubscriptionServerCapabilities,
 } from '@/capabilities/notifications/subscription/serverCapabilities'
@@ -48,8 +48,6 @@ import { eventNotificationCapabilities } from '@/capabilities/events/notificatio
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import { eventSlotCapabilities } from '@/capabilities/events/slots/capabilities'
 import { companyCapabilities } from '@/capabilities/careers/companies/capabilities'
-import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
-import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { allowedToJsObject, runCapability } from '@/auth/authorizer/capabilities'
 import { withFallback } from '@/app/ServerPage'
 import { textOfHtml } from '@/lib/html/textOfHtml'
@@ -85,46 +83,7 @@ export const eventPage = eventPageKit.page({
         const linked = await eventServerCapabilities.readLinked({ params: { id: event.id } })
         const administration = await readEventAdministration(event, access, session)
 
-        const dotPunishment = event.variants.length > 0 && session.user
-            ? await eventRegistrationServerCapabilities.readDotPunishmentOfUser({
-                params: { userId: session.user.id },
-            })
-            : null
-
-        // Per variant: the viewer's registration, the quotas they pass, and whether one has a place.
-        const userId = session.user?.id
-        const registrations = event.variants.length > 0 && userId !== undefined
-            ? await Promise.all(event.variants.map(variant => eventRegistrationServerCapabilities.readOfUser({
-                params: { eventId: event.id, userId, variantId: variant.id },
-            })))
-            : event.variants.map(() => null)
-        // Told before they try, in the words the refusal would use.
-        const seatRefusal = event.variants.length > 0 && userId !== undefined
-            ? await eventRegistrationServerCapabilities.readSeatRefusal({ params: { eventId: event.id, userId } })
-            : null
-        const phoneNumberMissing = event.requiresPhoneNumber && event.variants.length > 0 && userId !== undefined
-            && !(await userServerCapabilities.read({ params: { id: userId } })).mobile
-        // Only a user is shown the slots, with the registration.
-        const slots = await Promise.all(event.variants.map(async variant => (
-            variant.registrationType === 'SLOTTED' && session.user
-                ? await eventSlotServerCapabilities.readOfVariant({ params: { variantId: variant.id } })
-                : null
-        )))
-        const variantViews = event.variants.map((variant, index) => {
-            const eligibleQuotas = variant.quotas.filter(quota => checkVisibility(session.memberships, quota.visibility))
-            return {
-                variant,
-                registration: registrations[index],
-                slots: slots[index],
-                eligibleQuotaIds: session.user ? eligibleQuotas.map(quota => quota.id) : null,
-                eligibility: {
-                    seatRefusal,
-                    phoneNumberMissing,
-                    placeAvailable: eligibleQuotas.some(quota => quota.numOfRegistrations < quota.places)
-                        && (slots[index]?.some(slot => slot.free) ?? true),
-                },
-            }
-        })
+        const { dotPunishment, variantViews } = await readEventAsRegistrant(event, session)
 
         let eventPaymentBalance: number | undefined
         let eventPaymentCustomerSessionSecret: string | undefined
