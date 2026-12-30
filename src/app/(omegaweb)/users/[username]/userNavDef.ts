@@ -22,6 +22,7 @@ import { omegaLinks } from '@/app/(omegaweb)/links'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { appHref } from '@/lib/sites/href'
 import {
+    faAddressCard,
     faCalendarCheck,
     faCircleDot,
     faComments,
@@ -33,9 +34,10 @@ import {
     faMoneyBill,
     faPaperPlane,
     faQrcode,
-    faSliders,
     faSwatchbook,
     faUser,
+    faUserGear,
+    faUserPen,
     faUsers,
 } from '@fortawesome/free-solid-svg-icons'
 
@@ -166,17 +168,21 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
      */
     const settings = defineNavDef([
         {
-            ...page('settings'),
-            name: 'Generelt',
-            icon: faSliders,
+            ...page('edit-profile'),
+            name: 'Rediger profil',
+            icon: faUserPen,
             needsCapabilities: () => [
-                { capability: userCapabilities.updateProfile, authorizerData: { userField: { username } } },
                 { capability: userCapabilities.updateProfileImage, authorizerData: { userField: { username } } },
-                { capability: userCapabilities.update },
                 { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId } },
                 { capability: userCapabilities.updateSocialIcons, authorizerData: { userId } },
-                { capability: classCapabilities.changeClassOfUser },
-                { capability: studyProgrammeCapabilities.update },
+            ],
+        },
+        {
+            ...page('settings'),
+            name: 'Personalia',
+            icon: faAddressCard,
+            needsCapabilities: () => [
+                { capability: userCapabilities.updateProfile, authorizerData: { userField: { username } } },
                 { capability: userCapabilities.registerNewEmail, authorizerData: { userId } },
             ],
         },
@@ -210,6 +216,17 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
             name: 'Kapper',
             icon: faHatWizard,
             needsCapabilities: () => [{ capability: flairCapabilities.assignToUser }],
+        },
+        {
+            ...page('manage'),
+            // Archiving is left out: a member may archive their own account, which is done from the personal details.
+            name: 'Administrer bruker',
+            icon: faUserGear,
+            needsCapabilities: () => [
+                { capability: userCapabilities.update },
+                { capability: classCapabilities.changeClassOfUser },
+                { capability: studyProgrammeCapabilities.update },
+            ],
         },
         ...(ledgerAccountId === undefined ? [] : [{
             key: 'ledger-account' as const,

@@ -19,7 +19,7 @@ const relationshipOptions = Object.values(RelationshipStatus).map(relationshipSt
 export const UpdateUserSubmitter = Submitter.fromCapability({
     capability: userCapabilities.update,
     // The user's pages live under the username, so a new one moves them.
-    navigateOnSuccess: (saved, navigateWith, user) => omegaLinks.userSettings(user),
+    navigateOnSuccess: (saved, navigateWith, user) => omegaLinks.userPage(user, 'manage'),
 }, ({ Field }) => <>
     <Field kind="string" label="Fornavn" name="firstname" />
     <Field kind="string" label="Etternavn" name="lastname" />
