@@ -182,10 +182,10 @@ export const notificationMethodOperations = {
                 const tried = await sendWeeklyDigest(digest, now)
                 if (tried.fate === 'KEPT') return tried
 
-                digestRetryFrom.delete(digest.user.id)
                 await prisma.weeklyMailOutboxEntry.deleteMany({
                     where: { id: { in: digest.entries.map(entry => entry.id) } },
                 })
+                digestRetryFrom.delete(digest.user.id)
                 return tried
             }
 

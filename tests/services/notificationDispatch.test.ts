@@ -430,6 +430,25 @@ describe('the weekly digests', () => {
         errors.mockRestore()
     })
 
+    test('are not sent again at the next tick when one that is sent could not be let go of', async () => {
+        const errors = spyOnErrors()
+        await createTestUser('test-digest')
+        const { id } = await notify({ ...everyMethodButWeekly, emailWeeklyDispatchedAt: done, title: 'sent' })
+        await queueDigest('test-digest', id)
+
+        await whileRefused('DELETE ON "WeeklyMailOutboxEntry"', tick)
+        expect(errors).toHaveBeenCalledWith(expect.stringContaining('Failed to send a weekly digest'))
+        expect(await usernamesQueued()).toEqual(['test-digest'])
+
+        await tick()
+        await withClockAhead(55 * minutes, tick)
+        expect(server.taken).toEqual(['test-digest@test.test'])
+
+        await withClockAhead(65 * minutes, tick)
+        expect(await usernamesQueued()).toEqual([])
+        errors.mockRestore()
+    })
+
     test('are given up when they have been queued for three days', async () => {
         await createTestUser('test-later')
         refusals = { 'test-later@test.test': '451 try again later' }
