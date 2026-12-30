@@ -55,4 +55,7 @@ De grå rutene kan ikke velges. De tilgangene må gis til grupper.
 - Personen får fortsatt ikke gjøre det: sjekk at personen er aktivt medlem av gruppen, og be dem laste siden på nytt.
 - «Noen andre har lagret tilgangene siden du åpnet dem»: ingenting ble lagret. Last siden på nytt, se hva gruppen har nå,
   og kryss av igjen.
+- «Da ville ingen lenger hatt både …»: ingenting ble lagret. Noen må ha både **Administrere tilganger** og
+  **Les tilganger til grupper** for å kunne styre tilgangene til gruppene. Gi begge til en annen gruppe med aktive
+  medlemmer først.
 - «Denne tilgangen kan ikke være en standardtilgang»: gi den til en gruppe i stedet.

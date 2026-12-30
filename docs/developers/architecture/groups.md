@@ -44,6 +44,14 @@ The compiler does not find every place that lists the types: a new type is also 
 
 The group type factories give the authorizers of a type's `members`, `reorderMembers` and `migrateGroup` the group's id and whether it is pensioned. `pension`, which brings a group back, and the reads take a pensioned group. A revue group is pensioned when its sub group is, since a committee's pension is its own.
 
+## The last who can give permissions
+
+The page that gives a group permissions asks for both `PERMISSION_ADMIN` and `PERMISSION_USE`, and neither can be a default permission. So `keepAdministrator` in `permissions/keepAdministrator.ts` refuses a save of a group's permissions that would leave no user who holds both and is not archived. It does not see the other ways the last one can go, such as a membership that ends or a user who is archived. The way back is then a row for each of the two, put in by hand by one with access to the database:
+
+```sql
+INSERT INTO "GroupPermission" ("groupId", permission) VALUES (<group id>, 'PERMISSION_ADMIN'), (<group id>, 'PERMISSION_USE');
+```
+
 ## Revue groups
 
 A revue sub group (`groups/revueSubGroups/`) has no name of its own: it is named by its revue group, which the revue service (`revue/groups/`) makes and destroys it with through `internal`. A revue group is a committee or a revue sub group, and `RevueGroupInRevue` says which revues it is in and which order of its group's memberships is each revue's.

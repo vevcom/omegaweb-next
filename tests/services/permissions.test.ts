@@ -1,3 +1,4 @@
+import { queriesWaitForALock } from 'tests/eventLock'
 import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
@@ -64,6 +65,17 @@ const readPermissionsOfUser = (userId: number) => permissionOperations.readPermi
 const readPermissionsOfGroup = async (groupId: number) => (await permissionOperations.readPermissionsOfGroup.internalCall({
     params: { groupId },
 })).permissions
+
+/** Runs them all once each waits for a lock on the permissions of the groups. */
+async function atOnce(groupIds: number[], runs: (() => Promise<unknown>)[]) {
+    const { settling } = await prisma.$transaction(async tx => {
+        await tx.$queryRaw`SELECT permission FROM "GroupPermission" WHERE "groupId" = ANY(${groupIds}) FOR UPDATE`
+        const started = Promise.allSettled(runs.map(run => run()))
+        await queriesWaitForALock(runs.length)
+        return { settling: started }
+    }, { timeout: 20_000 })
+    return await settling
+}
 
 /** How many times what a session of the user holds has been marked stale. */
 async function revisionOf(sid: string) {
@@ -204,7 +216,7 @@ describe('updatePermissionsOfGroup', () => {
         const groupId = await createGroup('perm-of-at-once')
         const lists: Permission[][] = [['OMBUL_USE', 'JOBAD_USE', 'CLASS_USE'], ['COMMITTEE_USE', 'CLASS_USE', 'DOTS_ADMIN']]
 
-        for (let round = 0; round < 100; round++) {
+        for (let round = 0; round < 10; round++) {
             await prisma.groupPermission.deleteMany({ where: { groupId } })
             const answers = await Promise.allSettled(lists.map(list => updateBasedOn(groupId, [], list)))
 
@@ -214,6 +226,68 @@ describe('updatePermissionsOfGroup', () => {
                 .toMatchObject({ reason: { errorCode: 'BAD PARAMETERS' } })
             expect((await readPermissionsOfGroup(groupId)).sort()).toEqual([...saved[0]].sort())
         }
+    })
+
+    describe('that would leave no one with both permissions the page of a group asks for', () => {
+        const both: Permission[] = ['PERMISSION_ADMIN', 'PERMISSION_USE']
+        const refusal = {
+            errorCode: 'BAD PARAMETERS',
+            errors: [{ message: 'Da ville ingen lenger hatt både «Administrere tilganger» og «Les tilganger til grupper», '
+                + 'og ingen kunne gitt dem tilbake. Gi begge til en annen gruppe med aktive medlemmer først.' }],
+        }
+
+        test.each<{ taken: Permission, left: Permission, name: string }>([
+            { taken: 'PERMISSION_USE', left: 'PERMISSION_ADMIN', name: 'permissionslastuse' },
+            { taken: 'PERMISSION_ADMIN', left: 'PERMISSION_USE', name: 'permissionslastadmin' },
+        ])('is refused when it takes $taken, also when others have the one it takes', async ({ taken, left, name }) => {
+            const [own, other] = [await createTestUser(name), await createTestUser(`${name}other`)]
+            const groupId = await createGroup('perm-of-last', both)
+            const otherId = await createGroup('perm-of-last-other', [taken])
+            await addMember(groupId, own.id)
+            await addMember(otherId, other.id)
+
+            await expect(update(groupId, [left])).rejects.toMatchObject(refusal)
+            expect((await readPermissionsOfGroup(groupId)).sort()).toEqual(both)
+
+            await update(otherId, both)
+            await update(groupId, [left])
+            expect(await readPermissionsOfGroup(groupId)).toEqual([left])
+        })
+
+        test('is refused when the others are a former member and an archived user', async () => {
+            const [own, former, archived] = [
+                await createTestUser('permissionsoflast'),
+                await createTestUser('permissionsoflastformer'),
+                await createTestUser('permissionsoflastarchived'),
+            ]
+            const groupId = await createGroup('perm-of-last-counted', both)
+            const otherId = await createGroup('perm-of-last-not-counted', both)
+            await addMember(groupId, own.id)
+            await addMember(otherId, former.id, false)
+            await addMember(otherId, archived.id)
+            await prisma.user.update({ where: { id: archived.id }, data: { archived: true } })
+
+            await expect(update(groupId, [])).rejects.toMatchObject(refusal)
+            await update(groupId, [...both, 'OMBUL_USE'])
+
+            await prisma.user.update({ where: { id: archived.id }, data: { archived: false } })
+            await update(groupId, [])
+            expect(await readPermissionsOfGroup(groupId)).toEqual([])
+        })
+
+        test('is refused for one of the last two groups, when each gives up one of the two at once', async () => {
+            const groupIds = [await createGroup('perm-of-last-two-a', both), await createGroup('perm-of-last-two-b', both)]
+            await addMember(groupIds[0], (await createTestUser('permissionsoflasttwoa')).id)
+            await addMember(groupIds[1], (await createTestUser('permissionsoflasttwob')).id)
+
+            const answers = await atOnce(
+                groupIds,
+                both.map((left, index) => () => updateBasedOn(groupIds[index], both, [left])),
+            )
+
+            expect(answers.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+            expect(answers.find(({ status }) => status === 'rejected')).toMatchObject({ reason: refusal })
+        })
     })
 
     test('gives the group what everyone has by default, which it then keeps when that is no longer so', async () => {

@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { permissionContract } from './contract'
+import { keepAdministrator } from './keepAdministrator'
 import { defineOperation } from '@/services/serviceOperation'
 import { invalidateAllUserSessionData, invalidateManyUserSessionData } from '@/services/auth/invalidateSession'
 import { groupsWithRelationsIncluder } from '@/services/groups/constants'
@@ -125,21 +126,23 @@ export const permissionOperations = {
                 )
             }
 
-            await prisma.groupPermission.deleteMany({
-                where: {
-                    groupId: params.groupId,
-                    permission: {
-                        notIn: data.permissions,
+            await keepAdministrator(prisma, async () => {
+                await prisma.groupPermission.deleteMany({
+                    where: {
+                        groupId: params.groupId,
+                        permission: {
+                            notIn: data.permissions,
+                        },
                     },
-                },
-            })
+                })
 
-            await prisma.groupPermission.createMany({
-                data: data.permissions.map(permission => ({
-                    groupId: params.groupId,
-                    permission,
-                })),
-                skipDuplicates: true,
+                await prisma.groupPermission.createMany({
+                    data: data.permissions.map(permission => ({
+                        groupId: params.groupId,
+                        permission,
+                    })),
+                    skipDuplicates: true,
+                })
             })
 
             await invalidateManyUserSessionData(prisma, memberships.map(membership => membership.userId))
