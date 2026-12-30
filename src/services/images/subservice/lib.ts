@@ -8,6 +8,7 @@ export const imageLib = {
     srcSetFor,
     resolutionForWidth,
     batches,
+    nameFromFile,
 } as const
 
 /** Smallest to largest. Fallback walks this list when a tier is missing. */
@@ -126,4 +127,9 @@ function batches(files: File[]): File[][] {
         }
         return [...earlier.slice(0, -1), [...last, file]]
     }, [])
+}
+
+/** What an image is called by its file when no one has named it. */
+function nameFromFile(file: File) {
+    return file.name.split('.')[0]
 }

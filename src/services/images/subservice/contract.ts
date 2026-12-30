@@ -1,4 +1,5 @@
 import {
+    checkNamesFromFiles,
     imageCollectionIdOrNameSchema,
     imageCollectionIdSchema,
     imageDataFieldSchemas,
@@ -43,7 +44,7 @@ export const imageCollectionContract = defineSubContract('imageCollection', {
         }).extend({
             // An empty credit is stored as none; the single upload stores it empty.
             imageCredit: z.string().optional().transform(credit => credit || undefined),
-        }),
+        }).superRefine(checkNamesFromFiles),
     },
     readPageOfImagesInCollection: {
         params: imagePageParamsSchema.merge(imageCollectionIdSchema),
@@ -69,6 +70,10 @@ export const imageCollectionInternalContract = defineSubContract('imageCollectio
             imageParamsFieldSchemas.pick({ uploadAsStandardImage: true, allowedExtensions: true })
         ),
         data: imageUploadDataSchema,
+    },
+    uploadImages: {
+        params: imageCollectionIdSchema.merge(imageParamsFieldSchemas.pick({ allowedExtensions: true })),
+        data: z.object({ images: z.array(imageUploadDataSchema) }),
     },
     replaceImageFile: {
         params: imageParamsFieldSchemas.pick({ imageId: true, allowedExtensions: true }),

@@ -698,6 +698,89 @@ describe('the upload of many images to a collection', () => {
             { name: 'andre', alt: 'andre', standardImage: null },
         ])
     })
+
+    test('gives each the credit and the license, and shows the first as the cover', async () => {
+        const license = await prisma.license.create({ data: { name: 'Lisens for mange', link: 'https://lisens.test' } })
+        const collection = await prisma.imageCollection.findUniqueOrThrow({ where: { id: collectionId } })
+
+        await uploadMany(['første', 'andre'].map(pngFile), { imageCredit: 'Foto', imageLicenseId: license.id })
+
+        const images = await prisma.image.findMany({ where: { collectionId }, include: { license: true } })
+        expect(images.map(image => [image.credit, image.license?.id])).toEqual([['Foto', license.id], ['Foto', license.id]])
+        expect(await dynamicImageOperations.readCollection.internalCall({
+            params: { collectionName: collection.name },
+        })).toMatchObject({ coverImage: { name: 'første' }, numberOfImages: 2 })
+    })
+
+    test.each([
+        { refused: 'is no image', content: Buffer.from('ikke et bilde'), message: /^skadet\.png: Filtypen må være en av/ },
+        { refused: 'cannot be read', content: pngBuffer.subarray(0, 40), message: /^skadet\.png: Bildet kunne ikke leses/ },
+    ])('saves and stores nothing when one of them $refused, so each is saved once when sent again', async ({
+        content, message,
+    }) => {
+        const damaged = new File([content], 'skadet.png', { type: 'image/png' })
+        const storedBefore = await prisma.storeFile.count()
+
+        const refusal = await uploadMany([pngFile('første'), damaged, pngFile('andre')]).catch((error: unknown) => error)
+        expect(await prisma.image.count({ where: { collectionId } })).toBe(0)
+        expect(await prisma.storeFile.count()).toBe(storedBefore)
+        expect(refusal).toMatchObject({ errors: [{ message: expect.stringMatching(message) }] })
+
+        await uploadMany([pngFile('første'), pngFile('andre')])
+        const images = await prisma.image.findMany({ where: { collectionId }, orderBy: { id: 'asc' } })
+        expect(images.map(({ name }) => name)).toEqual(['første', 'andre'])
+    })
+
+    test.each([
+        { name: 'b', useFileName: false, message: 'b.png: Navnet må være minst 2 tegn' },
+        { name: 'x'.repeat(51), useFileName: true, message: `${'x'.repeat(51)}.png: Navnet kan være høyst 50 tegn` },
+        { name: 'x'.repeat(101), useFileName: true, message: `${'x'.repeat(101)}.png: Navnet kan være høyst 50 tegn` },
+        { name: 'x'.repeat(101), useFileName: false, message: `${'x'.repeat(101)}.png: Navnet kan være høyst 100 tegn` },
+    ])('saves nothing and says which when the name of one of them is refused: $message', async ({
+        name, useFileName, message,
+    }) => {
+        const refusal = await uploadMany([pngFile('første'), pngFile(name)], { useFileName })
+            .catch((error: unknown) => error)
+        expect(await prisma.image.count({ where: { collectionId } })).toBe(0)
+        expect(refusal).toMatchObject({
+            parseError: { error: { issues: [{ path: ['imageFiles', 1], message }] } },
+        })
+    })
+
+    test('takes a name too long to be shown when the images are not named for their files', async () => {
+        await uploadMany([pngFile('x'.repeat(51))], { useFileName: false })
+        expect(await prisma.image.count({ where: { collectionId } })).toBe(1)
+    })
+
+    test('stores nothing when the license of a later one does not exist', async () => {
+        const storedBefore = await prisma.storeFile.count()
+        await expect(imageOperations.uploadImages.internalCall({
+            params: { collectionId, allowedExtensions },
+            data: {
+                images: [
+                    { imageFile: pngFile('første'), imageAlt: 'første' },
+                    { imageFile: pngFile('andre'), imageAlt: 'andre', imageLicenseId: 2_000_000_000 },
+                ],
+            },
+        })).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+        expect(await prisma.image.count({ where: { collectionId } })).toBe(0)
+        expect(await prisma.storeFile.count()).toBe(storedBefore)
+    })
+
+    function pngFile(name: string) {
+        return new File([pngBuffer], `${name}.png`, { type: 'image/png' })
+    }
+
+    function uploadMany(
+        imageFiles: File[],
+        meta: { imageCredit?: string, imageLicenseId?: number, useFileName?: boolean } = {},
+    ) {
+        return dynamicImageOperations.imageCollection.uploadManyImages({
+            params: { collectionId },
+            data: { imageFiles, useFileName: true, ...meta },
+            session: testSession({ permissions: ['IMAGE_ADMIN'] }),
+        })
+    }
 })
 
 describe('readPageOfImagesInCollection', () => {

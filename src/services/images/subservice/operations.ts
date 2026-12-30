@@ -8,6 +8,8 @@ import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError, Smorekopp } from '@/services/error'
 import { StoreUnavailableError } from '@/services/store/locations'
 import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
+import type { ImageExtension } from './constants'
+import type { Prisma } from '@/prisma-generated-pn-types'
 
 export const imageOperations = {
     destroyCollection: defineSubOperation(imageCollectionContract.destroyCollection, {
@@ -101,14 +103,7 @@ export const imageOperations = {
         read: false,
         operation: async ({ prisma, params, data }) => {
             const { imageFile, ...meta } = data
-            // The file is checked before anything is written: its content decides its type, out of this
-            // implementation's subset, and a raster image is decoded to make its placeholder, which turns
-            // away anything sharp cannot read. The type also decides whether this is a vector or
-            // something the worker has to resize.
-            const buffer = Buffer.from(await imageFile.arrayBuffer())
-            const ext = originalImageStore.storableExtension(buffer, params.allowedExtensions)
-            const placeholderDataUrl = ext === 'svg' ? null : await placeholderDataUrlOf(buffer)
-
+            const { buffer, placeholderDataUrl } = await checkedUpload(imageFile, params.allowedExtensions)
             const original = await originalImageStore.createFile(buffer, params.allowedExtensions)
             return await prisma.image.create({
                 data: {
@@ -127,6 +122,49 @@ export const imageOperations = {
                 },
                 include: expandedImageIncluder,
             })
+        }
+    }),
+
+    /**
+     * Uploads all the images or none, so that a refused upload may be sent again whole. All is checked
+     * before any file is stored, and the rows are made in one statement.
+     */
+    uploadImages: defineSubOperation(imageCollectionInternalContract.uploadImages, {
+        read: false,
+        operation: async ({ prisma, params: { collectionId, allowedExtensions }, data }) => {
+            const uploads = []
+            for (const { imageFile, ...meta } of data.images) {
+                const checked = await checkedUpload(imageFile, allowedExtensions).catch((error: unknown) => {
+                    throw namingFile(error, imageFile)
+                })
+                uploads.push({ ...meta, ...checked })
+            }
+            const licenses = await prisma.license.findMany({
+                where: { id: { in: uploads.flatMap(({ imageLicenseId }) => imageLicenseId ?? []) } },
+            })
+            const licenseOf = (id: number | null | undefined) => licenses.find(license => license.id === id)
+            if (uploads.some(({ imageLicenseId }) => imageLicenseId && !licenseOf(imageLicenseId))) {
+                throw new ServiceError('NOT FOUND', 'Fant ikke lisensen')
+            }
+
+            const rows: Prisma.ImageCreateManyInput[] = []
+            for (const { buffer, placeholderDataUrl, imageLicenseId, ...meta } of uploads) {
+                const license = licenseOf(imageLicenseId)
+                const original = await originalImageStore.createFile(buffer, allowedExtensions)
+                rows.push({
+                    name: meta.imageName,
+                    alt: meta.imageAlt,
+                    licenseName: license?.name,
+                    licenseLink: license?.link,
+                    credit: meta.imageCredit,
+                    fsLocationOriginal: original.name,
+                    extOriginal: original.ext,
+                    collectionId,
+                    type: original.ext === 'svg' ? 'SVG' : 'RASTER',
+                    placeholderDataUrl,
+                })
+            }
+            await prisma.image.createMany({ data: rows })
         }
     }),
 
@@ -306,3 +344,22 @@ export const imageOperations = {
             })).collection
     })
 } as const
+
+/**
+ * The file is checked before anything is written: its content decides its type, out of the extensions, and a
+ * raster image is decoded to make its placeholder, which turns away anything sharp cannot read.
+ */
+async function checkedUpload(imageFile: File, extensions: readonly ImageExtension[]) {
+    const buffer = Buffer.from(await imageFile.arrayBuffer())
+    const ext = originalImageStore.storableExtension(buffer, extensions)
+    return { buffer, placeholderDataUrl: ext === 'svg' ? null : await placeholderDataUrlOf(buffer) }
+}
+
+/** The refusal of one of many files, saying which. */
+function namingFile(error: unknown, file: File) {
+    if (!(error instanceof ServiceError)) return error
+    return new ServiceError(
+        error.errorCode,
+        error.errors.map(({ path, message }) => ({ path, message: `${file.name}: ${message}` })),
+    )
+}
