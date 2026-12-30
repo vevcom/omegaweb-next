@@ -124,10 +124,14 @@ function DetailedTable({
                                             submitter={Submitter.bind(move, {
                                                 params: { registrationId: row.id, direction },
                                             })}
-                                            submitText={<FontAwesomeIcon
-                                                icon={direction === 'UP' ? faArrowUp : faArrowDown}
-                                            />}
-                                            buttonClassName="w-auto!"
+                                            submitText={<>
+                                                <FontAwesomeIcon icon={direction === 'UP' ? faArrowUp : faArrowDown} />
+                                                <span className="sr-only">
+                                                    Flytt {registrantName(row)} {direction === 'UP' ? 'opp' : 'ned'} på
+                                                    ventelisten
+                                                </span>
+                                            </>}
+                                            buttonClassName="relative w-auto!"
                                             refreshOnSuccess
                                         />)}
                                         {(onWaitingList || severalQuotas) && <MoveToQuotaForm
