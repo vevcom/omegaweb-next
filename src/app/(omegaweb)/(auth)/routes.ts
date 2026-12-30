@@ -1,4 +1,4 @@
 import { omegaAuthPages } from './config'
-import { authRoutes } from '@/pageKits/auth/routes'
+import { authPageKit } from '@/pageKits/auth/kit'
 
-export const omegaAuthRoutes = authRoutes(omegaAuthPages)
+export const omegaAuthRoutes = authPageKit.routes(omegaAuthPages)

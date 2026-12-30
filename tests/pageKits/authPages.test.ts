@@ -66,9 +66,9 @@ describe('the auth page kit', () => {
 
         expect(signInHref(omegaAuthPages)).toBe('/api/sso/start?callbackUrl=%2Fusers%2Fme')
         expect(signInHref(careersAuthPages, { callbackUrl: page })).toBe('/api/sso/start?callbackUrl=%2Fcareer%2Fjob-ads')
-        for (const config of [omegaAuthPages, careersAuthPages, revueAuthPages]) {
-            const links = authLinks(config)
-            expect([afterLoginHref(config), afterLogoutHref(config), termsHrefs[config.site]])
+        for (const pages of [omegaAuthPages, careersAuthPages, revueAuthPages]) {
+            const links = authLinks(pages)
+            expect([afterLoginHref(pages), afterLogoutHref(pages), termsHrefs[pages.mount.site]])
                 .toEqual([links.afterLogin(), links.afterLogout(), links.terms()])
         }
     })
@@ -78,10 +78,10 @@ describe('the auth page kit', () => {
         const authorize = appHref('/api/oidc/authorize?state=abc')
         expect(authLinks(careersAuthPages).loginForm({ callbackUrl: authorize, destination: page }))
             .toBe('/career/login?callbackUrl=%2Fapi%2Foidc%2Fauthorize%3Fstate%3Dabc&destination=%2Fcareer%2Fjob-ads')
-        expect(secondLoginHref(careersAuthPages.secondLogin, { callbackUrl: page }))
+        expect(secondLoginHref(careersAuthPages.config.secondLogin, { callbackUrl: page }))
             .toBe('/career/company-login?callbackUrl=%2Fcareer%2Fjob-ads')
-        expect(secondLoginHref(careersAuthPages.secondLogin)).toBe('/career/company-login')
-        expect(omegaAuthPages.secondLogin).toBeNull()
+        expect(secondLoginHref(careersAuthPages.config.secondLogin)).toBe('/career/company-login')
+        expect(omegaAuthPages.config.secondLogin).toBeNull()
     })
 
     test('has the switch carry the destination, or else the form\'s own callback', () => {

@@ -81,7 +81,7 @@ export default function CareersNavBar({ links, accountLinks, loggedIn, companyLi
 
     const loginDropdown = (
         <CareersNavDropdown label="Logg inn">
-            <LoginLink config={careersAuthPages} className={dropdownItemClassName}>Som student</LoginLink>
+            <LoginLink pages={careersAuthPages} className={dropdownItemClassName}>Som student</LoginLink>
             <SiteLink to={companyLoginRoutes.page} servedOn="auth-domain" className={dropdownItemClassName}>
                 Som bedrift
             </SiteLink>
@@ -166,7 +166,7 @@ export default function CareersNavBar({ links, accountLinks, loggedIn, companyLi
                             <SiteLink to={careersAuthRoutes.logout} className={mobileItemClassName}>Logg ut</SiteLink>
                         ) : (
                             <>
-                                <LoginLink config={careersAuthPages} className={`
+                                <LoginLink pages={careersAuthPages} className={`
                                     ${mobileItemClassName}
                                     min-[480px]:hidden
                                 `}>

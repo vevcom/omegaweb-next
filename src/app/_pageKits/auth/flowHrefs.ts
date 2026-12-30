@@ -6,27 +6,27 @@ import { appHref } from '@/lib/sites/href'
 import { Site } from '@/lib/sites/site'
 import type { AppHref } from '@/lib/sites/href'
 import type { SiteName } from '@/lib/sites/site'
-import type { AuthPagesConfig } from './config'
+import type { AuthPages } from './config'
 
 /*
- * Where the flow goes that is no page of the kit. Its pages are in authRoutes.
+ * Where the flow goes that is no page of the kit. Its pages are in authPageKit.
  */
 
 /**
  * Starts the sign in, on the domain the visitor is on, see ssoStartHref. It lands on the callback, or on the site's
- * after-login page without one. The form itself is `authRoutes(config).loginForm`.
+ * after-login page without one. The form itself is `authPageKit.routes(pages).loginForm`.
  */
-export function signInHref(config: AuthPagesConfig, { callbackUrl }: { callbackUrl?: AppHref } = {}): AppHref {
-    return ssoStartHref(callbackUrl ?? afterLoginHref(config))
+export function signInHref(pages: AuthPages, { callbackUrl }: { callbackUrl?: AppHref } = {}): AppHref {
+    return ssoStartHref(callbackUrl ?? afterLoginHref(pages))
 }
 
 /** Where a login lands when there is no page to come back to. */
-export function afterLoginHref({ site, afterLoginPath }: AuthPagesConfig): AppHref {
-    return hrefOnSite(site, afterLoginPath)
+export function afterLoginHref({ mount, config }: AuthPages): AppHref {
+    return hrefOnSite(mount.site, config.afterLoginPath)
 }
 
-export function afterLogoutHref({ site, afterLogoutPath }: AuthPagesConfig): AppHref {
-    return hrefOnSite(site, afterLogoutPath)
+export function afterLogoutHref({ mount, config }: AuthPages): AppHref {
+    return hrefOnSite(mount.site, config.afterLogoutPath)
 }
 
 /** The terms of each site, which are read logged out, on the site's own domain. */

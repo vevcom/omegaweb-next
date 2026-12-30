@@ -1,11 +1,11 @@
-import type { PagesMount } from '@/lib/sites/defineLinks'
+import type { PageKitConfig } from '@/lib/routes/pageKit'
 import type { AppHref } from '@/lib/sites/href'
 
-/**
- * How a site renders the sign in and sign up flow. Its pages sit at the site's root, at the sub
- * paths authPagePaths names.
- */
-export type AuthPagesConfig = PagesMount<''> & {
+/** The sign in and sign up flow where it is mounted, which is at the top of every site. */
+export type AuthPages = PageKitConfig<AuthPagesConfig> & { mount: { mount: '' } }
+
+/** What differs between the sites in the sign in and sign up flow. */
+export type AuthPagesConfig = {
     /** What the sign up welcomes the user to. */
     siteName: string,
     /** Where a login lands when there is no page to come back to, relative to the site's root. '' is the frontpage. */

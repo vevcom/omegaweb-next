@@ -1,5 +1,5 @@
 import type { PageKitConfig } from '@/lib/routes/pageKit'
-import type { AuthPagesConfig } from '@/pageKits/auth/config'
+import type { AuthPages } from '@/pageKits/auth/config'
 import type { EventKind } from '@/prisma-generated-pn-types'
 
 /** The event pages where they are mounted. Omega's site has one mount, and the career site one for each of its kinds. */
@@ -16,7 +16,7 @@ export type EventPagesConfig = {
     /** Whether the lists are filtered by the tags the visitor picks. */
     tagFilter: boolean,
     /** The sign in flow of the site, for the login link where an event takes registrations. */
-    authPages: AuthPagesConfig,
+    authPages: AuthPages,
 }
 
 /** Whether the pages show several kinds, so that each event says its kind and a list is narrowed to kinds. */

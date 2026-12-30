@@ -1,4 +1,4 @@
 import { careersAuthPages } from './config'
-import { authRoutes } from '@/pageKits/auth/routes'
+import { authPageKit } from '@/pageKits/auth/kit'
 
-export const careersAuthRoutes = authRoutes(careersAuthPages)
+export const careersAuthRoutes = authPageKit.routes(careersAuthPages)

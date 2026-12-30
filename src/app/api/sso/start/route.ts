@@ -7,7 +7,7 @@ import { sessionCookieOf } from '@/auth/nextAuth/sessionCookie'
 import { SSO_CALLBACK_PATH, oidcPaths, oidcProtocol } from '@/services/auth/oidc/constants'
 import { toWire } from '@/services/auth/oidc/wire'
 import { omegaRoutes } from '@/app/(omegaweb)/routes'
-import { authRoutes } from '@/pageKits/auth/routes'
+import { authPageKit } from '@/pageKits/auth/kit'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { DomainContext, isAppWidePath } from '@/lib/sites/context'
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     }
     if (context.isAuthDomain()) {
         if (await readSessionToken(request)) return NextResponse.redirect(redirectUrlFor(request, callbackUrl))
-        const form = authRoutes(authPagesOf(site)).loginForm.query({ callbackUrl })
+        const form = authPageKit.routes(authPagesOf(site)).loginForm.query({ callbackUrl })
         return NextResponse.redirect(DomainContext.authDomainUrl(form.href))
     }
 

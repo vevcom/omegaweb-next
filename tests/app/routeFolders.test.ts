@@ -14,7 +14,7 @@ import { dirname, join, resolve } from 'node:path'
 const withoutRoute = new Map([
     ['(omegaweb)/lockers/[id]/page.tsx', 'shows a view of its own for an id that is no number'],
     ['(revue)/revue/[year]/layout.tsx', 'keeps the plain theme for what is no year'],
-    ['_pageKits/auth/pages/LogoutPage.tsx', 'is not built with serverPage'],
+    ['_pageKits/auth/pages/LogoutPage.tsx', 'reads no session, so it logs out also a visitor whose session cannot be read'],
     ['_pageKits/mailServer/pages/MailServerFrontpage.tsx', 'is not built with serverPage, and only sends the visitor on'],
 ])
 
@@ -83,21 +83,18 @@ describe.each(routesFiles)('%s', routesFile => {
 })
 
 describe.each(mountsOfPageKits)('$kit, mounted in $routesFile', ({ routesFile, kit }) => {
+    const served = pageFiles.filter(file => routesFileOf(file) === routesFile && !withoutRoute.has(fileNamingRoute(file)))
+    const addresses = served.map(file => addressOf(dirname(file)))
+
     test('has one page of the kit at each of its routes', () => {
         const declared = readdirSync(resolve(appDir, kit, 'pages'))
             .map(file => `${kit}/pages/${file}`)
             .filter(file => sourceOf(file).includes('PageKit.page('))
-        expect(declared.map(file => addressOfKitPage(file, routesFile)).toSorted())
-            .toEqual(addressesOfRoutes(partOf(routesFile))?.toSorted())
+        expect(declared.map(file => addressOfKitPage(file, routesFile)).toSorted()).toEqual(addresses.toSorted())
     })
 
     test('has each page served, as mounted here, by the page file at its address', () => {
-        const served = pageFiles
-            .filter(file => routesFileOf(file) === routesFile)
-            .map(file => [addressOf(dirname(file)), addressOfServedPage(file, routesFile)])
-        expect(Object.fromEntries(served)).toEqual(Object.fromEntries(
-            addressesOfRoutes(partOf(routesFile))?.map(address => [address, address]) ?? []
-        ))
+        expect(served.map(file => addressOfServedPage(file, routesFile))).toEqual(addresses)
     })
 })
 

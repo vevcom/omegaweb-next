@@ -5,16 +5,16 @@ import { Submitter } from '@/components/Submitter/Submitter'
 import useDomainContext from '@/hooks/useDomainContext'
 import { ssoStartHref } from '@/auth/sso/links'
 import type { User } from '@/prisma-generated-pn-types'
-import type { AuthPagesConfig } from '@/pageKits/auth/config'
+import type { AuthPages } from '@/pageKits/auth/config'
 import type { AppHref } from '@/lib/sites/href'
 
 type PropTypes = {
-    config: AuthPagesConfig,
+    pages: AuthPages,
     userData: Pick<User, 'id' | 'username' | 'allergies' | 'sex'>,
     callbackUrl: AppHref,
 }
 
-export default function RegistrationForm({ config, userData, callbackUrl: callbackAppPath }: PropTypes) {
+export default function RegistrationForm({ pages, userData, callbackUrl: callbackAppPath }: PropTypes) {
     // NextAuth sends the browser there once signed in with the new password: the start route, which
     // takes the session to the domain the page is on. It must be a url of the domain the visitor is on.
     const callbackUrl = useDomainContext().resolveHref(ssoStartHref(callbackAppPath))
@@ -27,6 +27,6 @@ export default function RegistrationForm({ config, userData, callbackUrl: callba
         title="Ekstra brukerinformasjon"
         submitText="Fullfør registrering"
         defaultValues={{ allergies: userData.allergies ?? '', sex: userData.sex }}
-        props={{ config, username: userData.username, callbackUrl }}
+        props={{ pages, username: userData.username, callbackUrl }}
     />
 }

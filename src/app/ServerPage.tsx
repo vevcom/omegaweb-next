@@ -5,7 +5,7 @@ import { Smorekopp } from '@/services/error'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { runCapabilities } from '@/auth/authorizer/capabilities'
 import { signInHref } from '@/pageKits/auth/flowHrefs'
-import { authRoutes } from '@/pageKits/auth/routes'
+import { authPageKit } from '@/pageKits/auth/kit'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { domainContextOfRequest, redirectToServingDomain, siteRedirect } from '@/app/domainContextOfRequest'
 import { paramsOf, searchOf } from '@/lib/routes/routes'
@@ -125,9 +125,9 @@ async function redirectUnregistered(session: ServerPageSession) {
  */
 async function authPathWithCallback(page: 'login' | 'register') {
     const context = await domainContextOfRequest()
-    const config = authPagesOf(context.site())
+    const pages = authPagesOf(context.site())
     const callbackUrl = context.path
-    return page === 'login' ? signInHref(config, { callbackUrl }) : authRoutes(config).register.query({ callbackUrl })
+    return page === 'login' ? signInHref(pages, { callbackUrl }) : authPageKit.routes(pages).register.query({ callbackUrl })
 }
 
 /**
