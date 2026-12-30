@@ -11,28 +11,61 @@ import type { AppHref } from '@/lib/sites/href'
 
 const POP_UP_CLOSE_TIME = 2000
 
+/** What follows a save. A refresh may take the form away, so it waits for whatever else does. */
+export type AfterSave = {
+    refresh: 'NEVER' | 'AT_ONCE' | 'AS_POP_UP_CLOSES' | 'WITH_THE_MOVE',
+    closes: { popUp: PopUpKeyType, afterMs: number } | null,
+    moves: { to: AppHref, leavesPage: boolean } | null,
+    /** False when what is typed from now on would be lost with the form. */
+    takesInput: boolean,
+}
+
+export function afterSaveOf({ refreshOnSuccess, popUpToClose, popUpDelayMs, formIsGone, navigateTo, path }: {
+    refreshOnSuccess: boolean,
+    popUpToClose: PopUpKeyType | undefined,
+    /** Given to a pop-up that is there to be read, so its form can still be copied from. */
+    popUpDelayMs: number | undefined,
+    /** The pop-up of a form that is gone is closed already, or holds something else by now. */
+    formIsGone: boolean,
+    navigateTo: AppHref | null,
+    path: string,
+}): AfterSave {
+    const closes = popUpToClose === undefined || formIsGone
+        ? null
+        : { popUp: popUpToClose, afterMs: popUpDelayMs ?? POP_UP_CLOSE_TIME }
+    const moves = navigateTo === null ? null : { to: navigateTo, leavesPage: !samePage(navigateTo, path) }
+    const leavesPage = moves?.leavesPage ?? false
+    const closesSoon = popUpToClose !== undefined && popUpDelayMs === undefined
+    return {
+        refresh: refreshOnSuccess ? refreshWith({ leavesPage, closesPopUp: closes !== null }) : 'NEVER',
+        closes,
+        moves,
+        takesInput: !leavesPage && !closesSoon,
+    }
+}
+
 /**
- * What a form does after its save: refreshes its page, closes its pop-up, takes its check mark away and moves to another
- * page, each in its time. `leaving` is from a success until the page or the pop-up the form stands in is gone.
+ * Carries out what follows a form's save, each part in its time. `leaving` is from a success until the page or the
+ * pop-up the form stands in is gone.
  */
-export function useAfterSave({ store, closePopUpOnSuccess, closePopUpDelayMs, refreshIfAsked, refreshWhenGone }: {
+export function useAfterSave({
+    store, closePopUpOnSuccess, closePopUpDelayMs, refreshOnSuccess, refresh, refreshWhenGone,
+}: {
     store: FormStore,
     closePopUpOnSuccess: PopUpKeyType | undefined,
     closePopUpDelayMs: number | undefined,
-    /** Left out when the form is not to refresh its page. */
-    refreshIfAsked: (() => void) | undefined,
+    refreshOnSuccess: boolean,
+    refresh: () => void,
     /** The refresh of a form that is taken away. The same function at every render. */
     refreshWhenGone: () => void,
 }) {
     const { push } = useSiteRouter()
     const { path } = useDomainContext()
-    const popUp = useContext(PopUpContext)
+    const popUps = useContext(PopUpContext)
     const overlayPopUp = useContext(OverlayPopUpContext)
-    const closesPopUp = closePopUpOnSuccess ?? overlayPopUp ?? undefined
+    const popUpToClose = closePopUpOnSuccess ?? overlayPopUp ?? undefined
     const [leaving, setLeaving] = useState(false)
     const moving = useMoveAfterSave(store)
-    // What is still to happen after the last save, each in place of what the save before it left. It belongs to this
-    // form, and a pop-up may be opened again before it has.
     const refreshOwed = useRef(false)
     const closing = useRef<Timer>(undefined)
     const clearing = useRef<Timer>(undefined)
@@ -52,40 +85,45 @@ export function useAfterSave({ store, closePopUpOnSuccess, closePopUpDelayMs, re
 
     /** `whenShown` runs when the form is not to leave the page: at once when it stays, and with its move when it has one. */
     function succeeded(navigateTo: AppHref | null, whenShown: () => void) {
-        // A save may move the page it is on, so the page is refreshed with the push away from it and not before.
-        const leavesPage = navigateTo !== null && !samePage(navigateTo, path)
-        // A pop-up given a time of its own is there to be read, and a form that takes no input cannot be copied from.
-        const closesSoon = closesPopUp !== undefined && closePopUpDelayMs === undefined
-        setLeaving(leavesPage || closesSoon)
+        follow(afterSaveOf({
+            refreshOnSuccess,
+            popUpToClose,
+            popUpDelayMs: closePopUpDelayMs,
+            formIsGone: gone.current,
+            navigateTo,
+            path,
+        }), whenShown)
+    }
+
+    /** Each part takes the place of what the save before left of it. */
+    function follow({ refresh: refreshWhen, closes, moves, takesInput }: AfterSave, whenShown: () => void) {
+        const leavesPage = moves?.leavesPage ?? false
+        setLeaving(!takesInput)
         if (!leavesPage) whenShown()
-        // The pop-up of a form that is gone is closed already, or holds something else by now.
-        if (closesPopUp === undefined || gone.current) {
-            if (!leavesPage) refreshIfAsked?.()
-        } else {
-            // A refresh may take the form away, and with it the check mark and the focus, so in a
-            // pop-up it waits for the close. It is no longer owed by then, so the unmount adds none.
-            refreshOwed.current = refreshIfAsked !== undefined && !leavesPage
-            // A success before the pop-up has closed gives it the whole delay again.
+        if (refreshWhen === 'AT_ONCE') refresh()
+
+        if (closes) {
+            refreshOwed.current = refreshWhen === 'AS_POP_UP_CLOSES'
             clearTimeout(closing.current)
             closing.current = setTimeout(() => {
                 // A save made since closes the pop-up itself once it succeeds, and shows its refusal in it.
                 if (store.submitState() === 'pending') return
                 refreshOwed.current = false
-                if (!leavesPage) {
-                    refreshIfAsked?.()
-                    setLeaving(false)
-                }
-                popUp?.remove(closesPopUp)
-            }, closePopUpDelayMs ?? POP_UP_CLOSE_TIME)
+                if (refreshWhen === 'AS_POP_UP_CLOSES') refresh()
+                if (!leavesPage) setLeaving(false)
+                popUps?.remove(closes.popUp)
+            }, closes.afterMs)
         }
+
         clearTimeout(clearing.current)
         clearing.current = setTimeout(store.clearSuccess, SUCCESS_FEEDBACK_TIME)
-        moving.succeeded(navigateTo === null ? undefined : {
+
+        moving.succeeded(moves === null ? undefined : {
             // In one transition, so a form that is still there on the new page is open once that is in place.
             move: () => startTransition(() => {
                 // The refresh also empties the router's cache, so back does not bring the page as it was.
-                if (leavesPage) refreshIfAsked?.()
-                push(navigateTo)
+                if (refreshWhen === 'WITH_THE_MOVE') refresh()
+                push(moves.to)
                 setLeaving(false)
                 whenShown()
             }),
@@ -96,6 +134,11 @@ export function useAfterSave({ store, closePopUpOnSuccess, closePopUpDelayMs, re
 }
 
 type Timer = ReturnType<typeof setTimeout> | undefined
+
+function refreshWith({ leavesPage, closesPopUp }: { leavesPage: boolean, closesPopUp: boolean }) {
+    if (leavesPage) return 'WITH_THE_MOVE'
+    return closesPopUp ? 'AS_POP_UP_CLOSES' : 'AT_ONCE'
+}
 
 function samePage(href: string, other: string) {
     return pathnameOf(href) === pathnameOf(other)

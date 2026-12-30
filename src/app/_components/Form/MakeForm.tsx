@@ -174,7 +174,8 @@ export function makeForm<
             store,
             closePopUpOnSuccess,
             closePopUpDelayMs,
-            refreshIfAsked: refreshOnSuccess ? () => (saveBar ? startRefresh(refresh) : refresh()) : undefined,
+            refreshOnSuccess: Boolean(refreshOnSuccess),
+            refresh: () => (saveBar ? startRefresh(refresh) : refresh()),
             refreshWhenGone: refreshAsLastGiven,
         })
         const submitterState = useMemo(
