@@ -15,6 +15,7 @@ const operationContract = defineContract('serviceOperationTest', {
         data: z.object({ a: z.number(), b: z.number() }),
         authorizer: Require.custom<{ a: number, b: number }>(({ a, b }) => a >= 0 && b >= 0),
     },
+    echo: { data: z.union([z.number(), z.boolean(), z.literal('')]).nullable(), authorizer: Require.nothing() },
     inner: { authorizer: Require.nothing() },
     outer: { authorizer: Require.nothing() },
     writeInTransaction: { data: z.object({ fail: z.boolean() }), authorizer: Require.nothing() },
@@ -67,6 +68,23 @@ describe('service operation', () => {
             })
 
             expect(res).toBe(1)
+        })
+
+        test('data that is null is held to the schema, and is not taken for data left out', async () => {
+            await expect(addPositiveOnly<'UNSAFE'>({ data: null, session: visitor }))
+                .rejects.toMatchObject({ errorCode: 'BAD DATA' })
+            await expect(addPositiveOnly<'UNSAFE'>({ data: undefined, session: visitor }))
+                .rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
+        })
+
+        test.each<number | boolean | '' | null>([
+            null, 0, false, '',
+        ])('the body is handed %j when its schema takes it', async data => {
+            const echo = defineOperation(operationContract.echo, {
+                read: false,
+                operation: args => ({ given: args.data }),
+            })
+            expect(await echo({ data, session: visitor })).toEqual({ given: data })
         })
     })
 

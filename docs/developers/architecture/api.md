@@ -56,7 +56,7 @@ and its messages. A message about one field carries its `path`:
 ```
 
 - What the operation's schemas refuse is `BAD DATA` when it is in the body, and `BAD PARAMETERS` when it is in the
-  path or the query. A body that is not JSON is `BAD DATA` too. Both codes are `400`.
+  path or the query. A body that is empty, `null` or not JSON is `BAD DATA` too. Both codes are `400`.
 - A body the schemas let through may still be refused by the operation, with any code: a purchase of a product the
   shop does not sell is `BAD PARAMETERS`, though the product is in the body. So do not read from the code alone which
   part of the request was wrong.
