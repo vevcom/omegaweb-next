@@ -144,10 +144,7 @@ export function makeForm<
     }
 }
 
-/**
- * What a form is made from beside its body. `dataSchema` is what the capability's data is checked with, and `softCheck`
- * what its values are checked with softly. A `member` is the one of a union the form sends.
- */
+/** `member` is the one the form sends, of a union that its schema takes. */
 type FormDeclaration<Specs extends Record<string, KindSpec>, NavigateWith, Result> = {
     dataSchema: z.ZodTypeAny | undefined,
     kinds?: Kinds<Specs>,
@@ -158,7 +155,6 @@ type FormDeclaration<Specs extends Record<string, KindSpec>, NavigateWith, Resul
     inParts?: AnyInParts,
 }
 
-/** What the body of a declared form renders, or a function of the form's own values. */
 export type FormContent<Props> = ReactNode | ((props: Props) => ReactNode)
 
 function ContentOf<Props>({ render, own }: { render: (props: Props) => ReactNode, own: Props | undefined }) {
@@ -186,16 +182,12 @@ function makeProgress(OwnStoreContext: Context<FormStore | null>): ProgressOf {
     }
 }
 
-/**
- * What a function of what the action gave for the last submit of its form that succeeded renders,
- * given undefined before one has. It is for showing what came back, and runs no effect on it.
- */
+/** Given undefined until a submit has succeeded. It shows what came back, and runs no effect on it. */
 type ResultShownOf<Result> = (props: { children: (result: Result | undefined) => ReactNode }) => ReactNode
 
-/** What renders while a list is sent in parts, given how many are saved of how many, and nothing otherwise. */
+/** Renders only while a list is sent in parts. */
 export type ProgressOf = (props: { children: (sent: PartsSent) => ReactNode }) => ReactNode
 
-/** What the body of a declared form is given. */
 export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = {
     Field: FieldOf<Data, Specs>,
     Show: ShowOf<Data>,
@@ -206,10 +198,7 @@ export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = 
     Submit: SubmitOf<Data>,
 }
 
-/**
- * The key a form is rendered under, so it is made anew when what it submits for changes. It is
- * compared by value, whatever the order of the keys, so params a page builds anew at each render keep the form.
- */
+/** By value, whatever the order of the keys, so params a page builds anew at each render keep the form. */
 export function targetKeyOf(target: unknown[]) {
     return JSON.stringify(target, (_, value: unknown) => (
         typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -218,10 +207,6 @@ export function targetKeyOf(target: unknown[]) {
     ))
 }
 
-/**
- * What `Form.Form` takes beside the submitter: the form's props and its own values, and no params, which are bound. A
- * form that sends a list in parts does not save itself.
- */
 export type FormSide<Data, NavigateWith, Props, PartedName = never> =
     & ParamsInput<never>
     & FormProps<Data, NavigateWith>

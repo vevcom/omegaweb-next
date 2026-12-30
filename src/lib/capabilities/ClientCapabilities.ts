@@ -28,25 +28,19 @@ import type { z } from 'zod'
 declare const capabilitiesAt: unique symbol
 
 /**
- * An owner's capabilities as the browser is handed them, which knows nothing of forms. `ClientCapabilities.from` makes
- * them from a service's whole capabilities, once, in the service's `'use client'` file `clientCapabilities.ts` beside
- * its `capabilities.ts`, so a server component holds a reference to that export, which it cannot read but may hand
- * on. `ClientCapabilities.under` steps down to the part under a key, and `ClientCapabilities.bind` binds the owner's
- * implementation params, the authorizer data and an entry's params, in as many stages as there are places that know
- * them. Each takes only what `from`, `under` and `bind` made, and gives plain data. A sub-service's component asks for
- * `ClientCapabilities.Of<Entry>` or `ClientCapabilities.Of<SubContract>`, which name nothing of the
- * owner.
+ * An owner's capabilities as the browser is handed them. `from` makes them, once, in the service's `'use client'` file
+ * `clientCapabilities.ts`. `under` steps down to the part under a key, and `bind` binds implementation params,
+ * authorizer data and an entry's params, in as many stages as there are places that know them. Each gives plain data
+ * and reads none of what it is given, so a server component may call them on a reference to that file's export.
  */
 export const ClientCapabilities = { from, under, bind }
 
 export namespace ClientCapabilities {
     /**
-     * An owner's client capabilities of an entry of a sub-contract, or of a whole sub-contract in its shape, as a
-     * sub-service's component asks for them: the owner's implementation params and authorizer data are given, and
-     * each entry's params are still to bind, by the component. `Called` names the entries of a sub-contract the
-     * component calls, by their keys and a group's by its key, as `'update' | 'sections.cmsImage'`, all of them when
-     * it is left out, and an owner that gave one of them no action is refused, as one that gave an entry no action
-     * is. One that is not named is not called through it.
+     * What a sub-service's component asks for of an entry, or of a whole sub-contract, with only each entry's params
+     * still to bind. `Called` names the entries it calls, by their keys and a group's by its key, as
+     * `'update' | 'sections.cmsImage'`, all of them when it is left out: an owner that gave one no action is refused,
+     * and one that is not named is not called through it.
      */
     export type Of<EntryOrSubContract, Called extends CalledPathOf<EntryOrSubContract> = CalledPathOf<EntryOrSubContract>> =
         EntryOrSubContract extends AnySubContractEntry
@@ -54,33 +48,21 @@ export namespace ClientCapabilities {
             : Bound<WhatOfSubContract<EntryOrSubContract>, NothingUnbound, ActionsCalled<EntryOrSubContract, Called>>
 }
 
-/**
- * The entries and groups of a sub-contract, by their keys and those of the groups that lead to them, and none of an
- * entry.
- */
+/** The keys of the entries and groups, each with those of the groups that lead to it. */
 export type CalledPathOf<SubContract> = SubContract extends AnySubContractEntry ? never : {
     [Key in GroupKeyOfSubContract<SubContract>]: SubContract[Key] extends AnySubContractEntry
         ? Key
         : Key | `${Key}.${CalledPathOf<SubContract[Key]>}`
 }[GroupKeyOfSubContract<SubContract>]
 
-/**
- * A service's whole capabilities as the browser is handed them. It is called once for a service, at the top of its
- * `'use client'` file, and what it gives is stepped down in with `under` before anything is bound to it.
- */
 function from<Capabilities extends object>(capabilities: Capabilities): At<Capabilities> {
     return atTheTop(capabilities)
 }
 
-/**
- * The part under a key of an owner's client capabilities: of a place nothing is bound to yet, what is still to bind
- * is that of the part stepped into, and below what is bound, the part of it under the key.
- */
 function under<X, Key extends GroupKeyOf<WhatOfBound<X>>>(x: X & MadeByClientCapabilities<X>, key: Key): Under<X, Key> {
     return after(x, { under: key })
 }
 
-/** Binds values to client capabilities, or to those bound already: those still to bind, each once. */
 function bind<X, Key extends string>(
     x: X & MadeByClientCapabilities<X>,
     values: ValuesToBind<UnboundOfBound<X>, Key>,
@@ -88,10 +70,7 @@ function bind<X, Key extends string>(
     return after(x, { bind: values })
 }
 
-/**
- * The capabilities at a place nothing is bound to yet, which carry their own type, so a step down works out what is
- * still to bind of the part stepped into, and not of the whole.
- */
+/** The capabilities at a place nothing is bound to yet. */
 type At<Capabilities> = Placed<
     WhatOfCapabilities<Capabilities>,
     UnboundOfCapabilities<Capabilities>,
@@ -99,7 +78,7 @@ type At<Capabilities> = Placed<
     Capabilities
 >
 
-/** A bound value, and the capabilities at its place while nothing is bound to it, and unknown after. */
+/** While nothing is bound it carries `Capabilities`, so a step down works out what is still to bind of that part alone. */
 type Placed<What, Unbound, Actions, Capabilities> =
     & Bound<What, Unbound, Actions>
     & { readonly [capabilitiesAt]?: Invariant<Capabilities> }
@@ -115,7 +94,6 @@ type Under<X, Key extends string> = Placed<
 
 type CapabilitiesOf<X> = X extends { readonly [capabilitiesAt]?: Invariant<infer Capabilities> } ? Capabilities : unknown
 
-/** Refuses what `ClientCapabilities` did not make: a service's capabilities as they are, and a submitter. */
 type MadeByClientCapabilities<X> = X extends BoundValue
     ? WhatOfBound<X> extends SubmitterWhat<unknown, unknown>
         ? 'A submitter is bound with Submitter.bind'
@@ -124,13 +102,12 @@ type MadeByClientCapabilities<X> = X extends BoundValue
 
 type SchemaInput<Schema> = Schema extends z.ZodTypeAny ? z.input<Schema> : never
 
-/** What a component that calls these entries asks of the actions an owner's client capabilities carry. */
 type ActionsCalled<SubContract, Called> = {
     readonly [Key in GroupKeyOfSubContract<SubContract> as [CalledUnder<Called, Key>] extends [never] ? never : Key]:
         SubContract[Key] extends AnySubContractEntry ? Acting : ActionsCalled<SubContract[Key], CalledUnder<Called, Key>>
 }
 
-/** What is named under a key: all of it when the key itself is named, and otherwise the rest of each path through it. */
+/** All that is under a key when the key itself is named, and otherwise the rest of each path through it. */
 type CalledUnder<Called, Key extends string> = Key extends Called
     ? string
     : Called extends `${Key}.${infer Rest}` ? Rest : never
@@ -143,10 +120,6 @@ type WhatOfSubContract<SubContract> = {
 
 type GroupKeyOfSubContract<SubContract> = Exclude<keyof SubContract & string, 'implement'>
 
-/**
- * What a service's capabilities are, grouped as they are: the entry of a sub-contract each implements, by the mark it
- * carries, and of a plain one what its schemas take and its action gives.
- */
 type WhatOfCapabilities<Capabilities> = Capabilities extends { readonly authorizer: AnyEntryAuthorizer }
     ? WhatOfCapability<Capabilities>
     : { readonly [Key in keyof Capabilities]: WhatOfCapabilities<Capabilities[Key]> }
@@ -163,10 +136,6 @@ type ResultOfAction<Capability> =
 
 type ActionsUnder<Actions, Key> = Actions extends unknown ? Key extends keyof Actions ? Actions[Key] : unknown : never
 
-/**
- * What an owner's capabilities need bound: one value of implementation params for all, and the authorizer data of
- * each entry whose authorizer needs data, grouped as the capabilities are. A single capability needs its params too.
- */
 type UnboundOfCapabilities<Capabilities> = Flat<
     & ImplementationParamsNeeded<ImplementationParamsIn<Capabilities>>
     & (NeedsData<Capabilities> extends true ? { authorizerData: AuthorizerDataIn<Capabilities> } : NothingUnbound)
@@ -184,15 +153,12 @@ type ImplementationParamsIn<Capabilities> = Capabilities extends {
     readonly implementationParams: infer Schema,
 } ? SchemaInput<Schema> : { [Key in keyof Capabilities]: ImplementationParamsIn<Capabilities[Key]> }[keyof Capabilities]
 
-/**
- * One value of implementation params is bound for the whole object, so capabilities that take different ones are
- * refused together: each of an owner's implementations is bound as an object of its own.
- */
+/** One value is bound for them all, so capabilities that take different ones are refused together. */
 type SameForAll<ImplementationParams> = [Differs<ImplementationParams>] extends [false] ? ImplementationParams : never
 
 type Differs<Params, All = Params> = Params extends unknown ? [All] extends [Params] ? false : true : never
 
-/** Whether an authorizer needs data is read from what it is missing, since the data of one that needs none is any. */
+/** Read from what the authorizer is missing, since the data of one that needs none is any. */
 type NeedsData<Capabilities> = Capabilities extends { readonly authorizer: infer EntryAuthorizer extends AnyEntryAuthorizer }
     ? [EntryAuthorizer['missingData']] extends [never] ? false : true
     : true extends { [Key in keyof Capabilities]: NeedsData<Capabilities[Key]> }[keyof Capabilities] ? true : false
@@ -205,10 +171,6 @@ type AuthorizerDataIn<Capabilities> =
                 AuthorizerDataIn<Capabilities[Key]>
         }
 
-/**
- * What is still to bind of the part under a key: the implementation params, its part of the authorizer data, and its
- * params.
- */
 type UnboundUnder<Unbound, Key, What> = Flat<
     & Pick<Unbound, Extract<keyof Unbound, 'implementationParams'>>
     & (Unbound extends { authorizerData: infer Data }
@@ -217,10 +179,8 @@ type UnboundUnder<Unbound, Key, What> = Flat<
     & (What extends EntryWhat ? ParamsNeeded<EntryParams<What>> : NothingUnbound)
 >
 
-/** The keys of a group, and none of an entry or a submitter. */
 type GroupKeyOf<What> = What extends EntryWhat | SubmitterWhat<unknown, unknown>
     ? never
     : keyof What & string
 
-/** What the client capability of one entry is, and no group's. */
 type EntryWhat = Implementing<unknown> | PlainEntry<unknown, unknown, unknown>

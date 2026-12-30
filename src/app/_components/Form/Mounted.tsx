@@ -8,10 +8,7 @@ import type { BoundValue } from '@/lib/capabilities/bound'
 import type { Carrying, SubmitterWhat } from '@/lib/capabilities/boundTypes'
 import type { ReactNode } from 'react'
 
-/**
- * `Form.Form`, which mounts a submitter with nothing left to bind. Beside it it is given what the form takes of itself:
- * every prop of the form but its body, and the form's own values as `props`.
- */
+/** `Form.Form`. Beside its submitter it takes every prop of the form, and the form's own values as `props`. */
 export function MountedForm<Side, Implementation, Unbound>(
     props: Side & { submitter: Mountable<Side, Implementation, Unbound> & NothingLeftToBind<Unbound> },
 ) {
@@ -27,8 +24,8 @@ export function MountedEditable<Side, Implementation, Unbound>({ submitter, ...g
 }
 
 /**
- * `Form.Allowed`, the content shown as the form of the submitter would be with no `editMode`. Given `anyOf`,
- * submitters in place of one, it is shown to those any of them lets in: each is the next one's `fallback`.
+ * `Form.Allowed`, the content shown as the form of the submitter would be with no `editMode`. Given `anyOf` it is shown to
+ * those any of the submitters lets in.
  */
 export function MountedAllowed<Side, Implementation, Unbound>({ submitter, anyOf, fallback, children }: AllowedProps & (
     | { submitter: Mountable<Side, Implementation, Unbound> & AuthorizerDataBound<Unbound>, anyOf?: undefined }

@@ -10,7 +10,6 @@ type Step =
     | { readonly bind: BoundValues }
     | { readonly form: unknown }
 
-/** The values bound, as the code that reads them sees them. */
 export type BoundValues = {
     readonly params?: unknown,
     readonly implementationParams?: unknown,
@@ -19,30 +18,24 @@ export type BoundValues = {
 
 const nothing: BoundValue = { of: undefined, steps: [] }
 
-/** The place at the top of a service's capabilities, which `ClientCapabilities.from` gives. */
 export function atTheTop(capabilities: object): BoundValue {
     return { of: capabilities, steps: [] }
 }
 
-/**
- * A bound value, or what nothing is bound to yet, and one step more. It reads nothing of a reference, so a server
- * component may give it references to exports of client files.
- */
+/** One step more. It reads nothing of a reference, so a server file may give it one to a client file's export. */
 export function after(x: unknown, step: Step): BoundValue {
     return isBound(x) ? { of: x.of, steps: [...x.steps, step] } : { of: x, steps: [step] }
 }
 
-/** The capability a bound value stands for, for what decides its authorizer and never calls it. */
+/** For what decides an authorizer and never calls. */
 export function openedAuthorizer(given: BoundValue) {
     return walked<Opened<Authorized>>(given, { withForm: false })
 }
 
-/** The capability of an entry a bound value stands for, for what calls it. */
 export function openedEntry<What, Unbound, Actions>(given: Bound<What, Unbound, Actions>) {
     return walked<Opened<EntryCapability<What>>>(given, { withForm: false })
 }
 
-/** The form a submitter stands for, for what mounts it and for its gates, which ask its capability alone. */
 export function openedForm<Side>(
     given: BoundValue & Carrying<(value: never) => SubmitterWhat<Side, unknown>, unknown>,
 ) {
@@ -62,12 +55,10 @@ export function walked<Found>(given: unknown, { withForm }: { withForm: boolean 
     return found as Found
 }
 
-/** Whether a value was made by `ClientCapabilities` or `Submitter`, by the keys every such value holds. */
 export function isBound(value: unknown): value is BoundValue {
     return typeof value === 'object' && value !== null && 'of' in value && 'steps' in value && Array.isArray(value.steps)
 }
 
-/** What stands where a bound value leads, with the values bound for it. */
 type Opened<Capability> = { readonly capability: Capability, readonly owner: BoundValues }
 
 type Authorized = { readonly authorizer: AnyEntryAuthorizer }
