@@ -5,6 +5,7 @@ import { Paging } from '@/components/Paging/Paging'
 import { displayAmount } from '@/lib/currency/convert'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { appHref } from '@/lib/sites/href'
+import { ledgerAccountName } from '@/services/ledger/accounts/ledgerAccountName'
 
 export default function LedgerAccountList() {
     return <Paging.Provider
@@ -17,7 +18,9 @@ export default function LedgerAccountList() {
             paging={LedgerAccountPaging}
             renderer={account =>
                 <tr key={account.id}>
-                    <td><SiteLink href={appHref(`/admin/accounts/${account.id}`)}>{account.name}</SiteLink></td>
+                    <td>
+                        <SiteLink href={appHref(`/admin/accounts/${account.id}`)}>{ledgerAccountName(account)}</SiteLink>
+                    </td>
                     <td>{displayAmount(account.balance.amount, false)}</td>
                 </tr>
             }

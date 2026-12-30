@@ -8,6 +8,7 @@ import {
 } from '@/components/Ledger/Accounts/LedgerAccountTransactionSummaryCard'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
+import { ledgerAccountName } from '@/services/ledger/accounts/ledgerAccountName'
 import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
 import { ledgerTransactionServerCapabilities } from '@/capabilities/ledger/transactions/serverCapabilities'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
@@ -45,7 +46,7 @@ const { page, generateMetadata } = serverPage({
         return { ledgerAccount, balance, member: opensProfile ? member : null }
     },
     metadata: ({ ledgerAccount, member }) => {
-        if (ledgerAccount.type === 'GROUP') return { title: ledgerAccount.name ?? 'Gruppekonto' }
+        if (ledgerAccount.type === 'GROUP') return { title: ledgerAccountName(ledgerAccount, 'Gruppekonto') }
         return { title: member ? `Kontoen til ${member.firstname} ${member.lastname}` : 'Medlemskonto' }
     },
     capabilities: ({ ledgerAccount }, session) => ({

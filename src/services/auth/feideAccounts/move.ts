@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { ServiceError } from '@/services/error'
 import { userPartitions } from '@/services/users/constants'
+import { userOperations } from '@/services/users/operations'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 /**
@@ -82,11 +83,5 @@ export async function moveFeideAccountToUser(
         data: { userId: toUserId },
     })
 
-    const deletedUser = await prisma.user.delete({
-        where: { id: fromUserId },
-        select: { bioParagraphId: true },
-    })
-    await prisma.cmsParagraph.delete({
-        where: { id: deletedUser.bioParagraphId },
-    })
+    await userOperations.destroy.internalCall({ prisma, params: { id: fromUserId } })
 }

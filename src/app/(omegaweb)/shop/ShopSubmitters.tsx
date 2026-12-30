@@ -4,6 +4,7 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
 import { appHref } from '@/lib/sites/href'
+import { ledgerAccountName } from '@/services/ledger/accounts/ledgerAccountName'
 import type { LedgerAccount, Product } from '@/prisma-generated-pn-types'
 
 export const CreateShopSubmitter = Submitter.fromCapability(
@@ -40,7 +41,7 @@ export const ConnectShopToLedgerSubmitter = Submitter.fromCapability(
         name="ledgerAccountId"
         label="Konto"
         options={ledgerAccounts.map(account => ({
-            label: account.name ?? `Konto ${account.id}`,
+            label: ledgerAccountName(account),
             value: account.id,
         }))}
     />,

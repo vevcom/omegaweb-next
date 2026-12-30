@@ -3,6 +3,9 @@ import UserProfile, { profileGroupSectionClassName, profileLabelClassName } from
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { flairServerCapabilities } from '@/capabilities/flairs/serverCapabilities'
 import { chatUserServerCapabilities } from '@/capabilities/chat/users/serverCapabilities'
+import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
+import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
+import { runCapability } from '@/auth/authorizer/capabilities'
 import { serverPage } from '@/app/ServerPage'
 import { RelationshipStatus } from '@/prisma-generated-pn-types'
 import UserNavBar from '@/app/(omegaweb)/users/[username]/UserNavBar'
@@ -41,16 +44,21 @@ const { page, generateMetadata } = serverPage({
             ? null
             : await chatUserServerCapabilities.readDirectMessage({ params: { userId: profile.user.id } })
 
+        const ledgerAccount = runCapability(session, { capability: ledgerAccountCapabilities.readPage }).authorized
+            ? await ledgerAccountServerCapabilities.read({ params: { userId: profile.user.id } })
+            : null
+
         return {
             profile,
             isOwnProfile,
             directMessage,
+            ledgerAccountId: ledgerAccount?.id,
             flairs: [...flairs].sort((flairOne, flairTwo) => flairOne.rank - flairTwo.rank),
         }
     },
     metadata: () => ({ title: 'Profil' }),
     render: ({ data }) => {
-        const { profile, flairs, isOwnProfile, directMessage } = data
+        const { profile, flairs, isOwnProfile, directMessage, ledgerAccountId } = data
 
         const { committeeMemberships, activeInterestGroups } = profile.groups
 
@@ -153,7 +161,11 @@ const { page, generateMetadata } = serverPage({
                                             </Button>
                                         </SiteLink>
                                     )}
-                                    <UserSettingsNav username={profile.user.username} userId={profile.user.id} />
+                                    <UserSettingsNav
+                                        username={profile.user.username}
+                                        userId={profile.user.id}
+                                        ledgerAccountId={ledgerAccountId}
+                                    />
                                 </>}
                                 details={<>
                                     {(profile.user.relationshipStatus !== RelationshipStatus.NOT_SPECIFIED) &&

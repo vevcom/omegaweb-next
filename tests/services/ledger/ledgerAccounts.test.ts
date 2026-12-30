@@ -54,6 +54,22 @@ describe('updating a ledger account', () => {
         expect(updated.payoutAccountNumber).toBe('1234.56.78903')
         expect(updated.frozen).toBe(true)
     })
+
+    test('its name is trimmed, kept when it is left out and taken away when it is emptied', async () => {
+        const { id } = await ledgerAccountOperations.create.internalCall({ data: { name: 'Kiosken ' } })
+        const nameAfter = async (data: { name?: string, payoutAccountNumber?: string }) => (
+            await ledgerAccountOperations.update.internalCall({ params: { ledgerAccountId: id }, data })
+        ).name
+
+        expect(await nameAfter({ payoutAccountNumber: '1234.56.78903' })).toBe('Kiosken')
+        expect(await nameAfter({ name: ' Baren ' })).toBe('Baren')
+        expect(await nameAfter({ name: '  ' })).toBeNull()
+    })
+})
+
+test('a ledger account is not created with a name of blanks alone', async () => {
+    await expect(ledgerAccountOperations.create.internalCall({ data: { name: '  ' } }))
+        .rejects.toThrow(new Smorekopp('BAD DATA'))
 })
 
 describe('updating a ledger account as an admin', () => {
