@@ -34,7 +34,8 @@ They are `PropTypes` in `PopUp.tsx`, and most say themselves what they are. Thre
 - **One pop-up is open at a time.** Opening another closes the first.
 - It closes on Escape, on a click outside it, on its close button and when the user goes to another page.
 - Its content is mounted when it opens and unmounted when it closes, so what was typed in it is gone.
-- Focus moves into it when it opens, and back to the button when it closes.
+- Focus moves into it when it opens, and back to the button when it closes. Where the button is gone by then, as when
+  its row was deleted, focus goes to what is nearest it, such as the next row, the list or the pop-up it stood in.
 
 ## A form in a pop-up
 

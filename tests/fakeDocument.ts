@@ -62,6 +62,12 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
         render,
         unmount: () => act(() => Promise.resolve(root.unmount())),
         text: () => textOf(body),
+        /** The tag of what has the focus, with its label where it has one. It is the body when nothing has it. */
+        focused: () => {
+            const { activeElement: node } = document
+            const { 'aria-label': label = isControl(node) ? textOf(node) : undefined } = propsOf(node)
+            return typeof label === 'string' ? `${node.nodeName} ${label}` : node.nodeName
+        },
         /** Presses a button, given itself when it has no label. */
         press: (pressed: string | FakeNode) => act(async () => {
             const button = typeof pressed === 'string' ? labelled('BUTTON', pressed) : pressed
@@ -85,6 +91,9 @@ export async function mountedInFakeDocument(content: ReactNode, windowParts: Pic
         }),
         pressEnterIn: (input: FakeNode) => act(() => Promise.resolve(submitAround(input))),
         tell: (target: FakeNode, handlerName: string) => act(() => tell(target, handlerName)),
+        focusOn: (node: FakeNode) => {
+            if (node instanceof FakeElement) node.focus()
+        },
         chooseFiles: (input: FakeNode, files: File[]) => act(async () => {
             await handlerOf(input, 'onChange')?.({ target: { files }, preventDefault: () => undefined })
         }),
@@ -166,6 +175,19 @@ function isReactContainer(node: FakeNode): node is FakeNode & Element {
     return node.nodeType === 1
 }
 
+/** Whether the browser lets an element have the focus: a modal dialog keeps it from all that is outside the front one. */
+function takesFocus(node: FakeNode) {
+    if (!(node instanceof FakeElement) || !isInBody(node) || isInert(node) || propsOf(node).disabled) return false
+    if (!isControl(node) && !node.hasAttribute('tabindex')) return false
+    return node.ownerDocument.focus.modals.at(-1)?.contains(node) ?? true
+}
+
+function isControl(node: FakeNode) {
+    return ['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(node.nodeName ?? '')
+}
+
+type FakeFocus = { focus: { on: FakeNode | null, modals: FakeElement[] } }
+
 class FakeElement {
     nodeType = 1
     namespaceURI = 'http://www.w3.org/1999/xhtml'
@@ -177,11 +199,11 @@ class FakeElement {
     given: string | undefined
     children: FakeNode[] = []
     parentNode: FakeNode | null = null
-    ownerDocument: unknown
+    ownerDocument: FakeFocus
     nodeName: string
     tagName: string
 
-    constructor(nodeName: string, ownerDocument: unknown) {
+    constructor(nodeName: string, ownerDocument: FakeFocus) {
         this.nodeName = nodeName
         this.tagName = nodeName
         this.ownerDocument = ownerDocument
@@ -215,6 +237,27 @@ class FakeElement {
         child.parentNode = null
     }
 
+    get parentElement() {
+        return this.parentNode
+    }
+
+    get nextElementSibling() {
+        return this.siblingAt(1)
+    }
+
+    get previousElementSibling() {
+        return this.siblingAt(-1)
+    }
+
+    private siblingAt(step: 1 | -1) {
+        const elements = (this.parentNode?.children ?? []).filter(node => node.nodeType === 1)
+        return elements[elements.indexOf(this) + step] ?? null
+    }
+
+    get isConnected() {
+        return isInBody(this)
+    }
+
     contains(node: FakeNode) {
         return node === this || below(this).includes(node)
     }
@@ -237,26 +280,65 @@ class FakeElement {
         return null
     }
 
-    addEventListener() {}
-    removeEventListener() {}
+    private events = listens()
+    addEventListener = this.events.addEventListener
+    removeEventListener = this.events.removeEventListener
     setAttribute() {}
-    removeAttribute() {}
-    focus() {}
+
+    removeAttribute(name: string) {
+        if (name === 'tabindex') this.givenTabIndex = undefined
+    }
+
+    /** Knows of the attribute that says whether an element takes the focus alone. */
+    hasAttribute(name: string) {
+        return name === 'tabindex' && (this.givenTabIndex ?? propsOf(this).tabIndex) !== undefined
+    }
+
+    private givenTabIndex: number | undefined
+
+    get tabIndex() {
+        const { tabIndex = isControl(this) ? 0 : -1 } = propsOf(this)
+        return this.givenTabIndex ?? Number(tabIndex)
+    }
+
+    set tabIndex(tabIndex: number) {
+        this.givenTabIndex = tabIndex
+    }
+
+    focus() {
+        if (!takesFocus(this)) return
+        const { on } = this.ownerDocument.focus
+        this.ownerDocument.focus.on = this
+        if (on instanceof FakeElement && on !== this) on.events.hears('blur', {})
+    }
+
     blur() {}
 
-    /** What a dialog was told, and whether it stood in the document then. What the browser does of it is not done here. */
+    /** What a dialog was told, and whether it stood in the document then. */
     toldAsDialog: { name: 'showModal' | 'show' | 'close', inDocument: boolean }[] = []
+    open = false
+    private hadFocus: FakeNode | null = null
 
+    /** Takes the focus to the first control in it, as the browser does, and gives it back when it closes. */
     showModal() {
         this.toldAsDialog.push({ name: 'showModal', inDocument: isInBody(this) })
+        this.open = true
+        this.hadFocus = this.ownerDocument.focus.on
+        this.ownerDocument.focus.modals.push(this)
+        this.ownerDocument.focus.on = below(this).find(takesFocus) ?? null
     }
 
     show() {
         this.toldAsDialog.push({ name: 'show', inDocument: isInBody(this) })
+        this.open = true
     }
 
     close() {
         this.toldAsDialog.push({ name: 'close', inDocument: isInBody(this) })
+        this.open = false
+        const { focus } = this.ownerDocument
+        focus.modals = focus.modals.filter(modal => modal !== this)
+        if (this.hadFocus && takesFocus(this.hadFocus)) focus.on = this.hadFocus
     }
 
     getBoundingClientRect() {
@@ -272,6 +354,7 @@ function fakeDocument() {
         visibilityState: 'visible',
         defaultView: view,
         activeElement: null,
+        focus: focusOfNothing(),
         createTextNode: (text: string) => ({ nodeType: 3, nodeValue: text }),
         createElement: (nodeName: string) => new FakeElement(nodeName.toUpperCase(), document),
         createElementNS: (_: string, nodeName: string) => new FakeElement(nodeName, document),
@@ -279,7 +362,21 @@ function fakeDocument() {
     Object.assign(view, { document })
     const documentElement = new FakeElement('HTML', document)
     Object.assign(document, { documentElement })
-    return { ...document, documentElement, body: new FakeElement('BODY', document) }
+    const body = new FakeElement('BODY', document)
+    return {
+        ...document,
+        documentElement,
+        body,
+        getElementsByTagName: (tag: string) => below(body).filter(node => node.nodeName === tag.toUpperCase()),
+        get activeElement() {
+            const { on } = document.focus
+            return on && takesFocus(on) ? on : body
+        },
+    }
+}
+
+function focusOfNothing(): FakeFocus['focus'] {
+    return { on: null, modals: [] }
 }
 
 function listens() {

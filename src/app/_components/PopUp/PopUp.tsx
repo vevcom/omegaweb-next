@@ -1,6 +1,7 @@
 'use client'
 
 import Dialog from './Dialog'
+import { useFocusWhenGone } from './focusWhenLost'
 import { popUpClassNames } from './popUpClassNames'
 import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
 import useSiteRouter from '@/hooks/useSiteRouter'
@@ -79,6 +80,7 @@ export default function PopUp({
 
     const popUpContext = useContext(PopUpContext)
     const triggerRef = useRef<HTMLButtonElement>(null)
+    useFocusWhenGone(triggerRef)
 
     if (!popUpContext) throw new Error('Trenger PopUpContext for pop-up-vinduer')
 

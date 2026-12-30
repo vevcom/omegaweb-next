@@ -1,5 +1,6 @@
 'use client'
 
+import { focusWhenLost, hasFocus, placesAround } from './focusWhenLost'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react'
 import type { ReactNode, RefObject } from 'react'
 
@@ -41,6 +42,9 @@ export default function Dialog({
         const dialog = dialogRef.current
         // The browser gives the focus back to what has it now, and Safari does not focus a button when it is clicked.
         triggerRef?.current?.focus({ preventScroll: true })
+        const opener = hasFocus() ? document.activeElement : null
+        // Asked for now, since an opener that is gone by the close no longer knows where it stood.
+        const places = opener ? placesAround(opener) : []
         if (modal) dialog?.showModal()
         else dialog?.show()
         firstFocusRef?.current?.focus()
@@ -48,8 +52,14 @@ export default function Dialog({
             // From one that is not modal, the browser gives the focus back only if it is inside.
             if (!modal) dialog?.focus()
             dialog?.close()
+            if (opener) focusWhenLost(places)
         }
     }, [triggerRef, firstFocusRef, modal])
+
+    // What had the focus may be gone when something else is shown, as the next picture in the large view.
+    useEffect(() => {
+        if (modal && dialogRef.current) focusWhenLost([dialogRef.current])
+    })
 
     // The browser lets Escape close a modal dialog alone, and of those the innermost.
     const closeByEscape = useEffectEvent((event: KeyboardEvent) => {
