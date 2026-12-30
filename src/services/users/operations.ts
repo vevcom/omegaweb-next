@@ -30,6 +30,7 @@ import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { decryptAndComparePassword, hashAndEncryptPassword } from '@/auth/passwordHash'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
+import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import logger from '@/lib/logger'
 import crypto from 'node:crypto'
@@ -46,29 +47,37 @@ export const userOperations = {
      */
     create: defineOperation(userContract.create, {
         read: false,
+        transaction: 'OPENS',
         operation: async ({ prisma, data }) => {
             const omegaMembership = await omegaMembershipGroupOperations.read.internalCall({
                 params: { omegaMembershipLevel: 'DEN_GEMENE_HOB' },
             })
             const omegaOrder = await omegaOrderOperations.readCurrent.internalCall({})
 
-            const user = await prisma.user.create({
-                data: {
-                    ...data,
-                    bioParagraph: { create: {} },
-                    memberships: {
-                        create: [{
-                            groupId: omegaMembership.groupId,
-                            order: omegaOrder.order,
-                            admin: false,
-                            active: true,
-                        }]
+            const user = await prisma.$transaction(async tx => {
+                const createdUser = await tx.user.create({
+                    data: {
+                        ...data,
+                        bioParagraph: { create: {} },
+                        memberships: {
+                            create: [{
+                                groupId: omegaMembership.groupId,
+                                order: omegaOrder.order,
+                                admin: false,
+                                active: true,
+                            }]
+                        },
+                        ledgerAccount: {
+                            create: { type: 'USER' },
+                        },
                     },
-                    ledgerAccount: {
-                        create: { type: 'USER' },
-                    },
-                },
-                select: userPrivateSelection
+                    select: userPrivateSelection
+                })
+                await notificationSubscriptionOperations.internal.subscribeNewUser.internalCall({
+                    prisma: tx,
+                    params: { userId: createdUser.id },
+                })
+                return createdUser
             })
 
             // The user exists either way: one left without an address is given it by the mail worker.

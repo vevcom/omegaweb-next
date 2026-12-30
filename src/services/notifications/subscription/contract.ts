@@ -33,4 +33,5 @@ export const notificationSubscriptionContract = defineContract('notificationSubs
 
 export const notificationSubscriptionInternalContract = defineSubContract('notificationSubscriptionsInternal', {
     subscribeByDefault: { params: userAndChannel },
+    subscribeNewUser: { params: notificationSubscriptionParamsFieldSchemas.pick({ userId: true }) },
 })

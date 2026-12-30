@@ -2,8 +2,9 @@ import '@ow-server-only'
 import { notificationMethodIncluder } from './constants'
 import { notificationSubscriptionContract, notificationSubscriptionInternalContract } from './contract'
 import { resolveSubscriptions } from './resolve'
-import { findDescendantIds, validateMethods } from '@/services/notifications/channels/subservice/helpers'
-import { allNotificationMethodsOn } from '@/services/notifications/constants'
+import { findDescendantIds, methodsWithin, validateMethods } from '@/services/notifications/channels/subservice/helpers'
+import { rootNotificationChannel } from '@/services/notifications/channels/special/rootNotificationChannel'
+import { allNotificationMethodsOn, notificationMethodsOfNewUser } from '@/services/notifications/constants'
 import { readAccessibleChannelIds } from '@/services/notifications/channels/access'
 import {
     availableNotificationMethodIncluder,
@@ -119,6 +120,24 @@ export const notificationSubscriptionOperations = {
                         user: { connect: { id: params.userId } },
                         channel: { connect: { id: params.channelId } },
                         methods: { create: channel.availableMethods },
+                    },
+                })
+            },
+        }),
+
+        /**
+         * Subscribes a user to ROOT with `notificationMethodsOfNewUser`, as far as ROOT offers them. Called in the
+         * transaction that creates the user, wherever one is created.
+         */
+        subscribeNewUser: defineSubOperation(notificationSubscriptionInternalContract.subscribeNewUser, {
+            read: false,
+            operation: async ({ prisma, params }): Promise<void> => {
+                const root = await rootNotificationChannel.internal.read.internalCall({ prisma })
+                await prisma.notificationSubscription.create({
+                    data: {
+                        user: { connect: { id: params.userId } },
+                        channel: { connect: { id: root.id } },
+                        methods: { create: methodsWithin(notificationMethodsOfNewUser, root.availableMethods) },
                     },
                 })
             },

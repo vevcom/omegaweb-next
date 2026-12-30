@@ -1,30 +1,34 @@
-import type { NotificationMethodGeneral } from './types'
+import type { NotificationMethodGeneral, NotificationMethods } from './types'
 
-export const notificationMethodsDisplayMap = {
-    email: 'E-post',
-    emailWeekly: 'Ukentlig e-post',
-    push: 'Push-varsel',
-    feed: 'Feed',
-} satisfies Record<keyof NotificationMethodGeneral, string>
+/**
+ * The ways a notification reaches a user. `onForNewUser` is what a new user has on for ROOT, and so for every
+ * channel until they choose for themselves.
+ */
+export const notificationMethods = {
+    email: { label: 'E-post', onForNewUser: false },
+    emailWeekly: { label: 'Ukentlig e-post', onForNewUser: false },
+    push: { label: 'Push-varsel', onForNewUser: false },
+    feed: { label: 'Feed', onForNewUser: true },
+} as const satisfies Record<keyof NotificationMethodGeneral, { label: string, onForNewUser: boolean }>
 
-export const allNotificationMethodsOn: NotificationMethodGeneral = {
-    email: true,
-    emailWeekly: true,
-    push: true,
-    feed: true,
-}
+export const notificationMethodsArray = Object.keys(notificationMethods).filter(isNotificationMethod)
 
-export const allNotificationMethodsOff: NotificationMethodGeneral = {
-    email: false,
-    emailWeekly: false,
-    push: false,
-    feed: false,
-}
+export const notificationMethodsDisplayMap = ofEachMethod(method => notificationMethods[method].label)
+export const notificationMethodsOfNewUser = ofEachMethod(method => notificationMethods[method].onForNewUser)
+export const allNotificationMethodsOn = ofEachMethod(() => true)
+export const allNotificationMethodsOff = ofEachMethod(() => false)
 
 export const notificationMethodTypes = ['availableMethods'] as const
-export const notificationMethodsArray = [
-    'email',
-    'emailWeekly',
-    'push',
-    'feed',
-] as const satisfies (keyof NotificationMethodGeneral)[]
+
+function ofEachMethod<Value>(valueOf: (method: NotificationMethods) => Value): Record<NotificationMethods, Value> {
+    return {
+        email: valueOf('email'),
+        emailWeekly: valueOf('emailWeekly'),
+        push: valueOf('push'),
+        feed: valueOf('feed'),
+    }
+}
+
+function isNotificationMethod(key: string): key is NotificationMethods {
+    return Object.hasOwn(notificationMethods, key)
+}
