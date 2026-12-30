@@ -193,7 +193,7 @@ export const imageOperations = {
     /**
      * Produces the variants an already-uploaded image lacks: the avifs, unless it has them, and then
      * its jpeg. The avifs are recorded first, so an image whose jpeg fails is shown all the same, and
-     * is tried again for the jpeg alone. See createRasterVariants for which tiers get skipped.
+     * is tried again for the jpeg alone. See createRasterVariants for which sizes are left out.
      * Called by the background worker container (src/workers/definitions.ts), never directly from a request.
      */
     processImageVariants: defineSubOperation(imageCollectionInternalContract.processImageVariants, {
@@ -208,33 +208,9 @@ export const imageOperations = {
             }
             try {
                 const buffer = await originalImageStore.readFile(image.fsLocationOriginal)
-                let processedFiles = image.processedFiles
-                if (!processedFiles) {
-                    const variants = await createRasterVariants(buffer)
-                    processedFiles = await prisma.processedImageFiles.create({
-                        data: {
-                            imageId: image.id,
-                            fsLocationMicroSize: variants.micro?.fsLocation,
-                            widthMicroSize: variants.micro?.width,
-                            heightMicroSize: variants.micro?.height,
-                            fsLocationTinySize: variants.tiny.fsLocation,
-                            widthTinySize: variants.tiny.width,
-                            heightTinySize: variants.tiny.height,
-                            fsLocationSmallSize: variants.small?.fsLocation,
-                            widthSmallSize: variants.small?.width,
-                            heightSmallSize: variants.small?.height,
-                            fsLocationMediumSize: variants.medium?.fsLocation,
-                            widthMediumSize: variants.medium?.width,
-                            heightMediumSize: variants.medium?.height,
-                            fsLocationLargeSize: variants.large?.fsLocation,
-                            widthLargeSize: variants.large?.width,
-                            heightLargeSize: variants.large?.height,
-                            fsLocationHugeSize: variants.huge?.fsLocation,
-                            widthHugeSize: variants.huge?.width,
-                            heightHugeSize: variants.huge?.height,
-                        }
-                    })
-                }
+                const processedFiles = image.processedFiles ?? await prisma.processedImageFiles.create({
+                    data: { imageId: image.id, ...await createRasterVariants(buffer) },
+                })
                 if (processedFiles.fsLocationJpeg === null) {
                     const jpeg = await createJpegVariant(buffer)
                     // By the id of the row and not of the image, so the jpeg of a file that has been replaced
@@ -242,7 +218,7 @@ export const imageOperations = {
                     // failure, so this is an updateMany: the jpeg is left an orphan.
                     await prisma.processedImageFiles.updateMany({
                         where: { id: processedFiles.id },
-                        data: { fsLocationJpeg: jpeg.fsLocation, widthJpeg: jpeg.width, heightJpeg: jpeg.height },
+                        data: jpeg,
                     })
                 }
                 return { success: true }
