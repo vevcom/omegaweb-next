@@ -57,14 +57,25 @@ async function validMailsOf(notification: NotificationToMail, users: UserBasicWi
         ].filter(part => part !== null).join('\n\n'),
         channelName: notification.channel.name,
     })
-    const mails = await Promise.all(users.map(async user => {
-        const made = await mailTo(user)
+    const tries = await Promise.all(users.map(user => mailTo(user).then(
+        made => ({ user, made }),
+        (error: unknown) => ({ user, error }),
+    )))
+    const couldBeMade = tries.filter(tried => 'made' in tried)
+    const couldNotBeMade = tries.filter(tried => 'error' in tried)
+    const mails = couldBeMade.flatMap(({ user, made }) => {
         if (made.isValid) return [{ recipient: user.id, mail: made.mail }]
 
         logger.warn(`Skipped user ${user.id} for notification ${notification.id}, the mail is invalid: ${made.problem}`)
         return []
-    }))
-    return mails.flat()
+    })
+
+    const thereIsNoneToSend = mails.length === 0 && couldNotBeMade.length > 0
+    if (thereIsNoneToSend) throw couldNotBeMade[0].error
+    couldNotBeMade.forEach(({ user, error }) => {
+        logger.error(`Skipped user ${user.id} for notification ${notification.id}, the mail could not be made`, { error })
+    })
+    return mails
 }
 
 function logStep(notificationId: number, before: EmailProgress, after: EmailStep, sent: SentTo<number>[]) {

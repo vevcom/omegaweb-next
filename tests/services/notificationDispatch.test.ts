@@ -270,6 +270,77 @@ describe('one tick of the notification workers', () => {
     })
 })
 
+describe('a mail that cannot be made', () => {
+    const noMail = new Error('no mail could be made')
+    let usernamesFailing: string[] = []
+    let restoreRender = () => {}
+    let errors: ReturnType<typeof spyOnErrors>
+    beforeEach(() => {
+        const render = worker.render.getMockImplementation()
+        worker.render.mockImplementation(async (element, options) => {
+            const isFailing = isValidElement<{ user: { username: string } }>(element)
+                && usernamesFailing.includes(element.props.user.username)
+            if (isFailing) throw noMail
+            return await render?.(element, options) ?? ''
+        })
+        restoreRender = () => {
+            if (render) worker.render.mockImplementation(render)
+        }
+        errors = spyOnErrors()
+    })
+    afterEach(() => {
+        usernamesFailing = []
+        restoreRender()
+        errors.mockRestore()
+    })
+
+    test('is left out and told to the log, and the others are mailed', async () => {
+        const { id: userId } = await createSubscriber('test-unmakeable')
+        await createSubscriber('test-subscriber')
+        const { id } = await notify({ ...byEmail.onlyThis, title: 'to all but one' })
+        usernamesFailing = ['test-unmakeable']
+
+        expect(await tick()).toBe(true)
+        expect(server.taken).toEqual(['test-subscriber@test.test'])
+        expect(errors.mock.calls).toEqual([
+            [`Skipped user ${userId} for notification ${id}, the mail could not be made`, { error: noMail }],
+        ])
+        expect(await isMailed(id)).toBe(true)
+    })
+
+    test('is left out also when it is one of those that are left from a try before', async () => {
+        for (const username of ['test-first', 'test-unmakeable', 'test-later']) await createSubscriber(username)
+        refusals = { 'test-unmakeable@test.test': '451 try again later', 'test-later@test.test': '451 try again later' }
+        const { id } = await notify({ ...byEmail.onlyThis, title: 'two left' })
+        await tick()
+        expect(server.taken).toEqual(['test-first@test.test'])
+
+        refusals = {}
+        usernamesFailing = ['test-unmakeable']
+        await withClockAhead(6 * minutes, tick)
+        expect(server.taken).toEqual(['test-first@test.test', 'test-later@test.test'])
+        expect(await isMailed(id)).toBe(true)
+    })
+
+    test('is tried again when the only other one is not valid', async () => {
+        for (const username of ['test-unmakeable', 'test-no-address']) await createSubscriber(username)
+        await prisma.user.update({ where: { username: 'test-no-address' }, data: { email: 'no address' } })
+        const { id } = await notify({ ...byEmail.onlyThis, title: 'none to send' })
+        usernamesFailing = ['test-unmakeable']
+        await tick()
+        expect(await isMailed(id)).toBe(false)
+
+        usernamesFailing = []
+        await withClockAhead(6 * minutes, tick)
+        expect(server.taken).toEqual(['test-unmakeable@test.test'])
+        expect(await isMailed(id)).toBe(true)
+    })
+
+    async function isMailed(id: number) {
+        return (await prisma.notification.findUniqueOrThrow({ where: { id } })).emailDispatchedAt !== null
+    }
+})
+
 describe('the mail', () => {
     test('of a notification is from the alias of its channel, and tells how to be rid of it', async () => {
         await createSubscriber('test-subscriber')
@@ -514,7 +585,8 @@ async function startWorker({ vapidPublicKey, vapidPrivateKey }: { vapidPublicKey
 
 /** One subscribed to the channel by mail and by push, with one browser. */
 async function createSubscriber(username: string) {
-    const { id: userId } = await createTestUser(username)
+    const user = await createTestUser(username)
+    const { id: userId } = user
     await subscribe(userId, channelId, { email: true, push: true })
     await prisma.browserPushSubscription.create({
         data: {
@@ -524,6 +596,7 @@ async function createSubscriber(username: string) {
             authSecret: `secret of ${username}`,
         },
     })
+    return user
 }
 
 function notify(data: Partial<Prisma.NotificationUncheckedCreateInput> & { title: string }) {
