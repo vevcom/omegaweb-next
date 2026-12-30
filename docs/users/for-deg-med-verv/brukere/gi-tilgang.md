@@ -24,6 +24,9 @@ Velg **Administrasjon**, og så **Tilgangsoversikt**. Der står alle gruppene ne
 merke der en gruppe har en tilgang. Hold pekeren over en tilgang for å lese hva den gjør. Tabellen er bred, så bruk en
 datamaskin.
 
+Flere grupper lastes inn når du blar nedover, så søket i nettleseren finner bare dem som er kommet. Leter du etter én
+gruppe, søk under **Gruppetilganger**. Der står alle med en gang.
+
 Trykk på navnet til en gruppe for å endre tilgangene dens. Standardtilgangene står ikke i oversikten.
 
 ## Gi én person en tilgang

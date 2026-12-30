@@ -175,7 +175,7 @@ export const adminNavDef = defineGroupedNavDef([
                 needsCapabilities: () => [{
                     allOf: [
                         { capability: permissionCapabilities.updatePermissionsOfGroup },
-                        { capability: permissionCapabilities.readPermissionMatrix },
+                        { capability: permissionCapabilities.readNamesOfGroups },
                     ],
                 }],
             },
@@ -186,7 +186,7 @@ export const adminNavDef = defineGroupedNavDef([
                 needsCapabilities: () => [{
                     allOf: [
                         { capability: permissionCapabilities.updatePermissionsOfGroup },
-                        { capability: permissionCapabilities.readPermissionMatrix },
+                        { capability: permissionCapabilities.readPermissionMatrixPage },
                     ],
                 }],
             },

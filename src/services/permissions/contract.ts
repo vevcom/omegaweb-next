@@ -5,7 +5,9 @@ import {
     permissionParamsFieldSchemas,
 } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
+import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { defineContract } from '@/services/serviceContract'
+import { z } from 'zod'
 
 export const permissionContract = defineContract('permissions', {
     readDefaultPermissions: {
@@ -23,7 +25,13 @@ export const permissionContract = defineContract('permissions', {
         }),
         authorizer: Require.permission('PERMISSION_USE'),
     },
-    readPermissionMatrix: {
+    readNamesOfGroups: {
+        authorizer: Require.permission('PERMISSION_USE'),
+    },
+    readPermissionMatrixPage: {
+        params: readPageInputSchemaObject(permissionParamsFieldSchemas.pick({
+            groupId: true,
+        }), z.undefined()),
         authorizer: Require.permission('PERMISSION_USE'),
     },
     updateDefaultPermissions: {

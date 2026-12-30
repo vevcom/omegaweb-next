@@ -1,23 +1,26 @@
-import BooleanIndicator from '@/components/UI/BooleanIndicator'
+import PermissionMatrixRows from './PermissionMatrixRows'
 import SiteLink from '@/components/SiteLink/SiteLink'
+import { Paging } from '@/components/Paging/Paging'
+import { PermissionMatrixPaging } from '@/contexts/paging/PermissionMatrixPaging'
 import { permissionConfig } from '@/services/permissions/constants'
 import { permissionServerCapabilities } from '@/capabilities/permissions/serverCapabilities'
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
-import type { Permission } from '@/prisma-generated-pn-types'
+
+const pageSize = 50
 
 const { page, generateMetadata } = serverPage({
     route: adminRoutes.groupPermissions,
     operation: async ({ session }) => {
         await authorizeAdminPage('group-permissions', session)
-        return permissionServerCapabilities.readPermissionMatrix({})
+        return permissionServerCapabilities.readPermissionMatrixPage({
+            params: { paging: { page: { pageSize, page: 0, cursor: null }, details: undefined } },
+        })
     },
     metadata: () => ({ title: 'Tilgangsoversikt' }),
-    render: ({ data: permissionMatrix }) => {
-        const permissionList = Object.keys(permissionConfig)
-
-        return <div className="relative overflow-auto h-[calc(100vh-5rem)] w-full">
+    render: ({ data: firstGroups }) => (
+        <div className="relative overflow-auto h-full w-full">
             <p className="italic mb-2">
                 Trykk på en gruppe for å endre tilgangene dens, eller velg den
                 under <SiteLink to={adminRoutes.permissionsOfGroups}>Gruppetilganger</SiteLink>.
@@ -49,44 +52,18 @@ const { page, generateMetadata } = serverPage({
                 </thead>
 
                 <tbody className="text-center">
-                    {permissionMatrix.map(group => (
-                        <tr key={group.id} className="
-                            bg-base-100
-                            even:bg-base-200
-                            hover:bg-base-300
-                        ">
-                            <th
-                                className="
-                                    text-right font-normal sticky pr-[0.3rem] left-0 z-1 bg-inherit border-r-2
-                                    border-primary
-                                "
-                            >
-                                <SiteLink
-                                    to={adminRoutes.permissionsOfGroups.group(group)}
-                                    prefetch={false}
-                                    className="
-                                        inline-block
-                                        max-mobile:w-[8rem]
-                                        mobile:text-nowrap
-                                    "
-                                >
-                                    {group.name}
-                                </SiteLink>
-                            </th>
-                            {permissionList.map(permission => (
-                                <td key={permission}>
-                                    {group.permissions.includes(permission as Permission) && <>
-                                        <BooleanIndicator value />
-                                        <span className="sr-only">Ja</span>
-                                    </>}
-                                </td>
-                            ))}
-                        </tr>
-                    ))}
+                    <Paging.Provider
+                        paging={PermissionMatrixPaging}
+                        startPage={{ pageSize, page: 0 }}
+                        details={undefined}
+                        serverRenderedData={firstGroups}
+                    >
+                        <PermissionMatrixRows />
+                    </Paging.Provider>
                 </tbody>
             </table>
         </div>
-    },
+    ),
 })
 
 export default page

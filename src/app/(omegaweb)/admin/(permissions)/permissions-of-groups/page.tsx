@@ -10,7 +10,7 @@ const { page, generateMetadata } = serverPage({
     route: adminRoutes.permissionsOfGroups,
     operation: async ({ session }) => {
         await authorizeAdminPage('permissions-of-groups', session)
-        return permissionServerCapabilities.readPermissionMatrix({})
+        return permissionServerCapabilities.readNamesOfGroups({})
     },
     metadata: () => ({ title: 'Gruppetilganger' }),
     render: ({ data: groups }) => (

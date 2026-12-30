@@ -3,15 +3,26 @@ import { permissionContract } from './contract'
 import { defineOperation } from '@/services/serviceOperation'
 import { invalidateAllUserSessionData, invalidateManyUserSessionData } from '@/services/auth/invalidateSession'
 import { groupsWithRelationsIncluder } from '@/services/groups/constants'
-import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
+import { checkGroupValidity } from '@/lib/groups/checkGroupValidity'
 import { inferGroupName } from '@/lib/groups/inferGroupName'
+import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
 import { ServiceError } from '@/services/error'
+import type { GroupWithPermissions } from './types'
+import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { Permission, Prisma } from '@/prisma-generated-pn-types'
 
 const groupWithPermissionsIncluder = {
     ...groupsWithRelationsIncluder,
     permissions: true,
 } as const satisfies Prisma.GroupInclude
+
+const permissionMatrixPageOrder: SortKeys<
+    { groupId: number },
+    Prisma.GroupWhereInput,
+    Prisma.GroupOrderByWithRelationInput
+> = [
+    { cursor: 'groupId', column: <At>(id: At) => ({ id }) },
+]
 
 export const permissionOperations = {
     readDefaultPermissions: defineOperation(permissionContract.readDefaultPermissions, {
@@ -62,9 +73,17 @@ export const permissionOperations = {
         }))
     }),
 
-    readPermissionMatrix: defineOperation(permissionContract.readPermissionMatrix, {
+    readNamesOfGroups: defineOperation(permissionContract.readNamesOfGroups, {
         read: true,
         operation: async ({ prisma }) => (await prisma.group.findMany({
+            include: groupsWithRelationsIncluder,
+        })).map(group => ({ id: group.id, groupType: group.groupType, name: nameOfGroup(group) }))
+    }),
+
+    readPermissionMatrixPage: defineOperation(permissionContract.readPermissionMatrixPage, {
+        read: true,
+        operation: async ({ prisma, params }) => (await prisma.group.findMany({
+            ...sortedPageSelection(params.paging.page, permissionMatrixPageOrder),
             include: groupWithPermissionsIncluder,
         })).map(withPermissionsListed)
     }),
@@ -155,10 +174,18 @@ async function lockPermissionsOfGroup(prisma: Prisma.TransactionClient, groupId:
 }
 
 /** A group with its name, and its permissions as a list of what they are. */
-function withPermissionsListed(group: Prisma.GroupGetPayload<{ include: typeof groupWithPermissionsIncluder }>) {
+function withPermissionsListed(
+    group: Prisma.GroupGetPayload<{ include: typeof groupWithPermissionsIncluder }>
+): GroupWithPermissions {
     return {
-        ...group,
-        name: inferGroupName(assertGroupValidity(group)),
+        id: group.id,
+        name: nameOfGroup(group),
         permissions: group.permissions.map(({ permission }) => permission),
     }
+}
+
+/** An invalid group is named by its id and logged, so that it does not take the pages of the other groups down. */
+function nameOfGroup(group: Prisma.GroupGetPayload<{ include: typeof groupsWithRelationsIncluder }>) {
+    const checked = checkGroupValidity(group)
+    return checked.valid ? inferGroupName(checked.group) : `Ugyldig gruppe ${group.id}`
 }

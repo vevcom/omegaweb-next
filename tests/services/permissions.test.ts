@@ -266,6 +266,60 @@ describe('updatePermissionsOfGroup', () => {
     })
 })
 
+describe('readPermissionMatrixPage', () => {
+    const readPage = (after: number | null, pageSize: number) => permissionOperations.readPermissionMatrixPage.internalCall({
+        params: {
+            paging: {
+                page: after === null
+                    ? { pageSize, page: 0, cursor: null }
+                    : { pageSize, page: 1, cursor: { groupId: after } },
+                details: undefined,
+            },
+        },
+    })
+
+    test('reads as many groups as it is asked for, and the next after the last of them', async () => {
+        const first = await createGroup('perm-matrix-first', ['OMBUL_USE'])
+        const second = await createGroup('perm-matrix-second')
+        const third = await createGroup('perm-matrix-third', ['JOBAD_USE', 'CLASS_USE'])
+
+        expect(await readPage(null, 2)).toHaveLength(2)
+        expect(await readPage(first - 1, 2)).toEqual([
+            { id: first, name: 'perm-matrix-first', permissions: ['OMBUL_USE'] },
+            { id: second, name: 'perm-matrix-second', permissions: [] },
+        ])
+        expect((await readPage(second, 2)).map(({ id }) => id)).toEqual([third])
+    })
+
+    test('is refused without PERMISSION_USE', async () => {
+        await expect(permissionOperations.readPermissionMatrixPage({
+            params: { paging: { page: { pageSize: 2, page: 0, cursor: null }, details: undefined } },
+            session: await sessionWith('permissionsmatrixrefused', ['PERMISSION_ADMIN']),
+        })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+    })
+})
+
+test('a group without the row of its type is named by its id, and the other groups are read beside it', async () => {
+    const valid = await createGroup('perm-beside-invalid')
+    const invalid = await createGroup('perm-invalid', ['OMBUL_USE'])
+    await prisma.manualGroup.delete({ where: { groupId: invalid } })
+    const name = `Ugyldig gruppe ${invalid}`
+
+    const matrix = await permissionOperations.readPermissionMatrixPage.internalCall({
+        params: { paging: { page: { pageSize: 2, page: 1, cursor: { groupId: valid - 1 } }, details: undefined } },
+    })
+    expect(matrix.map(group => group.name)).toEqual(['perm-beside-invalid', name])
+
+    const names = await permissionOperations.readNamesOfGroups.internalCall({})
+    expect(names).toEqual(expect.arrayContaining([
+        { id: valid, groupType: 'MANUAL_GROUP', name: 'perm-beside-invalid' },
+        { id: invalid, groupType: 'MANUAL_GROUP', name },
+    ]))
+
+    const group = await permissionOperations.readPermissionsOfGroup.internalCall({ params: { groupId: invalid } })
+    expect(group).toEqual({ id: invalid, name, permissions: ['OMBUL_USE'] })
+})
+
 describe('updateDefaultPermissions', () => {
     test('replaces the default permissions, and every user gets the new ones', async () => {
         const user = await createTestUser('permissionsdefaults')
