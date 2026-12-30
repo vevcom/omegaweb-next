@@ -1,4 +1,5 @@
 import logger from '@/lib/logger'
+import { describeText } from '@/lib/logger/withoutSecrets'
 import { PrismaClient } from '@/prisma-generated-pn-client'
 import { tableWatch } from '@/prisma/tableWatch/watch'
 import { PrismaPg } from '@prisma/adapter-pg'
@@ -53,7 +54,7 @@ function newPrisma() {
     prisma.$on('error', (e) => {
         if (isReadOfNothing(e)) return
         logger.error('Prisma', {
-            message: e.message,
+            message: describeText(e.message),
         })
     })
 
