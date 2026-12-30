@@ -1,4 +1,6 @@
 import '@ow-server-only'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma } from '@/prisma-pn-client-instance'
 import type { Homeserver } from './client'
 import type { SyncReport } from './report'
@@ -11,12 +13,15 @@ const nameOf = (user: { firstname: string, lastname: string }) => `${user.firstn
  * time after its ChatUser, and one that is not there yet is left for a later run.
  */
 export async function syncNames(homeserver: Homeserver, report: SyncReport): Promise<void> {
-    const chatUsers = await prisma.chatUser.findMany({
-        where: { deactivatedAt: null, user: { isNot: null } },
-        select: { id: true, localpart: true, syncedName: true, user: { select: { firstname: true, lastname: true } } },
-    })
+    const { ChatUser } = prisma8Of(prisma).orm.public
+    const chatUsers = await ChatUser
+        .where({ deactivatedAt: null })
+        .select('id', 'localpart', 'syncedName')
+        .include('user', user => user.select('firstname', 'lastname'))
+        .all()
     for (const { id, localpart, syncedName, user } of chatUsers) {
-        const name = nameOf(user!)
+        if (user === null) continue
+        const name = nameOf(user)
         if (syncedName === name) continue
         const userId = homeserver.userIdOf(localpart)
         const hasAccount = await homeserver.hasAccount(userId).catch((error: unknown) => {
@@ -29,7 +34,7 @@ export async function syncNames(homeserver: Homeserver, report: SyncReport): Pro
             what: `name ${userId}`,
             run: async () => {
                 await homeserver.writeDisplayName(userId, name)
-                await prisma.chatUser.update({ where: { id }, data: { syncedName: name } })
+                await orNotFound(ChatUser.whereUnique({ id }).select('id').updateFirst({ syncedName: name }))
             },
         })
     }
@@ -41,19 +46,20 @@ export async function syncNames(homeserver: Homeserver, report: SyncReport): Pro
  * localpart is never given to another user.
  */
 export async function deactivateAccountsOfDeletedUsers(homeserver: Homeserver, report: SyncReport): Promise<void> {
-    const leftBehind = await prisma.chatUser.findMany({
-        where: { userId: null, deactivatedAt: null },
-        select: { id: true, localpart: true },
-    })
+    const leftBehind = await prisma8Of(prisma).orm.public.ChatUser
+        .where({ userId: null, deactivatedAt: null })
+        .select('id', 'localpart')
+        .all()
     for (const { id, localpart } of leftBehind) {
         await report.carryOut({
             what: `deactivate ${homeserver.userIdOf(localpart)}`,
             run: async () => {
                 await homeserver.deactivate(localpart)
-                await prisma.$transaction([
-                    prisma.chatSpaceMember.deleteMany({ where: { chatUserId: id } }),
-                    prisma.chatUser.update({ where: { id }, data: { deactivatedAt: new Date() } }),
-                ])
+                await prisma.$transaction(async tx => {
+                    const { ChatSpaceMember, ChatUser } = prisma8Of(tx).orm.public
+                    await ChatSpaceMember.where({ chatUserId: id }).deleteAndCount()
+                    await orNotFound(ChatUser.whereUnique({ id }).select('id').updateFirst({ deactivatedAt: new Date() }))
+                })
             },
         })
     }

@@ -1,10 +1,13 @@
 import '@ow-server-only'
 import { chatSpaceNotificationOperations } from '@/services/chat/spaces/notifications/operations'
 import { chatDirectAndGroupNotificationChannel } from '@/services/chat/directAndGroupNotificationChannel'
+import { linked } from '@/prisma/linked'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { prisma } from '@/prisma-pn-client-instance'
+import { and, or } from '@prisma/orm-postgres/orm-client'
 import type { ChatPowerLevels, Homeserver } from './client'
 import type { SyncReport } from './report'
-import type { Prisma } from '@/prisma-generated-pn-types'
 
 const MESSAGES_PER_RUN = 200
 /**
@@ -20,17 +23,7 @@ const KEPT_AFTER_NOTIFIED_MS = 24 * 60 * 60 * 1000
 /** Where a notification leads: the user's own chat page, since a notification only links within the site. */
 const CHAT_PAGE_OF_THE_USER = '/users/me/chat'
 
-const withRoomAndSpace = {
-    room: {
-        select: {
-            name: true,
-            matrixRoomId: true,
-            space: { select: { name: true, mentionsNotificationChannelId: true, allNotificationChannelId: true } },
-        },
-    },
-} satisfies Prisma.ChatRoomMessageInclude
-
-type KeptMessage = Prisma.ChatRoomMessageGetPayload<{ include: typeof withRoomAndSpace }>
+type KeptMessage = Awaited<ReturnType<typeof readMessagesSince>>[number]
 type MessageInSpace = KeptMessage & { room: NonNullable<KeptMessage['room']> }
 type StandaloneMessage = KeptMessage & { standaloneMatrixRoomId: string }
 
@@ -53,12 +46,7 @@ const roomNobodyIsIn: RoomAsItIs = { inRoom: [], levels: {} }
  */
 export async function notifyOfMessages(homeserver: Homeserver, report: SyncReport): Promise<void> {
     const tooLongAgo = new Date(Date.now() - NOTIFIED_OF_WITHIN_MS)
-    const messages = await prisma.chatRoomMessage.findMany({
-        where: { notifiedAt: null, sentAt: { gte: tooLongAgo } },
-        include: withRoomAndSpace,
-        orderBy: { id: 'asc' },
-        take: MESSAGES_PER_RUN,
-    })
+    const messages = await readMessagesSince(tooLongAgo)
 
     const roomsRead = new Map<string, Promise<RoomAsItIs>>()
     const readRoom = (matrixRoomId: string) => {
@@ -92,14 +80,31 @@ export async function notifyOfMessages(homeserver: Homeserver, report: SyncRepor
         })
     }
 
-    await prisma.chatRoomMessage.deleteMany({
-        where: {
-            OR: [
-                { notifiedAt: { lt: new Date(Date.now() - KEPT_AFTER_NOTIFIED_MS) } },
-                { notifiedAt: null, sentAt: { lt: tooLongAgo } },
-            ],
-        },
-    })
+    await prisma8Of(prisma).orm.public.ChatRoomMessage
+        .where(({ notifiedAt, sentAt }) => or(
+            notifiedAt.lt(new Date(Date.now() - KEPT_AFTER_NOTIFIED_MS)),
+            and(notifiedAt.isNull(), sentAt.lt(tooLongAgo)),
+        ))
+        .deleteAndCount()
+}
+
+/** The first of the messages not notified of yet, each with its room and the space of that. */
+async function readMessagesSince(sentAfter: Date) {
+    const messages = await prisma8Of(prisma).orm.public.ChatRoomMessage
+        .where({ notifiedAt: null })
+        .where(({ sentAt }) => sentAt.gte(sentAfter))
+        .select('id', 'matrixEventId', 'senderMatrixId', 'mentionedMatrixIds', 'mentionsRoom', 'standaloneMatrixRoomId')
+        .include('room', room => room
+            .select('name', 'matrixRoomId')
+            .include('space', space => space
+                .select('name', 'mentionsNotificationChannelId', 'allNotificationChannelId')))
+        .orderBy(({ id }) => id.asc())
+        .limit(MESSAGES_PER_RUN)
+        .all()
+    return messages.map(({ mentionedMatrixIds, ...message }) => ({
+        ...linked('ChatRoomMessage', message),
+        mentionedMatrixIds: mentionedMatrixIds ?? [],
+    }))
 }
 
 function mayMentionRoom(levels: ChatPowerLevels, matrixId: string): boolean {
@@ -150,7 +155,10 @@ async function notifyOf(homeserver: Homeserver, message: MessageInSpace, { inRoo
                 data: notification,
             })
         }
-        await tx.chatRoomMessage.update({ where: { id: message.id }, data: { notifiedAt: new Date() } })
+        await orNotFound(prisma8Of(tx).orm.public.ChatRoomMessage
+            .whereUnique({ id: message.id })
+            .select('id')
+            .updateFirst({ notifiedAt: new Date() }))
     })
 }
 
@@ -200,10 +208,9 @@ async function notifyOfStandalone(
                 data: { ...notification, url: CHAT_PAGE_OF_THE_USER, audience: { userIds: recipientUserIds } },
             })
         }
-        await tx.chatRoomMessage.updateMany({
-            where: { id: { in: messages.map(message => message.id) } },
-            data: { notifiedAt: new Date() },
-        })
+        await prisma8Of(tx).orm.public.ChatRoomMessage
+            .where(({ id }) => id.in(messages.map(message => message.id)))
+            .updateAndCount({ notifiedAt: new Date() })
     })
 }
 
@@ -215,18 +222,20 @@ function localpartOf(homeserver: Homeserver, matrixId: string): string | null {
 
 async function readUserIds(homeserver: Homeserver, matrixIds: string[]): Promise<number[]> {
     const localparts = matrixIds.flatMap(matrixId => localpartOf(homeserver, matrixId) ?? [])
-    const chatUsers = await prisma.chatUser.findMany({
-        where: { localpart: { in: localparts }, userId: { not: null } },
-        select: { userId: true },
-    })
+    const chatUsers = await prisma8Of(prisma).orm.public.ChatUser
+        .where(({ localpart }) => localpart.in(localparts))
+        .where(({ userId }) => userId.isNotNull())
+        .select('userId')
+        .all()
     return chatUsers.flatMap(chatUser => chatUser.userId ?? [])
 }
 
 async function readNameOf(homeserver: Homeserver, matrixId: string): Promise<string> {
     const localpart = localpartOf(homeserver, matrixId)
-    const chatUser = localpart === null ? null : await prisma.chatUser.findUnique({
-        where: { localpart },
-        select: { user: { select: { firstname: true, lastname: true } } },
-    })
+    const chatUser = localpart === null ? null : await prisma8Of(prisma).orm.public.ChatUser
+        .where({ localpart })
+        .select('id')
+        .include('user', user => user.select('firstname', 'lastname'))
+        .first()
     return chatUser?.user ? `${chatUser.user.firstname} ${chatUser.user.lastname}` : 'Noen'
 }

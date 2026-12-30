@@ -335,6 +335,25 @@ describe('a room of a space', () => {
         expect(homeserver.room(roomId).members).toEqual([homeserver.botUserId])
     })
 
+    test('is listed in its own space alone, and keeps its people when there are other spaces', async () => {
+        const kari = await createChatUser('kari')
+        const ola = await createChatUser('ola')
+        const karis = await createSpace('Karis', [kari])
+        const olas = await createSpace('Olas', [ola])
+        const [karisRoom, olasRoom] = [await createRoom(karis), await createRoom(olas)]
+        await syncChat(homeserver)
+        const [karisRoomId, olasRoomId] = [await roomIdOf(karisRoom), await roomIdOf(olasRoom)]
+        homeserver.join(karisRoomId, kari.matrixId)
+        homeserver.join(olasRoomId, ola.matrixId)
+
+        await syncChat(homeserver)
+
+        expect(homeserver.room(await spaceRoomIdOf(karis)).listedRoomIds).toEqual([karisRoomId])
+        expect(homeserver.room(await spaceRoomIdOf(olas)).listedRoomIds).toEqual([olasRoomId])
+        expect(homeserver.room(karisRoomId).members).toEqual([homeserver.botUserId, kari.matrixId])
+        expect(homeserver.room(olasRoomId).members).toEqual([homeserver.botUserId, ola.matrixId])
+    })
+
     test('the homeserver will not make is made on a later run', async () => {
         const space = await createSpace('Space')
         await syncChat(homeserver)
