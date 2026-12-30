@@ -218,6 +218,10 @@ class FakeElement {
         this.given = value
     }
 
+    get textContent() {
+        return textOf(this)
+    }
+
     set textContent(text: string) {
         this.children = text === '' ? [] : [{ nodeType: 3, nodeValue: text, parentNode: this }]
     }
