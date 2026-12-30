@@ -14,6 +14,7 @@ jest.mock('../../src/auth/session/RenderCacheServerSession', () => ({
     RenderCacheServerSession: { fromNextAuth: () => Promise.resolve(Session.empty()) },
 }))
 const profilePage = import('@/app/(omegaweb)/users/[username]/page')
+const menuLayout = import('@/app/(omegaweb)/users/[username]/layout')
 const userPagesLayout = import('@/app/(omegaweb)/users/[username]/(user-pages)/layout')
 const settingsPage = import('@/app/(omegaweb)/users/[username]/(user-pages)/settings/page')
 const revueProfilePage = import('@/app/(revue)/revue/(static-theme)/users/[username]/page')
@@ -30,6 +31,7 @@ beforeEach(() => {
 
 test.each([
     ['the profile', async () => (await profilePage).default(props)],
+    ['the layout with the menu of a user\'s pages', async () => (await menuLayout).default({ ...props, children: null })],
     ['the layout of a user\'s pages', async () => (await userPagesLayout).default({ ...props, children: null })],
     ['a page under the profile', async () => (await settingsPage).default(props)],
     ['the profile of the revue', async () => (await revueProfilePage).default(props)],
