@@ -10,6 +10,7 @@ import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSessio
 import FeedCorner from '@/components/Notifications/FeedCorner'
 import ServiceWorkerRegister from '@/UI/ServiceWorkerRegister'
 import { Theme, lightThemes } from '@/lib/theme'
+import { PlayfairDisplay } from '@/styles/fonts/playfairDisplay'
 import { Inter } from 'next/font/google'
 import '@/styles/tailwind.css'
 import '@/styles/globals.scss'
@@ -67,7 +68,10 @@ export default async function RootLayout({ children }: PropTypes) {
 
     return (
         <html lang="nb" data-tone={lightThemes.has(theme) ? 'light' : 'dark'} data-scroll-behavior="smooth">
-            <body className={inter.className}>
+            <body className={`
+                ${inter.className}
+                ${PlayfairDisplay.variable}
+            `}>
                 <ServiceWorkerRegister />
                 <SessionProvider nextAuthSession={nextAuthSession} serverSession={serverSession.toJsObject()}>
                     <DomainContextProvider config={DomainContext.configForBrowser()} data={domainContext.toData()}>
