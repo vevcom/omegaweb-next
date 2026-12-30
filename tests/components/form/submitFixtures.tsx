@@ -57,5 +57,5 @@ export const ConfirmedSubmitter = Submitter.fromCapability({ capability: capabil
 export const OwnButtonBesideSubmitter = Submitter.fromCapability({ capability: capabilities.copy }, ({ Field, Submit }) => <>
     <Field kind="hidden" name="title" label="Tittel" />
     <Submit sends={{ copies: 2 }}>To kopier</Submit>
-    <Form.SubmitButton>En kopi</Form.SubmitButton>
+    <Form.SubmitButton.Styled>En kopi</Form.SubmitButton.Styled>
 </>)

@@ -29,7 +29,7 @@ const MarkAsSeenSubmitter = Submitter.fromCapability(
         <Field kind="hidden" name="notificationIds" label="Varslinger" />
         <div className="flex items-start gap-2">
             {children}
-            <Form.UnstyledSubmitButton
+            <Form.SubmitButton.Unstyled
                 aria-label={`Marker ${title} som sett`}
                 className="
                     flex items-center justify-center shrink-0 size-8 border-none bg-transparent text-base-content
@@ -37,7 +37,7 @@ const MarkAsSeenSubmitter = Submitter.fromCapability(
                 "
             >
                 <FontAwesomeIcon icon={faX} />
-            </Form.UnstyledSubmitButton>
+            </Form.SubmitButton.Unstyled>
         </div>
         <Form.SubmitError />
     </>,

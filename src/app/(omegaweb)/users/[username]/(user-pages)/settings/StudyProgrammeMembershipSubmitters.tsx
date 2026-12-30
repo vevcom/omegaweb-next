@@ -28,7 +28,7 @@ export const StudyProgrammeRemoveMembersSubmitter = Submitter.fromCapability(
     { capability: studyProgrammeCapabilities.members.removeMembers },
     ({ Field }) => ({ programmeName }: { programmeName: string }) => <>
         <Field kind="hidden" name="userIds" label="Bruker" />
-        <Form.IconSubmitButton.Deactivate
+        <Form.SubmitButton.Icon.Deactivate
             label={`Fjern brukeren fra ${programmeName}, medlemskapet blir stående som inaktivt`}
             confirmation={
                 `Fjerne brukeren fra ${programmeName}? `

@@ -15,9 +15,9 @@ export const LinkFeideAccountSubmitter = Submitter.fromCapability({
     <Field kind="string" name="fromUsername" label="Brukernavn på duplikatbrukeren" />
     <Field kind="string" name="toUsername" label="Brukernavn på den gamle brukeren" />
     <Values of={['fromUsername', 'toUsername']}>{([fromUsername, toUsername]) => (
-        <Form.SubmitButton confirmation={questionOf(fromUsername, toUsername)}>
+        <Form.SubmitButton.Styled confirmation={questionOf(fromUsername, toUsername)}>
             Flytt Feide-innlogging
-        </Form.SubmitButton>
+        </Form.SubmitButton.Styled>
     )}</Values>
     <Result>
         {moved => <p>{moved === undefined ? '' : 'Feide-innloggingen er flyttet og duplikatbrukeren slettet.'}</p>}

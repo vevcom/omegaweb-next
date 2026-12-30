@@ -26,7 +26,7 @@ export const EmailRegistrationSubmitter = Submitter.fromCapability(
             Vi sender en bekreftelseslenke til e-posten du velger.
         </p>}</Form.Text>
         <members.Field kind="string" name="email" label="E-post" />
-        <Form.SubmitButton>Lagre e-post</Form.SubmitButton>
+        <Form.SubmitButton.Styled>Lagre e-post</Form.SubmitButton.Styled>
         <members.Result>{result => result && !result.verified && <p>
             For å bekrefte at dette er din e-post har vi sendt en e-post til {result.email}.
             Følg instruksjonene i e-posten for å fullføre registreringen.

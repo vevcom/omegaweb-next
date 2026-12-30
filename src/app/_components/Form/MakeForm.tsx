@@ -609,7 +609,7 @@ type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy &
      * discard it. The form takes no input while a save and its refresh are under way.
      */
     saveBar?: boolean,
-    /** False leaves the form's own button out, for a `Form.SubmitButton` placed in the body. */
+    /** False leaves the form's own button out, for a `Form.SubmitButton.Styled` placed in the body. */
     submitButton?: boolean,
     className?: string,
 }
@@ -682,7 +682,7 @@ function saveFrom(startedFrom: FormValues | undefined): LastSave {
 
 /**
  * Whether the mouse went down on a button that submits this form or asks before it does: its own, a
- * `Form.SubmitButton` or the button of its save bar. With touch the browser sends the same mouse down
+ * `Form.SubmitButton.Styled` or the button of its save bar. With touch the browser sends the same mouse down
  * before it moves the focus.
  */
 function pressesSubmit(event: MouseEvent<HTMLFormElement>) {

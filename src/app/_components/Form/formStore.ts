@@ -320,7 +320,7 @@ export function createFormStore(
          * Gives the values to submit and marks the submit as under way. Gives nothing while one is
          * under way, or while its success still shows and the user has changed nothing since, so
          * that a second click cannot save the same twice, or when the values are refused, whose issues
-         * are then shown. A submit that no button said it is from, as one from `Form.SubmitButton`,
+         * are then shown. A submit that no button said it is from, as one from `Form.SubmitButton.Styled`,
          * sends nothing a button sent before.
          */
         startSubmit: (): FormValues | undefined => {

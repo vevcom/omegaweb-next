@@ -21,7 +21,7 @@ export const UpdateReleasePeriodSubmitter = Submitter.fromCapability({
 export const DestroyReleasePeriodSubmitter = Submitter.fromCapability(
     { capability: cabinReleasePeriodCapabilities.destroy },
     () => ({ releaseDate }: { releaseDate: string }) => <>
-        <Form.IconSubmitButton.Delete
+        <Form.SubmitButton.Icon.Delete
             label={`Slett slippet ${releaseDate}`}
             confirmation="Er du sikker på at du vil slette dette slippet?"
         />
@@ -43,7 +43,7 @@ export const UpdatePricePeriodSubmitter = Submitter.fromCapability({
 export const DestroyPricePeriodSubmitter = Submitter.fromCapability(
     { capability: cabinPricePeriodCapabilities.destroy },
     () => ({ startDate }: { startDate: string }) => <>
-        <Form.IconSubmitButton.Delete
+        <Form.SubmitButton.Icon.Delete
             label={`Slett prisperioden fra ${startDate}`}
             confirmation={
                 'Er du sikker på at du vil slette denne prisperioden? '

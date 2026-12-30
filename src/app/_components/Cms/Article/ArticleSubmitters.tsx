@@ -46,7 +46,7 @@ export const UpdateArticleSubmitter = Submitter.fromContract(
                     absolute bottom-full left-0 w-[200px]
                     [&_button]:my-2 [&_button]:mx-0
                 ">
-                    <Form.SubmitButton>Lagre</Form.SubmitButton>
+                    <Form.SubmitButton.Styled>Lagre</Form.SubmitButton.Styled>
                 </div>
             )}</Values>
         )}</Values>
@@ -57,9 +57,9 @@ export const UpdateArticleSubmitter = Submitter.fromContract(
 export const AddSectionSubmitter = Submitter.fromContract({ entry: articleContract.addSection }, ({ Field }) => <>
     <Field kind="hidden" name="includeParts" label="Deler" />
     <Field kind="hidden" name="afterSectionId" label="Etter seksjon" />
-    <Form.UnstyledSubmitButton title="Ny seksjon her" aria-label="Ny seksjon her" className={inserterButtonClassName}>
+    <Form.SubmitButton.Unstyled title="Ny seksjon her" aria-label="Ny seksjon her" className={inserterButtonClassName}>
         <FontAwesomeIcon icon={faPlus} className="text-xs" />
-    </Form.UnstyledSubmitButton>
+    </Form.SubmitButton.Unstyled>
     <Form.SubmitError errorRoom={false} />
 </>)
 

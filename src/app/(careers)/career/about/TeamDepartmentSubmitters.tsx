@@ -20,9 +20,9 @@ export const MoveTeamDepartmentSubmitter = Submitter.fromCapability(
     { capability: careersTeamCapabilities.moveDepartment },
     ({ Field }) => ({ label, icon }: { label: string, icon: IconDefinition }) => <>
         <Field kind="hidden" name="direction" label="Retning" />
-        <Form.UnstyledSubmitButton className={controlClassName} aria-label={label}>
+        <Form.SubmitButton.Unstyled className={controlClassName} aria-label={label}>
             <FontAwesomeIcon icon={icon} />
-        </Form.UnstyledSubmitButton>
+        </Form.SubmitButton.Unstyled>
         <Form.SubmitError errorRoom={false} />
     </>,
 )

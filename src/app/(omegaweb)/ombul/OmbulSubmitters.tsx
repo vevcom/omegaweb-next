@@ -21,7 +21,7 @@ export const CreateOmbulSubmitter = Submitter.fromCapability({
         <Field kind="number" name="issueNumber" label="Nummer" />
         <Field kind="file" name="ombulFile" label="Ombul-fil" />
         <Field kind="file" name="ombulCoverImage" label="Forsidebilde" />
-        <Form.SubmitButton>Lag ombul</Form.SubmitButton>
+        <Form.SubmitButton.Styled>Lag ombul</Form.SubmitButton.Styled>
     </div>
     <div className="
         col-[2/3] ml-4 w-[70%] h-[70%] min-w-[20vw] max-w-[30vw]
@@ -50,7 +50,7 @@ export const UpdateOmbulNameSubmitter = Submitter.fromCapability({
     <Field kind="inPlaceText" name="name" label="Navn" as="h1" />
     <Values of={['name']}>{([name]) => (
         <Values of={['name']} saved>{([saved]) => name !== saved && (
-            <Form.SubmitButton>Endre</Form.SubmitButton>
+            <Form.SubmitButton.Styled>Endre</Form.SubmitButton.Styled>
         )}</Values>
     )}</Values>
 </>)

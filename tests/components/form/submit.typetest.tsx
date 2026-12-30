@@ -36,7 +36,7 @@ export const SaveSubmitter = Submitter.fromCapability({ capability: capabilities
     <Submit sends={{ includeChildren: 'true' }}>Lagre</Submit>
     {/* @ts-expect-error No value for a name the schema must have. */}
     <Submit sends={{ places: undefined }}>Lagre</Submit>
-    {/* @ts-expect-error Nothing said of what it sends, which is a Form.SubmitButton. */}
+    {/* @ts-expect-error Nothing said of what it sends, which is a Form.SubmitButton.Styled. */}
     <Submit>Lagre</Submit>
     {/* @ts-expect-error Which was pressed is the form's to know. */}
     <Submit sends={{ places: 3 }} pressed>Lagre</Submit>

@@ -9,9 +9,9 @@ export const AddGroupMembersSubmitter = Submitter.fromContract(
     ({ Field, Step, Values }) => ({ order, readPage, onAdded }: AddGroupMembersProps) => <>
         {onAdded && <Step afterSave={onAdded} />}
         <Values of={['userIds']}>
-            {([userIds]) => userIds && userIds.length > 0 && <Form.SubmitButton>
+            {([userIds]) => userIds && userIds.length > 0 && <Form.SubmitButton.Styled>
                 Legg til {userIds.length} bruker(e) i orden {order}
-            </Form.SubmitButton>}
+            </Form.SubmitButton.Styled>}
         </Values>
         <Field kind="users" name="userIds" label="Nye medlemmer" readPage={readPage} />
     </>,
@@ -21,7 +21,7 @@ export const RemoveGroupMembersSubmitter = Submitter.fromContract(
     { entry: groupMemberManagementContract.removeMembers },
     ({ Field }) => ({ name, confirmation }: MemberOutProps) => <>
         <Field kind="hidden" name="userIds" label="Medlem" />
-        <Form.IconSubmitButton.Deactivate
+        <Form.SubmitButton.Icon.Deactivate
             label={`Fjern ${name} fra gruppen, medlemskapet blir stående som inaktivt`}
             confirmation={confirmation}
         />
@@ -42,7 +42,7 @@ export const SetGroupMemberTitleSubmitter = Submitter.fromContract(
     ({ Field }) => <>
         <Field kind="hidden" name="userId" label="Medlem" />
         <Field kind="string" name="title" label="Tittel" className="w-[12rem]" errorRoom={false} />
-        <Form.SubmitButton className="w-[5.5rem]!">Lagre</Form.SubmitButton>
+        <Form.SubmitButton.Styled className="w-[5.5rem]!">Lagre</Form.SubmitButton.Styled>
     </>,
 )
 
@@ -50,7 +50,7 @@ export const DestroyGroupMembershipSubmitter = Submitter.fromContract(
     { entry: groupMemberManagementContract.destroyMembership },
     ({ Field }) => ({ name, confirmation }: MemberOutProps) => <>
         <Field kind="hidden" name="userId" label="Medlem" />
-        <Form.IconSubmitButton.Delete
+        <Form.SubmitButton.Icon.Delete
             label={`Slett medlemskapet til ${name} for godt`}
             confirmation={confirmation}
         />

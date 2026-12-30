@@ -14,7 +14,7 @@ export const SendResetPasswordEmailSubmitter = Submitter.fromContract(
     { entry: accountFlowsContract.sendResetPasswordEmail },
     ({ Field, Result }) => <>
         <Field kind="string" name="email" label="E-post" />
-        <Form.SubmitButton>Send e-post</Form.SubmitButton>
+        <Form.SubmitButton.Styled>Send e-post</Form.SubmitButton.Styled>
         <Result>
             {email => <p>{email === undefined ? '' : `
                 Hvis e-posten finnes i databasen, har vi sendt en e-post til ${email} med instruksjoner for
@@ -43,7 +43,7 @@ export const VerifyEmailSubmitter = Submitter.fromContract(
         {account => (account === undefined
             ? <>
                 <h2 className="text-base-content">Bekreft e-postadressen din</h2>
-                <Form.SubmitButton>Bekreft</Form.SubmitButton>
+                <Form.SubmitButton.Styled>Bekreft</Form.SubmitButton.Styled>
             </>
             : verified(account)
         )}

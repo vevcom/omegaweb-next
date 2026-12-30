@@ -121,7 +121,7 @@ type RemovedEnd = { label: string }
 /** The button of a chip, in the form removing its relation, with the form's error laid over what is below it. */
 function RemoveButton({ label }: { label: string }) {
     return <>
-        <Form.IconSubmitButton.Unlink
+        <Form.SubmitButton.Icon.Unlink
             size="s"
             label={`Fjern koblingen til ${label}`}
             confirmation={`Er du sikker på at du vil fjerne koblingen til ${label}? E-post sendes ikke lenger den veien.`}

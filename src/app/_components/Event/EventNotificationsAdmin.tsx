@@ -11,9 +11,9 @@ import type { EventAccess } from '@/services/events/types'
 const EventPaymentReminderSubmitter = Submitter.fromCapability(
     { capability: eventNotificationCapabilities.createPaymentReminder },
     ({ Result }) => <>
-        <Form.SubmitButton confirmation="Vil du minne alle som ikke har betalt på å betale?">
+        <Form.SubmitButton.Styled confirmation="Vil du minne alle som ikke har betalt på å betale?">
             Send betalingspåminnelse
-        </Form.SubmitButton>
+        </Form.SubmitButton.Styled>
         <Result>
             {sent => sent !== undefined && <p className="mt-3 text-s text-base-content/80">
                 Påminnelsen er lagt i køen.

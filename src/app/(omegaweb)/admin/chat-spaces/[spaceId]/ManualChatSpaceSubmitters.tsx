@@ -8,9 +8,9 @@ export const AddManualChatSpaceAdminsSubmitter = Submitter.fromCapability(
     { capability: manualChatSpaceCapabilities.addAdmins },
     ({ Field, Values }) => <>
         <Values of={['userIds']}>
-            {([userIds]) => userIds && userIds.length > 0 && <Form.SubmitButton>
+            {([userIds]) => userIds && userIds.length > 0 && <Form.SubmitButton.Styled>
                 Legg til {userIds.length} bruker(e)
-            </Form.SubmitButton>}
+            </Form.SubmitButton.Styled>}
         </Values>
         <Field kind="users" name="userIds" label="Nye som styrer" />
     </>,
@@ -20,7 +20,7 @@ export const RemoveManualChatSpaceAdminsSubmitter = Submitter.fromCapability(
     { capability: manualChatSpaceCapabilities.removeAdmins },
     ({ Field }) => ({ name }: { name: string }) => <>
         <Field kind="hidden" name="userIds" label="Styrer" />
-        <Form.IconSubmitButton.Unlink
+        <Form.SubmitButton.Icon.Unlink
             label={`Fjern ${name} fra dem som styrer chatområdet`}
             confirmation={`Fjerne ${name} fra dem som styrer chatområdet?`}
         />

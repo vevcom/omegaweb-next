@@ -56,13 +56,15 @@ describe('a placed submit button', () => {
             submitter={RenameSubmitter}
             submitButton={false}
             submitColor="error"
-            props={{ inside: <Form.SubmitButton>Slett</Form.SubmitButton> }}
+            props={{ inside: <Form.SubmitButton.Styled>Slett</Form.SubmitButton.Styled> }}
         />)
         const ofItsOwn = renderToStaticMarkup(<Form.Form
             submitter={RenameSubmitter}
             submitButton={false}
             submitColor="error"
-            props={{ inside: <Form.SubmitButton color="neutral" className="w-auto!">Flytt opp</Form.SubmitButton> }}
+            props={{
+                inside: <Form.SubmitButton.Styled color="neutral" className="w-auto!">Flytt opp</Form.SubmitButton.Styled>,
+            }}
         />)
 
         expect(ofSubmitter).toContain('btn-error')
@@ -73,7 +75,7 @@ describe('a placed submit button', () => {
 
     test('asks its confirmation with a submit button, which Enter in a field presses', () => {
         const { RenameSubmitter } = fixtures
-        const button = <Form.SubmitButton confirmation="Sikker?">Slett</Form.SubmitButton>
+        const button = <Form.SubmitButton.Styled confirmation="Sikker?">Slett</Form.SubmitButton.Styled>
         const rendered = renderToStaticMarkup(
             <Form.Form submitter={RenameSubmitter} submitButton={false} props={{ inside: button }} />
         )
@@ -87,16 +89,16 @@ describe('a placed submit button', () => {
             <Form.Form submitter={RenameSubmitter} autosave props={{ inside }} />
         )
 
-        expect(() => savingItself(<Form.SubmitButton>Lagre</Form.SubmitButton>))
-            .toThrow('Form.SubmitButton is inside a form that saves itself')
-        expect(() => savingItself(<Form.UnstyledSubmitButton>↑</Form.UnstyledSubmitButton>))
-            .toThrow('Form.UnstyledSubmitButton is inside a form that saves itself')
+        expect(() => savingItself(<Form.SubmitButton.Styled>Lagre</Form.SubmitButton.Styled>))
+            .toThrow('Form.SubmitButton.Styled is inside a form that saves itself')
+        expect(() => savingItself(<Form.SubmitButton.Unstyled>↑</Form.SubmitButton.Unstyled>))
+            .toThrow('Form.SubmitButton.Unstyled is inside a form that saves itself')
     })
 })
 
 test('a button is unavailable as the success shows, unless something was typed while the save was under way', () => {
     const buttons = <>
-        <Form.SubmitButton>Lagre</Form.SubmitButton>
+        <Form.SubmitButton.Styled>Lagre</Form.SubmitButton.Styled>
         <UnstyledSubmitButton>↑</UnstyledSubmitButton>
     </>
     const store = createFormStore(() => [])
@@ -123,13 +125,13 @@ describe('a disabled submitter', () => {
             submitter={RenameSubmitter}
             disabled
             submitButton={false}
-            props={{ inside: <Form.SubmitButton>Lagre</Form.SubmitButton> }}
+            props={{ inside: <Form.SubmitButton.Styled>Lagre</Form.SubmitButton.Styled> }}
         />)
         const confirmed = renderToStaticMarkup(<Form.Form
             submitter={RenameSubmitter}
             disabled
             submitButton={false}
-            props={{ inside: <Form.SubmitButton confirmation="Er du sikker?">Slett</Form.SubmitButton> }}
+            props={{ inside: <Form.SubmitButton.Styled confirmation="Er du sikker?">Slett</Form.SubmitButton.Styled> }}
         />)
         const enabled = renderToStaticMarkup(
             <Form.Form submitter={RenameSubmitter} submitText="Lagre" props={{ inside: null }} />
@@ -147,7 +149,7 @@ test('the error under the shared button is an alert', () => {
     store.startSubmit()
     store.refuse([{ message: 'Noe gikk galt' }])
 
-    expect(renderedUnder(store, <Form.SubmitButton>Lagre</Form.SubmitButton>))
+    expect(renderedUnder(store, <Form.SubmitButton.Styled>Lagre</Form.SubmitButton.Styled>))
         .toMatch(/<p role="alert"[^>]*>Noe gikk galt<\/p>/)
 })
 
@@ -179,8 +181,8 @@ test.each([
     { name: 'Delete', icon: 'trash' },
     { name: 'Unlink', icon: 'link-slash' },
     { name: 'Deactivate', icon: 'eye-slash' },
-] as const)('Form.IconSubmitButton.$name shows its own icon, and has its label as name and tooltip', ({ name, icon }) => {
-    const IconSubmitButton = Form.IconSubmitButton[name]
+] as const)('Form.SubmitButton.Icon.$name shows its own icon, and has its label as name and tooltip', ({ name, icon }) => {
+    const IconSubmitButton = Form.SubmitButton.Icon[name]
     const store = createFormStore(() => [])
     const rendered = renderedUnder(store, <IconSubmitButton label="Det den gjør" confirmation="Sikker?" />)
 

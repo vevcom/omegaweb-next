@@ -20,7 +20,7 @@ const EventNameSubmitter = Submitter.fromCapability(
             <Values of={['name']} saved>{([saved]) => name !== saved && (
                 // The room above the button is where the name's error is laid.
                 <div className="pt-8">
-                    <Form.SubmitButton>Lagre</Form.SubmitButton>
+                    <Form.SubmitButton.Styled>Lagre</Form.SubmitButton.Styled>
                 </div>
             )}</Values>
         )}</Values>

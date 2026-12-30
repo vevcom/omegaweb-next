@@ -6,7 +6,7 @@
 
 ## `autosave`
 
-**`autosave`** makes a form that saves itself, and has no submit button. It renders no `<form>`, since it has nothing to submit, so it may hold other forms, such as an order whose items hold forms of their own, and Enter in a field does not save it: the leave and the timer do. It takes no `saveBar`, and a `Form.SubmitButton` or `Form.UnstyledSubmitButton` in it throws. It saves shortly after the last change, and at once when a field is left, which a tick of a `boolean` field does, or the form is taken away.
+**`autosave`** makes a form that saves itself, and has no submit button. It renders no `<form>`, since it has nothing to submit, so it may hold other forms, such as an order whose items hold forms of their own, and Enter in a field does not save it: the leave and the timer do. It takes no `saveBar`, and a `Form.SubmitButton.Styled` or `Form.SubmitButton.Unstyled` in it throws. It saves shortly after the last change, and at once when a field is left, which a tick of a `boolean` field does, or the form is taken away.
 
 One save is under way at a time. A save asked for meanwhile, by the timer, a leave or the form being taken away, reads the values at that moment and sends them once the save before has answered, unless a later change has replaced them, so what was typed is saved also when its field is gone by then. An answer to older values never says that newer ones are saved.
 

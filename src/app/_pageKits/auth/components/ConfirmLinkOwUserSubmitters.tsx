@@ -24,7 +24,7 @@ export const ConfirmLinkOwUserSubmitter = Submitter.fromCapability(
                     Den midlertidige brukeren som ble opprettet ved Feide-innloggingen blir slettet,
                     og du må logge inn med Feide på nytt etterpå.
                 </p></Form.Text>
-                <Form.SubmitButton>Koble Feide-innloggingen til denne brukeren</Form.SubmitButton>
+                <Form.SubmitButton.Styled>Koble Feide-innloggingen til denne brukeren</Form.SubmitButton.Styled>
             </>
             : <>
                 <h1>Brukeren er koblet!</h1>

@@ -13,7 +13,7 @@ export const LinkOwUserSubmitter = Submitter.fromCapability(
             brukeren din.
         </p></Form.Text>
         <Field kind="string" name="usernameOrEmail" label="Gammelt brukernavn eller e-post" />
-        <Form.SubmitButton>Send e-post</Form.SubmitButton>
+        <Form.SubmitButton.Styled>Send e-post</Form.SubmitButton.Styled>
         <Result>
             {sent => <p>{sent === undefined ? '' : `
                 Hvis brukeren finnes og ikke allerede er koblet til en innlogging, er det sendt

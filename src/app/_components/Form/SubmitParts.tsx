@@ -28,9 +28,9 @@ export function UnstyledSubmitButton({
     children: ReactNode,
     confirmation?: Confirmation,
 }) {
-    const submitter = useSubmitter('Form.UnstyledSubmitButton')
+    const submitter = useSubmitter('Form.SubmitButton.Unstyled')
     if (!submitter.rendersForm) {
-        throw new Error('Form.UnstyledSubmitButton is inside a form that saves itself, which has no submit.')
+        throw new Error('Form.SubmitButton.Unstyled is inside a form that saves itself, which has no submit.')
     }
     const submitState = useSyncExternalStore(submitter.subscribe, submitter.submitState, submitter.submitState)
     const takesSubmit = useSyncExternalStore(submitter.subscribe, submitter.takesSubmit, submitter.takesSubmit)

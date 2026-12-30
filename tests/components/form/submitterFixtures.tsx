@@ -120,7 +120,7 @@ export const CreateSubmitter = Submitter.fromCapability(
         <Field kind="string" name="name" label="Navn" />
         <Step beforeSave={props.beforeSave} />
         <Result>{created => <p>{created === undefined ? 'Ingen ennå' : created.key}</p>}</Result>
-        {props.button ?? <Form.SubmitButton>Lag den</Form.SubmitButton>}
+        {props.button ?? <Form.SubmitButton.Styled>Lag den</Form.SubmitButton.Styled>}
     </>,
 )
 

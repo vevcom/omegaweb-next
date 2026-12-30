@@ -20,7 +20,7 @@ export const UpdateManualGroupSubmitter = Submitter.fromCapability({
 export const DestroyManualGroupSubmitter = Submitter.fromCapability(
     { capability: manualGroupCapabilities.destroy },
     () => ({ name }: { name: string }) => <>
-        <Form.IconSubmitButton.Delete
+        <Form.SubmitButton.Icon.Delete
             label={`Slett gruppen ${name}`}
             confirmation={`Er du sikker på at du vil slette gruppen ${name}? Alle medlemskap forsvinner med den.`}
         />

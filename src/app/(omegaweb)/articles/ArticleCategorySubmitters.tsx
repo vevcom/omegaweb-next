@@ -43,7 +43,7 @@ export const RemoveArticleFromCategorySubmitter = Submitter.fromCapability(
     ({ Step }) => ({ articleName, afterSave }: { articleName: string, afterSave: () => void }) => <>
         {/* The article removed may be the one shown, so the category's page is gone to at once. */}
         <Step afterSave={afterSave} />
-        <Form.IconSubmitButton.Delete
+        <Form.SubmitButton.Icon.Delete
             size="s"
             label={`Slett artikkelen ${articleName}`}
             confirmation={`Er du sikker på at du vil slette artikkelen «${articleName}»? Dette kan ikke angres.`}
