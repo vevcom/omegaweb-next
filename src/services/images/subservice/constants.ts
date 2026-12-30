@@ -1,4 +1,3 @@
-import type { ImageSize } from './types'
 import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { StorableExtension } from '@/services/store/fileExtensions'
 import type { StoreFileOwner } from '@/services/store/constants'
@@ -32,31 +31,23 @@ export const maxImageBatchSizeBytes = maxImageBatchSizeMb * 1024 * 1024
  */
 export const maxImageInputPixels = 64_000_000
 
-export const imageSizes = {
-    placeholder: 16,
-    micro: 160,
-    tiny: 320,
-    small: 640,
-    medium: 960,
-    large: 1280,
-    huge: 1920,
-} as const
+export const placeholderWidth = 16
 
 /** The size made of every picture, however small, so there is always one to show. */
 export const tinySize = {
     name: 'TINY',
-    maxWidth: imageSizes.tiny,
+    maxWidth: 320,
     columns: columnsNamed('TinySize'),
     storeOwner: 'tinySizeOf',
 } as const satisfies NamedSize
 
 export const avifSizesSmallestFirst = [
-    { name: 'MICRO', maxWidth: imageSizes.micro, columns: columnsNamed('MicroSize'), storeOwner: 'microSizeOf' },
+    { name: 'MICRO', maxWidth: 160, columns: columnsNamed('MicroSize'), storeOwner: 'microSizeOf' },
     tinySize,
-    { name: 'SMALL', maxWidth: imageSizes.small, columns: columnsNamed('SmallSize'), storeOwner: 'smallSizeOf' },
-    { name: 'MEDIUM', maxWidth: imageSizes.medium, columns: columnsNamed('MediumSize'), storeOwner: 'mediumSizeOf' },
-    { name: 'LARGE', maxWidth: imageSizes.large, columns: columnsNamed('LargeSize'), storeOwner: 'largeSizeOf' },
-    { name: 'HUGE', maxWidth: imageSizes.huge, columns: columnsNamed('HugeSize'), storeOwner: 'hugeSizeOf' },
+    { name: 'SMALL', maxWidth: 640, columns: columnsNamed('SmallSize'), storeOwner: 'smallSizeOf' },
+    { name: 'MEDIUM', maxWidth: 960, columns: columnsNamed('MediumSize'), storeOwner: 'mediumSizeOf' },
+    { name: 'LARGE', maxWidth: 1280, columns: columnsNamed('LargeSize'), storeOwner: 'largeSizeOf' },
+    { name: 'HUGE', maxWidth: 1920, columns: columnsNamed('HugeSize'), storeOwner: 'hugeSizeOf' },
 ] as const satisfies readonly NamedSize[]
 
 export const imageProcessing = {
@@ -143,7 +134,7 @@ export type ImageVariant = {
     storeOwner: StoreFileOwner,
 }
 
-type NamedSize = ImageVariant & { name: ImageSize }
+type NamedSize = ImageVariant & { name: string }
 
 function columnsNamed<Name extends string>(name: Name) {
     return { fsLocation: `fsLocation${name}`, width: `width${name}`, height: `height${name}` } as const

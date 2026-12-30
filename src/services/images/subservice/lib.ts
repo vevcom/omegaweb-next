@@ -1,4 +1,4 @@
-import { imageSizes, maxImageBatchSizeBytes, maxImageCountInOneBatch } from './constants'
+import { avifSizesSmallestFirst, maxImageBatchSizeBytes, maxImageCountInOneBatch } from './constants'
 import { storeFilePath } from '@/services/store/paths'
 import type { ExpandedImage, ImageResolution, ImageSize } from './types'
 
@@ -10,21 +10,8 @@ export const imageLib = {
     batches,
 } as const
 
-/** Smallest to largest. Fallback walks this list when a tier is missing. */
-const sizesSmallestFirst: ImageSize[] = ['MICRO', 'TINY', 'SMALL', 'MEDIUM', 'LARGE', 'HUGE']
-
 const originalPath = (image: ExpandedImage) => storeFilePath('ORIGINAL_IMAGE', image.fsLocationOriginal)
 const variantPath = (fsLocation: string) => storeFilePath('CACHE_IMAGE', fsLocation)
-
-/** Ascending by width. Matches the tiers the processing pipeline produces. */
-const widthsBySize: [ImageSize, number][] = [
-    ['MICRO', imageSizes.micro],
-    ['TINY', imageSizes.tiny],
-    ['SMALL', imageSizes.small],
-    ['MEDIUM', imageSizes.medium],
-    ['LARGE', imageSizes.large],
-    ['HUGE', imageSizes.huge],
-]
 
 /**
  * Resolves what to actually put in an img src for a given resolution. The resized variants are
@@ -33,10 +20,6 @@ const widthsBySize: [ImageSize, number][] = [
  *
  * Svgs have neither: a vector is the right file at every resolution, and it is available the moment
  * it is uploaded, so it is served as-is regardless of what was asked for.
- *
- * A tier the processing pipeline skipped has no stored file. See createRasterVariants. The
- * nearest smaller tier that does exist is served instead, falling back upward past micro since
- * tiny is the one guaranteed to exist once processedFiles does.
  */
 function sourceForResolution(image: ExpandedImage, resolution: ImageResolution): string {
     if (image.type === 'SVG') return originalPath(image)
@@ -44,26 +27,8 @@ function sourceForResolution(image: ExpandedImage, resolution: ImageResolution):
     if (!image.processedFiles) return image.placeholderDataUrl ?? originalPath(image)
 
     const { processedFiles } = image
-    const fsLocationBySize = {
-        MICRO: processedFiles.fsLocationMicroSize,
-        TINY: processedFiles.fsLocationTinySize,
-        SMALL: processedFiles.fsLocationSmallSize,
-        MEDIUM: processedFiles.fsLocationMediumSize,
-        LARGE: processedFiles.fsLocationLargeSize,
-        HUGE: processedFiles.fsLocationHugeSize,
-    } satisfies Record<ImageSize, string | null>
-
-    const resolutionIndex = sizesSmallestFirst.indexOf(resolution)
-    for (let index = resolutionIndex; index >= 0; index--) {
-        const fsLocation = fsLocationBySize[sizesSmallestFirst[index]]
-        if (fsLocation) return variantPath(fsLocation)
-    }
-    for (let index = resolutionIndex + 1; index < sizesSmallestFirst.length; index++) {
-        const fsLocation = fsLocationBySize[sizesSmallestFirst[index]]
-        if (fsLocation) return variantPath(fsLocation)
-    }
-    // Unreachable. fsLocationTinySize is never null once processedFiles exists.
-    return originalPath(image)
+    const fsLocation = smallerThenLarger(resolution).map(({ columns }) => processedFiles[columns.fsLocation]).find(Boolean)
+    return fsLocation ? variantPath(fsLocation) : originalPath(image)
 }
 
 /**
@@ -85,19 +50,10 @@ function srcSetFor(image: ExpandedImage): string | undefined {
     if (image.type === 'SVG' || !image.processedFiles) return undefined
 
     const { processedFiles } = image
-    const variantsSmallestFirst: [string | null, number | null][] = [
-        [processedFiles.fsLocationMicroSize, processedFiles.widthMicroSize],
-        [processedFiles.fsLocationTinySize, processedFiles.widthTinySize],
-        [processedFiles.fsLocationSmallSize, processedFiles.widthSmallSize],
-        [processedFiles.fsLocationMediumSize, processedFiles.widthMediumSize],
-        [processedFiles.fsLocationLargeSize, processedFiles.widthLargeSize],
-        [processedFiles.fsLocationHugeSize, processedFiles.widthHugeSize],
-    ]
-
-    const srcSet = variantsSmallestFirst
-        .filter((variant): variant is [string, number] => variant[0] !== null && variant[1] !== null)
-        .map(([fsLocation, width]) => `${variantPath(fsLocation)} ${width}w`)
-        .join(', ')
+    const srcSet = avifSizesSmallestFirst.flatMap(({ columns }) => {
+        const [fsLocation, width] = [processedFiles[columns.fsLocation], processedFiles[columns.width]]
+        return fsLocation !== null && width !== null ? [`${variantPath(fsLocation)} ${width}w`] : []
+    }).join(', ')
 
     return srcSet.length > 0 ? srcSet : undefined
 }
@@ -105,12 +61,12 @@ function srcSetFor(image: ExpandedImage): string | undefined {
 /**
  * Picks the smallest stored resolution that is at least as wide as the requested display width.
  * This keeps the browser from upscaling the image, which would look blurry.
- * Falls back to the largest tier once the display width exceeds every stored size.
+ * Falls back to the largest size once the display width exceeds every stored size.
  * Ignores device pixel ratio. Retina screens may get an undersized match.
  */
 function resolutionForWidth(width: number): ImageSize {
-    const size = widthsBySize.find(([, sizeWidth]) => sizeWidth >= width)
-    return size ? size[0] : 'HUGE'
+    const largest = avifSizesSmallestFirst[avifSizesSmallestFirst.length - 1]
+    return (avifSizesSmallestFirst.find(size => size.maxWidth >= width) ?? largest).name
 }
 
 /**
@@ -126,4 +82,9 @@ function batches(files: File[]): File[][] {
         }
         return [...earlier.slice(0, -1), [...last, file]]
     }, [])
+}
+
+function smallerThenLarger(size: ImageSize) {
+    const next = avifSizesSmallestFirst.findIndex(({ name }) => name === size) + 1
+    return [...avifSizesSmallestFirst.slice(0, next).reverse(), ...avifSizesSmallestFirst.slice(next)]
 }
