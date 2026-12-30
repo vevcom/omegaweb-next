@@ -26,6 +26,7 @@ import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeri
 import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
 import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
+import { oidcRoleCapabilities } from '@/capabilities/auth/oidc/roles/capabilities'
 import { oidcServiceCapabilities } from '@/capabilities/auth/oidc/services/capabilities'
 import { promoCapabilities } from '@/capabilities/promo/capabilities'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
@@ -211,6 +212,8 @@ export const adminNavDef = defineGroupedNavDef([
                     allOf: [
                         { capability: oidcServiceCapabilities.readAll },
                         { capability: oidcServiceCapabilities.readSpecial },
+                        { capability: oidcRoleCapabilities.readAll },
+                        { capability: oidcRoleCapabilities.groups.readGroups },
                     ],
                 }],
             },

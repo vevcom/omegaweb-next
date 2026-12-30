@@ -1,6 +1,7 @@
 import {
     DestroyOidcServiceSubmitter,
     RenewOidcServiceSecretSubmitter,
+    SetRolesOfOidcServiceSubmitter,
     UpdateOidcServiceSubmitter,
 } from './OidcServiceSubmitters'
 import { Form } from '@/components/Form/Form'
@@ -10,9 +11,11 @@ import type { oidcServiceOperations } from '@/services/auth/oidc/services/operat
 
 type PropTypes = {
     service: Awaited<ReturnType<typeof oidcServiceOperations.readAll>>[number],
+    /** Every role, those the service reads among them. */
+    roles: { id: number, name: string }[],
 }
 
-export default function OidcServiceSettings({ service }: PropTypes) {
+export default function OidcServiceSettings({ service, roles }: PropTypes) {
     const popUpKey = `OidcServiceSettings ${service.id}`
     const params = { id: service.id }
 
@@ -27,6 +30,19 @@ export default function OidcServiceSettings({ service }: PropTypes) {
                 closePopUpOnSuccess={popUpKey}
                 refreshOnSuccess
             />
+            {roles.length > 0 && (
+                <Form.Form
+                    submitter={Submitter.bind(SetRolesOfOidcServiceSubmitter, { params })}
+                    props={{ options: roles.map(role => ({ value: role.id, label: role.name })) }}
+                    defaultValues={{
+                        roleIds: service.roles.map(role => role.id),
+                        basedOnRoleIds: service.roles.map(role => role.id),
+                    }}
+                    title="Roller tjenesten leser"
+                    submitText="Lagre rollene"
+                    refreshOnSuccess
+                />
+            )}
             {service.hasSecret && (
                 <Form.Form
                     submitter={Submitter.bind(RenewOidcServiceSecretSubmitter, { params })}

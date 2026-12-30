@@ -6,6 +6,8 @@ export const createOidcServiceAction = makeAction(oidcServiceOperations.create)
 
 export const updateOidcServiceAction = makeAction(oidcServiceOperations.update)
 
+export const setRolesOfOidcServiceAction = makeAction(oidcServiceOperations.setRoles)
+
 export const renewOidcServiceSecretAction = makeAction(oidcServiceOperations.renewSecret)
 
 export const destroyOidcServiceAction = makeAction(oidcServiceOperations.destroy)

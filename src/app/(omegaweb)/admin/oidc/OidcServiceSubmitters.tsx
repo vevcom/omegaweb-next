@@ -51,6 +51,17 @@ export const UpdateOidcServiceSubmitter = Submitter.fromCapability({
     </Form.Section>
 </>)
 
+export const SetRolesOfOidcServiceSubmitter = Submitter.fromCapability({
+    capability: oidcServiceCapabilities.setRoles,
+}, ({ Field }) => ({ options }: { options: { value: number, label: string }[] }) => <>
+    <Form.Text>
+        Tjenesten får vite hvilke av disse brukeren har, og ingen andre. Den får bare vite det når det er krysset av for
+        rollene over.
+    </Form.Text>
+    <Field kind="choices" name="roleIds" label="Roller tjenesten leser" options={options} />
+    <Field kind="hidden" name="basedOnRoleIds" label="Rollene siden ble åpnet med" />
+</>)
+
 export const RenewOidcServiceSecretSubmitter = Submitter.fromCapability({
     capability: oidcServiceCapabilities.renewSecret,
 }, ({ Result }) => <>
