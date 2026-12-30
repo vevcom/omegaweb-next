@@ -27,6 +27,8 @@ const context = Symbol('the context of a paging')
 export type PagingData<Data, Cursor, PageSize extends number, FetcherDetails> = {
     state: PagingState<Data, Cursor, PageSize>,
     loadMore: () => Promise<Data[]>,
+    /** Reads the page that failed again, after the rows there are. */
+    retry: () => Promise<Data[]>,
     refetch: () => Promise<Data[]>,
     setDetails: (details: FetcherDetails) => void,
     serverRenderedData: Data[],
@@ -278,6 +280,14 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
             return await fetchPageAfter(state)
         }, [state, loading, fetchPageAfter])
 
+        // Made outside `retry`, so that `fetchPageAfter` knows two presses of one render as the same.
+        const beforeFailure = { ...state, failed: null }
+        const retry = async () => {
+            if (!state.failed) return []
+            setState(beforeFailure)
+            return await fetchPageAfter(beforeFailure)
+        }
+
         const refetch = useCallback(
             async () => await fetchPageAfter(resetState()),
             [fetchPageAfter, resetState]
@@ -287,6 +297,7 @@ function pagingOf<Data, Cursor, PageSize extends number, Details, ReaderInput>(
             <Context.Provider value={{
                 state,
                 loadMore,
+                retry,
                 refetch,
                 serverRenderedData,
                 startPage,

@@ -124,6 +124,12 @@ const sortButtonClassName = `
     rounded-round cursor-pointer
 `
 
+/** On the rows of users and not on the table, whose last row holds the button of the paging. */
+const rowButtonsClassName = `
+    [&_td_button]:border-none [&_td_button]:bg-transparent [&_td_button]:size-[25px] [&_td_button]:grid
+    [&_td_button]:place-items-center [&_td_button]:rounded-round [&_td_button]:cursor-pointer
+`
+
 /**
  * A list of users, read a page at a time by a paging of its own, so two lists on a page page and
  * search apart. It starts from the name in the `search` query param when it takes the name from there.
@@ -392,11 +398,7 @@ function PagedUserList({
                 </div>
             </div>
             <div className="flex-auto overflow-y-auto">
-                <table className="
-                    ohma-table m-0!
-                    [&_td_button]:border-none [&_td_button]:bg-transparent [&_td_button]:size-[25px] [&_td_button]:grid
-                    [&_td_button]:place-items-center [&_td_button]:rounded-round [&_td_button]:cursor-pointer
-                ">
+                <table className="ohma-table m-0!">
                     <thead>
                         <tr className="sticky top-0 z-1">
                             {columns.map(({ key, head, sortedBy, hiddenOnPhone }) => (sortedBy ? (
@@ -427,10 +429,14 @@ function PagedUserList({
                         )} renderer={user => (
                             <tr
                                 key={user.id}
-                                className={clickRow ? `
-                                    cursor-pointer
-                                    focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2
-                                ` : ''}
+                                className={`
+                                    ${rowButtonsClassName}
+                                    ${clickRow ? `
+                                        cursor-pointer
+                                        focus-visible:outline-2 focus-visible:outline-primary
+                                        focus-visible:-outline-offset-2
+                                    ` : ''}
+                                `}
                                 onClick={() => clickRow?.(user)}
                                 tabIndex={rowTakesFocus ? 0 : undefined}
                                 onKeyDown={rowTakesFocus ? event => {
