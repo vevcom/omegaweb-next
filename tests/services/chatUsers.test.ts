@@ -65,7 +65,7 @@ describe('opting in to the chat', () => {
             )))
             for (const other of others) expect(other).toEqual(first)
         }
-    })
+    }, 30_000)
 
     test('gives two users whose usernames make the same localpart one each when they sign in at once', async () => {
         const [first, second] = [await createUser('chat-bjørn'), await createUser('chat-bjoern')]

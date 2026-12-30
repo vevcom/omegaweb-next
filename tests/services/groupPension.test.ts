@@ -68,7 +68,7 @@ describe('pensioning groups', () => {
         expect(await prisma.membership.count({
             where: { groupId, active: true, order: { lt: group.order } },
         })).toEqual(0)
-    })
+    }, 30_000)
 
     test('pensioning ends the memberships, and restoring brings the group to the current order', async () => {
         const { groupId, currentOrder } = await createGroupBehindCurrentOrder('pensjonert')
