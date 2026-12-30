@@ -55,13 +55,13 @@ export default function MenuPanes({ groups, root, linkIcons = false, bare = fals
                 ${onMenu ? '' : 'max-mobile:hidden'}
             `}
         >
-            <nav className="flex flex-col gap-2 text-base-content">
+            <nav aria-label="Undermeny" className="flex flex-col gap-2 text-base-content">
                 {header && <div className="
                     hidden
                     max-mobile:block
                 ">{header}</div>}
-                {groups.map((group, index) => (
-                    <section key={group.header?.title ?? index} className="rounded-round bg-base-100 overflow-hidden">
+                {groups.map(group => (
+                    <section key={group.links[0]?.key} className="rounded-round bg-base-100 overflow-hidden">
                         {group.header && (
                             <h3 className="
                                 flex items-center gap-2 m-0 pt-4 pb-2 px-4 text-m font-bold text-base-content
@@ -75,6 +75,7 @@ export default function MenuPanes({ groups, root, linkIcons = false, bare = fals
                             <SiteLink
                                 key={link.key}
                                 href={link.href}
+                                aria-current={link.key === current?.key ? 'page' : undefined}
                                 className={`
                                     flex items-center gap-3 pl-4 no-underline transition-colors duration-300
                                     hover:bg-base-200

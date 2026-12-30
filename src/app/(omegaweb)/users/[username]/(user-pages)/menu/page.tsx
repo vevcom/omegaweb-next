@@ -1,6 +1,7 @@
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { serverPage } from '@/app/ServerPage'
-import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
+import { siteRedirect } from '@/app/domainContextOfRequest'
+import { readUserMenu } from '@/app/(omegaweb)/users/[username]/readUserMenu'
 import { notFound } from 'next/navigation'
 
 // On a phone this page is the menu of a user's pages alone, which the layout shows.
@@ -9,7 +10,8 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ params, session }) => {
         const username = params.username === 'me' ? session.user?.username : params.username
         if (!username) return notFound()
-        await userServerCapabilities.readProfile({ params: { username } })
+        const { hasMenu } = await readUserMenu(username, session)
+        if (!hasMenu) await siteRedirect(userRoutes.user({ username }))
         return null
     },
     metadata: () => ({ title: 'Meny' }),
