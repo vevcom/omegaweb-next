@@ -1,3 +1,4 @@
+import type { avifSizesSmallestFirst } from './constants'
 import type { Image, ImageCollection, ProcessedImageFiles } from '@/prisma-generated-pn-types'
 import type { RequireBuilder } from '@/auth/authorizer/Require'
 import type { UserGuaranteeOption } from '@/auth/session/Session'
@@ -15,7 +16,7 @@ export type ExpandedImage = Image & {
     processedFiles: ProcessedImageFiles | null,
 }
 
-export type ImageSize = 'MICRO' | 'TINY' | 'SMALL' | 'MEDIUM' | 'LARGE' | 'HUGE'
+export type ImageSize = typeof avifSizesSmallestFirst[number]['name']
 
 export type ImageResolution = ImageSize | 'ORIGINAL'
 

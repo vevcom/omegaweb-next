@@ -36,7 +36,7 @@ A component that needs the address alone, as `CommitteeLogo` does, takes it from
    the picture of a shared link, see "What a link to a page is shared with" under
    [Pages](../frontend/calling-services.md#pages-serverpage).
 
-The sizes are `imageSizes` in `src/services/images/subservice/constants.ts`. An image is never made larger, so a small one lacks
+The sizes are `avifSizesSmallestFirst` in `src/services/images/subservice/constants.ts`. An image is never made larger, so a small one lacks
 the large sizes, and only `TINY` is always there. The nearest size is shown in place of one that is missing.
 
 The JPEG is made whatever the size of the original, as `jpegVariant` in the same file says. It is turned as the EXIF of a photo
