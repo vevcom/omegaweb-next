@@ -1,5 +1,6 @@
 'use client'
 import { Form } from '@/components/Form/Form'
+import Table from '@/components/Table/Table'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { SelectString } from '@/components/UI/Select'
 import { implementVisibilityUI } from '@/components/Visibility/VisibilityComponents'
@@ -68,7 +69,7 @@ export const CreateNotificationSubmitter = Submitter.fromContract(
             </div>
             : <Field kind="audienceOption" name="audience" label="Til" options={audience.options} />}
         <Field kind="string" name="title" label="Tittel" />
-        <Field kind="text" name="message" label="Melding" className="max-h-[500px] h-[200px]" />
+        <Field kind="text" name="message" label="Melding" />
         <Field kind="string" name="url" label="Lenke (valgfri)" />
         <Form.Text>
             <p>
@@ -83,22 +84,22 @@ export const CreateNotificationSubmitter = Submitter.fromContract(
             </p>
         </Form.Text>
         <Form.Text>
-            <table>
+            <Table>
                 <tbody>
                     <tr>
-                        <th>%n</th>
+                        <th scope="row">%n</th>
                         <td>Fornavn</td>
                     </tr>
                     <tr>
-                        <th>%N</th>
+                        <th scope="row">%N</th>
                         <td>Fullt navn</td>
                     </tr>
                     <tr>
-                        <th>%u</th>
+                        <th scope="row">%u</th>
                         <td>Brukernavn</td>
                     </tr>
                 </tbody>
-            </table>
+            </Table>
         </Form.Text>
         <Form.SubmitButton confirmation={
             'Er du sikker på at du vil sende varselet? Det sendes til alle mottakerne og kan ikke trekkes tilbake.'
