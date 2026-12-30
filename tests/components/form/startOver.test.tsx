@@ -8,7 +8,7 @@ import type * as FormStoreModule from '@/components/Form/formStore'
 import type { FormStore } from '@/components/Form/formStore'
 import type { SpecsOf } from '@/components/Form/Kinds/kind'
 import type { kinds as everyKind } from '@/components/Form/Kinds/kinds'
-import type { DecidedCapability } from '@/hooks/capabilities/decidedCapability'
+import type { Call } from '@/hooks/capabilities/callOf'
 import type { ReactElement, ReactNode } from 'react'
 
 type ReorderableListProps = { items: number[] }
@@ -81,12 +81,12 @@ describe('a form that starts over', () => {
             dataSchema: z.object({ text: z.string() }),
         })
         const inner = <InnerForm
-            decided={savedBy(z.object({ text: z.string() }))}
+            call={savedBy(z.object({ text: z.string() }))}
             target="inner"
             defaultValues={{ text: 'Hei' }}
         />
         const rendered = () => elementOf(() => DecidedForm({
-            decided: saved,
+            call: saved,
             target: 'outer',
             autosave: true,
             defaultValues: { title: 'Julebord', ids: [1, 2, 3] },
@@ -139,7 +139,7 @@ describe('a form that starts over', () => {
     test('keeps an order field and the list of its items, which shows the order started over to', () => {
         const { DecidedForm, Field } = madeForm()
         const rendered = () => elementOf(() => DecidedForm({
-            decided: saved,
+            call: saved,
             target: 'order',
             autosave: true,
             defaultValues: { ids: [1, 2, 3] },
@@ -162,8 +162,8 @@ describe('a form that starts over', () => {
 })
 
 /** What a submitter is given for a user who may, whose action saves whatever it is given. */
-function savedBy<Data>(data: z.ZodType<unknown, z.ZodTypeDef, Data>): DecidedCapability<Data> {
-    return { authorized: true, data, action: () => Promise.resolve({ success: true, data: undefined }) }
+function savedBy<Data>(data: z.ZodType<unknown, z.ZodTypeDef, Data>): Call<Data> {
+    return { data, send: () => Promise.resolve({ success: true, data: undefined }) }
 }
 
 function RemembersWhatItWasGiven() {

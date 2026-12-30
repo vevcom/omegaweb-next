@@ -63,18 +63,21 @@ jest.mock('react/jsx-dev-runtime', () => {
 })
 const loading = Promise.all([
     import('./inPartsFixtures'),
-    import('@/components/Form/MakeForm'),
+    import('@/components/Form/sending'),
     import('@/components/Form/Form'),
+    import('@/components/Form/steps'),
 ])
 let fixtures: Awaited<typeof loading>[0]
-let submitter: Awaited<typeof loading>[1]
+let sending: Awaited<typeof loading>[1]
 let Form: Awaited<typeof loading>[2]['Form']
+let saveThroughSteps: Awaited<typeof loading>[3]['saveThroughSteps']
 
 beforeAll(async () => {
-    const [loadedFixtures, loadedSubmitter, loadedForm] = await loading
+    const [loadedFixtures, loadedSending, loadedForm, loadedSteps] = await loading
     fixtures = loadedFixtures
-    submitter = loadedSubmitter
+    sending = loadedSending
     Form = loadedForm.Form
+    saveThroughSteps = loadedSteps.saveThroughSteps
 })
 
 const schema = z.object({
@@ -253,7 +256,7 @@ describe('a form that sends a list in parts', () => {
 })
 
 function storeHolding(files: unknown[]) {
-    const store = createFormStore(values => submitter.checkSent(schema, inParts, values))
+    const store = createFormStore(values => sending.checkSent(schema, inParts, values))
     store.mount('files', [])
     store.mount('credit', '')
     store.setValue('files', files)
@@ -261,16 +264,18 @@ function storeHolding(files: unknown[]) {
     return store
 }
 
-function save(
+async function save(
     store: FormStore,
     sendPart: (values: FormValues) => Promise<ActionReturn<number>>,
     afterSave?: (result: number, values: FormValues) => void,
 ) {
     const steps = new Set(afterSave ? [{ current: { afterSave } }] : [])
-    return submitter.saveThroughSteps<FormValues, number>(
+    const submitted = store.startSubmit()
+    return submitted && saveThroughSteps<FormValues, number>(
         store,
+        submitted,
         steps,
-        values => submitter.sendInParts(store, inParts, values, sendPart),
+        values => sending.sendInParts(store, inParts, values, sendPart),
     )
 }
 

@@ -1,11 +1,13 @@
 'use client'
-import { checkValues, leftBySave } from './checkValues'
+import { leftBySave } from './checkValues'
 import { AllowedContent, EditableContent, Presented } from './EditMode'
 import { makeField, useOwnStore } from './Field'
 import { createFormStore } from './formStore'
 import { kinds as everyKind } from './Kinds/kinds'
 import { makeList } from './List'
+import { checkSent, saveItself, sendingOf, takenBySchema } from './sending'
 import { makeShow, makeValues } from './Show'
+import { makeStep, saveThroughSteps } from './steps'
 import { makeSubmit } from './SubmitButton'
 import { SubmitterContext, submitterStateOf } from './submitterContext'
 import { useAfterSave } from './useAfterSave'
@@ -13,9 +15,9 @@ import { useSaveBefore } from './useSaveBefore'
 import { ErrorLaidOverHere } from '@/components/Form/FormContext'
 import Button from '@/components/UI/Button'
 import SubmitButton from '@/components/UI/SubmitButton'
-import { useSubmission, useVerdict } from '@/hooks/capabilities/decidedCapability'
+import { callOf } from '@/hooks/capabilities/callOf'
+import { useVerdict } from '@/hooks/capabilities/decidedCapability'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import { actionErrorMessages, actionErrorText, createActionError } from '@/services/actionError'
 import { retryKeys } from '@/lib/retryKey/retryKeys'
 import { softIssuesOf } from '@/services/softCheck'
 import {
@@ -35,18 +37,17 @@ import type { FieldOf } from './Field'
 import type { FormStore, FormValues, PartsSent } from './formStore'
 import type { KindSpec, Kinds } from './Kinds/kind'
 import type { ListOf } from './List'
+import type { AnyInParts } from './sending'
 import type { ShowOf, ValuesOf } from './Show'
+import type { StepOf, Steps } from './steps'
 import type { SubmitOf } from './SubmitButton'
 import type { LastSaves } from './useSaveBefore'
 import type { Colors } from '@/components/UI/SubmitButton'
 import type { Confirmation } from '@/components/UI/ConfirmedSubmit'
 import type { PopUpKeyType } from '@/contexts/PopUp'
-import type { CallableCapability, DecidedCapability, InputPart, ParamsInput } from '@/hooks/capabilities/decidedCapability'
-import type { ActionReturn } from '@/services/actionTypes'
-import type { RetryKeys } from '@/lib/retryKey/retryKeys'
-import type { ErrorMessage } from '@/services/error'
+import type { Call } from '@/hooks/capabilities/callOf'
+import type { CallableCapability, InputPart, ParamsInput } from '@/hooks/capabilities/decidedCapability'
 import type { AppHref } from '@/lib/sites/href'
-import type { Awaitable } from '@/lib/awaitable'
 import type { AnyEntryAuthorizer } from '@/services/serviceContract'
 import type { AnySoftCheck } from '@/services/softCheck'
 import type { FormEvent, MouseEvent, ReactNode } from 'react'
@@ -55,10 +56,10 @@ import type { z } from 'zod'
 const AUTOSAVE_DELAY = 1000
 
 /**
- * What `Submitter.fromCapability` and `Submitter.fromContract` build on: the form taking its capability decided,
- * `DecidedForm`, and its members. `dataSchema` is the schema the capability's
- * data is checked with, and `softCheck` the one its values are checked with softly. `Sent` is what
- * the capability takes, of which the form's `Data` is the `member`, when it is given one.
+ * What `Submitter.fromCapability` and `Submitter.fromContract` build on: the form, `DecidedForm`, given the call of its
+ * capability, and its members. `dataSchema` is the schema the capability's data is checked with, and `softCheck` the one
+ * its values are checked with softly. `Sent` is what the capability takes, of which the form's `Data` is the `member`,
+ * when it is given one.
  */
 export function makeForm<
     Data extends Sent,
@@ -104,7 +105,7 @@ export function makeForm<
         List: makeList(OwnStoreContext),
         Values,
         Result,
-        Step,
+        Step: makeStep(OwnStoreContext, OwnStepsContext),
         Submit: makeSubmit(OwnStoreContext),
         Progress,
     }
@@ -128,7 +129,7 @@ export function makeForm<
             className,
             children,
         } = props
-        const { decided } = props
+        const { call } = props
         const defaultValues = useMemo(
             () => (member ? { ...props.defaultValues, ...member } : props.defaultValues),
             [props.defaultValues],
@@ -140,9 +141,9 @@ export function makeForm<
         // One act is one set of values until it succeeds, so a send whose answer was lost is sent again as the same act.
         const [retry] = useState(retryKeys)
         // A save the form makes by itself sends with what was given at the last render.
-        const latest = useRef({ decided, refreshOnSuccess, refresh, retry })
+        const latest = useRef({ call, refreshOnSuccess, refresh, retry })
         useEffect(() => {
-            latest.current = { decided, refreshOnSuccess, refresh, retry }
+            latest.current = { call, refreshOnSuccess, refresh, retry }
         })
         const refreshAsLastGiven = useCallback(() => latest.current.refresh(), [])
         const saveBefore = useSaveBefore({
@@ -202,11 +203,11 @@ export function makeForm<
             event.preventDefault()
             // A question stands outside the form, so its "Ja" submits it also while it is inert.
             if (disabled || afterSave.leaving || store.submitState() === 'pending') return
-            const answer = saveThroughSteps(store, steps, values => (inParts
-                ? sendInParts(store, inParts, values, part => sendPartAsAct(decided, part, retry))
-                : send(decided, values, retry)))
-            // Pending already, unless the values were refused before they were sent.
-            const ownSave = saveBar && store.submitState() === 'pending' ? saveBefore.begin() : undefined
+            const submitted = store.startSubmit()
+            const answer = submitted && saveThroughSteps(
+                store, takenBySchema<Data>(submitted), steps, sendingOf({ store, call, retry, inParts }),
+            )
+            const ownSave = submitted && saveBar ? saveBefore.begin() : undefined
             const saved = await answer
             if (!saved) {
                 ownSave?.refused()
@@ -307,24 +308,6 @@ export function makeForm<
         return children(shown.result)
     }
 
-    function Step(props: StepProps<Data, Result>) {
-        useOwnStore(OwnStoreContext, 'A step')
-        const steps = useContext(OwnStepsContext)
-        // Read when the step runs, so a step given new functions needs no memoising.
-        const latest = useRef(props)
-        useLayoutEffect(() => {
-            latest.current = props
-        })
-        useLayoutEffect(() => {
-            steps?.add(latest)
-            return () => {
-                steps?.delete(latest)
-            }
-        }, [steps])
-        if (!steps) throw new Error('A step is inside a form that saves itself, which runs none.')
-        return null
-    }
-
     function Progress({ children }: { children: (sent: PartsSent) => ReactNode }) {
         const store = useOwnStore(OwnStoreContext, 'The progress of a form')
         const sent = useSyncExternalStore(store.subscribeToForm, store.partsSent, store.partsSent)
@@ -332,97 +315,11 @@ export function makeForm<
     }
 }
 
-/** What `makeForm` reads of `InParts`, whatever its list holds, which only the declaration's type follows. */
-type AnyInParts = { name: string, partsOf(list: unknown[]): unknown[][] }
-
-/**
- * Sends a list in parts, one call for each, in order, each with the other values as they are, and takes each part the
- * server saves out of the field, so a refused part stops the rest and leaves what was not saved. It gives what the
- * last call gave, or the refusal, and says how many parts are saved while it sends.
- */
-export async function sendInParts<Data extends FormValues, Result>(
-    store: FormStore,
-    { name, partsOf }: AnyInParts,
-    values: Data,
-    sendPart: (values: Data) => Promise<ActionReturn<Result>>,
-): Promise<ActionReturn<Result>> {
-    const parts = partsToSend(partsOf, values[name])
-    let answer: ActionReturn<Result> | undefined
-    let sent = 0
-    for (const part of parts) {
-        store.setPartsSent({ sent, of: parts.length })
-        answer = await sendPart({ ...values, [name]: part })
-        if (!answer.success) break
-        store.takeSent(name, part)
-        sent += 1
-    }
-    store.setPartsSent(undefined)
-    return answer ?? createActionError('UNKNOWN ERROR')
-}
-
-/**
- * The issues that stand in the way of sending the values: with a list sent in parts, those of the first part that
- * has any, since the schema checks what one call sends.
- */
-export function checkSent(dataSchema: z.ZodTypeAny, inParts: AnyInParts | undefined, values: FormValues) {
-    if (!inParts) return checkValues(dataSchema, values)
-    const { name, partsOf } = inParts
-    return partsToSend(partsOf, values[name])
-        .map(part => checkValues(dataSchema, { ...values, [name]: part }))
-        .find(issues => issues.length > 0) ?? []
-}
-
-/** The parts of a list, and the empty list as one part, so that what the schema says of it is said. */
-function partsToSend(partsOf: AnyInParts['partsOf'], held: unknown): unknown[][] {
-    const list: unknown[] = Array.isArray(held) ? held : []
-    const parts = partsOf(list)
-    return parts.length > 0 ? parts : [list]
-}
-
-/**
- * Submits the values once they pass the check, around the steps of the form: each `beforeSave`, the
- * action and each `afterSave`, the steps in the order they were mounted and each awaited, and each
- * given the values sent. A step that refuses stops the rest, and its message is the form's error,
- * which after the save puts nothing back. The form counts as saved, and gives what was sent and what
- * the action gave, only once every step has let it through. The submit is under way until then, so a
- * second one sends nothing.
- */
-export async function saveThroughSteps<Data extends FormValues, Result>(
-    store: FormStore,
-    steps: Steps<Data, Result>,
-    sendValues: (values: Data) => Promise<ActionReturn<Result>>,
-): Promise<{ values: Data, result: Result } | undefined> {
-    const submitted = store.startSubmit()
-    if (submitted === undefined) return undefined
-    const values = takenBySchema<Data>(submitted)
-    // A step mounted while the submit is under way runs from the next, so none runs half of one.
-    const ofThisSubmit = Array.from(steps)
-
-    const refusedBefore = await runSteps(ofThisSubmit, steps, step => step.beforeSave?.(values))
-    if (refusedBefore !== undefined) {
-        store.refuse([{ message: refusedBefore }])
-        return undefined
-    }
-    const result = await sendValues(values)
-    if (!result.success) {
-        store.refuse(actionErrorMessages(result))
-        return undefined
-    }
-    const refusedAfter = await runSteps(ofThisSubmit, steps, step => step.afterSave?.(result.data, values))
-    if (refusedAfter !== undefined) {
-        store.refuseSaved([{ message: refusedAfter }])
-        return undefined
-    }
-
-    store.succeed()
-    return { values, result: result.data }
-}
-
-/** What the form a submitter renders takes: what it is mounted with, and its capability decided for the session. */
+/** What the form a submitter renders takes: what it is mounted with, and the call of its capability. */
 type DecidedFormProps<Data, NavigateWith, Result, Sent> =
     & FormProps<Data, NavigateWith>
     & {
-        decided: DecidedCapability<Sent, Result>,
+        call: Call<Sent, Result>,
         /** What the form submits for, as `targetKeyOf` gives it. */
         target: string,
         children?: ReactNode,
@@ -433,34 +330,6 @@ type DecidedFormProps<Data, NavigateWith, Result, Sent> =
  * given undefined before one has. It is for showing what came back, and runs no effect on it.
  */
 type ResultShownOf<Result> = (props: { children: (result: Result | undefined) => ReactNode }) => ReactNode
-
-/**
- * What a submitter runs and awaits around its save, placed inside its form. `beforeSave` runs once
- * the values have passed the check, before the action is called, and `afterSave` once the action has
- * succeeded, given what it gave. Each is given the values sent, as the action's data takes them,
- * which what is typed while the save is under way does not change. Each refuses by giving a message,
- * which is the form's error, and lets the save go on by giving nothing. A refusal before sends
- * nothing, and one after leaves the form unsaved with the values as sent, also with
- * `revertToDefaultsOnError`, and with no success, result, refresh, close or navigation. A submit runs
- * the steps mounted when it starts. The form waits for each, so a step must settle: resolve, refuse
- * or throw. It renders nothing, and throws in a form that saves itself.
- */
-type StepOf<Data, Result> = (props: StepProps<Data, Result>) => ReactNode
-
-type StepProps<Data, Result> = {
-    beforeSave?: (values: Data) => Awaitable<string | void>,
-    afterSave?: (result: Result, values: Data) => Awaitable<string | void>,
-    /**
-     * Whether both its functions run also when the step is gone by then, as when the pop-up is closed while the save is
-     * under way. It is for what is outside the form.
-     */
-    runsWhenGone?: boolean,
-}
-
-/** The steps a form has mounted, in the order they were, each with the functions it was last given. */
-type Steps<Data, Result> = Set<MountedStep<Data, Result>>
-
-type MountedStep<Data, Result> = { current: StepProps<Data, Result> }
 
 /** What renders while a list is sent in parts, given how many are saved of how many, and nothing otherwise. */
 export type ProgressOf = (props: { children: (sent: PartsSent) => ReactNode }) => ReactNode
@@ -539,22 +408,6 @@ type NavigateWithInput<NavigateWith> = [NavigateWith] extends [undefined]
     ? { navigateWith?: undefined }
     : { navigateWith: NavigateWith }
 
-async function saveItself<Data>(
-    { decided, refreshOnSuccess, refresh, retry }: {
-        decided: DecidedCapability<Data>,
-        refreshOnSuccess?: boolean,
-        refresh: () => void,
-        retry: RetryKeys,
-    },
-    values: FormValues,
-): Promise<ErrorMessage[]> {
-    const result = await send(decided, takenBySchema<Data>(values), retry)
-    if (!result.success) return actionErrorMessages(result)
-    retry.succeeded()
-    if (refreshOnSuccess) refresh()
-    return []
-}
-
 /**
  * The key a form is rendered under, so it is made anew when what it submits for changes. It is
  * compared by value, whatever the order of the keys, so params a page builds anew at each render keep the form.
@@ -586,52 +439,6 @@ function pressesSubmit(event: MouseEvent<HTMLFormElement>) {
 function holdUntilReleased(store: FormStore) {
     store.pressSubmit()
     document.addEventListener('mouseup', () => setTimeout(store.releaseSubmit), { once: true })
-}
-
-/** The message of the first step that refuses, a step that throws refusing as an action that throws does. */
-async function runSteps<Data, Result>(
-    ofThisSubmit: MountedStep<Data, Result>[],
-    mounted: Steps<Data, Result>,
-    run: (step: StepProps<Data, Result>) => Awaitable<string | void>,
-): Promise<string | undefined> {
-    for (const step of ofThisSubmit) {
-        // A step taken away since is no longer run, unless what it does is for what is outside the form.
-        if (!mounted.has(step) && !step.current.runsWhenGone) continue
-        try {
-            const refusal = await run(step.current)
-            if (typeof refusal === 'string') return refusal
-        } catch {
-            return actionErrorText(createActionError('UNKNOWN ERROR'))
-        }
-    }
-    return undefined
-}
-
-/** Values the check has let through, which the schema has taken, as the compiler cannot follow from a parse. */
-function takenBySchema<Data>(values: FormValues): Data {
-    return values as Data
-}
-
-/** An action that throws and does not return, as one whose request is cut off does, is refused as any other. */
-async function send<Data, Result>(
-    decided: DecidedCapability<Data, Result>,
-    values: Data,
-    retry: RetryKeys,
-): Promise<ActionReturn<Result>> {
-    try {
-        if (decided.data === undefined) return await decided.action()
-        if (!decided.retryGuard) return await decided.action({ data: values })
-        return await decided.action({ data: values, retryKey: retry.keyFor(values) })
-    } catch {
-        return createActionError('UNKNOWN ERROR')
-    }
-}
-
-/** A part that is saved is taken out of the list, so the next is an act of its own, also one of the same values. */
-async function sendPartAsAct<Data, Result>(decided: DecidedCapability<Data, Result>, part: Data, retry: RetryKeys) {
-    const answer = await send(decided, part, retry)
-    if (answer.success) retry.succeeded()
-    return answer
 }
 
 /**
@@ -672,15 +479,16 @@ export function formParts<Params, Data, NavigateWith, Result, Sent, Props>(
         owner: FormOwner<Params>,
     }) {
         const given: { props?: Props } & PresentedProps = side
-        const decided = useSubmission(capability, owner).decide(owner.params)
+        const verdict = useVerdict(capability, owner.authorizerData)
+        const call = callOf(capability, owner)
         const target = targetKeyOf([owner.params, owner.implementationParams])
         return <Presented
             key={target}
-            verdict={decided}
+            verdict={verdict}
             editMode={given.editMode}
             fallback={given.fallback}
         >
-            <DecidedForm {...side} decided={decided} target={target}>
+            <DecidedForm {...side} call={call} target={target}>
                 {typeof body === 'function' ? <Body render={body} own={given.props} /> : body}
             </DecidedForm>
         </Presented>
