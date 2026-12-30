@@ -41,17 +41,15 @@ export default function GiveDotPopUp({
                 showButtonContent={<>Gi prikk<span className="sr-only"> til {registrantName}</span></>}
                 showButtonClass={buttonClassName({ className: 'relative whitespace-nowrap' })}
             >
-                <div className="min-w-[min(20rem,85vw)]">
-                    <Form.Form
-                        submitter={Submitter.bind(giveDot, { params: { eventId, accuserId, userId } })}
-                        props={{ eventKind, reasons }}
-                        defaultValues={{ eventReason: first, value: eventDotRules.suggested[eventKind][first] }}
-                        title={`Gi prikk til ${registrantName}`}
-                        submitText="Gi prikk"
-                        closePopUpOnSuccess={popUpKey}
-                        refreshOnSuccess
-                    />
-                </div>
+                <Form.Form
+                    submitter={Submitter.bind(giveDot, { params: { eventId, accuserId, userId } })}
+                    props={{ eventKind, reasons }}
+                    defaultValues={{ eventReason: first, value: eventDotRules.suggested[eventKind][first] }}
+                    title={`Gi prikk til ${registrantName}`}
+                    submitText="Gi prikk"
+                    closePopUpOnSuccess={popUpKey}
+                    refreshOnSuccess
+                />
             </PopUp>
         </Form.Allowed>
     )

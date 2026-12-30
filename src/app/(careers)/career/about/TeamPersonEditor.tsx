@@ -46,7 +46,7 @@ export default function TeamPersonEditor({ person, canMoveBack, canMoveForward }
                 showButtonContent={<FontAwesomeIcon icon={faPencil} />}
                 ariaLabel={`Rediger ${person.name}`}
             >
-                <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
+                <div className="flex flex-col gap-8">
                     <Form.Form
                         submitter={Submitter.bind(UpdateTeamPersonSubmitter, { params })}
                         title="Rediger person"

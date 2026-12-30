@@ -19,7 +19,7 @@ type PropTypes = {
 export default function RevueMetaForms({ revue, closePopUpOnSuccess, on, hrefAfterDestroy }: PropTypes) {
     const params = { revueId: revue.id }
 
-    return <div className="flex flex-col gap-8 min-w-[min(24rem,80vw)]">
+    return <div className="flex flex-col gap-8">
         <Form.Form
             submitter={Submitter.bind(UpdateRevueSubmitter, { params })}
             defaultValues={{

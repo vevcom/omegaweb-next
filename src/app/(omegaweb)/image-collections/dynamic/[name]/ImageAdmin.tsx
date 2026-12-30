@@ -44,7 +44,7 @@ export default function ImageAdmin({ image, doubleLevelVisibility, onUpdated, on
                 scale={36}
                 showButtonClass="absolute z-1 top-1 right-1"
             >
-                <div className="flex flex-col gap-4 min-w-[min(360px,80vw)]">
+                <div className="flex flex-col gap-4">
                     <Form.Form
                         submitter={Submitter.bind(update, { params: { imageId: image.id } })}
                         defaultValues={{

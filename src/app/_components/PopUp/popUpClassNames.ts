@@ -15,7 +15,8 @@ export const popUpClassNames = {
         max-mobile:pr-[calc(1.5rem+env(safe-area-inset-right))]
         text-base-content
     `,
-    overflow: 'flex-1 min-h-0 overflow-x-visible overflow-y-auto m-0 p-0',
+    // The pop-up is as narrow as what is in it, but never narrower than this. The part in vw keeps it on a narrow screen.
+    overflow: 'flex-1 min-h-0 min-w-[min(24rem,80vw)] overflow-x-visible overflow-y-auto m-0 p-0',
     closeBtn: `
         close-btn text-error-content absolute
         mobile:top-[calc(-48px-var(--gap))] mobile:left-0
