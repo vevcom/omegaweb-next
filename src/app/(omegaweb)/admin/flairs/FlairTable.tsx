@@ -54,6 +54,7 @@ const ReorderFlairsSubmitter = Submitter.fromCapability(
             className="flex flex-col"
             itemClassName="
                 bg-base-200 py-3 px-4 transition-[background-color] duration-300
+                max-mobile:px-2
                 even:bg-[color-mix(in_srgb,var(--color-base-200),white_3%)]
                 hover:bg-base-300
             "
@@ -79,13 +80,25 @@ export default function FlairTable({ rows }: PropTypes) {
             "
             role="table"
         >
-            <div className="flex items-center gap-2 bg-base-200 text-base-content font-medium py-3 px-4" role="row">
+            <div
+                className="
+                    flex items-center gap-2 bg-base-200 text-base-content font-medium py-3 px-4
+                    max-mobile:px-2
+                "
+                role="row"
+            >
                 <span className={columnClass.colHandle} role="columnheader"></span>
                 <span className={columnClass.colImage} role="columnheader">Bilde</span>
                 <span className={columnClass.colName} role="columnheader">Navn</span>
-                <span className={columnClass.colColor} role="columnheader">Farge</span>
-                <span className={columnClass.colRank} role="columnheader">Rangering</span>
-                <span className={columnClass.colLink} role="columnheader">Lenke</span>
+                <span className={columnClass.colColor} role="columnheader">
+                    <span className="max-mobile:sr-only">Farge</span>
+                </span>
+                <span className={columnClass.colRank} role="columnheader">
+                    <span className="max-mobile:sr-only">Rangering</span>
+                </span>
+                <span className={columnClass.colLink} role="columnheader">
+                    <span className="max-mobile:sr-only">Lenke</span>
+                </span>
             </div>
             <Form.Form
                 submitter={ReorderFlairsSubmitter}
