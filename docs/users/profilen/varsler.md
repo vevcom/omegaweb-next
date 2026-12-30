@@ -1,7 +1,7 @@
 # Velg varsler
 
 Du velger selv hva du får varsler om, og om de kommer på e-post, som push-varsel på telefonen eller i
-[feeden](feed.md) på profilen din.
+[feeden](feed.md) på profilen din. Er brukeren din ny, er bare feeden på.
 
 ## Velg hva du får
 

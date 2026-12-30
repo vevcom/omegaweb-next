@@ -1,7 +1,7 @@
 import { Session } from '@/auth/session/Session'
 import { userOperations } from '@/services/users/operations'
 import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
-import { specialNotificationChannelOperations } from '@/services/notifications/channels/special/operations'
+import { eventNotificationChannel } from '@/services/events/eventNotificationChannel'
 import { ServiceError } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { describe, expect, jest, test } from '@jest/globals'
@@ -77,11 +77,10 @@ describe('register', () => {
 
         const rolledBack = await prisma.user.findUniqueOrThrow({
             where: { id: user.id },
-            select: { acceptedTerms: true, credentials: true, notificationSubscriptions: true },
+            select: { acceptedTerms: true, credentials: true },
         })
         expect(rolledBack.acceptedTerms).toBeNull()
         expect(rolledBack.credentials).toBeNull()
-        expect(rolledBack.notificationSubscriptions).toEqual([])
 
         await userOperations.register({
             params: { id: user.id },
@@ -96,22 +95,9 @@ describe('register', () => {
         expect(registered.acceptedTerms).not.toBeNull()
     })
 
-    test('subscribes to no channel, so a new user hears nothing until they turn a channel on', async () => {
-        const { user, session } = await createUnregisteredUser('registernosubscriptions', new Date().toISOString())
-        expect((await specialNotificationChannelOperations.readMany.internalCall({})).length).toBeGreaterThan(0)
-
-        await userOperations.register({
-            params: { id: user.id },
-            data: registrationData,
-            session,
-        })
-
-        expect(await prisma.notificationSubscription.findMany({ where: { userId: user.id } })).toEqual([])
-    })
-
-    test('keeps a subscription the user already has, as one whose accepted terms were reset does', async () => {
+    test('leaves the subscriptions as they are, both the one a new user gets and one they chose', async () => {
         const { user, session } = await createUnregisteredUser('registerkeepssubscription', new Date().toISOString())
-        const channel = (await specialNotificationChannelOperations.readMany.internalCall({}))[0]
+        const channel = await eventNotificationChannel.read.internalCall({})
         await prisma.notificationSubscription.create({
             data: {
                 user: { connect: { id: user.id } },
@@ -119,6 +105,13 @@ describe('register', () => {
                 methods: { create: { email: true, emailWeekly: false, push: false, feed: false } },
             },
         })
+        const readSubscriptions = () => prisma.notificationSubscription.findMany({
+            where: { userId: user.id },
+            include: { methods: true },
+            orderBy: { id: 'asc' },
+        })
+        const before = await readSubscriptions()
+        expect(before).toHaveLength(2)
 
         await userOperations.register({
             params: { id: user.id },
@@ -126,7 +119,6 @@ describe('register', () => {
             session,
         })
 
-        const subscriptions = await prisma.notificationSubscription.findMany({ where: { userId: user.id } })
-        expect(subscriptions.map(subscription => subscription.channelId)).toEqual([channel.id])
+        expect(await readSubscriptions()).toEqual(before)
     })
 })

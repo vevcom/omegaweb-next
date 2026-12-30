@@ -1,4 +1,5 @@
 import { hashAndEncryptPassword } from '@/auth/passwordHash'
+import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { userOperations } from '@/services/users/operations'
 import { standardStoreFiles } from '@/lib/standardStore/files'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
@@ -97,19 +98,23 @@ export const seedDevUsers = defineSeedOperation(async (prisma: PrismaClient) => 
         select: { id: true },
     })
 
-    const createdUsers = await prisma.user.createManyAndReturn({
-        data: newDevUserSpecs.map((spec, index) => ({
-            firstname: spec.firstName,
-            lastname: spec.lastName,
-            email: spec.email,
-            username: spec.username,
-            studentCard: `${spec.username}s studentkort`,
-            acceptedTerms: new Date(),
-            bioParagraphId: bioParagraphIdByName.get(`userBio-${spec.username}`)!,
-            ledgerAccountId: newLedgerAccounts[index].id,
-        })),
-        select: { id: true, username: true },
-    })
+    const createdUsers = await prisma.$transaction(async tx => {
+        const newUsers = await tx.user.createManyAndReturn({
+            data: newDevUserSpecs.map((spec, index) => ({
+                firstname: spec.firstName,
+                lastname: spec.lastName,
+                email: spec.email,
+                username: spec.username,
+                studentCard: `${spec.username}s studentkort`,
+                acceptedTerms: new Date(),
+                bioParagraphId: bioParagraphIdByName.get(`userBio-${spec.username}`)!,
+                ledgerAccountId: newLedgerAccounts[index].id,
+            })),
+            select: { id: true, username: true },
+        })
+        for (const { id } of newUsers) await subscribeNewUser(tx, id)
+        return newUsers
+    }, { timeout: 20000 })
 
     const userIdByUsername = new Map([
         ...existingUsers.map(user => [user.username, user.id] as const),
@@ -242,33 +247,31 @@ export const seedDevUsers = defineSeedOperation(async (prisma: PrismaClient) => 
         select: { id: true },
     })
 
-    const harambe = existingHarambe ?? await prisma.user.create({
-        data: {
-            firstname: 'Harambe',
-            lastname: 'Harambesen',
-            email: 'harambe@harambesen.io',
-            mobile: '12345678',
-            username: 'harambe',
-            bioParagraph: {
-                create: {
-                    contentMd: 'Harambe did nothing wrong',
-                    contentHtml: '<p>Harambe did nothing wrong</p>',
-                },
+    const harambe = existingHarambe ?? await createSubscribedUser(prisma, {
+        firstname: 'Harambe',
+        lastname: 'Harambesen',
+        email: 'harambe@harambesen.io',
+        mobile: '12345678',
+        username: 'harambe',
+        bioParagraph: {
+            create: {
+                contentMd: 'Harambe did nothing wrong',
+                contentHtml: '<p>Harambe did nothing wrong</p>',
             },
-            studentCard: 'harambeCard',
-            credentials: {
-                create: {
-                    passwordHash,
-                },
-            },
-            ledgerAccount: {
-                create: {
-                    type: 'USER',
-                },
-            },
-            emailVerified: new Date(),
-            acceptedTerms: new Date(),
         },
+        studentCard: 'harambeCard',
+        credentials: {
+            create: {
+                passwordHash,
+            },
+        },
+        ledgerAccount: {
+            create: {
+                type: 'USER',
+            },
+        },
+        emailVerified: new Date(),
+        acceptedTerms: new Date(),
     })
 
     if (!existingHarambe) {
@@ -295,28 +298,26 @@ export const seedDevUsers = defineSeedOperation(async (prisma: PrismaClient) => 
         select: { id: true },
     })
 
-    const vever = existingVever ?? await prisma.user.create({
-        data: {
-            firstname: 'Vever',
-            lastname: 'Vevsen',
-            email: 'vever@vevcom.com',
-            mobile: '98765432',
-            username: 'vever',
-            bioParagraph: { create: {} },
-            studentCard: 'vever',
-            credentials: {
-                create: {
-                    passwordHash,
-                },
+    const vever = existingVever ?? await createSubscribedUser(prisma, {
+        firstname: 'Vever',
+        lastname: 'Vevsen',
+        email: 'vever@vevcom.com',
+        mobile: '98765432',
+        username: 'vever',
+        bioParagraph: { create: {} },
+        studentCard: 'vever',
+        credentials: {
+            create: {
+                passwordHash,
             },
-            ledgerAccount: {
-                create: {
-                    type: 'USER',
-                },
-            },
-            emailVerified: new Date(),
-            acceptedTerms: new Date(),
         },
+        ledgerAccount: {
+            create: {
+                type: 'USER',
+            },
+        },
+        emailVerified: new Date(),
+        acceptedTerms: new Date(),
     })
 
     // Either of them may sit at another level by now, and `skipDuplicates` would leave that
@@ -378,3 +379,15 @@ export const seedDevUsers = defineSeedOperation(async (prisma: PrismaClient) => 
         skipDuplicates: true,
     })
 })
+
+function createSubscribedUser(prisma: PrismaClient, data: Prisma.UserCreateInput) {
+    return prisma.$transaction(async tx => {
+        const user = await tx.user.create({ data, select: { id: true } })
+        await subscribeNewUser(tx, user.id)
+        return user
+    })
+}
+
+function subscribeNewUser(prisma: Prisma.TransactionClient, userId: number) {
+    return notificationSubscriptionOperations.internal.subscribeNewUser.internalCall({ prisma, params: { userId } })
+}

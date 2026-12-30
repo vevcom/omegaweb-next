@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { readJWTPayload } from '@/jwt/jwtReadUnsecure'
 import { feideAccountOperations } from '@/services/auth/feideAccounts/operations'
 import { staleLoginSessions } from '@/services/auth/invalidateSession'
+import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { userBasicSelection, userPartitions } from '@/services/users/constants'
 import { vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
 import { unreachableUsernames } from '@/lib/sites/userPath'
@@ -97,20 +98,28 @@ export default function VevenAdapter(prisma: PrismaClient): Adapter {
             // users that the exact email match misses claim their user through /link-ow-user.
             const username = await generateUsername(prisma, user.username.toLowerCase(), user.lastname)
 
-            const createdUser = await prisma.user.create({
-                data: {
-                    email: user.email,
-                    firstname: user.firstname,
-                    lastname: user.lastname,
-                    username,
-                    emailVerified: null,
-                    createdByFeideLoginOnOmegawebNext: true,
-                    bioParagraph: { create: {} },
-                    ledgerAccount: {
-                        create: { type: 'USER' },
+            const { email, firstname, lastname } = user
+            const createdUser = await prisma.$transaction(async tx => {
+                const newUser = await tx.user.create({
+                    data: {
+                        email,
+                        firstname,
+                        lastname,
+                        username,
+                        emailVerified: null,
+                        createdByFeideLoginOnOmegawebNext: true,
+                        bioParagraph: { create: {} },
+                        ledgerAccount: {
+                            create: { type: 'USER' },
+                        },
                     },
-                },
-                select: adapterUserSelection,
+                    select: adapterUserSelection,
+                })
+                await notificationSubscriptionOperations.internal.subscribeNewUser.internalCall({
+                    prisma: tx,
+                    params: { userId: newUser.id },
+                })
+                return newUser
             })
 
             // The user exists either way: one left without an address is given it by the mail worker.

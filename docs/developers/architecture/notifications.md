@@ -9,6 +9,16 @@ What a channel is for is its `NotificationChannelPurpose`. A special channel bel
 [Special things](services/special-things.md), a manual one is made on the admin pages, and those of an event or of a
 [chat space](chat.md#a-spaces-notification-channels) come and go with it.
 
+## What a new user has on
+
+**What a new user has on is said once**, for each method, by `onForNewUser` in `notificationMethods` in
+`src/services/notifications/constants.ts`. They get it as a subscription to ROOT, the top of the tree, so it holds for every channel
+until they choose for themselves. Whatever creates a user calls `subscribeNewUser` of
+`notificationSubscriptionOperations.internal` in the same transaction.
+
+A change there is only for those created after it. Those who are users already need a migration. One with no subscription up the
+whole tree has every method off.
+
 ## Who has access to a channel
 
 **Who has access is said once per purpose**, in `accessOfPurpose` in `src/services/notifications/channels/access.ts`, as a filter
