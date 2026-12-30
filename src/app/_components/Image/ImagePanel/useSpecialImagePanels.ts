@@ -9,6 +9,7 @@ import { standardImageCollectionClientCapabilities } from '@/capabilities/images
 import { committeeClientCapabilities } from '@/capabilities/groups/committees/clientCapabilities'
 import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import { companyClientCapabilities } from '@/capabilities/careers/companies/clientCapabilities'
+import { productClientCapabilities } from '@/capabilities/shop/product/clientCapabilities'
 import { useMemo } from 'react'
 import type { ReadPageOfImagesInCollectionAction } from './ImagePanel'
 import type { specialCollectionContract } from '@/services/images/subservice/special/contract'
@@ -30,10 +31,11 @@ export function useSpecialImagePanels(): { sessionLoading: boolean, panels: Reco
     const committeeLogos = useOwnedPanel(ClientCapabilities.under(committeeClientCapabilities, 'imageCollection'))
     const profileImages = useOwnedPanel(ClientCapabilities.under(userClientCapabilities, 'imageCollection'))
     const companyLogos = useOwnedPanel(ClientCapabilities.under(companyClientCapabilities, 'imageCollection'))
+    const productImages = useOwnedPanel(ClientCapabilities.under(productClientCapabilities, 'imageCollection'))
     return {
         sessionLoading: [
             flairImages, ombulCovers, promoImages, careerTeamImages, standardImages, committeeLogos, profileImages,
-            companyLogos,
+            companyLogos, productImages,
         ].some(owned => owned.sessionLoading),
         panels: {
             FLAIRIMAGES: flairImages.panel,
@@ -44,6 +46,7 @@ export function useSpecialImagePanels(): { sessionLoading: boolean, panels: Reco
             PROMOIMAGES: promoImages.panel,
             CAREERTEAMIMAGES: careerTeamImages.panel,
             COMPANYLOGOS: companyLogos.panel,
+            PRODUCTIMAGES: productImages.panel,
         },
     }
 }

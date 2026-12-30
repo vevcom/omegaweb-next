@@ -1,6 +1,9 @@
+import { productAuth } from './auth'
 import { productDataFieldSchemas, productParamsFieldSchemas } from './schemas'
 import { cmsImageAuth } from '@/services/cms/images/auth'
 import { cmsImageContract } from '@/services/cms/images/contract'
+import { imageUploadDataSchema } from '@/services/images/subservice/schemas'
+import { specialCollectionContract } from '@/services/images/subservice/special/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract } from '@/services/serviceContract'
 import { checkDoubleLevelVisibility } from '@/auth/visibility/checkVisibility'
@@ -71,4 +74,10 @@ export const productContract = defineContract('shopProducts', {
         implementationParams: product,
         authorizer: cmsImageAuth.updateAuthorizer(catalogueOrSoleShop),
     }),
+    uploadImage: {
+        params: product,
+        data: imageUploadDataSchema,
+        authorizer: catalogueOrSoleShop,
+    },
+    imageCollection: specialCollectionContract.implement({ authorizers: productAuth.imageCollection }),
 })

@@ -6,6 +6,7 @@ import { standardImageCollectionAuth } from '@/services/images/standard/auth'
 import { promoAuth } from '@/services/promo/auth'
 import { careersTeamPersonAuth } from '@/services/careers/team/persons/auth'
 import { companyAuth } from '@/services/careers/companies/auth'
+import { productAuth } from '@/services/shop/product/auth'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
 
 /**
@@ -22,4 +23,5 @@ export const specialImagePanelAuth = {
     PROMOIMAGES: promoAuth.imageCollection.readCollection,
     CAREERTEAMIMAGES: careersTeamPersonAuth.imageCollection.readCollection,
     COMPANYLOGOS: companyAuth.imageCollection.readCollection,
+    PRODUCTIMAGES: productAuth.imageCollection.readCollection,
 } as const satisfies Record<SpecialCollection, unknown>

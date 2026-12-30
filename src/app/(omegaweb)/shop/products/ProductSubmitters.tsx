@@ -1,5 +1,6 @@
 'use client'
 import { Submitter } from '@/components/Submitter/Submitter'
+import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { productCapabilities } from '@/capabilities/shop/product/capabilities'
 import type { ReactNode } from 'react'
 
@@ -29,6 +30,11 @@ export const UpdateProductInShopSubmitter = Submitter.fromCapability(updateProdu
         min={1}
     />
 </>)
+
+export const UploadProductImageSubmitter = Submitter.fromCapability(
+    { capability: productCapabilities.uploadImage },
+    members => <ImageUploadFields members={members} />,
+)
 
 /** The fields of a product in the catalogue, which creating and updating take alike. */
 function ProductFields({ members: { Field } }: { members: ProductMembers }) {

@@ -11,6 +11,8 @@ type PropTypes = {
     submitter: Submitter.WithCapability<typeof UpdateImageSubmitter>,
     currentImage: ExpandedImage | null,
     selectedImage: ExpandedImage | null,
+    /** Whether there are images beside it to pick from. */
+    picking: boolean,
     cmsImageId: number,
 }
 
@@ -30,6 +32,7 @@ export default function ChangeImage({
     submitter,
     currentImage,
     selectedImage,
+    picking,
     cmsImageId,
 }: PropTypes) {
     // A selection only counts as "new" if it differs from the current image - or there is no
@@ -47,7 +50,7 @@ export default function ChangeImage({
                 />
             )
         }
-        if (!currentImage) {
+        if (picking && !currentImage) {
             return <p>Velg et bilde for å legge det til</p>
         }
         return null

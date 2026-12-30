@@ -14,7 +14,13 @@ Vinduet lukkes, og varen er til salgs med en gang. Navnet vises med store boksta
 ## Legg til bilde
 
 1. Skru på [redigeringsmodus](../innhold/redigere-sider.md).
-2. Trykk på bildet på varen, og velg et nytt.
+2. Trykk på bildet på varen.
+3. Trykk **Last opp nytt bilde**. Ser du ikke knappen, er skjemaet alt framme.
+4. Velg bildet under **Fil**, og trykk **Last opp**.
+
+Vinduet lukkes, og varen har det nye bildet. Alle som ser varen, ser bildet.
+
+Noen få kan også velge et bilde som er lastet opp til en vare før: trykk på bildet i vinduet, og så **Endre**.
 
 ## Endre prisen, eller ta varen ut av salg
 

@@ -73,6 +73,12 @@ A new one also needs its value in the enum `SpecialCollection` in `src/prisma/sc
 [migration](../database/migrations.md). Each is also listed in `specialPanels/auth.ts` and `specialPanels/operations.ts`, which
 the compiler holds to the enum.
 
+A cms image whose owner has a special collection may be held to it, as the photo of a product is: its page gives `CmsImage` an
+`ownCollection`, the special and the form that uploads into it. The editor then offers that collection alone to those who may
+look through it, and the upload to all who may edit the cms image, see
+`src/app/(omegaweb)/shop/products/ProductImage.tsx`. This decides what the editor offers, not what the server takes, and an image
+the cms image already has from another collection is shown as before.
+
 **An image may be put in a cms image only by one who administrates its collection**, which
 `src/services/cms/images/auth.ts` checks beside the right to edit the cms image.
 

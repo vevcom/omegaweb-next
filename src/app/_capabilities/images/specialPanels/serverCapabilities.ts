@@ -7,6 +7,7 @@ import { standardImageCollectionServerCapabilities } from '@/capabilities/images
 import { promoServerCapabilities } from '@/capabilities/promo/serverCapabilities'
 import { careersTeamPersonServerCapabilities } from '@/capabilities/careers/team/persons/serverCapabilities'
 import { companyServerCapabilities } from '@/capabilities/careers/companies/serverCapabilities'
+import { productServerCapabilities } from '@/capabilities/shop/product/serverCapabilities'
 import type { SpecialCollection } from '@/prisma-generated-pn-types'
 
 /** The image panels of the special collections assembled, each its owner's, for what shows all of them. */
@@ -19,4 +20,5 @@ export const specialImagePanelServerCapabilities = {
     PROMOIMAGES: promoServerCapabilities.imageCollection,
     CAREERTEAMIMAGES: careersTeamPersonServerCapabilities.imageCollection,
     COMPANYLOGOS: companyServerCapabilities.imageCollection,
+    PRODUCTIMAGES: productServerCapabilities.imageCollection,
 } as const satisfies Record<SpecialCollection, unknown>

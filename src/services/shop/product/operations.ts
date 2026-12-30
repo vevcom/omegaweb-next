@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { productContract } from './contract'
 import { productImageIncluder } from './constants'
+import { productImageCollection } from './productImageCollection'
 import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { shopOperations } from '@/services/shop/shop/operations'
@@ -109,6 +110,26 @@ export const productOperations = {
         authorizerData: ({ prisma, implementationParams }) => productAuthorizerData(prisma, implementationParams.productId),
         ownershipCheck: isPhotoOfProduct,
     }),
+
+    /**
+     * Uploads a photo and makes it the product's. The one it had stays in its collection, since a photo there may be
+     * picked for more than one product.
+     */
+    uploadImage: defineOperation(productContract.uploadImage, {
+        read: false,
+        authorizerData: ({ params, prisma }) => productAuthorizerData(prisma, params.productId),
+        transaction: 'OPENS',
+        operation: ({ prisma, params, data }) => prisma.$transaction(async tx => {
+            const { imageId: cmsImageId } = await tx.product.findUniqueOrThrow({
+                where: { id: params.productId },
+                select: { imageId: true },
+            })
+            const { id: imageId } = await productImageCollection.internal.uploadImage.internalCall({ prisma: tx, data })
+            return cmsImageOperations.update.internalCall({ prisma: tx, params: { cmsImageId }, data: { imageId } })
+        }, { timeout: 20000 }),
+    }),
+
+    imageCollection: productImageCollection,
 } as const
 
 async function isPhotoOfProduct({ prisma, params, implementationParams }: {

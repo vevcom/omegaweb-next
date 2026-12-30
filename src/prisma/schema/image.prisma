@@ -119,6 +119,7 @@ enum SpecialCollection {
   PROMOIMAGES
   CAREERTEAMIMAGES
   COMPANYLOGOS
+  PRODUCTIMAGES
 }
 
 model ImageCollection {

@@ -3,7 +3,7 @@ import { readSpecialCollections } from '@/components/Image/Collection/readSpecia
 import { Suspense, cache } from 'react'
 import type { ComponentProps } from 'react'
 
-type PropTypes = Pick<ComponentProps<typeof CmsImageEditor>, 'cmsImage' | 'capability'>
+type PropTypes = Pick<ComponentProps<typeof CmsImageEditor>, 'cmsImage' | 'capability' | 'ownCollection'>
 
 /** Read once in a render, however many cms images the page has. */
 const specialCollectionsOfRender = cache(readSpecialCollections)
@@ -21,11 +21,10 @@ export default function CmsImageEditorServer(props: PropTypes) {
     )
 }
 
-async function CmsImageEditorWithCollections({ cmsImage, capability }: PropTypes) {
+async function CmsImageEditorWithCollections(props: PropTypes) {
     return (
         <CmsImageEditor
-            cmsImage={cmsImage}
-            capability={capability}
+            {...props}
             specialCollections={await specialCollectionsOfRender()}
         />
     )

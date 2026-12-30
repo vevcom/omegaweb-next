@@ -1,6 +1,7 @@
 import CmsImageEditorServer from './CmsImageEditorServer'
 import Image from '@/components/Image/Image'
 import StandardImageServer from '@/components/Image/StandardImageServer'
+import type { OwnCollection } from './CmsImageEditor'
 import type { cmsImageContract } from '@/cms/images/contract'
 import type { ExpandedCmsImage } from '@/cms/images/types'
 import type { ExpandedImage } from '@/services/images/subservice/types'
@@ -16,6 +17,8 @@ export type PropTypes =
         fallbackImage?: ExpandedImage | null,
         /** The owner's capability of the image, which saves it and decides who may. */
         capability: ClientCapabilities.Of<typeof cmsImageContract.update>,
+        /** Given, the image is picked from this collection alone, or uploaded into it. */
+        ownCollection?: OwnCollection,
         children?: React.ReactNode
         className?: string
         classNameImage?: string
@@ -35,6 +38,7 @@ export default function CmsImage({
     cmsImage,
     fallbackImage,
     capability,
+    ownCollection,
     children,
     className = '',
     classNameImage,
@@ -47,7 +51,9 @@ export default function CmsImage({
             relative isolate table
             ${className}
         `}>
-            {!disableEditor && <CmsImageEditorServer cmsImage={cmsImage} capability={capability} />}
+            {!disableEditor && (
+                <CmsImageEditorServer cmsImage={cmsImage} capability={capability} ownCollection={ownCollection} />
+            )}
             <div className="absolute top-0 left-0 w-full h-full flex">{children}</div>
             {image ? (
                 <Image className={classNameImage} image={image} {...props}/>

@@ -107,6 +107,18 @@ describe('who may change a product, on the server\'s facts', () => {
         })
         await expectAnswer(updateImage, caller, sellers)
     })
+
+    test.each(cases)('%s, a product sold in %s: an upload of its photo', async (caller, sellers) => {
+        const upload = productOperations.uploadImage({
+            params: { productId: productOf(sellers).id },
+            data: {
+                imageAlt: 'Vare',
+                imageFile: new File(['<svg xmlns="http://www.w3.org/2000/svg"/>'], 'vare.svg', { type: 'image/svg+xml' }),
+            },
+            session: sessionOf(caller),
+        })
+        await expectAnswer(upload, caller, sellers)
+    })
 })
 
 describe('who may change a product, on the shop page\'s facts', () => {
