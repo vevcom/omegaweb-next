@@ -185,7 +185,7 @@ export const adminNavDef = defineGroupedNavDef([
                 href: adminRoutes.groupPermissions.href,
                 needsCapabilities: () => [{
                     allOf: [
-                        { capability: permissionCapabilities.updateGroupPermission },
+                        { capability: permissionCapabilities.updatePermissionsOfGroup },
                         { capability: permissionCapabilities.readPermissionMatrix },
                     ],
                 }],

@@ -42,14 +42,4 @@ export const permissionContract = defineContract('permissions', {
         }),
         authorizer: Require.permission('PERMISSION_ADMIN'),
     },
-    updateGroupPermission: {
-        params: permissionParamsFieldSchemas.pick({
-            groupId: true,
-            permission: true,
-        }),
-        data: permissionDataFieldSchemas.pick({
-            value: true,
-        }),
-        authorizer: Require.permission('PERMISSION_ADMIN'),
-    },
 })

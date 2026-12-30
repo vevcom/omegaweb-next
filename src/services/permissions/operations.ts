@@ -147,52 +147,6 @@ export const permissionOperations = {
             return data.permissions
         }
     }),
-
-    updateGroupPermission: defineOperation(permissionContract.updateGroupPermission, {
-        read: false,
-        transaction: 'RUNS_IN',
-        operation: async ({ prisma, params, data }) => {
-            await lockPermissionsOfGroup(prisma, params.groupId)
-            if (data.value) {
-                await prisma.groupPermission.create({
-                    data: {
-                        groupId: params.groupId,
-                        permission: params.permission,
-                    },
-                })
-            } else {
-                await prisma.groupPermission.delete({
-                    where: {
-                        groupId_permission: {
-                            groupId: params.groupId,
-                            permission: params.permission,
-                        }
-                    },
-                })
-            }
-
-            const group = await prisma.group.findUniqueOrThrow({
-                where: {
-                    id: params.groupId
-                },
-                select: {
-                    memberships: {
-                        select: {
-                            userId: true,
-                        },
-                        where: {
-                            active: true,
-                        }
-                    }
-                }
-            })
-
-            const userIds = group.memberships.map(membership => membership.userId)
-            await invalidateManyUserSessionData(prisma, userIds)
-
-            return data.value
-        }
-    }),
 } as const
 
 /** Keeps the permissions of the group as they are until the transaction ends: whatever changes them takes this first. */

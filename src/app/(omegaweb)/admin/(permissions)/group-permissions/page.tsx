@@ -1,4 +1,5 @@
-import PermissionCheckbox from './PermissionCheckbox'
+import BooleanIndicator from '@/components/UI/BooleanIndicator'
+import SiteLink from '@/components/SiteLink/SiteLink'
 import { permissionConfig } from '@/services/permissions/constants'
 import { permissionServerCapabilities } from '@/capabilities/permissions/serverCapabilities'
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
@@ -12,17 +13,22 @@ const { page, generateMetadata } = serverPage({
         await authorizeAdminPage('group-permissions', session)
         return permissionServerCapabilities.readPermissionMatrix({})
     },
-    metadata: () => ({ title: 'Gruppetillatelser' }),
+    metadata: () => ({ title: 'Tilgangsoversikt' }),
     render: ({ data: permissionMatrix }) => {
         const permissionList = Object.keys(permissionConfig)
 
-        return <div className="overflow-auto h-[calc(100vh-5rem)] w-full">
-            <table className="block border-spacing-0">
+        return <div className="relative overflow-auto h-[calc(100vh-5rem)] w-full">
+            <p className="italic mb-2">
+                Trykk på en gruppe for å endre tilgangene dens, eller velg den
+                under <SiteLink to={adminRoutes.permissionsOfGroups}>Gruppetilganger</SiteLink>.
+            </p>
+            <table className="block w-max border-spacing-0">
                 <thead
                     className="
                         align-bottom
                         [&_th]:whitespace-nowrap [&_th]:px-[0.2rem] [&_th]:pb-[0.3rem] [&_th]:sticky [&_th]:top-0
                         [&_th]:z-2 [&_th]:bg-base-100 [&_th]:border-b-2 [&_th]:border-primary [&_th]:text-base-content
+                        [&_th:first-child]:left-0 [&_th:first-child]:z-3
                     "
                 >
                     <tr>
@@ -42,27 +48,38 @@ const { page, generateMetadata } = serverPage({
                     </tr>
                 </thead>
 
-                <tbody>
-                    {permissionMatrix.map((group, i) => (
-                        <tr key={i}>
-                            <td
+                <tbody className="text-center">
+                    {permissionMatrix.map(group => (
+                        <tr key={group.id} className="
+                            bg-base-100
+                            even:bg-base-200
+                            hover:bg-base-300
+                        ">
+                            <th
                                 className="
-                                    text-nowrap text-right sticky pr-[0.3rem] left-0 z-1 bg-base-100 text-base-content
-                                    border-r-2 border-primary
+                                    text-right font-normal sticky pr-[0.3rem] left-0 z-1 bg-inherit border-r-2
+                                    border-primary
                                 "
                             >
-                                {group.name}
-                            </td>
-                            {permissionList.map((permission, j) => {
-                                const hasPermission = group.permissions.includes(permission as Permission)
-                                return <td key={j}>
-                                    <PermissionCheckbox
-                                        groupId={group.id}
-                                        permission={permission as Permission}
-                                        value={hasPermission}
-                                    />
+                                <SiteLink
+                                    to={adminRoutes.permissionsOfGroups.group(group)}
+                                    className="
+                                        inline-block
+                                        max-mobile:w-[8rem]
+                                        mobile:text-nowrap
+                                    "
+                                >
+                                    {group.name}
+                                </SiteLink>
+                            </th>
+                            {permissionList.map(permission => (
+                                <td key={permission}>
+                                    {group.permissions.includes(permission as Permission) && <>
+                                        <BooleanIndicator value />
+                                        <span className="sr-only">Ja</span>
+                                    </>}
                                 </td>
-                            })}
+                            ))}
                         </tr>
                     ))}
                 </tbody>
