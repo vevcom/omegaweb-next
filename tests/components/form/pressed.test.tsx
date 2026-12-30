@@ -1,5 +1,5 @@
 import { formPage } from './formPage'
-import { capabilities, PaySubmitter, PayWithReceiptSubmitter } from './pressedFixtures'
+import { capabilities, PaySubmitter, PayWithScanSubmitter } from './pressedFixtures'
 import { propsOf } from 'tests/fakeDocument'
 import { Form } from '@/components/Form/Form'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
@@ -22,7 +22,7 @@ beforeEach(() => {
         return Promise.resolve({ success: true as const, data: { paid: given.data.name } })
     }
     jest.spyOn(capabilities.pay, 'action').mockImplementation(answered)
-    jest.spyOn(capabilities.payWithReceipt, 'action').mockImplementation(answered)
+    jest.spyOn(capabilities.payWithScan, 'action').mockImplementation(answered)
 })
 
 afterEach(async () => {
@@ -51,15 +51,32 @@ describe('a form guarded against retries', () => {
         expect(another).not.toBe(refused)
     })
 
-    test('says a file it was given as an unknown error, sends nothing, and can be pressed again without it', async () => {
-        page = await formPage(<Form.Form submitter={PayWithReceiptSubmitter} defaultValues={{ name: 'Kari' }} />)
-        await page.chooseFiles(page.input('receipt'), [new File(['kvittering'], 'kvittering.pdf')])
+    test('says a value no key can be made of as an unknown error, sends nothing, and is sent without it', async () => {
+        const form = (scan?: Blob) => <Form.Form submitter={PayWithScanSubmitter} defaultValues={{ name: 'Kari', scan }} />
+        page = await formPage(form(new Blob(['kvittering'])))
+
+        await page.press('Opprett')
+        expect(page.text()).toContain(unknownError)
+        expect(sent).toEqual([])
+        await page.press('Opprett')
+        expect(sent).toEqual([])
+
+        await page.render(form())
+        await page.press('Opprett')
+        expect(page.text()).not.toContain(unknownError)
+        expect(sent.map(({ data }) => data.name)).toEqual(['Kari'])
+    })
+
+    test('says a key it could not make as an unknown error, sends nothing, and can be pressed again', async () => {
+        page = await formPage(<Form.Form submitter={PaySubmitter} props={{}} defaultValues={{ name: 'Kari' }} />)
+        jest.spyOn(crypto, 'randomUUID').mockImplementationOnce(() => {
+            throw new Error('No key')
+        })
 
         await page.press('Opprett')
         expect(page.text()).toContain(unknownError)
         expect(sent).toEqual([])
 
-        await page.chooseFiles(page.input('receipt'), [])
         await page.press('Opprett')
         expect(page.text()).not.toContain(unknownError)
         expect(sent.map(({ data }) => data.name)).toEqual(['Kari'])

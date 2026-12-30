@@ -218,9 +218,12 @@ type PlainResult = Readonly<Record<string, PlainValue>>
 
 type PlainValue = string | number | boolean | null | readonly PlainValue[] | { readonly [key: string]: PlainValue }
 
-/** What the data of a guarded entry may hold: plain data, which the key is held to as it is given. */
+/**
+ * What the data of a guarded entry may hold: plain data, which the key is held to as it is given, and files, of which it is
+ * held to the name, the size and the type.
+ */
 export type Fingerprintable =
-    | string | number | boolean | null | undefined | Date
+    | string | number | boolean | null | undefined | Date | File
     | readonly Fingerprintable[]
     | { readonly [key: string]: Fingerprintable }
 

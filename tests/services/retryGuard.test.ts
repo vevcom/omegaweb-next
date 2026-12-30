@@ -6,7 +6,7 @@ import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { actOf, forgetOldActs, retryGuardKeptMs, runOnce } from '@/services/retryGuard'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import { defineOperation, defineSubOperation, isPrismaClient } from '@/services/serviceOperation'
 import { userPrivateSelection } from '@/services/users/constants'
 import { Prisma } from '@/prisma-generated-pn-types'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
@@ -195,6 +195,74 @@ describe('an operation guarded against retries', () => {
         expect(await send()).toEqual(first)
         expect(await timesSaid('after run')).toBe(1)
         expect(afterRun).toHaveBeenCalledTimes(2)
+    })
+
+    test('what an operation does before its transaction is outside it, and is not done again for an act done', async () => {
+        const part = defineSubContract('retryGuardTestPrepared', { create: { data: z.object({ quote: z.string() }) } })
+        const owner = defineContract('retryGuardTestPreparedOwner', {
+            create: part.create.implement({
+                authorizer: Require.permission('BULSHIT_WRITE'),
+                retryGuard: true,
+                result: said,
+            }),
+        })
+        const prepared = jest.fn<(outside: boolean) => void>()
+        const owned = defineSubOperation(part.create, {
+            read: false,
+            transaction: 'RUNS_IN',
+            beforeTransaction: ({ data, prisma: client }) => {
+                prepared(isPrismaClient(client))
+                return `${data.quote}, prepared`
+            },
+            operation: ({ prisma: tx, prepared: quote }) => say(tx, { quote }),
+        }).implement(owner.create, { ownershipCheck: () => true })
+        const send = (session: AnySession = sessionOf(userA)) => owned<'UNSAFE'>({
+            data: { quote: 'slow' }, session, retryKey: keyOf('prepared'),
+        })
+
+        await expect(send(sessionOf(userA, []))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        expect(prepared).not.toHaveBeenCalled()
+
+        pending.failNext = true
+        await expect(send()).rejects.toThrow(new Smorekopp('BAD DATA'))
+        const first = await send()
+        expect(await send()).toEqual(first)
+
+        expect(prepared.mock.calls).toEqual([[true], [true]])
+        expect(await timesSaid('slow, prepared')).toBe(1)
+        await expect(send(sessionOf(userA, []))).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+    })
+
+    test('two tries at once of an act with work before its transaction act once', async () => {
+        const part = defineSubContract('retryGuardTestAtOnce', { create: { data: z.object({ quote: z.string() }) } })
+        const owner = defineContract('retryGuardTestAtOnceOwner', {
+            create: part.create.implement({
+                authorizer: Require.permission('BULSHIT_WRITE'),
+                retryGuard: true,
+                result: said,
+            }),
+        })
+        const bothPrepared = { count: 0, release: () => {} }
+        const released = new Promise<void>(resolve => {
+            bothPrepared.release = resolve
+        })
+        const owned = defineSubOperation(part.create, {
+            read: false,
+            transaction: 'RUNS_IN',
+            beforeTransaction: async () => {
+                bothPrepared.count += 1
+                if (bothPrepared.count === 2) bothPrepared.release()
+                await released
+            },
+            operation: ({ prisma: tx, data }) => say(tx, data),
+        }).implement(owner.create, { ownershipCheck: () => true })
+        const send = () => owned<'UNSAFE'>({
+            data: { quote: 'both prepared' }, session: sessionOf(userA), retryKey: keyOf('both-prepared'),
+        })
+
+        const [first, second] = await Promise.all([send(), send()])
+        expect(second).toEqual(first)
+        expect(await timesSaid('both prepared')).toBe(1)
     })
 
     test('a kept result is given only to one who still passes the authorizer', async () => {

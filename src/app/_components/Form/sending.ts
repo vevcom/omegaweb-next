@@ -7,14 +7,16 @@ import type { ActionReturn } from '@/services/actionTypes'
 import type { ErrorMessage } from '@/services/error'
 import type { z } from 'zod'
 
-export function sendingOf<Data extends Sent, Result, Sent extends FormValues = Data>({ store, call, retry, inParts }: {
+export function sendingOf<Data extends Sent, Result, Sent extends FormValues = Data>({ store, call, retry, parts }: {
     store: FormStore,
     call: Call<Sent, Result>,
     retry: RetryKeys,
-    inParts: AnyInParts | undefined,
+    parts: KeptParts | undefined,
 }): (values: Data) => Promise<ActionReturn<Result>> {
-    if (!inParts) return values => call.send(values, retry)
-    return values => sendInParts(store, inParts, values, part => sendPartAsAct(call, part, retry))
+    if (!parts) return values => call.send(values, retry)
+    return values => sendInParts(store, parts, values, part => (
+        parts.keptUntilSaved(part, () => sendPartAsAct(call, part, retry))
+    ))
 }
 
 export async function saveItself<Data>(
@@ -37,6 +39,29 @@ type RefusedBecause = ErrorMessage[]
 
 /** What `makeForm` reads of `InParts`, whatever its list holds, which only the declaration's type follows. */
 export type AnyInParts = { name: string, partsOf(list: unknown[]): unknown[][] }
+
+export type KeptParts = ReturnType<typeof keepingPart>
+
+/**
+ * The parts of a form, of which one that was sent and is not known to be saved stays as it was while the list begins with
+ * it. So a part whose answer was lost is sent again as the same act, also when more was added to the list since.
+ */
+export function keepingPart({ name, partsOf }: AnyInParts) {
+    let kept: unknown[] = []
+    return {
+        name,
+        partsOf: (list: unknown[]) => (kept.length > 0 && kept.every((item, index) => item === list[index])
+            ? [kept, ...partsOf(list.slice(kept.length))]
+            : partsOf(list)),
+        async keptUntilSaved<Answer extends { success: boolean }>(values: FormValues, sendPart: () => Promise<Answer>) {
+            const part = values[name]
+            kept = Array.isArray(part) ? part : []
+            const answer = await sendPart()
+            if (answer.success) kept = []
+            return answer
+        },
+    }
+}
 
 /**
  * Sends a list in parts, one call for each, in order, each with the other values as they are, and takes each part the

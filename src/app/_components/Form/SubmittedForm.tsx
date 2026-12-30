@@ -11,24 +11,23 @@ import { retryKeys } from '@/lib/retryKey/retryKeys'
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import type { SubmittedFormProps } from './formProps'
 import type { FormStore, FormValues } from './formStore'
-import type { AnyInParts } from './sending'
 import type { Steps } from './steps'
 import type { LastSaves } from './useSaveBefore'
 import type { AppHref } from '@/lib/sites/href'
 import type { Context, FormEvent, MouseEvent, ReactNode } from 'react'
 
 export function makeSubmittedForm<Data extends Sent, NavigateWith, Result, Sent extends FormValues>({
-    OwnResultContext, OwnStepsContext, navigateOnSuccess, inParts,
+    OwnResultContext, OwnStepsContext, navigateOnSuccess,
 }: {
     OwnResultContext: Context<LastSaved<Result>>,
     OwnStepsContext: Context<Steps<Data, Result> | null>,
     navigateOnSuccess: NavigateOnSuccess<NavigateWith, Result> | undefined,
-    inParts: AnyInParts | undefined,
 }) {
     const lastSaves: LastSaves = new Map()
 
     return function SubmittedForm({
         store,
+        parts,
         call,
         target,
         defaultValues,
@@ -77,7 +76,7 @@ export function makeSubmittedForm<Data extends Sent, NavigateWith, Result, Sent 
             if (disabled || afterSave.leaving || store.submitState() === 'pending') return
             const submitted = store.startSubmit()
             const answer = submitted && saveThroughSteps(
-                store, takenBySchema<Data>(submitted), steps, sendingOf({ store, call, retry, inParts }),
+                store, takenBySchema<Data>(submitted), steps, sendingOf({ store, call, retry, parts }),
             )
             const ownSave = submitted && saveBar ? saveBefore.begin() : undefined
             const saved = await answer

@@ -2,7 +2,7 @@ import { adminLevel, dynamicImageAuth, regularLevel } from './auth'
 import { dynamicImageDataFieldSchemas, dynamicImageParamsFieldSchemas } from './schemas'
 import { doubleLevelVisibilityContract } from '@/services/visibility/contract'
 import { imageCollectionContract } from '@/services/images/subservice/contract'
-import { imageCollectionIdOrNameSchema } from '@/services/images/subservice/schemas'
+import { imageCollectionIdOrNameSchema, uploadedImagesSchema } from '@/services/images/subservice/schemas'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { defineContract } from '@/services/serviceContract'
 import { Require } from '@/auth/authorizer/Require'
@@ -39,5 +39,12 @@ export const dynamicImageContract = defineContract('dynamicImages', {
             updateAdminLevel: adminLevel,
         },
     }),
-    imageCollection: imageCollectionContract.implement({ authorizers: dynamicImageAuth.imageCollection }),
+    imageCollection: {
+        ...imageCollectionContract.implement({ authorizers: dynamicImageAuth.imageCollection }),
+        uploadManyImages: imageCollectionContract.uploadManyImages.implement({
+            authorizer: dynamicImageAuth.imageCollection.uploadManyImages,
+            retryGuard: true,
+            result: uploadedImagesSchema,
+        }),
+    },
 })

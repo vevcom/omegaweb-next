@@ -6,7 +6,7 @@ import { createFormStore } from './formStore'
 import { kinds as everyKind } from './Kinds/kinds'
 import { makeList } from './List'
 import { SelfSavingForm, useAutosaving } from './SelfSavingForm'
-import { checkSent } from './sending'
+import { checkSent, keepingPart } from './sending'
 import { makeShow, makeValues } from './Show'
 import { makeStep } from './steps'
 import { makeSubmit } from './SubmitButton'
@@ -51,7 +51,7 @@ export function makeForm<
     const OwnResultContext = createContext<LastSaved<Result>>({})
     const OwnStepsContext = createContext<Steps<Data, Result> | null>(null)
     const SubmittedForm = makeSubmittedForm<Data, NavigateWith, Result, Sent>({
-        OwnResultContext, OwnStepsContext, navigateOnSuccess, inParts,
+        OwnResultContext, OwnStepsContext, navigateOnSuccess,
     })
     // A table left out is every kind, which is the default of `Specs`.
     const table = kinds ?? (everyKind as unknown as Kinds<Specs>)
@@ -99,9 +99,10 @@ export function makeForm<
         )
         const insideAnother = useContext(SubmitterContext)?.saves === 'WHEN_SUBMITTED'
         const autosaving = useAutosaving({ call, refreshOnSuccess })
+        const [parts] = useState(() => inParts && keepingPart(inParts))
         const [store] = useState(() => createFormStore(
             // An owner may hold the data of a sub-contract's entry to more than the entry does, as a bio's length.
-            values => (call.data === undefined ? [] : checkSent(call.data, inParts, values)),
+            values => (call.data === undefined ? [] : checkSent(call.data, parts, values)),
             defaultValues,
             autosave ? autosaving : undefined,
             softCheck && {
@@ -139,7 +140,7 @@ export function makeForm<
         return <OwnStoreContext.Provider value={store}>
             {autosave
                 ? <SelfSavingForm {...form} errorRoom={props.errorRoom} />
-                : <SubmittedForm {...props} {...form} defaultValues={defaultValues} />}
+                : <SubmittedForm {...props} {...form} parts={parts} defaultValues={defaultValues} />}
         </OwnStoreContext.Provider>
     }
 }

@@ -1,5 +1,6 @@
 import type { PresentedProps } from './EditMode'
 import type { FormStore, FormValues } from './formStore'
+import type { KeptParts } from './sending'
 import type { Colors } from '@/components/UI/SubmitButton'
 import type { Confirmation } from '@/components/UI/ConfirmedSubmit'
 import type { Call } from '@/hooks/capabilities/callOf'
@@ -79,6 +80,12 @@ export type DecidedFormProps<Data, NavigateWith, Result, Sent> =
 
 export type SubmittedFormProps<NavigateWith, Result, Sent> =
     & Omit<DecidedFormProps<unknown, undefined, Result, Sent>, ReadAroundIt | 'defaultValues' | 'navigateWith'>
-    & { store: FormStore, defaultValues: FormValues | undefined, navigateWith?: NavigateWith }
+    & {
+        store: FormStore,
+        /** Of a form that sends a list in parts. */
+        parts: KeptParts | undefined,
+        defaultValues: FormValues | undefined,
+        navigateWith?: NavigateWith,
+    }
 
 type ReadAroundIt = 'title' | 'autosave' | 'errorRoom' | keyof PresentedProps

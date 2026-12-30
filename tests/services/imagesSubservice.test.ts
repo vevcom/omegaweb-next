@@ -11,11 +11,15 @@ import { visibilityOperations } from '@/services/visibility/operations'
 import { committeeLogoCollection } from '@/services/groups/committees/committeeLogoCollection'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { imageLib } from '@/services/images/subservice/lib'
+import { forgetOldActs, retryGuardKeptMs } from '@/services/retryGuard'
+import { userPrivateSelection } from '@/services/users/constants'
+import { insertTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
-import { beforeEach, describe, expect, jest, test } from '@jest/globals'
+import { beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import sharp from 'sharp'
 import { access, readFile, unlink } from 'fs/promises'
 import { join } from 'path'
+import type { UserFiltered } from '@/services/users/types'
 
 let collectionId: number
 
@@ -851,8 +855,8 @@ describe('the upload of many images to a collection', () => {
 
     test('stores nothing when the license of a later one does not exist', async () => {
         const storedBefore = await prisma.storeFile.count()
-        await expect(imageOperations.uploadImages.internalCall({
-            params: { collectionId, allowedExtensions },
+        await expect(imageOperations.storeImages.internalCall({
+            params: { allowedExtensions },
             data: {
                 images: [
                     { imageFile: pngFile('første'), imageAlt: 'første' },
@@ -863,6 +867,79 @@ describe('the upload of many images to a collection', () => {
         expect(await prisma.image.count({ where: { collectionId } })).toBe(0)
         expect(await prisma.storeFile.count()).toBe(storedBefore)
     })
+
+    let uploader: UserFiltered
+
+    beforeAll(async () => {
+        const { id } = await insertTestUser('imageuploader')
+        uploader = await prisma.user.findUniqueOrThrow({ where: { id }, select: userPrivateSelection })
+    })
+
+    test('saves a part once however often it is sent under its key, also after its answer was lost', async () => {
+        const part = [pngFile('første'), pngFile('andre')]
+        const storedBefore = await prisma.storeFile.count()
+        const send = () => sentUnder('part-of-a-sending', part)
+
+        expect([await send(), await send(), await send()]).toEqual([{ imageCount: 2 }, { imageCount: 2 }, { imageCount: 2 }])
+        expect(await prisma.image.count({ where: { collectionId } })).toBe(2)
+        expect(await prisma.storeFile.count()).toBe(storedBefore + 2)
+    })
+
+    test('saves another part of files with the same names under its own key', async () => {
+        await sentUnder('the-first-of-two-parts', [pngFile('første')])
+        await sentUnder('the-second-of-two-parts', [pngFile('første')])
+        expect(await prisma.image.count({ where: { collectionId } })).toBe(2)
+    })
+
+    test.each([
+        { other: 'name', file: () => pngFile('andre') },
+        { other: 'size', file: () => new File([pngBuffer, 'mer'], 'første.png', { type: 'image/png' }) },
+        { other: 'type', file: () => new File([pngBuffer], 'første.png', { type: 'image/jpeg' }) },
+    ])('refuses a file of another $other under the key of a saved part, and stores nothing', async ({ other, file }) => {
+        const key = `held-to-the-files-${other}`
+        await sentUnder(key, [pngFile('første')])
+        const storedBefore = await prisma.storeFile.count()
+
+        await expect(sentUnder(key, [file()])).rejects.toMatchObject({ errorCode: 'DUPLICATE' })
+        expect(await prisma.image.count({ where: { collectionId } })).toBe(1)
+        expect(await prisma.storeFile.count()).toBe(storedBefore)
+    })
+
+    test('judges a refused part again under its key, and keeps the success and not the refusal', async () => {
+        const part = [pngFile('første')]
+        const missing = 2_000_000_001
+        await expect(sentUnder('refused-then-saved', part, missing)).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+        await prisma.license.create({ data: { id: missing, name: 'Kommer senere', link: '/lisens' } })
+
+        await sentUnder('refused-then-saved', part, missing)
+        await prisma.image.updateMany({ where: { collectionId }, data: { licenseName: null, licenseLink: null } })
+        await prisma.license.delete({ where: { id: missing } })
+        expect(await sentUnder('refused-then-saved', part, missing)).toEqual({ imageCount: 1 })
+        expect(await prisma.image.count({ where: { collectionId } })).toBe(1)
+    })
+
+    test('saves a part again once its key is forgotten', async () => {
+        const part = [pngFile('første')]
+        await sentUnder('older-than-it-is-kept', part)
+        await prisma.retryGuard.updateMany({
+            where: { key: 'older-than-it-is-kept' },
+            data: { createdAt: new Date(Date.now() - retryGuardKeptMs - 1000) },
+        })
+        await forgetOldActs()
+
+        await sentUnder('older-than-it-is-kept', part)
+        expect(await prisma.image.count({ where: { collectionId } })).toBe(2)
+    })
+
+    /** Sent as the form sends a part, by one who is signed in, so the guard knows whose key it is. */
+    function sentUnder(retryKey: string, imageFiles: File[], imageLicenseId?: number) {
+        return dynamicImageOperations.imageCollection.uploadManyImages<'UNSAFE'>({
+            params: { collectionId },
+            data: { imageFiles, useFileName: true, imageLicenseId },
+            session: testSession({ user: uploader, permissions: ['IMAGE_ADMIN'] }),
+            retryKey,
+        })
+    }
 
     function pngFile(name: string) {
         return new File([pngBuffer], `${name}.png`, { type: 'image/png' })

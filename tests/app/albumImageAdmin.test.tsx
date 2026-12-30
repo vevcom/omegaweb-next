@@ -3,22 +3,36 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { createActionError } from '@/services/actionError'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { maxImageCountInOneBatch } from '@/services/images/subservice/constants'
+import { userPrivateSelection } from '@/services/users/constants'
+import { insertTestUser } from 'tests/users'
 import { activeMembersOf, testSession } from 'tests/utils'
 import { below, mountedInFakeDocument, propsOf, textOf, until } from 'tests/fakeDocument'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import sharp from 'sharp'
 import type { ReactNode } from 'react'
+import type { UserFiltered } from '@/services/users/types'
 import type { AnySession } from '@/auth/session/Session'
 import type * as DynamicImageActions from '@/capabilities/images/dynamic/actions'
 
 let mockSession: AnySession = Session.empty()
 let mockUploadsLeft = Infinity
 let mockTakesFiles = false
+let mockAnswersLost = 0
 const mockUpload = async () => {
     if (mockUploadsLeft === 0) return createActionError('BAD DATA', 'Ikke et bilde')
     mockUploadsLeft -= 1
     await createImage('Fjerde')
     return { success: true }
+}
+
+// The server has done what it was sent, and the answer is lost on its way back.
+const mockAnswered = async (
+    answer: ReturnType<typeof DynamicImageActions.uploadManyImagesToDynamicCollectionAction>,
+) => {
+    const answered = await answer
+    if (mockAnswersLost === 0) return answered
+    mockAnswersLost -= 1
+    throw new Error('Failed to fetch')
 }
 
 // The page of an album is mounted as it is, but for what a browser or a request alone gives: the session, the
@@ -45,7 +59,7 @@ jest.mock('../../src/app/_capabilities/images/dynamic/actions', () => {
         uploadImageToDynamicCollectionAction: () => mockUpload(),
         uploadManyImagesToDynamicCollectionAction: (
             ...args: Parameters<typeof actual.uploadManyImagesToDynamicCollectionAction>
-        ) => (mockTakesFiles ? actual.uploadManyImagesToDynamicCollectionAction(...args) : mockUpload()),
+        ) => (mockTakesFiles ? mockAnswered(actual.uploadManyImagesToDynamicCollectionAction(...args)) : mockUpload()),
     }
 })
 const loading = Promise.all([
@@ -74,6 +88,7 @@ beforeAll(async () => {
 beforeEach(async () => {
     mockUploadsLeft = Infinity
     mockTakesFiles = false
+    mockAnswersLost = 0
     const { id } = await prisma.imageCollection.create({
         data: {
             name: 'Vårball',
@@ -230,6 +245,27 @@ describe('what is uploaded to an album', () => {
         const images = await prisma.image.findMany({ where: { collectionId }, orderBy: { id: 'asc' } })
         expect(images.map(({ alt }) => alt).slice(3)).toEqual(['fjerde', 'femte'])
     })
+
+    test('is saved once when the answer is lost and it is sent again with more images added', async () => {
+        mockTakesFiles = true
+        mockAnswersLost = 1
+        const page = await openedBy(await signedInAdministrator())
+        const image = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'red' } }).png().toBuffer()
+        const png = (name: string) => new File([image], `${name}.png`, { type: 'image/png' })
+
+        await page.press('Last opp bilder til Vårball')
+        await page.choose([png('fjerde'), png('femte')])
+        await page.press('Last opp')
+        await page.until(() => page.text().includes('En ukjent feil har oppstått'))
+        await page.choose([png('sjette')])
+        await page.press('Last opp')
+        await page.until(async () => await prisma.image.count({ where: { collectionId } }) >= 6)
+        await page.until(() => page.popUp().includes('Last opp') === false)
+
+        const images = await prisma.image.findMany({ where: { collectionId }, orderBy: { id: 'asc' } })
+        expect(images.map(({ alt }) => alt).slice(3)).toEqual(['fjerde', 'femte', 'sjette'])
+        expect(page.text()).not.toContain('En ukjent feil har oppstått')
+    })
 })
 
 test('the large view says that an image whose credit is stored empty is credited no one', async () => {
@@ -240,8 +276,15 @@ test('the large view says that an image whose credit is stored empty is credited
     expect(page.text()).toContain('Kreditert:ingen')
 })
 
-function activeIn(groupId: number) {
-    return testSession({ memberships: [{ groupId, order: 105, active: true, admin: false }] })
+function activeIn(groupId: number, user?: UserFiltered) {
+    return testSession({ user, memberships: [{ groupId, order: 105, active: true, admin: false }] })
+}
+
+/** An administrator who is someone, whose acts the guard against retries can tell apart. */
+async function signedInAdministrator() {
+    const { id } = await insertTestUser('albumadministrator')
+    const user = await prisma.user.findUniqueOrThrow({ where: { id }, select: userPrivateSelection })
+    return activeIn(administrators, user)
 }
 
 async function createImage(name: string) {

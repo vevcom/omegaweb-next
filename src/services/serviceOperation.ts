@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { ParseError, ServiceError, Smorekopp } from './error'
 import { parseData } from './parseData'
-import { actOf, runOnce } from './retryGuard'
+import { actOf, keptResult, runOnce } from './retryGuard'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { Require } from '@/auth/authorizer/Require'
 import { LocalCache, LocalCacheKey } from '@/lib/localCache'
@@ -91,18 +91,22 @@ export type ServiceOperationOperation<
     PrismaWhereFilter extends object | undefined,
     ImplementationParamsSchema extends z.ZodTypeAny | undefined = undefined,
     IsRead extends boolean = boolean,
+    Prepared = undefined,
 > = (
     args:
         & ParamsObject<ParamsSchema, 'INFERRED'>
         & DataObject<DataSchema, 'INFERRED'>
         & ImplementationParamsObject<ImplementationParamsSchema, 'INFERRED'>
-        & Handed<OpensTransaction, IsRead>
+        & Handed<OpensTransaction, IsRead, Prepared>
     , prismaWhereFilter: PrismaWhereFilter | undefined
 ) => Awaitable<Return>
 
-/** What a body is handed beside its arguments: the client, and `caller` where its operation says `read: false`. */
-type Handed<OpensTransaction extends boolean, IsRead extends boolean> = [IsRead] extends [false]
-    ? { prisma: PrismaPossibleTransaction<OpensTransaction>, caller: Caller }
+/**
+ * What a body is handed beside its arguments: the client, and where its operation says `read: false`, `caller` and what
+ * its `beforeTransaction` gave.
+ */
+type Handed<OpensTransaction extends boolean, IsRead extends boolean, Prepared> = [IsRead] extends [false]
+    ? { prisma: PrismaPossibleTransaction<OpensTransaction>, caller: Caller, prepared: Prepared }
     : { prisma: PrismaPossibleTransaction<OpensTransaction> }
 
 /**
@@ -127,9 +131,31 @@ type BodyOfEither<
         read: false,
         shared?: undefined,
         operation: ServiceOperationOperation<
-            OpensTransaction, ParamsSchema, DataSchema, Return, PrismaWhereFilter, undefined, false
+            OpensTransaction, ParamsSchema, DataSchema, Return, PrismaWhereFilter, undefined, false, unknown
         >,
     }
+
+/**
+ * The slow work of an operation that runs in a transaction, done before it opens, such as files checked and stored. It
+ * gives what the body is handed as `prepared`. The authorizer, the ownership check and `beforeRun` run before it, so
+ * outside the transaction too. What it leaves behind when the body then fails, or is not run since the act was done
+ * already, must do no harm.
+ */
+type BeforeTransaction<
+    OpensTransaction extends boolean,
+    ParamsSchema extends z.ZodTypeAny | undefined,
+    DataSchema extends z.ZodTypeAny | undefined,
+    Prepared,
+> = (
+    args:
+        & ParamsObject<ParamsSchema, 'INFERRED'>
+        & DataObject<DataSchema, 'INFERRED'>
+        & ServiceOperationContext<OpensTransaction>
+) => Awaitable<Prepared>
+
+/** Holds an operation with a `beforeTransaction` to the flag that opens the transaction after it. */
+type PreparingRunsIn<Flag extends TransactionFlag, Prepared> =
+    [Prepared] extends [never] ? unknown : [Flag] extends ['RUNS_IN'] ? unknown : { transaction: 'RUNS_IN' }
 
 /**
  * Refuses `read: true` where the entry takes data or the operation says anything of a transaction but
@@ -174,6 +200,7 @@ type OperationParts<
     paramsSchema: ParamsSchema,
     dataSchema: DataSchema,
     transaction?: Flag,
+    beforeTransaction?: BeforeTransaction<OpensTransactionOf<Flag>, ParamsSchema, DataSchema, unknown>,
     body: BodyOfEither<OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter>,
     /** Of a forward, which is a read though its body says `read: false`, to be handed `caller`. */
     isForward?: true,
@@ -487,11 +514,12 @@ export function defineSubOperation<
     PrismaWhereFilter extends object | undefined = undefined,
     OwnerParamsSchema extends z.ZodTypeAny | undefined = undefined,
     IsRead extends boolean = boolean,
+    Prepared = never,
 >(
     entry: SubContractEntry<SubMark, ParamsSchema, DataSchema, Result>,
     implementation: SubEntryImplementation<
-        EntryFlag, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema, IsRead
-    > & NoReadThatWrites<IsRead, EntryFlag, DataSchema>,
+        EntryFlag, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema, IsRead, Prepared
+    > & NoReadThatWrites<IsRead, EntryFlag, DataSchema> & PreparingRunsIn<EntryFlag, Prepared>,
 ): SubOperationOfEntry<
     SubMark, Return, EntryFlag, ParamsSchema, DataSchema, PrismaWhereFilter, OwnerParamsSchema, IsRead
 >
@@ -517,6 +545,7 @@ type SubEntryImplementation<
     PrismaWhereFilter extends object | undefined,
     OwnerParamsSchema extends z.ZodTypeAny | undefined,
     IsRead extends boolean,
+    Prepared,
 > = {
     /** As an operation says it, see {@link EntryImplementation}. */
     read: IsRead,
@@ -531,12 +560,14 @@ type SubEntryImplementation<
      * no owner's params to hand it.
      */
     implementationParams?: OwnerParamsSchema,
+    beforeTransaction?: BeforeTransaction<OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Prepared>,
     /**
      * The filter is the one an owner's authorizer hands it, which `implement(ownerEntry, …)` holds each
      * owner to.
      */
     operation: ServiceOperationOperation<
-        OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema, IsRead
+        OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter, OwnerParamsSchema, IsRead,
+        Prepared
     >,
 }
 
@@ -547,7 +578,10 @@ type SubEntryImplementationOfEither<
     Return,
     PrismaWhereFilter extends object | undefined,
 > =
-    & { transaction?: Flag }
+    & {
+        transaction?: Flag,
+        beforeTransaction?: BeforeTransaction<OpensTransactionOf<Flag>, ParamsSchema, DataSchema, unknown>,
+    }
     & BodyOfEither<OpensTransactionOf<Flag>, ParamsSchema, DataSchema, Return, PrismaWhereFilter>
 
 /** Any owner's implementation params when the body reads none, and else the schema it reads. */
@@ -622,6 +656,7 @@ function subOperationOfEntry<
     const { params: paramsSchema, data: dataSchema } = entry
     const parts = subOperationParts<Return, Flag, ParamsSchema, DataSchema, PrismaWhereFilter>({
         transaction: subImplementation.transaction,
+        beforeTransaction: subImplementation.beforeTransaction,
         body: subImplementation,
         paramsSchema,
         dataSchema,
@@ -866,9 +901,12 @@ function subOperationParts<
                 )
             }
 
-            const run = async (
-                { prisma }: ServiceOperationContext<OpensTransaction>
-            ): Promise<Return | Given> => {
+            const guard = implementationArgs.retryGuard
+            const actAsked = () => (guard && calledFor !== 'INTERNAL_CALL'
+                ? actOf(guard.name, calledFor.session, retryKey, args)
+                : undefined)
+
+            const judge = async ({ prisma }: ServiceOperationContext<OpensTransaction>) => {
                 // Then, authorize user.
                 // This has to be done after the validation because the
                 // authorizer might use the data to authorize the user.
@@ -878,7 +916,6 @@ function subOperationParts<
                 if (authResult && !authResult.authorized) {
                     throw new Smorekopp(authResult.failureStatus, authResult.getErrorMessage)
                 }
-                const prismaWhereFilter = authResult?.prismaWhereFilter
 
                 const ownershipCheckResult = await prismaErrorWrapper(
                     () => implementationArgs.ownershipCheck({
@@ -899,12 +936,19 @@ function subOperationParts<
                         prisma,
                     })
                 )
+                return authResult?.prismaWhereFilter
+            }
 
+            const runJudged = async (
+                { prisma }: ServiceOperationContext<OpensTransaction>,
+                prismaWhereFilter: PrismaWhereFilter | undefined,
+                prepared?: unknown,
+            ): Promise<Return | Given> => {
                 const { body: bodyOfEither } = serviceOperationConfig
                 const body = () => prismaErrorWrapper(() => (bodyOfEither.read
                     ? bodyOfEither.operation({ ...args, prisma }, prismaWhereFilter)
                     : bodyOfEither.operation(
-                        { ...args, prisma, caller: callerStandingFor(calledFor) },
+                        { ...args, prisma, prepared, caller: callerStandingFor(calledFor) },
                         prismaWhereFilter,
                     )
                 ))
@@ -927,16 +971,17 @@ function subOperationParts<
                     const read = () => LocalCache.withNoneInForce(() => SharedCache.withNoneInForce(body))
                     return sharedCache.remember(sharedAnswersKey, read, args)
                 }
-                const guard = implementationArgs.retryGuard
-                const act = guard && calledFor !== 'INTERNAL_CALL'
-                    ? actOf(guard.name, calledFor.session, retryKey, args)
-                    : undefined
+                const act = actAsked()
                 if (!guard || !act) return bodyAndAfterRun()
                 if (isPrismaClient(prisma)) {
                     throw new Smorekopp('SERVER ERROR', `${act.operation} is guarded against retries outside a transaction.`)
                 }
                 return prismaErrorWrapper(() => runOnce(prisma, act, guard.result, bodyAndAfterRun))
             }
+
+            const run = async (context: ServiceOperationContext<OpensTransaction>) => (
+                runJudged(context, await judge(context))
+            )
 
             if (isRead) {
                 return withServiceContext({ prisma: givenPrisma }, serviceOperationConfig.transaction, resolved => {
@@ -955,15 +1000,28 @@ function subOperationParts<
             return aroundWrite(async () => withServiceContext(
                 { prisma: givenPrisma },
                 serviceOperationConfig.transaction,
-                resolved => {
-                    if (serviceOperationConfig.transaction !== 'RUNS_IN' || !isPrismaClient(resolved.prisma)) {
-                        return run(resolved)
+                async resolved => {
+                    const inTransaction = (call: typeof run) => {
+                        if (serviceOperationConfig.transaction !== 'RUNS_IN' || !isPrismaClient(resolved.prisma)) {
+                            return call(resolved)
+                        }
+                        return prismaErrorWrapper(() => resolved.prisma.$transaction(tx => withServiceContext(
+                            { prisma: tx },
+                            serviceOperationConfig.transaction,
+                            call,
+                        )))
                     }
-                    return prismaErrorWrapper(() => resolved.prisma.$transaction(tx => withServiceContext(
-                        { prisma: tx },
-                        serviceOperationConfig.transaction,
-                        run,
-                    )))
+                    const { beforeTransaction } = serviceOperationConfig
+                    if (!beforeTransaction) return inTransaction(run)
+
+                    const prismaWhereFilter = await judge(resolved)
+                    const act = actAsked()
+                    const kept = guard && act
+                        ? await prismaErrorWrapper(() => keptResult(resolved.prisma, act, guard.result))
+                        : undefined
+                    if (kept) return kept.result
+                    const prepared = await prismaErrorWrapper(() => beforeTransaction({ ...args, prisma: resolved.prisma }))
+                    return inTransaction(context => runJudged(context, prismaWhereFilter, prepared))
                 }
             ))
         }
