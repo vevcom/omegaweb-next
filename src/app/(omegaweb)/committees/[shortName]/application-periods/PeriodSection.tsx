@@ -8,26 +8,23 @@ export type CommitteeParticipationPeriodType =
 
 
 export function PeriodSection({ period, shortName }: { period: CommitteeParticipationPeriodType, shortName: string }) {
-    const currentPeriodClassName = period.isOpen
-        ? 'font-bold bg-[hsla(120,100%,70%,0.288)] [&_a]:text-inherit [&_a]:underline'
-        : ''
-    const entriesClassName = `
-        border-2 border-[hsla(0,0%,70%,0.507)] p-[1em]
-        ${currentPeriodClassName}
-    `
     return (
-        <tr>
-            <td className={entriesClassName} >
+        <tr className={period.isOpen ? `
+            font-bold
+            [&_td]:bg-success/20
+            [&_a]:text-inherit [&_a]:underline
+        ` : ''}>
+            <td>
                 <SiteLink
                     href={omegaLinks.committeePage({ shortName }, `application-periods/${period.participationId}`)}
                 >
                     {period.name}
                 </SiteLink>
             </td>
-            <td className={entriesClassName} >{displayDate(period.startDate)}</td>
-            <td className={entriesClassName} >{displayDate(period.endDate)}</td>
-            <td className={entriesClassName} >{displayDate(period.endPriorityDate)}</td>
-            <td className={entriesClassName} >{period.applicationCount}</td>
+            <td>{displayDate(period.startDate)}</td>
+            <td>{displayDate(period.endDate)}</td>
+            <td>{displayDate(period.endPriorityDate)}</td>
+            <td>{period.applicationCount}</td>
         </tr>
     )
 }

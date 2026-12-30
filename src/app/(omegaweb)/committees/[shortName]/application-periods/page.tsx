@@ -3,10 +3,9 @@ import getCommittee from '@/app/(omegaweb)/committees/[shortName]/getCommittee'
 import {
     committeeParticipationServerCapabilities,
 } from '@/capabilities/applications/committeeParticipation/serverCapabilities'
+import Table from '@/components/Table/Table'
 import { serverPage } from '@/app/ServerPage'
 import type { PageOperationArgs } from '@/app/ServerPage'
-
-const tableEntryClassName = 'border-2 border-[hsla(0,0%,70%,0.507)] p-[1em]'
 
 const { page, generateMetadata } = serverPage({
     operation: async ({ params }: PageOperationArgs<{ shortName: string }>) => {
@@ -25,25 +24,22 @@ const { page, generateMetadata } = serverPage({
         if (data.committeePeriodes.length === 0) { return 'Fant ingen søknadsperioder' }
 
         return (
-            <div className="relative overflow-x-auto">
-                <table className="border-2 border-[hsla(0,0%,70%,0.507)] border-collapse text-center round">
-                    <thead>
-                        <tr>
-                            <th className={tableEntryClassName}>Navn</th>
-                            <th className={tableEntryClassName}>Startdato</th>
-                            <th className={tableEntryClassName}>Sluttdato</th>
-                            <th className={tableEntryClassName}>Frist for omprioritering</th>
-                            <th className={tableEntryClassName}>Søknadstall</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {data.committeePeriodes.map((period, index) => (
-                            <PeriodSection shortName={data.shortName} key={index} period={period}></PeriodSection>
-                        ))
-                        }
-                    </tbody>
-                </table>
-            </div>
+            <Table>
+                <thead>
+                    <tr>
+                        <th>Navn</th>
+                        <th>Startdato</th>
+                        <th>Sluttdato</th>
+                        <th>Frist for omprioritering</th>
+                        <th>Søknadstall</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {data.committeePeriodes.map(period => (
+                        <PeriodSection shortName={data.shortName} key={period.participationId} period={period} />
+                    ))}
+                </tbody>
+            </Table>
         )
     },
 })
