@@ -1,5 +1,6 @@
 'use client'
 import { eventQuotaVisibility } from './eventVisibility'
+import Table from '@/components/Table/Table'
 import { describeVisibility } from '@/components/Visibility/describeVisibility'
 import { Session } from '@/auth/session/Session'
 import useAllowed, { allowedFor } from '@/hooks/capabilities/useAllowed'
@@ -70,10 +71,9 @@ export function EventQuotaVisibilities({ variants }: { variants: VariantSetup[] 
 /** `whenLoggedIn` is for what a visitor who is not logged in is sent to the login for. */
 function Answer({ capability, whenLoggedIn = false }: { capability: AuthResultAny, whenLoggedIn?: boolean }) {
     const no = whenLoggedIn && capability.status === 'UNAUTHENTICATED' ? 'Må logge inn' : 'Nei'
-    return <td className={`
-        px-2 py-1
-        ${capability.authorized ? 'font-medium' : 'text-base-content/80'}
-    `}>{capability.authorized ? 'Ja' : no}</td>
+    return <td className={capability.authorized ? 'font-medium' : 'text-base-content/80'}>
+        {capability.authorized ? 'Ja' : no}
+    </td>
 }
 
 /**
@@ -100,27 +100,25 @@ export function EventAccessOfSessions({ access }: { access: EventAccess }) {
     ]
     const takesRegistration = access.quotaVisibilities.length > 0
 
-    return <div className="overflow-x-auto">
-        <table className="w-full text-left text-s">
-            <thead>
-                <tr>
-                    <th scope="col" className="px-2 py-1">Hvem</th>
-                    <th scope="col" className="px-2 py-1">Ser det</th>
-                    {takesRegistration && <th scope="col" className="px-2 py-1">Kan melde seg på</th>}
-                    <th scope="col" className="px-2 py-1">Administrerer</th>
-                </tr>
-            </thead>
-            <tbody>
-                {rows.map(({ who, allowed }) => <tr key={who} className="border-t border-base-300">
-                    <th scope="row" className="px-2 py-1 font-medium">{who}</th>
-                    <Answer capability={allowed.see} />
-                    {takesRegistration && <Answer
-                        capability={allowed.register}
-                        whenLoggedIn={allowed.see.authorized}
-                    />}
-                    <Answer capability={allowed.administer} />
-                </tr>)}
-            </tbody>
-        </table>
-    </div>
+    return <Table>
+        <thead>
+            <tr>
+                <th scope="col">Hvem</th>
+                <th scope="col">Ser det</th>
+                {takesRegistration && <th scope="col">Kan melde seg på</th>}
+                <th scope="col">Administrerer</th>
+            </tr>
+        </thead>
+        <tbody>
+            {rows.map(({ who, allowed }) => <tr key={who}>
+                <th scope="row">{who}</th>
+                <Answer capability={allowed.see} />
+                {takesRegistration && <Answer
+                    capability={allowed.register}
+                    whenLoggedIn={allowed.see.authorized}
+                />}
+                <Answer capability={allowed.administer} />
+            </tr>)}
+        </tbody>
+    </Table>
 }

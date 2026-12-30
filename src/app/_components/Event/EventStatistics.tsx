@@ -1,4 +1,5 @@
 'use client'
+import Table from '@/components/Table/Table'
 import StatTile from '@/components/UI/StatTile'
 import { osloDateTime } from '@/lib/dates/oslo'
 import { displayDuration, filledAt, registrationBuckets, timeToFillMs } from '@/services/events/statistics'
@@ -265,11 +266,11 @@ function VariantSection({ statistics, showName, eventHasStarted }: {
             <BucketChart statistics={statistics} />
             <details>
                 <summary className="cursor-pointer">Vis som tabell</summary>
-                <table className="w-full mt-2 tabular-nums">
+                <Table className="tabular-nums">
                     <thead>
                         <tr>
-                            <th className="text-left font-medium">Tidspunkt</th>
-                            <th className="text-right font-medium">Påmeldt</th>
+                            <th>Tidspunkt</th>
+                            <th className="text-right">Påmeldt</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -278,7 +279,7 @@ function VariantSection({ statistics, showName, eventHasStarted }: {
                             <td className="text-right">{bucket.count}</td>
                         </tr>)}
                     </tbody>
-                </table>
+                </Table>
             </details>
         </>}
     </section>
