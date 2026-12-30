@@ -9,6 +9,11 @@ import { Site } from '@/lib/sites/site'
  * back at its SSO callback. A domain of Omega's serves every site, so the sign in to it renders as any.
  */
 export const siteOidcService = implementSpecialOidcService({
+    name: 'Nettsidene',
+    listClients: () => DomainContext.configForBrowser().domains.map(({ host, origin }) => ({
+        clientId: host,
+        callbackAddress: `${origin}${SSO_CALLBACK_PATH}`,
+    })),
     findClient: clientId => {
         const domain = DomainContext.domainOfHost(clientId)
         if (!domain) return null

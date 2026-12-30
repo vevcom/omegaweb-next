@@ -405,8 +405,8 @@ describe('the OpenID Connect provider', () => {
         expect(await prisma.oidcAuthorizationCode.count({ where: { sid: actor.sid } })).toBe(1)
     })
 
-    test('the clients are the sites\' domains, taking the code back at their SSO callback', () => {
-        const client = oidcClientOf(CLIENT)
+    test('the clients are the sites\' domains, taking the code back at their SSO callback', async () => {
+        const client = await oidcClientOf(CLIENT)
         expect(client).toMatchObject({
             id: CLIENT, site: Site.OMEGAWEB, scopes: ['openid', 'profile', 'email'], forUsersAlone: false,
         })
@@ -415,7 +415,7 @@ describe('the OpenID Connect provider', () => {
         expect(client?.acceptsRedirectUri(`${REDIRECT_URI}/more`)).toBe(false)
         // A domain of Omega's serves every site, so the login may render as any of them.
         expect(client?.rendersSite(Site.CAREERS)).toBe(true)
-        expect(oidcClientOf('contactor.no')).toBeNull()
+        expect(await oidcClientOf('contactor.no')).toBeNull()
         expect(isPostLogoutRedirectUri(`${ISSUER}/`)).toBe(true)
         expect(isPostLogoutRedirectUri(`${ISSUER}/career`)).toBe(true)
         expect(isPostLogoutRedirectUri('https://evil.example/')).toBe(false)
@@ -423,14 +423,14 @@ describe('the OpenID Connect provider', () => {
         expect(isPostLogoutRedirectUri('not a url')).toBe(false)
     })
 
-    test('a site on a domain of its own is a client there, and its login renders as that site alone', () => {
+    test('a site on a domain of its own is a client there, and its login renders as that site alone', async () => {
         DomainContext.configure(DomainConfig.parse({
             'omega.ntnu.no': { site: 'OMEGAWEB', main: true },
             'contactor.no': { site: 'CAREERS', main: true },
             'login.omega.ntnu.no': { auth: true },
         }))
         try {
-            const client = oidcClientOf('contactor.no')
+            const client = await oidcClientOf('contactor.no')
             expect(client).toMatchObject({ id: 'contactor.no', site: Site.CAREERS, scopes: ['openid', 'profile', 'email'] })
             expect(client?.acceptsRedirectUri('https://contactor.no/api/sso/callback')).toBe(true)
             expect(client?.acceptsRedirectUri(REDIRECT_URI)).toBe(false)
@@ -443,8 +443,8 @@ describe('the OpenID Connect provider', () => {
         }
     })
 
-    test('the webmail is a client too, taking the code back under any locale, and the one given the mail scope', () => {
-        const client = oidcClientOf(WEBMAIL_CLIENT)
+    test('the webmail is a client too, taking the code back under any locale, and alone given the mail scope', async () => {
+        const client = await oidcClientOf(WEBMAIL_CLIENT)
         expect(client).toMatchObject({
             id: WEBMAIL_CLIENT,
             site: Site.OMEGAWEB,
@@ -465,8 +465,8 @@ describe('the OpenID Connect provider', () => {
         expect(isPostLogoutRedirectUri(`${WEBMAIL}/`)).toBe(true)
     })
 
-    test('the chat\'s sign in is a client too, taking the code back at its callback, and alone given the chat scope', () => {
-        const client = oidcClientOf(CHAT_CLIENT)
+    test('the chat\'s sign in is a client, taking the code back at its callback, alone given the chat scope', async () => {
+        const client = await oidcClientOf(CHAT_CLIENT)
         expect(client).toMatchObject({
             id: CHAT_CLIENT,
             site: Site.OMEGAWEB,
@@ -485,8 +485,8 @@ describe('the OpenID Connect provider', () => {
         // It does not ask to have its users back once they have logged out.
         expect(isPostLogoutRedirectUri(`${CHAT_AUTH}/`)).toBe(false)
         // Only the chat's sign in gives a chat account.
-        expect(oidcClientOf(CLIENT)?.beforeCode).toBeUndefined()
-        expect(oidcClientOf(WEBMAIL_CLIENT)?.beforeCode).toBeUndefined()
+        expect((await oidcClientOf(CLIENT))?.beforeCode).toBeUndefined()
+        expect((await oidcClientOf(WEBMAIL_CLIENT))?.beforeCode).toBeUndefined()
     })
 
     test('signs tokens the published key verifies, naming the key by the id the JWKS gives it', async () => {
@@ -590,6 +590,7 @@ describe('the OpenID Connect provider', () => {
             end_session_endpoint: `${ISSUER}/api/oidc/end-session`,
             response_types_supported: ['code'],
             code_challenge_methods_supported: ['S256'],
+            token_endpoint_auth_methods_supported: ['none', 'client_secret_basic', 'client_secret_post'],
             id_token_signing_alg_values_supported: ['ES256'],
         })
         // Its scopes are the list's and its claims the table's: the mail scope so the webmail asks for it, and groups.

@@ -14,6 +14,11 @@ const WEBMAIL_CALLBACK_PATH = /^\/[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?\/auth\/callba
 
 /** The webmail, named by its host, which is also the mailbox domain. It has no site of its own. */
 export const webmailOidcService = implementSpecialOidcService({
+    name: 'Webmailen',
+    listClients: () => (mailServerWebmail ? [{
+        clientId: mailServerWebmail.domain,
+        callbackAddress: `${mailServerWebmail.origin}/<språk>/auth/callback`,
+    }] : []),
     findClient: clientId => (mailServerWebmail?.domain === clientId ? {
         id: mailServerWebmail.domain,
         acceptsRedirectUri: oidcLib.isCallbackOf(mailServerWebmail.origin, WEBMAIL_CALLBACK_PATH),

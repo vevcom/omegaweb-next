@@ -37,10 +37,13 @@ export const oidcContract = defineContract('oidc', {
         }),
         authorizer: Require.nothing(),
     },
+    /** The code again, and the secret of a client that has one, which the operation checks as it spends the code. */
     token: {
         data: oidcDataFieldSchemas.pick({
             grantType: true,
             clientId: true,
+            clientSecret: true,
+            authorization: true,
             redirectUri: true,
             code: true,
             codeVerifier: true,

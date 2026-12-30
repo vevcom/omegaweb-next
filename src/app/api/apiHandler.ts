@@ -32,7 +32,7 @@ type APIHandler<
     /** The response to a result: the result as JSON unless given. */
     respond?: (result: Return, request: Request) => Response,
     /** The response to a failure: the code and the messages as JSON, with the code's status, unless given. */
-    respondError?: (error: ApiError, request: Request) => Response,
+    respondError?: (error: ApiError, request: Request) => Awaitable<Response>,
 } & (ParamsSchema extends undefined ? {
     params?: undefined,
     query?: undefined,
@@ -90,7 +90,7 @@ export function apiHandler<
             })
             return respond(result, request)
         } catch (error: unknown) {
-            return respondError(apiErrorOf(error), request)
+            return await respondError(apiErrorOf(error), request)
         }
     }
 }

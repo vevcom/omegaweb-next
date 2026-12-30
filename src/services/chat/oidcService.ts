@@ -18,6 +18,11 @@ const CHAT_CALLBACK_PATH = /^\/upstream\/callback\/[0-9A-HJKMNP-TV-Z]{26}$/
  * no site of its own.
  */
 export const chatOidcService = implementSpecialOidcService({
+    name: 'Chatten',
+    listClients: () => (chatAuth ? [{
+        clientId: chatAuth.host,
+        callbackAddress: `${chatAuth.origin}/upstream/callback/<id>`,
+    }] : []),
     findClient: clientId => (chatAuth?.host === clientId ? {
         id: chatAuth.host,
         acceptsRedirectUri: oidcLib.isCallbackOf(chatAuth.origin, CHAT_CALLBACK_PATH),

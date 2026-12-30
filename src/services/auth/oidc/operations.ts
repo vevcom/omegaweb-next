@@ -9,9 +9,10 @@ import { jwks, signAccessToken, signIdToken, verifyAccessToken } from './tokens'
 import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
 import { loginProviderSchema } from '@/services/auth/loginSessions/schemas'
 import { defineOperation } from '@/services/serviceOperation'
-import { ServiceError } from '@/services/error'
+import { ServiceError, Smorekopp } from '@/services/error'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { createHash, randomBytes } from 'node:crypto'
+import type { OidcClient } from './implementSpecialService'
 import type { Prisma } from '@/prisma-generated-pn-client'
 import type { z } from 'zod'
 
@@ -21,18 +22,24 @@ const hashOf = (value: string) => createHash('sha256').update(value).digest('bas
 type ExchangeParams = z.output<typeof oidcContract.exchangeCode.params>
 
 /**
- * The login session a code hands on, for the client that got it. The code is deleted as it is read, in
- * the one statement, so it is good once however many exchange it at the same time. A code that is
- * unknown, used, expired, another client's, sent to another uri or not proved by its verifier is
- * refused alike, so a refusal tells nothing about which.
+ * The code as it was issued, or null for an unknown one. It is deleted as it is read, in the one
+ * statement, so it is good once however many exchange it at the same time.
  */
-async function redeemCode(prisma: Prisma.TransactionClient, params: ExchangeParams) {
-    const stored = await prisma.oidcAuthorizationCode.delete({
-        where: { codeHash: hashOf(params.code) },
+function spendCode(prisma: Prisma.TransactionClient, code: string) {
+    return prisma.oidcAuthorizationCode.delete({
+        where: { codeHash: hashOf(code) },
     }).catch((error: unknown) => {
         if (error instanceof PrismaClientKnownRequestError && error.code === 'P2025') return null
         throw error
     })
+}
+
+/**
+ * The login session a spent code hands on, for the client that got it. A code that is unknown, used,
+ * expired, another client's, sent to another uri or not proved by its verifier is refused alike, so a
+ * refusal tells nothing about which.
+ */
+function grantOf(stored: Awaited<ReturnType<typeof spendCode>>, params: ExchangeParams) {
     const valid = stored !== null
         && stored.expiresAt.getTime() > Date.now()
         && stored.clientId === params.clientId
@@ -62,20 +69,17 @@ export const oidcOperations = {
      */
     issueCode: defineOperation(oidcContract.issueCode, {
         read: false,
-        authorizerData: ({ params }) => ({
+        authorizerData: async ({ params }) => ({
             sid: params.sid,
-            forUsersAlone: oidcClientOf(params.clientId)?.forUsersAlone ?? false,
+            forUsersAlone: (await oidcClientOf(params.clientId))?.forUsersAlone ?? false,
         }),
         operation: async ({ params, prisma, caller }) => {
-            const client = oidcClientOf(params.clientId)
+            const client = await oidcClientOf(params.clientId)
             if (!client) throw new ServiceError('BAD PARAMETERS', 'Ukjent klient')
             if (!client.acceptsRedirectUri(params.redirectUri)) {
                 throw new ServiceError('BAD PARAMETERS', 'Klienten har ingen slik redirect_uri')
             }
-            const scopes = params.scope.filter(name => {
-                const scope = oidcScopeOf(name)
-                return scope !== null && client.scopes.includes(scope)
-            })
+            const scopes = scopesGivenTo(client, params.scope)
             const { userId } = await loginSessionOperations.internal.readOwner.internalCall({
                 params: { sid: params.sid },
                 prisma,
@@ -102,12 +106,12 @@ export const oidcOperations = {
     }),
 
     /**
-     * The login session a code hands on, see {@link redeemCode}, for a client of this app's own,
+     * The login session a code hands on, see {@link grantOf}, for a client of this app's own,
      * which starts a session of it rather than taking tokens.
      */
     exchangeCode: defineOperation(oidcContract.exchangeCode, {
         read: false,
-        operation: ({ params, prisma }) => redeemCode(prisma, params),
+        operation: async ({ params, prisma }) => grantOf(await spendCode(prisma, params.code), params),
     }),
 
     /**
@@ -115,11 +119,24 @@ export const oidcOperations = {
      * with its PKCE verifier, for the token response of section 5.1: an ID token saying who signed
      * in and an access token for userinfo, which the webmail also hands the mail server. The tokens
      * name a user by their id, so none is made for a company user, and none once the login session has ended.
+     *
+     * The code is spent once the fields of the form are read, before the client is checked, so whoever
+     * tries a code without what proves the client has made it useless. The client is looked up as it is
+     * now, so one that is removed, or has lost the uri the code was sent to, gets no token for a code it
+     * already had, and a scope it has lost is left out.
      */
     token: defineOperation(oidcContract.token, {
         read: false,
         operation: async ({ data, prisma }) => {
-            const grant = await redeemCode(prisma, data)
+            const spent = await spendCode(prisma, data.code)
+            const client = await oidcClientOf(data.clientId)
+            if (!client) throw new Smorekopp('UNAUTHENTICATED', 'Ukjent klient')
+            client.authenticate(data)
+            const grant = grantOf(spent, data)
+            if (!client.acceptsRedirectUri(data.redirectUri)) {
+                throw new ServiceError('DISSALLOWED', 'Klienten har ikke lenger denne redirect_uri')
+            }
+            const scopes = scopesGivenTo(client, grant.scopes)
             const loginSession = await loginSessionOperations.internal.check.internalCall({
                 params: { sid: grant.sid, provider: grant.provider },
                 prisma,
@@ -130,24 +147,29 @@ export const oidcOperations = {
                 prisma,
             })
             if (userId === null) throw new ServiceError('DISSALLOWED', 'Koden er ikke for en bruker')
-            const claims = await userClaims(userId, grant.scopes)
+            const claims = await userClaims(userId, scopes)
             const identity = { clientId: grant.clientId, userId }
             return {
-                access_token: signAccessToken({ ...identity, scopes: grant.scopes, claims }),
+                access_token: signAccessToken({ ...identity, scopes, claims }),
                 token_type: 'Bearer',
                 expires_in: OIDC_TOKEN_LIFETIME_S,
-                scope: grant.scopes.join(' '),
+                scope: scopes.join(' '),
                 id_token: signIdToken({ ...identity, nonce: grant.nonce, claims }),
             }
         },
     }),
 
-    /** The userinfo response, OpenID Connect Core section 5.3: the claims of the user an access token is for. */
+    /**
+     * The userinfo response, OpenID Connect Core section 5.3: the claims of the user an access token is
+     * for, as far as its client still has the scopes, and none for a client that is removed.
+     */
     userinfo: defineOperation(oidcContract.userinfo, {
         read: true,
         operation: async ({ params }) => {
             const token = verifyAccessToken(params.accessToken)
-            return { sub: String(token.userId), ...await userClaims(token.userId, token.scopes) }
+            const client = await oidcClientOf(token.clientId)
+            if (!client) throw new ServiceError('JWT INVALID', 'The client of the token is gone')
+            return { sub: String(token.userId), ...await userClaims(token.userId, scopesGivenTo(client, token.scopes)) }
         },
     }),
 
@@ -180,3 +202,11 @@ export const oidcOperations = {
         operation: () => jwks(),
     }),
 } as const
+
+/** Those of the scopes `names` that the client may have, under the names they were asked for by. */
+function scopesGivenTo(client: OidcClient, names: readonly string[]): string[] {
+    return names.filter(name => {
+        const scope = oidcScopeOf(name)
+        return scope !== null && client.scopes.includes(scope)
+    })
+}

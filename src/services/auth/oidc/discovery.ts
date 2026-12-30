@@ -23,7 +23,7 @@ export function discoveryDocument() {
         id_token_signing_alg_values_supported: [oidcProtocol.tokenSigningAlgorithm],
         scopes_supported: [...OIDC_SCOPES],
         claims_supported: [...OIDC_CLAIMS],
-        token_endpoint_auth_methods_supported: [oidcProtocol.tokenEndpointAuthMethod],
+        token_endpoint_auth_methods_supported: [...oidcProtocol.tokenEndpointAuthMethods],
         code_challenge_methods_supported: [oidcProtocol.codeChallengeMethod],
     }
 }
