@@ -4,7 +4,7 @@ import { ErrorLaidOverForm } from '@/components/Form/FormContext'
 import { buttonClassName } from '@/components/UI/buttonClassName'
 import ConfirmedSubmit from '@/components/UI/ConfirmedSubmit'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faEyeSlash, faTrash, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faEyeSlash, faLinkSlash, faTrash } from '@fortawesome/free-solid-svg-icons'
 import { useContext, useSyncExternalStore } from 'react'
 import type { SubmitterState } from './submitterContext'
 import type { ButtonLooks } from '@/components/UI/buttonClassName'
@@ -51,20 +51,11 @@ export function UnstyledSubmitButton({
 /** The button that deletes what its row or its form is about. */
 export const DeleteIconSubmitButton = createIconSubmitButton(faTrash, 'error')
 
+/** The button that takes a link away between two things that both live on, as a group off an account. */
+export const UnlinkIconSubmitButton = createIconSubmitButton(faLinkSlash, 'error')
+
 /** The button that sets inactive what stays on record, as a membership. */
 export const DeactivateIconSubmitButton = createIconSubmitButton(faEyeSlash, 'neutral')
-
-/** The cross that submits a form which deletes. It always asks first, and has a name since it shows only an icon. */
-export function DeleteCross({ label, confirmation, className, icon = faXmark }: {
-    label: string,
-    confirmation: Confirmation,
-    className: string,
-    icon?: IconDefinition,
-}) {
-    return <UnstyledSubmitButton aria-label={label} confirmation={confirmation} className={className}>
-        <FontAwesomeIcon icon={icon} />
-    </UnstyledSubmitButton>
-}
 
 /**
  * The error of the form around it that belongs to no field, as the shared button shows it, and nothing
@@ -91,15 +82,19 @@ type SubmitErrorProps =
 
 /**
  * Makes a button that submits the form around it from what it shows, the shared icon button. It always asks first.
- * Since it shows only an icon it has a name, which is its tooltip too.
+ * Since it shows only an icon it has a name, which is its tooltip too. The size `s` is for a row one line of text high.
  */
 function createIconSubmitButton(icon: IconDefinition, color: ButtonLooks['color']) {
-    return function IconSubmitButton({ label, confirmation }: { label: string, confirmation: Confirmation }) {
+    return function IconSubmitButton({ label, confirmation, size }: {
+        label: string,
+        confirmation: Confirmation,
+        size?: ButtonLooks['size'],
+    }) {
         return <UnstyledSubmitButton
             title={label}
             aria-label={label}
             confirmation={confirmation}
-            className={buttonClassName({ variant: 'icon', color })}
+            className={buttonClassName({ variant: 'icon', color, size })}
         >
             <FontAwesomeIcon icon={icon} />
         </UnstyledSubmitButton>

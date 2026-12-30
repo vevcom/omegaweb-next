@@ -38,19 +38,19 @@ jest.mock('../../src/app/_components/SiteLink/SiteLink', () => ({
 }))
 const loading = import('@/pageKits/mailServer/components/MailFlow')
 
-test('the cross of an address on a list asks before the address is taken off', async () => {
+test('the button of an address on a list asks before the address is taken off', async () => {
     const markup = await flowOf('mailingList', list.id, {
         ...nothing,
         mailingList: [{ ...list, ...focused }],
         mailaddressExternal: [{ ...external, ...connected }],
     })
 
-    expect(markup).toMatch(/<button[^>]*aria-label="Fjern kari@example.com"[^>]*type="submit"/)
+    expect(markup).toMatch(/<button[^>]*aria-label="Fjern koblingen til kari@example.com"[^>]*type="submit"/)
     expect(markup).toContain('<q>Er du sikker på at du vil fjerne koblingen til kari@example.com? '
         + 'E-post sendes ikke lenger den veien.</q>')
 })
 
-test('the cross of a list on the page of an address asks too', async () => {
+test('the button of a list on the page of an address asks too', async () => {
     const markup = await flowOf('mailaddressExternal', external.id, {
         ...nothing,
         mailingList: [{ ...list, ...connected }],

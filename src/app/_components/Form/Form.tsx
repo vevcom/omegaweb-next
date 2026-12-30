@@ -6,9 +6,9 @@ import Section from './Section'
 import SubmitButton from './SubmitButton'
 import {
     DeactivateIconSubmitButton,
-    DeleteCross,
     DeleteIconSubmitButton,
     SubmitError,
+    UnlinkIconSubmitButton,
     UnstyledSubmitButton,
 } from './SubmitParts'
 import { MountedAllowed, MountedEditable, MountedForm } from './Mounted'
@@ -25,7 +25,7 @@ import Text from './Text'
  * `Form.defineKind.uncontrolled`. `Form.useRow` is for a client component inside a row of a list.
  * `Form.SubmitButton` is the button of a form given `submitButton={false}`, placed in its body.
  * `Form.UnstyledSubmitButton` is such a button with no look of its own, beside which `Form.SubmitError` places the
- * error the shared button shows, and `Form.DeleteCross` is one that deletes.
+ * error the shared button shows.
  * `Form.IconSubmitButton` has the buttons that are one icon, each named for what it does and made from its icon in
  * `SubmitParts`, and `Form.SubmitError` is placed beside them too.
  * `Form.Text` is text among the fields, with the room below it that a field keeps for its error.
@@ -37,8 +37,11 @@ export const Form = {
     SaveStatus,
     SubmitButton,
     UnstyledSubmitButton,
-    IconSubmitButton: { Delete: DeleteIconSubmitButton, Deactivate: DeactivateIconSubmitButton },
-    DeleteCross,
+    IconSubmitButton: {
+        Delete: DeleteIconSubmitButton,
+        Unlink: UnlinkIconSubmitButton,
+        Deactivate: DeactivateIconSubmitButton,
+    },
     SubmitError,
     Section,
     Tab,

@@ -16,8 +16,9 @@ Lista viser bare kontoene til grupper. Kontoen til et medlem finner du fra profi
 3. Trykk **Opprett konto**. Vinduet lukkes.
 4. Trykk på kontoen i lista, velg **Gruppe** under **Grupper**, og trykk **Legg til**.
 
-Alle som er aktive i gruppen, eier nå kontoen sammen. De kan for eksempel knytte en butikk til den. Trykk på krysset ved
-en gruppe, og svar **Ja**, for å ta den bort igjen. Da mister medlemmene i gruppen tilgangen til kontoen.
+Alle som er aktive i gruppen, eier nå kontoen sammen. De kan for eksempel knytte en butikk til den. Trykk på lenken
+med strek over ved en gruppe, og svar **Ja**, for å ta den bort igjen. Da mister medlemmene i gruppen tilgangen til
+kontoen.
 
 ## Før penger inn eller ut
 

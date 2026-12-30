@@ -47,7 +47,7 @@ describe('the list of a category\'s articles', () => {
         expect(markup).toContain('Dette sletter også alle artiklene i kategorien.</q>')
     })
 
-    test('names the article on the cross that deletes it', () => {
+    test('names the article on the button that deletes it', () => {
         const markup = renderToStaticMarkup(<SideBar category={category}>{null}</SideBar>)
 
         expect(markup).toContain('aria-label="Slett artikkelen Hytta"')

@@ -79,10 +79,7 @@ export default function SideBar({ category, children }: PropTypes) {
                 max-mobile:block
                 fixed bottom-0 left-0 w-screen z-8 layer transition-[padding-bottom,height] duration-300
                 [&_ul>li]:ml-[calc(50px+var(--gap))]
-                ${openMobile ? `
-                    pb-[60px]
-                    [&_svg]:[transform:rotateX(180deg)]
-                ` : 'h-[110px]'}
+                ${openMobile ? 'pb-[60px]' : 'h-[110px]'}
             `}>
                 <button
                     className="flex items-center w-full h-[40px] bg-transparent border-none my-2 mx-0"
@@ -90,7 +87,10 @@ export default function SideBar({ category, children }: PropTypes) {
                 >
                     <FontAwesomeIcon
                         icon={faChevronUp}
-                        className="size-[40px]! m-[5px] text-base-content transition-transform duration-[0.35s]"
+                        className={`
+                            size-[40px]! m-[5px] text-base-content transition-transform duration-[0.35s]
+                            ${openMobile ? '[transform:rotateX(180deg)]' : ''}
+                        `}
                     />
                     <h1 className="my-0 mx-2 text-base-content">{category.name.toUpperCase()}</h1>
                 </button>

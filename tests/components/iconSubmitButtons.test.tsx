@@ -111,11 +111,11 @@ afterEach(async () => {
     jest.clearAllMocks()
 })
 
-const crosses = [
+const buttons = [
     {
         of: 'a group with a ledger account',
         list: groupsOfAccount,
-        name: 'Fjern Vevkom',
+        name: 'Fjern Vevkom fra kontoen',
         question: 'Er du sikker på at du vil fjerne Vevkom fra kontoen? '
             + 'Medlemmene mister tilgangen gruppen gir dem til kontoen.',
         sent: [{ params: { ledgerAccountId: 1 } }, { data: { removeGroupIds: [3] } }],
@@ -124,8 +124,8 @@ const crosses = [
     {
         of: 'a saved card',
         list: savedCards,
-        name: 'Fjern kortet MASTERCARD 4444',
-        question: 'Er du sikker på at du vil fjerne kortet MASTERCARD 4444? '
+        name: 'Slett kortet MASTERCARD 4444',
+        question: 'Er du sikker på at du vil slette kortet MASTERCARD 4444? '
             + 'Det må legges inn på nytt for å lagres igjen.',
         sent: [{ params: { userId: 1, paymentMethodId: 'other' } }],
         afterwards: { pushes: [], refreshes: 1 },
@@ -141,7 +141,7 @@ const crosses = [
     {
         of: 'an address on a mailing list',
         list: addressesOfList,
-        name: 'Fjern ola@example.com',
+        name: 'Fjern koblingen til ola@example.com',
         question: 'Er du sikker på at du vil fjerne koblingen til ola@example.com? E-post sendes ikke lenger den veien.',
         sent: [{ data: { mailingListId: 1, mailAddressExternalId: 3 } }],
         afterwards: { pushes: [], refreshes: 1 },
@@ -188,7 +188,7 @@ const crosses = [
     },
 ]
 
-describe.each(crosses)('the cross of $of', ({ list, name, question, sent, afterwards }) => {
+describe.each(buttons)('the icon button of $of', ({ list, name, question, sent, afterwards }) => {
     test('sends nothing until its question is answered with yes, and then what it stands at', async () => {
         const answer = answeredLater()
         await show(list)
@@ -248,8 +248,8 @@ function answeredLater() {
 }
 
 function alertsInFormOf(name: string) {
-    const cross = page.labelled('BUTTON', name)
-    const form = page.all('FORM').find(candidate => below(candidate).includes(cross))
+    const button = page.labelled('BUTTON', name)
+    const form = page.all('FORM').find(candidate => below(candidate).includes(button))
     if (!form) throw new Error(`"${name}" is in no form.`)
     return below(form).filter(node => propsOf(node).role === 'alert').map(textOf).filter(text => text !== '')
 }

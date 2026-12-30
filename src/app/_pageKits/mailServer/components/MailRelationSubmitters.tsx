@@ -115,20 +115,17 @@ export const SetMailingListUsersSubmitter = Submitter.fromCapability(
 /** The end of the relation to pick, among those not yet connected. */
 type PickedEnd = { options: { value: number, label: string }[] }
 
-/** The end the relation is cut from, which the cross names. */
+/** The end the relation is cut from, which the button names. */
 type RemovedEnd = { label: string }
 
-/** The cross of a chip, in the form removing its relation, with the form's error laid over what is below it. */
+/** The button of a chip, in the form removing its relation, with the form's error laid over what is below it. */
 function RemoveButton({ label }: { label: string }) {
     return <>
-        <Form.DeleteCross
-            label={`Fjern ${label}`}
-            className="
-                bg-transparent border-none cursor-pointer text-base-content/80 p-1 leading-none
-                hover:text-error
-            "
+        <Form.IconSubmitButton.Unlink
+            size="s"
+            label={`Fjern koblingen til ${label}`}
             confirmation={`Er du sikker på at du vil fjerne koblingen til ${label}? E-post sendes ikke lenger den veien.`}
         />
-        <Form.SubmitError errorRoom={false} />
+        <Form.SubmitError errorRoom={false} alignRight />
     </>
 }
