@@ -2,6 +2,8 @@ import { DEV_COMMITTEE_SHORT_NAME } from './seedDevGroups'
 import { eventOperations } from '@/services/events/operations'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
 import { upsert } from '@/seeder/src/upsert'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { seedCompaniesConfig } from '@/seeder/src/standardContent/seedCompanies'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 import type { Data } from '@/services/serviceOperation'
@@ -16,6 +18,7 @@ type SeedDevEventConfig = {
  * its name and left untouched - registrations included.
  */
 export const seedDevEvents = defineSeedOperation(async (prisma: PrismaClient) => {
+    const { Committee, Company, Event, Image, OmegaMembershipGroup } = prisma8Of(prisma).orm.public
     const today = new Date()
     const tomorrow = new Date()
     tomorrow.setDate(today.getDate() + 1)
@@ -25,35 +28,28 @@ export const seedDevEvents = defineSeedOperation(async (prisma: PrismaClient) =>
     const endDate = new Date(startDate)
     endDate.setDate(startDate.getDate() + 1)
 
-    const { groupId: memberGroupId } = await prisma.omegaMembershipGroup.findUniqueOrThrow({
-        where: { omegaMembershipLevel: 'SYSKEN' },
-        select: { groupId: true },
-    })
+    const { groupId: memberGroupId } = await OmegaMembershipGroup
+        .where({ omegaMembershipLevel: 'SYSKEN' })
+        .select('groupId')
+        .firstOrThrow()
     const quotaVisibilityRequirements = [{
         conditions: [{ groupId: memberGroupId, order: null, onlyActive: true, onlyAdmins: false }],
     }]
 
     // The dev committee administrates the seeded events, since an event no one administrates
     // cannot be published. Those with EVENT_ADMIN administrate them too, as they do every event.
-    const { groupId: committeeGroupId } = await prisma.committee.findUniqueOrThrow({
-        where: { shortName: DEV_COMMITTEE_SHORT_NAME },
-        select: { groupId: true },
-    })
+    const { groupId: committeeGroupId } = await Committee
+        .where({ shortName: DEV_COMMITTEE_SHORT_NAME })
+        .select('groupId')
+        .firstOrThrow()
     const visibilityAdminRequirements = [{
         conditions: [{ groupId: committeeGroupId, order: null, onlyActive: true, onlyAdmins: false }],
     }]
 
-    const coverImage = await prisma.image.findUniqueOrThrow({
-        where: {
-            standardImage: 'FAIR',
-        }
-    })
+    const coverImage = await Image.where({ standardImage: 'FAIR' }).select('id').firstOrThrow()
 
     const [kongsberg] = seedCompaniesConfig
-    const company = await prisma.company.findUniqueOrThrow({
-        where: { name: kongsberg.name },
-        select: { id: true },
-    })
+    const company = await Company.where({ name: kongsberg.name }).select('id').firstOrThrow()
 
     const events: SeedDevEventConfig[] = [
         {
@@ -136,10 +132,7 @@ export const seedDevEvents = defineSeedOperation(async (prisma: PrismaClient) =>
     ]
 
     await Promise.all(events.map(({ event, registrationCount }) => upsert({
-        checkExistence: () => prisma.event.findFirst({
-            where: { name: event.name },
-            select: { id: true },
-        }),
+        checkExistence: () => Event.where({ name: event.name }).select('id').first(),
         create: () => createEvent(prisma, event, registrationCount, coverImage.id),
         update: () => {},
     })))
@@ -160,35 +153,28 @@ async function createEvent(
         data: { published: true },
     })
 
-    await prisma.cmsImage.update({
-        where: { id: createdEvent.coverImageId },
-        data: { imageId: coverImageId },
-    })
+    const { CmsImage, EventQuota, EventRegistration, EventSlot, User } = prisma8Of(prisma).orm.public
+    await orNotFound(
+        CmsImage.whereUnique({ id: createdEvent.coverImageId }).select('id').updateFirst({ imageId: coverImageId })
+    )
 
     if (registrationCount === 0) return
 
-    const quota = await prisma.eventQuota.findFirstOrThrow({
-        where: { variant: { eventId: createdEvent.id } },
-        orderBy: { order: 'asc' },
-        select: { id: true, places: true, variantId: true },
-    })
-    const users = await prisma.user.findMany({
-        take: registrationCount,
-        select: {
-            id: true
-        }
-    })
-    const slots = await prisma.eventSlot.findMany({
-        where: { variantId: quota.variantId },
-        orderBy: { start: 'asc' },
-        select: { id: true },
-    })
+    const quota = await EventQuota
+        .where(({ variant }) => variant.some({ eventId: createdEvent.id }))
+        .select('id', 'places', 'variantId')
+        .orderBy(({ order }) => order.asc())
+        .firstOrThrow()
+    const users = await User.select('id').orderBy(({ id }) => id.asc()).limit(registrationCount).all()
+    const slots = await EventSlot
+        .where({ variantId: quota.variantId })
+        .select('id')
+        .orderBy(({ start }) => start.asc())
+        .all()
 
     // The first ones fill the quota, in a slot each on a slotted variant, and the rest queue on the waiting list.
-    await prisma.eventRegistration.createMany({
-        data: users.map((user, index) => (index < quota.places
-            ? { state: 'IN_QUOTA' as const, quotaId: quota.id, userId: user.id, slotId: slots[index]?.id ?? null }
-            : { state: 'WAITING_LIST' as const, waitingListVariantId: quota.variantId, userId: user.id }
-        ))
-    })
+    await EventRegistration.createAndCount(users.map((user, index) => (index < quota.places
+        ? { state: 'IN_QUOTA', quotaId: quota.id, userId: user.id, slotId: slots[index]?.id ?? null }
+        : { state: 'WAITING_LIST', waitingListVariantId: quota.variantId, userId: user.id }
+    )))
 }

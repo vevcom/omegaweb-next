@@ -81,6 +81,8 @@ app's own client and those of the transactions it opens, and throws for any othe
 - **A value that is `undefined` is left out of a write,** as with Prisma 7: an update leaves the column as it was, and a create
   takes its default. One difference: when every value is `undefined`, `updateAndCount` sends nothing and counts zero.
 - **A list of values may be read as null,** where no one has written it, as `ApiKey.permissions`. Prisma 7 gave an empty one.
+- **A `limit` with no order takes whichever rows the database gives.** Prisma 7 ordered a `take` by the primary key, so say it:
+  `.orderBy(({ id }) => id.asc())`.
 - **It orders by no boolean.** Sort by it in code once the rows are read, or by another field.
 - **`connect` leaves the `updatedAt` of the row it connects as it was,** where Prisma 7 set it when the key is in that row. Write the
   foreign key instead. `create([])` in a relation throws: return an empty array from the callback.

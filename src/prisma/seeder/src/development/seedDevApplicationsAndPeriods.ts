@@ -1,4 +1,5 @@
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import { videoLinkDefaultText, videoLinkUnsetUrl } from '@/services/applications/committeeParticipation/constants'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
@@ -16,10 +17,13 @@ export const seedDevApplicationsAndPeriods = defineSeedOperation(async (prisma: 
     excepteur id aliquip sit.Dolor velit deserunt pariatur ipsum velit aute eu eiusmod esse.Voluptate veniam
      esse nostrud duis elit cillum laborum mollit magna consectetur dolore sit commodo.
     `
-    const committees = await prisma.committee.findMany({})
-    const users = await prisma.user.findMany({})
+    const {
+        Application, ApplicationPeriod, Committee, CommitteeParticipationInApplicationPeriod, User,
+    } = prisma8Of(prisma).orm.public
+    const committees = await Committee.select('id', 'name').all()
+    const users = await User.select('id').all()
 
-    const applicationPeriods = await Promise.all([
+    const periods = [
         {
             endDate: new Date('2100-03-25'),
             endPriorityDate: new Date('2100-03-28'),
@@ -40,57 +44,45 @@ export const seedDevApplicationsAndPeriods = defineSeedOperation(async (prisma: 
             endPriorityDate: new Date('2023-03-25'),
             startDate: new Date('2023-03-01'),
         },
-    ].map((applicationPeriod, index) => prisma.applicationPeriod.upsert({
-        where: { name: `dev_application_periods_${index}` },
-        update: {},
-        create: {
-            ...applicationPeriod,
-            name: `dev_application_periods_${index}`,
-        },
-    })))
+    ].map((period, index) => ({ ...period, name: `dev_application_periods_${index}` }))
+
+    // Read first, since the upsert of Prisma 8 uses up an id for a row that is there.
+    const existingPeriods = await ApplicationPeriod.where(({ name }) => name.in(periods.map(period => period.name))).all()
+    const applicationPeriods = await Promise.all(periods.map(async period =>
+        existingPeriods.find(({ name }) => name === period.name) ?? await ApplicationPeriod.create(period)
+    ))
 
     await Promise.all(applicationPeriods.flatMap(applicationPeriod => committees.map(async committee => {
-        const participation = await prisma.committeeParticipationInApplicationPeriod.upsert({
-            where: {
-                committeeId_applicationPeriodId: {
-                    committeeId: committee.id,
-                    applicationPeriodId: applicationPeriod.id,
-                },
-            },
-            update: {},
-            create: {
-                committee: { connect: { id: committee.id } },
-                applicationPeriod: { connect: { id: applicationPeriod.id } },
-                paragraph: {
-                    create: {
-                        contentMd: `${committee.name} søker nye medlemmer!\n\n${applicationText}`,
-                        contentHtml: `<p>${committee.name} søker nye medlemmer!</p><p>${applicationText}</p>`,
-                    }
-                },
-                videoLink: {
-                    create: {
-                        text: videoLinkDefaultText,
-                        // Every other one unset, so both states show up in dev.
-                        url: committee.id % 2 === 0
-                            ? 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
-                            : videoLinkUnsetUrl,
-                    }
-                },
-            },
-        })
-        await prisma.application.createMany({
-            data: users.map(user => ({
-                priority: participation.committeeId,
-                text:
-                    committee.name
-                    + applicationPeriod.startDate.toUTCString()
-                    + applicationPeriod.endDate.toUTCString()
-                    + applicationText,
-                userId: user.id,
-                applicationPeriodCommitteeId: participation.id,
-                applicationPeriodId: participation.applicationPeriodId,
-            })),
-            skipDuplicates: true,
-        })
+        const participationIds = { committeeId: committee.id, applicationPeriodId: applicationPeriod.id }
+        const existingParticipation = await CommitteeParticipationInApplicationPeriod
+            .where(participationIds)
+            .select('id')
+            .first()
+        const participation = existingParticipation
+            ?? await CommitteeParticipationInApplicationPeriod.select('id').create({
+                ...participationIds,
+                paragraph: paragraph => paragraph.create({
+                    contentMd: `${committee.name} søker nye medlemmer!\n\n${applicationText}`,
+                    contentHtml: `<p>${committee.name} søker nye medlemmer!</p><p>${applicationText}</p>`,
+                }),
+                videoLink: link => link.create({
+                    text: videoLinkDefaultText,
+                    // Every other one unset, so both states show up in dev.
+                    url: committee.id % 2 === 0
+                        ? 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+                        : videoLinkUnsetUrl,
+                }),
+            })
+        await Application.createAndCount(users.map(user => ({
+            priority: committee.id,
+            text:
+                committee.name
+                + applicationPeriod.startDate.toUTCString()
+                + applicationPeriod.endDate.toUTCString()
+                + applicationText,
+            userId: user.id,
+            applicationPeriodCommitteeId: participation.id,
+            applicationPeriodId: applicationPeriod.id,
+        })), { onConflict: 'skip' })
     })))
 })
