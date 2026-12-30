@@ -12,7 +12,7 @@ What was read may be remembered, for the render under way by the local cache, an
 
 ### What a read is answered with
 
-**A read**, which is an operation that says `read: true` or a forward, asks the cache in force, `LocalCache.inForce()`. A call of the same operation with the same params and implementation params, for the same session, all compared by value, is answered with what the first gave, a refusal too, and neither its authorizer nor its body runs again. Internal calls are remembered apart from entered ones. Both callers get the same object, so an answer is not changed in place. A call whose client is a transaction asks no cache, since it may read what was just written there.
+**A read**, which is an operation that says `read: true` or a forward, asks the cache in force, `LocalCache.inForce()`. A call of the same operation with the same params and implementation params, for the same session, all compared by value, is answered with what the first gave, a refusal too, and neither its authorizer nor its body runs again. Internal calls are remembered apart from entered ones. Both callers get the same object, so an answer is not changed in place. A call whose client is a transaction asks no cache, since it may read what was just written there, and neither does one with another client than the app's own, which may be of another database.
 
 ### The tables of an answer
 

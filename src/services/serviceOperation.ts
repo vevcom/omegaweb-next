@@ -939,8 +939,9 @@ function subOperationParts<
 
             if (isRead) {
                 return withServiceContext({ prisma: givenPrisma }, serviceOperationConfig.transaction, resolved => {
-                    // What is read in a transaction may be what was just written in it.
-                    const cache = isPrismaClient(resolved.prisma) ? LocalCache.inForce() : undefined
+                    // What is read in a transaction may be what was just written in it, and what another client reads may be
+                    // of another database.
+                    const cache = resolved.prisma === globalPrisma ? LocalCache.inForce() : undefined
                     if (cache) return cache.remember(answersKey, () => run(resolved), [args, calledFor])
 
                     // Watched all the same, so the read that asked for it knows what it read, also that it read no table.
