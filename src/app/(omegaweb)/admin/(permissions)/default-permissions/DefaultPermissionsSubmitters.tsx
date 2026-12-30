@@ -1,6 +1,7 @@
 'use client'
 import { Submitter } from '@/components/Submitter/Submitter'
 import DisplayAllPermissions from '@/components/Permission/DisplayAllPermissions'
+import PermissionBox from '@/components/Permission/PermissionBox'
 import Checkbox from '@/components/UI/Checkbox'
 import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
 import { permissionLib } from '@/services/permissions/lib'
@@ -12,13 +13,7 @@ export const UpdateDefaultPermissionsSubmitter = Submitter.fromCapability(
     { capability: permissionCapabilities.updateDefaultPermissions },
     ({ Field }) => ({ defaultPermissions }: { defaultPermissions: Permission[] }) => (
         <DisplayAllPermissions renderBesidePermission={permission => (allowedAsDefault.includes(permission)
-            ? <Field
-                kind="choices"
-                name="permissions"
-                label={permission}
-                errorRoom={false}
-                options={[{ value: permission, label: null }]}
-            />
+            ? <PermissionBox Field={Field} permission={permission} />
             : <Checkbox
                 disabled
                 defaultChecked={defaultPermissions.includes(permission)}

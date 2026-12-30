@@ -5,12 +5,15 @@ som er aktive medlemmer av gruppen, får dem.
 
 ## Gi en gruppe en tilgang
 
-1. Velg **Administrasjon** i menyen, og så **Gruppetilganger**. Siden heter **Gruppetillatelser**.
-2. Finn gruppen i kolonnen til venstre, og tilgangen i raden øverst. Tabellen er bred, så bruk en
-   datamaskin. Hold pekeren over en tilgang for å lese hva den gjør.
-3. Kryss av i ruta der de møtes. Det lagres med en gang, og alle i gruppen har tilgangen.
+1. Velg **Administrasjon** i menyen, og så **Gruppetilganger**.
+2. Velg gruppen.
+3. Kryss av for det gruppen skal kunne. Under hver tilgang står det hva den gjør.
+4. Trykk **Lagre**. Alle i gruppen har tilgangene med en gang.
 
-Ta bort krysset for å ta tilgangen fra gruppen. Det gjelder også med en gang.
+Ta bort et kryss og trykk **Lagre** for å ta tilgangen fra gruppen. Det gjelder også med en gang.
+
+Står det «Alle har denne fra før» ved en tilgang, er den en standardtilgang. Alle har den, også om du ikke krysser av
+for den her.
 
 Se deg for før du tar bort noe fra en gruppe du selv er med i. Mister du tilgangen til denne siden, må en annen gi deg
 den tilbake.
@@ -41,4 +44,6 @@ De grå rutene kan ikke velges. De tilgangene må gis til grupper.
 - Du ser ikke **Tilganger** på profilen til andre: du har ikke lov til å se hvem som har hva. Be en som styrer
   tilgangene, om å gi deg det.
 - Personen får fortsatt ikke gjøre det: sjekk at personen er aktivt medlem av gruppen, og be dem laste siden på nytt.
+- «Noen andre har lagret tilgangene siden du åpnet dem»: ingenting ble lagret. Last siden på nytt, se hva gruppen har nå,
+  og kryss av igjen.
 - «Denne tilgangen kan ikke være en standardtilgang»: gi den til en gruppe i stedet.

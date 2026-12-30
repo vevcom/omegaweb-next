@@ -5,8 +5,13 @@ import { invalidateAllUserSessionData, invalidateManyUserSessionData } from '@/s
 import { groupsWithRelationsIncluder } from '@/services/groups/constants'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
 import { groupLib } from '@/services/groups/lib'
-import type { Permission } from '@/prisma-generated-pn-types'
+import { ServiceError } from '@/services/error'
+import type { Permission, Prisma } from '@/prisma-generated-pn-types'
 
+const groupWithPermissionsIncluder = {
+    ...groupsWithRelationsIncluder,
+    permissions: true,
+} as const satisfies Prisma.GroupInclude
 
 export const permissionOperations = {
     readDefaultPermissions: defineOperation(permissionContract.readDefaultPermissions, {
@@ -49,29 +54,19 @@ export const permissionOperations = {
 
     readPermissionsOfGroup: defineOperation(permissionContract.readPermissionsOfGroup, {
         read: true,
-        operation: async ({ prisma, params }) => (await prisma.groupPermission.findMany({
+        operation: async ({ prisma, params }) => withPermissionsListed(await prisma.group.findUniqueOrThrow({
             where: {
-                groupId: params.groupId
-            }
-        })).map(permission => permission.permission)
+                id: params.groupId
+            },
+            include: groupWithPermissionsIncluder,
+        }))
     }),
 
     readPermissionMatrix: defineOperation(permissionContract.readPermissionMatrix, {
         read: true,
-        operation: async ({ prisma }) => {
-            const groupsPermission = await prisma.group.findMany({
-                include: {
-                    ...groupsWithRelationsIncluder,
-                    permissions: true
-                }
-            })
-
-            return groupsPermission.map(group => ({
-                ...group,
-                name: groupLib.inferName(assertGroupValidity(group)),
-                permissions: group.permissions.map(permission => permission.permission)
-            }))
-        }
+        operation: async ({ prisma }) => (await prisma.group.findMany({
+            include: groupWithPermissionsIncluder,
+        })).map(withPermissionsListed)
     }),
 
     updateDefaultPermissions: defineOperation(permissionContract.updateDefaultPermissions, {
@@ -100,10 +95,64 @@ export const permissionOperations = {
         }
     }),
 
+    updatePermissionsOfGroup: defineOperation(permissionContract.updatePermissionsOfGroup, {
+        read: false,
+        transaction: 'RUNS_IN',
+        operation: async ({ prisma, params, data }) => {
+            await lockPermissionsOfGroup(prisma, params.groupId)
+            const { memberships, permissions } = await prisma.group.findUniqueOrThrow({
+                where: {
+                    id: params.groupId,
+                },
+                select: {
+                    permissions: true,
+                    memberships: {
+                        select: {
+                            userId: true,
+                        },
+                        where: {
+                            active: true,
+                        },
+                    },
+                },
+            })
+
+            const basedOn = new Set(data.basedOnPermissions)
+            if (permissions.length !== basedOn.size || permissions.some(({ permission }) => !basedOn.has(permission))) {
+                throw new ServiceError(
+                    'BAD PARAMETERS',
+                    'Noen andre har lagret tilgangene siden du åpnet dem. Last inn siden på nytt.',
+                )
+            }
+
+            await prisma.groupPermission.deleteMany({
+                where: {
+                    groupId: params.groupId,
+                    permission: {
+                        notIn: data.permissions,
+                    },
+                },
+            })
+
+            await prisma.groupPermission.createMany({
+                data: data.permissions.map(permission => ({
+                    groupId: params.groupId,
+                    permission,
+                })),
+                skipDuplicates: true,
+            })
+
+            await invalidateManyUserSessionData(prisma, memberships.map(membership => membership.userId))
+
+            return data.permissions
+        }
+    }),
+
     updateGroupPermission: defineOperation(permissionContract.updateGroupPermission, {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, params, data }) => {
+            await lockPermissionsOfGroup(prisma, params.groupId)
             if (data.value) {
                 await prisma.groupPermission.create({
                     data: {
@@ -145,3 +194,17 @@ export const permissionOperations = {
         }
     }),
 } as const
+
+/** Keeps the permissions of the group as they are until the transaction ends: whatever changes them takes this first. */
+async function lockPermissionsOfGroup(prisma: Prisma.TransactionClient, groupId: number) {
+    await prisma.$queryRaw`SELECT id FROM "Group" WHERE id = ${groupId} FOR NO KEY UPDATE`
+}
+
+/** A group with its name, and its permissions as a list of what they are. */
+function withPermissionsListed(group: Prisma.GroupGetPayload<{ include: typeof groupWithPermissionsIncluder }>) {
+    return {
+        ...group,
+        name: groupLib.inferName(assertGroupValidity(group)),
+        permissions: group.permissions.map(({ permission }) => permission),
+    }
+}
