@@ -28,6 +28,7 @@ import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/c
 import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
 import { oidcRoleCapabilities } from '@/capabilities/auth/oidc/roles/capabilities'
 import { oidcServiceCapabilities } from '@/capabilities/auth/oidc/services/capabilities'
+import { statusOidcRoleCapabilities } from '@/capabilities/status/oidcRoles/capabilities'
 import { promoCapabilities } from '@/capabilities/promo/capabilities'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
@@ -208,14 +209,30 @@ export const adminNavDef = defineGroupedNavDef([
                 key: 'oidc',
                 name: 'Innlogging til andre tjenester',
                 href: adminRoutes.oidc.href,
-                needsCapabilities: () => [{
-                    allOf: [
-                        { capability: oidcServiceCapabilities.readAll },
-                        { capability: oidcServiceCapabilities.readSpecial },
-                        { capability: oidcRoleCapabilities.readAll },
-                        { capability: oidcRoleCapabilities.groups.readGroups },
-                    ],
-                }],
+                // The page shows whoever administers a special role that role alone.
+                needsCapabilities: () => [
+                    {
+                        allOf: [
+                            { capability: oidcServiceCapabilities.readAll },
+                            { capability: oidcServiceCapabilities.readSpecial },
+                            { capability: oidcRoleCapabilities.readAll },
+                            { capability: oidcRoleCapabilities.readSpecial },
+                            { capability: oidcRoleCapabilities.groups.readGroups },
+                        ],
+                    },
+                    {
+                        allOf: [
+                            { capability: statusOidcRoleCapabilities.readDetails.read },
+                            { capability: statusOidcRoleCapabilities.readDetails.groups.readGroups },
+                        ],
+                    },
+                    {
+                        allOf: [
+                            { capability: statusOidcRoleCapabilities.writeNotices.read },
+                            { capability: statusOidcRoleCapabilities.writeNotices.groups.readGroups },
+                        ],
+                    },
+                ],
             },
         ],
     },

@@ -1,9 +1,11 @@
 'use client'
 import { groupInWords } from './groupInWords'
-import { ConnectGroupToOidcRoleSubmitter } from './OidcRoleSubmitters'
+import { ConnectGroupToOidcRoleSubmitter } from './OidcRoleGroupsSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { createContext, useContext, useMemo } from 'react'
+import type { OidcRoleGroupsCapabilities } from './OidcRoleGroups'
 import type { GroupType } from '@/prisma-generated-pn-types'
 import type { ReactNode } from 'react'
 
@@ -17,7 +19,10 @@ export function ConnectableGroups({ groups, children }: { groups: NamedGroup[], 
 }
 
 /** The form that gives the role to one of the {@link ConnectableGroups} that does not have it. */
-export function ConnectGroupToOidcRole({ role }: { role: { id: number, groups: NamedGroup[] } }) {
+export function ConnectGroupToOidcRole({ role, capabilities }: {
+    role: { id: number, groups: NamedGroup[] },
+    capabilities: OidcRoleGroupsCapabilities,
+}) {
     const groups = useContext(ConnectableGroupsContext)
     const options = useMemo(() => {
         const having = new Set(role.groups.map(group => group.id))
@@ -27,7 +32,10 @@ export function ConnectGroupToOidcRole({ role }: { role: { id: number, groups: N
 
     return (
         <Form.Form
-            submitter={Submitter.bind(ConnectGroupToOidcRoleSubmitter, { params: { roleId: role.id } })}
+            submitter={Submitter.bind(Submitter.setCapability(
+                ConnectGroupToOidcRoleSubmitter,
+                ClientCapabilities.under(capabilities, 'connectGroup'),
+            ), { params: { roleId: role.id } })}
             // The next group is picked anew once one is given the role.
             key={options.length}
             props={{ options }}
