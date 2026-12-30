@@ -101,7 +101,7 @@ test('a question has the focus on «Nei» once it is open', async () => {
     expect(focused).toEqual([{ text: 'Slett', opened: 0 }, { text: 'Nei', opened: 1 }])
 })
 
-describe('the focus, when what had it before the dialog is gone as the dialog closes', () => {
+describe('the focus, when the browser cannot give it back as the dialog closes', () => {
     const inFront = <Dialog key="front" close={close} className="box" backdropClassName="backdrop"><a>Lenke</a></Dialog>
     const row = <li><button>Slett</button></li>
 
@@ -164,6 +164,21 @@ describe('the focus, when what had it before the dialog is gone as the dialog cl
 
         await page.render(behind(null))
         expect(page.focused()).toBe('UL')
+    })
+
+    test('goes to what opened the first of two dialogs that close at once, and not to what is beside it', async () => {
+        const withOpened = (opened: ReactNode) => <main><button>Åpne</button><button>Slett</button>{opened}</main>
+        const first = (content: ReactNode) => (
+            <Dialog close={close} className="box" backdropClassName="backdrop"><button>Spør</button>{content}</Dialog>
+        )
+        await page.render(withOpened(null))
+        page.focusOn(page.labelled('BUTTON', 'Åpne'))
+        await page.render(withOpened(first(null)))
+        await page.render(withOpened(first(inFront)))
+        expect(page.focused()).toBe('A Lenke')
+
+        await page.render(withOpened(null))
+        expect(page.focused()).toBe('BUTTON Åpne')
     })
 
     test('goes nowhere when nothing had it, as when a key opened the dialog', async () => {

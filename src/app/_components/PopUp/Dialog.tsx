@@ -43,8 +43,9 @@ export default function Dialog({
         // The browser gives the focus back to what has it now, and Safari does not focus a button when it is clicked.
         triggerRef?.current?.focus({ preventScroll: true })
         const opener = hasFocus() ? document.activeElement : null
-        // Asked for now, since an opener that is gone by the close no longer knows where it stood.
-        const places = opener ? placesAround(opener) : []
+        // The opener too, which takes no focus from the browser while a dialog in front of this one is still to close.
+        // What is around it is asked for now, since one that is gone by the close no longer knows where it stood.
+        const places = opener ? [opener, ...placesAround(opener)] : []
         if (modal) dialog?.showModal()
         else dialog?.show()
         firstFocusRef?.current?.focus()
