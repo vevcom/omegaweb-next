@@ -3,6 +3,7 @@ import { Permission } from '@/prisma-generated-pn-types'
 
 export const permissionLib = {
     allowedAsDefault,
+    areTheSame,
 } as const
 
 /**
@@ -11,4 +12,9 @@ export const permissionLib = {
  */
 function allowedAsDefault(): Permission[] {
     return Object.values(Permission).filter(permission => permissionConfig[permission].canBeDefault)
+}
+
+/** Whether two lists hold the same permissions, in whatever order. */
+function areTheSame(some: Permission[], others: Permission[]) {
+    return new Set(some).symmetricDifference(new Set(others)).size === 0
 }

@@ -37,6 +37,7 @@ jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default
 const loading = Promise.all([
     import('@/app/(omegaweb)/admin/(permissions)/permissions-of-groups/page'),
     import('@/app/(omegaweb)/admin/(permissions)/permissions-of-groups/[groupId]/page'),
+    import('@/app/(omegaweb)/admin/(permissions)/default-permissions/page'),
 ])
 
 let groupId: number
@@ -128,6 +129,27 @@ test('a page saved twice saves both, and one another has saved since is refused 
     await page.unmount()
 })
 
+test('the default permissions saved twice from one page save both, and are refused after a save of another', async () => {
+    const page = await pageOfDefaults()
+    let timesReadAnew = 0
+    mockRefresh.mockImplementation(() => void page.readAnew().then(() => { timesReadAnew++ }))
+    await page.tick('OMBUL_USE', true)
+    await page.press('Lagre')
+    await until(() => timesReadAnew === 1)
+    await page.tick('CLASS_USE', false)
+    await page.press('Lagre')
+    await until(() => timesReadAnew === 2)
+    expect(await everyones()).toEqual(['JOBAD_USE', 'OMBUL_USE'])
+
+    await prisma.defaultPermission.delete({ where: { permission: 'JOBAD_USE' } })
+    await page.tick('COMMITTEE_USE', true)
+    await page.press('Lagre')
+    await until(() => page.text().includes('Noen andre har lagret tilgangene siden du åpnet dem.'))
+    expect(page.ticked()).toEqual(['COMMITTEE_USE', 'JOBAD_USE', 'OMBUL_USE'])
+    expect(await everyones()).toEqual(['OMBUL_USE'])
+    await page.unmount()
+})
+
 test('one who has lost the permission since the page was opened is told so by the save, and keeps the ticks', async () => {
     const page = await pageOfGroup()
     mockSession.ofServer = testSession({
@@ -148,11 +170,25 @@ async function held() {
     return rows.map(({ permission }) => permission).sort()
 }
 
+async function everyones() {
+    return (await prisma.defaultPermission.findMany()).map(({ permission }) => permission).sort()
+}
+
 async function pageOfGroup() {
     const [, { default: page }] = await loading
-    const read = async () => <PageTitleProvider>
-        {await page({ params: Promise.resolve({ groupId: String(groupId) }), searchParams: Promise.resolve({}) })}
-    </PageTitleProvider>
+    return opened(() => page({
+        params: Promise.resolve({ groupId: String(groupId) }),
+        searchParams: Promise.resolve({}),
+    }))
+}
+
+async function pageOfDefaults() {
+    const [, , { default: page }] = await loading
+    return opened(() => page({ params: Promise.resolve({}), searchParams: Promise.resolve({}) }))
+}
+
+async function opened(renderPage: () => Promise<ReactNode>) {
+    const read = async () => <PageTitleProvider>{await renderPage()}</PageTitleProvider>
     const mounted = await mountedInFakeDocument(await read())
 
     // Each card has one box and names its permission in parentheses, so the boxes are in the order of the names.

@@ -30,6 +30,7 @@ export const permissionContract = defineContract('permissions', {
     updateDefaultPermissions: {
         data: permissionDataFieldSchemas.pick({
             permissions: true,
+            basedOnPermissions: true,
         }).refine(allAllowedAsDefault, allAllowedAsDefaultMessage),
         authorizer: Require.permission('PERMISSION_ADMIN'),
     },

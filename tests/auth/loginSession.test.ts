@@ -177,11 +177,12 @@ describe('what a session holds is read anew at the next request', () => {
             .map(token => token?.permissions.includes('CABIN_USE'))
         expect(await holdIt()).toEqual([false, false])
 
-        const update = (permissions: Permission[]) =>
-            permissionOperations.updateDefaultPermissions.internalCall({ data: { permissions } })
-        await update([...defaults, 'CABIN_USE'])
+        const update = (basedOnPermissions: Permission[], permissions: Permission[]) =>
+            permissionOperations.updateDefaultPermissions.internalCall({ data: { permissions, basedOnPermissions } })
+        const given: Permission[] = [...defaults, 'CABIN_USE']
+        await update(defaults, given)
         expect(await holdIt()).toEqual([true, true])
-        await update(defaults)
+        await update(given, defaults)
         expect(await holdIt()).toEqual([false, false])
     })
 

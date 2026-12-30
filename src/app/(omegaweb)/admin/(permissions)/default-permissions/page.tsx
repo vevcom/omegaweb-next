@@ -22,8 +22,11 @@ const { page, generateMetadata } = serverPage({
             <Form.Form
                 submitter={UpdateDefaultPermissionsSubmitter}
                 submitText="Lagre"
+                refreshOnSuccess
+                saveBar
                 defaultValues={{
                     permissions: defaultPermissions.filter(permission => allowedAsDefault.includes(permission)),
+                    basedOnPermissions: defaultPermissions,
                 }}
                 props={{ defaultPermissions }}
             />

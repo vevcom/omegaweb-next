@@ -6,9 +6,9 @@ import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { permissionOperations } from '@/services/permissions/operations'
-import { afterEach, beforeAll, describe, expect, test } from '@jest/globals'
+import { afterEach, beforeAll, beforeEach, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
-import type { Permission } from '@/prisma-generated-pn-types'
+import type { Permission, Prisma } from '@/prisma-generated-pn-types'
 
 let currentOrder: number
 const testGroupIds: number[] = []
@@ -66,10 +66,10 @@ const readPermissionsOfGroup = async (groupId: number) => (await permissionOpera
     params: { groupId },
 })).permissions
 
-/** Runs them all once each waits for a lock on the permissions of the groups. */
-async function atOnce(groupIds: number[], runs: (() => Promise<unknown>)[]) {
+/** Runs them all, and lets go of what is held once each waits for a lock. */
+async function atOnce(hold: (tx: Prisma.TransactionClient) => Promise<unknown>, runs: (() => Promise<unknown>)[]) {
     const { settling } = await prisma.$transaction(async tx => {
-        await tx.$queryRaw`SELECT permission FROM "GroupPermission" WHERE "groupId" = ANY(${groupIds}) FOR UPDATE`
+        await hold(tx)
         const started = Promise.allSettled(runs.map(run => run()))
         await queriesWaitForALock(runs.length)
         return { settling: started }
@@ -281,7 +281,7 @@ describe('updatePermissionsOfGroup', () => {
             await addMember(groupIds[1], (await createTestUser('permissionsoflasttwob')).id)
 
             const answers = await atOnce(
-                groupIds,
+                tx => tx.$queryRaw`SELECT permission FROM "GroupPermission" WHERE "groupId" = ANY(${groupIds}) FOR UPDATE`,
                 both.map((left, index) => () => updateBasedOn(groupIds[index], both, [left])),
             )
 
@@ -351,14 +351,14 @@ describe('updateDefaultPermissions', () => {
         ])
 
         await permissionOperations.updateDefaultPermissions({
-            data: { permissions: ['OMBUL_USE', 'JOBAD_USE'] },
+            data: { permissions: ['OMBUL_USE', 'JOBAD_USE'], basedOnPermissions: [] },
             session,
         })
         expect([...await permissionOperations.readDefaultPermissions({ session: Session.empty() })].sort())
             .toEqual(['JOBAD_USE', 'OMBUL_USE'])
 
         await permissionOperations.updateDefaultPermissions({
-            data: { permissions: ['JOBAD_USE', 'COMMITTEE_USE'] },
+            data: { permissions: ['JOBAD_USE', 'COMMITTEE_USE'], basedOnPermissions: ['JOBAD_USE', 'OMBUL_USE'] },
             session,
         })
         expect([...await permissionOperations.readDefaultPermissions({ session: Session.empty() })].sort())
@@ -369,12 +369,49 @@ describe('updateDefaultPermissions', () => {
         expect(permissions).not.toContain('OMBUL_USE')
     })
 
+    describe('of two saves from pages opened on the same permissions', () => {
+        const opened: Permission[] = ['OMBUL_USE', 'JOBAD_USE']
+        const refusal = {
+            errorCode: 'BAD PARAMETERS',
+            errors: [{ message: 'Noen andre har lagret tilgangene siden du åpnet dem. Last inn siden på nytt.' }],
+        }
+        const save = (permissions: Permission[]) => permissionOperations.updateDefaultPermissions({
+            data: { permissions, basedOnPermissions: opened },
+            session: testSession({ permissions: ['PERMISSION_ADMIN'] }),
+        })
+        const readDefaults = () => permissionOperations.readDefaultPermissions.internalCall({})
+
+        beforeEach(async () => {
+            await prisma.defaultPermission.createMany({ data: opened.map(permission => ({ permission })) })
+        })
+
+        test('the later is refused, so nothing taken away comes back unseen', async () => {
+            await save(['JOBAD_USE'])
+
+            await expect(save([...opened, 'CLASS_USE'])).rejects.toMatchObject(refusal)
+            expect(await readDefaults()).toEqual(['JOBAD_USE'])
+        })
+
+        test('one goes through when they come at once', async () => {
+            const lists: Permission[][] = [['CLASS_USE'], ['COMMITTEE_USE']]
+            const answers = await atOnce(
+                tx => tx.$queryRaw`SELECT permission FROM "DefaultPermission" FOR UPDATE`,
+                lists.map(list => () => save(list)),
+            )
+
+            const saved = lists.filter((_, index) => answers[index].status === 'fulfilled')
+            expect(saved).toHaveLength(1)
+            expect(answers.find(({ status }) => status === 'rejected')).toMatchObject({ reason: refusal })
+            expect(await readDefaults()).toEqual(saved[0])
+        })
+    })
+
     test('invalidates the session of every user', async () => {
         const user = await createTestUser('permissionsdefaultsinvalidate')
         const { sid, contentRevision } = await sessionTokenOf(user.id, 'credentials')
 
         await permissionOperations.updateDefaultPermissions({
-            data: { permissions: ['JOBAD_USE'] },
+            data: { permissions: ['JOBAD_USE'], basedOnPermissions: [] },
             session: await sessionWith('permissionsdefaultsinvalidateadmin', ['PERMISSION_ADMIN', 'JOBAD_USE']),
         })
 
@@ -385,12 +422,12 @@ describe('updateDefaultPermissions', () => {
         await prisma.defaultPermission.create({ data: { permission: 'JOBAD_USE' } })
 
         await expect(permissionOperations.updateDefaultPermissions({
-            data: { permissions: ['OMBUL_USE'] },
+            data: { permissions: ['OMBUL_USE'], basedOnPermissions: ['JOBAD_USE'] },
             session: await sessionWith('permissionsdefaultsrefused', ['PERMISSION_USE', 'OMBUL_USE']),
         })).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
 
         await expect(permissionOperations.updateDefaultPermissions({
-            data: { permissions: ['OMBUL_USE'] },
+            data: { permissions: ['OMBUL_USE'], basedOnPermissions: ['JOBAD_USE'] },
             session: Session.empty(),
         })).rejects.toThrow(new Smorekopp('UNAUTHENTICATED'))
 

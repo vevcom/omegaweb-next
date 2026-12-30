@@ -9,6 +9,7 @@ const advisoryLockKeys = {
     companySponsorTier: 581_000_001,
     cabinBooking: 581_000_002,
     flairRanks: 581_000_003,
+    defaultPermissions: 581_000_004,
 } as const
 
 /**

@@ -1,6 +1,8 @@
 import '@ow-server-only'
 import { permissionContract } from './contract'
 import { keepAdministrator } from './keepAdministrator'
+import { permissionLib } from './lib'
+import { takeAdvisoryLock } from '@/lib/advisoryLocks'
 import { defineOperation } from '@/services/serviceOperation'
 import { invalidateAllUserSessionData, invalidateManyUserSessionData } from '@/services/auth/invalidateSession'
 import { groupsWithRelationsIncluder } from '@/services/groups/constants'
@@ -75,6 +77,10 @@ export const permissionOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
+            // There may be no default permission, so there is no row to lock.
+            await takeAdvisoryLock(prisma, 'defaultPermissions')
+            assertNotSavedSince(data.basedOnPermissions, await prisma.defaultPermission.findMany())
+
             await prisma.defaultPermission.deleteMany({
                 where: {
                     permission: {
@@ -120,13 +126,7 @@ export const permissionOperations = {
                 },
             })
 
-            const basedOn = new Set(data.basedOnPermissions)
-            if (permissions.length !== basedOn.size || permissions.some(({ permission }) => !basedOn.has(permission))) {
-                throw new ServiceError(
-                    'BAD PARAMETERS',
-                    'Noen andre har lagret tilgangene siden du åpnet dem. Last inn siden på nytt.',
-                )
-            }
+            assertNotSavedSince(data.basedOnPermissions, permissions)
 
             await keepAdministrator(prisma, async () => {
                 await prisma.groupPermission.deleteMany({
@@ -157,6 +157,15 @@ export const permissionOperations = {
 /** Keeps the permissions of the group as they are until the transaction ends: whatever changes them takes this first. */
 async function lockPermissionsOfGroup(prisma: Prisma.TransactionClient, groupId: number) {
     await prisma.$queryRaw`SELECT id FROM "Group" WHERE id = ${groupId} FOR NO KEY UPDATE`
+}
+
+/** Refuses a save based on other permissions than those held now, which are read under the lock of whatever changes them. */
+function assertNotSavedSince(basedOnPermissions: Permission[], held: { permission: Permission }[]) {
+    if (permissionLib.areTheSame(basedOnPermissions, held.map(({ permission }) => permission))) return
+    throw new ServiceError(
+        'BAD PARAMETERS',
+        'Noen andre har lagret tilgangene siden du åpnet dem. Last inn siden på nytt.',
+    )
 }
 
 /** A group with its name, and its permissions as a list of what they are. */
