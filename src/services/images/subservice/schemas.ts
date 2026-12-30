@@ -6,6 +6,8 @@ import {
     maxImageFileSizeBytes,
     maxImageFileSizeMb
 } from './constants'
+import { imageLib } from './lib'
+import { parseData } from '@/services/parseData'
 import { storeLib } from '@/services/store/lib'
 import { StandardImage } from '@/prisma-generated-pn-types'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
@@ -100,6 +102,26 @@ export function imageFileSchemaOf(extensions: readonly ImageExtension[]) {
     ).refine(
         file => isOfType(file, extensions), fileTypesMessage(extensions)
     )
+}
+
+/** Refuses a file whose name cannot be what the image is called, saying which file it is. */
+export function checkNamesFromFiles(
+    { imageFiles, useFileName }: { imageFiles: File[], useFileName: boolean },
+    context: z.RefinementCtx,
+) {
+    const { imageName, imageAlt } = imageDataFieldSchemas.shape
+    imageFiles.forEach((file, index) => {
+        // The name's limits come first, since they are the narrower.
+        const schema = useFileName ? imageName.unwrap().pipe(imageAlt) : imageAlt
+        const parsed = parseData(schema, imageLib.nameFromFile(file))
+        if (parsed.success) return
+        const { message } = parsed.error.issues[0]
+        context.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['imageFiles', index],
+            message: `${file.name}: Navnet ${message.charAt(0).toLowerCase()}${message.slice(1)}`,
+        })
+    })
 }
 
 function isOfType(file: File, extensions: readonly ImageExtension[]) {

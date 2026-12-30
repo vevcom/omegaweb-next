@@ -60,3 +60,6 @@ alle bildene i det. Er noen av bildene brukt på sider eller i artikler, forsvin
   ved bildet.
 - «Filtypen må være en av …»: ta filen ut av lista med søppelbøtta ved den. Ellers stopper den alle nye forsøk. Lagre den
   som en av typene i meldingen hvis du vil ha den med.
+- Meldingen begynner med navnet på en fil: den filen kan ikke lastes opp. Ta den ut av lista med søppelbøtta, og trykk
+  **Last opp** igjen. Bilder som alt er lagret, er borte fra lista og blir ikke lagret på nytt. Sier meldingen hvor mange
+  tegn navnet kan være, er navnet på filen for langt eller for kort. Gi den et annet navn, og velg den på nytt.

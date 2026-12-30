@@ -118,7 +118,8 @@ export const expandedImageCollectionIncluder = {
     coverImage: { include: expandedImageIncluder },
     images: {
         take: 1,
-        orderBy: { createdAt: 'asc' },
+        // The images of one upload are made at the same time.
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         include: expandedImageIncluder,
     },
     _count: { select: { images: true } },
