@@ -1,4 +1,4 @@
 import { revueMailServerPages } from './config'
-import { mailServerRoutes } from '@/pageKits/mailServer/routes'
+import { mailServerPageKit } from '@/pageKits/mailServer/kit'
 
-export const revueMailServerRoutes = mailServerRoutes(revueMailServerPages)
+export const revueMailServerRoutes = mailServerPageKit.routes(revueMailServerPages)

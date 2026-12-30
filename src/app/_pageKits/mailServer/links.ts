@@ -1,9 +1,9 @@
-import { mailServerPartArray } from './routes'
+import { mailServerPartArray } from './kit'
 import { defineLinks } from '@/lib/sites/defineLinks'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import type { AppHref } from '@/lib/sites/href'
 import type { MailListTypes } from '@/services/mail/types'
-import type { MailServerPagesConfig } from './config'
+import type { MailServerPages } from './config'
 
 export { mailServerPartArray }
 export type MailServerPart = typeof mailServerPartArray[number]
@@ -16,7 +16,7 @@ export type MailServerLinks = {
     node: (type: MailListTypes, id: number) => AppHref,
 }
 
-export const mailServerLinks = defineLinks<MailServerPagesConfig, MailServerLinks>(href => ({
+export const mailServerLinks = defineLinks<MailServerPages, MailServerLinks>(href => ({
     frontpage: () => href(),
     part: (part, onlyOwned = false) => href(`/${part}`, onlyOwned ? QueryParams.onlyOwned.encodeUrl(true) : null),
     node: (type, id) => href(`/${type}/${id}`),

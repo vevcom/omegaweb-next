@@ -180,7 +180,7 @@ const noResolvedHrefTagging = {
 // Services and client components link too, so a routes file and a page kit's kit.ts are data that anything may import.
 const onlyPureImportsInRoutes = {
     regex: '^(?!@/lib/routes/|@/lib/queryParams/queryParams$|@/prisma-generated-pn-types$|(\\./|@/app/.*/)(config|routes)$'
-        + '|@/pageKits/\\w+/(kit|routes)$)',
+        + '|@/pageKits/\\w+/kit$)',
     allowTypeImports: true,
     message: 'A routes.ts or a kit.ts declares pages and imports only what that takes: @/lib/routes, the query params, a '
         + 'config, another routes.ts, a kit.ts, and types.',

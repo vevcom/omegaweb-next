@@ -7,7 +7,7 @@ import {
     DestroyMailingListUserRelationSubmitter,
 } from './MailRelationSubmitters'
 import { ownersNotKnownHere } from './relationEnds'
-import { mailServerRoutes } from '@/pageKits/mailServer/routes'
+import { mailServerPageKit } from '@/pageKits/mailServer/kit'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -15,7 +15,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
     faArrowRightLong, faAt, faEnvelope, faListUl, faUser, faUserGroup
 } from '@fortawesome/free-solid-svg-icons'
-import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
+import type { MailServerPages } from '@/pageKits/mailServer/config'
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
 import type { ReactNode } from 'react'
 import type { MailFlowObject, MailFlowPaths, MailingListWithOwned, MailListTypes } from '@/services/mail/types'
@@ -57,20 +57,20 @@ type ChipSection = {
  * viewer owns or leads is tagged, by their memberships alone, so a server admin sees the same.
  */
 export default function MailFlow({
-    config,
+    pages,
     filter,
     id,
     data,
     owners,
 }: {
-    config: MailServerPagesConfig,
+    pages: MailServerPages,
     filter: MailListTypes,
     id: number,
     data: MailFlowObject,
     /** The owners of the focused alias or list. */
     owners: VisibilityMatrix,
 }) {
-    const pages = mailServerRoutes(config)
+    const routes = mailServerPageKit.routes(pages)
 
     // Which relations are removable depends on which item is in focus - only relations directly
     // to the focused item can be removed here, and never ones that follow from a via-path. The cross
@@ -219,7 +219,7 @@ export default function MailFlow({
                         text-base-content no-underline wrap-anywhere
                         hover:underline
                     "
-                    to={pages.nodesOf(chip).node(chip)}
+                    to={routes.nodesOf(chip).node(chip)}
                 >
                     {chip.label}
                 </SiteLink>

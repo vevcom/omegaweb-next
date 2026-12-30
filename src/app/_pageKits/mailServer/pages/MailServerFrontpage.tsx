@@ -1,8 +1,8 @@
-import { mailServerRoutes } from '@/pageKits/mailServer/routes'
+import { mailServerPageKit } from '@/pageKits/mailServer/kit'
 import { siteRedirect } from '@/app/domainContextOfRequest'
-import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
+import type { MailServerPages } from '@/pageKits/mailServer/config'
 
 /** The mount path itself: the mail server has a page per part, so this forwards to the most central of them. */
-export const mailServerFrontpage = (config: MailServerPagesConfig) => async function MailServerFrontpage() {
-    await siteRedirect(mailServerRoutes(config).part({ part: 'mailingList' }))
+export const mailServerFrontpage = (pages: MailServerPages) => async function MailServerFrontpage() {
+    await siteRedirect(mailServerPageKit.routes(pages).part({ part: 'mailingList' }))
 }

@@ -1,4 +1,4 @@
 import { careerMailServerPages } from './config'
-import { mailServerRoutes } from '@/pageKits/mailServer/routes'
+import { mailServerPageKit } from '@/pageKits/mailServer/kit'
 
-export const careerMailServerRoutes = mailServerRoutes(careerMailServerPages)
+export const careerMailServerRoutes = mailServerPageKit.routes(careerMailServerPages)

@@ -4,17 +4,17 @@ import { CreateMailingListExternalRelationOfExternalSubmitter } from './MailRela
 import { ownersNotKnownHere } from './relationEnds'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
+import type { MailServerPages } from '@/pageKits/mailServer/config'
 import type { MailingList } from '@/prisma-generated-pn-types'
 import type { MailFlowObject } from '@/services/mail/types'
 
 export default function EditMailAddressExternal({
-    config,
+    pages,
     id,
     data,
     mailingLists,
 }: {
-    config: MailServerPagesConfig,
+    pages: MailServerPages,
     id: number,
     data: MailFlowObject,
     mailingLists: MailingList[],
@@ -46,7 +46,7 @@ export default function EditMailAddressExternal({
 
         <Form.Form
             submitter={Submitter.bind(DestroyMailAddressExternalSubmitter, { params: { id: focusedExternal.id } })}
-            navigateWith={config}
+            navigateWith={pages}
             submitText="Slett adressen"
             submitColor="error"
             confirmation={{

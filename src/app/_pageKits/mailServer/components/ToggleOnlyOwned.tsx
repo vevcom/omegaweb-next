@@ -1,8 +1,8 @@
 'use client'
-import { mailServerRoutes } from '@/pageKits/mailServer/routes'
+import { mailServerPageKit } from '@/pageKits/mailServer/kit'
 import Checkbox from '@/components/UI/Checkbox'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import type { MailServerPagesConfig } from '@/pageKits/mailServer/config'
+import type { MailServerPages } from '@/pageKits/mailServer/config'
 import type { MailServerPart } from '@/pageKits/mailServer/links'
 
 /**
@@ -10,16 +10,16 @@ import type { MailServerPart } from '@/pageKits/mailServer/links'
  * the url, since the list is rendered on the server.
  */
 export default function ToggleOnlyOwned({
-    config,
+    pages,
     part,
     onlyOwned,
 }: {
-    config: MailServerPagesConfig,
+    pages: MailServerPages,
     part: MailServerPart,
     onlyOwned: boolean,
 }) {
     const { replace } = useSiteRouter()
-    const page = mailServerRoutes(config).part({ part })
+    const page = mailServerPageKit.routes(pages).part({ part })
 
     return <Checkbox
         name="onlyOwned"

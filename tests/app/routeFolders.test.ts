@@ -1,7 +1,7 @@
 import { addressOfRoute, addressesOfRoutes } from '@/lib/routes/routes'
 import { Site } from '@/lib/sites/site'
 import { beforeAll, describe, expect, test } from '@jest/globals'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
 /*
@@ -23,10 +23,10 @@ const files = readdirSync(appDir, { recursive: true, encoding: 'utf8' }).filter(
 const pageFiles = files.filter(file => /(^|\/)page\.tsx$/.test(file))
 const layoutFiles = files.filter(file => /(^|\/)layout\.tsx$/.test(file) && sourceOf(file).includes('serverLayout('))
 const routesFiles = files.filter(file => /(^|\/)routes\.ts$/.test(file))
-/** The mounts of the kits made with PageKit, each with the folder of its kit. */
+/** The mounts of the page kits, each with the folder of its kit. */
 const mountsOfPageKits = routesFiles.flatMap(routesFile => {
-    const kit = `_pageKits/${kitMountedIn(routesFile)}`
-    return existsSync(resolve(appDir, kit, 'kit.ts')) ? [{ routesFile, kit }] : []
+    const kit = kitMountedIn(routesFile)
+    return kit === null ? [] : [{ routesFile, kit: `_pageKits/${kit}` }]
 })
 
 /** What each routes.ts exports of parts, by name. A page names its route by it. */
@@ -122,7 +122,7 @@ function isMountOfKit(routesFile: string) {
 }
 
 function kitMountedIn(routesFile: string): string | null {
-    return /from '@\/pageKits\/(\w+)\/(?:kit|routes)'/.exec(sourceOf(routesFile))?.[1] ?? null
+    return /from '@\/pageKits\/(\w+)\/kit'/.exec(sourceOf(routesFile))?.[1] ?? null
 }
 
 /**
@@ -157,8 +157,7 @@ function routesFileOf(servedFile: string): string | null {
 
 /**
  * The address of the route a page or a layout is given, read from its source: `route: fooRoutes.bar`, or, for a page of a
- * kit, `route: 'bar'` where the kit declares it. `route: fooRoutes(config).bar` is a page of a kit not made with PageKit.
- * What is written in any other way is told as such, and is no address.
+ * kit, `route: 'bar'` where the kit declares it. What is written in any other way is told as such, and is no address.
  */
 function routeTakenBy(file: string, routesFile: string): string {
     const naming = fileNamingRoute(file)
@@ -168,12 +167,10 @@ function routeTakenBy(file: string, routesFile: string): string {
         const [, part, members] = /\broute: (\w+)\.(\w+(?:\.\w+)*),?\n/.exec(source) ?? []
         return part ? addressOfMember(partNamed(part), members) : 'takes a route this test cannot read'
     }
-    const [, members] = /\broute: (?:'|\w+\(config\)\.)(\w+(?:\.\w+)*)'?,?\n/.exec(source) ?? []
-    if (!members) return 'takes a route this test cannot read'
     if (!importsOf(file).some(({ from }) => from === `${dirname(routesFile)}/config`)) {
         return `not the config of this mount, ${dirname(routesFile)}/config`
     }
-    return addressOfMember(partOf(routesFile), members)
+    return addressOfKitPage(naming, routesFile)
 }
 
 /** The file a page's route is written in: that of the kit for a page of one, and else its own. */

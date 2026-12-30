@@ -64,7 +64,7 @@ test('the cross of a list on the page of an address asks too', async () => {
 async function flowOf(filter: 'mailingList' | 'mailaddressExternal', id: number, data: MailFlowObject) {
     const { default: MailFlow } = await loading
     return renderToStaticMarkup(<MailFlow
-        config={omegaMailServerPages}
+        pages={omegaMailServerPages}
         filter={filter}
         id={id}
         data={data}
