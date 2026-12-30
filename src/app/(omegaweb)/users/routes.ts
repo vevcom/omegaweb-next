@@ -15,6 +15,7 @@ export const userRoutes = routes({ site: 'OMEGAWEB', mount: '/users' }, {
         groups: page('groups'),
         mail: page('mail'),
         membershipStatus: page('membership-status'),
+        menu: page('menu'),
         notifications: page('notifications'),
         omegaId: page('omegaid'),
         permissions: page('permissions'),

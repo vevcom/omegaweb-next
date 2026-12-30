@@ -60,7 +60,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
 
     /**
      * What being a member is about: who you are, your ID, your money, your standing and your groups.
-     * Shown in the island at the bottom of every user page.
+     * The first group of the menu beside every user page.
      */
     const membership = defineNavDef([
         {
@@ -171,8 +171,7 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
 
     /**
      * How the user is set up on the site: its settings, what it may do and its flairs, which is also
-     * where administrators manage someone. Shown on the profile as one settings button under the log
-     * out button, which unfolds into these.
+     * where administrators manage someone. The menu's second group.
      */
     const settings = defineNavDef([
         {
