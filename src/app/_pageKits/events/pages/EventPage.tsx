@@ -16,7 +16,7 @@ import EventSeatingWishes from '@/components/Event/EventSeatingWishes'
 import EventSection from '@/components/Event/EventSection'
 import CompanySlotSchedule from '@/components/Event/CompanySlotSchedule'
 import EventInfoRow from '@/components/Event/EventInfoRow'
-import NotificationSubscriptionTree from '@/components/Notifications/NotificationSubscriptionTree'
+import EventNotifications from '@/components/Event/EventNotifications'
 import EventLocationMap from '@/components/Event/EventLocationMap'
 import EventTag from '@/components/Event/EventTag'
 import CompanyLogoAndName from '@/components/Company/CompanyLogoAndName'
@@ -526,13 +526,11 @@ export const eventPage = eventPageKit.page({
                         </EventSection>}
 
                         {session.user && (
-                            <EventSection title="Varslinger">
-                                <NotificationSubscriptionTree
-                                    userId={session.user.id}
-                                    channels={data.channelsOfEvent}
-                                    subscriptions={data.subscriptions}
-                                />
-                            </EventSection>
+                            <EventNotifications
+                                userId={session.user.id}
+                                channels={data.channelsOfEvent}
+                                subscriptions={data.subscriptions}
+                            />
                         )}
                     </aside>
                     <main className="min-w-0 p-4 bg-base-100 rounded-round">

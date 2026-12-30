@@ -31,7 +31,7 @@ export function subChannelsMark(rowMethods: NotificationMethodGeneral, subChanne
 }
 
 /** Whether any method is on. */
-function isOn(methods: NotificationMethodGeneral) {
+export function isOn(methods: NotificationMethodGeneral) {
     return notificationMethodsArray.some(method => methods[method])
 }
 
