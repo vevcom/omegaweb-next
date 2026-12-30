@@ -59,21 +59,23 @@ function implementCollections<Marks extends ImageCollectionMarks>(
 
     const uploadImage = defineSubOperation(imageCollectionContract.uploadImage, {
         read: false,
-        operation: ({ prisma, params, data }) => imageOperations.uploadImage.internalCall({
+        transaction: 'RUNS_IN',
+        // A transaction does not last as long as it may take to decode and store an image.
+        beforeTransaction: ({ prisma, data }) => imageOperations.storeImages.internalCall({
             prisma,
-            params: { ...params, uploadAsStandardImage: null, allowedExtensions },
-            data,
+            params: { allowedExtensions, refusalNamesFile: false },
+            data: { images: [data] },
         }),
+        operation: createStored,
     })
 
     const uploadManyImages = defineSubOperation(imageCollectionContract.uploadManyImages, {
         read: false,
         transaction: 'RUNS_IN',
-        // A transaction does not last as long as it may take to decode and store the images of one upload.
         beforeTransaction: ({ prisma, data: { imageFiles, useFileName, ...meta } }) => (
             imageOperations.storeImages.internalCall({
                 prisma,
-                params: { allowedExtensions },
+                params: { allowedExtensions, refusalNamesFile: true },
                 data: {
                     images: imageFiles.map(imageFile => {
                         const fileName = imageLib.nameFromFile(imageFile)
@@ -87,10 +89,7 @@ function implementCollections<Marks extends ImageCollectionMarks>(
                 },
             })
         ),
-        operation: async ({ prisma, params: { collectionId }, prepared }) => {
-            const { count } = await prisma.image.createMany({ data: prepared.map(row => ({ ...row, collectionId })) })
-            return { imageCount: count }
-        },
+        operation: createStored,
     })
 
     return {
@@ -107,6 +106,14 @@ function implementCollections<Marks extends ImageCollectionMarks>(
     } as const
 }
 
+/** Makes the images of a collection whose originals are stored. */
+async function createStored({ prisma, params: { collectionId }, prepared }: CollectionArgs & {
+    prepared: Awaited<ReturnType<typeof imageOperations.storeImages.internalCall>>,
+}) {
+    const { count } = await prisma.image.createMany({ data: prepared.map(row => ({ ...row, collectionId })) })
+    return { imageCount: count }
+}
+
 async function collectionIdOfImage({ params, prisma }: ImageArgs) {
     return (await imageOperations.readCollectionOfImage.internalCall({ params, prisma })).id
 }
@@ -118,7 +125,7 @@ type ImageCollectionMarks = Record<ImageCollectionKey, unknown>
  * An owner's implementation of `imageCollectionContract`, on a key of its contract, with authorizers that
  * take the data of `updateCollection`'s and no implementation params. Each entry keeps its own mark,
  * and the authorizer's type is read from `updateCollection`, since it is not inferred through the marks. An
- * upload of many is guarded against retries, with the result this file gives.
+ * upload of one or many is guarded against retries, with the result this file gives.
  */
 type ImplementedImageCollection<EntryAuthorizer extends AnyEntryAuthorizer, Marks extends ImageCollectionMarks> =
     & {
@@ -130,7 +137,9 @@ type ImplementedImageCollection<EntryAuthorizer extends AnyEntryAuthorizer, Mark
         >
     }
     & { readonly updateCollection: { readonly authorizer: EntryAuthorizer } }
-    & { readonly uploadManyImages: RetryGuarded & { readonly result: typeof uploadedImagesSchema } }
+    & Readonly<Record<'uploadImage' | 'uploadManyImages', GuardedUpload>>
+
+type GuardedUpload = RetryGuarded & { readonly result: typeof uploadedImagesSchema }
 
 type ImageCollectionOptions<GivenAuthorizerData extends object> = {
     /** Which of the image system's extensions the owner's collections take on upload. */

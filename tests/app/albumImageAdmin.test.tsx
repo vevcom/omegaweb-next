@@ -27,7 +27,9 @@ const mockUpload = async () => {
 
 // The server has done what it was sent, and the answer is lost on its way back.
 const mockAnswered = async (
-    answer: ReturnType<typeof DynamicImageActions.uploadManyImagesToDynamicCollectionAction>,
+    answer: ReturnType<typeof DynamicImageActions[
+        'uploadImageToDynamicCollectionAction' | 'uploadManyImagesToDynamicCollectionAction'
+    ]>,
 ) => {
     const answered = await answer
     if (mockAnswersLost === 0) return answered
@@ -56,7 +58,9 @@ jest.mock('../../src/app/_capabilities/images/dynamic/actions', () => {
     const actual = jest.requireActual<typeof DynamicImageActions>('../../src/app/_capabilities/images/dynamic/actions')
     return {
         ...actual,
-        uploadImageToDynamicCollectionAction: () => mockUpload(),
+        uploadImageToDynamicCollectionAction: (
+            ...args: Parameters<typeof actual.uploadImageToDynamicCollectionAction>
+        ) => (mockTakesFiles ? mockAnswered(actual.uploadImageToDynamicCollectionAction(...args)) : mockUpload()),
         uploadManyImagesToDynamicCollectionAction: (
             ...args: Parameters<typeof actual.uploadManyImagesToDynamicCollectionAction>
         ) => (mockTakesFiles ? mockAnswered(actual.uploadManyImagesToDynamicCollectionAction(...args)) : mockUpload()),
@@ -249,7 +253,7 @@ describe('what is uploaded to an album', () => {
     test('is saved once when the answer is lost and it is sent again with more images added', async () => {
         mockTakesFiles = true
         mockAnswersLost = 1
-        const page = await openedBy(await signedInAdministrator())
+        const page = await openedBy(await signedInAdministrator('albumadministrator'))
         const image = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'red' } }).png().toBuffer()
         const png = (name: string) => new File([image], `${name}.png`, { type: 'image/png' })
 
@@ -266,6 +270,26 @@ describe('what is uploaded to an album', () => {
         expect(images.map(({ alt }) => alt).slice(3)).toEqual(['fjerde', 'femte', 'sjette'])
         expect(page.text()).not.toContain('En ukjent feil har oppstått')
     })
+
+    test('is saved once when it is one image whose answer is lost, and it is sent again', async () => {
+        mockTakesFiles = true
+        mockAnswersLost = 1
+        const page = await openedBy(await signedInAdministrator('albumadministrator2'))
+        const image = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'red' } }).png().toBuffer()
+
+        await page.press('Last opp bilder til Vårball')
+        await page.press('Last opp ett bilde')
+        await page.type('Navn', 'Fjerde')
+        await page.type('Alternativ tekst', 'Fjerde bilde')
+        await page.choose([new File([image], 'fjerde.png', { type: 'image/png' })])
+        await page.press('Last opp')
+        await page.until(() => page.text().includes('En ukjent feil har oppstått'))
+        await page.press('Last opp')
+        await page.until(() => page.popUp().length === 0)
+
+        const images = await prisma.image.findMany({ where: { collectionId }, orderBy: { id: 'asc' } })
+        expect(images.map(({ name }) => name).slice(3)).toEqual(['Fjerde'])
+    })
 })
 
 test('the large view says that an image whose credit is stored empty is credited no one', async () => {
@@ -281,8 +305,8 @@ function activeIn(groupId: number, user?: UserFiltered) {
 }
 
 /** An administrator who is someone, whose acts the guard against retries can tell apart. */
-async function signedInAdministrator() {
-    const { id } = await insertTestUser('albumadministrator')
+async function signedInAdministrator(username: string) {
+    const { id } = await insertTestUser(username)
     const user = await prisma.user.findUniqueOrThrow({ where: { id }, select: userPrivateSelection })
     return activeIn(administrators, user)
 }

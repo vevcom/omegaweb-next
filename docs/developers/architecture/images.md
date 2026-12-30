@@ -86,7 +86,7 @@ file is stored, so a refused upload leaves nothing in the store. The message nam
 type, one that cannot be read, or one whose name is too short or too long to be the name of the image. The form sends the
 images [in parts](../frontend/forms/saving.md#inparts), each part one such upload. It is guarded with
 [`retryGuard`](../conventions/concurrency.md#an-act-sent-twice), so a part that was saved and whose answer was lost is not saved
-again when the form is sent again.
+again when the form is sent again. The upload of one image to an album, `uploadImage`, is guarded the same way.
 
 A collection says which types it takes with `allowedExtensions`, where it is made, such as
 `src/services/groups/committees/committeeLogoCollection.ts`.

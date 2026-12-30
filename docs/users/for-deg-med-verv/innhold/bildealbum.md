@@ -64,6 +64,5 @@ alle bildene i det. Er noen av bildene brukt på sider eller i artikler, forsvin
 - Meldingen begynner med navnet på en fil: den filen kan ikke lastes opp. Ta den ut av lista med søppelbøtta, og trykk
   **Last opp** igjen. Bilder som alt er lagret, er borte fra lista og blir ikke lagret på nytt. Sier meldingen hvor mange
   tegn navnet kan være, er navnet på filen for langt eller for kort. Gi den et annet navn, og velg den på nytt.
-- «En ukjent feil har oppstått»: nettet kan ha falt ut. Laster du opp flere bilder, lar du vinduet være åpent og bildene
-  og feltene stå som de er, og trykker **Last opp** igjen. Da blir ingen bilder lagret to ganger. Laster du opp ett
-  bilde, ser du først etter i albumet om det er lagret.
+- «En ukjent feil har oppstått»: nettet kan ha falt ut. La vinduet være åpent og bildene og feltene stå som de
+  er, og trykk **Last opp** igjen. Da blir ingen bilder lagret to ganger, enten du laster opp ett eller flere.

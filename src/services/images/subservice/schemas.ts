@@ -91,7 +91,7 @@ export const imageUploadDataSchema = imageDataFieldSchemas.pick({
     imageCredit: true,
 })
 
-/** What an upload of many images gives, kept against a retry of it. */
+/** What an upload of one or many images gives, kept against a retry of it. */
 export const uploadedImagesSchema = z.object({ imageCount: z.number() })
 
 /**

@@ -856,7 +856,7 @@ describe('the upload of many images to a collection', () => {
     test('stores nothing when the license of a later one does not exist', async () => {
         const storedBefore = await prisma.storeFile.count()
         await expect(imageOperations.storeImages.internalCall({
-            params: { allowedExtensions },
+            params: { allowedExtensions, refusalNamesFile: true },
             data: {
                 images: [
                     { imageFile: pngFile('første'), imageAlt: 'første' },
@@ -883,6 +883,33 @@ describe('the upload of many images to a collection', () => {
         expect([await send(), await send(), await send()]).toEqual([{ imageCount: 2 }, { imageCount: 2 }, { imageCount: 2 }])
         expect(await prisma.image.count({ where: { collectionId } })).toBe(2)
         expect(await prisma.storeFile.count()).toBe(storedBefore + 2)
+    })
+
+    test('saves a single image once under its key, with its fields, also after its answer was lost', async () => {
+        const license = await prisma.license.create({ data: { name: 'Lisens for ett', link: 'https://ett.test' } })
+        const imageFile = pngFile('første')
+        const storedBefore = await prisma.storeFile.count()
+        const send = () => dynamicImageOperations.imageCollection.uploadImage<'UNSAFE'>({
+            params: { collectionId },
+            data: { imageFile, imageName: 'Kaka', imageAlt: 'En kake', imageCredit: '', imageLicenseId: license.id },
+            session: testSession({ user: uploader, permissions: ['IMAGE_ADMIN'] }),
+            retryKey: 'a-single-image-sent',
+        })
+
+        expect([await send(), await send()]).toEqual([{ imageCount: 1 }, { imageCount: 1 }])
+        expect(await prisma.image.findMany({ where: { collectionId } })).toMatchObject([{
+            name: 'Kaka', alt: 'En kake', credit: '', licenseName: license.name, standardImage: null, type: 'RASTER',
+        }])
+        expect(await prisma.storeFile.count()).toBe(storedBefore + 1)
+    })
+
+    test('refuses a single image that cannot be read without naming its file, which the form shows', async () => {
+        const refusal = await dynamicImageOperations.imageCollection.uploadImage({
+            params: { collectionId },
+            data: { imageFile: new File(['tekst'], 'skadet.png', { type: 'image/png' }), imageAlt: 'Skadet' },
+            session: testSession({ permissions: ['IMAGE_ADMIN'] }),
+        }).catch((error: unknown) => error)
+        expect(refusal).toMatchObject({ errors: [{ message: expect.not.stringContaining('skadet.png') }] })
     })
 
     test('saves another part of files with the same names under its own key', async () => {

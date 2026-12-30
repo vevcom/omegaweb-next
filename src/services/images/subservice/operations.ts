@@ -131,11 +131,11 @@ export const imageOperations = {
      */
     storeImages: defineSubOperation(imageCollectionInternalContract.storeImages, {
         read: false,
-        operation: async ({ prisma, params: { allowedExtensions }, data }) => {
+        operation: async ({ prisma, params: { allowedExtensions, refusalNamesFile }, data }) => {
             const uploads = []
             for (const { imageFile, ...meta } of data.images) {
                 const checked = await checkedUpload(imageFile, allowedExtensions).catch((error: unknown) => {
-                    throw namingFile(error, imageFile)
+                    throw refusalNamesFile ? namingFile(error, imageFile) : error
                 })
                 uploads.push({ ...meta, ...checked })
             }

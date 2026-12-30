@@ -41,6 +41,11 @@ export const dynamicImageContract = defineContract('dynamicImages', {
     }),
     imageCollection: {
         ...imageCollectionContract.implement({ authorizers: dynamicImageAuth.imageCollection }),
+        uploadImage: imageCollectionContract.uploadImage.implement({
+            authorizer: dynamicImageAuth.imageCollection.uploadImage,
+            retryGuard: true,
+            result: uploadedImagesSchema,
+        }),
         uploadManyImages: imageCollectionContract.uploadManyImages.implement({
             authorizer: dynamicImageAuth.imageCollection.uploadManyImages,
             retryGuard: true,
