@@ -22,7 +22,7 @@ jest.mock('../../src/hooks/useSiteRouter', () => ({
 jest.mock('../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 jest.mock('../../src/app/_components/SiteLink/SiteLink', () => ({
     __esModule: true,
-    default: ({ children }: { children: ReactNode }) => children,
+    default: ({ href, children }: { href: string, children: ReactNode }) => <a href={href}>{children}</a>,
 }))
 jest.mock('../../src/app/_components/PopUp/PopUp', () => ({ __esModule: true, default: () => null }))
 const loading = import('@/app/(omegaweb)/articles/[category]/SideBar')
@@ -51,5 +51,13 @@ describe('the list of a category\'s articles', () => {
         const markup = renderToStaticMarkup(<SideBar category={category}>{null}</SideBar>)
 
         expect(markup).toContain('aria-label="Slett artikkelen Hytta"')
+    })
+
+    test.each(['Guider', '50%', 'a/b', 'a?b#c'])('links to an article in the category %s', name => {
+        const markup = renderToStaticMarkup(<SideBar category={{ ...category, name }}>{null}</SideBar>)
+        const href = /<a href="([^"]*)">HYTTA</.exec(markup)?.[1] ?? ''
+        const parts = new URL(href, 'http://localhost').pathname.split('/').slice(1).map(decodeURIComponent)
+
+        expect(parts).toEqual(['articles', name, `hytta-${category.articles[0].id}`])
     })
 })

@@ -3,12 +3,14 @@ import { imageFileSchemaOf } from '@/services/images/subservice/schemas'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { Sex, RelationshipStatus, Theme } from '@/prisma-generated-pn/enums'
 import { siteNameSchema } from '@/lib/sites/site'
+import { unreachableUsernames } from '@/lib/sites/userPath'
 import { z } from 'zod'
 
 const acceptTermsMessage = 'Du må godta vilkårene for å bruke siden.'
 
 export const userDataFieldSchemas = z.object({
-    username: z.string().max(50).min(2).toLowerCase(),
+    username: z.string().max(50).min(2).toLowerCase()
+        .refine(username => !unreachableUsernames.includes(username), 'Brukernavnet er reservert, velg et annet'),
     sex: z.nativeEnum(Sex).optional().nullable(),
     email: z.string().trim().toLowerCase()
         .max(200)

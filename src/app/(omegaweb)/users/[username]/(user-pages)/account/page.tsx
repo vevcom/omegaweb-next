@@ -14,7 +14,7 @@ import { ledgerMovementCapabilities } from '@/capabilities/ledger/movements/capa
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { Suspendful } from '@/app/Suspendful'
-import { appHref } from '@/lib/sites/href'
+import { omegaLinks } from '@/app/(omegaweb)/links'
 import type { PageOperationArgs } from '@/app/ServerPage'
 
 const { page, generateMetadata } = serverPage({
@@ -81,7 +81,7 @@ const { page, generateMetadata } = serverPage({
                 section={LedgerAccountTransactionSummary}
                 props={{
                     accountId: data.ledgerAccount.id,
-                    transactionsHref: appHref(`/users/${data.username}/account/transactions`),
+                    transactionsHref: omegaLinks.userPage(data, 'account/transactions'),
                 }}
             />
         </div>

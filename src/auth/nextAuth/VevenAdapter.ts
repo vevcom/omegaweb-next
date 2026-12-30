@@ -4,6 +4,7 @@ import { feideAccountOperations } from '@/services/auth/feideAccounts/operations
 import { staleLoginSessions } from '@/services/auth/invalidateSession'
 import { userBasicSelection, userPartitions } from '@/services/users/constants'
 import { vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
+import { unreachableUsernames } from '@/lib/sites/userPath'
 import logger from '@/lib/logger'
 import type { UserBasic, UserFiltered } from '@/services/users/types'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
@@ -52,10 +53,10 @@ async function generateUsername(prisma: PrismaClient, preferredUsername: string,
         }
     })
 
-    const existingUsernames = new Set(results.map(dbuser => dbuser.username))
+    const takenUsernames = new Set([...unreachableUsernames, ...results.map(dbuser => dbuser.username)])
     let username = preferredUsername
 
-    if (!existingUsernames.has(username)) {
+    if (!takenUsernames.has(username)) {
         return username
     }
 
@@ -72,18 +73,15 @@ async function generateUsername(prisma: PrismaClient, preferredUsername: string,
 
     for (let i = overlap; i < lastlastname.length; i++) {
         username = `${username}${lastlastname[i]}`
-        if (!existingUsernames.has(username)) {
+        if (!takenUsernames.has(username)) {
             return username
         }
     }
 
-    // No overlap in lastname
-    // Add a number to the end
-    for (let i = 1; !existingUsernames.has(username); i++) {
-        username = `${username}${i}`
-    }
+    let number = 1
+    while (takenUsernames.has(`${username}${number}`)) number++
 
-    return username
+    return `${username}${number}`
 }
 
 export default function VevenAdapter(prisma: PrismaClient): Adapter {

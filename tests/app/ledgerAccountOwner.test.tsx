@@ -51,6 +51,12 @@ describe('the administrator\'s page of an account names its owner', () => {
         expect(shown).toMatch(/<a [^>]*href="[^"]*\/users\/kontoeier"[^>]*>Kari Nordmann<\/a>/)
     })
 
+    test('with a link that leads to the profile also when the username holds a slash or a percent sign', async () => {
+        const { shown } = await open(await memberAccount('a/50%'))
+
+        expect(shown).toMatch(/<a [^>]*href="[^"]*\/users\/a%2F50%25"[^>]*>Kari Nordmann<\/a>/)
+    })
+
     test('not to one who may not open the profile', async () => {
         caller.permissions = ['LEDGER_ADMIN']
 

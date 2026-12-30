@@ -2,15 +2,13 @@
 import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { committeeCapabilities } from '@/capabilities/groups/committees/capabilities'
-import { appHref } from '@/lib/sites/href'
+import { omegaLinks } from '@/app/(omegaweb)/links'
 
 export const UpdateCommitteeSubmitter = Submitter.fromCapability(
     {
         capability: committeeCapabilities.update,
         // The page lives under the short name, so a new one moves it.
-        navigateOnSuccess: (saved, navigateWith, committee) => appHref(
-            `/committees/${encodeURIComponent(committee.shortName)}/admin`
-        ),
+        navigateOnSuccess: (saved, navigateWith, committee) => omegaLinks.committeePage(committee, 'admin'),
     },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />

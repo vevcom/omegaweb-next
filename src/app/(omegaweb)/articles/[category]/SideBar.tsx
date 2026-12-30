@@ -7,10 +7,9 @@ import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import { RemoveArticleFromCategorySubmitter } from '@/app/(omegaweb)/articles/ArticleCategorySubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { formatVevenUri } from '@/lib/urlEncoding'
+import { articleCategoryHref, articleInCategoryHref } from '@/app/(omegaweb)/articles/articleCategoryHref'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import useSiteRouter from '@/hooks/useSiteRouter'
-import { appHref } from '@/lib/sites/href'
 import React, { useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faChevronUp } from '@fortawesome/free-solid-svg-icons'
@@ -104,7 +103,6 @@ export default function SideBar({ category, children }: PropTypes) {
 
 function MainListContent({ category }: { category: ExpandedArticleCategoryWithVisibility }) {
     const { push, refresh } = useSiteRouter()
-    const categoryHref = appHref(`/articles/${category.name}`)
 
     return (
         <ul className="
@@ -116,7 +114,7 @@ function MainListContent({ category }: { category: ExpandedArticleCategoryWithVi
             {
                 category.articles.map(article => (
                     <li key={article.id}>
-                        <SiteLink href={appHref(`/articles/${category.name}/${formatVevenUri(article.name, article.id)}`)}>
+                        <SiteLink href={articleInCategoryHref(category, article)}>
                             {article.name.toUpperCase()}
                         </SiteLink>
                         <Form.Form
@@ -130,7 +128,7 @@ function MainListContent({ category }: { category: ExpandedArticleCategoryWithVi
                             props={{
                                 articleName: article.name,
                                 afterSave: () => {
-                                    push(categoryHref)
+                                    push(articleCategoryHref(category))
                                     refresh()
                                 },
                             }}

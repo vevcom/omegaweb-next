@@ -11,7 +11,7 @@ import type { LayoutOperationArgs } from '@/app/ServerPage'
 export default serverLayout({
     operation: async ({ params, session }: LayoutOperationArgs<{ shortName: string }>) => {
         const committee = await getCommittee(params.shortName)
-        const navDef = committeeNavDef({ shortName: params.shortName, groupId: committee.groupId })
+        const navDef = committeeNavDef(committee)
         return { committee, navLinks: await navDef.visible(session) }
     },
     render: ({ data: { committee, navLinks }, children }) => (

@@ -1,3 +1,4 @@
+import { isAtOrUnderPage } from '@/lib/sites/pageAddress'
 import { usePathname } from 'next/navigation'
 
 /**
@@ -7,7 +8,7 @@ import { usePathname } from 'next/navigation'
 export default function useActiveNavHref(hrefs: string[]): string | undefined {
     const pathname = usePathname()
     return hrefs
-        .filter(href => pathname === href || pathname.startsWith(`${href}/`))
+        .filter(href => isAtOrUnderPage(pathname, href))
         .sort((one, other) => other.length - one.length)
         .at(0)
 }

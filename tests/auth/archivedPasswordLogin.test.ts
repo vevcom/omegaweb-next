@@ -90,4 +90,9 @@ describe('a login with username and password', () => {
     test('signs in a user who is not archived', async () => {
         expect(await logIn('passord-aktiv', PASSWORD)).toEqual({ ok: true, error: null, signedIn: true })
     })
+
+    test('signs in a user whose name is no longer given to anyone', async () => {
+        await createUser('me', { archived: false })
+        expect(await logIn('me', PASSWORD)).toEqual({ ok: true, error: null, signedIn: true })
+    })
 })
