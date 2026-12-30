@@ -121,7 +121,7 @@ export async function startFakeMailServer(
     }
 }
 
-/** The wait before each round of mails tried again. nodemailer has no wait of just this length. */
+/** The first wait before a round of mails tried again, and each next is one longer. nodemailer has none of these. */
 export const roundWaitMs = 11
 
 const createTransport = nodemailer.createTransport.bind(nodemailer)
@@ -137,7 +137,7 @@ const createTransport = nodemailer.createTransport.bind(nodemailer)
 export function sendThrough({ port }: { port: number }, { isPaced = false } = {}) {
     const { server, single, bulk } = mailSending
     const lostAfterSilenceMs = { ...server.lostAfterSilenceMs }
-    const waitsMsWhileNoneTaken = bulk.askAgain.waitsMsWhileNoneTaken.map(() => roundWaitMs)
+    const waitsMsWhileNoneTaken = bulk.askAgain.waitsMsWhileNoneTaken.map((_, index) => roundWaitMs + index)
     const askAgain = { ...bulk.askAgain, waitsMsWhileNoneTaken }
     const pace = isPaced ? {} : { mailsPerSecond: 0 }
     const sending: MailSending = {

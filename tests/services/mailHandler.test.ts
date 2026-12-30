@@ -189,13 +189,30 @@ describe('of several mails, those the mail server answers to try again later', (
         expect(server.taken).toHaveLength(45)
     })
 
+    test('are waited longer for by each round it takes none of, and as at first once it takes some', async () => {
+        let times = 0
+        // The two first rounds of 10 are not taken, and then those of 10, 20 and the last 10 are.
+        const handler = await start({ refusal: () => (++times > 5 && times <= 65 ? '451 too many' : undefined) })
+        const waits = jest.spyOn(global, 'setTimeout')
+        await sendMany(handler, mailsTo('mine', 45))
+        const lastWaitMs = roundWaitMs + mailSending.bulk.askAgain.waitsMsWhileNoneTaken.length - 1
+        const rounds = waits.mock.calls.flatMap(([, ms]) => (
+            ms && ms >= roundWaitMs && ms <= lastWaitMs ? [ms - roundWaitMs] : []
+        ))
+        waits.mockRestore()
+
+        expect(rounds).toEqual([0, 1, 2, 0, 0])
+    })
+
     test('are not tried again once the call has gone on for long enough', async () => {
         let times = 0
         const handler = await start({ refusal: () => (++times % 3 ? '451 too many' : undefined) })
         passTimeOnceTried(9)
+        const waits = jest.spyOn(global, 'setTimeout')
 
         expect(await sendMany(handler, mailsTo('mine', 9))).toMatchObject({ taken: 3 })
         expect(server.tried).toHaveLength(9)
+        expect(waits.mock.calls.filter(([, ms]) => ms === roundWaitMs)).toEqual([])
     })
 })
 
