@@ -17,8 +17,8 @@ type FakeMailServerOptions = {
 
 /**
  * A mail server on this machine alone, which delivers nothing. It keeps the addresses it was asked to take a
- * mail to and those of the mails it has taken, and takes each once `delayMs` have passed. A connection beyond
- * `maxConnections` is answered to try again later.
+ * mail to, those of the mails it has taken and what those held, and takes each once `delayMs` have passed. A connection
+ * beyond `maxConnections` is answered to try again later.
  */
 export async function startFakeMailServer(
     {
@@ -31,6 +31,7 @@ export async function startFakeMailServer(
     }: FakeMailServerOptions = {}
 ) {
     const taken: string[] = []
+    const contents: string[] = []
     const tried: string[] = []
     const sockets = new Set<net.Socket>()
     const server = net.createServer(socket => {
@@ -62,7 +63,9 @@ export async function startFakeMailServer(
                 const address = recipient
                 if (isGoneAt('MESSAGE')) return
                 setTimeout(() => {
-                    if (say('250 taken')) taken.push(address)
+                    if (!say('250 taken')) return
+                    taken.push(address)
+                    contents.push(part)
                 }, delayMs)
                 return
             }
@@ -99,6 +102,7 @@ export async function startFakeMailServer(
     return {
         port: address.port,
         taken,
+        contents,
         tried,
         countConnections: () => sockets.size,
         /** Takes the server away, with every connection to it. */

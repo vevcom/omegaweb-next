@@ -82,6 +82,20 @@ describe('a sending is answered once the mail server has taken or refused its ma
         expect(server.taken.length).toBeLessThan(30)
         await others
     })
+
+    test('and a single mail is taken though every connection of those sent to many is held', async () => {
+        const handler = await start({ isSilent: (stage, address) => stage === 'RCPT' && address.startsWith('other') })
+        await waitForSilenceAtMost({ step: 1000 })
+        const others = handler.sendBulkMail(mailsTo('other', MAX_CONNECTIONS.bulk))
+        await waitUntil(() => server.tried.length === MAX_CONNECTIONS.bulk)
+        const isDone = jest.fn()
+        void others.then(isDone)
+
+        await handler.sendSingleMail(mailsTo('single', 1)[0])
+
+        expect(isDone).not.toHaveBeenCalled()
+        await others
+    })
 })
 
 describe('of several mails, those the mail server answers to try again later', () => {
@@ -155,6 +169,22 @@ describe('of several mails, those the mail server answers to try again later', (
         expect(rounds).toHaveLength(3)
     })
 
+    test('are tried in small rounds again once it does not take them all', async () => {
+        let times = 0
+        // The first round of 10 is taken, and all but one of the next, of 20.
+        const handler = await start({
+            refusal: () => ((++times > 5 && times <= 45) || times === 56 ? '451 too many' : undefined),
+        })
+        const waits = jest.spyOn(global, 'setTimeout')
+        await handler.sendBulkMail(mailsTo('mine', 45))
+        const rounds = waits.mock.calls.filter(([, ms]) => ms === roundWaitMs)
+        waits.mockRestore()
+
+        // Of 10, 20, 10 and the last one.
+        expect(rounds).toHaveLength(4)
+        expect(server.taken).toHaveLength(45)
+    })
+
     test('are not tried again once the call has gone on for long enough', async () => {
         let times = 0
         const handler = await start({ refusal: () => (++times % 3 ? '451 too many' : undefined) })
@@ -177,6 +207,58 @@ test('mails not begun once a call has gone on for long enough are left to its ca
     jest.restoreAllMocks()
     await handler.sendBulkMail(notNow)
     expect(server.taken.toSorted()).toEqual(mailsTo('mine', 60).map(mail => mail.to).toSorted())
+})
+
+test('those left are given with the ones tried the fewest times first, so that each has its turn', async () => {
+    let times = 0
+    const handler = await start({ refusal: () => (++times > 5 ? '451 too many' : undefined) })
+    const { notNow } = await handler.sendBulkMail(mailsTo('mine', 45))
+    const left = addressesOf(notNow)
+
+    const [neverAgain, ...rounds] = [0, 10, 20, 30].map(from => left.slice(from, from + 10).toSorted())
+    expect(neverAgain.map(address => server.tried.filter(tried => tried === address).length)).toEqual(Array(10).fill(1))
+    expect(rounds).toEqual([45, 55, 65].map(from => server.tried.slice(from, from + 10).toSorted()))
+})
+
+test('those not begun come before those the server would not take, for the next call', async () => {
+    const handler = await start({ refusal: () => '451 try again later' })
+    passTimeOnceTried(4)
+    const { notNow } = await handler.sendBulkMail(mailsTo('mine', 10))
+    const left = addressesOf(notNow)
+
+    const { length } = server.tried
+    expect(length).toBeLessThan(10)
+    expect(left.slice(0, -length)).toEqual(mailsTo('mine', 10).slice(length).map(({ to }) => to))
+    expect(left.slice(-length).toSorted()).toEqual(server.tried.toSorted())
+})
+
+test('those refused for good are one line in the log, with the first ten answers', async () => {
+    const handler = await start({
+        refusal: address => (address.startsWith('no') ? '550 no such address' : undefined),
+    })
+    const { default: logger } = await import('@/lib/logger')
+    const errors = jest.spyOn(logger, 'error')
+    await handler.sendBulkMail([...mailsTo('no', 12), ...mailsTo('mine', 1)])
+
+    expect(errors.mock.calls).toEqual([[
+        'The mail server refused 12 of 13 mails for good',
+        { errors: Array(10).fill(expect.objectContaining({ responseCode: 550 })) },
+    ]])
+})
+
+describe('of a mail server that closes the connection before its greeting', () => {
+    test.each([
+        { closed: 5, isTaken: true },
+        { closed: 6, isTaken: false },
+    ])('$closed times, a mail is taken: $isTaken', async ({ closed, isTaken }) => {
+        let connections = 0
+        const handler = await start({ isLostAt: stage => stage === 'GREETING' && ++connections <= closed })
+
+        expect(await handler.sendBulkMail(mailsTo('mine', 1)))
+            .toMatchObject({ taken: isTaken ? 1 : 0, lost: 0, isAway: !isTaken })
+        expect(connections).toBe(6)
+        expect(server.taken).toHaveLength(isTaken ? 1 : 0)
+    })
 })
 
 describe('of a mail server that goes silent', () => {
@@ -328,6 +410,10 @@ function passTimeOnceTried(count: number) {
 async function waitForSilenceAtMost(limits: { greeting?: number, step?: number, answerToMail?: number }) {
     const { mailTimeouts } = await import('@/services/mail/send/constants')
     Object.assign(mailTimeouts, limits)
+}
+
+function addressesOf(mails: { to?: unknown }[]) {
+    return mails.flatMap(({ to }) => (typeof to === 'string' ? [to] : []))
 }
 
 function mailsTo(name: string, count: number) {

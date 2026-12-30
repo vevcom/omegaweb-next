@@ -9,7 +9,6 @@ import {
 } from '@/services/notifications/methods/recipients'
 import { bulkMailRetry, MAX_CONNECTIONS } from '@/services/mail/send/constants'
 import { buildWeeklyDigestText } from '@/services/notifications/methods/dispatchWeekly'
-import { userPrivateSelection } from '@/services/users/constants'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { permissionOperations } from '@/services/permissions/operations'
 import { eventOperations } from '@/services/events/operations'
@@ -19,10 +18,10 @@ import { manualNotificationChannelOperations } from '@/services/notifications/ch
 import { notificationSubscriptionOperations } from '@/services/notifications/subscription/operations'
 import { activeMembersOf } from 'tests/utils'
 import { sendThrough, startFakeMailServer } from 'tests/fakeMailServer'
+import { createTestUser, readRootChannelId, subscribe, withClockAhead } from 'tests/notificationSetup'
 import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { NotificationMethods } from '@/services/notifications/types'
 import type { Permission } from '@/prisma-generated-pn-types'
-import type { UserFiltered } from '@/services/users/types'
 
 const testGroupIds: number[] = []
 const testVisibilityIds: number[] = []
@@ -40,43 +39,6 @@ afterEach(async () => {
     testGroupIds.length = 0
     testVisibilityIds.length = 0
 })
-
-async function createTestUser(username: string): Promise<UserFiltered> {
-    const user = await prisma.user.create({
-        data: {
-            username,
-            email: `${username}@test.test`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })
-    return await prisma.user.findUniqueOrThrow({
-        where: { id: user.id },
-        select: userPrivateSelection,
-    })
-}
-
-async function subscribe(userId: number, channelId: number, methods: Partial<Record<NotificationMethods, boolean>>) {
-    await prisma.notificationSubscription.create({
-        data: {
-            user: { connect: { id: userId } },
-            channel: { connect: { id: channelId } },
-            methods: {
-                create: methods,
-            },
-        },
-    })
-}
-
-async function readRootChannelId(): Promise<number> {
-    const channel = await prisma.notificationChannel.findUniqueOrThrow({
-        where: { special: 'ROOT' },
-        select: { id: true },
-    })
-    return channel.id
-}
 
 async function createTestNotification(data: {
     channelId: number,
@@ -506,6 +468,29 @@ describe('mails the mail server does not take', () => {
         lines.forEach(line => line.mockRestore())
     })
 
+    test.each([
+        {
+            to: ['test-taken', 'test-refused', 'test-later', 'test-lost-at-rcpt'],
+            left: 'The mail server took 1 of 4 mails of notification N, and 2 are tried again',
+        },
+        {
+            to: ['test-refused', 'test-later'],
+            left: 'The mail server took 0 of 2 mails of notification N, and 2 are tried again',
+        },
+    ])('the log is told how many of $to.length mails are taken, left and given up, and why', async ({ to, left }) => {
+        const lines = [jest.spyOn(logger, 'warn'), jest.spyOn(logger, 'error')]
+        const { id } = await dispatch(to)
+        await withClockAhead(25, () => dispatchAgain(id))
+
+        const reason = { error: expect.objectContaining({ message: expect.stringMatching(/451|closed/) }) }
+        expect(lines.flatMap(line => line.mock.calls).filter(call => JSON.stringify(call).includes('mails of notification')))
+            .toEqual([
+                [left.replace('N', String(id)), reason],
+                [`Gave up 2 mails of notification ${id}, which the mail server never took`, reason],
+            ])
+        lines.forEach(line => line.mockRestore())
+    })
+
     test('a notification the server is always lost with is given up a day after it was first lost', async () => {
         const { id, dispatched } = await dispatch(['test-lost-at-message'], 25 * 60)
         expect(dispatched).toBe(false)
@@ -694,14 +679,3 @@ describe('weekly digest text', () => {
         expect(text).toContain(channel.name)
     })
 })
-
-/** Runs something as if so many hours had passed, and puts the clock back. */
-async function withClockAhead<Result>(hours: number, run: () => Promise<Result>) {
-    const realNow = Date.now
-    const now = jest.spyOn(Date, 'now').mockImplementation(() => realNow() + hours * 60 * 60 * 1000)
-    try {
-        return await run()
-    } finally {
-        now.mockRestore()
-    }
-}
