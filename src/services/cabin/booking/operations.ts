@@ -8,6 +8,7 @@ import {
     maxCabinBookingNights,
     maxUnpaidReservationsPerBooker,
 } from './constants'
+import { holdsBooking } from '@/auth/authorizer/RequireBookingAccess'
 import { cabinPricePeriodOperations } from '@/services/cabin/pricePeriod/operations'
 import { cabinProductPriceIncluder } from '@/services/cabin/product/constants'
 import { defineOperation } from '@/services/serviceOperation'
@@ -383,7 +384,8 @@ export const cabinBookingOperations = {
      * Never creates a booking itself. `secret` authorizes guest (no-session) bookings. Supports
      * paying part of the price from the payer's own ledger balance (`amountFromBalance`) and the
      * rest (`shortfall`) via `provider`; `provider` is only required when the balance doesn't
-     * cover the full price.
+     * cover the full price. The holder of the booking may try again while an attempt is pending,
+     * which is then canceled.
      */
     createPayment: defineOperation(cabinBookingContract.createPayment, {
         read: false,
@@ -422,7 +424,8 @@ export const cabinBookingOperations = {
                 if (existingAttempt?.state === 'SUCCEEDED') {
                     throw new Smorekopp('BAD PARAMETERS', 'Denne reservasjonen er allerede betalt.')
                 }
-                if (existingAttempt) {
+                // An admin who does not hold the booking waits until the ledger sweeper cancels the attempt.
+                if (existingAttempt && !holdsBooking(params.paidById, { booking, providedSecret: params.secret })) {
                     throw new Smorekopp('BAD PARAMETERS', 'Denne reservasjonen har allerede en betaling under behandling.')
                 }
 
@@ -437,6 +440,16 @@ export const cabinBookingOperations = {
 
                 if (shortfall > 0 && !data.provider) {
                     throw new Smorekopp('BAD PARAMETERS', 'Betalingsmetode må oppgis.')
+                }
+
+                if (existingAttempt) {
+                    // Throws if it has succeeded at Stripe, also before the webhook has told of it, so
+                    // what is paid for is never paid for again. Internal, since the outer authorizer
+                    // already allows this caller to pay for the booking.
+                    await ledgerTransactionOperations.cancel.internalCall({
+                        params: { id: existingAttempt.id },
+                        prisma: tx,
+                    })
                 }
 
                 // Holds the dates for as long as the attempt may stay open before the ledger sweeper

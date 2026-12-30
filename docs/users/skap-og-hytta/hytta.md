@@ -27,9 +27,10 @@ venter på betaling.» med en nedtelling, og du har to valg:
 
 - **Avbryt og start på nytt** stopper betalingen og gir fra seg dagene. Last siden på nytt etterpå, så er de ledige i
   kalenderen igjen.
-- **Fullfør betaling** virker hvis betalingen ikke kom i gang, eller hvis den ble avvist. Står det «Denne reservasjonen
-  har allerede en betaling under behandling.», er den første betalingen fortsatt åpen. Trykk **Avbryt og start på nytt**
-  i stedet.
+- **Fullfør betaling** lar deg betale på nytt, også når den første betalingen ble avvist eller ikke ble ferdig. Den
+  første betalingen stoppes da, så du betaler bare én gang. Står det «Betalingen er allerede gjennomført.», har den
+  første betalingen gått gjennom. Vent litt, og last siden på nytt. Står det «Betalingen kunne ikke avbrytes hos Stripe.
+  Prøv igjen.», er den første betalingen fortsatt under behandling. Vent litt, og prøv igjen.
 
 Får du det vanlige skjemaet i stedet, er reservasjonen betalt, avbrutt eller gått ut. Har du fått bekreftelsen på
 e-post, er bookingen betalt, og du trenger ikke gjøre noe. Er dagene ledige i kalenderen, kan du booke på nytt.

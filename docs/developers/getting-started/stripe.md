@@ -48,7 +48,8 @@ account's.** Handling the event may also have failed, and then the app's log say
 - What throws is answered with `500`, so that Stripe sends the event again. An event handled twice must therefore do
   no harm.
 - A payment left waiting is cancelled by the ledger's sweeper, see
-  [Background workers](../architecture/workers.md).
+  [Background workers](../architecture/workers.md), or when the one who holds the place at the event or the cabin
+  booking pays again.
 - A deposit by card is at least `STRIPE_MINIMUM_PAYMENT_AMOUNT` in `src/services/ledger/payments/constants.ts`, since Stripe takes
   no smaller payment.
 

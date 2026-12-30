@@ -119,7 +119,8 @@ export const ledgerTransactionOperations = {
     /**
      * Starts the transaction's PENDING payment, cancelling the transaction if that fails so it isn't
      * stuck. Use this, not paymentOperations.initiate. Returns the full payment (with its live
-     * client secret), or null if the transaction has none.
+     * client secret), or null if the transaction has none. Refuses one that was canceled since it was
+     * made, so nobody is told that it went through.
      */
     initiate: defineOperation(ledgerTransactionContract.initiate, {
         read: false,
@@ -130,6 +131,11 @@ export const ledgerTransactionOperations = {
                 params: { id: params.id },
             })
             if (!transaction.payment) return null
+
+            // Both, since a cancel may commit between the reads of the transaction and of its payment.
+            if (transaction.state === 'CANCELED' || transaction.payment.state === 'CANCELED') {
+                throw new Smorekopp('BAD PARAMETERS', 'Betalingen ble avbrutt før den kom i gang.')
+            }
 
             if (transaction.payment.state !== 'PENDING') {
                 return await prisma.payment.findUniqueOrThrow({

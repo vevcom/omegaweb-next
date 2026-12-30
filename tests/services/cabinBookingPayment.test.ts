@@ -6,26 +6,38 @@ import { cabinBookingOperations } from '@/services/cabin/booking/operations'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
+import { cancelStaleLedgerTransactions } from '@/services/ledger/sweeper'
+import { stalePendingTransactionMs } from '@/services/ledger/transactions/constants'
+import { stripeWebhookCallback } from '@/services/ledger/payments/stripeWebhookCallback'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
+import Stripe from 'stripe'
 import type { SessionMaybeUser } from '@/auth/session/Session'
+import type { Permission } from '@/prisma-generated-pn-types'
 
 const dayMs = 24 * 60 * 60 * 1000
 
 let paymentIntentCount = 0
+/** The intents made at Stripe in the test that runs. */
+const intentsCreated: string[] = []
 
 /**
  * Replaces the Stripe calls a STRIPE payment attempt makes, so no test reaches Stripe. Each
  * intent gets its own id, since the id is unique across the stored payments.
  */
 function mockStripe() {
+    intentsCreated.length = 0
     jest.spyOn(stripe.paymentIntents, 'create').mockImplementation(() => {
         paymentIntentCount += 1
+        intentsCreated.push(`pi_test_${paymentIntentCount}`)
         return Promise.resolve({
             id: `pi_test_${paymentIntentCount}`,
             client_secret: `pi_test_${paymentIntentCount}_secret`,
         } as never)
     })
     jest.spyOn(stripe.paymentIntents, 'cancel').mockResolvedValue({} as never)
+    jest.spyOn(stripe.customers, 'create').mockResolvedValue({ id: 'cus_test' } as never)
+    jest.spyOn(stripe.customers, 'retrieve').mockResolvedValue({ id: 'cus_test' } as never)
+    jest.spyOn(stripe.customers, 'update').mockResolvedValue({ id: 'cus_test' } as never)
 }
 
 async function createReservation(start: Date) {
@@ -85,6 +97,64 @@ function callerRefusal(errorCode: 'UNAUTHENTICATED' | 'UNAUTHORIZED') {
 function createUser(username: string) {
     return createTestUser(username, { firstname: 'Hytte', lastname: 'Betaler' })
 }
+
+/** The states of the booking's payment attempts, the first made first. */
+async function readAttempts(bookingId: number) {
+    const attempts = await prisma.ledgerTransaction.findMany({
+        where: { bookingId },
+        orderBy: { id: 'asc' },
+        select: { state: true },
+    })
+    return attempts.map(({ state }) => state)
+}
+
+function intentOf({ payment }: Awaited<ReturnType<typeof createPayment>>) {
+    if (!payment?.stripePayment?.paymentIntentId) throw new Error('The payment was not sent to Stripe.')
+    return payment.stripePayment.paymentIntentId
+}
+
+const intentsCanceled = () => jest.mocked(stripe.paymentIntents.cancel).mock.calls.map(([intent]) => intent)
+
+/** The booking has one attempt that is not over, and its intent is the only one at Stripe that can still be paid. */
+async function expectOneLiveIntent(bookingId: number) {
+    const live = await prisma.ledgerTransaction.findMany({
+        where: { bookingId, state: { in: ['PENDING', 'SUCCEEDED'] } },
+        select: { payment: { select: { stripePayment: { select: { paymentIntentId: true } } } } },
+    })
+    const canceled = intentsCanceled()
+    expect(intentsCreated.filter(id => !canceled.includes(id)))
+        .toEqual(live.map(({ payment }) => payment?.stripePayment?.paymentIntentId))
+    expect(live).toHaveLength(1)
+}
+
+const notCancelable = () => new Stripe.errors.StripeInvalidRequestError({
+    type: 'invalid_request_error',
+    message: 'You cannot cancel this PaymentIntent because of its status.',
+})
+
+/** One intent at Stripe, which refuses to cancel what is being handled, and gives a key it has seen its first answer. */
+function mockCancelWithKeys(status: string) {
+    const intent = { status }
+    const answers = new Map<string, Promise<unknown>>()
+    const cancel = () => {
+        if (intent.status === 'processing') return Promise.reject(notCancelable())
+        intent.status = 'canceled'
+        return Promise.resolve({})
+    }
+    jest.spyOn(stripe.paymentIntents, 'cancel').mockImplementation((_, ...options: unknown[]) => {
+        const key = JSON.stringify(options.at(-1) ?? {})
+        const answer = (key.includes('idempotencyKey') && answers.get(key)) || cancel()
+        answers.set(key, answer)
+        return answer as never
+    })
+    jest.spyOn(stripe.paymentIntents, 'retrieve').mockImplementation(() => Promise.resolve({ ...intent } as never))
+    return intent
+}
+
+const stripeEvent = (type: Stripe.Event['type'], paymentIntentId: string) => ({
+    type,
+    data: { object: { id: paymentIntentId } },
+}) as unknown as Stripe.Event
 
 async function readBookingState(bookingId: number) {
     const booking = await prisma.booking.findUniqueOrThrow({
@@ -206,13 +276,163 @@ describe('cabin booking payment and release', () => {
         await expect(readState('')).rejects.toMatchObject({ errorCode: 'BAD PARAMETERS' })
     })
 
-    test('a second payment attempt is refused while one is pending', async () => {
-        const booking = await createReservation(new Date('2030-05-10'))
-        await createPayment(booking)
+    describe('when a payment is tried again', () => {
+        test('a pending attempt of the holder is canceled and a new one is made', async () => {
+            const booking = await createReservation(new Date('2030-05-10'))
+            const first = await createPayment(booking)
 
-        await expect(createPayment(booking)).rejects.toMatchObject(refusal('allerede en betaling under behandling'))
+            const second = await createPayment(booking)
 
-        await expect(readBookingState(booking.id)).resolves.toEqual({ canceled: false, liveAttempts: 1 })
+            expect(second.payment?.state).toBe('PROCESSING')
+            expect(await readAttempts(booking.id)).toEqual(['CANCELED', 'PENDING'])
+            expect(intentsCanceled()).toEqual([intentOf(first)])
+        })
+
+        test('Stripe telling of the declined card afterwards leaves the new attempt', async () => {
+            const booking = await createReservation(new Date('2030-05-20'))
+            const declined = intentOf(await createPayment(booking))
+            await createPayment(booking)
+
+            jest.spyOn(stripe.paymentIntents, 'cancel').mockRejectedValue(notCancelable())
+            jest.spyOn(stripe.paymentIntents, 'retrieve').mockResolvedValue({ status: 'canceled' } as never)
+            await stripeWebhookCallback(stripeEvent('payment_intent.payment_failed', declined))
+
+            expect(await readAttempts(booking.id)).toEqual(['CANCELED', 'PENDING'])
+        })
+
+        test('the user who booked may do it, and an admin who pays for them may not', async () => {
+            const user = await createUser('cabinagain')
+            const admin = await createUser('cabinagainadmin')
+            const booking = await createUserReservation(new Date('2031-06-10'), user.id)
+            const pay = (payer: typeof user, permissions: Permission[]) => cabinBookingOperations.createPayment({
+                params: { bookingId: booking.id, secret: 'not-the-secret', paidById: payer.id },
+                data: { provider: 'STRIPE' },
+                session: Session.fromJsObject({ user: payer, permissions, memberships: [] }),
+            })
+            await pay(user, ['LEDGER_USE'])
+
+            await expect(pay(admin, ['LEDGER_USE', 'CABIN_ADMIN']))
+                .rejects.toMatchObject(refusal('allerede en betaling under behandling'))
+            expect(await readAttempts(booking.id)).toEqual(['PENDING'])
+
+            await pay(user, ['LEDGER_USE'])
+            expect(await readAttempts(booking.id)).toEqual(['CANCELED', 'PENDING'])
+        })
+
+        test('another\'s pending attempt keeps the dates from who asks for them', async () => {
+            const [user, other] = await Promise.all([createUser('cabindates'), createUser('cabindatesother')])
+            await prisma.releasePeriod.create({
+                data: { releaseTime: new Date(Date.now() - dayMs), releaseUntil: new Date('2040-01-01') },
+            })
+            const { id: cabinProductId } = await prisma.cabinProduct.create({
+                data: { name: 'Hytta', type: 'CABIN', amount: 1 },
+            })
+            const booking = await createUserReservation(new Date('2031-07-10'), other.id)
+            await createPayment(booking)
+
+            await expect(cabinBookingOperations.createCabinBookingUserAttached.internalCall({
+                params: { userId: user.id, bookingProducts: [{ cabinProductId, quantity: 1 }] },
+                data: {
+                    start: booking.start,
+                    end: booking.end,
+                    acceptedTerms: true,
+                    numberOfMembers: 1,
+                    numberOfNonMembers: 0,
+                },
+            })).rejects.toMatchObject(refusal('ikke tilgjengelig'))
+
+            expect(await readAttempts(booking.id)).toEqual(['PENDING'])
+            expect(intentsCanceled()).toEqual([])
+        })
+
+        test('one that has succeeded at Stripe but is not told of yet is kept, and pays for the booking', async () => {
+            const booking = await createReservation(new Date('2031-08-10'))
+            const paid = intentOf(await createPayment(booking))
+            const held = await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } })
+            jest.spyOn(stripe.paymentIntents, 'cancel').mockRejectedValue(notCancelable())
+            jest.spyOn(stripe.paymentIntents, 'retrieve').mockResolvedValue({
+                status: 'succeeded',
+                latest_charge: { balance_transaction: { fee: 1_23 } },
+            } as never)
+
+            await expect(createPayment(booking)).rejects.toMatchObject(refusal('allerede gjennomført'))
+            expect(await prisma.booking.findUniqueOrThrow({ where: { id: booking.id } })).toEqual(held)
+
+            await stripeWebhookCallback(stripeEvent('payment_intent.succeeded', paid))
+            expect(await readAttempts(booking.id)).toEqual(['SUCCEEDED'])
+            expect(stripe.paymentIntents.create).toHaveBeenCalledTimes(1)
+        })
+
+        test('one that Stripe would not cancel is kept, and no other is made', async () => {
+            const booking = await createReservation(new Date('2031-09-10'))
+            await createPayment(booking)
+            jest.spyOn(stripe.paymentIntents, 'cancel').mockRejectedValue(new Error('Stripe is down'))
+            jest.spyOn(stripe.paymentIntents, 'retrieve').mockResolvedValue({ status: 'processing' } as never)
+
+            await expect(createPayment(booking)).rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
+
+            expect(await readAttempts(booking.id)).toEqual(['PENDING'])
+        })
+
+        describe('after the first was being handled when it was tried, and was then declined unheard of', () => {
+            async function declinedAfterTried(start: string) {
+                const booking = await createReservation(new Date(start))
+                await createPayment(booking)
+                const intent = mockCancelWithKeys('processing')
+                await expect(createPayment(booking)).rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
+                intent.status = 'requires_payment_method'
+                return { booking, intent }
+            }
+
+            test('the holder can pay again', async () => {
+                const { booking, intent } = await declinedAfterTried('2032-01-10')
+
+                await createPayment(booking)
+
+                expect(intent.status).toBe('canceled')
+                expect(await readAttempts(booking.id)).toEqual(['CANCELED', 'PENDING'])
+            })
+
+            test('the ledger sweeper can cancel it', async () => {
+                const { booking, intent } = await declinedAfterTried('2032-02-10')
+                await prisma.ledgerTransaction.updateMany({
+                    where: { bookingId: booking.id },
+                    data: { createdAt: new Date(Date.now() - stalePendingTransactionMs - 1000) },
+                })
+
+                await cancelStaleLedgerTransactions()
+
+                expect(intent.status).toBe('canceled')
+                expect(await readAttempts(booking.id)).toEqual(['CANCELED'])
+            })
+        })
+
+        test('of two tries at once, one is left to pay with and the other is told it was stopped', async () => {
+            const booking = await createReservation(new Date('2031-10-10'))
+
+            const tries = await Promise.allSettled([createPayment(booking), createPayment(booking)])
+
+            await expectOneLiveIntent(booking.id)
+            for (const attempt of tries) {
+                expect(attempt).toMatchObject(attempt.status === 'fulfilled'
+                    ? { value: { payment: { state: 'PROCESSING' } } }
+                    : { reason: { errorCode: 'BAD PARAMETERS' } })
+            }
+        })
+
+        test('a try stopped before it was sent to Stripe is refused, and is never sent', async () => {
+            const booking = await createReservation(new Date('2031-11-10'))
+            const initiate = ledgerTransactionOperations.initiate.internalCall
+            jest.spyOn(ledgerTransactionOperations.initiate, 'internalCall').mockImplementationOnce(async args => {
+                await createPayment(booking)
+                return initiate(args)
+            })
+
+            await expect(createPayment(booking)).rejects.toMatchObject(refusal('avbrutt'))
+
+            expect(await readAttempts(booking.id)).toEqual(['CANCELED', 'PENDING'])
+            expect(stripe.paymentIntents.create).toHaveBeenCalledTimes(1)
+        })
     })
 
     test('a release that loses to a payment success leaves the booking', async () => {
