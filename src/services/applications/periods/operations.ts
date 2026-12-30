@@ -119,17 +119,22 @@ export const applicationPeriodOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }) => {
-            const current = await prisma.applicationPeriod.findUniqueOrThrow({
+            const { id } = await prisma.applicationPeriod.findUniqueOrThrow({
                 where: { name: params.name },
-                select: { id: true, startDate: true, endDate: true, endPriorityDate: true },
+                select: { id: true },
             })
-            if (!periodDatesInOrder({ ...current, ...data })) {
+            await lockPeriod(prisma, id)
+            // Read once the period is locked, since the change it may have waited for can have moved a date.
+            const currentDates = await prisma.applicationPeriod.findUniqueOrThrow({
+                where: { id },
+                select: { startDate: true, endDate: true, endPriorityDate: true },
+            })
+            if (!periodDatesInOrder({ ...currentDates, ...data })) {
                 throw new ServiceError('BAD PARAMETERS', periodDatesMessage)
             }
 
-            await lockPeriod(prisma, current.id)
             const period = await prisma.applicationPeriod.update({
-                where: { id: current.id },
+                where: { id },
                 data: {
                     name: data.name,
                     startDate: data.startDate,
@@ -275,8 +280,8 @@ async function lockPeriod(tx: Prisma.TransactionClient, periodId: number) {
 }
 
 /**
- * Waits for the applications being made, ordered and deleted in the period, holds back the next of these, and gives the
- * participations of its committees.
+ * Waits for the applications being made, edited, ordered and deleted in the period, holds back the next of these, and
+ * gives the participations of its committees.
  */
 async function closePeriodToApplications(tx: Prisma.TransactionClient, periodId: number) {
     await lockPeriod(tx, periodId)
