@@ -2,6 +2,8 @@ import { devCompanyName } from './seedDevCompanies'
 import { jobAdOperations } from '@/services/careers/jobAds/operations'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
 import { upsert } from '@/seeder/src/upsert'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 import type { JobType } from '@/prisma-generated-pn-types'
 
@@ -13,11 +15,8 @@ export const seedDevJobAds = defineSeedOperation(async (prisma: PrismaClient) =>
     const tomorrow = new Date()
     tomorrow.setDate(tomorrow.getDate() + 1)
 
-    const image = await prisma.image.findUniqueOrThrow({
-        where: {
-            standardImage: 'FAIR',
-        }
-    })
+    const { Article, CmsImage, Company, Image, JobAd } = prisma8Of(prisma).orm.public
+    const image = await Image.where({ standardImage: 'FAIR' }).select('id').firstOrThrow()
 
     const jobAdData: {
         type: JobType,
@@ -57,15 +56,10 @@ export const seedDevJobAds = defineSeedOperation(async (prisma: PrismaClient) =>
         },
     ]
 
-    const company = await prisma.company.findUniqueOrThrow({
-        where: { name: devCompanyName(0) },
-    })
+    const company = await Company.where({ name: devCompanyName(0) }).select('id').firstOrThrow()
 
     await Promise.all(jobAdData.map(jobAd => upsert({
-        checkExistence: () => prisma.jobAd.findFirst({
-            where: { articleName: jobAd.articleName },
-            select: { id: true },
-        }),
+        checkExistence: () => JobAd.where({ articleName: jobAd.articleName }).select('id').first(),
         create: async () => {
             const createdJobAd = await jobAdOperations.create.internalCall({
                 data: {
@@ -77,22 +71,11 @@ export const seedDevJobAds = defineSeedOperation(async (prisma: PrismaClient) =>
 
             // jobAdOperations.create makes the cover CmsImage but has no way to point it at an
             // actual image, so the image is connected here.
-            await prisma.article.update({
-                where: {
-                    id: createdJobAd.articleId
-                },
-                data: {
-                    coverImage: {
-                        update: {
-                            image: {
-                                connect: {
-                                    id: image.id
-                                }
-                            }
-                        }
-                    }
-                }
-            })
+            const { coverImageId } = await Article
+                .whereUnique({ id: createdJobAd.articleId })
+                .select('coverImageId')
+                .firstOrThrow()
+            await orNotFound(CmsImage.whereUnique({ id: coverImageId }).select('id').updateFirst({ imageId: image.id }))
         },
         update: () => {},
     })))

@@ -6,6 +6,7 @@ import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { userPartitions } from '@/services/users/constants'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
 import { upsert } from '@/seeder/src/upsert'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
 // Newest first. One light revue among dark ones, so both tones are seen.
@@ -61,12 +62,13 @@ const board = {
  * groups are of Omega's current order and each earlier revue's of the order before.
  */
 export const seedDevRevues = defineSeedOperation(async (prisma: PrismaClient) => {
-    const users = await prisma.user.findMany({
-        where: userPartitions.unarchived,
-        select: { id: true },
-        orderBy: { id: 'asc' },
-        take: 20,
-    })
+    const { RevueGroup, RevueSubGroup, User } = prisma8Of(prisma).orm.public
+    const users = await User
+        .where(userPartitions.unarchived)
+        .select('id')
+        .orderBy(({ id }) => id.asc())
+        .limit(20)
+        .all()
     const { order: currentOrder } = await omegaOrderOperations.readCurrent.internalCall({})
 
     const seededRevues = await Promise.all(revues.map(async (revue, index) => ({
@@ -78,14 +80,17 @@ export const seedDevRevues = defineSeedOperation(async (prisma: PrismaClient) =>
 
     for (const subGroup of subGroups) {
         await upsert({
-            checkExistence: () => prisma.revueGroup.findUnique({ where: { name: subGroup.name } }),
+            checkExistence: () => RevueGroup.where({ name: subGroup.name }).select('id').first(),
             create: async () => {
                 const { id } = await revueGroupOperations.create.internalCall({
                     params: { revueId: newest.id },
                     data: { type: 'REVUE_SUB_GROUP', name: subGroup.name },
                 })
                 await putInEarlierRevues(id)
-                const { groupId } = await prisma.revueSubGroup.findFirstOrThrow({ where: { revueGroup: { id } } })
+                const { groupId } = await RevueSubGroup
+                    .where(({ revueGroup }) => revueGroup.some({ id }))
+                    .select('groupId')
+                    .firstOrThrow()
                 for (const revue of seededRevues) {
                     await addMembers(revueSubGroupOperations, {
                         groupId,
@@ -100,7 +105,7 @@ export const seedDevRevues = defineSeedOperation(async (prisma: PrismaClient) =>
     }
 
     await upsert({
-        checkExistence: () => prisma.revueGroup.findUnique({ where: { name: board.name } }),
+        checkExistence: () => RevueGroup.where({ name: board.name }).select('id').first(),
         create: async () => {
             const committee = await committeeOperations.create.internalCall({ data: board.committee })
             const { id } = await revueGroupOperations.create.internalCall({
@@ -129,16 +134,14 @@ export const seedDevRevues = defineSeedOperation(async (prisma: PrismaClient) =>
 })
 
 function upsertRevue(prisma: PrismaClient, revue: typeof revues[number]) {
+    const stored = prisma8Of(prisma).orm.public.Revue.where({ year: revue.year }).select('id')
     return upsert({
-        checkExistence: () => prisma.revue.findUnique({ where: { year: revue.year }, select: { id: true } }),
+        checkExistence: () => stored.first(),
         create: async () => (await revueOperations.create.internalCall({
             data: { year: revue.year, name: revue.name, ...revue.palette },
         })).id,
         update: async () => {
-            const { id: revueId } = await prisma.revue.findUniqueOrThrow({
-                where: { year: revue.year },
-                select: { id: true },
-            })
+            const { id: revueId } = await stored.firstOrThrow()
             await revueOperations.update.internalCall({ params: { revueId }, data: revue.palette })
             return revueId
         },

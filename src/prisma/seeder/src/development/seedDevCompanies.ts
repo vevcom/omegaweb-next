@@ -1,6 +1,8 @@
 import { companyOperations } from '@/services/careers/companies/operations'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
 import { upsert } from '@/seeder/src/upsert'
+import { orNotFound } from '@/prisma/orNotFound'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
 const COMPANY_COUNT = 100
@@ -16,11 +18,9 @@ const devCompanySponsor = (index: number) =>
 export const devCompanyName = (index: number) => `dev_companies_${index}`
 
 export const seedDevCompanies = defineSeedOperation(async (prisma: PrismaClient) => {
+    const { Company } = prisma8Of(prisma).orm.public
     await Promise.all(Array.from({ length: COMPANY_COUNT }).map((_, index) => upsert({
-        checkExistence: () => prisma.company.findUnique({
-            where: { name: devCompanyName(index) },
-            select: { id: true },
-        }),
+        checkExistence: () => Company.where({ name: devCompanyName(index) }).select('id').first(),
         create: async () => {
             const company = await companyOperations.create.internalCall({
                 data: {
@@ -28,10 +28,9 @@ export const seedDevCompanies = defineSeedOperation(async (prisma: PrismaClient)
                     description: `${devCompanyName(index)} description`,
                 }
             })
-            await prisma.company.update({
-                where: { id: company.id },
-                data: devCompanySponsor(index),
-            })
+            await orNotFound(
+                Company.whereUnique({ id: company.id }).select('id').updateFirst(devCompanySponsor(index))
+            )
         },
         update: () => {},
     })))

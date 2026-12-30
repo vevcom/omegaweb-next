@@ -1,5 +1,7 @@
 import { FRIDGE_NAME } from '@/seeder/src/standardContent/seedShop'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
+import { upsert } from '@/seeder/src/upsert'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
 /**
@@ -7,11 +9,8 @@ import type { PrismaClient } from '@/prisma-generated-pn-client'
  * product is left untouched - including its price and whether it is stocked in the fridge.
  */
 export const seedDevShop = defineSeedOperation(async (prisma: PrismaClient) => {
-    const fridge = await prisma.shop.findUniqueOrThrow({
-        where: {
-            name: FRIDGE_NAME,
-        },
-    })
+    const { Product, Shop } = prisma8Of(prisma).orm.public
+    const fridge = await Shop.where({ name: FRIDGE_NAME }).select('id').firstOrThrow()
 
     const products: {
         name: string,
@@ -47,25 +46,16 @@ export const seedDevShop = defineSeedOperation(async (prisma: PrismaClient) => {
         },
     ]
 
-    await Promise.all(products.map(product => prisma.product.upsert({
-        where: { name: product.name.toUpperCase() },
-        update: {},
-        create: {
+    await Promise.all(products.map(product => upsert({
+        checkExistence: () => Product.where({ name: product.name.toUpperCase() }).select('id').first(),
+        create: () => Product.create({
             name: product.name.toUpperCase(),
             description: product.description,
             barcode: product.barcode,
             suggestedPrice: product.price,
-            image: { create: {} },
-            ShopProduct: {
-                create: {
-                    price: product.price,
-                    shop: {
-                        connect: {
-                            id: fridge.id,
-                        },
-                    },
-                },
-            },
-        },
+            image: image => image.create({}),
+            ShopProduct: shopProducts => shopProducts.create([{ price: product.price, shopId: fridge.id }]),
+        }),
+        update: () => {},
     })))
 })

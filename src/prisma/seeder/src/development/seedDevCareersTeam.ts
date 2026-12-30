@@ -2,6 +2,7 @@ import { careersTeamOperations } from '@/services/careers/team/operations'
 import { careersTeamPersonOperations } from '@/services/careers/team/persons/operations'
 import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
 import { upsert } from '@/seeder/src/upsert'
+import { prisma8Of } from '@/prisma/prisma8/bridge'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
 const departments = [
@@ -55,10 +56,10 @@ const departments = [
 export const seedDevCareersTeam = defineSeedOperation(async (prisma: PrismaClient) => {
     for (const department of departments) {
         await upsert({
-            checkExistence: () => prisma.careerTeamDepartment.findFirst({
-                where: { name: department.name },
-                select: { id: true },
-            }),
+            checkExistence: () => prisma8Of(prisma).orm.public.CareerTeamDepartment
+                .where({ name: department.name })
+                .select('id')
+                .first(),
             create: async () => {
                 const created = await careersTeamOperations.createDepartment.internalCall({
                     data: { name: department.name },
