@@ -27,8 +27,7 @@ export type SearchParams = Record<string, string | string[] | undefined>
 export type ServerPageSession = AnySession
 
 /**
- * The arguments a serverPage operation receives, the params decoded. A page with a `route` has them read and
- * typed by it. Another annotates its operation callback with this to declare their shape:
+ * What the operation of a page is given. A page without a `route` declares its params with it:
  * `operation: ({ params }: PageOperationArgs<{ id: string }>) => ...`
  */
 export type PageOperationArgs<Params extends object = object, Search = SearchParams> = {
@@ -42,25 +41,33 @@ type PageProps<Params extends object> = {
     searchParams: Promise<SearchParams>,
 }
 
-/** The capabilities a page or layout declares, built from its data and the session of the request. */
 export type CapabilitiesOf<Data, Authorizers> = (data: Data, session: ServerPageSession) => Authorizers
 
-/** What {@link serverPage} builds a page from. */
-export type ServerPageDefinition<Params extends object, Data, Authorizers, Search> = {
-    route?: PageRoute<Params, Search>,
+type SharedDefinition<Data, Authorizers> = {
+    /** Lets in a user who has not accepted the terms, who is otherwise sent to accept them. */
     allowUnregistered?: boolean,
-    servedOn?: ServedOn,
-    operation: (args: PageOperationArgs<Params, Search>) => Awaitable<Data>,
+    /** What the user may do here, which `render` gets as `allowed`. It refuses no one: `operation` does. */
     capabilities?: CapabilitiesOf<Data, Authorizers>,
-    metadata?: (data: Data) => PageMetadata,
-    render: (args: {
-        data: Data,
-        allowed: AllowedOf<Authorizers>,
-        session: ServerPageSession,
-    }) => Awaitable<ReactNode>,
 }
 
-/** What `render` is given: the result of each capability the page declared, under the same key. */
+export type ServerPageDefinition<Params extends object, Data, Authorizers, Search> = SharedDefinition<Data, Authorizers> & {
+    /** The page's own, from the `routes.ts` of its part. An address it cannot read is a page not found. */
+    route?: PageRoute<Params, Search>,
+    /** `'auth-domain'` for a page that is served where users sign in and not on its site. */
+    servedOn?: ServedOn,
+    /** Loads all the page needs, once per request, and decides who may see it. Its service errors are shown instead. */
+    operation: (args: PageOperationArgs<Params, Search>) => Awaitable<Data>,
+    /** The title without the name of the site, and what a link to the page is shared with. */
+    metadata?: (data: Data) => PageMetadata,
+    render: (loaded: Loaded<Data, Authorizers>) => Awaitable<ReactNode>,
+}
+
+type Loaded<Data, Authorizers> = {
+    data: Data,
+    allowed: AllowedOf<Authorizers>,
+    session: ServerPageSession,
+}
+
 export type AllowedOf<Authorizers> = AllowedCapabilities<Extract<keyof Authorizers, string>>
 
 export function allowedOfPage<Data, Authorizers extends CapabilityAuthorizers<Authorizers>>(
@@ -77,13 +84,7 @@ export function allowedOfPage<Data>(
     return runCapabilities(session, capabilities(data, session))
 }
 
-/**
- * Rethrows everything that should not be handled by rendering an error view:
- * Next.js control-flow errors (redirect/notFound) and non-service errors (which belong
- * in the error boundary - they are bugs, not expected failures). Service errors get their
- * conventional treatment: NOT FOUND renders the not-found page and UNAUTHENTICATED sends
- * the user to login. Every other service error is returned for the caller to display.
- */
+/** Gives back the service error to show. One that something is not found, or takes a login, leaves the page instead. */
 export async function handleServiceError(error: unknown): Promise<Smorekopp> {
     const serviceError = serviceErrorOf(error)
     if (serviceError.errorCode === 'NOT FOUND') notFound()
@@ -91,11 +92,7 @@ export async function handleServiceError(error: unknown): Promise<Smorekopp> {
     return serviceError
 }
 
-/**
- * Tells a service error from everything else that can be thrown while loading. Next.js control
- * flow, which is redirect and notFound, and errors that are no service error, which are bugs, are
- * thrown on. A service error is returned for the caller to handle.
- */
+/** Gives a service error back and throws on what is none: a bug, or the redirect or notFound of Next. */
 export function serviceErrorOf(error: unknown): Smorekopp {
     unstableRethrow(error)
     if (!isServiceError(error)) throw error
@@ -107,102 +104,23 @@ function isServiceError(error: unknown): error is Smorekopp {
     return error instanceof Smorekopp
 }
 
-/**
- * Sends a logged-in user who has not finished registering - accepted the terms and chosen a
- * password on /register - there, with the current page as the way back. Users are created at
- * their first Feide login (or imported), and nothing but this check brings them to the form:
- * NextAuth sends a user it created there once, and a user it linked to an imported one never.
- * So every page and layout runs it, except the registration pages themselves (see
- * `allowUnregistered` on {@link serverPage}).
- */
-async function redirectUnregistered(session: ServerPageSession) {
-    if (session.user && !session.user.acceptedTerms) {
+async function redirectUnregistered({ user }: ServerPageSession) {
+    const hasNotFinishedRegistering = user && !user.acceptedTerms
+    if (hasNotFinishedRegistering) {
         await siteRedirect(await authPathWithCallback('register'), { servedOn: 'auth-domain' })
     }
 }
 
-/**
- * The given auth page of the site the current page belongs to, with the current page as
- * callbackUrl, so the user lands back where they were once they are through it.
- */
 async function authPathWithCallback(page: 'login' | 'register') {
     const context = await domainContextOfRequest()
-    const pages = authPagesOf(context.site())
-    const callbackUrl = context.path
-    return page === 'login' ? signInHref(pages, { callbackUrl }) : authPageKit.routes(pages).register.query({ callbackUrl })
+    const pagesOfSite = authPagesOf(context.site())
+    const backToThisPage = { callbackUrl: context.path }
+    return page === 'login'
+        ? signInHref(pagesOfSite, backToThisPage)
+        : authPageKit.routes(pagesOfSite).register.query(backToThisPage)
 }
 
-/**
- * Builds a page (and its generateMetadata) from a data-loading operation and a renderer,
- * replacing the old pattern of calling read *actions* at the top of pages and unwrapping
- * their ActionReturn into a thrown error. The operation callback calls service operations through
- * the server capabilities of their services, which enter them with the session of the request and
- * throw what they throw.
- *
- * Errors from the operation are handled here, not by the Next.js error boundary:
- * a thrown service error renders `ServiceErrorView` in place of the page (except
- * NOT FOUND -> `notFound()` and UNAUTHENTICATED -> redirect to login). Non-service errors
- * still propagate to the error boundary, since they are bugs rather than expected failures.
- * An error thrown by `metadata` or `render` itself is handled the same way - but not one thrown
- * by a server component inside what `render` returns, which only runs after the page has
- * returned.
- *
- * The title returned by `metadata` is also fed to the PageTitle context, so pages built
- * with this never render `PageTitleSetter` themselves.
- *
- * A logged-in user who has not finished registering is sent to /register before the
- * operation runs, so that the form cannot be skipped. Only the registration pages set
- * `allowUnregistered` to let such a user in.
- *
- * A request for the page on a domain that does not serve it is sent on to the one that does, with
- * the same path and query, before anything else runs. A page is served on its site unless it sets
- * `servedOn`.
- *
- * @param route - The page's own, from the `routes.ts` of its part, whose links lead here. The operation gets the
- * params and the search parameters it declares, decoded and typed. An address it cannot read is a page not found.
- * @param allowUnregistered - Lets a logged-in user who has not accepted the terms see the page.
- * For the pages registration itself takes: /register and the email verification before it.
- * @param servedOn - Optional: `'auth-domain'` for a page served on the domain that signs users in
- * and nowhere else, which the pages of the auth kit set. Without it the page is served on its
- * site, and not on a domain set apart to sign users in.
- * @param operation - Loads everything the page needs. Runs once per request (shared between
- * the page render and generateMetadata via React `cache`). Throwing a service error inside
- * it sends the user to the error view - wrap non-critical calls in {@link withFallback} when
- * a failure should not take the whole page down.
- * @param capabilities - Optional: what the user may do on the page, under keys named for what each
- * allows, such as `update`, built from the loaded data and the session. Each is a capability with the
- * data its authorizer needs, `{ capability, authorizerData }`. They are decided for the session and arrive
- * in `render` as `allowed`, the result of each under the same key. They do not guard the page - a
- * refused one only tells `render` to leave out what the user may not do (an edit button, a form).
- * Access to the page itself is decided in `operation`.
- * @param metadata - Optional Next.js metadata from the loaded data. Titles are plain -
- * the root layout's title template appends the site name. A page of a thing also gives its
- * `description`, `link`, `kind` and `image`, see {@link PageMetadata}, and what a page leaves out is the site's.
- * @param render - Renders the page from the loaded data, what is allowed and the session.
- *
- * @example
- * const { page, generateMetadata } = serverPage({
- *     operation: () => omegaquoteServerCapabilities.readPage({
- *         params: { paging: { page: { pageSize, page: 0, cursor: null }, details: undefined } },
- *     }),
- *     capabilities: (_, session) => ({
- *         create: {
- *             capability: omegaquoteCapabilities.create,
- *             authorizerData: session.user ? { userId: session.user.id } : null,
- *         },
- *     }),
- *     metadata: () => ({ title: 'Omegaquotes' }),
- *     render: ({ data, allowed }) => (
- *         <div>
- *             {allowed.create.authorized && <CreateOmegaquoteForm />}
- *             <Quotes quotes={data} />
- *         </div>
- *     ),
- * })
- *
- * export default page
- * export { generateMetadata }
- */
+/** How a page is built with it is in docs/developers/frontend/calling-services.md. */
 export function serverPage<
     Params extends object,
     Data,
@@ -214,16 +132,8 @@ export function serverPage<
     page: (props: PageProps<object>) => Promise<ReactNode>,
     generateMetadata: (props: PageProps<object>) => Promise<Metadata>,
 } {
-    // The operation must run at most once per request even though both the page and
-    // generateMetadata need its result. React `cache` memoizes per request, but only on
-    // argument identity - and Next does not guarantee that the page and generateMetadata
-    // receive identical params/searchParams promise instances. Serializing the resolved
-    // (JSON-safe) values gives a stable key to memoize on.
-    const serializeProps = async ({ params, searchParams }: PageProps<object>) =>
-        JSON.stringify({ params: await params, searchParams: await searchParams })
-
-    const load = cache(async (serializedProps: string) => {
-        const { params, searchParams } = JSON.parse(serializedProps) as {
+    const loadOncePerRequest = cache(async (address: string) => {
+        const { params, searchParams } = JSON.parse(address) as {
             params: RawParams,
             searchParams: SearchParams,
         }
@@ -240,7 +150,7 @@ export function serverPage<
 
     const page = async (props: PageProps<object>): Promise<ReactNode> => {
         try {
-            const loaded = await load(await serializeProps({ ...props, params: decodedParams(props.params) }))
+            const loaded = await loadOncePerRequest(await addressOf({ ...props, params: decodedParams(props.params) }))
             const pageTitle = metadata ? metadata(loaded.data).title : undefined
             return (
                 <>
@@ -256,7 +166,7 @@ export function serverPage<
     const generateMetadata = async (props: PageProps<object>): Promise<Metadata> => {
         if (!metadata) return {}
         try {
-            const loaded = await load(await serializeProps(props))
+            const loaded = await loadOncePerRequest(await addressOf(props))
             return await metadataOfPage(metadata(loaded.data))
         } catch (error) {
             await handleServiceError(error)
@@ -267,7 +177,14 @@ export function serverPage<
     return { page, generateMetadata }
 }
 
-/** The params as the operation gets them: read by the route, or as they are, decoded, without one. */
+/**
+ * What React's `cache` knows the request by. It compares its arguments by identity, and Next may give the page and
+ * generateMetadata promises of their own.
+ */
+async function addressOf({ params, searchParams }: PageProps<object>) {
+    return JSON.stringify({ params: await params, searchParams: await searchParams })
+}
+
 function paramsAt<Params extends object>(route: LayoutRoute<Params> | undefined, params: RawParams): Params
 function paramsAt(route: LayoutRoute<object> | undefined, params: RawParams): object {
     return route ? paramsOf(route, params) ?? notFound() : params
@@ -278,10 +195,7 @@ function searchAt(route: PageRoute<object, unknown> | undefined, searchParams: S
     return route ? searchOf(route, searchParams) : searchParams
 }
 
-/**
- * The params of a page or a layout, which Next hands over percent-encoded. It hands generateMetadata the
- * same params decoded, and they are not to be decoded again: a name may hold a `%` of its own.
- */
+/** Next gives a page and a layout their params percent-encoded, and generateMetadata the same ones decoded already. */
 async function decodedParams(params: Promise<object>): Promise<RawParams> {
     return Object.fromEntries(Object.entries(await params).map(([name, value]: [string, unknown]) => [
         name,
@@ -289,10 +203,7 @@ async function decodedParams(params: Promise<object>): Promise<RawParams> {
     ]))
 }
 
-/**
- * The arguments a serverLayout operation receives - {@link PageOperationArgs} without the
- * searchParams, which Next.js does not give to layouts.
- */
+/** What the operation of a layout is given. Next gives a layout no search parameters. */
 export type LayoutOperationArgs<Params extends object = object> = {
     params: Params,
     session: ServerPageSession,
@@ -303,53 +214,22 @@ type LayoutProps<Params extends object> = {
     children: ReactNode,
 }
 
-/**
- * serverPage for layouts: builds a layout from a data-loading operation and a renderer. The
- * operation calls service operations through server capabilities, as a page's does, and a service
- * error thrown from it is handled as in a page - NOT FOUND renders the not-found page,
- * UNAUTHENTICATED sends the user to login, and every other service error renders
- * `ServiceErrorView` in place of the layout and the pages under it.
- *
- * A layout needs this even when every page under it is built with serverPage: an error thrown
- * by a layout is not caught by the pages it wraps, so an expected service error would otherwise
- * land in the error boundary as if it were a bug.
- *
- * Not for the root layout - it renders the document itself, so it has nothing to show an error
- * view in. It reads nothing but the session, and has nothing to show if that read fails.
- *
- * @param route - As for {@link serverPage}: that of the page or the folder the layout stands at.
- * @param allowUnregistered - As for {@link serverPage}: for a layout the registration pages live
- * under, which then leaves the check to its pages.
- * @param operation - Loads everything the layout needs. Throwing a service error inside it
- * shows the error view instead of the layout and its pages.
- * @param capabilities - Optional, as for {@link serverPage}: what the user may do on the layout,
- * decided for the session and given to `render` as `allowed`, under the same keys.
- * @param render - Renders the layout around `children` from the loaded data, what is allowed and
- * the session.
- *
- * @example
- * export default serverLayout({
- *     route: articleRoutes.category,
- *     operation: ({ params }) => articleCategoryServerCapabilities.read({ params: { name: params.category } }),
- *     render: ({ data: category, children }) => <SideBar category={category}>{children}</SideBar>,
- * })
- */
+type ServerLayoutDefinition<Params extends object, Data, Authorizers> = SharedDefinition<Data, Authorizers> & {
+    /** That of the page or the folder the layout stands at. An address it cannot read is a page not found. */
+    route?: LayoutRoute<Params>,
+    /** Loads all the layout needs. Its service errors are shown in place of the layout and the pages under it. */
+    operation: (args: LayoutOperationArgs<Params>) => Awaitable<Data>,
+    render: (loaded: Loaded<Data, Authorizers> & { children: ReactNode }) => Awaitable<ReactNode>,
+}
+
+/** {@link serverPage} for a layout, whose errors the pages under it do not catch. */
 export function serverLayout<
     Params extends object,
     Data,
     Authorizers extends CapabilityAuthorizers<Authorizers> = Record<never, never>,
->({ route, allowUnregistered = false, operation, capabilities, render }: {
-    route?: LayoutRoute<Params>,
-    allowUnregistered?: boolean,
-    operation: (args: LayoutOperationArgs<Params>) => Awaitable<Data>,
-    capabilities?: CapabilitiesOf<Data, Authorizers>,
-    render: (args: {
-        data: Data,
-        allowed: AllowedOf<Authorizers>,
-        children: ReactNode,
-        session: ServerPageSession,
-    }) => Awaitable<ReactNode>,
-}): (props: LayoutProps<object>) => Promise<ReactNode> {
+>({
+    route, allowUnregistered = false, operation, capabilities, render,
+}: ServerLayoutDefinition<Params, Data, Authorizers>): (props: LayoutProps<object>) => Promise<ReactNode> {
     return async ({ params, children }) => {
         try {
             const loaded = await withPageSession(async session => {
@@ -364,26 +244,7 @@ export function serverLayout<
     }
 }
 
-/**
- * Marks a service operation call inside a serverPage operation as non-critical: if it fails
- * with a service error the given fallback value is returned instead of the failure taking
- * the whole page to the error view. Next.js control-flow errors and non-service errors
- * still propagate.
- *
- * @param operationPromise - The call that is allowed to fail.
- * @param fallbackValue - What to return in place of its result when it does.
- * @param fallbackOn - Limits the fallback to service errors with one of these codes. Any other
- * service error propagates as if the call was not wrapped. Leave it out to fall back on every
- * service error.
- *
- * @example
- * operation: async ({ params }) => ({
- *     user: await userServerCapabilities.read({ params }),
- *     flairs: await withFallback(flairServerCapabilities.readUserFlairs({ params }), []),
- *     // Only a missing locker gets the fallback - a visitor without access still gets the error.
- *     locker: await withFallback(lockerServerCapabilities.read({ params }), null, ['NOT FOUND']),
- * })
- */
+/** For a read that may fail without taking the page down, on every service error or on those with a code in `fallbackOn`. */
 export async function withFallback<Data, Fallback>(
     operationPromise: Promise<Data>,
     fallbackValue: Fallback,
@@ -392,22 +253,14 @@ export async function withFallback<Data, Fallback>(
     try {
         return await operationPromise
     } catch (error) {
-        const serviceError = serviceErrorOf(error)
-        if (fallbackOn && !fallbackOn.some(errorCode => errorCode === serviceError.errorCode)) throw error
+        const { errorCode } = serviceErrorOf(error)
+        const mayFallBack = !fallbackOn || fallbackOn.includes(errorCode)
+        if (!mayFallBack) throw error
         return fallbackValue
     }
 }
 
-/**
- * Loads the session of the render and hands it to the callback. {@link serverLayout} and
- * `Suspendful` load through it. Beside them it is for a server component that still reads for itself
- * and needs the session too, and for one that needs the session alone, such as `RevueShell`. One
- * that only reads calls a server capability with nothing around it.
- * docs/developers/frontend/calling-services.md names them all, and nothing new is added to them: a
- * read belongs in the `operation` of a page, a layout or a `Suspendful`. Errors are not handled here;
- * wrap calls in {@link withFallback}, catch them with {@link handleServiceError}, or let them hit the
- * error boundary.
- */
+/** For the few server components that read for themselves, which docs/developers/frontend/calling-services.md names. */
 export async function withPageSession<Result>(
     callback: (session: ServerPageSession) => Awaitable<Result>
 ): Promise<Result> {
