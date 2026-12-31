@@ -1,6 +1,6 @@
 import { PAYMENT_HOURS_AFTER_PROMOTION, REGISTRATION_READER_TYPE } from './constants'
 import type { PlaceChange } from './fixState'
-import type { EventRegistrationPageCursor, EventRegistrationPageDetails } from './types'
+import type { DotPunishment, EventRegistrationPageCursor, EventRegistrationPageDetails } from './types'
 import type { SlotChange } from '@/services/events/slots/types'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
@@ -22,6 +22,9 @@ export const eventRegistrationLib = {
     noShowDotsOf,
     paymentDeadline,
     withPaymentDeadline,
+    hasClosed,
+    periodFor,
+    minutesHeldBackBy,
 } as const
 
 type QueueSpot = { id: number, queuedAt: Date }
@@ -192,4 +195,22 @@ function withPaymentDeadline<Registration extends { promotedAt: Date | null }>(
             ? paymentDeadline(variant.paymentStart, variant.paymentEnd, promotedAt)
             : null,
     }
+}
+
+function hasClosed({ registrationEnd }: { registrationEnd: Date }, now: Date) {
+    return registrationEnd < now
+}
+
+/** The registration period as it stands now, for one held back past its start by their dots when that is given. */
+function periodFor(
+    variant: { registrationStart: Date, registrationEnd: Date },
+    { now, minutesHeldBack = 0 }: { now: Date, minutesHeldBack?: number },
+): { state: 'CLOSED' | 'NOT_OPEN' | 'OPEN', opensAt: Date } {
+    const opensAt = new Date(variant.registrationStart.getTime() + minutesHeldBack * 60 * 1000)
+    if (hasClosed(variant, now)) return { state: 'CLOSED', opensAt }
+    return { state: opensAt > now ? 'NOT_OPEN' : 'OPEN', opensAt }
+}
+
+function minutesHeldBackBy(punishment: DotPunishment | null) {
+    return punishment?.type === 'timeout' ? punishment.punishmentMinutes : 0
 }

@@ -20,6 +20,8 @@ import { eventRoutesFrom } from '@/pageKits/events/routesOfEvent'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { minutesInWords } from '@/lib/dates/minutesInWords'
 import { eventKinds } from '@/services/events/kinds'
+import { eventRegistrationActs } from '@/services/events/registration/acts'
+import { eventRegistrationLib } from '@/services/events/registration/lib'
 import { displaySlot, slotClock } from '@/services/events/slots/display'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
@@ -79,10 +81,12 @@ export default function RegistrationUI({
         throw new Error('Kan bare vise påmeldingsknapp for en variant som har påmelding')
     }
 
-    // Dots push the start back for the user.
-    const delayMs = dotPunishment?.type === 'timeout' ? dotPunishment.punishmentMinutes * 60 * 1000 : 0
-    const registrationStart = new Date(variant.registrationStart.getTime() + delayMs)
-    useRenderAt(registrationStart.getTime())
+    const now = new Date()
+    const period = eventRegistrationLib.periodFor(variant, {
+        now,
+        minutesHeldBack: eventRegistrationLib.minutesHeldBackBy(dotPunishment),
+    })
+    useRenderAt(period.opensAt.getTime())
 
     const session = useSession()
     const { pickedSlot, pick, attempt, onSwitched } = usePickedSlot(slots)
@@ -100,19 +104,16 @@ export default function RegistrationUI({
 
     const { id: userId, username } = session.data.user
     const banned = dotPunishment?.type === 'ban'
-    // The waiting list is left at any time. A place is given up within the registration period, and
-    // one of a binding event, or past the deadline, is only taken back by those who administrate the
-    // event. The note, though, closes with the deadline for everyone registered.
-    const deadlinePassed = variant.registrationEnd < new Date()
-    const notOpen = !deadlinePassed && registrationStart > new Date()
-    const waitOutlastsRegistration = dotPunishment?.type === 'timeout' && registrationStart >= variant.registrationEnd
-    const hasPlace = registration?.state === 'IN_QUOTA'
-    const mayAskDeregistration = hasPlace && event.bindingRegistration && !registration.attendedAt
-        && event.eventStart > new Date()
+    const closed = period.state === 'CLOSED'
+    const notOpen = period.state === 'NOT_OPEN'
+    const waitOutlastsRegistration = dotPunishment?.type === 'timeout' && period.opensAt >= variant.registrationEnd
+    const leaveRefusal = registration && eventRegistrationActs.leave.refusalOf({ registration, event, variant }, now)
+    const mayAskDeregistration = registration !== null
+        && eventRegistrationActs.askToBeDeregistered.refusalOf({ registration, event }, now) === null
     const awaitsAnswer = registration?.deregistrationRequest?.state === 'OPEN'
-    const mayUnregister = registration !== null && !(hasPlace && (event.bindingRegistration || deadlinePassed))
+    const mayEditNote = eventRegistrationActs.editNote.refusalOf({ variant }, now) === null
     const isOfferedToRegister = !registration && !banned
-    const couldRegisterOnceOpen = !eligibility.seatRefusal && !deadlinePassed
+    const couldRegisterOnceOpen = !eligibility.seatRefusal && !closed
         && (eligibility.placeAvailable || event.waitingList)
     // A free place on a slotted variant is taken in the slot picked, and one waits for any slot.
     const picksSlot = slots !== null && isOfferedToRegister && couldRegisterOnceOpen && !notOpen
@@ -121,7 +122,8 @@ export default function RegistrationUI({
     // Also before the registration opens, so that no one spends its first minutes on it.
     const asksPhoneNumber = eligibility.phoneNumberMissing && couldRegisterOnceOpen
     const heldSlot = slots?.find(slot => slot.id === registration?.slotId)
-    const maySwitchSlot = heldSlot !== undefined && variant.registrationStart <= new Date() && !deadlinePassed
+    const maySwitchSlot = heldSlot !== undefined
+        && eventRegistrationActs.switchSlot.refusalOf({ variant }, now) === null
     const register = Submitter.bind(RegisterSubmitter, {
         params: {
             eventId: event.id,
@@ -164,7 +166,7 @@ export default function RegistrationUI({
             refreshOnSuccess
         />}
 
-        {registration && (mayUnregister
+        {registration && (leaveRefusal === null
             ? <Form.Form
                 submitter={Submitter.bind(UnregisterSubmitter, {
                     params: { registrationId: registration.id },
@@ -194,7 +196,7 @@ export default function RegistrationUI({
             props={attempt}
             submitText={eligibility.seatRefusal ?? (picksSlot && !pickedSlot ? 'Velg en tidsluke' : registerLabel({
                 notOpen,
-                closed: deadlinePassed,
+                closed,
                 placeAvailable: eligibility.placeAvailable,
                 waitingList: event.waitingList,
             }))}
@@ -211,7 +213,7 @@ export default function RegistrationUI({
             {waitOutlastsRegistration ? (
                 <p>Du har prikker, og påmeldingen stenger før ventetiden din er over.</p>
             ) : <>
-                <p>Påmeldingen åpner om <CountDown referenceDate={registrationStart} /></p>
+                <p>Påmeldingen åpner om <CountDown referenceDate={period.opensAt} /></p>
                 {dotPunishment?.type === 'timeout' && (
                     <p>
                         Du har prikker og må derfor vente {minutesInWords(dotPunishment.punishmentMinutes)}{' '}
@@ -221,7 +223,7 @@ export default function RegistrationUI({
             </>}
         </Form.Allowed>}
 
-        {hasPlace && event.bindingRegistration && (
+        {leaveRefusal === 'PLACE_IS_BINDING' && (
             <p>
                 Påmeldingen er bindende. {mayAskDeregistration || awaitsAnswer
                     ? 'Arrangørene må melde deg av om du ikke kan komme.'
@@ -233,7 +235,7 @@ export default function RegistrationUI({
             mayAsk={mayAskDeregistration}
             buttonClassName={wideButtonClassName}
         />}
-        {hasPlace && !event.bindingRegistration && deadlinePassed && (
+        {leaveRefusal === 'PLACE_IS_KEPT_ONCE_CLOSED' && (
             <p>Påmeldingsfristen er over. Ta kontakt med arrangørene om du ikke kan komme.</p>
         )}
 
@@ -249,7 +251,7 @@ export default function RegistrationUI({
             buttonClassName={wideButtonClassName}
             refreshOnSuccess
         />}
-        {registration && !mayUnregister && <Form.Form
+        {registration && leaveRefusal !== null && <Form.Form
             submitter={Submitter.bind(UnregisterAsAdminSubmitter, {
                 params: { registrationId: registration.id },
                 authorizerData: access,
@@ -265,7 +267,7 @@ export default function RegistrationUI({
             <p>Du har for mange prikker og kan derfor ikke melde deg på arrangementer.</p>
         )}
 
-        {registration && !deadlinePassed && <Form.Form
+        {registration && mayEditNote && <Form.Form
             submitter={Submitter.bind(UpdateRegistrationNotesSubmitter, {
                 params: { registrationId: registration.id },
                 authorizerData: { ...access, registrantId: userId },
