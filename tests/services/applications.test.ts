@@ -461,6 +461,28 @@ describe('a period changed while others are at work in it', () => {
         expect(await participatingCommittees()).toEqual(new Set([first, last]))
     })
 
+    test('a committee takes its paragraph and link with it when it leaves, and the period those of the others', async () => {
+        const participations = await prisma.committeeParticipationInApplicationPeriod.findMany({
+            where: { applicationPeriodId: changedPeriodId },
+            select: { paragraphId: true, videoLinkId: true },
+        })
+        const cmsPartsLeft = async () => ({
+            paragraphs: await prisma.cmsParagraph.count({
+                where: { id: { in: participations.map(({ paragraphId }) => paragraphId) } },
+            }),
+            links: await prisma.cmsLink.count({
+                where: { id: { in: participations.map(({ videoLinkId }) => videoLinkId) } },
+            }),
+        })
+        expect(await cmsPartsLeft()).toEqual({ paragraphs: 3, links: 3 })
+
+        await removeCommittee()
+        expect(await cmsPartsLeft()).toEqual({ paragraphs: 2, links: 2 })
+
+        await destroyPeriod()
+        expect(await cmsPartsLeft()).toEqual({ paragraphs: 0, links: 0 })
+    })
+
     test('an application being deleted and the removal of its committee both go through', async () => {
         await apply(leaving)
         await apply(staying)
