@@ -1,4 +1,5 @@
 import '@ow-server-only'
+import { eventRegistrationActs } from './acts'
 import {
     eventRegistrationAttendanceSelection,
     eventRegistrationSelectionDetailed,
@@ -74,12 +75,12 @@ const register = defineSubOperation(eventRegistrationInternalContract.register, 
     transaction: 'OPENS',
     operation: async ({ prisma, params: { asAdmin, ...params } }) => {
         // The dots do not depend on the event, so they are read before its lock is taken.
-        const delayMs = asAdmin ? 0 : await delayOf(prisma, params.userId)
+        const minutesHeldBack = asAdmin ? 0 : await minutesHeldBackOf(prisma, params.userId)
         const { registration } = await changePlaces(prisma, params.eventId, async tx => {
             const variant = await resolveVariant(tx, params.eventId, params.variantId)
             await assertMayJoin(tx, variant, params.userId)
             if (!asAdmin) {
-                assertOpenForUser(variant, delayMs)
+                assertOpenForUser(variant, minutesHeldBack)
                 await assertHoldsRequiredSeat(tx, variant.event, params)
                 await assertHasRequiredPhoneNumber(tx, variant.event, params.userId)
             }
@@ -156,11 +157,7 @@ const remove = defineSubOperation(eventRegistrationInternalContract.remove, {
     },
 })
 
-/**
- * Unregisters, and lets `fixVariantPlaces` give the freed place on, with the slot it held. A user
- * gives a place up within the registration period of the variant, and never one of a binding event,
- * and leaves the waiting list at any time; an administrator removes any registration at any time.
- */
+/** Unregisters, and lets `fixVariantPlaces` give the freed place on, with the slot it held. */
 const unregister = defineSubOperation(eventRegistrationInternalContract.unregister, {
     read: false,
     transaction: 'OPENS',
@@ -177,20 +174,7 @@ const unregister = defineSubOperation(eventRegistrationInternalContract.unregist
                 tx.eventVariant.findUniqueOrThrow({ where: { id: variantId }, select: { registrationEnd: true } }),
             ])
 
-            if (!asAdmin && registration.state === 'IN_QUOTA') {
-                if (event.bindingRegistration) {
-                    throw new Smorekopp(
-                        'BAD PARAMETERS',
-                        'Påmeldingen er bindende. Ta kontakt med arrangørene om du ikke kan komme.'
-                    )
-                }
-                if (variant.registrationEnd < new Date()) {
-                    throw new Smorekopp(
-                        'BAD PARAMETERS',
-                        'Du kan ikke melde deg av etter påmeldingsfristen. Ta kontakt med arrangørene.'
-                    )
-                }
-            }
+            if (!asAdmin) eventRegistrationActs.leave.assertAllowed({ registration, event, variant }, new Date())
 
             const { slotId } = await remove.internalCall({
                 prisma: tx,
@@ -202,10 +186,9 @@ const unregister = defineSubOperation(eventRegistrationInternalContract.unregist
 })
 
 /**
- * Gives the slot a registration holds up for another free one of its variant. A user switches
- * their own while registration to the variant is open, and an administrator anyone's at any time,
- * a guest's too, and tells them of it. The registration keeps its place, its payment and its
- * attendance.
+ * Gives the slot a registration holds up for another free one of its variant. An administrator moves
+ * a guest's too, and whoever they move is told of it. The registration keeps its place, its payment
+ * and its attendance.
  */
 const moveToSlot = defineSubOperation(eventRegistrationInternalContract.moveToSlot, {
     read: false,
@@ -231,10 +214,7 @@ const moveToSlot = defineSubOperation(eventRegistrationInternalContract.moveToSl
                     where: { id: variantId },
                     select: { registrationStart: true, registrationEnd: true },
                 })
-                const now = new Date()
-                if (now < variant.registrationStart || variant.registrationEnd < now) {
-                    throw new Smorekopp('BAD PARAMETERS', 'Tidsluken kan bare byttes mens påmeldingen er åpen.')
-                }
+                eventRegistrationActs.switchSlot.assertAllowed({ variant }, new Date())
             }
             if (data.slotId === registration.slotId) return null
 
@@ -487,9 +467,7 @@ export const eventRegistrationOperations = {
                 where: { id: variantId },
                 select: { registrationEnd: true },
             })
-            if (variant.registrationEnd < new Date()) {
-                throw new Smorekopp('BAD PARAMETERS', 'Kan ikke endre påmelding etter påmeldingsfristen.')
-            }
+            eventRegistrationActs.editNote.assertAllowed({ variant }, new Date())
 
             return await prisma.eventRegistration.update({
                 where: { id: params.registrationId },
@@ -1143,28 +1121,27 @@ async function assertMayJoin(tx: Prisma.TransactionClient, variant: ResolvedVari
     }
 }
 
-/** How long the user's dots push the registration start back for them, in milliseconds; bans throw. */
-async function delayOf(prisma: PrismaPossibleTransaction<false>, userId: number) {
+/** How long the user's dots push the registration start back for them; bans throw. */
+async function minutesHeldBackOf(prisma: PrismaPossibleTransaction<false>, userId: number) {
     const punishment = await readDotPunishmentOfUser.internalCall({ params: { userId }, prisma })
     if (punishment.type === 'ban') {
         throw new Smorekopp('BAD PARAMETERS', 'Du har for mange prikker til å melde deg på arrangementer.')
     }
-    return punishment.type === 'timeout' ? punishment.punishmentMinutes * 60 * 1000 : 0
+    return eventRegistrationLib.minutesHeldBackBy(punishment)
 }
 
 /** The variant takes registration and is open now for the user. That they pass one of its quotas is the authorizer's. */
-function assertOpenForUser(variant: ResolvedVariant, delayMs: number) {
+function assertOpenForUser(variant: ResolvedVariant, minutesHeldBack: number) {
     if (!variant.quotas.some(quota => quota.places > 0)) {
         throw new Smorekopp('BAD PARAMETERS', 'Arrangementet har ikke påmelding.')
     }
-    const now = Date.now()
-    const opensAt = variant.registrationStart.getTime() + delayMs
-    if (variant.registrationEnd.getTime() < now) {
+    const { state, opensAt } = eventRegistrationLib.periodFor(variant, { now: new Date(), minutesHeldBack })
+    if (state === 'CLOSED') {
         throw new Smorekopp('BAD PARAMETERS', 'Påmeldingen er stengt.')
     }
-    if (opensAt > now) {
-        throw new Smorekopp('BAD PARAMETERS', delayMs > 0
-            ? `Du har prikker og kan derfor først melde deg på ${displayDate(new Date(opensAt))}.`
+    if (state === 'NOT_OPEN') {
+        throw new Smorekopp('BAD PARAMETERS', minutesHeldBack > 0
+            ? `Du har prikker og kan derfor først melde deg på ${displayDate(opensAt)}.`
             : 'Påmeldingen har ikke åpnet ennå.')
     }
 }
