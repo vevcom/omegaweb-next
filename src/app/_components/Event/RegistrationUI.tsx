@@ -26,7 +26,7 @@ import { eventRegistrationLib } from '@/services/events/registration/lib'
 import { displaySlot, slotClock } from '@/services/events/slots/display'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
-import type { RegistersInto } from './wayIn'
+import type { RegistersInto, WayIn } from './wayIn'
 import type { EventAccess, EventDetailed, EventVariantSummary } from '@/services/events/types'
 import type { DotPunishment, EventRegistrationOfUser } from '@/services/events/registration/types'
 import type { SlotOfVariant } from '@/services/events/slots/types'
@@ -52,17 +52,7 @@ type OwnRegistration = Pick<
     'id' | 'state' | 'note' | 'userId' | 'slotId' | 'attendedAt' | 'deregistrationRequest' | 'deregistrationDots'
 >
 
-export default function RegistrationUI({
-    pages,
-    event,
-    variant,
-    registration,
-    slots,
-    dotPunishment,
-    eligibility,
-    access,
-    variantQuotaVisibilities,
-}: {
+type Props = {
     /** The event pages the registration sits in, whose site's login a visitor is sent to. */
     pages: EventPages,
     event: Pick<
@@ -78,7 +68,19 @@ export default function RegistrationUI({
     access: EventAccess,
     /** The visibilities of the variant's quotas, one of which registering yourself takes. */
     variantQuotaVisibilities: VisibilityMatrix[],
-}) {
+}
+
+export default function RegistrationUI({
+    pages,
+    event,
+    variant,
+    registration,
+    slots,
+    dotPunishment,
+    eligibility,
+    access,
+    variantQuotaVisibilities,
+}: Props) {
     if (!variant.takesRegistration) {
         throw new Error('Kan bare vise påmeldingsknapp for en variant som har påmelding')
     }
@@ -88,7 +90,7 @@ export default function RegistrationUI({
     useRenderAt(eventRegistrationLib.periodFor(variant, { now, minutesHeldBack }).opensAt.getTime())
 
     const session = useSession()
-    const { pickedSlot, pick, attempt, onSwitched } = usePickedSlot(slots)
+    const slotPick = usePickedSlot(slots)
 
     // Only a user registers for an event. A company user is signed in already, so only a visitor is offered the login.
     if (session.data?.companyUser) {
@@ -101,90 +103,90 @@ export default function RegistrationUI({
         return <SiteLink href={loginHref}>Logg inn for å melde deg på</SiteLink>
     }
 
-    const { id: userId, username } = session.data.user
-    const banned = dotPunishment?.type === 'ban'
     const wayIn = registration
         ? null
         : wayInFor({ event, variant, slotted: slots !== null, dotPunishment, eligibility }, now)
-    const picksSlot = wayIn?.state === 'OPEN' && wayIn.into === 'SLOT'
-    const lacksSlot = picksSlot && !pickedSlot
-    const asksPhoneNumber = (wayIn?.state === 'OPEN' || wayIn?.state === 'NOT_OPEN') && wayIn.asksPhoneNumber
-    const leaveRefusal = registration && eventRegistrationActs.leave.refusalOf({ registration, event, variant }, now)
-    const mayAskDeregistration = registration !== null
-        && eventRegistrationActs.askToBeDeregistered.refusalOf({ registration, event }, now) === null
-    const awaitsAnswer = registration?.deregistrationRequest?.state === 'OPEN'
-    const mayEditNote = eventRegistrationActs.editNote.refusalOf({ variant }, now) === null
     const heldSlot = slots?.find(slot => slot.id === registration?.slotId)
     const maySwitchSlot = heldSlot !== undefined
         && eventRegistrationActs.switchSlot.refusalOf({ variant }, now) === null
-    const register = Submitter.bind(RegisterSubmitter, {
-        params: {
-            eventId: event.id,
-            variantId: variant.id,
-            userId,
-            slotId: picksSlot ? pickedSlot?.id : undefined,
-        },
-        authorizerData: { ...access, userId, variantQuotaVisibilities },
-    })
     const companySeesHolders = slots !== null && event.companyId !== null && eventKinds[event.kind].companySeesSchedule
-    const registerAsAdmin = Submitter.bind(RegisterAsAdminSubmitter, { authorizerData: access })
     const slotPicker = (picking: boolean) => slots && <EventSlotPicker
         slots={slots}
         heldSlotId={heldSlot?.id ?? null}
-        pickedSlotId={pickedSlot?.id ?? null}
-        onPick={pick}
+        pickedSlotId={slotPick.pickedSlot?.id ?? null}
+        onPick={slotPick.pick}
         picking={picking}
     />
-
-    const mayNotRegister = <ShownButton label="Du kan ikke melde deg på dette arrangementet" />
 
     return <>
         {companySeesHolders && <p className="m-0 text-base-content/80">
             Bedriften ser navn, e-post, klassetrinn og studieprogram for dem som har en tidsluke, og hvilken de har.
         </p>}
-        <Form.Allowed submitter={registerAsAdmin} fallback={slotPicker(picksSlot || maySwitchSlot)}>
+        <Form.Allowed
+            submitter={Submitter.bind(RegisterAsAdminSubmitter, { authorizerData: access })}
+            fallback={slotPicker(maySwitchSlot || (wayIn !== null && takesSlot(wayIn)))}
+        >
             {slotPicker(!registration || maySwitchSlot)}
         </Form.Allowed>
-        {heldSlot && <p className="m-0">Din tidsluke: <strong>{displaySlot(heldSlot)}</strong></p>}
-        {registration && maySwitchSlot && pickedSlot && <Form.Form
-            submitter={Submitter.bind(SwitchSlotSubmitter, {
-                params: { registrationId: registration.id },
-                authorizerData: { registrantId: registration.userId },
-            })}
-            props={{ onAttempt: attempt.onAttempt, onSwitched }}
-            defaultValues={{ slotId: pickedSlot.id }}
-            submitText={`Bytt til ${slotClock(pickedSlot)}`}
-            submitColor="neutral"
-            buttonClassName={wideButtonClassName}
-            refreshOnSuccess
+        {wayIn && <NotRegistered
+            wayIn={wayIn}
+            event={event}
+            variant={variant}
+            access={access}
+            variantQuotaVisibilities={variantQuotaVisibilities}
+            user={session.data.user}
+            slotPick={slotPick}
         />}
+        {registration && <Registered
+            registration={registration}
+            event={event}
+            variant={variant}
+            access={access}
+            userId={session.data.user.id}
+            banned={dotPunishment?.type === 'ban'}
+            heldSlot={heldSlot}
+            maySwitchSlot={maySwitchSlot}
+            slotPick={slotPick}
+            now={now}
+        />}
+    </>
+}
 
-        {registration && (leaveRefusal === null
-            ? <Form.Form
-                submitter={Submitter.bind(UnregisterSubmitter, {
-                    params: { registrationId: registration.id },
-                    authorizerData: { registrantId: registration.userId },
-                })}
-                submitText={registration.state === 'WAITING_LIST' ? 'Meld meg av ventelisten' : 'Meld meg av'}
-                submitColor="error"
-                buttonClassName={wideButtonClassName}
-                confirmation="Er du sikker på at du vil melde deg av?"
-                refreshOnSuccess
-            />
-            : <ShownButton label="Påmeldt" />)}
-        {wayIn?.state === 'BANNED' && <ShownButton label="Utestengt på grunn av prikker" />}
+type SlotPick = ReturnType<typeof usePickedSlot>
+
+function NotRegistered({ wayIn, event, variant, access, variantQuotaVisibilities, user, slotPick }: {
+    wayIn: WayIn,
+    user: { id: number, username: string },
+    slotPick: SlotPick,
+} & Pick<Props, 'event' | 'variant' | 'access' | 'variantQuotaVisibilities'>) {
+    const { pickedSlot, attempt } = slotPick
+    const lacksSlot = takesSlot(wayIn) && !pickedSlot
+    const asksPhoneNumber = (wayIn.state === 'OPEN' || wayIn.state === 'NOT_OPEN') && wayIn.asksPhoneNumber
+    const register = Submitter.bind(RegisterSubmitter, {
+        params: {
+            eventId: event.id,
+            variantId: variant.id,
+            userId: user.id,
+            slotId: takesSlot(wayIn) ? pickedSlot?.id : undefined,
+        },
+        authorizerData: { ...access, userId: user.id, variantQuotaVisibilities },
+    })
+    const mayNotRegister = <ShownButton label="Du kan ikke melde deg på dette arrangementet" />
+
+    return <>
+        {wayIn.state === 'BANNED' && <ShownButton label="Utestengt på grunn av prikker" />}
         {asksPhoneNumber && <Form.Allowed submitter={register} fallback={mayNotRegister}>
             <Form.Form
                 submitter={Submitter.bind(GivePhoneNumberSubmitter, {
-                    params: { username },
-                    authorizerData: { userField: { username } },
+                    params: { username: user.username },
+                    authorizerData: { userField: { username: user.username } },
                 })}
                 submitText="Lagre mobilnummeret"
                 buttonClassName={wideButtonClassName}
                 refreshOnSuccess
             />
         </Form.Allowed>}
-        {wayIn && wayIn.state !== 'BANNED' && !asksPhoneNumber && <Form.Form
+        {wayIn.state !== 'BANNED' && !asksPhoneNumber && <Form.Form
             submitter={register}
             props={attempt}
             submitText={lacksSlot ? 'Velg en tidsluke' : registerLabel(wayIn)}
@@ -197,7 +199,7 @@ export default function RegistrationUI({
             refreshOnSuccess
         />}
 
-        {wayIn?.state === 'NOT_OPEN' && <Form.Allowed submitter={register}>
+        {wayIn.state === 'NOT_OPEN' && <Form.Allowed submitter={register}>
             {wayIn.closesBeforeThen ? (
                 <p>Du har prikker, og påmeldingen stenger før ventetiden din er over.</p>
             ) : <>
@@ -211,6 +213,76 @@ export default function RegistrationUI({
             </>}
         </Form.Allowed>}
 
+        {/* A button of its own, so that it is clear it is not an ordinary registration. */}
+        <Form.Form
+            submitter={Submitter.bind(RegisterAsAdminSubmitter, { params: { eventId: event.id }, authorizerData: access })}
+            props={attempt}
+            defaultValues={{ userId: user.id, variantId: variant.id, slotId: pickedSlot?.id ?? null }}
+            submitText="Meld meg på som administrator"
+            submitColor="neutral"
+            buttonClassName={wideButtonClassName}
+            refreshOnSuccess
+        />
+        {wayIn.state === 'BANNED' && <BannedNotice />}
+    </>
+}
+
+function Registered({
+    registration,
+    event,
+    variant,
+    access,
+    userId,
+    banned,
+    heldSlot,
+    maySwitchSlot,
+    slotPick,
+    now,
+}: {
+    registration: OwnRegistration,
+    userId: number,
+    banned: boolean,
+    heldSlot: SlotOfVariant | undefined,
+    maySwitchSlot: boolean,
+    slotPick: SlotPick,
+    now: Date,
+} & Pick<Props, 'event' | 'variant' | 'access'>) {
+    const { pickedSlot, attempt, onSwitched } = slotPick
+    const leaveRefusal = eventRegistrationActs.leave.refusalOf({ registration, event, variant }, now)
+    const mayAskDeregistration = eventRegistrationActs.askToBeDeregistered
+        .refusalOf({ registration, event }, now) === null
+    const awaitsAnswer = registration.deregistrationRequest?.state === 'OPEN'
+    const mayEditNote = eventRegistrationActs.editNote.refusalOf({ variant }, now) === null
+
+    return <>
+        {heldSlot && <p className="m-0">Din tidsluke: <strong>{displaySlot(heldSlot)}</strong></p>}
+        {maySwitchSlot && pickedSlot && <Form.Form
+            submitter={Submitter.bind(SwitchSlotSubmitter, {
+                params: { registrationId: registration.id },
+                authorizerData: { registrantId: registration.userId },
+            })}
+            props={{ onAttempt: attempt.onAttempt, onSwitched }}
+            defaultValues={{ slotId: pickedSlot.id }}
+            submitText={`Bytt til ${slotClock(pickedSlot)}`}
+            submitColor="neutral"
+            buttonClassName={wideButtonClassName}
+            refreshOnSuccess
+        />}
+
+        {leaveRefusal === null
+            ? <Form.Form
+                submitter={Submitter.bind(UnregisterSubmitter, {
+                    params: { registrationId: registration.id },
+                    authorizerData: { registrantId: registration.userId },
+                })}
+                submitText={registration.state === 'WAITING_LIST' ? 'Meld meg av ventelisten' : 'Meld meg av'}
+                submitColor="error"
+                buttonClassName={wideButtonClassName}
+                confirmation="Er du sikker på at du vil melde deg av?"
+                refreshOnSuccess
+            />
+            : <ShownButton label="Påmeldt" />}
+
         {leaveRefusal === 'PLACE_IS_BINDING' && (
             <p>
                 Påmeldingen er bindende. {mayAskDeregistration || awaitsAnswer
@@ -218,7 +290,7 @@ export default function RegistrationUI({
                     : 'Ta kontakt med arrangørene om du ikke kan komme.'}
             </p>
         )}
-        {registration?.state === 'IN_QUOTA' && <RequestDeregistration
+        {registration.state === 'IN_QUOTA' && <RequestDeregistration
             registration={registration}
             mayAsk={mayAskDeregistration}
             buttonClassName={wideButtonClassName}
@@ -227,19 +299,8 @@ export default function RegistrationUI({
             <p>Påmeldingsfristen er over. Ta kontakt med arrangørene om du ikke kan komme.</p>
         )}
 
-        {/* Administrators of the event register outside the registration period and past their own dots,
-            and give up a place of a binding event or after the deadline, through buttons of their own,
-            so that it is clear it is not an ordinary registration. */}
-        {!registration && <Form.Form
-            submitter={Submitter.bind(registerAsAdmin, { params: { eventId: event.id } })}
-            props={attempt}
-            defaultValues={{ userId, variantId: variant.id, slotId: pickedSlot?.id ?? null }}
-            submitText="Meld meg på som administrator"
-            submitColor="neutral"
-            buttonClassName={wideButtonClassName}
-            refreshOnSuccess
-        />}
-        {registration && leaveRefusal !== null && <Form.Form
+        {/* A button of its own, so that it is clear it is not the ordinary way to leave. */}
+        {leaveRefusal !== null && <Form.Form
             submitter={Submitter.bind(UnregisterAsAdminSubmitter, {
                 params: { registrationId: registration.id },
                 authorizerData: access,
@@ -250,12 +311,9 @@ export default function RegistrationUI({
             confirmation="Er du sikker på at du vil melde deg av?"
             refreshOnSuccess
         />}
+        {banned && <BannedNotice />}
 
-        {banned && (
-            <p>Du har for mange prikker og kan derfor ikke melde deg på arrangementer.</p>
-        )}
-
-        {registration && mayEditNote && <Form.Form
+        {mayEditNote && <Form.Form
             submitter={Submitter.bind(UpdateRegistrationNotesSubmitter, {
                 params: { registrationId: registration.id },
                 authorizerData: { ...access, registrantId: userId },
@@ -264,6 +322,14 @@ export default function RegistrationUI({
             submitText="Oppdater notat"
         />}
     </>
+}
+
+function BannedNotice() {
+    return <p>Du har for mange prikker og kan derfor ikke melde deg på arrangementer.</p>
+}
+
+function takesSlot(wayIn: WayIn) {
+    return wayIn.state === 'OPEN' && wayIn.into === 'SLOT'
 }
 
 /** A greyed button where there is nothing to submit, which says how the registration stands. */
