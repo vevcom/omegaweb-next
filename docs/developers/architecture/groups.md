@@ -32,6 +32,14 @@ A page that lays out more with the members and shows it by one of those authoriz
 
 The compiler does not find every place that lists the types: a new type is also added to `checkGroupValidity` in `groups/assertGroupValidity.ts`, `groupLib.inferNameIfValid` in `groups/lib.ts`, the generics of `groups/types.ts`, `groupsWithRelationsIncluder` and `readGroupsOfUserIncluder`, the lockers' reservation includer and the mail traversal's `groupTypeRelations`.
 
+## Who may read the members
+
+**Reading the members of a group gives out the users behind the memberships**, so the `readMembers` of every type takes `USERS_USE` beside the type's own read permission, `requireReadGroupMembers` in `groups/auth.ts`. The type's own is not enough: it may be a default permission, which a visitor who is not signed in holds too, as `CLASS_USE` and `MANUAL_GROUP_USE` are in development, and any other may be made one later.
+
+A type whose members are managed on the site, a committee, an interest group, a manual group, a study programme or a revue sub group, takes `requireReadManagedGroupMembers`, which lets in the group's own admin besides. They manage the members without the type's admin permission, and the pages that offer it read the members first. Classes and omega membership groups, whose members are decided elsewhere, do not take it.
+
+A user may always read their own memberships. Reading another's takes the type's read permission and `USERS_USE`, `requireReadMembershipsOfUser`. Those in a revue sub group take `USERS_USE` alone.
+
 ## Pensioned groups
 
 **A pensioned group** is history, and every operation that would change one refuses it by its authorizer: the authorizer ANDs `groupNotPensioned` from `groups/auth.ts` after its own, `Require.allOf(authorizer, groupNotPensioned)`, so one who may not act on the group is told that first, and takes `{ pensioned }`, which the server reads with `isGroupPensioned` in `groupChecks.ts` and a page gives from the group it shows, as `authorizerData: { groupId, pensioned: group.pensioned }`, deciding nothing of it itself.
