@@ -1,6 +1,7 @@
 'use client'
 import EventSlotPicker from './EventSlotPicker'
 import RequestDeregistration from './RequestDeregistration'
+import { registerLabel, wayInFor } from './wayIn'
 import {
     GivePhoneNumberSubmitter,
     RegisterAsAdminSubmitter,
@@ -25,6 +26,7 @@ import { eventRegistrationLib } from '@/services/events/registration/lib'
 import { displaySlot, slotClock } from '@/services/events/slots/display'
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
+import type { RegistersInto } from './wayIn'
 import type { EventAccess, EventDetailed, EventVariantSummary } from '@/services/events/types'
 import type { DotPunishment, EventRegistrationOfUser } from '@/services/events/registration/types'
 import type { SlotOfVariant } from '@/services/events/slots/types'
@@ -82,11 +84,8 @@ export default function RegistrationUI({
     }
 
     const now = new Date()
-    const period = eventRegistrationLib.periodFor(variant, {
-        now,
-        minutesHeldBack: eventRegistrationLib.minutesHeldBackBy(dotPunishment),
-    })
-    useRenderAt(period.opensAt.getTime())
+    const minutesHeldBack = eventRegistrationLib.minutesHeldBackBy(dotPunishment)
+    useRenderAt(eventRegistrationLib.periodFor(variant, { now, minutesHeldBack }).opensAt.getTime())
 
     const session = useSession()
     const { pickedSlot, pick, attempt, onSwitched } = usePickedSlot(slots)
@@ -104,23 +103,17 @@ export default function RegistrationUI({
 
     const { id: userId, username } = session.data.user
     const banned = dotPunishment?.type === 'ban'
-    const closed = period.state === 'CLOSED'
-    const notOpen = period.state === 'NOT_OPEN'
-    const waitOutlastsRegistration = dotPunishment?.type === 'timeout' && period.opensAt >= variant.registrationEnd
+    const wayIn = registration
+        ? null
+        : wayInFor({ event, variant, slotted: slots !== null, dotPunishment, eligibility }, now)
+    const picksSlot = wayIn?.state === 'OPEN' && wayIn.into === 'SLOT'
+    const lacksSlot = picksSlot && !pickedSlot
+    const asksPhoneNumber = (wayIn?.state === 'OPEN' || wayIn?.state === 'NOT_OPEN') && wayIn.asksPhoneNumber
     const leaveRefusal = registration && eventRegistrationActs.leave.refusalOf({ registration, event, variant }, now)
     const mayAskDeregistration = registration !== null
         && eventRegistrationActs.askToBeDeregistered.refusalOf({ registration, event }, now) === null
     const awaitsAnswer = registration?.deregistrationRequest?.state === 'OPEN'
     const mayEditNote = eventRegistrationActs.editNote.refusalOf({ variant }, now) === null
-    const isOfferedToRegister = !registration && !banned
-    const couldRegisterOnceOpen = !eligibility.seatRefusal && !closed
-        && (eligibility.placeAvailable || event.waitingList)
-    // A free place on a slotted variant is taken in the slot picked, and one waits for any slot.
-    const picksSlot = slots !== null && isOfferedToRegister && couldRegisterOnceOpen && !notOpen
-        && eligibility.placeAvailable
-    const mayRegister = couldRegisterOnceOpen && !notOpen && !(picksSlot && !pickedSlot)
-    // Also before the registration opens, so that no one spends its first minutes on it.
-    const asksPhoneNumber = eligibility.phoneNumberMissing && couldRegisterOnceOpen
     const heldSlot = slots?.find(slot => slot.id === registration?.slotId)
     const maySwitchSlot = heldSlot !== undefined
         && eventRegistrationActs.switchSlot.refusalOf({ variant }, now) === null
@@ -179,8 +172,8 @@ export default function RegistrationUI({
                 refreshOnSuccess
             />
             : <ShownButton label="Påmeldt" />)}
-        {!registration && banned && <ShownButton label="Utestengt på grunn av prikker" />}
-        {isOfferedToRegister && asksPhoneNumber && <Form.Allowed submitter={register} fallback={mayNotRegister}>
+        {wayIn?.state === 'BANNED' && <ShownButton label="Utestengt på grunn av prikker" />}
+        {asksPhoneNumber && <Form.Allowed submitter={register} fallback={mayNotRegister}>
             <Form.Form
                 submitter={Submitter.bind(GivePhoneNumberSubmitter, {
                     params: { username },
@@ -191,32 +184,27 @@ export default function RegistrationUI({
                 refreshOnSuccess
             />
         </Form.Allowed>}
-        {isOfferedToRegister && !asksPhoneNumber && <Form.Form
+        {wayIn && wayIn.state !== 'BANNED' && !asksPhoneNumber && <Form.Form
             submitter={register}
             props={attempt}
-            submitText={eligibility.seatRefusal ?? (picksSlot && !pickedSlot ? 'Velg en tidsluke' : registerLabel({
-                notOpen,
-                closed,
-                placeAvailable: eligibility.placeAvailable,
-                waitingList: event.waitingList,
-            }))}
+            submitText={lacksSlot ? 'Velg en tidsluke' : registerLabel(wayIn)}
             buttonClassName={wideButtonClassName}
-            confirmation={mayRegister && event.bindingRegistration
-                ? bindingConfirmation(eligibility.placeAvailable)
+            confirmation={wayIn.state === 'OPEN' && !lacksSlot && event.bindingRegistration
+                ? bindingConfirmation(wayIn.into)
                 : undefined}
-            disabled={!mayRegister}
+            disabled={wayIn.state !== 'OPEN' || lacksSlot}
             fallback={mayNotRegister}
             refreshOnSuccess
         />}
 
-        {isOfferedToRegister && !eligibility.seatRefusal && notOpen && <Form.Allowed submitter={register}>
-            {waitOutlastsRegistration ? (
+        {wayIn?.state === 'NOT_OPEN' && <Form.Allowed submitter={register}>
+            {wayIn.closesBeforeThen ? (
                 <p>Du har prikker, og påmeldingen stenger før ventetiden din er over.</p>
             ) : <>
-                <p>Påmeldingen åpner om <CountDown referenceDate={period.opensAt} /></p>
-                {dotPunishment?.type === 'timeout' && (
+                <p>Påmeldingen åpner om <CountDown referenceDate={wayIn.opensAt} /></p>
+                {wayIn.minutesHeldBack > 0 && (
                     <p>
-                        Du har prikker og må derfor vente {minutesInWords(dotPunishment.punishmentMinutes)}{' '}
+                        Du har prikker og må derfor vente {minutesInWords(wayIn.minutesHeldBack)}{' '}
                         etter ordinær påmeldingsstart med å melde deg på.
                     </p>
                 )}
@@ -283,23 +271,11 @@ function ShownButton({ label }: { label: string }) {
     return <SubmitButton success={false} color="primary" className={wideButtonClassName} disabled>{label}</SubmitButton>
 }
 
-function registerLabel({ notOpen, closed, placeAvailable, waitingList }: {
-    notOpen: boolean,
-    closed: boolean,
-    placeAvailable: boolean,
-    waitingList: boolean,
-}) {
-    if (notOpen) return 'Meld meg på'
-    if (closed) return 'Påmeldingen er over'
-    if (!placeAvailable) return waitingList ? 'Meld meg på ventelisten' : 'Fullt'
-    return 'Meld meg på'
-}
-
 /** What is asked of one who registers for a binding event: a place binds them, the waiting list does not. */
-function bindingConfirmation(placeAvailable: boolean) {
-    return placeAvailable
-        ? 'Påmeldingen er bindende. Er du sikker på at du vil melde deg på?'
-        : 'Påmeldingen er bindende fra du får plass. Er du sikker på at du vil melde deg på ventelisten?'
+function bindingConfirmation(into: RegistersInto) {
+    return into === 'WAITING_LIST'
+        ? 'Påmeldingen er bindende fra du får plass. Er du sikker på at du vil melde deg på ventelisten?'
+        : 'Påmeldingen er bindende. Er du sikker på at du vil melde deg på?'
 }
 
 /**
