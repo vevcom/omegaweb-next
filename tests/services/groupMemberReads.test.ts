@@ -107,6 +107,25 @@ describe('reading the members of a managed group', () => {
     })
 })
 
+describe('reading the memberships of a user', () => {
+    const { readMembershipsOfUser } = manualGroupOperations
+    const readBy = (reader: Partial<UserFiltered>, permissions: Permission[]) => readMembershipsOfUser({
+        params: { userId },
+        session: testSession({ user: { ...user, ...reader }, permissions }),
+    })
+
+    test('the user reads their own with no permission', async () => {
+        await expect(readBy({}, [])).resolves.toMatchObject([{ groupId }])
+    })
+
+    test('another user takes USERS_USE beside the permission of the group type', async () => {
+        const other = { id: userId + 1 }
+        await expect(readBy(other, ['MANUAL_GROUP_USE'])).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(readBy(other, ['USERS_USE'])).rejects.toThrow(new Smorekopp('UNAUTHORIZED'))
+        await expect(readBy(other, ['MANUAL_GROUP_USE', 'USERS_USE'])).resolves.toMatchObject([{ groupId }])
+    })
+})
+
 describe('reading the groups of a user', () => {
     const readGroupsOfUser = (session: AnySession) => groupOperations.readGroupsOfUser({ params: { userId }, session })
 
