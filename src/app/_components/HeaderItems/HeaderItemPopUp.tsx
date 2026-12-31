@@ -18,14 +18,15 @@ import type { PropTypes as PopUpProps } from '@/components/PopUp/PopUp'
 
 type PropTypes = Omit<PopUpProps, 'showButtonContent'> & { scale?: number, label?: string }
 
-/** A button that shows only its icon says what it opens in `ariaLabel`, unless it is given words to show. */
-type IconPropTypes = PropTypes & ({ ariaLabel: string } | { label: string })
+type AccessibleName = { ariaLabel: string } | { label: string }
 
-function createIconPopUp(icon: FontAwesomeIconProps['icon'], scale?: number): (props: IconPropTypes) => React.ReactNode {
-    return createHeaderItemPopUp(icon, scale)
+type ButtonLooks = { icon: FontAwesomeIconProps['icon'] | null, scale?: number, label?: string }
+
+function createIconPopUp(looks: Omit<ButtonLooks, 'label'>): (props: PropTypes & AccessibleName) => React.ReactNode {
+    return createHeaderItemPopUp(looks)
 }
 
-function createHeaderItemPopUp(icon: FontAwesomeIconProps['icon'] | null, scale = 40, defaultLabel?: string) {
+function createHeaderItemPopUp({ icon, scale = 40, label: defaultLabel }: ButtonLooks) {
     return function HeadItemPopUp({ showButtonClass, children, scale: overrideScale, label = defaultLabel, ...props }:
                                   PropTypes) {
         const buttonScale = overrideScale ?? scale
@@ -64,60 +65,16 @@ function createHeaderItemPopUp(icon: FontAwesomeIconProps['icon'] | null, scale 
     }
 }
 
-/**
- * Component that is a popup using the + icon mostly used as header items to
- * f.ex add users or create new ombul, image, ...
- * Often a Form will be rendered as children
- */
-export const AddHeaderItemPopUp = createHeaderItemPopUp(faPlus, 40, 'Ny')
+export const AddHeaderItemPopUp = createHeaderItemPopUp({ icon: faPlus, label: 'Ny' })
+export const ArchiveHeaderItemPopUp = createHeaderItemPopUp({ icon: faArchive, label: 'Arkiv' })
+export const ScanHeaderItemPopUp = createHeaderItemPopUp({ icon: faQrcode, label: 'Skann' })
+export const AdminHeaderItemPopUp = createHeaderItemPopUp({ icon: null, label: 'Administrer' })
 
-/**
- * Component that can be used to show a help pop up for a page
- */
-export const HelpHeaderItemPopUp = createIconPopUp(faQuestionCircle, 18)
-
-/**
- * Component that can be used to show a settings pop up for a page
- */
-export const SettingsHeaderItemPopUp = createIconPopUp(faCog, 18)
-
-/**
- * Component that can be used to show a pop up about the users of a page. No page uses it now, but
- * the design system shows it, see .design-sync.
- */
-export const UsersHeaderItemPopUp = createIconPopUp(faUsers, 18)
-
-/**
- * Component that can be used to show an upload pop up for a page
- */
-export const UploadHeaderItemPopUp = createIconPopUp(faUpload)
-
-/**
- * Component that can be used to show a visibility pop up for a page
- */
-export const VisibilityHeaderItemPopUp = createIconPopUp(faEye)
-
-/**
- * Component that can be used to show a tag pop up for a page
- */
-export const TagHeaderItemPopUp = createIconPopUp(faTag)
-
-/**
- * Component that can be used to show what a list is filtered by in a pop up
- */
-export const FilterHeaderItemPopUp = createIconPopUp(faFilter)
-
-/**
- * Component that can be used to show a archive pop up for a page
- */
-export const ArchiveHeaderItemPopUp = createHeaderItemPopUp(faArchive, 40, 'Arkiv')
-
-/**
- * Component that can be used to open a QR code scanner in a pop up
- */
-export const ScanHeaderItemPopUp = createHeaderItemPopUp(faQrcode, 40, 'Skann')
-
-/**
- * Component that can be used to open everything there is to administrate on a page, by name
- */
-export const AdminHeaderItemPopUp = createHeaderItemPopUp(null, 40, 'Administrer')
+export const HelpHeaderItemPopUp = createIconPopUp({ icon: faQuestionCircle, scale: 18 })
+export const SettingsHeaderItemPopUp = createIconPopUp({ icon: faCog, scale: 18 })
+/** No page uses it now, but the design system shows it, see .design-sync. */
+export const UsersHeaderItemPopUp = createIconPopUp({ icon: faUsers, scale: 18 })
+export const UploadHeaderItemPopUp = createIconPopUp({ icon: faUpload })
+export const VisibilityHeaderItemPopUp = createIconPopUp({ icon: faEye })
+export const TagHeaderItemPopUp = createIconPopUp({ icon: faTag })
+export const FilterHeaderItemPopUp = createIconPopUp({ icon: faFilter })
