@@ -2,7 +2,7 @@
 
 **An event may be linked to another**, one to one: `Event.linkedEventId` is unique, and the linked event's `linkedFrom` is the other side. Which kind links to which is `linksTo` in `kinds.ts`, today a speed interview to a company presentation, and `saveSetup` refuses any other link and an event that has another linked to it already, under the `lockEvent` of the event linked to, so the second of two at once is refused too. Deleting either event leaves the other without a link.
 
-The link is set and cleared only by `saveSetup`, whose authorizer has `mayLinkEvent` ANDed in as it has `mayPutCompany`: any event a save names as the linked one, also the one linked already, takes administrating it, so which one is linked cannot be found by trying ids, while clearing the link takes nothing more. It takes `{ linksEvent }`, which the operation's `authorizerData` reads from the write. A page or a form gives the data `withNothingPicked(access)` makes.
+The link is set and cleared only by `saveSetup`, whose authorizer has `mayLinkEvent` ANDed in as it has `mayPutCompany`: any event a save names as the linked one, also the one linked already, takes administrating it, while clearing the link takes nothing more. One reason is that no other event can be linked to that one after. The other is that which event is linked cannot be found by trying ids. It takes `{ linksEvent }`, which the operation's `authorizerData` reads from the write. A page or a form gives the data `withNothingPicked(access)` makes.
 
 ## The link in the setup form
 

@@ -6,28 +6,20 @@ import type { EventCanView, Prisma } from '@/prisma-generated-pn-types'
 import type { VisibilityMatrix } from '@/services/visibility/types'
 import type { EventAccess } from './types'
 
-/**
- * Whether no one administrates an event but those with EVENT_ADMIN: it has no requirements, or one
- * without conditions, which passes no one.
- */
-export function hasNoAdministrators(adminVisibility: VisibilityMatrix) {
-    return adminVisibility.requirements.length === 0
-        || adminVisibility.requirements.some(requirement => requirement.conditions.length === 0)
+/** A message would be joined to every refusal, also that of an event without a company. */
+const NO_MESSAGE = ''
+
+export function hasNoAdministrators({ requirements }: VisibilityMatrix) {
+    const passesNoOne = ({ conditions }: VisibilityMatrix['requirements'][number]) => conditions.length === 0
+    return requirements.length === 0 || requirements.some(passesNoOne)
 }
 
-/** Whether the event is a draft its creator holds, which is one no one administrates. */
 export function creatorHoldsDraft(
     { published, creatorId, adminVisibility }: Pick<EventAccess, 'published' | 'creatorId' | 'adminVisibility'>,
 ) {
     return !published && creatorId !== null && hasNoAdministrators(adminVisibility)
 }
 
-/**
- * The admin visibility of an event decides who may change it, its quotas and its registrations.
- * EVENT_ADMIN bypasses it for every event. The creator holds a draft while no one administrates it,
- * as with one made from just a name, and a host chosen later takes over at once. Needs
- * `{ adminVisibility, published, creatorId }` supplied via `.data()`.
- */
 const isCreatorOfDraft = Require.custom<{ published: boolean, creatorId: number | null, adminVisibility: VisibilityMatrix }>(
     ({ session, ...draft }) => creatorHoldsDraft(draft) && session.user?.id === draft.creatorId
 )
@@ -38,44 +30,22 @@ export const eventAdminLevel = Require.anyOf(
     isCreatorOfDraft,
 )
 
-/**
- * Passes when the event's `published` flag, supplied via `.data()`, is `expected`. It fails
- * without a message of its own: it only picks which authorizer applies, and the message of the one
- * that was checked is the one worth reporting.
- */
-export const isPublished = (expected: boolean) => Require.custom<{ published: boolean }>(
-    ({ published }) => (published === expected ? { success: true } : { success: false })
+export const isPublished = (expected: boolean) => requireSilently<{ published: boolean }>(
+    ({ published }) => published === expected
 )
 
-/**
- * Passes when the event is published and marked as viewable by all, so that no visibility is
- * checked. Needs `{ published, canBeViewedBy }` supplied via `.data()`. Like `isPublished`, it fails
- * without a message of its own.
- */
-const isViewableByAll = Require.custom<{ published: boolean, canBeViewedBy: EventCanView }>(
-    ({ published, canBeViewedBy }) => (published && canBeViewedBy === 'ALL' ? { success: true } : { success: false })
+const isViewableByAll = requireSilently<{ published: boolean, canBeViewedBy: EventCanView }>(
+    ({ published, canBeViewedBy }) => published && canBeViewedBy === 'ALL'
 )
 
-/**
- * Who may see an event: everyone when it is published and viewable by all, those who administrate
- * it, the users of its company, and, once published, anyone passing the visibility of one of its
- * quotas. A draft is its administrators' and its company's alone. The authorizers that build on
- * this one for more than reading also require a user, so a company user only reads. Needs
- * `EventAccess` (see types.ts) supplied via `.data()`.
- */
 export const canSeeEvent = Require.anyOf(
     isViewableByAll,
     eventAdminLevel,
-    // No message of its own, which would be joined to every refusal, also of an event without a company.
-    Require.companyMember({ errorMessage: '' }),
+    Require.companyMember({ errorMessage: NO_MESSAGE }),
     isPublished(true).anyVisibility({ key: 'quotaVisibilities' }),
 )
 
-/**
- * The same authorizer as `canSeeEvent`, as the visibilities that show the event, any one of which is
- * enough. Those with EVENT_ADMIN see it besides, so do the users of its company, and so does the
- * creator while `creatorHoldsDraft`.
- */
+/** What `canSeeEvent` asks of the visibilities, any one of which is enough. */
 export function visibilitiesShowingEvent(
     { published, canBeViewedBy, adminVisibility, quotaVisibilities }: EventAccess,
 ): VisibilityMatrix[] {
@@ -83,34 +53,16 @@ export function visibilitiesShowingEvent(
     return [adminVisibility, ...(published ? quotaVisibilities : [])]
 }
 
-/**
- * Passes when a write puts no company on the event but the one it has, as keeping or clearing it
- * does. Needs `{ setsCompany }` supplied via `.data()`. Like `isPublished`, it fails without a
- * message of its own.
- */
-const keepsCompany = Require.custom<{ setsCompany: boolean }>(
-    ({ setsCompany }) => (setsCompany ? { success: false } : { success: true })
-)
+const keepsCompany = requireSilently<{ setsCompany: boolean }>(({ setsCompany }) => !setsCompany)
 
-/** Putting a company on an event takes the right to read the companies, on top of the write's own authorizer. */
 export const mayPutCompany = Require.anyOf(keepsCompany, canReadCompanies)
 
-/**
- * Linking an event to another takes administrating the linked event, on top
- * of the write's own authorizer, since no other event can be linked to that one after. Clearing
- * the link takes no more. Needs `{ linksEvent }` supplied via `.data()`: the `EventAccess` of
- * the linked event a write names, or null when it names none.
- */
 export const mayLinkEvent = Require.custom<{ linksEvent: EventAccess | null }>(
     ({ session, linksEvent }) => linksEvent === null
         || eventAdminLevel.data(linksEvent).auth(session).authorized,
     { errorMessage: 'Du kan bare koble til en bedriftspresentasjon du administrerer.' },
 )
 
-/**
- * The data of the authorizer that saves the setup, before anything is picked that `mayPutCompany`
- * or `mayLinkEvent` ask more for. The server reads them from what is saved.
- */
 export function withNothingPicked(access: EventAccess) {
     return { ...access, setsCompany: false, linksEvent: null }
 }
@@ -141,18 +93,17 @@ export function eventsSeenBy(session: SessionMaybeUser): Prisma.EventWhereInput 
     }
 }
 
-/** `eventsSeenBy` as a filter over a list of events. EVENT_ADMIN lists them unfiltered. */
 export const visibleEvents = Require.permission('EVENT_ADMIN').or().filter(({ session }) => eventsSeenBy(session))
 
-/** The events the session administrates as a filter over a list of events. EVENT_ADMIN lists them unfiltered. */
 export const administeredEvents = Require.permission('EVENT_ADMIN').or()
     .filter(({ session }) => ({ OR: eventsAdministeredBy(session) }))
 
-/**
- * Lets everyone in with a filter of the events the session may see, for what is said of the event
- * linked to the one an entry is about. The entry's own authorizer goes in its `allOf`. EVENT_ADMIN
- * sees them all.
- */
+/** Refuses no one, so the entry's own authorizer goes in its `allOf`. */
 export const withEventsSeen = Require.filter(({ session }): Prisma.EventWhereInput => (
     session.permissions.includes('EVENT_ADMIN') ? {} : eventsSeenBy(session)
 ))
+
+/** For a check that only chooses which authorizer applies: the message worth reporting is that of the one chosen. */
+function requireSilently<Data extends object>(holds: (data: Data) => boolean) {
+    return Require.custom<Data>(data => (holds(data) ? { success: true } : { success: false }))
+}
