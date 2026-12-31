@@ -37,7 +37,7 @@ The event's page is told only whether a number is missing, `phoneNumberMissing` 
 
 An operation reads the facts and calls the act's `assertAllowed`. For what one does with one's own registration, the event's page asks the act's `refusalOf` for the name of the refusal, shows or leaves out the button by it, and has words of its own, so a new refusal is a new entry in the list and holds on both sides. No page asks about the approval. An administrator who acts for someone is not held to `leave` and `switchSlot`.
 
-What takes more than the registration, its event and its variant, such as whether a slot is free, is refused in the operation. So is asking without a place or while a request is open, and switching without a slot. Registering is refused there too, and the page gives its refusals in another order and other words. The two share the registration period, `eventRegistrationLib.periodFor`, which counts the minutes a user is held back by their dots.
+What takes more than the registration, its event and its variant, such as whether a slot is free, is refused in the operation. So is asking without a place or while a request is open, and switching without a slot. Registering is refused there too, and the page gives its refusals in another order and other words, by `wayInFor` (`_components/Event/wayIn.ts`), which says how registering stands for one who is not registered. The two share the registration period, `eventRegistrationLib.periodFor`, which counts the minutes a user is held back by their dots.
 
 ## A change of who holds a place
 
