@@ -73,6 +73,14 @@ Each kind has the pages it belongs on, in `src/app/_pageKits/events/homePages.ts
 
 The compiler asks for the entries, and does not find the route folder of the mount or an event of the kind in the dev seeder. A kind with home pages on the career site is then among `careerEventKinds`, and takes two things more: its entry in the career navigation, and its channel in the `eventKindNotificationChannels` of `careersServerCapabilities`, which the student's page shows.
 
+## Who may see and administrate an event
+
+**The admin visibility of an event** decides who may change it, its quotas and its registrations, `eventAdminLevel` in `events/auth.ts`. `EVENT_ADMIN` bypasses it. The creator holds a draft while no one administrates it, as one made from just a name, and a host chosen later takes over at once.
+
+**An event is seen**, `canSeeEvent`, by those who administrate it and the users of its company, by everyone once it is published and viewable by all, and otherwise, once published, by whoever passes the visibility of one of its quotas. A draft is its administrators' and its company's alone.
+
+A list of events is filtered by the same, written as where clauses, `eventsAdministeredBy` and `eventsSeenBy`, and `visibilitiesShowingEvent` gives the visibilities that show an event, for the page to describe. These three change together with the two authorizers. Those with `EVENT_ADMIN`, the users of the event's company and the creator who holds a draft see it without passing any of those visibilities.
+
 ## The company of an event
 
 **A company** is not a matter of kind. An event of any kind may have one, `Event.companyId`, set in its setup form.
