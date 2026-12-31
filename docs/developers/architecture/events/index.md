@@ -43,6 +43,8 @@ What takes more than the registration, its event and its variant, such as whethe
 
 **A change of who holds a place** goes through `changePlaces` (`registration/fixState.ts`), which takes the event's lock first, gives the change the time to wait for it that a sign-up has, and tells those taken off the waiting list once it is saved. The change fixes the places itself with `fixVariantPlaces`.
 
+`fixVariantPlaces` reads the variant under the lock, and `planPlaces` (`registration/placePlan.ts`) decides from what it read, without the database, who goes back to the waiting list, who is seated in which quota and slot, and who is told. That is a `PlacePlan`, which `fixVariantPlaces` then writes. A new condition for a place goes in `planPlaces`, and what it needs to know in `VariantPlaces`.
+
 What changes something else of the registrations under the lock goes through `underEventLock` (`registration/queue.ts`). `eventOperations.destroy` does neither, since it takes a linking event's lock before the event's.
 
 ## The channel of a kind
