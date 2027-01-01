@@ -2,6 +2,7 @@ import logger from '@/lib/logger'
 import { PrismaClient } from '@/prisma-generated-pn-client'
 import { tableWatch } from '@/prisma/tableWatch/watch'
 import { PrismaPg } from '@prisma/adapter-pg'
+import type { Prisma } from '@/prisma-generated-pn-client'
 
 // To prevent hot reloading from creating new instances of PrismaClient it is stored in the global object.
 // Read more about it in the section 'Prevent hot reloading from creating new instances of PrismaClient' here:
@@ -48,6 +49,7 @@ function newPrisma() {
     })
 
     prisma.$on('error', (e) => {
+        if (isReadOfNothing(e)) return
         logger.error('Prisma', {
             message: e.message,
         })
@@ -79,3 +81,11 @@ const globalForPrisma = global as unknown as {
 export const prisma = globalForPrisma.prisma || newPrisma()
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma
+
+/**
+ * Whether the error is of a `findUniqueOrThrow` or a `findFirstOrThrow` that found no row. Whoever asked is told by
+ * what it throws, and decides whether that is an error. The event has no code, only the words of Prisma's P2025.
+ */
+function isReadOfNothing({ target, message }: Prisma.LogEvent) {
+    return target.endsWith('OrThrow') && message.includes('records that were required but not found')
+}

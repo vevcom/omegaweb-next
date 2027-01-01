@@ -4,7 +4,8 @@ import { defineOperation, defineSubOperation, isPrismaClient } from '@/services/
 import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { Smorekopp, ServiceError } from '@/services/error'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
-import { describe, expect, jest, test } from '@jest/globals'
+import logger from '@/lib/logger'
+import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import { z } from 'zod'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
@@ -19,6 +20,10 @@ const operationContract = defineContract('serviceOperationTest', {
     writeInTransaction: { data: z.object({ fail: z.boolean() }), authorizer: Require.nothing() },
     writeTwice: { data: z.object({ fail: z.boolean() }), authorizer: Require.nothing() },
     opensTransaction: { authorizer: Require.nothing() },
+    readMethod: { params: z.object({ id: z.number() }), authorizer: Require.nothing() },
+    judgedByMethod: { params: z.object({ id: z.number() }), authorizer: Require.custom<{ id: number }>(() => true) },
+    renameMethod: { params: z.object({ id: z.number() }), authorizer: Require.nothing() },
+    writeSameMethod: { params: z.object({ id: z.number() }), authorizer: Require.nothing() },
 })
 
 const visitor = Session.empty()
@@ -183,6 +188,81 @@ describe('service operation', () => {
                 await expect(opensTransaction({ prisma: tx as unknown as PrismaClient, session: visitor }))
                     .rejects.toThrow(Smorekopp)
             })
+        })
+    })
+
+    describe('what is logged of a database error', () => {
+        const noId = { params: { id: -1 } }
+        const readMethod = defineOperation(operationContract.readMethod, {
+            read: true,
+            operation: ({ prisma, params }) => prisma.notificationMethod.findUniqueOrThrow({ where: params }),
+        })
+        let logged: jest.SpiedFunction<typeof logger.error>
+
+        beforeEach(() => {
+            // The tests log none of these errors.
+            jest.replaceProperty(process, 'env', { ...process.env, NODE_ENV: 'production' })
+            logged = jest.spyOn(logger, 'error').mockImplementation(() => logger)
+        })
+        afterEach(() => {
+            jest.restoreAllMocks()
+        })
+
+        test('is nothing when a read finds no row, in its body or for its authorizer', async () => {
+            const judgedByMethod = defineOperation(operationContract.judgedByMethod, {
+                read: true,
+                authorizerData: ({ prisma, params }) => prisma.notificationMethod.findFirstOrThrow({ where: params }),
+                operation: () => 'let in',
+            })
+
+            await expect(readMethod({ ...noId, session: visitor })).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+            await expect(judgedByMethod({ ...noId, session: visitor })).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+            expect(logged).not.toHaveBeenCalled()
+        })
+
+        test('is nothing when a row read together with one that is there is not', async () => {
+            const { id } = await globalPrisma.notificationMethod.create({ data: {} })
+
+            const [found, missing] = await Promise.allSettled([
+                readMethod({ params: { id }, session: visitor }),
+                readMethod({ ...noId, session: visitor }),
+            ])
+            expect(found).toMatchObject({ status: 'fulfilled', value: { id } })
+            expect(missing).toMatchObject({ status: 'rejected', reason: { errorCode: 'NOT FOUND' } })
+            expect(logged).not.toHaveBeenCalled()
+            await globalPrisma.notificationMethod.delete({ where: { id } })
+        })
+
+        test('is the error when a write finds no row', async () => {
+            const renameMethod = defineOperation(operationContract.renameMethod, {
+                read: false,
+                operation: ({ prisma, params: where }) => (
+                    prisma.notificationMethod.update({ where, data: { email: true } })
+                ),
+            })
+
+            await expect(renameMethod({ ...noId, session: visitor })).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+            expect(logged).toHaveBeenCalledWith(expect.objectContaining({ code: 'P2025' }))
+        })
+
+        test('is the error for every other one, also in a read', async () => {
+            const writeSameMethod = defineOperation(operationContract.writeSameMethod, {
+                read: false,
+                operation: ({ prisma, params: { id } }) => prisma.notificationMethod.createMany({ data: [{ id }, { id }] }),
+            })
+            const slow = new PrismaClientKnownRequestError('No answer in time', { code: 'P2024', clientVersion: 'test' })
+            const find = jest.spyOn(globalPrisma.notificationMethod, 'findUniqueOrThrow').mockRejectedValueOnce(slow)
+
+            await expect(readMethod({ ...noId, session: visitor })).rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
+            expect(logged.mock.calls).toEqual([[slow]])
+            find.mockRestore()
+            logged.mockClear()
+
+            await expect(writeSameMethod({ ...noId, session: visitor })).rejects.toMatchObject({ errorCode: 'DUPLICATE' })
+            expect(logged.mock.calls).toEqual([
+                ['Prisma', { message: expect.stringContaining('Unique constraint failed') }],
+                [expect.objectContaining({ code: 'P2002' })],
+            ])
         })
     })
 
