@@ -169,13 +169,24 @@ export const adminNavDef = defineGroupedNavDef([
         header: { icon: faKey, title: 'Tilgangsstyring' },
         items: [
             {
-                key: 'group-permissions',
+                key: 'permissions-of-groups',
                 name: 'Gruppetilganger',
+                href: adminRoutes.permissionsOfGroups.href,
+                needsCapabilities: () => [{
+                    allOf: [
+                        { capability: permissionCapabilities.updatePermissionsOfGroup },
+                        { capability: permissionCapabilities.readNamesOfGroups },
+                    ],
+                }],
+            },
+            {
+                key: 'group-permissions',
+                name: 'Tilgangsoversikt',
                 href: adminRoutes.groupPermissions.href,
                 needsCapabilities: () => [{
                     allOf: [
-                        { capability: permissionCapabilities.updateGroupPermission },
-                        { capability: permissionCapabilities.readPermissionMatrix },
+                        { capability: permissionCapabilities.updatePermissionsOfGroup },
+                        { capability: permissionCapabilities.readPermissionMatrixPage },
                     ],
                 }],
             },

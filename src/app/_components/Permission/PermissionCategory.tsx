@@ -7,6 +7,8 @@ import type { ReactNode } from 'react'
 export type PropTypes = {
     category: PermissionCategory
     renderBesidePermission?: (permission: PermissionEnum) => ReactNode
+    /** What is said of a permission below its description, such as that everyone has it. */
+    noteOfPermission?: (permission: PermissionEnum) => string | undefined
 }
 
 /**
@@ -14,7 +16,7 @@ export type PropTypes = {
  * @param category - The category of permissions to display
  * @returns
  */
-export default function PermissionCategory({ category, renderBesidePermission }: PropTypes) {
+export default function PermissionCategory({ category, renderBesidePermission, noteOfPermission }: PropTypes) {
     const permissionsInCategory = Object.values(PermissionEnum).filter(permission =>
         permissionConfig[permission].category === category
     )
@@ -25,7 +27,12 @@ export default function PermissionCategory({ category, renderBesidePermission }:
             <div className="flex flex-col gap-4">
                 {
                     permissionsInCategory.map(permission => (
-                        <Permission key={permission} permission={permission} displayCategory={false}>
+                        <Permission
+                            key={permission}
+                            permission={permission}
+                            displayCategory={false}
+                            note={noteOfPermission?.(permission)}
+                        >
                             {renderBesidePermission ? renderBesidePermission(permission) : <></>}
                         </Permission>
                     ))
