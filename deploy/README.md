@@ -29,7 +29,8 @@ An overlay includes `base` and fills in what it leaves open:
   and the worker first read the `omegaweb-next-defaults` ConfigMap, whose keys the secret's win
   over. How the secret gets there is up to the overlay. The local one builds it from `.env`. The
   secret leaves out the `REDIS_URL` of `.env.default`, which is the dev and test stacks' and would
-  win over base's with a host that is not there.
+  win over base's with a host that is not there, and its `APP_INTERNAL_URL`, which is empty and would
+  win too.
 - **The sites.** Every pod mounts the `omegaweb-next-sites` ConfigMap as `sites.json`, which
   maps hosts to sites, and none start without it. The overlay generates it from its own file. A
   changed file rolls the pods. The ingress has to list the same hosts, aliases included, since
@@ -74,6 +75,13 @@ An overlay includes `base` and fills in what it leaves open:
     `CHAT_MAS_URL`, MAS's admin API, are addresses the worker reaches inside the cluster.
     `CHAT_AS_TOKEN`, `CHAT_MAS_CLIENT_SECRET` and `CHAT_HS_TOKEN` are secrets.
   - `STORE_S3_`: the bucket, whose keys are secrets. See [The store](#the-store).
+- **The app, for the worker.** `APP_INTERNAL_URL` is the Service of `app.yaml`, given through the
+  `omegaweb-next-defaults` ConfigMap. The worker asks the app there which version it serves, and
+  announces a release only once it serves it. An overlay that renames the Service or changes its port
+  gives the new address in the secret, which wins, as for `REDIS_URL`. A network policy has to let the
+  worker reach the app. Until the worker is answered no release is announced, and its log says what it
+  got instead. With the variable empty none is either, which the log says once as the worker starts.
+  The worker does not start with a value that is no http address.
 - **What must agree with the other services.** The mail server and the chat have settings for the
   app too, documented in mail-infrastructure and chat-infrastructure:
   - The webmail and the chat's sign in are clients of the app's provider. The client id of each is
@@ -155,8 +163,8 @@ The site shows the version it runs in its footer and lists every release with it
 `/versions`. These come from `versions/` at the app's root, which is never in git. The release
 workflow fills it before it builds the prod image, with every published release that is no
 pre-release and the release being built. Both images copy it: the app shows it, and the worker, which
-runs the tools image, announces the release from it. A build without it shows and announces no
-versions.
+runs the tools image, announces the release from it once the site serves it. A build without it shows
+and announces no versions.
 
 To fill it outside Docker, give a token that can read the repository's releases and the tag to
 show as current:

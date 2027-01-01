@@ -170,9 +170,12 @@ Query parameters are text, so a route turns one into the type its schema wants, 
 
 ## Routes that are not the API
 
-These answer a protocol or a service of ours, and take no API key:
+These answer a protocol or a service of ours, and need no API key:
 
 - `/api/health` answers `OK`, for the healthcheck.
+- `/api/version` answers the version the app runs, or `null` without one. It is made with `apiHandler`, so a key that is
+  sent all the same is checked, and a bad one refused. The worker asks for it, see
+  [A new release](notifications.md#a-new-release).
 - `/api/stripe-events` takes the webhooks of Stripe, see [Stripe in development](../getting-started/stripe.md).
 - `/api/auth/`, `/api/sso/` and `/api/oidc/` sign users in, see [Authentication](authentication.md).
 - `/api/chat/appservice/` is what the chat's homeserver calls, see [Chat](chat.md).
