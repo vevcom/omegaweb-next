@@ -72,7 +72,7 @@ export const imageCollectionInternalContract = defineSubContract('imageCollectio
         data: imageUploadDataSchema,
     },
     storeImages: {
-        params: imageParamsFieldSchemas.pick({ allowedExtensions: true }),
+        params: imageParamsFieldSchemas.pick({ allowedExtensions: true }).extend({ refusalNamesFile: z.boolean() }),
         data: z.object({ images: z.array(imageUploadDataSchema) }),
     },
     replaceImageFile: {
