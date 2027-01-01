@@ -44,7 +44,7 @@ export function makeSubmitter<
 > {
     const { capability, softCheck, ...declared } = config
     const form = makeForm<FormDataOf<Data, Member>, Specs, NavigateWith, Result, Data, Props>(
-        { ...declared, dataSchema: capability.data, softCheck: softCheck?.softCheck },
+        { ...declared, softCheck: softCheck?.softCheck },
         body,
     )
     return after(capability, { form })
@@ -57,7 +57,8 @@ export function makeContractSubmitter<
     NavigateWith = undefined,
     Props = never,
 >(
-    { entry, kinds, navigateOnSuccess, revertToDefaultsOnError }: {
+    { kinds, navigateOnSuccess, revertToDefaultsOnError }: {
+        /** Gives the form its types alone: its values are checked with the schema of the owner's capability. */
         entry: SubEntry,
         kinds?: Kinds<Specs>,
         navigateOnSuccess?: (saved: FormValues, navigateWith: NavigateWith, result: ResultOf<SubEntry>) => AppHref | null,
@@ -69,7 +70,7 @@ export function makeContractSubmitter<
     SubmitterWhat<FormSide<SubEntryDataOf<SubEntry>, NavigateWith, Props>, ImplementationOf<SubEntry>>
 > {
     return makeForm<SubEntryDataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>, SubEntryDataOf<SubEntry>, Props>(
-        { dataSchema: entry.data, kinds, navigateOnSuccess, revertToDefaultsOnError },
+        { kinds, navigateOnSuccess, revertToDefaultsOnError },
         body,
     )
 }

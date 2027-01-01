@@ -1,5 +1,6 @@
 import { userFieldOrUsersAdmin, userAuth, userIdOrUsersAdmin } from './auth'
 import {
+    userBioDataSchema,
     userDataFieldSchemas,
     userLookupParamsSchema,
     userParamsFieldSchemas,
@@ -103,10 +104,14 @@ export const userContract = defineContract('users', {
             updateForwarding: userAuth.updateVevenMailAddressForwarding,
         },
     }),
-    updateBioParagraphContent: cmsParagraphContract.updateContent.implement({
-        implementationParams: userParamsFieldSchemas.pick({ userId: true }),
-        authorizer: userIdOrUsersAdmin,
-    }),
+    updateBioParagraphContent: {
+        ...cmsParagraphContract.updateContent.implement({
+            implementationParams: userParamsFieldSchemas.pick({ userId: true }),
+            authorizer: userIdOrUsersAdmin,
+        }),
+        // What the form checks. The operation parses with the paragraph's own, so it checks this in its `beforeRun`.
+        data: userBioDataSchema,
+    },
     updateSocialIcons: socialIconsContract.update.implement({
         implementationParams: userParamsFieldSchemas.pick({ userId: true }),
         authorizer: userIdOrUsersAdmin,

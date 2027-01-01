@@ -300,6 +300,17 @@ describe('what a form does', () => {
         expect(received.group).toEqual([{ type: 'COMMITTEE', name: 'Band', committeeId: 3 }])
     })
 
+    test('of a sub-contract holds the data to the schema of the owner whose capability it is given', async () => {
+        const { UpdateShortNoteSubmitter, received } = fixtures
+        renderToStaticMarkup(
+            <Form.Form submitter={Submitter.bind(UpdateShortNoteSubmitter, { params: { noteId: 1 } })} />
+        )
+
+        const [store] = await typedAndSubmitted({ text: 'langt' })
+        expect(store.errors('text')).toEqual([expect.objectContaining({ message: 'Høyst 4 tegn' })])
+        expect(received.note).toEqual([])
+    })
+
     test('with autosave renders no <form> and saves a field when it is left', async () => {
         const { PlaceSubmitter, received } = fixtures
         jest.useFakeTimers()
