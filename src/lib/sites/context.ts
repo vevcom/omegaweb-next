@@ -1,6 +1,6 @@
 import { Site } from './site'
 import { appHref, domainContextResolvedHref, isAppPath } from './href'
-import type { DomainConfig, DomainConfigData, SiteDomain } from './domainConfig'
+import type { DomainConfig, DomainConfigData, SiteApp, SiteDomain } from './domainConfig'
 import type { AppHref, DomainContextResolvedHref, ExternalHref } from './href'
 
 export type DomainContextData = {
@@ -244,6 +244,12 @@ export class DomainContext {
     hostSite(): Site {
         const siteDomain = this.siteDomain()
         return siteDomain ? Site.of(siteDomain.site) : Site.root
+    }
+
+    /** The app of the site whose domain the visitor is on, or null on a host that is no site's. */
+    hostApp(): SiteApp | null {
+        const siteDomain = this.siteDomain()
+        return siteDomain && DomainContext.config().appOfSite(Site.of(siteDomain.site))
     }
 
     /** Whether the host serves the other sites under their base paths. Only the root site's domains do. */
