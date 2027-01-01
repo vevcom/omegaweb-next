@@ -94,7 +94,6 @@ defineOperation(
 defineOperation(contract.create, { read: false, operation: () => ({ name: '', count: 0, note: null, lines: [] }) })
 
 defineOperation(
-    // @ts-expect-error A file cannot be hashed as the input the key is held to.
     contract.createWithFile,
     { read: false, transaction: 'RUNS_IN', operation: () => ({ name: '', count: 0, note: null, lines: [] }) },
 )
@@ -151,6 +150,16 @@ const runsIn = defineSubOperation(subContract.create, {
     transaction: 'RUNS_IN',
     operation: ({ data: { name, count } }) => ({ name, count, note: null, lines: [], more: 'dropped' }),
 })
+defineSubOperation(subContract.create, {
+    read: false,
+    transaction: 'RUNS_IN',
+    beforeTransaction: ({ data: { name } }) => ({ length: name.length }),
+    operation: ({ data: { name }, prepared: { length } }) => ({ name, count: length, note: null, lines: [] }),
+}).implement(owner.create, { ownershipCheck: () => true })
+// @ts-expect-error What is done before a transaction is of an operation that runs in one.
+defineSubOperation(subContract.create, { read: false, beforeTransaction: () => 1, operation: ({ prepared }) => prepared })
+// @ts-expect-error So is what gives nothing to the body.
+defineSubOperation(subContract.create, { read: false, beforeTransaction: () => undefined, operation: () => null })
 const runsOnAnyClient = defineSubOperation(subContract.create, {
     read: false,
     operation: ({ data: { name, count } }) => ({ name, count, note: null, lines: [] }),

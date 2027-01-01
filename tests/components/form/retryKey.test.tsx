@@ -135,6 +135,39 @@ describe('a form of an operation guarded against retries', () => {
     })
 })
 
+describe('a part of files whose answer was lost', () => {
+    test('is sent again as it was, under its key, also when more files were added to the list since', async () => {
+        const sent = answersLost(fixtures.capabilities.uploadFiles, [1])
+        const [first, second, added] = ['a', 'b', 'c'].map(name => new File([name], `${name}.png`))
+        const store = mounted(<Form.Form submitter={fixtures.UploadFilesSubmitter} />, { files: [first] })
+
+        await pressed()
+        expect(store.value('files')).toEqual([first])
+        store.setValue('files', [first, second, added])
+        await pressed()
+
+        const keys = keysOf(sent)
+        expect(keys).toHaveLength(3)
+        expect(keys[1]).toBe(keys[0])
+        expect(keys[2]).not.toBe(keys[0])
+        expect(store.submitState()).toBe('succeeded')
+        expect(fixtures.server.acts).toEqual(['a.png', 'b.png c.png'])
+    })
+
+    test('is not sent as it was when a file of it is taken out', async () => {
+        const sent = answersLost(fixtures.capabilities.uploadFiles, [1])
+        const [first, second] = ['a', 'b'].map(name => new File([name], `${name}.png`))
+        const store = mounted(<Form.Form submitter={fixtures.UploadFilesSubmitter} />, { files: [first, second] })
+
+        await pressed()
+        store.setValue('files', [second])
+        await pressed()
+
+        expect(new Set(keysOf(sent)).size).toBe(2)
+        expect(fixtures.server.acts).toEqual(['a.png b.png', 'b.png'])
+    })
+})
+
 describe('what is not guarded', () => {
     test('a form of an unguarded operation calls its action with its data alone', async () => {
         const sent = answersLost(fixtures.capabilities.plain, [])

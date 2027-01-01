@@ -27,6 +27,12 @@ const contract = defineContract('retryKeyTest', {
         retryGuard: true,
         result: z.object({ acts: z.number() }),
     },
+    uploadFiles: {
+        data: z.object({ files: z.array(z.instanceof(File)) }),
+        authorizer: Require.nothing(),
+        retryGuard: true,
+        result: z.object({ acts: z.number() }),
+    },
 })
 
 export const capabilities = defineCapabilities(contract, {
@@ -44,6 +50,11 @@ export const capabilities = defineCapabilities(contract, {
         transaction: 'RUNS_IN',
         operation: ({ data }) => ({ acts: server.acts.push(data.names.join(' ')) }),
     })),
+    uploadFiles: makeAction(defineOperation(contract.uploadFiles, {
+        read: false,
+        transaction: 'RUNS_IN',
+        operation: ({ data }) => ({ acts: server.acts.push(data.files.map(file => file.name).join(' ')) }),
+    })),
 })
 
 export const CreateSubmitter = Submitter.fromCapability({ capability: capabilities.create }, ({ Field }) => (
@@ -58,6 +69,12 @@ export const PlainSubmitter = Submitter.fromCapability({ capability: capabilitie
 export const UploadSubmitter = Submitter.fromCapability({
     capability: capabilities.upload,
     inParts: { name: 'names', partsOf: pairs },
+})
+
+/** Sends the files two at a time. */
+export const UploadFilesSubmitter = Submitter.fromCapability({
+    capability: capabilities.uploadFiles,
+    inParts: { name: 'files', partsOf: pairs },
 })
 
 function pairs<Item>(list: Item[]) {

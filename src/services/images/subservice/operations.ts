@@ -126,12 +126,12 @@ export const imageOperations = {
     }),
 
     /**
-     * Uploads all the images or none, so that a refused upload may be sent again whole. All is checked
-     * before any file is stored, and the rows are made in one statement.
+     * Stores the originals of all the images or of none, and gives the rows to be made of them in a collection.
+     * All is checked before any file is stored. An original no row is made for is an orphan, as in `uploadImage`.
      */
-    uploadImages: defineSubOperation(imageCollectionInternalContract.uploadImages, {
+    storeImages: defineSubOperation(imageCollectionInternalContract.storeImages, {
         read: false,
-        operation: async ({ prisma, params: { collectionId, allowedExtensions }, data }) => {
+        operation: async ({ prisma, params: { allowedExtensions }, data }) => {
             const uploads = []
             for (const { imageFile, ...meta } of data.images) {
                 const checked = await checkedUpload(imageFile, allowedExtensions).catch((error: unknown) => {
@@ -147,7 +147,7 @@ export const imageOperations = {
                 throw new ServiceError('NOT FOUND', 'Fant ikke lisensen')
             }
 
-            const rows: Prisma.ImageCreateManyInput[] = []
+            const rows: Omit<Prisma.ImageCreateManyInput, 'collectionId'>[] = []
             for (const { buffer, placeholderDataUrl, imageLicenseId, ...meta } of uploads) {
                 const license = licenseOf(imageLicenseId)
                 const original = await originalImageStore.createFile(buffer, allowedExtensions)
@@ -159,12 +159,11 @@ export const imageOperations = {
                     credit: meta.imageCredit,
                     fsLocationOriginal: original.name,
                     extOriginal: original.ext,
-                    collectionId,
                     type: original.ext === 'svg' ? 'SVG' : 'RASTER',
                     placeholderDataUrl,
                 })
             }
-            await prisma.image.createMany({ data: rows })
+            return rows
         }
     }),
 

@@ -84,7 +84,9 @@ operation takes: `imageFile`, `imageAlt`, `imageName`, `imageCredit` and `imageL
 Many images are uploaded at once with `uploadManyImages`, which saves all of them or none. All is checked before the first
 file is stored, so a refused upload leaves nothing in the store. The message names the file it is about: one of the wrong
 type, one that cannot be read, or one whose name is too short or too long to be the name of the image. The form sends the
-images [in parts](../frontend/forms/saving.md#inparts), each part one such upload.
+images [in parts](../frontend/forms/saving.md#inparts), each part one such upload. It is guarded with
+[`retryGuard`](../conventions/concurrency.md#an-act-sent-twice), so a part that was saved and whose answer was lost is not saved
+again when the form is sent again.
 
 A collection says which types it takes with `allowedExtensions`, where it is made, such as
 `src/services/groups/committees/committeeLogoCollection.ts`.

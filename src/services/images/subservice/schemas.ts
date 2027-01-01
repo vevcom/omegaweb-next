@@ -91,6 +91,9 @@ export const imageUploadDataSchema = imageDataFieldSchemas.pick({
     imageCredit: true,
 })
 
+/** What an upload of many images gives, kept against a retry of it. */
+export const uploadedImagesSchema = z.object({ imageCount: z.number() })
+
 /**
  * An image file of one of the types, for an owner whose collection takes fewer than the image system can store.
  * It goes by the type the browser says, to turn a file away before it is sent. The store decides by its content.

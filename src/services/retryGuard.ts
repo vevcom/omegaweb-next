@@ -50,7 +50,7 @@ export function actOf(
     if (caller === undefined) return undefined
     const key = retryKeySchema.safeParse(retryKey)
     if (!key.success) throw new Smorekopp('BAD PARAMETERS', 'Nøkkelen forespørselen ble sendt med, er ugyldig.')
-    const hashed = createHash('sha256').update(canonicalJson(input)).digest('hex')
+    const hashed = createHash('sha256').update(canonicalJson(input, asSent)).digest('hex')
     return { operation, caller, key: key.data, input: hashed }
 }
 
@@ -68,7 +68,9 @@ export async function runOnce<Result>(
 ): Promise<Result> {
     const { operation, caller, key } = act
     const claimed = await tx.retryGuard.createMany({ data: [act], skipDuplicates: true })
-    if (claimed.count === 0) return replayed(tx, act, resultSchema)
+    if (claimed.count === 0) {
+        return replayed(act, await tx.retryGuard.findUniqueOrThrow(firstOf(act)), resultSchema)
+    }
     const given = resultSchema.safeParse(await run())
     const storable = given.success ? storableResultSchema.safeParse(given.data) : given
     if (!storable.success) {
@@ -82,6 +84,19 @@ export async function runOnce<Result>(
     return readBack(operation, resultSchema, result)
 }
 
+/**
+ * What the act gave when it is done already, for an operation whose work before its transaction need not be done again.
+ * None says nothing of an act under way, which only `runOnce` waits for.
+ */
+export async function keptResult<Result>(
+    client: Prisma.TransactionClient,
+    act: Act,
+    resultSchema: z.ZodType<Result, z.ZodTypeDef, unknown>,
+): Promise<{ result: Result } | undefined> {
+    const first = await client.retryGuard.findUnique(firstOf(act))
+    return first ? { result: replayed(act, first, resultSchema) } : undefined
+}
+
 export async function forgetOldActs() {
     await prisma.retryGuard.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - retryGuardKeptMs) } } })
 }
@@ -93,15 +108,27 @@ export function callerOf(session: SessionMaybeUser) {
     return undefined
 }
 
-async function replayed<Result>(
-    tx: Prisma.TransactionClient,
-    { operation, caller, key, input }: Act,
-    resultSchema: z.ZodType<Result, z.ZodTypeDef, unknown>,
-) {
-    const first = await tx.retryGuard.findUniqueOrThrow({
+/**
+ * What a file sent with an act is held to. Its content is not, since the key is made for the very file the browser holds,
+ * and hashing it would take as long as the upload is large.
+ */
+function asSent({ name, size, type }: File) {
+    return { name, size, type }
+}
+
+/** The query for the row of the act's first try. */
+function firstOf({ operation, caller, key }: Act) {
+    return {
         where: { operation_caller_key: { operation, caller, key } },
         select: { input: true, result: true },
-    })
+    } as const
+}
+
+function replayed<Result>(
+    { operation, input }: Act,
+    first: { input: string, result: unknown },
+    resultSchema: z.ZodType<Result, z.ZodTypeDef, unknown>,
+) {
     if (first.input !== input) {
         throw new Smorekopp('DUPLICATE', 'Denne forespørselen er alt sendt, med andre verdier.')
     }

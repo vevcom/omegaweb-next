@@ -14,8 +14,8 @@ const contract = defineContract('pressedTest', {
         retryGuard: true,
         result: z.object({ paid: z.string() }),
     },
-    payWithReceipt: {
-        data: z.object({ name: z.string(), receipt: z.instanceof(File).optional() }),
+    payWithScan: {
+        data: z.object({ name: z.string(), scan: z.instanceof(Blob).optional() }),
         authorizer: Require.nothing(),
         retryGuard: true,
         result: z.object({ paid: z.string() }),
@@ -28,8 +28,8 @@ export const capabilities = defineCapabilities(contract, {
         transaction: 'RUNS_IN',
         operation: ({ data }) => ({ paid: data.name }),
     })),
-    // @ts-expect-error -- The compiler refuses a file in guarded data, so this stands for one it could not see.
-    payWithReceipt: makeAction(defineOperation(contract.payWithReceipt, {
+    // @ts-expect-error -- The compiler refuses a blob in guarded data, so this stands for one it could not see.
+    payWithScan: makeAction(defineOperation(contract.payWithScan, {
         read: false,
         transaction: 'RUNS_IN',
         operation: ({ data }) => ({ paid: data.name }),
@@ -45,10 +45,10 @@ export const PaySubmitter = Submitter.fromCapability(
     </>,
 )
 
-export const PayWithReceiptSubmitter = Submitter.fromCapability(
-    { capability: capabilities.payWithReceipt },
+export const PayWithScanSubmitter = Submitter.fromCapability(
+    { capability: capabilities.payWithScan },
     ({ Field }) => <>
         <Field kind="string" name="name" label="Navn" />
-        <Field kind="file" name="receipt" label="Kvittering" />
+        <Field kind="hidden" name="scan" label="Kvittering" />
     </>,
 )
