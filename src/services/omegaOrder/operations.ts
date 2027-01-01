@@ -4,6 +4,7 @@ import { groupTypesMigratedStraightAway } from './constants'
 import { groupTypesConfig } from '@/services/groups/constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
+import logger from '@/lib/logger'
 import { GroupType } from '@/prisma-generated-pn/client'
 import type { OmegaOrderRequirement } from './types'
 
@@ -125,7 +126,10 @@ export const omegaOrderOperations = {
                     order: 'desc'
                 }
             })
-            if (!omegaOrder) throw new ServiceError('NOT FOUND', 'Fant ikke Omegas nåværende orden')
+            if (!omegaOrder) {
+                logger.error('Omega has no current order. The first should be seeded.')
+                throw new ServiceError('NOT FOUND', 'Fant ikke Omegas nåværende orden')
+            }
             return omegaOrder
         }
     }),
