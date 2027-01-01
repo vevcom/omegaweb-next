@@ -115,11 +115,14 @@ export function checkNamesFromFiles(
         const schema = useFileName ? imageName.unwrap().pipe(imageAlt) : imageAlt
         const parsed = parseData(schema, imageLib.nameFromFile(file))
         if (parsed.success) return
-        const { message } = parsed.error.issues[0]
+        const { code, message } = parsed.error.issues[0]
+        const wayOut = useFileName && code === 'too_big'
+            ? '. Gi filen et kortere navn, eller slå av «Bruk filnavn som navn».'
+            : ''
         context.addIssue({
             code: z.ZodIssueCode.custom,
             path: ['imageFiles', index],
-            message: `${file.name}: Navnet ${message.charAt(0).toLowerCase()}${message.slice(1)}`,
+            message: `${file.name}: Navnet ${message.charAt(0).toLowerCase()}${message.slice(1)}${wayOut}`,
         })
     })
 }

@@ -85,9 +85,9 @@ function batches(files: File[]): File[][] {
     }, [])
 }
 
-/** What an image is called by its file when no one has named it. */
+/** What an image is called by its file when no one has named it: the file's name without its extension. */
 function nameFromFile(file: File) {
-    return file.name.split('.')[0]
+    return file.name.replace(/\.[^.]*$/, '')
 }
 
 function smallerThenLarger(size: ImageSize) {
