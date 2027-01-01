@@ -7,10 +7,10 @@ import PopUp from '@/components/PopUp/PopUp'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faGear } from '@fortawesome/free-solid-svg-icons'
-import type { RevuePalette } from '@/app/(revue)/_lib/revueTheme'
+import type { RevueSettingsValues } from '@/app/(revue)/_lib/settingsOfRevue'
 
 type PropTypes = {
-    revue: { id: number, year: number, name: string } & RevuePalette,
+    revue: RevueSettingsValues,
 }
 
 /** The revue's settings in edit mode. Its update and its destroy have the one authorizer, which decides the gear. */

@@ -14,7 +14,8 @@ A cms image, a paragraph and a link are the parts, and each stands alone or in a
   section a service has outside any article stays, however empty.
 - **An article** (`Article`) has a cover image and sections in the order of their `order`, whose numbers may have gaps.
 - What owns an article decides who sees it: a news article (`src/services/news/`) has a visibility of its own, and an article in
-  a category that of the category (`src/services/articleCategories/`). A committee, a job ad and a revue own one each too.
+  a category that of the category (`src/services/articleCategories/`). A committee and a job ad own one each too,
+  and a revue two, its own and its teaser.
 - A part or an article of a fixed place on the site, such as the frontpage, is a [special one](services/special-things.md).
 
 ## Paragraphs

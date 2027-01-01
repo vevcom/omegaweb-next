@@ -31,6 +31,7 @@ export default function CreateRevueForm({ closePopUpOnSuccess, on, groups }: Pro
         defaultValues={{
             year: previousRevue ? previousRevue.year + 1 : new Date().getUTCFullYear(),
             ...defaultRevuePalette,
+            themeSecret: true,
         }}
         props={{ groups }}
     />

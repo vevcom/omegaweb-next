@@ -6,6 +6,7 @@ Each service domain follows a standard file layout. See `src/services/omegaquote
 src/services/[domain]/
 ├── constants.ts    # Domain constants and config values: env vars, field selections
 ├── contract.ts     # defineContract(): the schemas and the authorizer of each operation, and defineSubContract() for what its owners implement and for its internal ones
+├── lib.ts          # Pure helpers as one object, which pages may import too, if needed
 ├── operations.ts   # defineOperation() and defineSubOperation() calls, exported as `{ ... } as const`
 ├── schemas.ts      # Plain Zod schemas: the field objects the contract picks from
 └── types.ts        # TypeScript types specific to this domain, if needed

@@ -1,6 +1,6 @@
 import CreateRevue from './CreateRevue'
 import { revueFrontpageClientCapabilities } from '@/capabilities/revue/frontpage/clientCapabilities'
-import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
+import { revueMainLink } from '@/app/(revue)/_lib/revueMainLink'
 import { revueFrontpageServerCapabilities } from '@/capabilities/revue/frontpage/serverCapabilities'
 import { revueServerCapabilities } from '@/capabilities/revue/serverCapabilities'
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
@@ -8,7 +8,7 @@ import RevueCover from '@/app/(revue)/_components/RevueCover'
 import Article from '@/cms/Article/Article'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { revueThemeOf } from '@/app/(revue)/_lib/revueTheme'
+import { shownRevueThemeOf } from '@/app/(revue)/_lib/revueTheme'
 import { revueRoutes } from '@/app/(revue)/routes'
 import { serverPage, withFallback } from '@/app/ServerPage'
 import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
@@ -39,15 +39,15 @@ const { page, generateMetadata } = serverPage({
             <CreateRevue groups={groupsForNewRevue} />
             {currentRevue && (
                 <SiteLink
-                    to={revueYearRoutes.revue(currentRevue)}
+                    to={revueMainLink(currentRevue)}
                     className={linkClassName}
                 >
                     <RevueCover
-                        image={currentRevue.article.coverImage.image}
+                        image={currentRevue.coverImage}
                         year={currentRevue.year}
                         label="Nyeste revy"
                         imageWidth={1100}
-                        colors={revueThemeOf(currentRevue)}
+                        colors={shownRevueThemeOf(currentRevue)}
                         insideLink
                         className="min-h-[clamp(22rem,55vw,32rem)]"
                     >
@@ -60,7 +60,7 @@ const { page, generateMetadata } = serverPage({
                             inline-flex items-center gap-2 mt-4 px-5 py-2.5 rounded-full bg-accent text-m font-semibold
                             text-accent-content
                         ">
-                            Til revyen
+                            {currentRevue.released ? 'Til revyen' : 'Til teaseren'}
                             <FontAwesomeIcon icon={faArrowRight} className="
                                 size-[0.9em]! transition-transform
                                 group-hover/cover:translate-x-1
@@ -92,14 +92,14 @@ const { page, generateMetadata } = serverPage({
                         {earlierRevues.map(revue => (
                             <li key={revue.id}>
                                 <SiteLink
-                                    to={revueYearRoutes.revue(revue)}
+                                    to={revueMainLink(revue)}
                                     className={linkClassName}
                                 >
                                     <RevueCover
-                                        image={revue.article.coverImage.image}
+                                        image={revue.coverImage}
                                         year={revue.year}
                                         imageWidth={360}
-                                        colors={revueThemeOf(revue)}
+                                        colors={shownRevueThemeOf(revue)}
                                         insideLink
                                         className="
                                             aspect-[3/4] transition-transform duration-300

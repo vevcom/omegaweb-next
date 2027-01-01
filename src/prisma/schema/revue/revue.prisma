@@ -7,11 +7,20 @@ model Revue {
   article   Article @relation(fields: [articleId, name], references: [id, name], onDelete: Restrict, onUpdate: Cascade)
   articleId Int     @unique
 
+  // The revue is released once this has passed, and not while it is none. See revueLib.
+  releaseTime DateTime?
+
+  // Read by everyone, also before the release. One is made when it is first read, for a revue made without.
+  teaserArticle   Article? @relation("teaserArticle", fields: [teaserArticleId], references: [id], onDelete: Restrict)
+  teaserArticleId Int?     @unique
+
   // The palette the revue's theme is derived from. A check constraint holds each to #rrggbb in lower case.
   themeBackground String
   themePrimary    String
   themeSecondary  String
   themeAccent     String
+  // Whether the palette is kept from all but a revue admin until the release.
+  themeSecret     Boolean @default(true)
 
   groups RevueGroupInRevue[]
 

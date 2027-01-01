@@ -1,6 +1,7 @@
 # Lag sidene til en revy
 
-Har du ansvar for revyens nettsider, legger du inn hver nye revy med navn, farger, tekst og grupper.
+Har du ansvar for revyens nettsider, legger du inn hver nye revy med navn, farger, tekst og grupper,
+og bestemmer når den slippes.
 
 Du finner alt under **Omegarevyen** i menyen, og så **Administrasjon** øverst. På telefon ligger **Administrasjon** i menyen
 på revyens nettsider.
@@ -20,16 +21,30 @@ En gruppe er en revyundergruppe eller en komité.
 
 1. Velg **Revyer**, og trykk **Ny**.
 2. Skriv **År** og **Navn**, og velg fargene. Under **Forhåndsvisning** ser du hvordan de blir.
-3. Gå til fanen **Grupper**, og kryss av for gruppene som er med. **Orden** bestemmer hvilke medlemmer som vises, og du ser
+3. Sett **Slipptidspunkt**, eller la det stå tomt til du vet det. Slå av **Hold fargene hemmelige til slippet** hvis alle kan
+   se fargene før det.
+4. Gå til fanen **Grupper**, og kryss av for gruppene som er med. **Orden** bestemmer hvilke medlemmer som vises, og du ser
    navnene med en gang.
-4. Trykk **Legg til**.
+5. Trykk **Legg til**.
 
-Revyen er synlig for alle med en gang. Den med høyest år står øverst på forsiden som **Nyeste revy**.
+Den med høyest år står øverst på forsiden som **Nyeste revy**.
+
+## Før og etter slippet
+
+Navnet, teksten og bildet øverst på siden til revyen er hemmelige til slipptidspunktet. Bare de som styrer revyene, kan se
+dem før det. Alle andre ser «Omegarevyen» og året, og en teaser. Gruppene og medlemmene er synlige hele tiden. Uten
+slipptidspunkt er revyen ikke sluppet.
+
+Teaseren teller ned til slippet. Når tiden er ute, går siden videre til revyen av seg selv.
 
 ## Skriv teksten
 
-1. Trykk på navnet til revyen i lista.
+1. Trykk på navnet til revyen i lista. Er den ikke sluppet, kommer du til teaseren. Der trykker du
+   **Til revyens artikkel, som ikke er sluppet** for å komme til teksten til revyen.
 2. Skru på [redigeringsmodus](../innhold/redigere-sider.md), bytt bildet øverst, og skriv teksten.
+
+Ha bildene til revyen i et eget [album](../innhold/bildealbum.md) til den er sluppet. Et nytt album er åpent for alle, så
+velg gruppene som styrer revyene under **Hvem kan se albumet?** før du laster opp.
 
 Teksten på forsiden til Omegarevyen endrer du på samme måte.
 
@@ -37,7 +52,8 @@ Teksten på forsiden til Omegarevyen endrer du på samme måte.
 
 1. Velg **Revyer**, og trykk **Administrer** ved revyen.
 2. Under **Grupper i revyen** legger du til en gruppe eller trykker **Ta ut**.
-3. Under **Innstillinger** endrer du år, navn og farger. Trykk **Lagre**.
+3. Under **Innstillinger** endrer du år, navn, slipptidspunkt og farger. Trykk **Lagre**. Tømmer du **Slipptidspunkt**, blir
+   revyen hemmelig igjen.
 
 **Slett revy** tar bort revyen, men ikke gruppene. **Slett gruppen** på siden til en undergruppe sletter medlemskapene i alle
 revyer, så bruk **Ta ut** når gruppen bare skal ut av én revy.

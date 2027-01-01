@@ -1,7 +1,9 @@
 import RevueAdminMetaForms from './RevueAdminMetaForms'
 import RevueGroupsInRevueForms from './RevueGroupsInRevueForms'
-import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
+import { revueMainLink } from '@/app/(revue)/_lib/revueMainLink'
+import { releaseText } from '@/app/(revue)/_lib/releaseText'
 import { revueAdminNavDef } from '@/app/(revue)/revue/(static-theme)/admin/revueAdminNavDef'
+import { settingsOfRevue } from '@/app/(revue)/_lib/settingsOfRevue'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { revueServerCapabilities } from '@/capabilities/revue/serverCapabilities'
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
@@ -17,7 +19,7 @@ const { page, generateMetadata } = serverPage({
     route: revueAdminRoutes.revues.revue,
     operation: async ({ params, session }) => {
         await revueAdminNavDef.authorize('revues', session)
-        const revue = await revueServerCapabilities.read({ params })
+        const revue = await revueServerCapabilities.readWithSecrets({ params })
         const [groupsInRevue, groups] = await Promise.all([
             revueGroupServerCapabilities.readManyInRevue({ params: { revueId: revue.id } }),
             revueGroupServerCapabilities.readMany({}),
@@ -31,7 +33,8 @@ const { page, generateMetadata } = serverPage({
                 <h1 className="m-0">{revue.name}</h1>
                 <div className="flex flex-wrap gap-x-6 gap-y-1 text-base-content/80 text-s">
                     <span>{revue.year}</span>
-                    <SiteLink to={revueYearRoutes.revue(revue)}>Revyens side</SiteLink>
+                    {!revue.released && <span>{releaseText(revue)}</span>}
+                    <SiteLink to={revueMainLink(revue)}>{revue.released ? 'Revyens side' : 'Revyens teaser'}</SiteLink>
                 </div>
             </header>
 
@@ -50,17 +53,7 @@ const { page, generateMetadata } = serverPage({
             </section>
 
             <section className={sectionClassName}>
-                <RevueAdminMetaForms
-                    revue={{
-                        id: revue.id,
-                        year: revue.year,
-                        name: revue.name,
-                        themeBackground: revue.themeBackground,
-                        themePrimary: revue.themePrimary,
-                        themeSecondary: revue.themeSecondary,
-                        themeAccent: revue.themeAccent,
-                    }}
-                />
+                <RevueAdminMetaForms revue={settingsOfRevue(revue)} />
             </section>
         </div>
     ),

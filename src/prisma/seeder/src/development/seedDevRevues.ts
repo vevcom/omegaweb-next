@@ -8,11 +8,14 @@ import { defineSeedOperation } from '@/seeder/src/defineSeedOperation'
 import { upsert } from '@/seeder/src/upsert'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
-// Newest first. One light revue among dark ones, so both tones are seen.
+const untilNewestRelease = 30 * 24 * 60 * 60 * 1000
+
+// Newest first. One light revue among dark ones, so both tones are seen. The newest is not released yet.
 const revues = [
     {
         year: 2026,
         name: 'Kaffemaskinen slår tilbake',
+        releaseTime: new Date(Date.now() + untilNewestRelease),
         palette: {
             themeBackground: '#f6efe3',
             themePrimary: '#8a3b12',
@@ -23,6 +26,7 @@ const revues = [
     {
         year: 2025,
         name: 'Det store kabelbruddet',
+        releaseTime: new Date('2025-03-07T18:00:00Z'),
         palette: {
             themeBackground: '#0d1424',
             themePrimary: '#3ec7ff',
@@ -33,6 +37,7 @@ const revues = [
     {
         year: 2024,
         name: 'Revyen uten navn',
+        releaseTime: new Date('2024-03-08T18:00:00Z'),
         palette: {
             themeBackground: '#1d0f24',
             themePrimary: '#d46bff',
@@ -132,14 +137,17 @@ function upsertRevue(prisma: PrismaClient, revue: typeof revues[number]) {
     return upsert({
         checkExistence: () => prisma.revue.findUnique({ where: { year: revue.year }, select: { id: true } }),
         create: async () => (await revueOperations.create.internalCall({
-            data: { year: revue.year, name: revue.name, ...revue.palette },
+            data: { year: revue.year, name: revue.name, releaseTime: revue.releaseTime, ...revue.palette },
         })).id,
         update: async () => {
             const { id: revueId } = await prisma.revue.findUniqueOrThrow({
                 where: { year: revue.year },
                 select: { id: true },
             })
-            await revueOperations.update.internalCall({ params: { revueId }, data: revue.palette })
+            await revueOperations.update.internalCall({
+                params: { revueId },
+                data: { releaseTime: revue.releaseTime, ...revue.palette },
+            })
             return revueId
         },
     })

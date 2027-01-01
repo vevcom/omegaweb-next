@@ -67,6 +67,11 @@ export const defaultRevuePalette: RevuePalette = {
     themeAccent: revueTheme['--color-accent'],
 }
 
+/** The theme of a revue as everyone may be shown it, which is the static one while its palette is secret. */
+export function shownRevueThemeOf({ palette }: { palette: RevuePalette | null }): ThemeColors {
+    return palette ? revueThemeOf(palette) : revueTheme
+}
+
 /**
  * A derived colour is never less readable than the best a text can do on the revue's background: 4.5:1,
  * or the contrast the more readable text reaches there when that is less. A status colour is moved

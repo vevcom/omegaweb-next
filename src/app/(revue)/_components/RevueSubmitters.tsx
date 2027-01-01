@@ -2,12 +2,15 @@
 import { revueGroupsAtOrdersKind, tickedRevueGroupOrderKind } from './RevueGroupOrderKinds'
 import { revueKinds } from './RevueKinds'
 import { RevuePaletteFields } from './RevuePaletteFields'
+import { RevueReleaseFields } from './RevueReleaseFields'
 import { revueAdminRoutes } from '@/app/(revue)/revue/(static-theme)/admin/routes'
+import { revueMainLink } from '@/app/(revue)/_lib/revueMainLink'
 import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
 import { defaultRevuePalette } from '@/app/(revue)/_lib/revueTheme'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { revueCapabilities } from '@/capabilities/revue/capabilities'
+import { revueLib } from '@/services/revue/lib'
 import type { RevuePalette } from '@/app/(revue)/_lib/revueTheme'
 import type { RevueGroupsForNewRevue } from '@/services/revue/groups/types'
 import type { AppHref } from '@/lib/sites/href'
@@ -18,7 +21,7 @@ export type RevueSettingsOn = { year: number, on: 'revue' | 'admin' }
 /** Where a revue is made: from the frontpage, which goes to the new revue, or on the admin page, which lists it. */
 export type RevueCreatedOn = 'frontpage' | 'admin'
 
-/** A revue's year, name and colours, whose preview shows the colours saved until others are picked. */
+/** A revue's year, name, release and colours, whose preview shows the colours saved until others are picked. */
 export const UpdateRevueSubmitter = Submitter.fromCapability(
     {
         capability: revueCapabilities.update,
@@ -32,6 +35,7 @@ export const UpdateRevueSubmitter = Submitter.fromCapability(
     ({ Field, Values }) => ({ palette }: { palette: RevuePalette }) => <>
         <Field kind="number" name="year" label="År" />
         <Field kind="string" name="name" label="Navn" />
+        <RevueReleaseFields Field={Field} />
         <RevuePaletteFields members={{ Field, Values }} palette={palette} />
     </>,
 )
@@ -49,13 +53,16 @@ export const CreateRevueSubmitter = Submitter.fromCapability(
             tickedRevueGroupOrder: tickedRevueGroupOrderKind,
         },
         navigateOnSuccess: (saved, on: RevueCreatedOn, created) => (
-            on === 'frontpage' ? revueYearRoutes.revue(created).href : null
+            on === 'frontpage'
+                ? revueMainLink({ year: created.year, released: revueLib.isReleased(created, new Date()) }).href
+                : null
         ),
     },
     ({ Field, List, Values }) => ({ groups }: { groups: RevueGroupsForNewRevue | null }) => {
         const revueFields = <>
             <Field kind="number" name="year" label="År" />
             <Field kind="string" name="name" label="Navn" />
+            <RevueReleaseFields Field={Field} />
             <RevuePaletteFields members={{ Field, Values }} palette={defaultRevuePalette} />
         </>
         if (!groups?.groups.length) return revueFields

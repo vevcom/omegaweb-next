@@ -4,10 +4,10 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { RevueSettingsOn } from './RevueSubmitters'
 import type { AppHref } from '@/lib/sites/href'
-import type { RevuePalette } from '@/app/(revue)/_lib/revueTheme'
+import type { RevueSettingsValues } from '@/app/(revue)/_lib/settingsOfRevue'
 
 type PropTypes = {
-    revue: { id: number, year: number, name: string } & RevuePalette,
+    revue: RevueSettingsValues,
     closePopUpOnSuccess?: string,
     /** Which site's page of the revue to go to once its year is changed, as its year is its address. */
     on: RevueSettingsOn['on'],
@@ -15,7 +15,7 @@ type PropTypes = {
     hrefAfterDestroy: AppHref,
 }
 
-/** A revue's year, name and colours to change, and the revue to delete, each to those its authorizer lets in. */
+/** A revue's year, name, release and colours to change, and the revue to delete, each to those its authorizer lets in. */
 export default function RevueMetaForms({ revue, closePopUpOnSuccess, on, hrefAfterDestroy }: PropTypes) {
     const params = { revueId: revue.id }
 
@@ -25,6 +25,8 @@ export default function RevueMetaForms({ revue, closePopUpOnSuccess, on, hrefAft
             defaultValues={{
                 year: revue.year,
                 name: revue.name,
+                releaseTime: revue.releaseTime,
+                themeSecret: revue.themeSecret,
                 themeBackground: revue.themeBackground,
                 themePrimary: revue.themePrimary,
                 themeSecondary: revue.themeSecondary,

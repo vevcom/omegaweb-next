@@ -8,6 +8,7 @@ How the code is laid out, and how each part of it works.
 - [Capabilities](capabilities.md): what the user may do on a page
 - [Visibility](visibility.md): who something is shown to
 - [Groups](groups.md): the group types, their members and their migration
+- [Revues](revues.md): what of a revue is secret until its release
 - [Events](events/index.md): their kinds, slots and links to each other
 - [Authentication](authentication.md): login sessions, and the one domain that signs users in
 - [Company users](company-users.md): accounts for those who act for a company
