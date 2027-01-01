@@ -2,6 +2,7 @@ import '@ow-server-only'
 import { oidcContract } from './contract'
 import { isPostLogoutRedirectUri, oidcClientOf } from './clients'
 import { OIDC_CODE_LIFETIME_MS, OIDC_TOKEN_LIFETIME_S, oidcIssuer } from './constants'
+import { oidcScopeOf } from './scopeNames'
 import { userClaims } from './scopes'
 import { discoveryDocument } from './discovery'
 import { jwks, signAccessToken, signIdToken, verifyAccessToken } from './tokens'
@@ -71,7 +72,10 @@ export const oidcOperations = {
             if (!client.acceptsRedirectUri(params.redirectUri)) {
                 throw new ServiceError('BAD PARAMETERS', 'Klienten har ingen slik redirect_uri')
             }
-            const scopes = params.scope.filter(scope => client.scopes.includes(scope))
+            const scopes = params.scope.filter(name => {
+                const scope = oidcScopeOf(name)
+                return scope !== null && client.scopes.includes(scope)
+            })
             const { userId } = await loginSessionOperations.internal.readOwner.internalCall({
                 params: { sid: params.sid },
                 prisma,
