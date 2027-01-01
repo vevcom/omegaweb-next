@@ -4,9 +4,11 @@ import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { apiKeyOperations } from '@/services/apiKeys/operations'
 import { decodeApiKey, encodeApiKey } from '@/services/apiKeys/apiKeyEncoder'
-import { afterEach, describe, expect, test } from '@jest/globals'
+import logger from '@/lib/logger'
+import { afterEach, describe, expect, jest, test } from '@jest/globals'
 
 afterEach(async () => {
+    jest.restoreAllMocks()
     await prisma.apiKey.deleteMany()
 })
 
@@ -132,6 +134,16 @@ describe('api key sessions', () => {
             .rejects.toMatchObject(invalidKey)
         await expect(ServerSession.fromApiKey(encodeApiKey({ id: apiKey.id, key: 'wrong' })))
             .rejects.toMatchObject(invalidKey)
+    })
+
+    test('a key that does not exist is refused, and no error is logged', async () => {
+        // The tests log none of the errors of the database.
+        jest.replaceProperty(process, 'env', { ...process.env, NODE_ENV: 'production' })
+        const logged = jest.spyOn(logger, 'error').mockImplementation(() => logger)
+
+        await expect(ServerSession.fromApiKey(encodeApiKey({ id: 2147483647, key: 'unknown' })))
+            .rejects.toMatchObject(invalidKey)
+        expect(logged).not.toHaveBeenCalled()
     })
 
     test.each(['0', '-1', '12abc', '2147483648', '99999999999999999999'])('the id %s is that of no key', async id => {
