@@ -7,6 +7,7 @@ import { takeAdvisoryLockOnIds } from '@/lib/advisoryLocks'
 import { applicationOperations } from '@/services/applications/operations'
 import { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
+import { periodDatesMessage } from '@/services/applications/periods/schemas'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from '@jest/globals'
 import type { Permission, Prisma } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -261,7 +262,7 @@ describe('a period changed while others are at work in it', () => {
 
     const session = () => sessionOf(['APPLICATION_USE'])
     const change = (
-        data: { name?: string, endPriorityDate?: Date, participatingCommitteeIds?: number[] },
+        data: { name?: string, endDate?: Date, endPriorityDate?: Date, participatingCommitteeIds?: number[] },
         tx?: Prisma.TransactionClient,
     ) => applicationPeriodOperations.update({
         prisma: tx,
@@ -277,7 +278,8 @@ describe('a period changed while others are at work in it', () => {
         params: { name: changedPeriodName },
         session: sessionOf(['APPLICATION_ADMIN']),
     })
-    const removeTexts = () => applicationPeriodOperations.removeAllApplicationTexts({
+    const removeTexts = (tx?: Prisma.TransactionClient) => applicationPeriodOperations.removeAllApplicationTexts({
+        prisma: tx,
         params: { name: changedPeriodName },
         session: sessionOf(['APPLICATION_ADMIN']),
     })
@@ -418,6 +420,22 @@ describe('a period changed while others are at work in it', () => {
         expect(await priorities(changedPeriodId)).toEqual([[staying, 1]])
     })
 
+    test('a change of one deadline is judged on the other as a change at the same moment leaves it', async () => {
+        const inDays = (days: number) => new Date(Date.now() + days * day)
+
+        expect(await during(
+            tx => change({ endDate: inDays(1.75) }, tx),
+            () => change({ endPriorityDate: inDays(1.5) }),
+        )).toMatchObject({
+            ok: false,
+            error: { errorCode: 'BAD PARAMETERS', errors: [{ message: periodDatesMessage }] },
+        })
+        expect(await during(
+            tx => change({ endPriorityDate: inDays(3) }, tx),
+            () => change({ endDate: inDays(2.5) }),
+        )).toMatchObject({ ok: true })
+    })
+
     test('a change of only the committees and one that also renames the period are both saved', async () => {
         const [, added, removedLast] = committeeIds
         await prisma.committeeParticipationInApplicationPeriod.deleteMany({
@@ -551,12 +569,34 @@ describe('a period changed while others are at work in it', () => {
         expect(await textsInPeriod()).toEqual(Array(3).fill('SLETTET TEKST'))
     })
 
+    test('an edit sent before the deadline does not put a text back after the texts are removed', async () => {
+        await apply(staying)
+
+        // The period is closed in the transaction that removes the texts, so an edit that reads the deadline before
+        // that is committed still finds the period open.
+        const closeAndRemoveTexts = async (tx: Prisma.TransactionClient) => {
+            const deadline = new Date(Date.now() - 1000)
+            await change({ endDate: deadline, endPriorityDate: deadline }, tx)
+            await removeTexts(tx)
+        }
+        const edit = () => applicationOperations.update({
+            params: { userId: user.id, committeeParticipationId: staying },
+            data: { text: 'Jeg vil fortsatt være med' },
+            session: session(),
+        })
+        expect(await during(closeAndRemoveTexts, edit)).toMatchObject({
+            ok: false,
+            error: { errorCode: 'BAD PARAMETERS', errors: [{ message: 'Søknadsperioden er over.' }] },
+        })
+        expect(await textsInPeriod()).toEqual(['SLETTET TEKST'])
+    })
+
     test('the texts are not removed when the period is opened again meanwhile', async () => {
         await apply(staying)
         await passDeadline()
 
         const reopen = (tx: Prisma.TransactionClient) => change({ endPriorityDate: new Date(Date.now() + 2 * day) }, tx)
-        expect(await during(reopen, removeTexts)).toMatchObject({
+        expect(await during(reopen, () => removeTexts())).toMatchObject({
             ok: false,
             error: {
                 errorCode: 'DISSALLOWED',

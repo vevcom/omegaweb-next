@@ -14,13 +14,10 @@ export async function lockPeriod(tx: Prisma.TransactionClient, periodId: number)
     return {
         id: periodId,
         readParticipations,
-        readPriorityDeadline: async () => {
-            const { endPriorityDate } = await tx.applicationPeriod.findUniqueOrThrow({
-                where: { id: periodId },
-                select: { endPriorityDate: true },
-            })
-            return endPriorityDate
-        },
+        readDates: () => tx.applicationPeriod.findUniqueOrThrow({
+            where: { id: periodId },
+            select: { startDate: true, endDate: true, endPriorityDate: true },
+        }),
         closeToApplicantsOf: (participationIds: number[]) => closeToApplicants(tx, { periodId, participationIds }),
         closeToAllApplicants: async () => {
             const participations = await readParticipations()
@@ -35,7 +32,8 @@ export type LockedPeriod = Awaited<ReturnType<typeof lockPeriod>>
 /**
  * Keeps the committees in their period, or waits for one that is leaving. It is the lock Postgres takes for the foreign
  * key of an application that is made, or is changed twice as an order does. The deletion of the period and the removal of
- * all texts in it wait for it too, so a request that changes several applications in a period keeps one of its committees.
+ * all texts in it wait for it too, so a request that changes applications in a period keeps one of its committees
+ * before it reads the deadline.
  */
 export async function keepParticipations(tx: Prisma.TransactionClient, participationIds: number[]) {
     await tx.$queryRaw`

@@ -65,6 +65,7 @@ export const applicationOperations = {
         authorizerData: ({ params }) => ({ userId: params.userId }),
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data, params }) => {
+            await keepParticipations(prisma, [params.committeeParticipationId])
             const application = await prisma.application.findUniqueOrThrow({
                 where: applicationWhere(params),
                 select: {
