@@ -192,7 +192,9 @@ describe('a paging of a plain entry, bound where it is mounted', () => {
 
         await page.render(<PagedRows allowed={false} />)
         await act(() => new Promise(resolve => setTimeout(resolve, 50)))
-        expect([page.text(), probes.pagesRead]).toEqual([actionErrorText(createActionError('UNAUTHENTICATED')), 0])
+        // The button stays, since the session may be another at the next press.
+        expect([page.text(), probes.pagesRead])
+            .toEqual([`${actionErrorText(createActionError('UNAUTHENTICATED'))}Last inn flere`, 0])
 
         await page.render(<PagedRows allowed />)
         await act(() => new Promise(resolve => setTimeout(resolve, 50)))
