@@ -70,3 +70,12 @@ next-env.d.ts
 
 # the release notes the release workflow bakes into the image
 /versions
+
+# what app:configure writes for the site an app is built for
+/capacitor.config.json
+/native/web
+/native/ios/App/Site.xcconfig
+/native/ios/App/App/Assets.xcassets/Background.colorset
+/native/ios/App/App/Assets.xcassets/AppIcon.appiconset/*.png
+/native/ios/App/CapApp-SPM/symlinks
+/native/android/app/src/main/res/mipmap-xxxhdpi

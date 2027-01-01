@@ -38,3 +38,7 @@ generated
 
 # the domains of the sites are mounted at runtime, never baked in
 sites.json
+
+# the native projects of the apps, which are built outside docker
+native
+capacitor.config.json
