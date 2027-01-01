@@ -187,7 +187,10 @@ export function userNavDef({ username, userId, ledgerAccountId }: UserNavSubject
                 { capability: userCapabilities.updateBioParagraphContent, authorizerData: { userId } },
                 { capability: userCapabilities.updateSocialIcons, authorizerData: { userId } },
                 { capability: classCapabilities.changeClassOfUser },
-                { capability: studyProgrammeCapabilities.update },
+                { allOf: [
+                    { capability: studyProgrammeCapabilities.update },
+                    { capability: studyProgrammeCapabilities.readMany },
+                ] },
                 { capability: userCapabilities.registerNewEmail, authorizerData: { userId } },
             ],
         },

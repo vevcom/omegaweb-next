@@ -36,11 +36,11 @@ const { page, generateMetadata } = serverPage({
         const { profile } = await getProfileForUserPage(params, 'settings', session)
 
         // Study programme membership normally comes from Feide. Putting someone on one by hand is
-        // an administrator's job, so the form only shows for one - the actions check per programme
-        // anyway.
-        const studyProgrammes = runCapability(session, { capability: studyProgrammeCapabilities.update }).authorized
-            ? await studyProgrammeServerCapabilities.readMany({})
-            : []
+        // an administrator's job, so the form only shows for one who may also read the programmes to
+        // pick from - the actions check per programme anyway.
+        const managesStudyProgrammes = runCapability(session, { capability: studyProgrammeCapabilities.update }).authorized
+            && runCapability(session, { capability: studyProgrammeCapabilities.readMany }).authorized
+        const studyProgrammes = managesStudyProgrammes ? await studyProgrammeServerCapabilities.readMany({}) : null
         const privateUser = runCapability(session, {
             capability: userCapabilities.read,
             authorizerData: { userField: { id: profile.user.id } },
@@ -50,10 +50,7 @@ const { page, generateMetadata } = serverPage({
 
         return { profile, studyProgrammes, privateUser, ownAccount: session.user?.id === profile.user.id }
     },
-    capabilities: () => ({
-        manageStudyProgrammes: { capability: studyProgrammeCapabilities.update },
-    }),
-    render: ({ data, allowed }) => {
+    render: ({ data }) => {
         const { profile, studyProgrammes, privateUser, ownAccount } = data
         const profileImage = Submitter.bind(UpdateProfileImageSubmitter, {
             authorizerData: { userField: { username: profile.user.username } },
@@ -112,7 +109,7 @@ const { page, generateMetadata } = serverPage({
                         />
                     </UserProfileSettingsCard>
                 </Form.Allowed>
-                {allowed.manageStudyProgrammes.authorized && (
+                {studyProgrammes && (
                     <UserProfileSettingsCard>
                         <ManageUserStudyProgrammes
                             userId={profile.user.id}
