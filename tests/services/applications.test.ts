@@ -694,7 +694,7 @@ describe('applications', () => {
         ]))
 
         await expect(committeeParticipationOperations.read({
-            params: { participationId: participationOf.a },
+            params: { committeeId: committeeIds[0], participationId: participationOf.a },
             session,
         })).resolves.toMatchObject({
             committeeName: 'applications-test-a',
@@ -702,13 +702,23 @@ describe('applications', () => {
             applications: [{ text: 'Jeg vil være med', user: { username: user.username } }],
         })
         await expect(committeeParticipationOperations.read({
-            params: { participationId: participationOf.ofOtherPeriod },
+            params: { committeeId: committeeIds[0], participationId: participationOf.ofOtherPeriod },
             session,
         })).resolves.toEqual({
             committeeName: 'applications-test-a',
             periodName: otherPeriodName,
             applications: [],
         })
+    })
+
+    test.each([
+        ['an administrator', () => sessionOf(['APPLICATION_ADMIN'])],
+        ['a visitor', () => Session.empty()],
+    ])('a committee\'s period is not found under another committee, for %s', async (_, session) => {
+        await expect(committeeParticipationOperations.read({
+            params: { committeeId: committeeIds[1], participationId: participationOf.a },
+            session: session(),
+        })).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
     })
 
     test('deleting an application closes the gap behind it', async () => {
