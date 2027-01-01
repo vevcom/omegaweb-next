@@ -1,7 +1,8 @@
+import { keepErrors } from './keepErrors'
 import winston from 'winston'
 import 'winston-daily-rotate-file'
 
-const logger = winston.createLogger()
+const logger = keepErrors(winston.createLogger())
 
 if (process.env.LOG_TO_CONSOLE === 'true') {
     logger.add(new winston.transports.Console({
