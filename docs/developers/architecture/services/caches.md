@@ -12,7 +12,7 @@ What was read may be remembered, for the render under way by the local cache, an
 
 ### What a read is answered with
 
-**A read**, which is an operation that says `read: true` or a forward, asks the cache in force, `LocalCache.inForce()`. A call of the same operation with the same params and implementation params, for the same session, all compared by value, is answered with what the first gave, a refusal too, and neither its authorizer nor its body runs again. Internal calls are remembered apart from entered ones. Both callers get the same object, so an answer is not changed in place. A call whose client is a transaction asks no cache, since it may read what was just written there.
+**A read**, which is an operation that says `read: true` or a forward, asks the cache in force, `LocalCache.inForce()`. A call of the same operation with the same params and implementation params, for the same session, all compared by value, is answered with what the first gave, a refusal too, and neither its authorizer nor its body runs again. Internal calls are remembered apart from entered ones. Both callers get the same object, so an answer is not changed in place. A call whose client is a transaction asks no cache, since it may read what was just written there, and neither does one with another client than the app's own, which may be of another database.
 
 ### The tables of an answer
 
@@ -62,7 +62,7 @@ It asks the local cache in force first, with whom the call is for in what is ask
 
 An answer is kept by the name of the operation's entry, so each owner's implementation of a sub-operation and its internal calls are apart, and by its params and implementation params. No two shared reads are made of one entry: the second is refused in a test run and logged as an error in production. What is kept is the answer serialized with `v8.serialize`, a date as a date, and everyone is given a copy.
 
-**What is not shared**: anything in a transaction or while what is no read runs, an answer that read no table, tables that cannot be told or another system, a failure, and what is no plain data, such as a class instance, which is warned of.
+**What is not shared**: anything in a transaction, with another Prisma client than the app's own or while what is no read runs, an answer that read no table, tables that cannot be told or another system, a failure, and what is no plain data, such as a class instance, which is warned of.
 
 ### How long an answer is given
 

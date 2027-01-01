@@ -917,8 +917,9 @@ function subOperationParts<
                     )
                     return result
                 }
-                // What is read in a transaction may be what was just written in it, and a filter is of the one who asks.
-                const sharedCache = !prismaWhereFilter && isPrismaClient(prisma) ? SharedCache.inForce() : undefined
+                // What is read in a transaction may be what was just written in it, what another client reads may be of
+                // another database, and a filter is of the one who asks.
+                const sharedCache = !prismaWhereFilter && prisma === globalPrisma ? SharedCache.inForce() : undefined
                 if (sharedCache && sharedAnswersKey) {
                     // A local cache may answer from before a write another request has made, and the shared one with what
                     // is a minute old already.
@@ -938,8 +939,9 @@ function subOperationParts<
 
             if (isRead) {
                 return withServiceContext({ prisma: givenPrisma }, serviceOperationConfig.transaction, resolved => {
-                    // What is read in a transaction may be what was just written in it.
-                    const cache = isPrismaClient(resolved.prisma) ? LocalCache.inForce() : undefined
+                    // What is read in a transaction may be what was just written in it, and what another client reads may be
+                    // of another database.
+                    const cache = resolved.prisma === globalPrisma ? LocalCache.inForce() : undefined
                     if (cache) return cache.remember(answersKey, () => run(resolved), [args, calledFor])
 
                     // Watched all the same, so the read that asked for it knows what it read, also that it read no table.

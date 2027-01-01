@@ -257,6 +257,31 @@ test('a read in a transaction is neither remembered nor answered with what was, 
     })
 })
 
+test('a read given another root client than the app\'s own is neither remembered nor answered with what was', () => {
+    const another = new Proxy(prisma, {})
+    const readsFromAnother = defineOperation(contract.readOther, {
+        read: true,
+        operation: ({ prisma: client }) => {
+            runs()
+            return client === another
+        },
+    })
+    const readThroughOthers = defineOperation(contract.readThroughOthers, {
+        read: true,
+        operation: () => readsFromAnother.internalCall({ params }),
+    })
+
+    return withCache(async () => {
+        expect(await readsFromAnother.internalCall({ params })).toBe(false)
+        expect(await readsFromAnother.internalCall({ params, prisma: another })).toBe(true)
+        expect(await readThroughOthers.internalCall({ params, prisma: another })).toBe(true)
+        expect(runs).toHaveBeenCalledTimes(3)
+
+        expect(await readsFromAnother.internalCall({ params })).toBe(false)
+        expect(runs).toHaveBeenCalledTimes(3)
+    })
+})
+
 describe('what is no read', () => {
     const writes: [string, () => Promise<unknown>][] = [
         ['an operation', () => write({ params, session: visitor })],
