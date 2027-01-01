@@ -16,6 +16,9 @@ export const revueDataFieldSchemas = z.object({
     themePrimary: Zpn.hexColor(),
     themeSecondary: Zpn.hexColor(),
     themeAccent: Zpn.hexColor(),
+    themeSecret: z.boolean().optional(),
+    /** None leaves the revue unreleased. */
+    releaseTime: Zpn.date({ label: 'Slipptidspunktet' }).nullable().optional(),
 })
 
 export const revueParamsFieldSchemas = z.object({

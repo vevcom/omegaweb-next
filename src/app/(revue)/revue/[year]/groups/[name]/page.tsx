@@ -4,6 +4,7 @@ import ManageRevueSubGroupMembers from '@/app/(revue)/_components/ManageRevueSub
 import { revueGroupClientCapabilities } from '@/capabilities/revue/groups/clientCapabilities'
 import { revueSubGroupCapabilities } from '@/capabilities/groups/revueSubGroups/capabilities'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
+import { revueMainLink } from '@/app/(revue)/_lib/revueMainLink'
 import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
 import { revueUserRoutes } from '@/app/(revue)/revue/(static-theme)/users/routes'
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
@@ -54,7 +55,7 @@ const { page, generateMetadata } = serverPage({
             <div className="flex flex-col gap-8">
                 <div className="flex flex-col gap-4">
                     <div className="flex justify-between items-center">
-                        <SiteLink to={revueYearRoutes.revue(group.revue)} className="
+                        <SiteLink to={revueMainLink(group.revue)} className="
                             inline-flex items-center gap-2 text-m
                             [&_svg]:size-[0.85em]!
                         ">

@@ -186,6 +186,20 @@ const owners: Owner[] = [
             section: args => revueOperations.article.sections.cmsImage({ ...args, implementationParams }),
         }
     }),
+    ...articleOwners('the teaser of a revue', 'REVUE_ADMIN', async kind => {
+        const { id } = await revueOperations.create.internalCall({
+            data: { year: kind === 'cover' ? 1953 : 1954, name: `Teaserrevyen ${kind}`, ...defaultRevuePalette },
+        })
+        const { id: articleId } = await revueOperations.readTeaserArticle.internalCall({
+            params: { year: kind === 'cover' ? 1953 : 1954 },
+        })
+        const implementationParams = { revueId: id }
+        return {
+            articleId,
+            cover: args => revueOperations.teaserArticle.coverImage({ ...args, implementationParams }),
+            section: args => revueOperations.teaserArticle.sections.cmsImage({ ...args, implementationParams }),
+        }
+    }),
     {
         owner: 'the section of an interest group',
         permission: 'INTEREST_GROUP_ADMIN',

@@ -12,6 +12,16 @@ import {
     updateRevueArticleSectionAction,
     updateRevueArticleSectionsAddPartAction,
     updateRevueArticleSectionsRemovePartAction,
+    updateRevueTeaserArticleAction,
+    updateRevueTeaserArticleAddSectionAction,
+    updateRevueTeaserArticleCmsImageAction,
+    updateRevueTeaserArticleCmsLinkAction,
+    updateRevueTeaserArticleCmsParagraphAction,
+    updateRevueTeaserArticleCoverImageAction,
+    updateRevueTeaserArticleReorderSectionsAction,
+    updateRevueTeaserArticleSectionAction,
+    updateRevueTeaserArticleSectionsAddPartAction,
+    updateRevueTeaserArticleSectionsRemovePartAction,
 } from './actions'
 import { revueContract } from '@/services/revue/contract'
 import { defineCapabilities } from '@/services/serviceContract'
@@ -32,6 +42,20 @@ export const revueCapabilities = defineCapabilities(revueContract, {
             cmsParagraph: updateRevueArticleCmsParagraphAction,
             cmsImage: updateRevueArticleCmsImageAction,
             cmsLink: updateRevueArticleCmsLinkAction,
+        },
+    },
+    teaserArticle: {
+        update: updateRevueTeaserArticleAction,
+        addSection: updateRevueTeaserArticleAddSectionAction,
+        reorderSections: updateRevueTeaserArticleReorderSectionsAction,
+        coverImage: updateRevueTeaserArticleCoverImageAction,
+        sections: {
+            update: updateRevueTeaserArticleSectionAction,
+            addPart: updateRevueTeaserArticleSectionsAddPartAction,
+            removePart: updateRevueTeaserArticleSectionsRemovePartAction,
+            cmsParagraph: updateRevueTeaserArticleCmsParagraphAction,
+            cmsImage: updateRevueTeaserArticleCmsImageAction,
+            cmsLink: updateRevueTeaserArticleCmsLinkAction,
         },
     },
 })

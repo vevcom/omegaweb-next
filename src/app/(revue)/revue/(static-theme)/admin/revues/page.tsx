@@ -16,7 +16,7 @@ const { page, generateMetadata } = serverPage({
     operation: async ({ session }) => {
         await revueAdminNavDef.authorize('revues', session)
         return {
-            revues: await revueServerCapabilities.readMany({}),
+            revues: await revueServerCapabilities.readManyWithSecrets({}),
             groupsForNewRevue: await revueGroupServerCapabilities.readManyForNewRevue({}),
         }
     },
@@ -32,21 +32,15 @@ const { page, generateMetadata } = serverPage({
                 </Form.Allowed>
             </div>
             <p className="m-0 text-base-content/80">
-                Den nyeste revyen er den forsiden løfter frem. Navnet til en revy er navnet på artikkelen dens.
+                Den nyeste revyen er den forsiden løfter frem. Navnet til en revy er navnet på artikkelen dens, og vises
+                først når revyen er sluppet.
             </p>
             {revues.length === 0
                 ? <p className="m-0 text-base-content/80">Det er ingen revyer ennå.</p>
                 : <ul className="m-0 p-0 list-none border-b border-base-300">
                     {revues.map(revue => <RevueRow
                         key={revue.id}
-                        revue={{
-                            year: revue.year,
-                            name: revue.name,
-                            themeBackground: revue.themeBackground,
-                            themePrimary: revue.themePrimary,
-                            themeSecondary: revue.themeSecondary,
-                            themeAccent: revue.themeAccent,
-                        }}
+                        revue={revue}
                     />)}
                 </ul>}
         </div>

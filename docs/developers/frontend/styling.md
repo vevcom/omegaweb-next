@@ -65,7 +65,8 @@ and each site renders it in its layout:
 
 - Omega's site has the user's own theme, and `STANDARD` for a visitor.
 - The career site has `careersTheme`, always.
-- The revue site has `revueTheme`, and a revue's own pages the one `revueThemeOf` makes from the revue's palette.
+- The revue site has `revueTheme`, and a revue's own pages the one `shownRevueThemeOf` gives: made from the revue's palette, or
+  `revueTheme` while the palette is secret.
 
 An element in a theme of its own takes `{...scopedThemeProps(colors)}`, as `src/app/(revue)/_components/RevueCover.tsx`
 does.

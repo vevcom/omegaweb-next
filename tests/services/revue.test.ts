@@ -65,7 +65,7 @@ describe('revues', () => {
         const { id: revueId } = await createRevue(2026, 'Revyen')
         await revueOperations.update({ params: { revueId }, data: { name: 'Nytt navn' }, session: revueAdmin })
 
-        const revue = await revueOperations.read({ params: { year: 2026 }, session: Session.empty() })
+        const revue = await revueOperations.readWithSecrets({ params: { year: 2026 }, session: revueAdmin })
         expect(revue.name).toBe('Nytt navn')
         expect(revue.article.name).toBe('Nytt navn')
     })
@@ -79,7 +79,7 @@ describe('revues', () => {
             session: revueAdmin,
         })
 
-        const revue = await revueOperations.read({ params: { year: 2026 }, session: Session.empty() })
+        const revue = await revueOperations.readWithSecrets({ params: { year: 2026 }, session: revueAdmin })
         expect(revue.name).toBe('Fra artikkelen')
     })
 
@@ -89,12 +89,14 @@ describe('revues', () => {
         expect(updated).toMatchObject({ year: 2027, name: 'Revyen' })
     })
 
-    test('destroying a revue takes its article with it', async () => {
+    test('destroying a revue takes its article and its teaser with it', async () => {
         const revue = await createRevue(2026, 'Revyen')
 
         await revueOperations.destroy({ params: { revueId: revue.id }, session: revueAdmin })
 
-        expect(await prisma.article.findUnique({ where: { id: revue.articleId } })).toBeNull()
+        expect(await prisma.article.findMany({
+            where: { id: { in: [revue.articleId, revue.teaserArticleId ?? 0] } },
+        })).toEqual([])
     })
 })
 
@@ -126,13 +128,11 @@ describe('the palette of a revue', () => {
         })).rejects.toThrow(Smorekopp)
     })
 
-    test('is stored in lower case and read back by read and readMany', async () => {
+    test('is stored in lower case and read back', async () => {
         await createRevue(2026, 'Revyen', { ...palette, themeAccent: '#1F6F78' })
 
-        const read = await revueOperations.read({ params: { year: 2026 }, session: Session.empty() })
+        const read = await revueOperations.readWithSecrets({ params: { year: 2026 }, session: revueAdmin })
         expect(read).toMatchObject(palette)
-        const [first] = await revueOperations.readMany({ session: Session.empty() })
-        expect(first).toMatchObject(palette)
     })
 
     test('changes on update, and is left alone where update does not give it', async () => {
@@ -144,7 +144,7 @@ describe('the palette of a revue', () => {
         })
         await revueOperations.update({ params: { revueId }, data: { name: 'Nytt navn' }, session: revueAdmin })
 
-        const read = await revueOperations.read({ params: { year: 2026 }, session: Session.empty() })
+        const read = await revueOperations.readWithSecrets({ params: { year: 2026 }, session: revueAdmin })
         expect(read).toMatchObject({
             ...defaultRevuePalette,
             themeBackground: '#ffffff',

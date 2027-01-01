@@ -144,6 +144,7 @@ model Article {
   JobAd               JobAd?
   Committee           Committee?
   revue               Revue?
+  teaserOfRevue       Revue?             @relation("teaserArticle")
   special             SpecialCmsArticle? @unique
 
   @@unique([name, id])

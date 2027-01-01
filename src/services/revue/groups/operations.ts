@@ -3,6 +3,8 @@ import { revueGroupArticleSection } from './articleSection'
 import { revueGroupContract, revueGroupInternalContract } from './contract'
 import { revueGroupInRevueIncluder, revueGroupKindIncluder } from './constants'
 import { revueSubGroupOperations } from '@/services/groups/revueSubGroups/operations'
+import { shownRevueSelector } from '@/services/revue/constants'
+import { revueLib } from '@/services/revue/lib'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { userPartitions } from '@/services/users/constants'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
@@ -159,7 +161,7 @@ export const revueGroupOperations = {
             const { revue, revueGroup, order } = await prisma.revueGroupInRevue.findFirstOrThrow({
                 where: { revue: { year: params.year }, revueGroup: { name: params.name } },
                 include: {
-                    revue: { select: { id: true, year: true, name: true } },
+                    revue: { select: shownRevueSelector },
                     revueGroup: { include: revueGroupInRevueIncluder },
                 },
             })
@@ -170,7 +172,7 @@ export const revueGroupOperations = {
                 name: revueGroup.name,
                 type: revueGroup.type,
                 articleSection: revueGroup.articleSection,
-                revue,
+                revue: revueLib.shownToAll(revue, new Date()),
                 order,
                 group,
                 committee: revueGroup.committee && {
@@ -230,7 +232,7 @@ export const revueGroupOperations = {
             const groupsInRevues = await prisma.revueGroupInRevue.findMany({
                 where: { revueGroup: { OR: [{ committee: memberOfGroup }, { revueSubGroup: memberOfGroup }] } },
                 include: {
-                    revue: { select: { year: true, name: true } },
+                    revue: { select: shownRevueSelector },
                     revueGroup: { include: revueGroupKindIncluder },
                 },
                 orderBy: [{ revue: { year: 'desc' } }, { revueGroup: { name: 'asc' } }],
@@ -242,12 +244,19 @@ export const revueGroupOperations = {
                 select: { groupId: true, order: true, title: true },
             })
 
+            const now = new Date()
             return groupsInRevues.flatMap(({ revue, revueGroup, order }, index) => {
                 const membership = memberships.find(candidate => (
                     candidate.groupId === groups[index].group.id && candidate.order === order
                 ))
                 if (!membership) return []
-                return [{ revue, name: revueGroup.name, type: revueGroup.type, order, title: membership.title }]
+                return [{
+                    revue: revueLib.shownToAll(revue, now),
+                    name: revueGroup.name,
+                    type: revueGroup.type,
+                    order,
+                    title: membership.title,
+                }]
             })
         },
     }),

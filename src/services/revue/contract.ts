@@ -1,12 +1,13 @@
-import { revueAdmin, revueAuth } from './auth'
+import { revueAdmin, revueAuth, revueReleasedOrAdmin } from './auth'
 import { revueDataFieldSchemas, revueParamsFieldSchemas } from './schemas'
 import { revueGroupDataFieldSchemas } from './groups/schemas'
 import { articleContract } from '@/services/cms/articles/contract'
 import { articleAuthorizers } from '@/services/cms/articles/auth'
 import { Require } from '@/auth/authorizer/Require'
-import { defineContract } from '@/services/serviceContract'
+import { defineContract, defineSubContract } from '@/services/serviceContract'
 
 const revueId = revueParamsFieldSchemas.pick({ revueId: true })
+const year = revueParamsFieldSchemas.pick({ year: true })
 
 export const revueContract = defineContract('revue', {
     create: {
@@ -16,8 +17,19 @@ export const revueContract = defineContract('revue', {
     readMany: {
         authorizer: Require.nothing(),
     },
+    readManyWithSecrets: {
+        authorizer: revueAdmin,
+    },
     read: {
-        params: revueParamsFieldSchemas.pick({ year: true }),
+        params: year,
+        authorizer: Require.nothing(),
+    },
+    readWithSecrets: {
+        params: year,
+        authorizer: revueReleasedOrAdmin,
+    },
+    readTeaserArticle: {
+        params: year,
         authorizer: Require.nothing(),
     },
     update: {
@@ -33,4 +45,12 @@ export const revueContract = defineContract('revue', {
         implementationParams: revueId,
         authorizers: articleAuthorizers(revueAuth.updateArticle),
     }),
+    teaserArticle: articleContract.implement({
+        implementationParams: revueId,
+        authorizers: articleAuthorizers(revueAuth.updateTeaserArticle),
+    }),
+})
+
+export const revueInternalContract = defineSubContract('revueInternal', {
+    createMissingTeaserArticle: { params: revueId },
 })

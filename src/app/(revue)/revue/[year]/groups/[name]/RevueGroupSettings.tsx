@@ -1,4 +1,4 @@
-import { revueYearRoutes } from '@/app/(revue)/revue/[year]/routes'
+import { revueMainLink } from '@/app/(revue)/_lib/revueMainLink'
 import RevueGroupMetaForms from '@/app/(revue)/_components/RevueGroupMetaForms'
 import { UpdateRevueGroupSubmitter } from '@/app/(revue)/_components/RevueGroupSubmitters'
 import { Form } from '@/components/Form/Form'
@@ -12,7 +12,7 @@ type PropTypes = {
     group: { id: number, name: string, type: RevueGroupType },
     /** Whether its sub group is pensioned. A committee's pension is its own. */
     pensioned: boolean,
-    revue: { year: number },
+    revue: { year: number, released: boolean },
 }
 
 export default function RevueGroupSettings({ group, pensioned, revue }: PropTypes) {
@@ -34,7 +34,7 @@ export default function RevueGroupSettings({ group, pensioned, revue }: PropType
                     pensioned={pensioned}
                     closePopUpOnSuccess={popUpKey}
                     shownIn={{ year: revue.year }}
-                    hrefAfterDestroy={revueYearRoutes.revue(revue).href}
+                    hrefAfterDestroy={revueMainLink(revue).href}
                 />
             </PopUp>
         </Form.Editable>

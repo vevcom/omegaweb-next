@@ -882,7 +882,7 @@ describe('the revue groups of a user', () => {
             session: revueAdmin,
         })
         const row = (year: number, name: string, type: string, order: number) => ({
-            revue: { year, name: `Revyen ${year}` }, name, type, order, title: 'Medlem',
+            revue: expect.objectContaining({ year, name: `Revyen ${year}` }), name, type, order, title: 'Medlem',
         })
         expect(await groupsOf(kari)).toEqual([
             row(2026, 'Band', 'REVUE_SUB_GROUP', currentOrder),
@@ -906,7 +906,10 @@ describe('the revue groups of a user', () => {
 })
 
 function createRevue(year: number) {
-    return revueOperations.create({ data: { year, name: `Revyen ${year}`, ...defaultRevuePalette }, session: revueAdmin })
+    return revueOperations.create({
+        data: { year, name: `Revyen ${year}`, releaseTime: new Date(0), ...defaultRevuePalette },
+        session: revueAdmin,
+    })
 }
 
 function createSubGroup(revueId: number, name: string) {
