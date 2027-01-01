@@ -1,9 +1,12 @@
 import './siteRouter'
 import { Session } from '@/auth/session/Session'
-import { describe, expect, jest, test } from '@jest/globals'
+import { userRoutes } from '@/app/(omegaweb)/users/routes'
+import { insertTestUser } from 'tests/users'
+import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import type { AnySession } from '@/auth/session/Session'
+import type { UserFiltered } from '@/services/users/types'
 
 // The session and the address are the test's. The pages are imported after the mocks.
 const mockRequest: { session: AnySession, path: string } = { session: Session.empty(), path: '/' }
@@ -21,6 +24,12 @@ const servedFiles = readdirSync(userFolder, { recursive: true, encoding: 'utf8' 
     .filter(file => /(^|\/)(page|layout)\.tsx$/.test(file))
     .map(file => ({ file, address: addressUnderUser(dirname(file)) }))
 
+let user: UserFiltered
+
+beforeAll(async () => {
+    user = await insertTestUser('bjørn $& 50%', { acceptedTerms: new Date() })
+})
+
 test('the pages of a user are found', () => {
     expect(servedFiles.map(({ address }) => address))
         .toEqual(expect.arrayContaining(['', '/settings', '/account/transactions']))
@@ -28,6 +37,11 @@ test('the pages of a user are found', () => {
 
 describe.each(servedFiles)('/users/me$address, of $file', ({ file, address }) => {
     const path = `/users/me${address}?archived=true`
+
+    test('sends a user to the same page of their own, with what the address asks of it', async () => {
+        const session = Session.fromJsObject({ user, permissions: [], memberships: [] })
+        expect(await redirectOf(file, path, session)).toBe(`${userRoutes.user(user).href}${address}?archived=true`)
+    })
 
     test('asks a visitor to sign in, and comes back to it', async () => {
         expect(await redirectOf(file, path, Session.empty()))
