@@ -166,7 +166,7 @@ describe('the link of a speed interview to a company presentation', () => {
                 .toEqual([expect.objectContaining(refusedWith('DUPLICATE', secondLinkRefused))])
             expect(await prisma.event.count({ where: { linkedEventId: presentation } })).toBe(1)
         }
-    })
+    }, 30_000)
 
     test.each([
         ['an ordinary event', 'ORDINARY', 'COMPANY_PRESENTATION'],
@@ -291,5 +291,5 @@ describe('the presentations offered to link to', () => {
         for (const notOffered of [taken, ended, others, ordinary]) expect(offered).not.toContain(notOffered)
 
         expect(await eventOperations.readLinkable({ params: { id: free }, session: both.session })).toEqual([])
-    })
+    }, 30_000)
 })

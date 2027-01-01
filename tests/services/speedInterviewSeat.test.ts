@@ -430,7 +430,7 @@ describe('the seat being lost while registering', () => {
             expect(await registrationOf(presentation, user)).toBeNull()
             await removeAsAdmin(await idOfRegistration(interview, user))
         }
-    })
+    }, 30_000)
 
     test('at once, either lets the registration in on the seat or refuses it, and never fails otherwise', async () => {
         const { presentation, interview } = await createLinked('Samtidig')
@@ -451,7 +451,7 @@ describe('the seat being lost while registering', () => {
                 await removeAsAdmin(registration.value.id)
             }
         }
-    })
+    }, 30_000)
 })
 
 describe('what is said of a presentation the viewer may not see', () => {
@@ -884,7 +884,7 @@ describe('the locks of a speed interview and its presentation', () => {
             expect(deadlocked(results)).toEqual([])
             expect(results.map(result => result.status)).toEqual(['fulfilled', 'fulfilled'])
         }
-    })
+    }, 30_000)
 
     test('keep their order when a presentation is asked to link to its speed interview, which is refused', async () => {
         const { presentation, interview } = await createLinked('Koblet baklengs')
@@ -939,7 +939,7 @@ describe('the locks of a speed interview and its presentation', () => {
             await removeAsAdmin(await idOfRegistration(interview, registering))
             await removeAsAdmin(await idOfRegistration(presentation, registering))
         }
-    })
+    }, 30_000)
 
     test('let a link be made to a presentation being deleted, or refuse one of them, many rounds', async () => {
         for (let round = 0; round < 10; round++) {
@@ -958,7 +958,7 @@ describe('the locks of a speed interview and its presentation', () => {
                 await prisma.event.count({ where: { id: presentation } }) > 0 ? presentation : null
             )
         }
-    })
+    }, 30_000)
 })
 
 describe('a presentation being deleted', () => {

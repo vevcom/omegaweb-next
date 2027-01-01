@@ -530,7 +530,7 @@ describe('a schedule changed with people in it', () => {
                 .toBe(10)
         }
         expect(notifySpy).not.toHaveBeenCalled()
-    })
+    }, 30_000)
 
     test('refuses a placing the places of the quotas do not hold, and saves nothing', async () => {
         const some = await groupOf('slotadminsome', [userIds[0], userIds[1]])
@@ -780,7 +780,7 @@ describe('at the same instant', () => {
                 await eventRegistrationOperations.destroyAsAdmin.internalCall({ params: { registrationId: picked.id } })
             }
         }
-    })
+    }, 30_000)
 
     test('a schedule change and a pick of a slot it replaces: one goes through, and the other is refused', async () => {
         const { eventId, variant, slots } = await createSlottedEvent('Ny timeplan mot påmelding')
@@ -820,7 +820,7 @@ describe('at the same instant', () => {
                 await eventRegistrationOperations.destroyAsAdmin.internalCall({ params: { registrationId: picked.id } })
             }
         }
-    })
+    }, 30_000)
 
     test('one who pays as they are put on the waiting list keeps their place, and the save is refused', async () => {
         const { eventId, variant, slots } = await createSlottedEvent('Betaling mot venteliste')

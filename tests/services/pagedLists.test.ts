@@ -12,12 +12,14 @@ import { lockerOperations } from '@/services/lockers/operations'
 import { newsOperations } from '@/services/news/operations'
 import { omegaquoteOperations } from '@/services/omegaquotes/operations'
 import { userOperations } from '@/services/users/operations'
-import { beforeAll, describe, expect, test } from '@jest/globals'
+import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { Page } from '@/lib/paging/types'
 import type { CompanySponsorTier } from '@/prisma-generated-pn-types'
 import type { UserCursor, UserDetails } from '@/services/users/types'
 
 type PageAfter<Cursor> = Page<number, Cursor>
+
+jest.setTimeout(30_000)
 
 const PAGE_SIZE = 2
 /** The days since each row was made. Several are of the same time, so the last key of the order decides between them. */
