@@ -258,6 +258,21 @@ describe('the worker of a purpose', () => {
         await fileSystemBackend.destroy(key(name))
     })
 
+    test('tells of the first ten orphans whose content could not be destroyed, and how many they were', async () => {
+        const names: string[] = []
+        for (let index = 0; index < 12; index++) names.push((await ombulStore.createFile(pdf)).name)
+        await makeOld(...names)
+        jest.spyOn(bucket, 'destroy').mockImplementation(name => Promise.reject(new Error(`Refused ${name}`)))
+        const error = jest.spyOn(logger, 'error').mockImplementation(() => logger)
+
+        await runWorker()
+
+        expect(error.mock.calls).toContainEqual([
+            'Failed to destroy the content of 12 orphaned file(s) of OMBUL',
+            { firstTen: Array.from({ length: 10 }, () => expect.any(Error)) },
+        ])
+    })
+
     test('says how many files are in a bucket that is no longer in use, and leaves their rows alone', async () => {
         const { name } = await ombulStore.createFile(pdf)
         storeBackends.S3 = null
@@ -420,6 +435,29 @@ describe('createUntrackedFileDestroyer', () => {
         expect(bucket.files.has(key('untracked.pdf'))).toBe(false)
         // Without a row again, but only since the last run, so its wait starts over.
         expect(bucket.files.has(key('seeded-later.pdf'))).toBe(true)
+    })
+
+    test('tells of the first ten files that could not be destroyed, and how many they were', async () => {
+        const names = Array.from({ length: 12 }, (_, index) => `${index}.pdf`)
+        const destroyUntrackedFiles = createUntrackedFileDestroyer({
+            // eslint-disable-next-line @typescript-eslint/require-await
+            async *list() {
+                yield names
+            },
+            destroy: name => Promise.reject(new Error(`Refused ${name}`)),
+        }, {
+            confirmAfterMs: 0,
+            context: 'a directory',
+            tracked: () => new Set(),
+        })
+        const error = jest.spyOn(logger, 'error').mockImplementation(() => logger)
+
+        expect(await destroyUntrackedFiles()).toBe(0)
+
+        expect(error.mock.calls).toEqual([[
+            'Failed to destroy 12 untracked file(s) in a directory',
+            { firstTen: names.slice(0, 10).map(name => new Error(`Refused ${name}`)) },
+        ]])
     })
 
     test('reports each batch, so a long run is not taken for stuck', async () => {

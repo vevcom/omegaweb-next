@@ -92,7 +92,7 @@ export async function destroyOrphans(
 
     if (failures.length > 0) {
         logger.error(`Failed to destroy the content of ${failures.length} orphaned file(s) of ${purpose}`, {
-            errors: failures,
+            firstTen: failures.slice(0, 10),
         })
     }
     if (destroyed > 0) logger.info(`Destroyed ${destroyed} orphaned file(s) of ${purpose}`)
