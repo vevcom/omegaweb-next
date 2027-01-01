@@ -8,12 +8,14 @@ import { OMEGA_MEMBERSHIP_LEVEL_RANKING } from '@/services/groups/constants'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
 import { admissionOperations } from '@/services/admission/operations'
 import { allAdmissions } from '@/services/admission/constants'
-import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
+import { defineOperation, defineSubOperation, isPrismaClient } from '@/services/serviceOperation'
 import { invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
-import { ServiceError } from '@/services/error'
+import { ServiceError, Smorekopp } from '@/services/error'
 import logger from '@/lib/logger'
 import { GroupType } from '@/prisma-generated-pn-types'
 import type { OmegaMembershipLevel, Prisma } from '@/prisma-generated-pn-types'
+
+type UserLevel = { level: OmegaMembershipLevel, order: number }
 
 const commonGroupOperations = implementGroupType(omegaMembershipGroupContract.groupType, GroupType.OMEGA_MEMBERSHIP_GROUP)
 
@@ -69,6 +71,28 @@ const inferUserLevel = defineOperation(omegaMembershipGroupContract.inferUserLev
 })
 
 /**
+ * Holds the level and the admission trials of a user until the transaction it is called in ends, so what is decided from
+ * them is still so when it is written. Whatever writes either takes it first, before it reads what it decides from.
+ *
+ * `NO KEY`, since a trial and a membership only refer to their user, and one who registers a trial for another may at
+ * the same time be registered one by them.
+ *
+ * @throws SERVER ERROR outside a transaction, where the lock would be let go at once.
+ */
+const lockUserLevel = defineSubOperation(omegaMembershipGroupInternalContract.lockUserLevel, {
+    read: false,
+    operation: async ({ prisma, params }) => {
+        if (isPrismaClient(prisma)) {
+            throw new Smorekopp('SERVER ERROR', 'The level of a user is locked outside a transaction.')
+        }
+        const locked = await prisma.$queryRaw<{ id: number }[]>`
+            SELECT id FROM "User" WHERE id = ${params.userId} FOR NO KEY UPDATE
+        `
+        if (locked.length === 0) throw new ServiceError('NOT FOUND', 'Fant ikke brukeren')
+    },
+})
+
+/**
  * The writes that put a user into the omega membership group of the given level: the omega
  * membership they held goes inactive, and the admission trials are brought into the state the level
  * implies.
@@ -85,6 +109,8 @@ const inferUserLevel = defineOperation(omegaMembershipGroupContract.inferUserLev
 const writeUserLevel = defineSubOperation(omegaMembershipGroupInternalContract.writeUserLevel, {
     read: false,
     operation: async ({ prisma, params }) => {
+        await lockUserLevel.internalCall({ params: { userId: params.userId }, prisma })
+
         const group = await read.internalCall({
             params: { omegaMembershipLevel: params.omegaMembershipLevel },
             prisma,
@@ -186,30 +212,27 @@ const updateUserLevel = defineOperation(omegaMembershipGroupContract.updateUserL
 })
 
 /**
- * The omega membership the user holds - which of the omega membership groups they are an active
- * member of, and the order that membership was granted in.
- *
- * Every user is given one when they are created, and `updateUserLevel` deactivates the one they
- * hold when it grants another, so both holding no active one and holding several are broken states.
- * Neither is papered over at read time: the database is put right here, so that the next read - and
- * everything else that looks at the user's memberships - sees one answer rather than each caller
- * inventing its own tie-break.
+ * Gives a user in a broken state one active omega membership. Another call may have done so, or
+ * registered a trial, before this one holds the lock, so everything is read again under it.
  *
  * Which level to put the user at is the admission system's to say, since that is what the level
  * records: a user who has sat every trial has earned their place as a sysken, and anyone else is a
  * soelle. Den gemene hob is deliberately not a possible outcome - it is where users start out, so a
  * user whose membership has gone missing is assumed to have been somewhere in omega, not outside it.
  */
-const readUserLevel = defineOperation(omegaMembershipGroupContract.readUserLevel, {
-    read: true,
-    authorizerData: ({ params }) => ({ userId: params.userId }),
-    operation: async ({ prisma, params }): Promise<{ level: OmegaMembershipLevel, order: number }> => {
+const repairUserLevel = defineSubOperation(omegaMembershipGroupInternalContract.repairUserLevel, {
+    read: false,
+    transaction: 'RUNS_IN',
+    operation: async ({ prisma, params }): Promise<UserLevel> => {
+        await lockUserLevel.internalCall({ params, prisma })
+
         const omegaMemberships = await readActiveOmegaMemberships(prisma, params.userId)
 
         if (omegaMemberships.length === 1) return omegaMemberships[0]
 
         const completedTrials = await admissionOperations.userCompletedTrials.internalCall({
             params: { userId: params.userId },
+            prisma,
         })
         const level = completedTrials ? 'SYSKEN' : 'SOELLE'
 
@@ -228,10 +251,33 @@ const readUserLevel = defineOperation(omegaMembershipGroupContract.readUserLevel
                 omegaMembershipLevel: level,
                 onlyUpgrade: false,
             },
+            prisma,
         })
 
         const [rewritten] = await readActiveOmegaMemberships(prisma, params.userId)
         return rewritten
+    }
+})
+
+/**
+ * The omega membership the user holds - which of the omega membership groups they are an active
+ * member of, and the order that membership was granted in.
+ *
+ * Every user is given one when they are created, and `updateUserLevel` deactivates the one they
+ * hold when it grants another, so both holding no active one and holding several are broken states.
+ * Neither is papered over at read time: `repairUserLevel` puts the database right, so that the next
+ * read - and everything else that looks at the user's memberships - sees one answer rather than each
+ * caller inventing its own tie-break.
+ */
+const readUserLevel = defineOperation(omegaMembershipGroupContract.readUserLevel, {
+    read: true,
+    authorizerData: ({ params }) => ({ userId: params.userId }),
+    operation: async ({ prisma, params }): Promise<UserLevel> => {
+        const omegaMemberships = await readActiveOmegaMemberships(prisma, params.userId)
+
+        if (omegaMemberships.length === 1) return omegaMemberships[0]
+
+        return await repairUserLevel.internalCall({ params: { userId: params.userId } })
     }
 })
 
@@ -247,6 +293,8 @@ const updateUserOrder = defineOperation(omegaMembershipGroupContract.updateUserO
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
+        await lockUserLevel.internalCall({ params: { userId: params.userId }, prisma })
+
         // A user whose memberships are in a broken state is put right first, and that writes.
         const current = await readUserLevel.internalCall({
             params: { userId: params.userId },
@@ -305,6 +353,7 @@ export const omegaMembershipGroupOperations = {
     readMembershipsOfUser: commonGroupOperations.readMembershipsOfUser,
     migrateGroups: migration.migrateGroups,
     internal: {
+        lockUserLevel,
         writeUserLevel,
     },
 } as const

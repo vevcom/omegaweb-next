@@ -1,3 +1,4 @@
+import { queriesWaitForALock, settled } from 'tests/eventLock'
 import { createTestUser } from 'tests/users'
 import { admissionOperations } from '@/services/admission/operations'
 import { allAdmissions } from '@/services/admission/constants'
@@ -6,7 +7,9 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import logger from '@/lib/logger'
-import { beforeAll, describe, expect, jest, test } from '@jest/globals'
+import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
+import { Client as DatabaseClient } from 'pg'
+import type { Admission, Prisma } from '@/prisma-generated-pn-types'
 
 const readOmegaMemberships = (userId: number) => prisma.membership.findMany({
     where: {
@@ -122,6 +125,39 @@ describe('readUserLevel', () => {
 
         expect(resolved.level).toBe('SOELLE')
         expect(await readOmegaMemberships(user.id)).toHaveLength(1)
+    })
+
+    test('several reads at once of a user holding no membership all answer, and write one', async () => {
+        const user = await createTestUser('omegamembershipatonce')
+        await dropOmegaMemberships(user.id)
+        const readLevel = () => settled(omegaMembershipGroupOperations.readUserLevel.internalCall({
+            params: { userId: user.id },
+        }))
+
+        // Whatever writes a level waits for the row of its user, so each read has found none before any is written.
+        const { reads } = await prisma.$transaction(async tx => {
+            await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`
+            const started = [readLevel(), readLevel(), readLevel()]
+            await queriesWaitForALock(started.length)
+            return { reads: Promise.all(started) }
+        }, { timeout: 20_000 })
+
+        const answers = await reads
+        const memberships = await readOmegaMemberships(user.id)
+        expect(memberships).toHaveLength(1)
+        const answer = { ok: true, value: { level: 'SOELLE', order: memberships[0].order } }
+        expect(answers).toEqual([answer, answer, answer])
+    })
+
+    test('a user who does not exist is not found', async () => {
+        const { _max: { id } } = await prisma.user.aggregate({ _max: { id: true } })
+        const params = { userId: (id ?? 0) + 1000 }
+
+        await expect(omegaMembershipGroupOperations.readUserLevel.internalCall({ params }))
+            .rejects.toMatchObject({ errorCode: 'NOT FOUND' })
+        await expect(omegaMembershipGroupOperations.updateUserLevel.internalCall({
+            params: { ...params, omegaMembershipLevel: 'SOELLE', onlyUpgrade: false },
+        })).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
     })
 })
 
@@ -477,6 +513,196 @@ describe('updateUserOrder', () => {
         expect(all[0].order).toBe(current - 1)
         expect(all[0].active).toBe(true)
     })
+})
+
+describe('the level and the trials of a user are written by one at a time', () => {
+    let registeredById: number
+    beforeAll(async () => {
+        registeredById = (await createTestUser('omegaregistraratonce')).id
+    })
+    afterEach(() => {
+        jest.restoreAllMocks()
+    })
+
+    const readLevel = (userId: number) => omegaMembershipGroupOperations.readUserLevel.internalCall({ params: { userId } })
+    const registerTrial = (userId: number, admission: Admission) => admissionOperations.createTrial.internalCall({
+        params: { admission, registeredById },
+        data: { userId },
+    })
+    const readTrials = (userId: number) => prisma.admissionTrial.findMany({
+        where: { userId },
+        select: { admission: true, registeredById: true },
+        orderBy: { admission: 'asc' },
+    })
+    const delay = (milliseconds: number) => new Promise(resolve => setTimeout(resolve, milliseconds))
+    const rounds = Array.from({ length: 10 }, (_, round) => round)
+
+    /**
+     * Lines the calls up at the row of the user, which each of them must have to write, and lets them go. What is done
+     * meanwhile is done by the one who holds the row.
+     */
+    async function allAtOnce<Result>(
+        userId: number,
+        calls: (() => Promise<Result>)[],
+        meanwhile?: (tx: Prisma.TransactionClient) => Promise<void>,
+    ) {
+        const { ended } = await prisma.$transaction(async tx => {
+            await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`
+            const started = calls.map(call => settled(call()))
+            await queriesWaitForALock(calls.length)
+            await meanwhile?.(tx)
+            return { ended: Promise.all(started) }
+        }, { timeout: 20_000 })
+        return await ended
+    }
+
+    test.each(rounds)(
+        'a read and a sign-in that decide on different levels leave one active, round %i',
+        async round => {
+            const user = await createTestUser(`omegatwolevels${round}`)
+            await dropOmegaMemberships(user.id)
+            const read = () => readLevel(user.id)
+            const signIn = () => omegaMembershipGroupOperations.updateUserLevel.internalCall({
+                params: { userId: user.id, omegaMembershipLevel: 'DEN_GEMENE_HOB', onlyUpgrade: true },
+            })
+
+            const ended = await allAtOnce<unknown>(user.id, round % 2 ? [read, signIn] : [signIn, read])
+
+            expect(ended.map(({ ok }) => ok)).toEqual([true, true])
+            expect(await readOmegaMemberships(user.id)).toHaveLength(1)
+            expect(ended).toContainEqual({ ok: true, value: await readLevel(user.id) })
+        },
+    )
+
+    test.each(rounds)('a read held up while the trials are registered harms neither, round %i', async round => {
+        const user = await createTestUser(`omegareadheldup${round}`)
+        await dropOmegaMemberships(user.id)
+        const inferred = Promise.withResolvers<void>()
+        const goOn = Promise.withResolvers<void>()
+        const infer = admissionOperations.userCompletedTrials.internalCall
+        jest.spyOn(admissionOperations.userCompletedTrials, 'internalCall').mockImplementationOnce(async args => {
+            const completed = await infer(args)
+            inferred.resolve()
+            await goOn.promise
+            return completed
+        })
+
+        const reading = settled(readLevel(user.id))
+        await inferred.promise
+        const registering = settled((async () => {
+            await registerTrial(user.id, 'PLIKTTIAENESTE')
+            await registerTrial(user.id, 'PROEVELSEN')
+        })())
+        await Promise.race([registering, queriesWaitForALock(1)])
+        goOn.resolve()
+
+        expect(await registering).toMatchObject({ ok: true })
+        expect(await reading).toMatchObject({ ok: true })
+        expect(await readOmegaMemberships(user.id)).toHaveLength(1)
+        expect((await readLevel(user.id)).level).toBe('SYSKEN')
+        expect(await readTrials(user.id)).toEqual([
+            { admission: 'PLIKTTIAENESTE', registeredById },
+            { admission: 'PROEVELSEN', registeredById },
+        ])
+    })
+
+    test('a trial registered at once with reads of a user without a membership is kept, many rounds', async () => {
+        for (let round = 0; round < 20; round++) {
+            const user = await createTestUser(`omegatrialkept${round}`)
+            await dropOmegaMemberships(user.id)
+
+            const ended = await Promise.all([
+                delay(round % 4).then(() => readLevel(user.id)),
+                registerTrial(user.id, 'PLIKTTIAENESTE'),
+                delay((round + 2) % 4).then(() => readLevel(user.id)),
+            ].map(settled<unknown>))
+
+            expect(ended.map(({ ok }) => ok)).toEqual([true, true, true])
+            expect(await readTrials(user.id)).toEqual([{ admission: 'PLIKTTIAENESTE', registeredById }])
+            expect(await readOmegaMemberships(user.id)).toHaveLength(1)
+        }
+    }, 30_000)
+
+    test('the two last trials registered at once make the soelle a sysken', async () => {
+        const user = await createTestUser('omegalasttwotrials')
+        await setLevel(user.id, 'SOELLE')
+
+        const ended = await allAtOnce(user.id, allAdmissions.map(admission => () => registerTrial(user.id, admission)))
+
+        expect(ended.map(({ ok }) => ok)).toEqual([true, true])
+        expect(await readTrials(user.id)).toHaveLength(allAdmissions.length)
+        expect((await readLevel(user.id)).level).toBe('SYSKEN')
+    })
+
+    test.each([
+        { level: 'DEN_GEMENE_HOB', kept: 0 },
+        { level: 'SYSKEN', kept: allAdmissions.length },
+    ] as const)('a trial is refused when the user became $level while it waited', async ({ level, kept }) => {
+        const user = await createTestUser(`omegamovedto${level.slice(0, 3).toLowerCase()}`)
+        await setLevel(user.id, 'SOELLE')
+
+        const [registering] = await allAtOnce(
+            user.id,
+            [() => registerTrial(user.id, 'PROEVELSEN')],
+            tx => omegaMembershipGroupOperations.updateUserLevel.internalCall({
+                params: { userId: user.id, omegaMembershipLevel: level, onlyUpgrade: false },
+                prisma: tx,
+            }),
+        )
+
+        expect(registering).toMatchObject({ ok: false, error: { errorCode: 'BAD PARAMETERS' } })
+        const trials = await readTrials(user.id)
+        expect(trials).toHaveLength(kept)
+        expect(trials.filter(trial => trial.registeredById !== null)).toEqual([])
+    })
+
+    test('the level is neither locked nor written outside a transaction', async () => {
+        const user = await createTestUser('omegaoutsidetransaction')
+        const { lockUserLevel, writeUserLevel } = omegaMembershipGroupOperations.internal
+
+        await expect(lockUserLevel.internalCall({ params: { userId: user.id } }))
+            .rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
+        await expect(writeUserLevel.internalCall({
+            params: { userId: user.id, omegaMembershipLevel: 'SOELLE', onlyUpgrade: false },
+        })).rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
+        expect((await readLevel(user.id)).level).toBe('DEN_GEMENE_HOB')
+    })
+
+    test('two who register a trial for each other at once do not wait for each other', async () => {
+        const [one, other] = [await createTestUser('omegaeachotherone'), await createTestUser('omegaeachothertwo')]
+        await setLevel(one.id, 'SOELLE')
+        await setLevel(other.id, 'SOELLE')
+
+        for (const admission of allAdmissions) {
+            await Promise.all([[one, other], [other, one]].map(([registrar, user]) =>
+                admissionOperations.createTrial.internalCall({
+                    params: { admission, registeredById: registrar.id },
+                    data: { userId: user.id },
+                })
+            ))
+        }
+
+        expect([(await readLevel(one.id)).level, (await readLevel(other.id)).level]).toEqual(['SYSKEN', 'SYSKEN'])
+    })
+
+    test('a read of a user who holds one membership only selects, and takes no lock', async () => {
+        const user = await createTestUser('omegacommonread')
+        const query = jest.spyOn(DatabaseClient.prototype, 'query')
+
+        await readLevel(user.id)
+
+        const statements = query.mock.calls.map(([statement]) => textOf(statement))
+        expect(statements).toHaveLength(3)
+        for (const statement of statements) {
+            expect(statement).toMatch(/^SELECT /)
+            expect(statement).not.toMatch(/ FOR /)
+        }
+    })
+
+    function textOf(statement: unknown) {
+        if (typeof statement === 'object' && statement !== null && 'text' in statement) return String(statement.text)
+        return String(statement)
+    }
 })
 
 describe('updateUserLevel keeps the levels a user has been through', () => {

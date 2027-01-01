@@ -22,6 +22,8 @@ reach for a stronger one "just in case" once a simpler one already works.
   a key share lock on the row it refers to, so of two transactions that have each inserted one and then ask
   `FOR UPDATE`, each waits for the other. `FOR NO KEY UPDATE` lets the key share lock be and still keeps the
   two apart.
+- Whatever writes a user's Omega level or admission trials takes `lockUserLevel` first, see
+  [The Omega membership level](../architecture/groups.md#the-omega-membership-level).
 
 ## An act sent twice
 

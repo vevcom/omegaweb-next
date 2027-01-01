@@ -56,25 +56,33 @@ export const admissionOperations = {
                 )
             }
 
-            // Read before the transaction is opened: a user whose omega memberships are in a broken
-            // state is put right first, and that writes.
-            const omegaMembership = await omegaMembershipGroupOperations.readUserLevel.internalCall({
+            // A user whose omega memberships are in a broken state is put right by this read. It is made before the
+            // transaction is opened, so they stay right when the trial is turned away.
+            await omegaMembershipGroupOperations.readUserLevel.internalCall({
                 params: {
                     userId: data.userId
                 },
             })
 
-            if (omegaMembership.level !== 'SOELLE') {
-                throw new ServiceError(
-                    'BAD PARAMETERS',
-                    'Opptaksprøver kan kun registreres for en soelle.'
-                )
-            }
-
             // The trial and the promotion it earns are written together. Were the promotion to fail
             // on its own, the user would be left holding every trial as a soelle - and unable to be
             // put right by sitting the last one again, since they already hold it.
             return prisma.$transaction(async tx => {
+                await omegaMembershipGroupOperations.internal.lockUserLevel.internalCall({
+                    params: { userId: data.userId },
+                    prisma: tx,
+                })
+                const omegaMembership = await omegaMembershipGroupOperations.readUserLevel.internalCall({
+                    params: { userId: data.userId },
+                    prisma: tx,
+                })
+                if (omegaMembership.level !== 'SOELLE') {
+                    throw new ServiceError(
+                        'BAD PARAMETERS',
+                        'Opptaksprøver kan kun registreres for en soelle.'
+                    )
+                }
+
                 const trial = await tx.admissionTrial.create({
                     data: {
                         user: {
