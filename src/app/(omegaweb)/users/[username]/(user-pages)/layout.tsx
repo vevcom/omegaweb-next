@@ -3,10 +3,10 @@ import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { serverLayout, withFallback, withPageSession } from '@/app/ServerPage'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import UserNavBar from '@/app/(omegaweb)/users/[username]/UserNavBar'
+import { userOfMe } from '@/app/(omegaweb)/users/[username]/userOfMe'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import { userLib } from '@/services/users/lib'
-import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { PageTitle } from '@/contexts/PageTitle'
@@ -40,11 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<{ username:
 export default serverLayout({
     route: userRoutes.user,
     operation: async ({ params, session }) => {
-        let { username } = params
-        if (username === 'me') {
-            if (!session.user) return notFound()
-            username = session.user.username
-        }
+        const { username } = params.username === 'me' ? await userOfMe(session) : params
 
         // Guards the whole section: a username nobody may read gets no layout and no nav.
         const profile = await userServerCapabilities.readProfile({ params: { username } })

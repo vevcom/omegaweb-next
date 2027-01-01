@@ -10,16 +10,14 @@ import { serverPage } from '@/app/ServerPage'
 import { RelationshipStatus } from '@/prisma-generated-pn-types'
 import UserNavBar from '@/app/(omegaweb)/users/[username]/UserNavBar'
 import UserSettingsNav from '@/app/(omegaweb)/users/[username]/UserSettingsNav'
+import { userOfMe } from '@/app/(omegaweb)/users/[username]/userOfMe'
 import DirectMessageButton from '@/app/(omegaweb)/users/[username]/DirectMessageButton'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { siteRedirect } from '@/app/domainContextOfRequest'
 import { committeeRoutes } from '@/app/(omegaweb)/committees/routes'
 import { interestGroupRoutes } from '@/app/(omegaweb)/interest-groups/routes'
-import { omegaRoutes } from '@/app/(omegaweb)/routes'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import { omegaAuthRoutes } from '@/app/(omegaweb)/(auth)/routes'
-import { omegaAuthPages } from '@/app/(omegaweb)/(auth)/config'
-import { signInHref } from '@/pageKits/auth/flowHrefs'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faSignOut } from '@fortawesome/free-solid-svg-icons'
 import React from 'react'
@@ -27,11 +25,7 @@ import React from 'react'
 const { page, generateMetadata } = serverPage({
     route: userRoutes.user,
     operation: async ({ params, session }) => {
-        if (params.username === 'me') {
-            // The login lands here, and would send a company user straight back.
-            if (session.companyUser) await siteRedirect(omegaRoutes.frontpage)
-            await siteRedirect(session.user ? userRoutes.user(session.user) : signInHref(omegaAuthPages))
-        }
+        if (params.username === 'me') await siteRedirect(userRoutes.user(await userOfMe(session)))
 
         const profile = await userServerCapabilities.readProfile({
             params: { username: params.username },
