@@ -7,7 +7,9 @@ import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import logger from '@/lib/logger'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
+import winston from 'winston'
 import { z } from 'zod'
+import { Writable } from 'stream'
 import type { PrismaClient } from '@/prisma-generated-pn-client'
 
 const operationContract = defineContract('serviceOperationTest', {
@@ -218,7 +220,7 @@ describe('service operation', () => {
         let logged: jest.SpiedFunction<typeof logger.error>
 
         beforeEach(() => {
-            // The tests log none of these errors.
+            // The tests log few of these errors.
             jest.replaceProperty(process, 'env', { ...process.env, NODE_ENV: 'production' })
             logged = jest.spyOn(logger, 'error').mockImplementation(() => logger)
         })
@@ -260,7 +262,7 @@ describe('service operation', () => {
             })
 
             await expect(renameMethod({ ...noId, session: visitor })).rejects.toMatchObject({ errorCode: 'NOT FOUND' })
-            expect(logged).toHaveBeenCalledWith(expect.objectContaining({ code: 'P2025' }))
+            expect(logged.mock.calls).toContainEqual(['Prisma error:', expect.objectContaining({ code: 'P2025' })])
         })
 
         test('is the error for every other one, also in a read', async () => {
@@ -272,15 +274,57 @@ describe('service operation', () => {
             const find = jest.spyOn(globalPrisma.notificationMethod, 'findUniqueOrThrow').mockRejectedValueOnce(slow)
 
             await expect(readMethod({ ...noId, session: visitor })).rejects.toMatchObject({ errorCode: 'SERVER ERROR' })
-            expect(logged.mock.calls).toEqual([[slow]])
+            expect(logged.mock.calls).toEqual([['Prisma error:', slow]])
             find.mockRestore()
             logged.mockClear()
 
             await expect(writeSameMethod({ ...noId, session: visitor })).rejects.toMatchObject({ errorCode: 'DUPLICATE' })
             expect(logged.mock.calls).toEqual([
                 ['Prisma', { message: expect.stringContaining('Unique constraint failed') }],
-                [expect.objectContaining({ code: 'P2002' })],
+                ['Prisma error:', expect.objectContaining({ code: 'P2002' })],
             ])
+        })
+    })
+
+    describe('the line in the log of a database error', () => {
+        const readMethod = defineOperation(operationContract.readMethod, {
+            read: true,
+            operation: ({ prisma, params }) => prisma.notificationMethod.findUniqueOrThrow({ where: params }),
+        })
+
+        /** The lines the log gets, as JSON, when the read fails with the error of this code. */
+        async function linesOf(code: string) {
+            const lines: unknown[] = []
+            const stream = new Writable({
+                write(line, _, done) {
+                    lines.push(JSON.parse(String(line)))
+                    done()
+                },
+            })
+            const transport = new winston.transports.Stream({ stream, format: winston.format.json() })
+            const failure = new PrismaClientKnownRequestError('What the database said', {
+                code, clientVersion: 'test', meta: { modelName: 'NotificationMethod' },
+            })
+            const find = jest.spyOn(globalPrisma.notificationMethod, 'findUniqueOrThrow').mockRejectedValueOnce(failure)
+            logger.add(transport)
+            await expect(readMethod({ params: { id: -1 }, session: visitor })).rejects.toThrow(ServiceError)
+            logger.remove(transport)
+            find.mockRestore()
+            return lines
+        }
+
+        test('holds its code, message, model and stack, also in the tests when the database is in trouble', async () => {
+            expect(await linesOf('P2028')).toEqual([expect.objectContaining({
+                level: 'error',
+                message: 'Prisma error: What the database said',
+                code: 'P2028',
+                meta: { modelName: 'NotificationMethod' },
+                stack: expect.stringContaining('serviceOperations.test.ts'),
+            })])
+        })
+
+        test('is not written in the tests for an error they provoke', async () => {
+            expect(await linesOf('P2002')).toEqual([])
         })
     })
 

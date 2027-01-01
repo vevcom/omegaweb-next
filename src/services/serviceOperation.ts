@@ -1257,13 +1257,15 @@ async function inServiceErrors<Result>(
             throw new ServiceError('UNKNOWN ERROR', 'En ukjent databasefeil oppstod.')
         }
 
-        // A missing row while seeding is expected - upsert() reads before it creates - and the tests
-        // provoke these errors on purpose, so neither is logged.
+        // A missing row while seeding is expected - upsert() reads before it creates - and the tests provoke these
+        // errors on purpose, so neither is logged. Trouble on the database side is logged in the tests too.
+        const [errorCode, message] = mapped
         const expectedNotFound = (isRead || process.env.SEED === 'true') && error.code === 'P2025'
-        if (process.env.NODE_ENV !== 'test' && !expectedNotFound) {
-            logger.error(error)
+        const expectedInTest = process.env.NODE_ENV === 'test' && errorCode !== 'SERVER ERROR'
+        if (!expectedInTest && !expectedNotFound) {
+            logger.error('Prisma error:', error)
         }
-        throw new ServiceError(mapped[0], mapped[1])
+        throw new ServiceError(errorCode, message)
     }
 }
 
