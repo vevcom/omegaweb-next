@@ -77,8 +77,8 @@ type StepProps<Data, Result> = {
     beforeSave?: (values: Data) => Awaitable<string | void>,
     afterSave?: (result: Result, values: Data) => Awaitable<string | void>,
     /**
-     * Run in place of `afterSave` when the server refuses a part of a list sent in parts. The parts before it are saved,
-     * and some of its own items may be. It is for showing what was saved, and cannot refuse.
+     * Run in place of `afterSave` when the server refuses a part of a list sent in parts. The parts before it are saved.
+     * It is for showing what was saved, and cannot refuse.
      */
     afterPartRefused?: () => Awaitable<void>,
     /**

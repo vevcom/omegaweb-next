@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { imageCollectionContract } from './contract'
+import { imageLib } from './lib'
 import { imageOperations } from './operations'
 import { defineSubOperation } from '@/services/serviceOperation'
 import type { ImageExtension } from './constants'
@@ -61,26 +62,23 @@ function implementCollections<Marks extends ImageCollectionMarks>(
 
     const uploadManyImages = defineSubOperation(imageCollectionContract.uploadManyImages, {
         read: false,
-        operation: async ({ prisma, params, data }) => {
-            for (const imageFile of data.imageFiles) {
-                const imageName = data.useFileName ? imageFile.name.split('.')[0] : undefined
-                await imageOperations.uploadImage.internalCall({
-                    prisma,
-                    params: {
-                        collectionId: params.collectionId,
-                        uploadAsStandardImage: null,
-                        allowedExtensions,
-                    },
-                    data: {
-                        imageFile,
-                        imageName,
-                        imageAlt: imageFile.name.split('.')[0],
-                        imageLicenseId: data.imageLicenseId,
-                        imageCredit: data.imageCredit
-                    },
-                })
-            }
-        },
+        operation: ({ prisma, params, data: { imageFiles, useFileName, ...meta } }) => (
+            imageOperations.uploadImages.internalCall({
+                prisma,
+                params: { ...params, allowedExtensions },
+                data: {
+                    images: imageFiles.map(imageFile => {
+                        const fileName = imageLib.nameFromFile(imageFile)
+                        return {
+                            ...meta,
+                            imageFile,
+                            imageName: useFileName ? fileName : undefined,
+                            imageAlt: fileName,
+                        }
+                    }),
+                },
+            })
+        ),
     })
 
     return {

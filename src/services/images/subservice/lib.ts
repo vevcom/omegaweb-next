@@ -8,6 +8,7 @@ export const imageLib = {
     srcSetFor,
     resolutionForWidth,
     batches,
+    nameFromFile,
 } as const
 
 const originalPath = (image: ExpandedImage) => storeLib.filePath('ORIGINAL_IMAGE', image.fsLocationOriginal)
@@ -82,6 +83,11 @@ function batches(files: File[]): File[][] {
         }
         return [...earlier.slice(0, -1), [...last, file]]
     }, [])
+}
+
+/** What an image is called by its file when no one has named it. */
+function nameFromFile(file: File) {
+    return file.name.split('.')[0]
 }
 
 function smallerThenLarger(size: ImageSize) {

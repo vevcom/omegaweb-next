@@ -6,26 +6,24 @@ import { maxImageCountInOneBatch } from '@/services/images/subservice/constants'
 import { activeMembersOf, testSession } from 'tests/utils'
 import { below, mountedInFakeDocument, propsOf, textOf, until } from 'tests/fakeDocument'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
+import sharp from 'sharp'
 import type { ReactNode } from 'react'
 import type { AnySession } from '@/auth/session/Session'
 import type * as DynamicImageActions from '@/capabilities/images/dynamic/actions'
 
 let mockSession: AnySession = Session.empty()
 let mockUploadsLeft = Infinity
-let mockKeepsOneOfRefused = false
+let mockTakesFiles = false
 const mockUpload = async () => {
-    if (mockUploadsLeft === 0) {
-        if (mockKeepsOneOfRefused) await createImage('Fjerde')
-        return createActionError('BAD DATA', 'Ikke et bilde')
-    }
+    if (mockUploadsLeft === 0) return createActionError('BAD DATA', 'Ikke et bilde')
     mockUploadsLeft -= 1
     await createImage('Fjerde')
     return { success: true }
 }
 
 // The page of an album is mounted as it is, but for what a browser or a request alone gives: the session, the
-// router, what is in view and what is scrolled. An upload keeps the image without its file. The page is imported
-// after the mocks, since an import at the top is run before them.
+// router, what is in view and what is scrolled. An upload keeps the image without its file, unless the test takes
+// files. The page is imported after the mocks, since an import at the top is run before them.
 jest.mock('../../src/auth/session/useSession', () => ({ useSession: () => ({ loading: false, session: mockSession }) }))
 jest.mock('../../src/auth/session/ServerSession', () => ({
     ServerSession: { fromNextAuth: () => Promise.resolve(mockSession) },
@@ -40,11 +38,16 @@ jest.mock('../../src/app/_components/ScrollIndicator/ScrollArea', () => ({
     __esModule: true,
     default: ({ children }: { children: ReactNode }) => children,
 }))
-jest.mock('../../src/app/_capabilities/images/dynamic/actions', () => ({
-    ...jest.requireActual<typeof DynamicImageActions>('../../src/app/_capabilities/images/dynamic/actions'),
-    uploadImageToDynamicCollectionAction: () => mockUpload(),
-    uploadManyImagesToDynamicCollectionAction: () => mockUpload(),
-}))
+jest.mock('../../src/app/_capabilities/images/dynamic/actions', () => {
+    const actual = jest.requireActual<typeof DynamicImageActions>('../../src/app/_capabilities/images/dynamic/actions')
+    return {
+        ...actual,
+        uploadImageToDynamicCollectionAction: () => mockUpload(),
+        uploadManyImagesToDynamicCollectionAction: (
+            ...args: Parameters<typeof actual.uploadManyImagesToDynamicCollectionAction>
+        ) => (mockTakesFiles ? actual.uploadManyImagesToDynamicCollectionAction(...args) : mockUpload()),
+    }
+})
 const loading = Promise.all([
     import('@/app/(omegaweb)/image-collections/dynamic/[name]/DynamicCollectionPanel'),
     import('@/contexts/PopUp'),
@@ -70,7 +73,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
     mockUploadsLeft = Infinity
-    mockKeepsOneOfRefused = false
+    mockTakesFiles = false
     const { id } = await prisma.imageCollection.create({
         data: {
             name: 'Vårball',
@@ -189,23 +192,43 @@ describe('what is uploaded to an album', () => {
         expect(page.tiles()[3]).toEqual(['Åpne Fjerde', 'Rediger Fjerde'])
     })
 
-    test.each([
-        { refused: 'a later part of it', saved: 1, count: maxImageCountInOneBatch + 1 },
-        { refused: 'its one part, an image of which was saved,', saved: 0, count: 2 },
-    ])('is shown also when $refused is refused, and the pop-up says why', async ({ saved, count }) => {
+    test('is shown also when a later part of it is refused, and the pop-up says why', async () => {
         const page = await openedBy(activeIn(administrators))
-        mockUploadsLeft = saved
-        mockKeepsOneOfRefused = saved === 0
+        mockUploadsLeft = 1
 
         await page.press('Last opp bilder til Vårball')
         await page.choose(Array.from(
-            { length: count },
-            (_, index) => new File(['bilde'], `${index}.png`, { type: 'image/png' }),
+            { length: maxImageCountInOneBatch + 1 },
+            (_, index) => new File(['bilde'], `bilde ${index}.png`, { type: 'image/png' }),
         ))
         await page.press('Last opp')
 
         await page.until(() => page.tiles().flat().includes('Rediger Fjerde'))
         expect(page.text()).toContain('Ikke et bilde')
+    })
+
+    test('is saved once however often it is sent again after an image of it is refused', async () => {
+        mockTakesFiles = true
+        const page = await openedBy(activeIn(administrators))
+        const image = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'red' } }).png().toBuffer()
+        const damaged = new File(['ikke et bilde'], 'skadet.png', { type: 'image/png' })
+
+        await page.press('Last opp bilder til Vårball')
+        await page.choose([
+            new File([image], 'fjerde.png', { type: 'image/png' }),
+            damaged,
+            new File([image], 'femte.png', { type: 'image/png' }),
+        ])
+        await page.press('Last opp')
+        await page.until(() => page.text().includes('Filtypen må være en av'))
+        await page.press('Last opp')
+        await page.until(() => page.popUp().includes('Last opp'))
+        await page.press('Fjern skadet.png')
+        await page.press('Last opp')
+        await page.until(() => page.tiles().flat().includes('Rediger Bilde'))
+
+        const images = await prisma.image.findMany({ where: { collectionId }, orderBy: { id: 'asc' } })
+        expect(images.map(({ alt }) => alt).slice(3)).toEqual(['fjerde', 'femte'])
     })
 })
 
