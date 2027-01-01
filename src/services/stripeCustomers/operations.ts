@@ -4,6 +4,7 @@ import { ServiceError } from '@/services/error'
 import { defineOperation } from '@/services/serviceOperation'
 import { stripe } from '@/lib/stripe'
 import { userLib } from '@/services/users/lib'
+import Stripe from 'stripe'
 
 export const stripeCustomerOperations = {
     /**
@@ -17,7 +18,7 @@ export const stripeCustomerOperations = {
             // We query the user table and not the StripeCustomer table here
             // because we also need to fetch the user's email and name in
             // case the Stripe customer does not exist and we need to create it.
-            const { stripeCustomer, ...user } = await prisma.user.findUniqueOrThrow({
+            const { stripeCustomer, updatedAt, ...user } = await prisma.user.findUniqueOrThrow({
                 where: {
                     id: userId,
                 },
@@ -30,6 +31,7 @@ export const stripeCustomerOperations = {
                     email: true,
                     firstname: true,
                     lastname: true,
+                    updatedAt: true,
                 }
             })
 
@@ -38,34 +40,29 @@ export const stripeCustomerOperations = {
 
             // If the user doesn't already have a Stripe customer, we need to create one.
             if (!stripeCustomer) {
+                // Two requests at once send the same key, so they are given the same customer. Stripe refuses
+                // a key that comes back with other details, and those change only with updatedAt.
+                const idempotencyKey = `omegaweb-next-customer-user-id-${userId}-updated-at-${updatedAt.getTime()}`
+
                 // The information we store in the customer is only for out convienience
                 // when looking at the Stripe dashboard. This information is never actually
                 // used in the code.
-                const customer = await stripe.customers.create({
+                const customer = await createCustomer({
                     email: user.email,
                     name,
                     metadata: {
                         userId: userId.toString(),
                     },
-                })
+                }, idempotencyKey)
 
-                // We use upsert here since two simultaneous requests could try to
-                // create the customer record in our database at the same time.
-                // (This has actually happened during testing.)
-                return await prisma.stripeCustomer.upsert({
-                    where: {
-                        userId,
-                    },
-                    create: {
-                        userId,
-                        customerId: customer.id,
-                    },
-                    update: {
-                        // Don't update anything. Let the first created account win.
-                    },
-                    select: {
-                        customerId: true,
-                    },
+                // The first of two requests at once stores the customer, and the other reads it.
+                await prisma.stripeCustomer.createMany({
+                    data: { userId, customerId: customer.id },
+                    skipDuplicates: true,
+                })
+                return await prisma.stripeCustomer.findUniqueOrThrow({
+                    where: { userId },
+                    select: { customerId: true },
                 })
             }
 
@@ -236,3 +233,17 @@ export const stripeCustomerOperations = {
         }
     }),
 } as const
+
+/**
+ * Makes a customer at Stripe with an idempotency key, and once more without it when Stripe itself
+ * fails. Stripe repeats the failure for a key for at least a day, and the user could not pay by card
+ * meanwhile. A 409 is no failure: another request with the key is under way.
+ */
+async function createCustomer(details: Stripe.CustomerCreateParams, idempotencyKey: string) {
+    try {
+        return await stripe.customers.create(details, { idempotencyKey })
+    } catch (error) {
+        if (!(error instanceof Stripe.errors.StripeAPIError) || error.statusCode === 409) throw error
+        return await stripe.customers.create(details)
+    }
+}
