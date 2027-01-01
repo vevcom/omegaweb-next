@@ -16,7 +16,7 @@ import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import Stripe from 'stripe'
 import type { AnySession } from '@/auth/session/Session'
-import type { Permission } from '@/prisma-generated-pn-types'
+import type { Permission, Prisma } from '@/prisma-generated-pn-types'
 
 const DEPOSIT = 100_00
 const STRIPE_FEE = 1_23
@@ -193,6 +193,60 @@ describe('creating payments', () => {
             .toMatchObject({ state: 'CANCELED', stripePayment: { paymentIntentId: null } })
         expect(stripeMocks.cancelIntent).toHaveBeenCalledTimes(1)
         expect(stripeMocks.cancelIntent.mock.calls[0][0]).toBe('pi_test_raced')
+    })
+
+    test('an initiation that writes its intent while a cancel is under way cancels the intent', async () => {
+        const payment = await paymentOperations.create.internalCall({ params: { funds: DEPOSIT } })
+        let initiation: Promise<unknown> = Promise.resolve()
+
+        await prisma.$transaction(async tx => {
+            const canceling = new Proxy(tx, {
+                get: (client, key): unknown => (key === 'payment'
+                    ? { updateMany: client.payment.updateMany, findUniqueOrThrow }
+                    : Reflect.get(client, key)
+                ),
+            })
+            let reads = 0
+            async function findUniqueOrThrow(args: Prisma.PaymentFindUniqueOrThrowArgs) {
+                const read = await tx.payment.findUniqueOrThrow(args)
+                reads++
+                if (reads === 1) {
+                    initiation = paymentOperations.initiate.internalCall({ params: { paymentId: payment.id }, prisma })
+                    initiation.catch(() => undefined)
+                    await new Promise(resolve => setTimeout(resolve, 300))
+                }
+                return read
+            }
+            await paymentOperations.cancel.internalCall({ params: { paymentId: payment.id }, prisma: canceling })
+        })
+
+        await expect(initiation).rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+        expect(await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } })).toMatchObject({ state: 'CANCELED' })
+        expect(stripeMocks.cancelIntent).toHaveBeenCalledTimes(1)
+    })
+
+    test.each([
+        ['', 'initiatecanceled', (id: number) => ledgerTransactionOperations.cancel.internalCall({ params: { id } })],
+        // Stands in for a cancel that commits between the reads of the transaction and of its payment.
+        [' between the two reads', 'initiatetorn', (id: number) => prisma.ledgerTransaction.update({
+            where: { id },
+            data: { payment: { update: { state: 'CANCELED' } } },
+        })],
+    ])('a transaction that was canceled before it was initiated%s is not sent to Stripe', async (_, username, cancel) => {
+        const account = await createAccount(username)
+        const payment = await paymentOperations.create.internalCall({ params: { funds: DEPOSIT } })
+        const { id } = await ledgerTransactionOperations.create.internalCall({
+            params: {
+                purpose: 'DEPOSIT',
+                ledgerEntries: [{ ledgerAccountId: account.id, funds: DEPOSIT }],
+                paymentId: payment.id,
+            },
+        })
+        await cancel(id)
+
+        await expect(ledgerTransactionOperations.initiate.internalCall({ params: { id } }))
+            .rejects.toThrow(new Smorekopp('BAD PARAMETERS'))
+        expect(stripeMocks.createIntent).not.toHaveBeenCalled()
     })
 })
 

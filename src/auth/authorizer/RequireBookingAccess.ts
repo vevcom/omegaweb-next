@@ -8,10 +8,14 @@ type BookingAccess = {
     providedSecret: string | undefined,
 }
 
-function holdsBooking({ session, booking, providedSecret }: { session: SessionMaybeUser } & BookingAccess) {
-    return (session.user !== null && session.user.id === booking.userId) ||
+/** Whether the user, or a visitor with none, holds the booking: it is theirs, or they have its secret. */
+export function holdsBooking(userId: number | undefined, { booking, providedSecret }: BookingAccess) {
+    return (userId !== undefined && userId === booking.userId) ||
         (providedSecret !== undefined && secretsMatch(providedSecret, booking.secret))
 }
+
+const sessionHoldsBooking = ({ session, ...access }: { session: SessionMaybeUser } & BookingAccess) =>
+    holdsBooking(session.user?.id, access)
 
 const notHolderErrorMessage = 'Du har ikke tilgang til denne bookingen.'
 
@@ -23,7 +27,9 @@ const notHolderErrorMessage = 'Du har ikke tilgang til denne bookingen.'
  * Needs `{ booking, providedSecret }` supplied via `.data()`.
  */
 export function requireBookingAccess(permission: Permission) {
-    return Require.permission(permission).or().custom<BookingAccess>(holdsBooking, { errorMessage: notHolderErrorMessage })
+    return Require.permission(permission).or().custom<BookingAccess>(sessionHoldsBooking, {
+        errorMessage: notHolderErrorMessage,
+    })
 }
 
 /**
@@ -33,5 +39,5 @@ export function requireBookingAccess(permission: Permission) {
  * Needs `{ booking, providedSecret }` supplied via `.data()`.
  */
 export function requireBookingHolder() {
-    return Require.custom<BookingAccess>(holdsBooking, { errorMessage: notHolderErrorMessage })
+    return Require.custom<BookingAccess>(sessionHoldsBooking, { errorMessage: notHolderErrorMessage })
 }
