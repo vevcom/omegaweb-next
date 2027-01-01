@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { bearerTokenOf } from '@/api/bearerToken'
-import { noSession } from '@/api/noSession'
 import { ServerSession } from '@/auth/session/ServerSession'
+import { Session } from '@/auth/session/Session'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 
 /** What the operations are told of the caller. */
@@ -15,9 +15,9 @@ export const callerOf = (request: Request, session: SessionMaybeUser) => ({
  * A visitor's default permissions are in the database too, and are left out, since STATUS_ADMIN cannot be one of them.
  */
 export async function statusSession(request: Request) {
-    if (givenKeyOf(request) !== null) return noSession()
+    if (givenKeyOf(request) !== null) return Session.empty()
     const session = await ServerSession.nextAuthSession()
-    return session ? ServerSession.fromNextAuthSession(session) : noSession()
+    return session ? ServerSession.fromNextAuthSession(session) : Session.empty()
 }
 
 /**

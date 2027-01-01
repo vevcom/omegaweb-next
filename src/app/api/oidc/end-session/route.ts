@@ -1,9 +1,9 @@
-import { asNextRequest, providerRoute } from '@/app/api/oidc/provider'
-import { NO_STORE } from '@/api/jsonWith'
 import { apiHandler } from '@/api/apiHandler'
+import { asNextRequest } from '@/api/asNextRequest'
+import { NO_STORE } from '@/api/jsonWith'
 import { oidcOperations } from '@/services/auth/oidc/operations'
 import { fromWire } from '@/services/auth/oidc/wire'
-import { endSession, logoutSession, sidOfCookie } from '@/auth/sso/session'
+import { endSession, sidOfCookie } from '@/auth/sso/session'
 import { getHttpErrorCode } from '@/services/error'
 import { NextResponse } from 'next/server'
 
@@ -14,9 +14,9 @@ import { NextResponse } from 'next/server'
  * The visitor is sent on to the uri the site gave, when it is one of ours. Where the login session cannot be
  * ended they are told so, and keep the cookie, so that they can try again.
  */
-export const GET = providerRoute(apiHandler({
+export const GET = apiHandler.logout({
+    servedOn: 'auth-domain',
     serviceOperation: oidcOperations.endSession,
-    session: request => logoutSession(asNextRequest(request)),
     query: async (query, request) => ({
         ...fromWire(name => query.get(name), ['postLogoutRedirectUri']),
         sid: await sidOfCookie(asNextRequest(request)),
@@ -30,4 +30,4 @@ export const GET = providerRoute(apiHandler({
         'Du ble ikke logget ut. Last inn siden på nytt for å prøve igjen.',
         { status: getHttpErrorCode(errorCode), headers: { ...NO_STORE, 'content-type': 'text/plain; charset=utf-8' } },
     ),
-}))
+})

@@ -78,9 +78,8 @@ describe.each(kinds)('with the cache in %s', (_kind, begin) => {
         const writes: [string, () => Promise<unknown>][] = [
             ['an operation in a request', () => inARequest(() => writeIt('NONE')({ session }))],
             ['an operation called with no local cache, as an action is', () => writeIt('NONE')({ session })],
-            ['an API handler', () => apiHandler({
+            ['an API handler', () => apiHandler.ownToken({
                 serviceOperation: writeIt('NONE'),
-                session: () => Promise.resolve(session),
             })(new Request('https://omega.ntnu.no/api/v1/quotes', { method: 'POST' }))],
             ['an operation that runs in a transaction', () => writeIt('RUNS_IN')({ session })],
             ['a transaction that is rolled back', () => expect(prisma.$transaction(async tx => {

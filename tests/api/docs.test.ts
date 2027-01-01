@@ -59,6 +59,20 @@ test('the list is plain text, with links to the domain the browser asked and not
     expect(list).not.toContain('localhost')
 })
 
+test('the docs are refused to an API key that is unknown, in plain text', async () => {
+    const withBadKey = { headers: { host: 'omega.ntnu.no', authorization: 'id=2147483647&key=unknown' } }
+    const answers = [
+        await getList(new NextRequest('http://localhost:3000/docs/llms.txt', withBadKey)),
+        await getMarkdown(new Request('http://localhost:3000/docs/md/omegaweb/developers/index.md', withBadKey), {
+            params: Promise.resolve({ path: ['omegaweb', 'developers', 'index.md'] }),
+        }),
+    ]
+    for (const answer of answers) {
+        expect(answer.status).toBe(401)
+        expect(answer.headers.get('Content-Type')).toBe('text/plain; charset=utf-8')
+    }
+})
+
 function askForMarkdown(...path: string[]) {
     return getMarkdown(
         new Request(`http://localhost:3000/docs/md/${path.join('/')}`),

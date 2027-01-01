@@ -145,7 +145,7 @@ describe('what the server capabilities of a render remember', () => {
 })
 
 describe('outside a render nothing is remembered', () => {
-    const handler = apiHandler({ serviceOperation: operations.readTwice })
+    const handler = apiHandler.apiKey({ serviceOperation: operations.readTwice })
 
     test.each<[string, () => Promise<unknown>]>([
         ['by an action', makeAction(operations.readTwice)],

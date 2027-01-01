@@ -1,12 +1,9 @@
 import '@ow-server-only'
 import { NO_STORE } from '@/api/jsonWith'
-import { domainContextOf } from '@/app/domainContextOfRequest'
 import { oidcIssuer } from '@/services/auth/oidc/constants'
 import { NextResponse } from 'next/server'
 import type { ApiError } from '@/api/apiHandler'
 import type { ErrorCode, ErrorMessage } from '@/services/error'
-import type { Awaitable } from '@/lib/awaitable'
-import type { NextRequest } from 'next/server'
 
 /** The documents change with a deploy at most. */
 export const CACHED_FOR_AN_HOUR = { 'Cache-Control': 'public, max-age=3600' }
@@ -67,22 +64,4 @@ export function invalidClientResponse({ errors }: ApiError, request: Request): R
             headers: { ...NO_STORE, 'WWW-Authenticate': `Basic realm="${oidcIssuer()}"` },
         })
         : NextResponse.json(body, { status: 400, headers: NO_STORE })
-}
-
-/** The handler gets a Request by type and a NextRequest in fact, as every route does. */
-export const asNextRequest = (request: Request) => request as NextRequest
-
-type RouteHandler = (request: NextRequest, context?: { params: Promise<unknown> }) => Awaitable<Response>
-
-/**
- * The provider answers on the auth domain alone, where the session it works on lives, so a request
- * to one of its endpoints anywhere else finds nothing there.
- */
-export function providerRoute(handler: RouteHandler): RouteHandler {
-    return (request, context) => {
-        if (!domainContextOf(request).isAuthDomain()) {
-            return new NextResponse('Not found', { status: 404, headers: { 'content-type': 'text/plain' } })
-        }
-        return handler(request, context)
-    }
 }

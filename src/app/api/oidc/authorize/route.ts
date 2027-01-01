@@ -1,9 +1,10 @@
-import { asNextRequest, oauthErrorResponse, oauthErrorOf, providerRoute } from '@/app/api/oidc/provider'
+import { oauthErrorResponse, oauthErrorOf } from '@/app/api/oidc/provider'
 import { apiHandler } from '@/api/apiHandler'
+import { asNextRequest } from '@/api/asNextRequest'
 import { oidcOperations } from '@/services/auth/oidc/operations'
 import { oidcClientOf } from '@/services/auth/oidc/clients'
 import { fromWire } from '@/services/auth/oidc/wire'
-import { readSessionToken, sessionFromCookie } from '@/auth/sso/session'
+import { readSessionToken } from '@/auth/sso/session'
 import { authPageKit } from '@/pageKits/auth/kit'
 import { authPagesOf } from '@/pageKits/auth/authPagesOf'
 import { DomainContext } from '@/lib/sites/context'
@@ -21,9 +22,9 @@ import type { NextRequest } from 'next/server'
  * to the client with a code for it. One without is sent to the login page, in the layout of the
  * site they came from, and comes back here once through it.
  */
-export const GET = providerRoute(apiHandler({
+export const GET = apiHandler.cookie({
+    servedOn: 'auth-domain',
     serviceOperation: oidcOperations.issueCode,
-    session: request => sessionFromCookie(asNextRequest(request)),
     query: async (query, request) => {
         const token = await readSessionToken(asNextRequest(request))
         if (!token) throw new Smorekopp('UNAUTHENTICATED', 'Logg inn for å fortsette')
@@ -37,7 +38,7 @@ export const GET = providerRoute(apiHandler({
     },
     respond: ({ redirectUri, code, state }) => NextResponse.redirect(withParams(redirectUri, { code, state })),
     respondError: (error, request) => respondAuthorizeError(error, asNextRequest(request)),
-}))
+})
 
 function withParams(uri: string, params: Record<string, string | null>): URL {
     const url = new URL(uri)

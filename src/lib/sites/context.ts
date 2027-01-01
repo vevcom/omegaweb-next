@@ -9,8 +9,8 @@ export type DomainContextData = {
 }
 
 /**
- * Where a page says it is served, when that is not on its site: on the auth domain, the one domain
- * that signs users in, where its session lives and credentials are typed.
+ * Where a page says it is served, when that is not on its site, or a route, when that is not on every domain:
+ * on the auth domain, the one domain that signs users in, where its session lives and credentials are typed.
  */
 export type ServedOn = 'auth-domain'
 
