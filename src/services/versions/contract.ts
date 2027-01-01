@@ -1,6 +1,7 @@
 import { versionsDataFieldSchemas, versionsParamsFieldSchemas } from './schemas'
 import { Require } from '@/auth/authorizer/Require'
 import { readPageInputSchemaObject } from '@/lib/paging/schema'
+import { notificationChannelContract } from '@/services/notifications/channels/subservice/contract'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
 import { z } from 'zod'
 
@@ -18,6 +19,7 @@ export const versionsContract = defineContract('versions', {
     readRepositoryUrl: {
         authorizer: Require.nothing(),
     },
+    newReleaseNotificationChannel: notificationChannelContract.readSpecial.implement({ authorizer: Require.user() }),
 })
 
 export const versionsInternalContract = defineSubContract('versionsInternal', {
@@ -25,4 +27,5 @@ export const versionsInternalContract = defineSubContract('versionsInternal', {
         params: versionsParamsFieldSchemas.pick({ directory: true }),
         data: versionsDataFieldSchemas.pick({ repositoryUrl: true, currentTag: true, releases: true }),
     },
+    announceCurrent: {},
 })

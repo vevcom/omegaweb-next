@@ -154,8 +154,9 @@ says how a deploy and a rollback work from there.
 The site shows the version it runs in its footer and lists every release with its notes at
 `/versions`. These come from `versions/` at the app's root, which is never in git. The release
 workflow fills it before it builds the prod image, with every published release that is no
-pre-release and the release being built. The prod image copies it, and a build without it shows
-no versions.
+pre-release and the release being built. Both images copy it: the app shows it, and the worker, which
+runs the tools image, announces the release from it. A build without it shows and announces no
+versions.
 
 To fill it outside Docker, give a token that can read the repository's releases and the tag to
 show as current:
