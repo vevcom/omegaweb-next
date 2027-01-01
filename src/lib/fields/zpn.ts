@@ -1,8 +1,12 @@
+import { maxId } from './id'
 import { requiredMessage } from './norwegianErrorMap'
 import { dateMatchCron } from '@/lib/dates/cron'
 import { z } from 'zod'
 
 export namespace Zpn {
+    /** The id of a row, so that a number no row can have is refused before the database is asked. */
+    export const id = () => z.number().int().positive().max(maxId)
+
     /** One left out, what is no date and a date that is no instant, which an emptied date field writes, are told alike. */
     export const date = ({ label }: { label: string }) => z.date({ errorMap: () => ({ message: `${label} er ugyldig` }) })
 

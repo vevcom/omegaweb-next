@@ -87,7 +87,7 @@ export const licenseDataFieldSchemas = z.object({
 })
 
 export const licenseParamsFieldSchemas = z.object({
-    id: z.number(),
+    id: Zpn.id(),
     // ...
 })
 ```

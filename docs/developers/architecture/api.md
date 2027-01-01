@@ -39,7 +39,7 @@ group refuses every key, and an operation meant for the API is let through by a 
 | The request has | The answer |
 |---|---|
 | No key | It runs with the default permissions alone, and is refused as `UNAUTHENTICATED` where they are not enough |
-| A header that is not `id=<number>&key=<key>` | `BAD PARAMETERS` |
+| A header that is not `id=<number>&key=<key>`, or whose number no id can be | `BAD PARAMETERS` |
 | A key that is unknown, wrong, inactive or expired | `INVALID API KEY` |
 | A key without the permission the operation needs | `UNAUTHORIZED` |
 
@@ -166,8 +166,11 @@ how they are kept.
    `src/app/api/v1/users/[username]/route.ts` uses `params`. The body is the operation's data.
 4. An act that must be done once has `retryGuard: true` in its contract.
 
+The id of a row is `Zpn.id()` in the schema of what a route takes, so a number no row can have is refused, and not logged as
+an error.
+
 Query parameters are text, so a route turns one into the type its schema wants, as the products route does with
-`Number(shopId)`.
+`idFromText(shopId)`.
 
 ## Routes that are not the API
 

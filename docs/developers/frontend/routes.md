@@ -65,8 +65,8 @@ const { page, generateMetadata } = serverPage({
   with several an object, as `params.nameAndId.id`.
 - They are decoded already, so a page never calls `decodeURIComponent` or `parseInt` on one.
 - `searchParams` has the search parameters the page declares, each `null` when it is not in the address.
-- **An address the route cannot read is a page not found**, such as one with letters where the id stands. That is answered before
-  `operation` runs, so also to one who may not see the page.
+- **An address the route cannot read is a page not found**, such as one with letters where the id stands, or a
+  number larger than any id. That is answered before `operation` runs, so also to one who may not see the page.
 
 `serverLayout` takes the route of the page or the folder it stands at in the same way, without search parameters. Write
 the route itself after `route:`, as above, since the test reads it from the source. What takes none is listed in the test, with the

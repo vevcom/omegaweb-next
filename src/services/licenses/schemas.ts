@@ -1,4 +1,5 @@
 import { standardLicenseNames } from './constants'
+import { Zpn } from '@/lib/fields/zpn'
 import { isSafeLink, safeLinkMessage } from '@/lib/fields/safeLink'
 import { z } from 'zod'
 
@@ -14,6 +15,6 @@ export const licenseDataFieldSchemas = z.object({
 })
 
 export const licenseParamsFieldSchemas = z.object({
-    id: z.number(),
+    id: Zpn.id(),
     standardLicenseName: z.enum(standardLicenseNames),
 })

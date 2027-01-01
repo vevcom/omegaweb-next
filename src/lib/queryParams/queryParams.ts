@@ -1,8 +1,8 @@
 import {
     BooleanQueryParam,
     EnumQueryParam,
+    IdQueryParam,
     LocalPathQueryParam,
-    NumberQueryParam,
     StringArrayQueryParam,
     StringQueryParam,
 } from './queryParam'
@@ -14,7 +14,7 @@ export const QueryParams = {
     onlyAdministratedCollections: new BooleanQueryParam('only-administrated-collections'),
     archived: new BooleanQueryParam('archived'),
     onlyOwned: new BooleanQueryParam('only-owned'),
-    userId: new NumberQueryParam('user-id'),
+    userId: new IdQueryParam('user-id'),
     companyName: new StringQueryParam('company-name'),
     search: new StringQueryParam('search'),
     token: new StringQueryParam('token'),

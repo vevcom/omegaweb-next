@@ -1,3 +1,4 @@
+import { idFromText } from '@/lib/fields/id'
 import { ServiceError } from '@/services/error'
 
 /**
@@ -20,13 +21,13 @@ export function encodeApiKey({
  */
 export function decodeApiKey(key: string) {
     const params = new URLSearchParams(key)
-    const id = params.get('id')
+    const id = idFromText(params.get('id') ?? '')
     const keyStr = params.get('key')
-    if (!id || !keyStr || isNaN(parseInt(id, 10))) {
+    if (!id || !keyStr) {
         throw new ServiceError('BAD PARAMETERS', 'Ugyldig nøkkel')
     }
     return {
-        id: parseInt(id, 10),
+        id,
         key: keyStr
     }
 }

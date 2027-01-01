@@ -1,3 +1,4 @@
+import { idFromText } from '@/lib/fields/id'
 import { appHref } from '@/lib/sites/href'
 import type { AppHref } from '@/lib/sites/href'
 import type { SearchParamsServerSide } from './types'
@@ -94,16 +95,14 @@ export class BooleanQueryParam extends QueryParam<boolean> {
     }
 }
 
-export class NumberQueryParam extends QueryParam<number> {
+/** The id of a row. A text that is no id decodes to null, as when there is none. */
+export class IdQueryParam extends QueryParam<number> {
     encode(value: number): string {
-        return value.toString()
+        return String(value)
     }
 
     decodeValue(value: string | string[] | undefined): number | null {
-        if (typeof value === 'string') {
-            return parseInt(value, 10)
-        }
-        return null
+        return typeof value === 'string' ? idFromText(value) : null
     }
 }
 
