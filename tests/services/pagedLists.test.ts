@@ -12,14 +12,12 @@ import { lockerOperations } from '@/services/lockers/operations'
 import { newsOperations } from '@/services/news/operations'
 import { omegaquoteOperations } from '@/services/omegaquotes/operations'
 import { userOperations } from '@/services/users/operations'
-import { beforeAll, describe, expect, jest, test } from '@jest/globals'
+import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { Page } from '@/lib/paging/types'
 import type { CompanySponsorTier } from '@/prisma-generated-pn-types'
 import type { UserCursor, UserDetails } from '@/services/users/types'
 
 type PageAfter<Cursor> = Page<number, Cursor>
-
-jest.setTimeout(30_000)
 
 const PAGE_SIZE = 2
 /** The days since each row was made. Several are of the same time, so the last key of the order decides between them. */
@@ -129,7 +127,7 @@ describe('a list goes on when the last row of each page is deleted before the ne
             cursorOf: ({ createdAt, name }) => ({ createdAt, name }),
             remove: id => imageOperations.destroyCollection.internalCall({ params: { collectionId: id } }),
         })
-    })
+    }, 30_000)
 
     test('the archived events', async () => {
         for (let index = 0; index < ages.length; index++) {
@@ -153,7 +151,7 @@ describe('a list goes on when the last row of each page is deleted before the ne
             cursorOf: ({ eventStart, id }) => ({ eventStart, id }),
             remove: id => eventOperations.destroy.internalCall({ params: { id } }),
         })
-    })
+    }, 30_000)
 
     test('the old news', async () => {
         for (let index = 0; index < ages.length; index++) {
@@ -174,7 +172,7 @@ describe('a list goes on when the last row of each page is deleted before the ne
             cursorOf: ({ article, id }) => ({ articleCreatedAt: article.createdAt, id }),
             remove: id => newsOperations.destroy.internalCall({ params: { id } }),
         })
-    })
+    }, 30_000)
 
     test('the companies, of every tier', async () => {
         const tiers: CompanySponsorTier[] = ['NONE', 'SPONSOR', 'MAIN', 'NONE', 'SPONSOR', 'NONE', 'SPONSOR']
@@ -212,7 +210,7 @@ describe('a list goes on when the last row of each page is deleted before the ne
             cursorOf: ({ id }) => ({ id }),
             remove: id => jobAdOperations.destroy.internalCall({ params: { id } }),
         })
-    })
+    }, 30_000)
 
     const sorts: UserDetails['sort'][] = [
         undefined,

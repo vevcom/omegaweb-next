@@ -37,6 +37,14 @@ jest.mock('../../src/auth/session/RenderCacheServerSession', () => ({
 }))
 // Imported after the mocks.
 const loading = Promise.all([import('@/app/sitemap'), import('@/app/robots')])
+const loadingPages = Promise.all([
+    import('@/pageKits/jobAds/pages/JobAdPage'),
+    import('@/app/(careers)/career/companies/[nameAndId]/page'),
+    import('@/app/(omegaweb)/news/[nameAndId]/page'),
+    import('@/app/(omegaweb)/articles/[category]/[nameAndId]/page'),
+    import('@/app/(revue)/revue/[year]/page'),
+    import('@/app/ServerPage'),
+])
 
 const everySiteOnItsOwn = DomainConfig.parse({
     'omega.ntnu.no': { site: 'OMEGAWEB', main: true, aliases: ['www.omega.ntnu.no'] },
@@ -234,14 +242,7 @@ describe('the sitemap', () => {
     test('has the addresses the pages name as their own', async () => {
         const searchParams = Promise.resolve({})
         const propsOf = (nameAndId: string) => ({ params: Promise.resolve({ nameAndId }), searchParams })
-        const [{ jobAdPage }, companyPage, newsPage, articlePage, revuePage, { serverPage }] = await Promise.all([
-            import('@/pageKits/jobAds/pages/JobAdPage'),
-            import('@/app/(careers)/career/companies/[nameAndId]/page'),
-            import('@/app/(omegaweb)/news/[nameAndId]/page'),
-            import('@/app/(omegaweb)/articles/[category]/[nameAndId]/page'),
-            import('@/app/(revue)/revue/[year]/page'),
-            import('@/app/ServerPage'),
-        ])
+        const [{ jobAdPage }, companyPage, newsPage, articlePage, revuePage, { serverPage }] = await loadingPages
         const pages = [
             await serverPage(jobAdPage(careerJobAdPages)).generateMetadata(propsOf(`x-${ids.active}`)),
             await companyPage.generateMetadata(propsOf(`x-${ids.company}`)),
