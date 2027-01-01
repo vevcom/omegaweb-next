@@ -12,31 +12,23 @@ export type ClaimValue = string | string[]
 /** How a claim is read for the user the token is about. */
 type ClaimResolver = (user: UserFiltered) => Awaitable<ClaimValue>
 
-/** The kinds of client the provider has, see clients.ts: the sites' domains, the webmail, and the chat's sign in. */
-export type OidcClientKind = 'site' | 'webmail' | 'chat'
-
 type OidcScopeDefinition = {
-    /** The clients that may be given the scope. One asking for a scope it may not have is not given it. */
-    clients: readonly OidcClientKind[],
     /** The claims the scope gives, and how each is read. */
     claims: Record<string, ClaimResolver>,
 }
 
-const EVERY_CLIENT = ['site', 'webmail', 'chat'] as const
-
 /**
- * The scopes a client may ask for: who may have each, the claims it gives and how each is read.
- * A scope's name is written in OIDC_SCOPES and here, and the compiler holds the two to the same
- * names. A claim is declared here alone. The scopes and claims the discovery document lists, what
- * the schemas accept, what a client is given and what {@link userClaims} resolves all follow from
- * them. The claims go in the ID token, the access token and the userinfo response alike.
+ * The scopes a client may ask for: the claims each gives and how each is read. Which scopes a
+ * client may have is said by its service, see implementSpecialService.ts. A scope's name is written
+ * in OIDC_SCOPES and here, and the compiler holds the two to the same names. A claim is declared
+ * here alone. The claims the discovery document lists and what {@link userClaims} resolves follow
+ * from them. The claims go in the ID token, the access token and the userinfo response alike.
  */
 export const oidcScopes = {
     /** Who signed in, as `sub`, which every token carries and so no claim here repeats. */
-    openid: { clients: EVERY_CLIENT, claims: {} },
+    openid: { claims: {} },
     /** The standard claims of OpenID Connect Core section 5.4 that name the user. */
     profile: {
-        clients: EVERY_CLIENT,
         claims: {
             preferred_username: user => user.username,
             name: user => `${user.firstname} ${user.lastname}`,
@@ -45,7 +37,6 @@ export const oidcScopes = {
         },
     },
     email: {
-        clients: EVERY_CLIENT,
         claims: { email: user => user.email },
     },
     /**
@@ -53,25 +44,20 @@ export const oidcScopes = {
      * they may open is not in the token, the mail server sync writes it to the server, see
      * src/lib/mailServerSync/memberships.ts.
      */
-    [OIDC_MAIL_SCOPE]: { clients: ['webmail'], claims: {} },
+    [OIDC_MAIL_SCOPE]: { claims: {} },
     /**
      * Who the user is on the chat: the localpart of their Matrix id, which the chat's sign in makes
      * their account by. The application decides it, see src/services/chat/users, so the homeserver
      * never names a user itself. The user has it by the time a token is made, since the code the
-     * token is traded for gave it to them, see clients.ts.
+     * token is traded for gave it to them, see src/services/chat/oidcService.ts.
      */
     [OIDC_CHAT_SCOPE]: {
-        clients: ['chat'],
         claims: {
             chat_localpart: async user =>
                 (await chatUserOperations.read.internalCall({ params: { userId: user.id } })).localpart,
         },
     },
 } as const satisfies Record<OidcScope, OidcScopeDefinition>
-
-/** The scopes a kind of client may be given. */
-export const scopesFor = (kind: OidcClientKind): OidcScope[] =>
-    OIDC_SCOPES.filter(scope => (oidcScopes[scope].clients as readonly OidcClientKind[]).includes(kind))
 
 /** Every claim a token may carry: the subject, and the claims of the scopes. */
 export const OIDC_CLAIMS = ['sub', ...OIDC_SCOPES.flatMap(scope => Object.keys(oidcScopes[scope].claims))]

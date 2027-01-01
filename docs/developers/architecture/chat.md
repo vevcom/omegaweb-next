@@ -8,7 +8,7 @@ The chat signs its users in through the provider on the auth domain. Its sign in
 
 ## Chat users
 
-A user's account on the chat is a `ChatUser` row (`src/services/chat/users/`), and a user without one is not on the chat. Signing in to the chat is what gives a user theirs: the chat client of the provider has `beforeCode`, which calls `chatUserOperations.optIn` before the code is issued. No other code creates one.
+A user's account on the chat is a `ChatUser` row (`src/services/chat/users/`), and a user without one is not on the chat. Signing in to the chat is what gives a user theirs: the chat's declaration as a service of the provider (`src/services/chat/oidcService.ts`) has `beforeCode`, which calls `chatUserOperations.optIn` before the code is issued. No other code creates one.
 
 ## The localpart
 

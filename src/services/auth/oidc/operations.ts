@@ -55,9 +55,9 @@ export const oidcOperations = {
      * from, which a site exchanges for a session of its own, and any other client for tokens at the
      * token endpoint. The client and its redirect uri are checked here, before anything is sent to
      * that uri, and the scopes are cut to those the client may have. What the client's sign in sets
-     * up for the user is set up first, see `beforeCode` in clients.ts. The code is stored hashed,
-     * with what the exchange must match, and lives OIDC_CODE_LIFETIME_MS. The answer is where to
-     * send the browser: back to the client with the code and its state.
+     * up for the user is set up first, see `beforeCode` in implementSpecialService.ts. The code is
+     * stored hashed, with what the exchange must match, and lives OIDC_CODE_LIFETIME_MS. The answer
+     * is where to send the browser: back to the client with the code and its state.
      */
     issueCode: defineOperation(oidcContract.issueCode, {
         read: false,
