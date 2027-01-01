@@ -16,6 +16,7 @@ import { omegawebSearchCategories } from '@/services/omegawebSearch/constants'
 import { withFallback, withPageSession } from '@/app/ServerPage'
 import { Theme, themes } from '@/lib/theme'
 import { cookies } from 'next/headers'
+import { preload } from 'react-dom'
 import type { ReactNode } from 'react'
 
 type PropTypes = {
@@ -29,6 +30,9 @@ type PropTypes = {
  * registering.
  */
 export default async function OmegaWebLayout({ children }: PropTypes) {
+    // The page's name in the bar. next/font would load it early on the career site and the revue too.
+    preload('/fonts/OldLondon/OldLondon.woff', { as: 'font', type: 'font/woff', crossOrigin: 'anonymous' })
+
     const { serverSession, navUser } = await withPageSession(async (session) => {
         const profileRead = session.user
             ? await withFallback(userServerCapabilities.readProfile({ params: { username: session.user.username } }), null)
