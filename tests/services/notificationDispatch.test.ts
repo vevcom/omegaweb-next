@@ -226,7 +226,9 @@ describe('one tick of the notification workers', () => {
 
         expect(await tick()).toBe(true)
         expect(byPush.titlesSent()).toEqual(['both'])
-        expect(errors).toHaveBeenCalledWith(expect.stringContaining('Notification worker failed'))
+        expect(errors.mock.calls).toContainEqual([
+            expect.stringContaining('Notification worker failed'), { error: expect.any(Error) },
+        ])
     })
 
     test('mails though the pushing fails, and tells the log', async () => {
@@ -238,7 +240,9 @@ describe('one tick of the notification workers', () => {
 
         expect(await tick()).toBe(true)
         expect(byEmail.titlesSent()).toEqual(['both'])
-        expect(errors).toHaveBeenCalledWith(expect.stringContaining('Notification worker failed'))
+        expect(errors.mock.calls).toContainEqual([
+            expect.stringContaining('Notification worker failed'), { error: expect.any(Error) },
+        ])
     })
 
     test('pushes all there is to push while a mail is held up', async () => {
@@ -263,7 +267,9 @@ describe('one tick of the notification workers', () => {
         const { id } = await notify({ ...byEmail.onlyThis, title: 'once' })
 
         await whileRefused('UPDATE OF "emailDispatchedAt" ON "Notification"', tick)
-        expect(errors).toHaveBeenCalledWith(expect.stringContaining('Notification worker failed'))
+        expect(errors.mock.calls).toContainEqual([
+            expect.stringContaining('Notification worker failed'), { error: expect.any(Error) },
+        ])
         expect(byEmail.titlesSent()).toEqual(['once'])
 
         expect(await withClockAhead(6 * minutes, tick)).toBe(true)
@@ -540,13 +546,14 @@ describe('the weekly digests', () => {
         await queueDigest('test-digest', id)
         sending.close()
         sending = sendThrough(server)
+        const error = new Error('no connections')
         sending.transports.mockImplementationOnce(() => {
-            throw new Error('no connections')
+            throw error
         })
         const errors = spyOnErrors()
 
         await tick()
-        expect(errors.mock.calls).toEqual([['Failed to send a weekly digest: Error: no connections']])
+        expect(errors.mock.calls).toEqual([['Failed to send a weekly digest', { error }]])
         expect(await usernamesQueued()).toEqual(['test-digest'])
         errors.mockRestore()
     })
@@ -558,7 +565,7 @@ describe('the weekly digests', () => {
         await queueDigest('test-digest', id)
 
         await whileRefused('DELETE ON "WeeklyMailOutboxEntry"', tick)
-        expect(errors).toHaveBeenCalledWith(expect.stringContaining('Failed to send a weekly digest'))
+        expect(errors.mock.calls).toContainEqual(['Failed to send a weekly digest', { error: expect.any(Error) }])
         expect(await usernamesQueued()).toEqual(['test-digest'])
 
         await tick()

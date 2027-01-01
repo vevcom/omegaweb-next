@@ -3,6 +3,7 @@ import { keepErrors } from '@/lib/logger/keepErrors'
 import { describeText, withoutSecrets } from '@/lib/logger/withoutSecrets'
 import { ParseError, ServiceError, Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
+import { S3ServiceException } from '@aws-sdk/client-s3'
 import { describe, expect, jest, test } from '@jest/globals'
 import { DriverAdapterError } from '@prisma/driver-adapter-utils'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
@@ -38,6 +39,15 @@ function heldOf(error: unknown) {
     })
     const { error: held } = z.object({ error: z.record(z.unknown()) }).parse(lineOf(log => log.error('Failed', { error })))
     return Object.fromEntries(Object.entries(held).filter(([key]) => key !== 'stack'))
+}
+
+function thrownBy(act: () => unknown): unknown {
+    try {
+        act()
+    } catch (error) {
+        return error
+    }
+    throw new Error('Nothing was thrown')
 }
 
 describe('an error in the log', () => {
@@ -130,6 +140,9 @@ describe('what is no error in the log', () => {
         ['fields with a message', log => log.error('Prisma', { message: 'It said so', id: 1 }), {
             message: 'Prisma It said so', id: 1,
         }],
+        ['a bigint and a symbol in the fields', log => log.error('Failed', { of: { a: BigInt(4), b: Symbol('b') } }), {
+            message: 'Failed', of: { a: '4', b: 'Symbol(b)' },
+        }],
         ['a date', log => log.error('Failed', { at: new Date(0) }), { message: 'Failed', at: '1970-01-01T00:00:00.000Z' }],
     ])('is as it was given: %s', (_, write, held) => {
         expect(lineOf(write)).toEqual({ level, ...held })
@@ -192,7 +205,10 @@ describe('what the log holds of an error that carries something secret', () => {
             requestId: 'req_1',
             statusCode: 402,
             headers: { 'x-hemmelig': '1' },
-        }), { payment_intent: { client_secret: 'hemmelig' } })
+        }), {
+            payment_intent: { client_secret: 'hemmelig' },
+            payment_method: { card: { last4: '4242' }, billing_details: { email: 'hemmelig@example.com' } },
+        })
         expect(heldOf(error)).toEqual({
             name: 'Error',
             message: 'Your card was declined.',
@@ -205,9 +221,63 @@ describe('what the log holds of an error that carries something secret', () => {
         })
     })
 
+    test('an event that is not from the payment service has neither its signature nor its content', () => {
+        const { webhooks } = new Stripe('sk_test_1')
+        const read = () => webhooks.constructEvent('{"email":"hemmelig"}', 't=1,v1=hemmelig', 'whsec_1')
+        const held = heldOf(thrownBy(read))
+        expect(held).toEqual({
+            name: 'Error',
+            message: expect.stringContaining('No signatures found matching the expected signature for payload.'),
+            type: 'StripeSignatureVerificationError',
+        })
+        expect(JSON.stringify(held)).not.toContain('hemmelig')
+    })
+
+    test('an error of the object store has its name and not the request', () => {
+        const error = Object.assign(new S3ServiceException({
+            name: 'SignatureDoesNotMatch',
+            $fault: 'client',
+            message: 'The signature does not match.',
+            $metadata: { httpStatusCode: 403, requestId: 'hemmelig' },
+        }), {
+            AWSAccessKeyId: 'hemmelig',
+            StringToSign: 'hemmelig',
+            $response: { headers: { authorization: 'hemmelig' } },
+        })
+        const held = { name: 'SignatureDoesNotMatch', message: 'The signature does not match.' }
+        expect(heldOf(error)).toEqual(held)
+        expect(heldOf(new Error('The store failed', { cause: error }))).toEqual({
+            name: 'Error', message: 'The store failed', cause: { ...held, stack },
+        })
+    })
+
+    test('a cause is without its secret, as the error itself', () => {
+        const cause = new Error('Refused kari.nordmann@example.com at https://example.com/a?token=hemmelig')
+        expect(heldOf(new Error('Failed', { cause }))).toMatchObject({
+            cause: { message: 'Refused ***@example.com at https://example.com/a?***' },
+        })
+    })
+
+    test.each<[string, unknown, unknown]>([
+        ['an object', { message: 'No for ola@example.com', code: 'NO', password: 'hemmelig' }, {
+            message: 'No for ***@example.com', code: 'NO',
+        }],
+        ['an object of a class', new (class {
+            token = 'hemmelig'
+        })(), {}],
+        ['a text', 'No for ola@example.com, token=hemmelig', 'No for ***@example.com, token=***'],
+    ])('%s that is thrown has only what is known to be no secret', (_, error, held) => {
+        expect(lineOf(log => log.error('Failed', { error }))).toEqual({ level, message: 'Failed', error: held })
+    })
+
     test('a mail error has the answer of the server and not whom it was for', () => {
         const error = Object.assign(new Error('550 <kari.nordmann@example.com> is unknown'), {
-            code: 'EENVELOPE', responseCode: 550, rejected: ['kari.nordmann@example.com'],
+            code: 'EENVELOPE',
+            responseCode: 550,
+            response: '550 <kari.nordmann@example.com> is unknown',
+            recipient: 'kari.nordmann@example.com',
+            rejected: ['kari.nordmann@example.com'],
+            rejectedErrors: [new Error('550 <kari.nordmann@example.com> is unknown')],
         })
         expect(heldOf(error)).toEqual({
             name: 'Error', message: '550 <***@example.com> is unknown', code: 'EENVELOPE', responseCode: 550,
@@ -223,6 +293,14 @@ describe('what the log holds of an error that carries something secret', () => {
             'Failed: \nInvalid `prisma.a.b()` invocation: No `a`',
         ],
         ['No route to redis://user:hemmelig@redis:6379', 'No route to redis://***@redis:6379'],
+        [
+            'ERR unknown command \'HELLO\', with args beginning with: \'3\' \'AUTH\' \'default\' \'hemmelig\' ',
+            'ERR unknown command \'HELLO\', with args beginning with: ***',
+        ],
+        [
+            'ERR unknown command `HELLO`, with args beginning with: `3`, `AUTH`, `hemmelig`, ',
+            'ERR unknown command `HELLO`, with args beginning with: ***',
+        ],
         ['Refused Authorization: Bearer hemmelig.abc1', 'Refused Authorization: Bearer ***'],
         ['Bad token eyJhbGciOi.eyJzdWIi.c2ln here', 'Bad token *** here'],
         ['No such intent: pi_1_secret_hemmelig', 'No such intent: pi_1_secret_***'],
@@ -263,7 +341,7 @@ describe('what the log holds of an error that carries something secret', () => {
     })
 
     test.each([
-        'a', 'a.', 'a-', 'eyJa-', 'eyJa', 'a://', 'a@', 'Bearer ', ')=(', 'token=', '"token":"',
+        'a', 'a.', 'a-', ' with args beginning with', 'eyJa-', 'eyJa', 'a://', 'a@', 'Bearer ', ')=(', 'token=', '"token":"',
         '\\', 'Invalid `', '\n', 'å',
     ])(
         'the patterns take time by the length of the text alone: %j over and over', part => {
@@ -327,11 +405,9 @@ describe('the logger never throws', () => {
         ['a symbol', Symbol('thrown'), { error: 'Symbol(thrown)' }],
         ['a bigint', BigInt(4), { error: '4' }],
         ['a function', () => 'thrown', {}],
-        ['an object with a bigint and a symbol', { a: BigInt(4), b: Symbol('b') }, {
-            error: { a: '4', b: 'Symbol(b)' },
-        }],
+        ['an object with a bigint and a symbol', { a: BigInt(4), b: Symbol('b') }, { error: {} }],
         ['an object that throws when it is read', throwing('a', {}), { error: {} }],
-        ['an object that throws when it is written', unwritable, nameless],
+        ['an object that throws when it is written', unwritable, { error: {} }],
         ['an object without a prototype', Object.create(null), { error: {} }],
     ])('%s', (_, thrown, held) => {
         expect(lineOf(log => log.error(thrown))).toMatchObject({ level })

@@ -114,7 +114,7 @@ export function implementStore<const AllowedExt extends readonly StorableExtensi
                 try {
                     await step(upkeep, progress)
                 } catch (error) {
-                    logger.error(`${name} failed: ${error}`)
+                    logger.error(`${name} failed`, { error })
                 }
             }
         },

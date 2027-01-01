@@ -129,7 +129,7 @@ export const untrackedStoreFilesWorker: Worker = {
             try {
                 await destroyUntrackedFiles({ onBatch: progress })
             } catch (error) {
-                logger.error(`Untracked store file worker failed to go through ${context}: ${error}`)
+                logger.error(`Untracked store file worker failed to go through ${context}`, { error })
             }
         }
     },

@@ -126,7 +126,7 @@ export default function VevenAdapter(prisma: PrismaClient): Adapter {
             await vevenMailAddressOperations.internal.createDefault.internalCall({
                 params: { id: createdUser.id },
             }).catch((error: unknown) => {
-                logger.warn(`Could not give the new user ${createdUser.username} a mail address: ${error}`)
+                logger.warn(`Could not give the new user ${createdUser.username} a mail address`, { error })
             })
 
             return convertToAdapterUser(createdUser)

@@ -216,11 +216,17 @@ describe('the worker of a purpose', () => {
     })
 
     test('leaves a file where it is while the wanted location refuses it', async () => {
-        jest.spyOn(bucket, 'write').mockRejectedValue(new Error('The bucket is full'))
+        const full = new Error('The bucket is full')
+        jest.spyOn(bucket, 'write').mockRejectedValue(full)
         const { name } = await ombulStore.createFile(pdf)
+        const warn = jest.spyOn(logger, 'warn').mockImplementation(() => logger)
 
         await runWorker()
 
+        expect(warn.mock.calls).toEqual([[
+            expect.stringMatching(/^Stopped moving the files of OMBUL to S3, which refused ombul\/[\w-]+\.pdf$/),
+            { error: full },
+        ]])
         expect(await location(name)).toBe('VOLUME')
         expect(await fileSystemBackend.read(key(name))).toEqual(pdf)
         await fileSystemBackend.destroy(key(name))
