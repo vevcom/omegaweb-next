@@ -18,6 +18,7 @@ import { syncChat } from '@/lib/chatSync/sync'
 import { chatIsManaged } from '@/lib/chatSync/constants'
 import { requeueNextUnpaidRegistration } from '@/services/events/registration/requeueUnpaid'
 import { removeExpiredLoginSessions } from '@/services/auth/loginSessions/expired'
+import { appInternalUrl } from '@/services/versions/constants'
 import { versionsOperations } from '@/services/versions/operations'
 import { forgetOldActs } from '@/services/retryGuard'
 import logger from '@/lib/logger'
@@ -34,6 +35,9 @@ if (!mailServerIsManaged) {
 if (!chatIsManaged) {
     logger.warn('Chat sync will not run, since CHAT_HOMESERVER_URL, CHAT_SERVER_NAME, CHAT_AS_TOKEN, CHAT_MAS_URL and '
         + 'CHAT_MAS_CLIENT_SECRET are not all set')
+}
+if (!appInternalUrl()) {
+    logger.warn('New release worker will not announce releases, since APP_INTERNAL_URL is not set')
 }
 
 /**
@@ -76,10 +80,10 @@ export const workers = {
         tick: () => dispatchNextOrLog('feed'),
     },
 
-    /** Announces the release this image was built for, the first time it runs here. */
+    /** Announces the release this image was built for, once the site serves it for the first time. */
     newRelease: {
         name: 'New release worker',
-        // The image never changes while the worker runs, so a later tick only makes up for one that failed.
+        // How long after the rollout the release is announced, at most. Once it is, a tick finds nothing more to do.
         intervalMs: 5 * 60 * 1000,
         tick: () => versionsOperations.internal.announceCurrent.internalCall({}),
     },

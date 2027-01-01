@@ -21,6 +21,11 @@ export const versionsFileSchema = z.object({
     ),
 })
 
+/** What is read of the app's answer to which version it runs. */
+export const servedVersionSchema = z.object({
+    version: z.string(),
+})
+
 export const githubReleaseSchema = z.object({
     tag_name: z.string(),
     name: z.string().nullable(),

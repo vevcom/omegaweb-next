@@ -57,6 +57,9 @@ configMapGenerator:
           # The shared cache of redis.yaml, which the app and the worker both begin. An installation
           # with a Redis of its own puts its url, password and all, in the secret.
           - REDIS_URL=redis://omegaweb-next-redis:6379
+          # The Service of app.yaml, which the worker asks for the version it serves before it
+          # announces a release.
+          - APP_INTERNAL_URL=http://omegaweb-next
     # Only exists to carry POSTGRES_IMAGE from postgres.env into the replacement below.
     # local-config keeps it out of the cluster.
     - name: postgres

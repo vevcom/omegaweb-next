@@ -47,13 +47,20 @@ them without access too, since one who is removed from an event is told of it on
 neither the release workflow nor the deploy.
 
 The worker `newRelease` runs `announceCurrent` of `versionsOperations.internal`. It reads the version baked into the
-image, see Versions in `deploy/README.md`, records it in `AnnouncedVersion` and, when it is newer than any that has run here,
-makes the notification, in one transaction. A version that is in the table is never announced again, so neither a restart nor a
-second worker tells of it twice.
+image, see Versions in `deploy/README.md`. Once the site serves it, it is recorded in `AnnouncedVersion` and, when it is newer
+than any that has run here, the notification is made, in one transaction. A version that is in the table is never announced again,
+so neither a restart nor a second worker tells of it twice.
 
 Newer is by when the versions were released. So a rollback announces nothing, also to a version that never ran here, and neither
 does the very first version, which has none before it to be new against. An image with no versions, as in development, announces
 nothing.
+
+**It is announced when the site serves it**, not when the worker starts, since the worker runs the new image before the app does.
+The worker asks the app at `APP_INTERNAL_URL` for `/api/version`, `servedVersionAsks` times and each on a connection of its own,
+because old and new pods answer side by side during a rollout. One answer that is not the worker's own version, or none in time, is
+not yet: nothing is recorded, and the next tick asks again. So a rollout where no new pod becomes ready is not announced. One stuck
+halfway may be, by chance, once in about a million ticks. A release that a newer one replaces before a tick has seen it served is
+never announced. Without `APP_INTERNAL_URL` nothing is announced or recorded, and the worker warns of it once as it starts.
 
 ## A user's feed
 
