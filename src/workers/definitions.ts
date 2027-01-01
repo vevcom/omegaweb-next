@@ -18,6 +18,7 @@ import { syncChat } from '@/lib/chatSync/sync'
 import { chatIsManaged } from '@/lib/chatSync/constants'
 import { requeueNextUnpaidRegistration } from '@/services/events/registration/requeueUnpaid'
 import { removeExpiredLoginSessions } from '@/services/auth/loginSessions/expired'
+import { versionsOperations } from '@/services/versions/operations'
 import { forgetOldActs } from '@/services/retryGuard'
 import logger from '@/lib/logger'
 import type { Worker } from './types'
@@ -73,6 +74,14 @@ export const workers = {
         name: 'Notification feed worker',
         intervalMs: 5 * 1000,
         tick: () => dispatchNextOrLog('feed'),
+    },
+
+    /** Announces the release this image was built for, the first time it runs here. */
+    newRelease: {
+        name: 'New release worker',
+        // The image never changes while the worker runs, so a later tick only makes up for one that failed.
+        intervalMs: 5 * 60 * 1000,
+        tick: () => versionsOperations.internal.announceCurrent.internalCall({}),
     },
 
     /** Runs what a domain does once a payment for it has succeeded, e.g. confirming a cabin booking. */

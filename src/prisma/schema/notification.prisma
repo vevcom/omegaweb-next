@@ -20,6 +20,7 @@ enum SpecialNotificationChannel {
   CONTACTOR
   CHAT
   CHAT_DIRECT_AND_GROUP
+  NEW_RELEASE
 }
 
 model NotificationChannel {

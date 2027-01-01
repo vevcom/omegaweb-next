@@ -2,6 +2,8 @@ import '@ow-server-only'
 import { versionsContract, versionsInternalContract } from './contract'
 import { versionsDirectory, versionsFileName } from './constants'
 import { versionsFileSchema, versionTagPattern } from './schemas'
+import { newReleaseNotificationChannel } from './newReleaseNotificationChannel'
+import { versionRoutes } from '@/app/(omegaweb)/versions/routes'
 import { Smorekopp } from '@/services/error'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { markdownToSafeHtml } from '@/lib/html/safeHtml'
@@ -43,12 +45,46 @@ const bake = defineSubOperation(versionsInternalContract.bake, {
     },
 })
 
+/**
+ * Announces the version this image runs when it is newer than any that has run here, once however many times and
+ * processes ask. The insert of a version another transaction is recording waits for that one. The very first and an
+ * older one, as after a rollback, are only recorded.
+ */
+const announceCurrent = defineSubOperation(versionsInternalContract.announceCurrent, {
+    read: false,
+    transaction: 'RUNS_IN',
+    operation: async ({ prisma }) => {
+        const current = await readCurrentVersion()
+        if (!current) return
+
+        const { version, name, releasedAt } = current
+        const recorded = await prisma.announcedVersion.createMany({
+            data: [{ version, releasedAt }],
+            skipDuplicates: true,
+        })
+        if (recorded.count === 0) return
+        const newestBefore = await prisma.announcedVersion.findFirst({
+            where: { version: { not: version } },
+            orderBy: { releasedAt: 'desc' },
+        })
+        if (!newestBefore || newestBefore.releasedAt >= releasedAt) return
+
+        await newReleaseNotificationChannel.internal.createNotification.internalCall({
+            prisma,
+            data: {
+                title: `Ny versjon: ${name}`,
+                message: 'Nettsiden er oppdatert. Les hva som er nytt.',
+                url: versionRoutes.page.hash(version).href,
+            },
+        })
+    },
+})
+
 export const versionsOperations = {
     readCurrent: defineOperation(versionsContract.readCurrent, {
         read: true,
         operation: async () => {
-            const { versions } = await readVersions(versionsDirectory())
-            const current = versions.find(version => version.current)
+            const current = await readCurrentVersion()
             return current ? { version: current.version, name: current.name, releasedAt: current.releasedAt } : null
         },
     }),
@@ -69,8 +105,14 @@ export const versionsOperations = {
     }),
     internal: {
         bake,
+        announceCurrent,
     },
 } as const
+
+async function readCurrentVersion(): Promise<BakedVersion | undefined> {
+    const { versions } = await readVersions(versionsDirectory())
+    return versions.find(version => version.current)
+}
 
 /** A cursor that names no version gives nothing. */
 function versionsOfPage(versions: BakedVersion[], { cursor, pageSize }: Page<number, { version: string }>) {
