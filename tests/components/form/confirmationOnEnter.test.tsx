@@ -160,6 +160,7 @@ function pressableDocument() {
         nodeType: 9,
         defaultView: { ...listening, HTMLIFrameElement: class {}, HTMLElement: class {} },
         activeElement: null,
+        getElementsByTagName: () => [],
         createTextNode: (text: string) => ({ nodeType: 3, nodeValue: text }),
         createElement: (nodeName: string) => elementNode(nodeName.toUpperCase()),
         createElementNS: (_: string, nodeName: string) => elementNode(nodeName),

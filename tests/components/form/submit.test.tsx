@@ -133,7 +133,7 @@ function publishForm(title: string) {
 /** The form rendered in a document that takes no input, whose buttons are pressed by the handlers React gave them. */
 async function mounted(form: ReactNode) {
     const document = elementsOnlyDocument()
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, window: document.defaultView })
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true, window: document.defaultView, document })
     if (!isElement(document.body)) throw new Error('The body is no element.')
     const root = createRoot(document.body)
     // An act given a function that returns no promise is not awaited, and its effects run after it.
@@ -218,6 +218,7 @@ function elementsOnlyDocument() {
         nodeType: 9,
         defaultView: view,
         activeElement: null,
+        getElementsByTagName: () => [],
         addEventListener: () => undefined,
         createTextNode: (text: string) => ({ nodeType: 3, nodeValue: text }),
         createElement: (nodeName: string) => elementNode(nodeName.toUpperCase()),
