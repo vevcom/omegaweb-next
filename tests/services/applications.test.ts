@@ -229,7 +229,7 @@ describe('requests of one user at the same moment', () => {
     })
 })
 
-describe('a committee leaving a period while its applicant is at work', () => {
+describe('a period changed while others are at work in it', () => {
     const changedPeriodName = 'applications-test-changed-period'
     let changedPeriodId: number
     let leaving: number
@@ -257,15 +257,51 @@ describe('a committee leaving a period while its applicant is at work', () => {
         const inOrder = [...committeeIds].sort((one, other) => one - other)
         ;[leaving, staying, alsoStaying] = committeeIds.map(id => period.committeesParticipating[inOrder.indexOf(id)].id)
     })
-    afterEach(() => prisma.applicationPeriod.delete({ where: { name: changedPeriodName } }))
+    afterEach(() => prisma.applicationPeriod.deleteMany({ where: { id: changedPeriodId } }))
 
     const session = () => sessionOf(['APPLICATION_USE'])
-    const removeCommittee = (tx?: Prisma.TransactionClient) => applicationPeriodOperations.update({
+    const change = (
+        data: { name?: string, endPriorityDate?: Date, participatingCommitteeIds?: number[] },
+        tx?: Prisma.TransactionClient,
+    ) => applicationPeriodOperations.update({
         prisma: tx,
         params: { name: changedPeriodName },
-        data: { participatingCommitteeIds: committeeIds.slice(1) },
+        data,
         session: sessionOf(['APPLICATION_ADMIN']),
     })
+    const removeCommittee = (tx?: Prisma.TransactionClient) => (
+        change({ participatingCommitteeIds: committeeIds.slice(1) }, tx)
+    )
+    const destroyPeriod = (tx?: Prisma.TransactionClient) => applicationPeriodOperations.destroy({
+        prisma: tx,
+        params: { name: changedPeriodName },
+        session: sessionOf(['APPLICATION_ADMIN']),
+    })
+    const removeTexts = () => applicationPeriodOperations.removeAllApplicationTexts({
+        params: { name: changedPeriodName },
+        session: sessionOf(['APPLICATION_ADMIN']),
+    })
+    const textsInPeriod = async () => (await prisma.application.findMany({
+        where: { applicationPeriodId: changedPeriodId },
+        select: { text: true },
+    })).map(({ text }) => text)
+    const passDeadline = () => prisma.applicationPeriod.update({
+        where: { id: changedPeriodId },
+        data: { endPriorityDate: new Date(Date.now() - 1000) },
+    })
+    const periodsLeft = () => prisma.applicationPeriod.count({ where: { id: changedPeriodId } })
+    const destroy = (committeeParticipationId: number, tx?: Prisma.TransactionClient) => applicationOperations.destroy({
+        prisma: tx,
+        params: { userId: user.id, committeeParticipationId },
+        session: session(),
+    })
+    const participatingCommittees = async () => {
+        const participations = await prisma.committeeParticipationInApplicationPeriod.findMany({
+            where: { applicationPeriodId: changedPeriodId },
+            select: { committeeId: true },
+        })
+        return new Set(participations.map(participation => participation.committeeId))
+    }
     const order = (committeeParticipationIds: number[]) => applicationOperations.prioritize({
         params: { userId: user.id, periodId: changedPeriodId },
         data: { committeeParticipationIds },
@@ -298,11 +334,7 @@ describe('a committee leaving a period while its applicant is at work', () => {
         await apply(staying)
         await apply(alsoStaying)
 
-        expect(await during(tx => applicationOperations.destroy({
-            prisma: tx,
-            params: { userId: user.id, committeeParticipationId: staying },
-            session: session(),
-        }), removeCommittee)).toMatchObject({ ok: true })
+        expect(await during(tx => destroy(staying, tx), removeCommittee)).toMatchObject({ ok: true })
         expect(await priorities(changedPeriodId)).toEqual([[alsoStaying, 1]])
     })
 
@@ -384,6 +416,214 @@ describe('a committee leaving a period while its applicant is at work', () => {
 
         expect(await sent).toMatchObject({ ok: false, error: { errorCode: 'NOT FOUND' } })
         expect(await priorities(changedPeriodId)).toEqual([[staying, 1]])
+    })
+
+    test('a change of only the committees and one that also renames the period are both saved', async () => {
+        const [, added, removedLast] = committeeIds
+        await prisma.committeeParticipationInApplicationPeriod.deleteMany({
+            where: { applicationPeriodId: changedPeriodId, committeeId: added },
+        })
+        await apply(leaving)
+
+        // The first waits for the applicant with the leaving committee in hand. Did it not hold the period by then, the
+        // other would take that and wait for the committee, and the first would need the period to add one to it.
+        const { sent } = await prisma.$transaction(async tx => {
+            await holdPrioritiesOfUser(tx)
+            const swapping = settled(change({ participatingCommitteeIds: [added, removedLast] }))
+            await queriesWaitForALock(1)
+            const renaming = settled(change({ name: `${changedPeriodName}-renamed`, participatingCommitteeIds: [added] }))
+            await queriesWaitForALock(2)
+            return { sent: [swapping, renaming] }
+        })
+
+        expect(await Promise.all(sent)).toMatchObject([{ ok: true }, { ok: true }])
+        expect(await participatingCommittees()).toEqual(new Set([added]))
+    })
+
+    test('two changes that add the same committees in opposite order are both saved', async () => {
+        const [first, held, last] = committeeIds
+        await prisma.committeeParticipationInApplicationPeriod.deleteMany({
+            where: { applicationPeriodId: changedPeriodId },
+        })
+
+        // The committee one of them adds in between is held, so that did they not wait for the period, each would have
+        // added the committee the other adds next.
+        const { sent } = await prisma.$transaction(async tx => {
+            await tx.$queryRaw`SELECT id FROM "Committee" WHERE id = ${held} FOR UPDATE`
+            const adding = settled(change({ participatingCommitteeIds: [first, held, last] }))
+            await queriesWaitForALock(1)
+            const addingInOppositeOrder = settled(change({ participatingCommitteeIds: [last, first] }))
+            await queriesWaitForALock(2)
+            return { sent: [adding, addingInOppositeOrder] }
+        })
+
+        expect(await Promise.all(sent)).toMatchObject([{ ok: true }, { ok: true }])
+        expect(await participatingCommittees()).toEqual(new Set([first, last]))
+    })
+
+    test('a committee takes its paragraph and link with it when it leaves, and the period those of the others', async () => {
+        const participations = await prisma.committeeParticipationInApplicationPeriod.findMany({
+            where: { applicationPeriodId: changedPeriodId },
+            select: { paragraphId: true, videoLinkId: true },
+        })
+        const cmsPartsLeft = async () => ({
+            paragraphs: await prisma.cmsParagraph.count({
+                where: { id: { in: participations.map(({ paragraphId }) => paragraphId) } },
+            }),
+            links: await prisma.cmsLink.count({
+                where: { id: { in: participations.map(({ videoLinkId }) => videoLinkId) } },
+            }),
+        })
+        expect(await cmsPartsLeft()).toEqual({ paragraphs: 3, links: 3 })
+
+        await removeCommittee()
+        expect(await cmsPartsLeft()).toEqual({ paragraphs: 2, links: 2 })
+
+        await destroyPeriod()
+        expect(await cmsPartsLeft()).toEqual({ paragraphs: 0, links: 0 })
+    })
+
+    test('an application being deleted and the removal of its committee both go through', async () => {
+        await apply(leaving)
+        await apply(staying)
+
+        // The applicant is first in line for the user's lock. Did they not hold the participation by then, the change
+        // would take it and wait behind them, and each would have what the other needs next.
+        const { sent } = await prisma.$transaction(async tx => {
+            await holdPrioritiesOfUser(tx)
+            const deleting = settled(destroy(leaving))
+            await queriesWaitForALock(1)
+            const changing = settled(removeCommittee())
+            await queriesWaitForALock(2)
+            return { sent: [deleting, changing] }
+        })
+
+        expect(await Promise.all(sent)).toMatchObject([{ ok: true }, { ok: true }])
+        expect(await priorities(changedPeriodId)).toEqual([[staying, 1]])
+    })
+
+    test('an application being deleted and the deletion of the period both go through', async () => {
+        // The period lets its committees go from the first, and the applicant closes ranks from the last. The middle
+        // application is held, so that without the lock each has an application the other needs next.
+        const [first, middle, last] = [leaving, staying, alsoStaying].sort((one, other) => one - other)
+        await apply(last)
+        await apply(middle)
+        await apply(first)
+
+        const { sent } = await prisma.$transaction(async tx => {
+            await tx.application.updateMany({
+                where: { applicationPeriodCommitteeId: middle },
+                data: { text: 'Holdt' },
+            })
+            const deleting = settled(destroy(last))
+            await queriesWaitForALock(1)
+            const deletingPeriod = settled(destroyPeriod())
+            await queriesWaitForALock(2)
+            return { sent: [deleting, deletingPeriod] }
+        })
+
+        expect(await Promise.all(sent)).toMatchObject([{ ok: true }, { ok: true }])
+        expect(await periodsLeft()).toBe(0)
+    })
+
+    test('an order under way at the deadline is saved, and the texts are removed after it', async () => {
+        // The texts go in the order the applications were made, and the order is the other way round. The middle
+        // application is held, so that without the lock each has an application the other needs next.
+        await apply(leaving)
+        await apply(staying)
+        await apply(alsoStaying)
+
+        const { sent } = await prisma.$transaction(async tx => {
+            await tx.application.updateMany({
+                where: { applicationPeriodCommitteeId: staying },
+                data: { text: 'Holdt' },
+            })
+            const ordering = settled(order([alsoStaying, staying, leaving]))
+            await queriesWaitForALock(1)
+            await passDeadline()
+            const removingTexts = settled(removeTexts())
+            await queriesWaitForALock(2)
+            return { sent: [ordering, removingTexts] }
+        })
+
+        expect(await Promise.all(sent)).toMatchObject([{ ok: true }, { ok: true }])
+        expect(await priorities(changedPeriodId)).toEqual([[alsoStaying, 1], [staying, 2], [leaving, 3]])
+        expect(await textsInPeriod()).toEqual(Array(3).fill('SLETTET TEKST'))
+    })
+
+    test('the texts are not removed when the period is opened again meanwhile', async () => {
+        await apply(staying)
+        await passDeadline()
+
+        const reopen = (tx: Prisma.TransactionClient) => change({ endPriorityDate: new Date(Date.now() + 2 * day) }, tx)
+        expect(await during(reopen, removeTexts)).toMatchObject({
+            ok: false,
+            error: {
+                errorCode: 'DISSALLOWED',
+                errors: [{ message: 'Du kan ikke fjerne søknadstekster før prioriteringsfristen er ute.' }],
+            },
+        })
+        expect(await textsInPeriod()).toEqual(['Jeg vil være med'])
+    })
+
+    test('what an applicant sends while the period is being deleted is refused, since it is gone', async () => {
+        const requests = [() => destroy(staying), () => order([staying, leaving]), () => apply(alsoStaying)]
+        await apply(leaving)
+        await apply(staying)
+
+        const { sent } = await prisma.$transaction(async tx => {
+            await destroyPeriod(tx)
+            const sending = requests.map(request => settled(request()))
+            await queriesWaitForALock(requests.length)
+            return { sent: sending }
+        })
+
+        expect(await Promise.all(sent)).toMatchObject(requests.map(() => ({
+            ok: false,
+            error: { errorCode: 'NOT FOUND', errors: [{ message: 'Fant ikke ressursen.' }] },
+        })))
+        expect(await periodsLeft()).toBe(0)
+    })
+
+    test('a change of the period waits for its deletion, and is refused since it is gone', async () => {
+        // The deletion waits for an application being made. Did it not hold the period itself by then, the change would
+        // take that and wait for the committee, and each would have what the other needs next.
+        const { sent } = await prisma.$transaction(async tx => {
+            await apply(leaving, tx)
+            const deletingPeriod = settled(destroyPeriod())
+            await queriesWaitForALock(1)
+            const changing = settled(change({
+                name: `${changedPeriodName}-renamed`,
+                participatingCommitteeIds: committeeIds.slice(1),
+            }))
+            await queriesWaitForALock(2)
+            return { sent: [deletingPeriod, changing] }
+        })
+
+        expect(await Promise.all(sent)).toMatchObject([{ ok: true }, { ok: false, error: { errorCode: 'NOT FOUND' } }])
+        expect(await periodsLeft()).toBe(0)
+    })
+
+    test('a change of only the committees just before the period is deleted has neither refused', async () => {
+        const [, added, staysAsWell] = committeeIds
+        await prisma.committeeParticipationInApplicationPeriod.deleteMany({
+            where: { applicationPeriodId: changedPeriodId, committeeId: added },
+        })
+        await apply(leaving)
+
+        // The change waits for the applicant with the leaving committee in hand. Did it not hold the period by then, the
+        // deletion would take that and wait for the committee, and the change would need the period to add one to it.
+        const { sent } = await prisma.$transaction(async tx => {
+            await holdPrioritiesOfUser(tx)
+            const swapping = settled(change({ participatingCommitteeIds: [added, staysAsWell] }))
+            await queriesWaitForALock(1)
+            const deletingPeriod = settled(destroyPeriod())
+            await queriesWaitForALock(2)
+            return { sent: [swapping, deletingPeriod] }
+        })
+
+        expect(await Promise.all(sent)).toMatchObject([{ ok: true }, { ok: true }])
+        expect(await periodsLeft()).toBe(0)
     })
 })
 

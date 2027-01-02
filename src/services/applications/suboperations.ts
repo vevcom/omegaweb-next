@@ -3,9 +3,39 @@ import { applyReordering } from '@/lib/reordering'
 import { takeAdvisoryLockOnIds } from '@/lib/advisoryLocks'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
+/** Keeps the period, and which committees take part in it, as they are: whatever changes either takes this first. */
+export async function lockPeriod(tx: Prisma.TransactionClient, periodId: number) {
+    await tx.$queryRaw`SELECT id FROM "ApplicationPeriod" WHERE id = ${periodId} FOR UPDATE`
+
+    const readParticipations = () => tx.committeeParticipationInApplicationPeriod.findMany({
+        where: { applicationPeriodId: periodId },
+        select: { id: true, committeeId: true, paragraphId: true, videoLinkId: true },
+    })
+    return {
+        id: periodId,
+        readParticipations,
+        readPriorityDeadline: async () => {
+            const { endPriorityDate } = await tx.applicationPeriod.findUniqueOrThrow({
+                where: { id: periodId },
+                select: { endPriorityDate: true },
+            })
+            return endPriorityDate
+        },
+        closeToApplicantsOf: (participationIds: number[]) => closeToApplicants(tx, { periodId, participationIds }),
+        closeToAllApplicants: async () => {
+            const participations = await readParticipations()
+            await closeToApplicants(tx, { periodId, participationIds: participations.map(({ id }) => id) })
+            return participations
+        },
+    }
+}
+
+export type LockedPeriod = Awaited<ReturnType<typeof lockPeriod>>
+
 /**
  * Keeps the committees in their period, or waits for one that is leaving. It is the lock Postgres takes for the foreign
- * key of an application that is made, or is changed twice as an order does.
+ * key of an application that is made, or is changed twice as an order does. The deletion of the period and the removal of
+ * all texts in it wait for it too, so a request that changes several applications in a period keeps one of its committees.
  */
 export async function keepParticipations(tx: Prisma.TransactionClient, participationIds: number[]) {
     await tx.$queryRaw`
@@ -15,8 +45,8 @@ export async function keepParticipations(tx: Prisma.TransactionClient, participa
     return { lockPriorities: (userId: number) => lockPrioritiesOfApplicant(tx, userId) }
 }
 
-/** Waits for the applications being made to the participations, and holds new ones back. */
-export async function closeToApplicants(
+/** Waits for what applicants are doing with the participations, and holds the next of it back. */
+async function closeToApplicants(
     tx: Prisma.TransactionClient,
     { periodId, participationIds }: { periodId: number, participationIds: number[] },
 ) {
@@ -35,7 +65,7 @@ export async function closeToApplicants(
     }
 }
 
-export async function lockPrioritiesOfApplicant(tx: Prisma.TransactionClient, userId: number) {
+async function lockPrioritiesOfApplicant(tx: Prisma.TransactionClient, userId: number) {
     return {
         ...await lockPriorities(tx, [userId]),
         readLast: async (periodId: number) => {
