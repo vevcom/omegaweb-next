@@ -1,4 +1,5 @@
 import { prisma } from '@/prisma-pn-client-instance'
+import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { visibilityOperations } from '@/services/visibility/operations'
 import { createAdministrators } from 'tests/eventSetup'
 
@@ -23,4 +24,23 @@ export async function createImageInCollectionAdministratedBy(groupShortName: str
         },
     })
     return image.id
+}
+
+/** Such an image after the image worker has made its variants, of which the files themselves are left out. */
+export async function createImageWithJpeg(groupShortName: string) {
+    const variant = (name: string) => ({ create: { name, purpose: 'CACHE_IMAGE', location: 'VOLUME' } } as const)
+    return prisma.image.update({
+        where: { id: await createImageInCollectionAdministratedBy(groupShortName) },
+        data: {
+            processedFiles: {
+                create: {
+                    tinySizeFile: variant(`${groupShortName}.avif`),
+                    jpegFile: variant(`${groupShortName}.jpeg`),
+                    widthJpeg: 1200,
+                    heightJpeg: 800,
+                },
+            },
+        },
+        include: expandedImageIncluder,
+    })
 }
