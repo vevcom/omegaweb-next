@@ -82,7 +82,10 @@ export default function CompanySettings({ company, socialInputs, closePopUpOnSuc
                 navigateWith={navigateOnDestroy ?? null}
                 submitText="Slett"
                 submitColor="error"
-                confirmation="Er du sikker på at du vil slette denne bedriften?"
+                confirmation={
+                    'Er du sikker på at du vil slette denne bedriften? '
+                    + 'Brukerne som logger inn for den, slettes også.'
+                }
                 refreshOnSuccess={!navigateOnDestroy}
                 closePopUpOnSuccess={closePopUpOnSuccess}
             />
