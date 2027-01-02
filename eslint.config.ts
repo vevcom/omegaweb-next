@@ -5,6 +5,7 @@ import tsConfigs from 'typescript-eslint'
 import checkFile from 'eslint-plugin-check-file'
 import betterTailwindcss from 'eslint-plugin-better-tailwindcss'
 import { getDefaultSelectors } from 'eslint-plugin-better-tailwindcss/api/defaults'
+import type { Linter } from 'eslint'
 
 // Next.js app-router special filenames are framework-fixed, so they're excluded from the
 // naming-convention rules below instead of flagged as violations.
@@ -146,9 +147,6 @@ const noPagingInternals = [
             + 'Only the parts read what its provider holds.',
     },
 ]
-const restrictedImportsOfPagingParts = [noRelativeImports, noInternalSubContract]
-// Every file's, so an override of no-restricted-imports, which replaces the whole rule, spreads them.
-const restrictedImportsEverywhere = [...restrictedImportsOfPagingParts, ...noPagingInternals]
 // ./operations is not refused, since implementSystemMail, which is beside it, imports it so.
 const noUndeclaredSystemMail = {
     group: ['**/mail/send/operations', './send/operations'],
@@ -187,6 +185,40 @@ const noResolvedHrefTagging = {
     importNames: ['domainContextResolvedHref'],
     message: 'Only DomainContext.resolveHref marks an href as resolved for the domain.',
 }
+// Every ban of an import, by what it bans.
+const importBans = {
+    relative: { patterns: [noRelativeImports] },
+    internalSubContracts: { patterns: [noInternalSubContract] },
+    pagingInternals: { patterns: noPagingInternals },
+    resolvedHrefTagging: { patterns: [noResolvedHrefTagging] },
+    contracts: { patterns: [noContractOfAnotherServiceButSubContracts] },
+    subContracts: { patterns: [noSubContractButItsType] },
+    operations: { patterns: [noOperationInApp] },
+    formInternals: { patterns: [noFormInternals] },
+    authorizerOfRequest: { patterns: [noAuthorizerOfRequest] },
+    bareAuthorizerHooks: { patterns: [noBareAuthorizerHooks] },
+    boundCapability: { patterns: [noBoundCapability] },
+    undeclaredSystemMail: { patterns: [noUndeclaredSystemMail] },
+    session: { patterns: [noSessionInServices], paths: noNextAuthSessionInServices },
+    nextLink: { paths: [noNextLink] },
+    nextRouter: { paths: [noNextRouter] },
+    nextRedirect: { paths: [noNextRedirect] },
+} satisfies Record<string, ImportBan>
+
+// The ban of every import but those a place may make. A later block of a file replaces the whole rule, so each block
+// names all that its files may import, and a new ban holds everywhere until a place is let off it.
+function banImportsBut(...allowed: (keyof typeof importBans)[]): Linter.RulesRecord {
+    const allowedNames = new Set<string>(allowed)
+    const bans: ImportBan[] = Object.entries(importBans).filter(([name]) => !allowedNames.has(name)).map(([, ban]) => ban)
+    return {
+        'no-restricted-imports': ['error', {
+            patterns: bans.flatMap(({ patterns = [] }) => patterns),
+            paths: bans.flatMap(({ paths = [] }) => paths),
+        }],
+    }
+}
+
+type ImportBan = { patterns?: object[], paths?: object[] }
 
 // Services and client components link too, so a routes file and a page kit's kit.ts are data that anything may import.
 const onlyPureImportsInRoutes = {
@@ -937,23 +969,7 @@ const eslintConfig = defineConfig([
                     indent: 4,
                 }
             ],
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noSubContractButItsType,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                        noUndeclaredSystemMail,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
-            ],
+            ...banImportsBut('operations', 'session'),
             // import statement order
             'import/order': [
                 'warn',
@@ -1007,25 +1023,7 @@ const eslintConfig = defineConfig([
             'src/app/.well-known/**',
             'src/app/(omegaweb)/docs/**/route.ts',
         ],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noSubContractButItsType,
-                        noOperationInApp,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
-            ],
-        }
+        rules: banImportsBut('session'),
     },
     {
         // The pages of a part of a site or of a page kit, declared beside them.
@@ -1034,7 +1032,7 @@ const eslintConfig = defineConfig([
             'no-restricted-imports': [
                 'error',
                 {
-                    patterns: [...restrictedImportsEverywhere, onlyPureImportsInRoutes],
+                    patterns: [noRelativeImports, noInternalSubContract, ...noPagingInternals, onlyPureImportsInRoutes],
                     paths: [noNextLink, noNextRouter, noNextRedirect],
                 },
             ],
@@ -1043,237 +1041,57 @@ const eslintConfig = defineConfig([
     {
         // The UI of a sub-service declares its forms of its sub-contract with Submitter.fromContract.
         files: ['src/app/_components/**/*.{ts,tsx}'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noOperationInApp,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
-            ],
-        }
+        rules: banImportsBut('session', 'subContracts'),
     },
     {
         // The parts of Paging read what a paging's provider holds.
         files: ['src/app/_components/Paging/**/*.{ts,tsx}'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsOfPagingParts,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noSubContractButItsType,
-                        noOperationInApp,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
-            ],
-        }
+        rules: banImportsBut('session', 'pagingInternals'),
     },
     {
         // The form's own folder makes and opens a bound value, and reads what a submitter is.
         files: ['src/app/_components/Form/**/*.{ts,tsx}'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noOperationInApp,
-                        noAuthorizerOfRequest,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
-            ],
-        }
+        rules: banImportsBut('session', 'subContracts', 'formInternals', 'bareAuthorizerHooks', 'boundCapability'),
     },
     {
         // ClientCapabilities and Submitter make a bound value, and Submitter is made of the form's own parts.
         files: ['src/lib/capabilities/ClientCapabilities.ts', 'src/app/_components/Submitter/**/*.{ts,tsx}'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noOperationInApp,
-                        noSubContractButItsType,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
-            ],
-        }
+        rules: banImportsBut('session', 'formInternals', 'boundCapability'),
     },
     {
         // The capability hooks open a bound value, and a paging says in its types what is still to bind.
         files: ['src/hooks/capabilities/**/*.{ts,tsx}', 'src/contexts/paging/MakePaging.tsx'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noSubContractButItsType,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
-            ],
-        }
+        rules: banImportsBut('operations', 'session', 'boundCapability'),
     },
     {
         files: ['src/services/**/*.{ts,tsx}'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noSubContractButItsType,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                        noUndeclaredSystemMail,
-                        noSessionInServices,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect, ...noNextAuthSessionInServices],
-                },
-            ],
-        }
+        rules: banImportsBut('operations'),
     },
     {
         // A contract imports the sub-contracts it implements.
         files: ['src/services/**/contract.ts'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                        noSessionInServices,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect, ...noNextAuthSessionInServices],
-                },
-            ],
-        }
+        rules: banImportsBut('operations', 'subContracts'),
     },
     {
         // The one place outside its service a contract is imported: its capabilities file.
         files: ['src/app/_capabilities/**/capabilities.ts'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                        noUndeclaredSystemMail,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
-            ],
-        }
+        rules: banImportsBut('operations', 'session', 'contracts', 'subContracts'),
     },
     {
         // The service tests implement a sub-contract as an owner does.
         files: ['tests/services/**'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
-            ],
-        }
+        rules: banImportsBut('operations', 'session', 'subContracts', 'undeclaredSystemMail'),
     },
     {
         // The one place outside its folder the declared form's store is imported: its tests, which
         // implement a sub-contract as an owner does.
         files: ['tests/components/form/**'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
-            ],
-        }
+        rules: banImportsBut('operations', 'session', 'subContracts', 'formInternals'),
     },
     {
         // What decides a capability's authorizer with authorizerOfRequest: the hooks of the form and the nav.
         files: ['src/hooks/capabilities/decidedCapability.ts', 'src/lib/navDef/navDef.ts'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noSubContractButItsType,
-                        noFormInternals,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
-            ],
-        }
+        rules: banImportsBut('operations', 'session', 'authorizerOfRequest'),
     },
     {
         // The two places next/link is used: SiteLink's HrefLink wraps it, and its bar reads the link's status.
@@ -1281,90 +1099,22 @@ const eslintConfig = defineConfig([
             'src/app/_components/SiteLink/HrefLink.tsx',
             'src/app/_components/SiteLink/FollowedLinkBar.tsx',
         ],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noOperationInApp,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                    ],
-                    paths: [noNextRouter, noNextRedirect],
-                },
-            ],
-        }
+        rules: banImportsBut('session', 'subContracts', 'nextLink'),
     },
     {
         // The one place useRouter is used: useSiteRouter wraps it.
         files: ['src/hooks/useSiteRouter.ts'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noSubContractButItsType,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                    ],
-                    paths: [noNextLink, noNextRedirect],
-                },
-            ],
-        }
+        rules: banImportsBut('operations', 'session', 'nextRouter'),
     },
     {
         // The one place an href is marked as resolved for the domain.
         files: ['src/lib/sites/context.ts'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noContractOfAnotherServiceButSubContracts,
-                        noSubContractButItsType,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                    ],
-                    paths: [noNextLink, noNextRouter, noNextRedirect],
-                },
-            ],
-        }
+        rules: banImportsBut('operations', 'session', 'resolvedHrefTagging'),
     },
     {
         // The one place redirect is used: siteRedirect wraps it.
         files: ['src/app/domainContextOfRequest.ts'],
-        rules: {
-            'no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        ...restrictedImportsEverywhere,
-                        noResolvedHrefTagging,
-                        noContractOfAnotherServiceButSubContracts,
-                        noSubContractButItsType,
-                        noOperationInApp,
-                        noFormInternals,
-                        noAuthorizerOfRequest,
-                        noBareAuthorizerHooks,
-                        noBoundCapability,
-                    ],
-                    paths: [noNextLink, noNextRouter],
-                },
-            ],
-        }
+        rules: banImportsBut('session', 'nextRedirect'),
     },
     {
         // Lets check-file's filename rules run on non-JS files, which ESLint otherwise skips

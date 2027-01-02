@@ -21,11 +21,11 @@ export const ombulDataFieldSchemas = z.object({
     issueNumber: z.number().nullish().refine(val =>
         typeof val !== 'number' || val <= 30, 'Maks 30'
     ),
-    name: z.string().min(2, 'Minimum lengde er 2').max(25, 'Maks lengde er 25').trim(),
+    name: z.string().trim().min(2).max(25),
     description: z.string()
         .trim()
-        .max(100, 'Maks lengde er 100')
-        .refine(description => description.length !== 1, 'Minimum lengde er 2')
+        .max(100)
+        .refine(description => description.length !== 1, 'Må være minst 2 tegn')
         .transform(description => description || null),
 }).merge(imageDataFieldSchemas.pick({
     imageName: true,

@@ -3,7 +3,7 @@ import { readPageInputSchemaObject } from '@/lib/paging/schema'
 import { dotDataFieldSchemas } from '@/services/dots/schemas'
 import { eventDotRules } from '@/services/events/dotRules'
 import { eventParamsFieldSchemas } from '@/services/events/schemas'
-import { searchMaxLength } from '@/services/search/constants'
+import { searchParamsFieldSchemas } from '@/services/search/schemas'
 import { PaymentProvider } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
@@ -42,7 +42,7 @@ export const eventRegistrationParamsFieldSchemas = z.object({
     slotId: z.number().min(0),
     registeredById: z.number().min(0),
     type: z.nativeEnum(REGISTRATION_READER_TYPE),
-    search: z.string().trim().max(searchMaxLength),
+    search: searchParamsFieldSchemas.shape.query,
     direction: z.enum(['UP', 'DOWN']),
     amountFromBalance: z.number().nonnegative().default(0),
     kinds: eventParamsFieldSchemas.shape.kinds,

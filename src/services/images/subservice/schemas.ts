@@ -20,8 +20,8 @@ export const imageFileSchema = imageFileSchemaOf(allowedExtensions)
  * collections) can validate collection fields the way the subservice does.
  */
 export const imageDataFieldSchemas = z.object({
-    collectionName: z.string().max(40, 'Maks lengde er 40 tegn').min(2, 'Minimum lengde er 2 tegn').trim(),
-    collectionDescription: z.string().max(500, 'Maks lengde er 500 tegn').min(2, 'Minimum lengde er 2 tegn').trim(),
+    collectionName: z.string().trim().min(2).max(40),
+    collectionDescription: z.string().trim().min(2).max(500),
     coverImageId: z.number().optional(),
 
     imageFile: imageFileSchema,
@@ -40,8 +40,8 @@ export const imageDataFieldSchemas = z.object({
             files => files.reduce((total, file) => total + file.size, 0) <= maxImageBatchSizeBytes,
             `Bildene kan til sammen være maks ${maxImageBatchSizeMb} MB per opplasting`
         ),
-    imageName: z.string().max(50, 'Maks lengde er 50 tegn').min(2, 'Minimum lengde er 2 tegn').optional(),
-    imageAlt: z.string().max(100, 'Maks lengde er 100 tegn').min(2, 'Minimum lengde er 2 tegn'),
+    imageName: z.string().max(50).min(2).optional(),
+    imageAlt: z.string().max(100).min(2),
     imageLicenseId: z.number().int().nullable().optional(),
     imageCredit: z.string().optional(),
     useFileName: z.boolean(),

@@ -4,7 +4,7 @@ import { locationMapSchema } from '@/lib/maps/locationMap'
 import { convertAmount } from '@/lib/currency/convert'
 import { Zpn } from '@/lib/fields/zpn'
 import { visibilityRequirementsSchema } from '@/services/visibility/schemas'
-import { searchMaxLength } from '@/services/search/constants'
+import { searchParamsFieldSchemas } from '@/services/search/schemas'
 import { EventCanView, EventKind } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
@@ -86,7 +86,7 @@ export const eventParamsFieldSchemas = z.object({
     id: z.number(),
     eventId: z.number(),
     eventStart: z.date(),
-    name: z.string().trim().max(searchMaxLength, `Maks lengde er ${searchMaxLength} tegn`).optional(),
+    name: searchParamsFieldSchemas.shape.query.optional(),
     tags: z.array(z.string()).nullable(),
     // The user creating the event, who administrates a draft with no host.
     createdById: z.number().int().optional(),
