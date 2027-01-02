@@ -1,7 +1,7 @@
 import { linkToNotificationPage, replaceSpecialSymbols } from './helpers'
 import { weeklyDigest } from './constants'
 import { notificationMailSchema } from '@/services/mail/send/schemas'
-import { sendMailOperations } from '@/services/mail/send/operations'
+import { MailHandler } from '@/services/mail/send/mailHandler'
 import { defaultNotificationAlias } from '@/services/mail/send/constants'
 import { wrapInHTML } from '@/lib/email/wrapInHTML'
 import logger from '@/lib/logger'
@@ -53,30 +53,25 @@ export async function sendWeeklyEmailDigest(
         return 'SKIPPED'
     }
 
-    const { refused, isAway, notNow, reason } = await sendMailOperations.sendBulkMail.internalCall({
-        data: [{
-            from: parsed.data.from,
-            to: parsed.data.to,
-            subject: parsed.data.subject,
-            html: await wrapInHTML(user, parsed.data.text),
-            list: {
-                unsubscribe: {
-                    url: DomainContext.publicUrl(Site.OMEGAWEB, userRoutes.user(user).notifications.href),
-                    comment: 'Varslingsinnstillinger'
-                },
-            },
-        }],
+    const handover = await MailHandler.get().toMany.sendOne({
+        from: parsed.data.from,
+        to: parsed.data.to,
+        subject: parsed.data.subject,
+        html: await wrapInHTML(user, parsed.data.text),
+        unsubscribe: {
+            url: DomainContext.publicUrl(Site.OMEGAWEB, userRoutes.user(user).notifications.href),
+            comment: 'Varslingsinnstillinger',
+        },
     })
-    if (refused > 0) {
-        logger.warn(`Skipped the weekly digest of user ${user.id}, the mail server refused it for good`)
+    if (handover.outcome === 'TAKEN') return 'SENT'
+
+    const { outcome, error } = handover
+    if (outcome === 'REFUSED') {
+        logger.error(`Skipped the weekly digest of user ${user.id}, the mail server refused it for good`, { error })
         return 'SKIPPED'
     }
-    if (isAway) throw reason
+    if (outcome === 'UNREACHED') throw error
 
-    if (notNow.length > 0) {
-        logger.warn(`The mail server has not taken the weekly digest of user ${user.id} yet`, { error: reason })
-        return 'NOT_NOW'
-    }
-
-    return 'SENT'
+    logger.warn(`The mail server has not taken the weekly digest of user ${user.id} yet`, { error })
+    return 'NOT_NOW'
 }

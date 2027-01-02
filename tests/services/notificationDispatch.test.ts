@@ -385,6 +385,38 @@ describe('the weekly digests', () => {
         expect(server.taken).toEqual(['test-sent@test.test', 'test-later@test.test'])
     })
 
+    test('are one line in the log when the server refuses them for good, with its answer', async () => {
+        const lines = [jest.spyOn(worker.logger, 'warn'), jest.spyOn(worker.logger, 'error')]
+        await createTestUser('test-refused')
+        refusals = { 'test-refused@test.test': '550 no such address' }
+        const { id } = await notify({ ...everyMethodButWeekly, emailWeeklyDispatchedAt: done, title: 'refused' })
+        await queueDigest('test-refused', id)
+
+        await tick()
+        expect(lines.map(line => line.mock.calls)).toEqual([[], [[
+            expect.stringContaining('refused it for good'),
+            { error: expect.objectContaining({ responseCode: 550 }) },
+        ]]])
+        lines.forEach(line => line.mockRestore())
+    })
+
+    test('are one line in the log when the connections to the server cannot be set up, and are kept', async () => {
+        await createTestUser('test-digest')
+        const { id } = await notify({ ...everyMethodButWeekly, emailWeeklyDispatchedAt: done, title: 'not asked for' })
+        await queueDigest('test-digest', id)
+        sending.close()
+        sending = await sendThrough(server)
+        sending.transports.mockImplementationOnce(() => {
+            throw new Error('no connections')
+        })
+        const errors = spyOnErrors()
+
+        await tick()
+        expect(errors.mock.calls).toEqual([['Failed to send a weekly digest: Error: no connections']])
+        expect(await usernamesQueued()).toEqual(['test-digest'])
+        errors.mockRestore()
+    })
+
     test('are given up when they have been queued for three days', async () => {
         await createTestUser('test-later')
         refusals = { 'test-later@test.test': '451 try again later' }

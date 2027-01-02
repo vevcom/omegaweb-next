@@ -8,6 +8,7 @@ src/services/[domain]/
 ├── contract.ts     # defineContract(): the schemas and the authorizer of each operation, and defineSubContract() for what its owners implement and for its internal ones
 ├── operations.ts   # defineOperation() and defineSubOperation() calls, exported as `{ ... } as const`
 ├── schemas.ts      # Plain Zod schemas: the field objects the contract picks from
+├── lib.ts          # Pure helper functions of the domain, exported as one object, if needed
 └── types.ts        # TypeScript types specific to this domain, if needed
 
 src/app/_capabilities/[domain]/

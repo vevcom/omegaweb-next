@@ -1,7 +1,8 @@
 import { linkToNotificationPage, replaceSpecialSymbols } from './helpers'
 import { emailDispatch } from './constants'
 import { notificationMailSchema } from '@/services/mail/send/schemas'
-import { sendMailOperations } from '@/services/mail/send/operations'
+import { MailHandler } from '@/services/mail/send/mailHandler'
+import { sendMailLib } from '@/services/mail/send/lib'
 import { defaultNotificationAlias } from '@/services/mail/send/constants'
 import { wrapInHTML } from '@/lib/email/wrapInHTML'
 import logger from '@/lib/logger'
@@ -11,8 +12,7 @@ import { Site } from '@/lib/sites/site'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
 import type { NotificationWithChannel } from './types'
 import type { UserBasicWithEmail } from '@/services/users/types'
-import type { BulkAnswer } from '@/services/mail/send/mailHandler'
-import type Mail from 'nodemailer/lib/mailer'
+import type { MailFor, SentTo } from '@/services/mail/send/types'
 
 /**
  * What the last try of a notification left for the next, by the id of that. When the mail server has, or may have,
@@ -56,20 +56,21 @@ export async function sendNotificationEmails(
         recipients.map(user => mailOf(user, notification, senderAlias))
     )).filter(mail => mail !== null)
 
-    const answer = await sendMailOperations.sendBulkMail.internalCall({ data: mails.map(({ mail }) => mail) })
-    const { taken, refused, notNow, reason } = answer
-    const since = left?.since ?? (mayHaveSome(answer) ? Date.now() : notification.createdAt.getTime())
-    const outcome = mails.length === 0 ? 'DONE' : outcomeOf(answer, { isFirstTry: left === undefined, since })
+    const sent = await MailHandler.get().toMany.send(mails)
+    const taken = sent.filter(({ outcome }) => outcome === 'TAKEN').length
+    const userIds = sent.filter(sendMailLib.isLeft).map(({ recipient }) => recipient)
+    const since = left?.since
+        ?? (sendMailLib.serverHas(sent) === 'SOME' ? Date.now() : notification.createdAt.getTime())
+    const outcome = mails.length === 0 ? 'DONE' : outcomeOf(sent, { isFirstTry: left === undefined, since })
 
     if (!left && (outcome === 'NONE_TAKEN' || outcome === 'SOME_LEFT')) {
         logger.warn(
             `The mail server took ${taken} of ${mails.length} mails of notification ${notification.id}, `
-            + `and ${outcome === 'SOME_LEFT' ? notNow.length : mails.length} are tried again`,
-            { error: reason }
+            + `and ${outcome === 'SOME_LEFT' ? userIds.length : mails.length} are tried again`,
+            { error: sendMailLib.reasonOf(sent) }
         )
     }
     if (outcome === 'NONE_TAKEN' || outcome === 'SOME_LEFT') {
-        const userIds = inOrderOf(notNow.map(({ to }) => to), mails, ({ mail }) => mail.to).map(({ userId }) => userId)
         nextTryOf.set(
             notification.id,
             outcome === 'SOME_LEFT' ? { serverHas: 'SOME', userIds, since } : { serverHas: 'NONE', userIds }
@@ -79,8 +80,8 @@ export async function sendNotificationEmails(
     }
     if (outcome === 'GIVEN_UP') {
         logger.error(
-            `Gave up ${refused + notNow.length} mails of notification ${notification.id}, which the mail server never took`,
-            { error: reason }
+            `Gave up ${mails.length - taken} mails of notification ${notification.id}, which the mail server never took`,
+            { error: sendMailLib.reasonOf(sent) }
         )
     }
     nextTryOf.delete(notification.id)
@@ -88,7 +89,11 @@ export async function sendNotificationEmails(
 }
 
 /** @returns The mail to one recipient, and null when it is invalid, which is logged. */
-async function mailOf(user: UserBasicWithEmail, notification: NotificationWithChannel, senderAlias: string) {
+async function mailOf(
+    user: UserBasicWithEmail,
+    notification: NotificationWithChannel,
+    senderAlias: string,
+): Promise<MailFor<number> | null> {
     const parsed = notificationMailSchema.safeParse({
         from: senderAlias,
         to: user.email,
@@ -105,40 +110,36 @@ async function mailOf(user: UserBasicWithEmail, notification: NotificationWithCh
         return null
     }
 
-    const mail = {
-        from: parsed.data.from,
-        to: parsed.data.to,
-        subject: parsed.data.subject,
-        html: await wrapInHTML(user, parsed.data.text, notification.channel.name),
-        list: {
+    return {
+        recipient: user.id,
+        mail: {
+            from: parsed.data.from,
+            to: parsed.data.to,
+            subject: parsed.data.subject,
+            html: await wrapInHTML(user, parsed.data.text, notification.channel.name),
             unsubscribe: {
                 url: DomainContext.publicUrl(Site.OMEGAWEB, userRoutes.user(user).notifications.href),
-                comment: 'Varslingsinnstillinger'
+                comment: 'Varslingsinnstillinger',
             },
-        }
-    } satisfies Mail.Options
-    return { userId: user.id, mail }
+        },
+    }
 }
 
 /**
- * What the answer to the mails of a notification means for it. `NONE_TAKEN` is only of the first try, since once the
+ * What it means for a notification what became of its mails. `NONE_TAKEN` is only of the first try, since once the
  * server may have some, those left are `SOME_LEFT` until they are taken or given up.
  */
 function outcomeOf(
-    answer: BulkAnswer,
+    sent: SentTo<number>[],
     { isFirstTry, since }: { isFirstTry: boolean, since: number },
 ): 'DONE' | 'SOME_LEFT' | 'NONE_TAKEN' | 'GIVEN_UP' {
-    const noneTaken = isFirstTry && !mayHaveSome(answer)
-    if (!noneTaken && answer.notNow.length === 0) return 'DONE'
+    const serverHas = sendMailLib.serverHas(sent)
+    const noneTaken = isFirstTry && serverHas !== 'SOME'
+    if (!noneTaken && !sent.some(sendMailLib.isLeft)) return 'DONE'
 
-    const wasNeverThere = isFirstTry && answer.isAway
+    const wasNeverThere = isFirstTry && serverHas === 'NONE_SINCE_AWAY'
     if (!wasNeverThere && Date.now() - since >= emailDispatch.maxAgeHours * 60 * 60 * 1000) return 'GIVEN_UP'
     return noneTaken ? 'NONE_TAKEN' : 'SOME_LEFT'
-}
-
-/** Whether the server has, or may have, any of the mails. */
-function mayHaveSome({ taken, lost }: BulkAnswer) {
-    return taken + lost > 0
 }
 
 /** The items whose key is among `keys`, in the order of those. */

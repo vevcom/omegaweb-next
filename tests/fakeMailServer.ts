@@ -130,7 +130,7 @@ export async function sendThrough({ port }: { port: number }, { isPaced = false 
     jest.resetModules()
     const environment = jest.replaceProperty(process, 'env', { ...process.env, NODE_ENV: 'production' })
     const { default: nodemailer } = await import('nodemailer')
-    const { mailHandlerSingleton } = await import('@/services/mail/send/mailHandler')
+    const { MailHandler } = await import('@/services/mail/send/mailHandler')
     const { bulkMailRetry, mailTimeouts, transportOptions } = await import('@/services/mail/send/constants')
     const { openConnectionWithin } = await import('@/services/mail/send/openConnection')
     environment.restore()
@@ -151,7 +151,9 @@ export async function sendThrough({ port }: { port: number }, { isPaced = false 
         pools.push(pool)
         return pool
     })
-    const handler = mailHandlerSingleton()
-    global.mailHandler = handler
-    return { handler, transports, close: () => pools.forEach(pool => pool.close()) }
+    return {
+        handler: MailHandler.renew(),
+        transports,
+        close: () => pools.forEach(pool => pool.close()),
+    }
 }

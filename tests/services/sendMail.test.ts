@@ -1,11 +1,11 @@
 import { sendMailOperations } from '@/services/mail/send/operations'
 import { recordSentMail } from 'tests/utils'
-import { beforeEach, describe, expect, jest, test } from '@jest/globals'
+import { beforeEach, describe, expect, test } from '@jest/globals'
 
-let sendSingleMail: ReturnType<typeof recordSentMail>
+let sentMail: ReturnType<typeof recordSentMail>
 
 beforeEach(() => {
-    sendSingleMail = recordSentMail()
+    sentMail = recordSentMail()
 })
 
 describe('sending mail', () => {
@@ -14,8 +14,8 @@ describe('sending mail', () => {
             data: { to: 'noen@example.com', subject: 'Glemt passord', body: '<p>Hei</p>' },
         })
 
-        expect(sendSingleMail).toHaveBeenCalledTimes(1)
-        expect(sendSingleMail.mock.calls[0][0]).toEqual({
+        expect(sentMail).toHaveBeenCalledTimes(1)
+        expect(sentMail.mock.calls[0][0]).toEqual({
             to: 'noen@example.com',
             subject: 'Glemt passord',
             from: 'noreply@omega.ntnu.no',
@@ -27,16 +27,6 @@ describe('sending mail', () => {
         await expect(sendMailOperations.sendSystemMail.internalCall({
             data: { to: 'ikke-en-adresse', subject: 'Glemt passord', body: '<p>Hei</p>' },
         })).rejects.toThrow()
-        expect(sendSingleMail).not.toHaveBeenCalled()
-    })
-
-    test('bulk mails are handed on as they are', async () => {
-        const mails = [
-            { from: 'styret@omega.ntnu.no', to: 'en@example.com', subject: 'Hei', html: '<p>Hei</p>' },
-            { from: 'styret@omega.ntnu.no', to: 'to@example.com', subject: 'Hei', html: '<p>Hei</p>' },
-        ]
-        const sendBulkMail = jest.spyOn(global.mailHandler, 'sendBulkMail')
-        await sendMailOperations.sendBulkMail.internalCall({ data: mails })
-        expect(sendBulkMail.mock.calls).toEqual([[mails]])
+        expect(sentMail).not.toHaveBeenCalled()
     })
 })
