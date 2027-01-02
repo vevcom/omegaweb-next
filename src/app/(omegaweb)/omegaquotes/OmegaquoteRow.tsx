@@ -19,8 +19,8 @@ export default function OmegaquoteRow({ quote }: PropTypes) {
             list-row
             hover:bg-base-200!
         ">
-            <div className="list-row-lead text-base-content/80 text-l">
-                <FontAwesomeIcon icon={faQuoteLeft} className="text-primary" />
+            <div className="list-row-thumb grid place-items-center">
+                <FontAwesomeIcon icon={faQuoteLeft} className="text-primary text-xxl" />
             </div>
 
             <div className="list-row-main">
