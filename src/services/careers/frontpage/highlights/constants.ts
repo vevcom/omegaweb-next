@@ -1,4 +1,5 @@
 import { careerEventKinds } from '@/app/(careers)/eventKinds'
+import { jobAdActivitySelection } from '@/services/careers/jobAds/constants'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
 import { currentEvents } from '@/services/events/archive'
 import type { EventKind, Prisma } from '@/prisma-generated-pn-types'
@@ -12,10 +13,6 @@ export const highlightableEvent = {
     kind: { in: careerEventKinds },
 } as const satisfies Prisma.EventWhereInput
 
-export const highlightableJobAd = {
-    active: true,
-} as const satisfies Prisma.JobAdWhereInput
-
 /** The events a highlight shows on the front page for. `isHighlightShowable` is the same rule on a read highlight. */
 export const currentlyHighlightableEvent = (now: Date) => ({
     ...highlightableEvent,
@@ -24,7 +21,7 @@ export const currentlyHighlightableEvent = (now: Date) => ({
 
 /**
  * Whether the front page shows this highlight's target now, as `readCurrent` filters on
- * `currentlyHighlightableEvent` and `highlightableJobAd`. The highlight's own period is not considered.
+ * `currentlyHighlightableEvent` and `activeJobAdWhere`. The highlight's own period is not considered.
  */
 export function isHighlightShowable({ event, jobAd }: {
     event: { kind: EventKind, published: boolean, eventEnd: Date } | null,
@@ -59,7 +56,7 @@ export const careerFrontpageHighlightSelection = {
         select: {
             id: true,
             articleName: true,
-            active: true,
+            ...jobAdActivitySelection,
             company: {
                 select: {
                     name: true,

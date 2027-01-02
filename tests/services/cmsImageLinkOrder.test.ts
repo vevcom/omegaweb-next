@@ -147,8 +147,8 @@ const owners: Owner[] = [
                 companyId: company.id,
                 description: '',
                 type: 'PART_TIME',
+                deadlineKind: 'DATE',
                 applicationDeadline: new Date(Date.now() + day),
-                rollingDueDate: false,
             },
         })
         const implementationParams = { jobAdId: id }
