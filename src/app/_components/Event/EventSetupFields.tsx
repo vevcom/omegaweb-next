@@ -83,6 +83,7 @@ export default function EventSetupFields({ members, props }: EventSetupBody) {
             <Form.Section legend="Påmelding" columns={2}>
                 <Field kind="boolean" slider name="waitingList" label="Venteliste" />
                 <Field kind="boolean" slider name="bindingRegistration" label="Bindende påmelding" />
+                <Field kind="boolean" slider name="requiresPhoneNumber" label="Krever mobilnummer" />
                 <Field
                     kind="boolean"
                     slider

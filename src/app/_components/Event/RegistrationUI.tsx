@@ -1,6 +1,7 @@
 'use client'
 import EventSlotPicker from './EventSlotPicker'
 import {
+    GivePhoneNumberSubmitter,
     RegisterAsAdminSubmitter,
     RegisterSubmitter,
     SwitchSlotSubmitter,
@@ -34,6 +35,8 @@ import type { VisibilityMatrix } from '@/services/visibility/types'
 export type RegistrationEligibility = {
     seatRefusal: string | null,
     placeAvailable: boolean,
+    /** Whether the event requires a phone number and the viewer has none. */
+    phoneNumberMissing: boolean,
 }
 
 /** The buttons of the registration, and those that only say how it stands, fill the card they stand in. */
@@ -88,7 +91,7 @@ export default function RegistrationUI({
         return <SiteLink href={loginHref}>Logg inn for å melde deg på</SiteLink>
     }
 
-    const userId = session.data.user.id
+    const { id: userId, username } = session.data.user
     const banned = dotPunishment?.type === 'ban'
     const notOpen = registrationStart > new Date()
     // The waiting list is left at any time. A place is given up within the registration period, and
@@ -97,12 +100,15 @@ export default function RegistrationUI({
     const deadlinePassed = variant.registrationEnd < new Date()
     const hasPlace = registration?.state === 'IN_QUOTA'
     const mayUnregister = registration !== null && !(hasPlace && (event.bindingRegistration || deadlinePassed))
-    // A free place on a slotted variant is taken in the slot picked, and one waits for any slot.
-    const picksSlot = slots !== null && !registration && !banned && !notOpen && !deadlinePassed
-        && eligibility.placeAvailable && !eligibility.seatRefusal
-    const mayRegister = !eligibility.seatRefusal && !notOpen && !deadlinePassed
+    const isOfferedToRegister = !registration && !banned
+    const couldRegisterOnceOpen = !eligibility.seatRefusal && !deadlinePassed
         && (eligibility.placeAvailable || event.waitingList)
-        && !(picksSlot && !pickedSlot)
+    // A free place on a slotted variant is taken in the slot picked, and one waits for any slot.
+    const picksSlot = slots !== null && isOfferedToRegister && couldRegisterOnceOpen && !notOpen
+        && eligibility.placeAvailable
+    const mayRegister = couldRegisterOnceOpen && !notOpen && !(picksSlot && !pickedSlot)
+    // Also before the registration opens, so that no one spends its first minutes on it.
+    const asksPhoneNumber = eligibility.phoneNumberMissing && couldRegisterOnceOpen
     const heldSlot = slots?.find(slot => slot.id === registration?.slotId)
     const maySwitchSlot = heldSlot !== undefined && variant.registrationStart <= new Date() && !deadlinePassed
     const register = Submitter.bind(RegisterSubmitter, {
@@ -123,6 +129,8 @@ export default function RegistrationUI({
         onPick={pick}
         picking={picking}
     />
+
+    const mayNotRegister = <ShownButton label="Du kan ikke melde deg på dette arrangementet" />
 
     return <>
         {companySeesHolders && <p className="m-0 text-base-content/80">
@@ -159,7 +167,18 @@ export default function RegistrationUI({
             />
             : <ShownButton label="Påmeldt" />)}
         {!registration && banned && <ShownButton label="Utestengt på grunn av prikker" />}
-        {!registration && !banned && <Form.Form
+        {isOfferedToRegister && asksPhoneNumber && <Form.Allowed submitter={register} fallback={mayNotRegister}>
+            <Form.Form
+                submitter={Submitter.bind(GivePhoneNumberSubmitter, {
+                    params: { username },
+                    authorizerData: { userField: { username } },
+                })}
+                submitText="Lagre mobilnummeret"
+                buttonClassName={wideButtonClassName}
+                refreshOnSuccess
+            />
+        </Form.Allowed>}
+        {isOfferedToRegister && !asksPhoneNumber && <Form.Form
             submitter={register}
             props={attempt}
             submitText={eligibility.seatRefusal ?? (picksSlot && !pickedSlot ? 'Velg en tidsluke' : registerLabel({
@@ -173,11 +192,11 @@ export default function RegistrationUI({
                 ? { confirm: true, text: bindingConfirmation(eligibility.placeAvailable) }
                 : undefined}
             disabled={!mayRegister}
-            fallback={<ShownButton label="Du kan ikke melde deg på dette arrangementet" />}
+            fallback={mayNotRegister}
             refreshOnSuccess
         />}
 
-        {!registration && !banned && !eligibility.seatRefusal && notOpen && <Form.Allowed submitter={register}>
+        {isOfferedToRegister && !eligibility.seatRefusal && notOpen && <Form.Allowed submitter={register}>
             <p>Påmeldingen åpner om <CountDown referenceDate={registrationStart} /></p>
         </Form.Allowed>}
 

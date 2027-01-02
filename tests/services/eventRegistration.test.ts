@@ -75,6 +75,7 @@ async function createEvent({
     places,
     waitingList,
     bindingRegistration = false,
+    requiresPhoneNumber = false,
     registrationStart = new Date(Date.now() - HOUR),
     registrationEnd = new Date(Date.now() + 24 * HOUR),
 }: {
@@ -82,6 +83,7 @@ async function createEvent({
     places: number,
     waitingList: boolean,
     bindingRegistration?: boolean,
+    requiresPhoneNumber?: boolean,
     registrationStart?: Date,
     registrationEnd?: Date,
 }) {
@@ -98,6 +100,7 @@ async function createEvent({
             places,
             waitingList,
             bindingRegistration,
+            requiresPhoneNumber,
             registrationStart,
             registrationEnd,
             tagIds: [],
@@ -532,6 +535,57 @@ describe('the registration of a user and its note', () => {
         await updateNotes(guest.id, 'Vegetar', organiserSessionOf(organiser))
         expect(await prisma.eventRegistration.findUniqueOrThrow({ where: { id: guest.id } }))
             .toMatchObject({ note: 'Vegetar' })
+    })
+})
+
+describe('an event that requires a phone number', () => {
+    const refusal = {
+        errorCode: 'BAD PARAMETERS',
+        errors: [{ message: 'Du må legge inn mobilnummeret ditt på profilen din for å melde deg på dette arrangementet.' }],
+    }
+    const setMobile = (user: UserFiltered, mobile: string) => userOperations.updateProfile.internalCall({
+        params: { username: user.username },
+        data: { mobile },
+    })
+
+    test('refuses a user who has none, and lets them in once they have given it, on the waiting list too', async () => {
+        const eventId = await createEvent({ places: 1, waitingList: true, requiresPhoneNumber: true })
+        const first = await createTestUser('phonerequiredone')
+        const second = await createTestUser('phonerequiredtwo')
+
+        await expect(register(first, eventId)).rejects.toMatchObject(refusal)
+        await setMobile(first, '+4712345678')
+        expect((await register(first, eventId)).state).toBe('IN_QUOTA')
+
+        await expect(register(second, eventId)).rejects.toMatchObject(refusal)
+        await setMobile(second, '87654321')
+        expect((await register(second, eventId)).state).toBe('WAITING_LIST')
+    })
+
+    test('lets an administrator register a user who has none, and a guest', async () => {
+        const eventId = await createEvent({ places: 5, waitingList: true, requiresPhoneNumber: true })
+        const user = await createTestUser('phonerequiredbyadmin')
+        const organiser = await createTestUser('phonerequiredorganiser')
+
+        expect((await registerAsAdmin(user, eventId, organiserSessionOf(organiser))).state).toBe('IN_QUOTA')
+        expect(await eventRegistrationOperations.createGuest({
+            params: { eventId },
+            data: { name: 'Gjest', note: '' },
+            session: organiserSessionOf(organiser),
+        })).toMatchObject({ state: 'IN_QUOTA' })
+    })
+
+    test('lets one who waited before it did have the place that is freed', async () => {
+        const eventId = await createEvent({ places: 1, waitingList: true })
+        const first = await createTestUser('phonerequiredbefore')
+        const second = await createTestUser('phonerequiredwaiting')
+        const seated = await register(first, eventId)
+        await register(second, eventId)
+
+        await eventOperations.saveSetup.internalCall({ params: { id: eventId }, data: { requiresPhoneNumber: true } })
+        await unregister(seated.id, sessionOf(first))
+
+        expect(await readOfUser(second, eventId)).toMatchObject({ state: 'IN_QUOTA' })
     })
 })
 

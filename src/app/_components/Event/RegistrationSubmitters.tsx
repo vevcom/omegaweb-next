@@ -1,10 +1,25 @@
 'use client'
+import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
+import { userCapabilities } from '@/capabilities/users/capabilities'
 
 export const RegisterSubmitter = Submitter.fromCapability(
     { capability: eventRegistrationCapabilities.create },
     ({ Step }) => ({ onAttempt, onRegistered }: AttemptProps) => <Step beforeSave={onAttempt} afterSave={onRegistered} />,
+)
+
+/** The user's own number, saved on their profile, for an event that requires one of those who register. */
+export const GivePhoneNumberSubmitter = Submitter.fromCapability(
+    { capability: userCapabilities.updateProfile },
+    ({ Field, Step }) => <>
+        {/* The profile takes an empty number, as one taken away. */}
+        <Step beforeSave={({ mobile }) => (mobile ? undefined : 'Skriv inn mobilnummeret ditt.')} />
+        <Form.Text>
+            Arrangørene krever mobilnummeret til dem som melder seg på. Det lagres på profilen din.
+        </Form.Text>
+        <Field kind="string" name="mobile" label="Mobilnummer" />
+    </>,
 )
 
 export const UnregisterSubmitter = Submitter.fromCapability({ capability: eventRegistrationCapabilities.destroy })
