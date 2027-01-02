@@ -1,17 +1,17 @@
 import '@ow-server-only'
 import { eventRegistrationQueueOrder, underEventLock } from './queue'
 import { eventRegistrationLib } from './lib'
+import { planPlaces } from './placePlan'
 import { isPaid, paidSelection } from './paymentStatus'
 import { notifyPromotedFromWaitingList } from './notifyPromotedFromWaitingList'
 import { holdingSeatOn, requiredLinkedEventIdOf, requiredLinkedEventSelection } from './linkedEventSeat'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
-import { checkVisibility } from '@/auth/visibility/checkVisibility'
-import { Smorekopp } from '@/services/error'
 import logger from '@/lib/logger'
 import { eventQuotaOrder } from '@/services/events/constants'
 import { slotTimesSelection } from '@/services/events/slots/constants'
 import { membershipFilterSelection } from '@/services/groups/constants'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
+import type { PlacePlan, VariantPlaces } from './placePlan'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { Slot } from '@/services/events/slots/types'
@@ -22,6 +22,8 @@ export type PromotedRegistration = {
     contact: { email: string | null } | null,
     slot: Slot | null,
 }
+
+type VariantOfEvent = { id: number, eventId: number, event: { allowRegistrationInMultipleVariants: boolean } }
 
 /** What a change to the registrations of a variant tells the pass that puts them in place. */
 export type PlaceChange = {
@@ -50,29 +52,27 @@ export async function changePlaces<Changed extends { promoted: PromotedRegistrat
 }
 
 /**
- * Puts the registrations of a variant where they belong. A quota with more members than places
- * gives up its last ones, who queue again, though never one who has paid for the place: fewer
- * places than paid members is refused. Then each quota, in fill order, fills its free places
- * from the quotas after it, nearest first, and then from the waiting list, taking the first in
- * queue order who passes it. Someone taken off the waiting list loses their places on the waiting
- * lists of the other variants, unless the event allows registering for several. When the event
- * requires a seat on a linked event, only one holding it is taken off the waiting list, so one
- * who has lost it since they queued waits on.
- *
- * On a slotted variant everyone with a place holds a slot of their own, and no one waiting holds
- * one: whoever goes back to the waiting list gives their slot up, and whoever is seated without
- * one is given a free slot, see `slotsForSeated`. The places of a slotted variant are as many as
- * its slots, and no one is taken off its waiting list without a free slot also where a server of the
- * release before slots has saved it more places.
+ * Puts the registrations of a variant where they belong, as `planPlaces` decides, and gives the ones taken
+ * off the waiting list, who are yet to be told.
  *
  * Run it after whatever changed the places or the registrations, in `changePlaces`, or under `lockEvent`
- * by one who then tells the ones taken off the waiting list with `notifyPromoted`.
+ * by one who then tells them with `notifyPromoted`.
  */
 export async function fixVariantPlaces(
     tx: Prisma.TransactionClient,
     variantId: number,
     change: PlaceChange = {},
 ): Promise<PromotedRegistration[]> {
+    const variant = await readVariantPlaces(tx, variantId)
+    const plan = planPlaces(variant, change)
+    await carryOut(tx, variant, plan)
+    return plan.promoted
+}
+
+async function readVariantPlaces(
+    tx: Prisma.TransactionClient,
+    variantId: number,
+): Promise<VariantPlaces & VariantOfEvent> {
     const variant = await tx.eventVariant.findUniqueOrThrow({
         where: { id: variantId },
         select: {
@@ -101,101 +101,36 @@ export async function fixVariantPlaces(
             user: { select: { memberships: { select: membershipFilterSelection } } },
         },
     })
-    type Registration = typeof registrations[number]
-
-    const quotas = variant.quotas.map(quota => ({
-        id: quota.id,
-        places: quota.places,
-        visibility: toMatrix(quota.visibility),
-        members: registrations.filter(registration => registration.quotaId === quota.id),
-    }))
-    const waiting = registrations.filter(registration => registration.state === 'WAITING_LIST')
     const linkedEventId = requiredLinkedEventIdOf(variant.event)
-    const seatHolders = linkedEventId === null ? null : await holdingSeatOn(
-        tx,
-        linkedEventId,
-        waiting.flatMap(registration => (registration.userId === null ? [] : [registration.userId])),
-    )
-    // One with a place keeps it, and a guest, who can hold no seat, is not held to it. A seat got
-    // back on the linked event while waiting counts from the next change here, since a change to
-    // the linked event fixes no places of its linking event.
-    const maySeat = (registration: Registration) => seatHolders === null || registration.state === 'IN_QUOTA'
-        || registration.userId === null || seatHolders.has(registration.userId)
-    const evicted = quotas.flatMap(quota => {
-        const over = quota.members.length - quota.places
-        if (over <= 0) return []
-        const leaving = quota.members.filter(member => !isPaid(member)).slice(-over)
-        if (leaving.length < over) {
-            throw new Smorekopp(
-                'BAD PARAMETERS',
-                'Flere har betalt for plassen sin i kvoten enn plassene den får. Flytt eller meld av noen av dem først.'
-            )
-        }
-        quota.members = quota.members.filter(member => !leaving.includes(member))
-        return leaving
-    })
-    waiting.push(...evicted)
-    waiting.sort((first, second) => first.queuedAt.getTime() - second.queuedAt.getTime() || first.id - second.id)
-
-    const now = new Date()
-    const moves: { registration: Registration, quotaId: number }[] = []
-    const promoted: Registration[] = []
-    let freeSlots = variant.registrationType === 'SLOTTED'
-        ? variant.slots.length - quotas.reduce((sum, quota) => sum + quota.members.length, 0)
-        : Infinity
-
-    // Sequential by nature: a quota is filled from what the quotas before it left.
-    quotas.forEach((quota, index) => {
-        const passes = (registration: Registration) => maySeat(registration)
-            && checkVisibility(registration.user?.memberships ?? [], quota.visibility)
-        while (quota.members.length < quota.places) {
-            const pools = [...quotas.slice(index + 1).map(lower => lower.members), ...(freeSlots > 0 ? [waiting] : [])]
-            const pool = pools.find(candidates => candidates.some(passes))
-            const candidate = pool?.find(passes)
-            if (!pool || !candidate) break
-
-            if (pool === waiting) freeSlots -= 1
-            pool.splice(pool.indexOf(candidate), 1)
-            quota.members.push(candidate)
-            moves.push({ registration: candidate, quotaId: quota.id })
-            if (candidate.state === 'WAITING_LIST') promoted.push(candidate)
-            candidate.state = 'IN_QUOTA'
-            candidate.quotaId = quota.id
-        }
-    })
-
-    const requeued = evicted.filter(registration => waiting.includes(registration))
-    for (const registration of requeued) await sendToWaitingList(tx, variantId, registration.id)
-
-    const joiningId = change.joining?.id
-    await Promise.all(moves.map(({ registration, quotaId }) => tx.eventRegistration.update({
-        where: { id: registration.id },
-        data: {
-            state: 'IN_QUOTA',
-            quotaId,
-            waitingListVariantId: null,
-            promotedAt: promoted.includes(registration) && registration.id !== joiningId ? now : undefined,
-        },
-    })))
-
-    const slotsGiven = eventRegistrationLib.slotsForSeated(variant.slots, quotas.flatMap(quota => quota.members), {
-        joining: change.joining,
-        freedSlotIds: [change.freedSlotId ?? null, ...requeued.map(registration => registration.slotId)],
-    })
-    await Promise.all(Array.from(slotsGiven).map(([registrationId, slot]) => tx.eventRegistration.update({
-        where: { id: registrationId },
-        data: { slotId: slot.id },
-    })))
-
-    await leaveOtherWaitingLists(tx, { id: variantId, ...variant }, promoted.map(registration => registration.userId))
-
-    const slotOf = (registrationId: number) => {
-        const slot = slotsGiven.get(registrationId)
-        return slot ? { start: slot.start, end: slot.end } : null
-    }
-    return promoted.flatMap(({ id, userId, contact }) => (
-        id === joiningId ? [] : [{ id, userId, contact, slot: slotOf(id) }]
+    const usersWaiting = registrations.flatMap(({ state, userId }) => (
+        state === 'WAITING_LIST' && userId !== null ? [userId] : []
     ))
+    return {
+        ...variant,
+        id: variantId,
+        quotas: variant.quotas.map(quota => ({ ...quota, visibility: toMatrix(quota.visibility) })),
+        registrationsInQueueOrder: registrations.map(registration => ({
+            ...registration,
+            paid: isPaid(registration),
+            memberships: registration.user?.memberships ?? [],
+        })),
+        seatHolders: linkedEventId === null ? null : await holdingSeatOn(tx, linkedEventId, usersWaiting),
+    }
+}
+
+/** Those sent to the waiting list go first, since the slots they give up may be among those given. */
+async function carryOut(tx: Prisma.TransactionClient, variant: VariantOfEvent, plan: PlacePlan) {
+    const now = new Date()
+    for (const registrationId of plan.sentToWaitingList) await sendToWaitingList(tx, variant.id, registrationId)
+    await Promise.all(plan.seated.map(({ registrationId, quotaId, promoted }) => tx.eventRegistration.update({
+        where: { id: registrationId },
+        data: { state: 'IN_QUOTA', quotaId, waitingListVariantId: null, promotedAt: promoted ? now : undefined },
+    })))
+    await Promise.all(plan.slotsGiven.map(({ registrationId, slotId }) => tx.eventRegistration.update({
+        where: { id: registrationId },
+        data: { slotId },
+    })))
+    await leaveOtherWaitingLists(tx, variant, plan.usersLetIn)
 }
 
 /**
@@ -229,7 +164,7 @@ export async function sendToWaitingList(
  */
 export async function leaveOtherWaitingLists(
     tx: Prisma.TransactionClient,
-    variant: { id: number, eventId: number, event: { allowRegistrationInMultipleVariants: boolean } },
+    variant: VariantOfEvent,
     userIds: (number | null)[],
 ) {
     const seated = userIds.flatMap(userId => (userId === null ? [] : [userId]))
