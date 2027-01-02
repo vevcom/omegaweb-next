@@ -1,24 +1,14 @@
 import { CreateApiKeySubmitter } from './ApiKeySubmitters'
 import { Form } from '@/components/Form/Form'
-import type { PopUpKeyType } from '@/contexts/PopUp'
 
-type PropTypes = {
-    popUpKey: PopUpKeyType
-}
-
-/**
- * Component for creating a new API key
- * @param popUpKey - Used to know the popUp to use after the form is submitted and the key has displayed
- * @returns
- */
-export default function CreateApiKeyForm({ popUpKey }: PropTypes) {
+export default function CreateApiKeyForm() {
     return (
         <Form.Form
             submitter={CreateApiKeySubmitter}
             title="Lag en ny nøkkel"
             className="min-w-[50vw] grid grid-cols-2"
             refreshOnSuccess
-            closePopUpOnSuccess={popUpKey}
+            closePopUpOnSuccess
             closePopUpDelayMs={20_000}
         />
     )

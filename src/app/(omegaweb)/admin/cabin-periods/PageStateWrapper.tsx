@@ -36,7 +36,7 @@ export default function PageStateWrapper({
                 showButtonContent="Nytt slipp"
                 showButtonClass={buttonClassName()}
             >
-                <ReleasePeriodForm closePopUpOnSuccess="CreateNewReleasePeriod" />
+                <ReleasePeriodForm />
             </PopUp>
         </Form.Allowed>
 
@@ -53,10 +53,7 @@ export default function PageStateWrapper({
                 period.releaseTime < new Date() ? '' :
                     <Form.Allowed key={period.id} submitter={UpdateReleasePeriodSubmitter}>
                         <PopUp popUpKey={`UpdateReleasePeriod${period.id}`} showButtonContent="Endre">
-                            <ReleasePeriodForm
-                                period={period}
-                                closePopUpOnSuccess={`UpdateReleasePeriod${period.id}`}
-                            />
+                            <ReleasePeriodForm period={period} />
                         </PopUp>
                     </Form.Allowed>,
                 period.releaseTime < new Date() ? 'Slippet er publisert.' :
@@ -77,7 +74,7 @@ export default function PageStateWrapper({
                 showButtonContent="Ny prisperiode"
                 showButtonClass={buttonClassName()}
             >
-                <PricePeriodForm closePopUpOnSuccess="CreateNewPricePeriod" />
+                <PricePeriodForm />
             </PopUp>
         </Form.Allowed>
 
@@ -92,7 +89,7 @@ export default function PageStateWrapper({
                 isPricePeriodReleased(period, currentReleasePeriod) ? '' :
                     <Form.Allowed key={period.id} submitter={UpdatePricePeriodSubmitter}>
                         <PopUp popUpKey={`UpdatePricePeriod${period.id}`} showButtonContent="Endre">
-                            <PricePeriodForm period={period} closePopUpOnSuccess={`UpdatePricePeriod${period.id}`} />
+                            <PricePeriodForm period={period} />
                         </PopUp>
                     </Form.Allowed>,
                 isPricePeriodReleased(period, currentReleasePeriod) ? 'Prisperioden er publisert.' :

@@ -4,7 +4,6 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabilities'
 import { imageCollectionRoutes } from '@/app/(omegaweb)/image-collections/routes'
-import type { PopUpKeyType } from '@/contexts/PopUp'
 
 export const CreateImageCollectionSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.createCollection,
@@ -24,7 +23,7 @@ export const CreateImageCollectionSubmitter = Submitter.fromCapability({
     </div>
 </>)
 
-export default function MakeNewCollection({ popUpKey }: { popUpKey: PopUpKeyType }) {
+export default function MakeNewCollection() {
     return (
         <div className="
             grid
@@ -32,7 +31,7 @@ export default function MakeNewCollection({ popUpKey }: { popUpKey: PopUpKeyType
         ">
             <Form.Form
                 submitter={CreateImageCollectionSubmitter}
-                closePopUpOnSuccess={popUpKey}
+                closePopUpOnSuccess
                 refreshOnSuccess
                 title="Lag et album"
                 submitText="Lag album"

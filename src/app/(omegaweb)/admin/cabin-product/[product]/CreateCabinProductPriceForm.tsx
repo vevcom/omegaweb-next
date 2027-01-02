@@ -17,7 +17,7 @@ export function CreateCabinProductPriceForm({
     }
     return <Form.Form
         submitter={Submitter.bind(CreateCabinProductPriceSubmitter, { params: { cabinProductId: productId } })}
-        closePopUpOnSuccess="AddCabinProductPrice"
+        closePopUpOnSuccess
         defaultValues={{ price: 100, cronInterval: '* * *', memberShare: 0, pricePeriodId: pricePeriods[0].id }}
         submitText="Legg til pris"
         refreshOnSuccess

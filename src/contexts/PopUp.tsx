@@ -14,6 +14,9 @@ type PopUpContextType = {
 
 export const PopUpContext = createContext<PopUpContextType>(null)
 
+/** The key of the open pop-up a component is rendered inside, or null outside one. */
+export const InsidePopUpContext = createContext<PopUpKeyType | null>(null)
+
 export default function PopUpProvider({ children }: { children: React.ReactNode }) {
     const [keyOfCurrentNode, setKeyOfCurrentNode] = useState<PopUpKeyType>()
     const [container, setContainer] = useState<HTMLElement | null>(null)

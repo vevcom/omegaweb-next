@@ -22,7 +22,7 @@ const { page, generateMetadata } = serverPage({
                     title="Ny bedrift"
                     submitText="Lag"
                     refreshOnSuccess
-                    closePopUpOnSuccess="CreateCompany"
+                    closePopUpOnSuccess
                 />
             </AddHeaderItemPopUp>
         }>

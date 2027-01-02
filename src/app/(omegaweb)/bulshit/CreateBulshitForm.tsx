@@ -18,7 +18,7 @@ export default function CreateBulshitForm({ bulshitPosterId }: PropTypes) {
                     title="Ny Bulshit"
                     submitText="Legg til"
                     refreshOnSuccess
-                    closePopUpOnSuccess="new_omega_bulshit"
+                    closePopUpOnSuccess
                     className="w-[400px]"
                 />
             </AddHeaderItemPopUp>

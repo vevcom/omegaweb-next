@@ -19,7 +19,6 @@ type PropTypes = {
 }
 
 export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDown }: PropTypes) {
-    const popUpKey = `EditCareersTeamDepartment${department.id}`
     const params = { departmentId: department.id }
 
     return <Form.Editable submitter={UpdateTeamDepartmentSubmitter}>
@@ -39,7 +38,7 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
                 icon={faArrowDown}
             />
             <PopUp
-                popUpKey={popUpKey}
+                popUpKey={`EditCareersTeamDepartment${department.id}`}
                 showButtonClass={controlClassName}
                 showButtonContent={<FontAwesomeIcon icon={faPencil} />}
                 ariaLabel={`Rediger ${department.name}`}
@@ -50,7 +49,7 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
                         title="Rediger avdeling"
                         submitText="Lagre"
                         refreshOnSuccess
-                        closePopUpOnSuccess={popUpKey}
+                        closePopUpOnSuccess
                         defaultValues={{ name: department.name }}
                     />
                     <Form.Form
@@ -58,7 +57,7 @@ export default function TeamDepartmentEditor({ department, canMoveUp, canMoveDow
                         submitText="Slett avdeling"
                         submitColor="error"
                         refreshOnSuccess
-                        closePopUpOnSuccess={popUpKey}
+                        closePopUpOnSuccess
                         confirmation={
                             department.personCount > 0
                                 ? `Dette sletter ${department.name} og de ${department.personCount} personene i den.`

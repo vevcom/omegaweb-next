@@ -13,8 +13,6 @@ import { omegaOrderServerCapabilities } from '@/capabilities/omegaOrder/serverCa
 import { revueGroupServerCapabilities } from '@/capabilities/revue/groups/serverCapabilities'
 import { serverPage, withFallback } from '@/app/ServerPage'
 
-const createPopUpKey = 'CreateRevueGroup'
-
 const { page, generateMetadata } = serverPage({
     route: revueAdminRoutes.groups,
     operation: async ({ session }) => {
@@ -47,12 +45,11 @@ const { page, generateMetadata } = serverPage({
                 <div className="flex items-center justify-between gap-4">
                     <h1 className="m-0">Grupper</h1>
                     <Form.Allowed submitter={CreateRevueSubGroupSubmitter}>
-                        <AddHeaderItemPopUp popUpKey={createPopUpKey}>
+                        <AddHeaderItemPopUp popUpKey="CreateRevueGroup">
                             <CreateRevueGroupForms
                                 committees={committees?.filter(committee => !revueGroups.some(
                                     revueGroup => revueGroup.committee?.group.id === committee.groupId
                                 )) ?? null}
-                                closePopUpOnSuccess={createPopUpKey}
                             />
                         </AddHeaderItemPopUp>
                     </Form.Allowed>

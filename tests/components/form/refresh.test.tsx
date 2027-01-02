@@ -1,6 +1,6 @@
 import { Session } from '@/auth/session/Session'
 import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
-import { PopUpContext } from '@/contexts/PopUp'
+import { InsidePopUpContext, PopUpContext } from '@/contexts/PopUp'
 import { afterEach, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type * as FormStoreModule from '@/components/Form/formStore'
@@ -149,7 +149,7 @@ describe('a save that refreshes and navigates', () => {
                     submitter={RenameAndGoSubmitter}
                     navigateWith="/committees"
                     refreshOnSuccess
-                    closePopUpOnSuccess="rename"
+                    closePopUpOnSuccess
                 />
             </WithPopUp>,
             'b',
@@ -167,7 +167,7 @@ describe('a save that refreshes and navigates', () => {
         const remove = jest.fn()
 
         await saved(<WithPopUp remove={remove}>
-            <Form.Form submitter={RenameSubmitter} closePopUpOnSuccess="rename" refreshOnSuccess />
+            <Form.Form submitter={RenameSubmitter} closePopUpOnSuccess refreshOnSuccess />
         </WithPopUp>, 'b')
         await jest.advanceTimersByTimeAsync(1999)
         expect(mockRouter.refresh).not.toHaveBeenCalled()
@@ -242,7 +242,7 @@ describe('a change saved while the check mark of the save before shows', () => {
         const remove = jest.fn()
 
         await saved(<WithPopUp remove={remove}>
-            <Form.Form submitter={RenameSubmitter} closePopUpOnSuccess="rename" closePopUpDelayMs={2000} />
+            <Form.Form submitter={RenameSubmitter} closePopUpOnSuccess closePopUpDelayMs={2000} />
         </WithPopUp>, 'b')
         await jest.advanceTimersByTimeAsync(1000)
         await savedAgain('c')
@@ -258,7 +258,7 @@ describe('a change saved while the check mark of the save before shows', () => {
         const remove = jest.fn()
 
         await saved(<WithPopUp remove={remove}>
-            <Form.Form submitter={RenameSubmitter} closePopUpOnSuccess="rename" closePopUpDelayMs={2000} />
+            <Form.Form submitter={RenameSubmitter} closePopUpOnSuccess closePopUpDelayMs={2000} />
         </WithPopUp>, 'b')
         await jest.advanceTimersByTimeAsync(1999)
         const saving = savedAgain('c')
@@ -384,7 +384,7 @@ function WithPopUp({ remove, children }: { remove: (key: string | number) => voi
         remove,
         keyOfCurrentNode: undefined,
         container: null,
-    }}>{children}</PopUpContext.Provider>
+    }}><InsidePopUpContext.Provider value="rename">{children}</InsidePopUpContext.Provider></PopUpContext.Provider>
 }
 
 function mockTakingForms<Args extends unknown[]>(args: Args): Args {

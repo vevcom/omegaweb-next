@@ -57,7 +57,7 @@ const { page, generateMetadata } = serverPage({
                             defaultValues={{ name: data.product.name }}
                             submitText="Endre navn"
                             refreshOnSuccess
-                            closePopUpOnSuccess="UpdateCabinProduct"
+                            closePopUpOnSuccess
                         />
                     </SettingsHeaderItemPopUp>
                 </Form.Allowed>
@@ -101,7 +101,6 @@ const { page, generateMetadata } = serverPage({
                                 <UpdateCabinProductPriceForm
                                     price={priceObj}
                                     productType={data.product.type}
-                                    popUpKey={`UpdateCabinProductPrice${priceObj.id}`}
                                 />
                             </PopUp>
                         </Form.Allowed>,

@@ -4,11 +4,9 @@ import { Form } from '@/components/Form/Form'
 import { AddHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
 import type { CareerFrontpageHighlightTargets } from '@/services/careers/frontpage/highlights/types'
 
-const popUpKey = 'CreateCareerFrontpageHighlight'
-
 export default function CreateHighlight({ targets }: { targets: CareerFrontpageHighlightTargets }) {
     return (
-        <AddHeaderItemPopUp popUpKey={popUpKey}>
+        <AddHeaderItemPopUp popUpKey="CreateCareerFrontpageHighlight">
             <Form.Form
                 submitter={CreateHighlightSubmitter}
                 props={{ targets }}
@@ -16,7 +14,7 @@ export default function CreateHighlight({ targets }: { targets: CareerFrontpageH
                 title="Ny fremheving"
                 submitText="Lag"
                 refreshOnSuccess
-                closePopUpOnSuccess={popUpKey}
+                closePopUpOnSuccess
             />
         </AddHeaderItemPopUp>
     )

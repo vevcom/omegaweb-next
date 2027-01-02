@@ -25,7 +25,7 @@ const { page, generateMetadata } = serverPage({
                             submitter={CreateManualChatSpaceSubmitter}
                             title="Opprett chatområde"
                             refreshOnSuccess
-                            closePopUpOnSuccess="create manual chat space"
+                            closePopUpOnSuccess
                         />
                     </AddHeaderItemPopUp>
                 </Form.Allowed>

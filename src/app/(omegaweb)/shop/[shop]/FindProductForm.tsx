@@ -22,7 +22,7 @@ export default function FindProductForm({
         })}
         submitText="Legg til produkt"
         refreshOnSuccess
-        closePopUpOnSuccess="addProductToShop"
+        closePopUpOnSuccess
         props={{ products }}
     />
 }

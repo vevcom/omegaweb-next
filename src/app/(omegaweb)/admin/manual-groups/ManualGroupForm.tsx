@@ -15,7 +15,7 @@ export default function ManualGroupForm({ manualGroup }: PropTypes) {
                 title="Opprett gruppe"
                 submitText="Opprett"
                 refreshOnSuccess
-                closePopUpOnSuccess="create manual group"
+                closePopUpOnSuccess
             />
         )
     }
@@ -29,7 +29,7 @@ export default function ManualGroupForm({ manualGroup }: PropTypes) {
             defaultValues={{ name: manualGroup.name, shortName: manualGroup.shortName }}
             title="Oppdater gruppe"
             submitText="Oppdater"
-            closePopUpOnSuccess={`update manual group ${manualGroup.id}`}
+            closePopUpOnSuccess
             refreshOnSuccess
         />
     )

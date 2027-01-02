@@ -12,7 +12,6 @@ import SocialIconsEditor from '@/components/SocialIcons/SocialIconsEditor'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import type { AppHref } from '@/lib/sites/href'
-import type { PopUpKeyType } from '@/contexts/PopUp'
 import type { SocialInputs } from '@/services/socialIcons/types'
 import type { Company } from '@/prisma-generated-pn-types'
 
@@ -20,8 +19,7 @@ type PropTypes = {
     company: Company,
     /** The inputs of the social icons, which a list of companies does not read. Without them there is no form for them. */
     socialInputs?: SocialInputs,
-    /** The pop-up the forms are shown in, which is closed when one of them is saved. */
-    closePopUpOnSuccess?: PopUpKeyType,
+    closePopUpOnSuccess?: boolean,
     /** Where to go when the company is deleted, for a page that only exists while the company does. */
     navigateOnDestroy?: AppHref,
 }

@@ -40,7 +40,7 @@ const { page, generateMetadata } = serverPage({
                             title="Endre bilde for promo"
                             submitText="Last opp"
                             refreshOnSuccess
-                            closePopUpOnSuccess="EditPromoImage"
+                            closePopUpOnSuccess
                             defaultValues={changedImageDefaults(promo.image)}
                         />
                     </PopUp>

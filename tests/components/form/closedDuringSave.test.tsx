@@ -32,7 +32,7 @@ beforeEach(async () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate', 'queueMicrotask', 'nextTick'] })
     page = await mountedInFakeDocument(<PopUpProvider>
         <PopUp popUpKey="rename" showButtonContent="Åpne">
-            <Form.Form submitter={RenameWithFieldSubmitter} closePopUpOnSuccess="rename" refreshOnSuccess />
+            <Form.Form submitter={RenameWithFieldSubmitter} closePopUpOnSuccess refreshOnSuccess />
         </PopUp>
     </PopUpProvider>)
     await page.press('Åpne')
