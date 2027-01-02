@@ -21,7 +21,7 @@ export default function SelectCompany({ company }: PropTypes) {
         <>
             <button
                 type="button"
-                className="opacity-0 size-full absolute top-0 left-0"
+                className="opacity-0 size-full absolute top-0 left-0 z-1"
                 aria-label={`Velg ${company.name}`}
                 aria-pressed={isSelected}
                 onClick={() => {
