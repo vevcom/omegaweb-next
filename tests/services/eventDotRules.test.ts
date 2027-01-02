@@ -5,9 +5,9 @@ import type { eventDotRules } from '@/services/events/dotRules'
 /** Other numbers than the app's, so that what follows them is seen to come from the configuration. */
 const mockRules: typeof eventDotRules = {
     suggested: {
-        ORDINARY: { LATE_DEREGISTRATION: 2 },
-        COMPANY_PRESENTATION: { LATE_DEREGISTRATION: 5 },
-        SPEED_INTERVIEW: { LATE_DEREGISTRATION: 6 },
+        ORDINARY: { NO_SHOW: 1, LATE_DEREGISTRATION: 2, LATE_ARRIVAL: 1, BEHAVIOUR: 1 },
+        COMPANY_PRESENTATION: { NO_SHOW: 1, LATE_DEREGISTRATION: 5, LATE_ARRIVAL: 1, BEHAVIOUR: 1 },
+        SPEED_INTERVIEW: { NO_SHOW: 1, LATE_DEREGISTRATION: 6, LATE_ARRIVAL: 1, BEHAVIOUR: 1 },
     },
     lateDeregistration: {
         freeHoursAfterRegistrationCloses: 3,

@@ -400,7 +400,13 @@ describe('the dots of a deregistration', () => {
         await approve((await requestOf(id)).id, 2)
 
         expect(await dotsOf(user)).toEqual([
-            { value: 2, reason: 'Avmelding (Fest & moro)', accuserId: administrator.id },
+            {
+                value: 2,
+                reason: 'Avmelding (Fest & moro)',
+                accuserId: administrator.id,
+                eventId,
+                eventReason: 'LATE_DEREGISTRATION',
+            },
         ])
         expect(mails()[0].html).toBe(
             'Arrangørene har godtatt at du meldes av Fest &amp; moro. Du får 2 prikker for avmeldingen.'
@@ -729,7 +735,10 @@ async function dotsSuggestedAt(eventId: number) {
 }
 
 function dotsOf(user: UserFiltered) {
-    return prisma.dot.findMany({ where: { userId: user.id }, select: { value: true, reason: true, accuserId: true } })
+    return prisma.dot.findMany({
+        where: { userId: user.id },
+        select: { value: true, reason: true, accuserId: true, eventId: true, eventReason: true },
+    })
 }
 
 function mails() {

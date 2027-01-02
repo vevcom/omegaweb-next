@@ -59,6 +59,7 @@ model Event {
   published Boolean @default(false)
 
   deregistrationRequests EventDeregistrationRequest[]
+  dots                   Dot[]
 
   seating       EventSeating?
   seatingTables EventTable[]

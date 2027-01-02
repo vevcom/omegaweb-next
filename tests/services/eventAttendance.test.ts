@@ -1,11 +1,14 @@
+import { queriesWaitForALock, whileLocked } from 'tests/eventLock'
 import { eventDotRules } from '@/services/events/dotRules'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
+import { dotOperations } from '@/services/dots/operations'
 import { userOperations } from '@/services/users/operations'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { beforeAll, describe, expect, test } from '@jest/globals'
+import type { RegistrantDotReason } from '@/services/events/registration/types'
 
 const HOUR = 60 * 60 * 1000
 const notEventAdmin = "Du trenger tillatelse 'EVENT_ADMIN' for å få tilgang eller Du har ikke tilgang til denne ressursen"
@@ -48,6 +51,12 @@ async function createTestEvent(name: string, places = 10) {
         },
     })
 }
+
+/** The start of an event is reached, with those registered who registered before it. */
+const haveStarted = (eventId: number) => prisma.event.update({
+    where: { id: eventId },
+    data: { eventStart: new Date(Date.now() - HOUR) },
+})
 
 describe('taking attendance for an event', () => {
     let doorSession: ReturnType<typeof Session.fromJsObject>
@@ -294,12 +303,20 @@ describe('giving dots for an event', () => {
     const register = (eventId: number, userId: number) =>
         eventRegistrationOperations.create.internalCall({ params: { eventId, userId } })
 
-    const giveDot = (eventId: number, userId: number, session = giverSession, accuserId = giverId) =>
-        eventRegistrationOperations.createDot({
-            params: { eventId, accuserId, userId },
-            data: { value: 2, reason: 'Kom for sent' },
-            session,
-        })
+    const giveDot = (
+        eventId: number,
+        userId: number,
+        { session = giverSession, accuserId = giverId, eventReason = 'LATE_ARRIVAL', reason = '' }: {
+            session?: typeof giverSession,
+            accuserId?: number,
+            eventReason?: RegistrantDotReason,
+            reason?: string,
+        } = {},
+    ) => eventRegistrationOperations.createDot({
+        params: { eventId, accuserId, userId },
+        data: { value: 2, reason, eventReason },
+        session,
+    })
 
     const giveDots = (
         eventId: number,
@@ -313,17 +330,28 @@ describe('giving dots for an event', () => {
 
     const dotsOf = (userId: number) => prisma.dot.findMany({
         where: { userId },
-        select: { value: true, reason: true, accuserId: true },
+        orderBy: { id: 'asc' },
+        select: { value: true, reason: true, accuserId: true, eventId: true, eventReason: true },
     })
 
-    test('a dot is given in the name of the giver, with the event named in its reason', async () => {
+    const absentees = async (eventId: number) => (await eventRegistrationOperations.readNotAttended({
+        params: { eventId },
+        session: giverSession,
+    })).map(registration => registration.user.id)
+
+    test('a dot is given in the name of the giver, with why and the event named in its reason', async () => {
         const event = await createTestEvent('Dot giving event')
         const user = await createTestUser('dotone')
         await register(event.id, user.id)
 
         await giveDot(event.id, user.id)
+        await giveDot(event.id, user.id, { eventReason: 'BEHAVIOUR', reason: 'Knuste et glass' })
 
-        expect(await dotsOf(user.id)).toEqual([{ value: 2, reason: 'Kom for sent (Dot giving event)', accuserId: giverId }])
+        const given = { value: 2, accuserId: giverId, eventId: event.id }
+        expect(await dotsOf(user.id)).toEqual([
+            { ...given, reason: 'Kom for sent (Dot giving event)', eventReason: 'LATE_ARRIVAL' },
+            { ...given, reason: 'Knuste et glass (Dot giving event)', eventReason: 'BEHAVIOUR' },
+        ])
     })
 
     test('a dot is refused for one not registered to the event', async () => {
@@ -342,11 +370,11 @@ describe('giving dots for an event', () => {
         const user = await createTestUser('dottwo')
         await register(event.id, user.id)
 
-        await expect(giveDot(event.id, user.id, memberSession, memberId)).rejects.toMatchObject({
+        await expect(giveDot(event.id, user.id, { session: memberSession, accuserId: memberId })).rejects.toMatchObject({
             errorCode: 'UNAUTHORIZED',
             errors: [{ message: notEventAdmin }],
         })
-        await expect(giveDot(event.id, user.id, Session.empty(), memberId))
+        await expect(giveDot(event.id, user.id, { session: Session.empty(), accuserId: memberId }))
             .rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
         expect(await dotsOf(user.id)).toEqual([])
     })
@@ -356,7 +384,7 @@ describe('giving dots for an event', () => {
         const user = await createTestUser('dotthree')
         await register(event.id, user.id)
 
-        await expect(giveDot(event.id, user.id, giverSession, memberId))
+        await expect(giveDot(event.id, user.id, { accuserId: memberId }))
             .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
         await expect(giveDots(event.id, [user.id], { accuserId: memberId }))
             .rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
@@ -369,10 +397,17 @@ describe('giving dots for an event', () => {
         const second = await createTestUser('dotabsenttwo')
         await register(event.id, first.id)
         await register(event.id, second.id)
+        await haveStarted(event.id)
 
         expect(await giveDots(event.id, [first.id, second.id], { value: 3 })).toEqual({ count: 2 })
 
-        const given = { value: 3, reason: 'Møtte ikke opp (Dots absentee event)', accuserId: giverId }
+        const given = {
+            value: 3,
+            reason: 'Møtte ikke opp (Dots absentee event)',
+            accuserId: giverId,
+            eventId: event.id,
+            eventReason: 'NO_SHOW',
+        }
         expect(await dotsOf(first.id)).toEqual([given])
         expect(await dotsOf(second.id)).toEqual([given])
     })
@@ -384,6 +419,7 @@ describe('giving dots for an event', () => {
         const stranger = await createTestUser('dotstrangertwo')
         await register(event.id, absent.id)
         await register(event.id, attended.id)
+        await haveStarted(event.id)
         await eventRegistrationOperations.registerAttendance({
             params: { eventId: event.id, userId: attended.id, registeredById: giverId },
             session: giverSession,
@@ -400,11 +436,187 @@ describe('giving dots for an event', () => {
         expect(await dotsOf(absent.id)).toEqual([])
     })
 
+    test('no dot for not showing up is given before the event starts, and another may be', async () => {
+        const event = await createTestEvent('Dots early event')
+        const user = await createTestUser('dotearly')
+        await register(event.id, user.id)
+        const isRefused = async () => {
+            const message = 'Arrangementet har ikke startet, så ingen kan få prikker for ikke å ha møtt opp ennå.'
+            const refusal = { errorCode: 'BAD DATA', errors: [{ message }] }
+            await expect(giveDot(event.id, user.id, { eventReason: 'NO_SHOW' })).rejects.toMatchObject(refusal)
+            await expect(giveDots(event.id, [user.id])).rejects.toMatchObject(refusal)
+        }
+
+        await isRefused()
+        const past = new Date(Date.now() - HOUR)
+        // The same start and end is an event whose time is not set.
+        await prisma.event.update({ where: { id: event.id }, data: { eventStart: past, eventEnd: past } })
+        await isRefused()
+        await giveDot(event.id, user.id, { eventReason: 'BEHAVIOUR' })
+        expect(await dotsOf(user.id)).toMatchObject([{ eventReason: 'BEHAVIOUR' }])
+
+        await prisma.event.update({ where: { id: event.id }, data: { eventEnd: new Date(Date.now() + HOUR) } })
+        expect(await giveDots(event.id, [user.id])).toEqual({ count: 1 })
+    })
+
+    test('a page of the release before, which sends no reason, gives a dot with the event and its own words', async () => {
+        const event = await createTestEvent('Dots old page event')
+        const user = await createTestUser('dotoldpage')
+        await register(event.id, user.id)
+
+        for (const reason of ['Ropte', '']) {
+            await eventRegistrationOperations.createDot({
+                params: { eventId: event.id, accuserId: giverId, userId: user.id },
+                data: { value: 1, reason },
+                session: giverSession,
+            })
+        }
+
+        expect(await dotsOf(user.id)).toMatchObject([
+            { reason: 'Ropte (Dots old page event)', eventId: event.id, eventReason: null },
+            { reason: 'Dots old page event', eventId: event.id, eventReason: null },
+        ])
+    })
+
+    test('a dot for a deregistration is not given by hand', async () => {
+        const event = await createTestEvent('Dots by hand event')
+        const user = await createTestUser('dotbyhand')
+        await register(event.id, user.id)
+        const sent: object = { value: 1, reason: '', eventReason: 'LATE_DEREGISTRATION' }
+
+        const pressed: unknown = Reflect.apply(eventRegistrationOperations.createDot, undefined, [{
+            params: { eventId: event.id, accuserId: giverId, userId: user.id },
+            data: sent,
+            session: giverSession,
+        }])
+        await expect(pressed).rejects.toMatchObject({
+            errorCode: 'BAD DATA',
+            parseError: { error: { issues: [expect.objectContaining({ path: ['eventReason'] })] } },
+        })
+        expect(await dotsOf(user.id)).toEqual([])
+    })
+
+    test('one given a dot for not showing up leaves the list of those to be given one, until it is taken back', async () => {
+        const [event, other] = [await createTestEvent('Dots list event'), await createTestEvent('Dots other event')]
+        const [first, second] = [await createTestUser('dotlistone'), await createTestUser('dotlisttwo')]
+        for (const { id } of [event, other]) {
+            await register(id, first.id)
+            await register(id, second.id)
+            await haveStarted(id)
+        }
+
+        await giveDot(event.id, first.id, { eventReason: 'BEHAVIOUR' })
+        expect(await absentees(event.id)).toEqual([first.id, second.id])
+        await giveDots(event.id, [first.id])
+        expect(await absentees(event.id)).toEqual([second.id])
+        await giveDot(event.id, second.id, { eventReason: 'NO_SHOW' })
+        expect(await absentees(event.id)).toEqual([])
+        expect(await absentees(other.id)).toEqual([first.id, second.id])
+
+        const dot = await prisma.dot.findFirstOrThrow({ where: { userId: first.id, eventReason: 'NO_SHOW' } })
+        await dotOperations.destroy.internalCall({ params: { id: dot.id } })
+        expect(await absentees(event.id)).toEqual([first.id])
+    })
+
+    test('a second dot for not showing up is refused, also with others in the list, who are then given none', async () => {
+        const event = await createTestEvent('Dots again event')
+        const [first, second] = [await createTestUser('dotagainone'), await createTestUser('dotagaintwo')]
+        await register(event.id, first.id)
+        await register(event.id, second.id)
+        await haveStarted(event.id)
+        await giveDots(event.id, [first.id])
+
+        await expect(giveDots(event.id, [first.id, second.id])).rejects.toMatchObject({
+            errorCode: 'DUPLICATE',
+            errors: [{ message: 'Noen av brukerne har allerede fått prikker for ikke å ha møtt opp. Last siden på nytt.' }],
+        })
+        await expect(giveDot(event.id, first.id, { eventReason: 'NO_SHOW' })).rejects.toMatchObject({
+            errorCode: 'DUPLICATE',
+            errors: [{ message: 'Denne brukeren har allerede fått prikker for ikke å ha møtt opp.' }],
+        })
+        expect(await dotsOf(first.id)).toHaveLength(1)
+        expect(await dotsOf(second.id)).toEqual([])
+    })
+
+    test('of two who give dots for not showing up at once, one does', async () => {
+        const event = await createTestEvent('Dots at once event')
+        const user = await createTestUser('dotatonce')
+        await register(event.id, user.id)
+        await haveStarted(event.id)
+
+        const { pressing } = await whileLocked(event.id, async () => {
+            const presses = Promise.allSettled([
+                giveDots(event.id, [user.id]),
+                giveDots(event.id, [user.id]),
+                giveDot(event.id, user.id, { eventReason: 'NO_SHOW' }),
+            ])
+            await queriesWaitForALock(3)
+            return { pressing: presses }
+        })
+
+        expect((await pressing).filter(press => press.status === 'fulfilled')).toHaveLength(1)
+        expect(await dotsOf(user.id)).toHaveLength(1)
+    })
+
+    test('dots wait their turn behind the sign-ups for more than five seconds', async () => {
+        const event = await createTestEvent('Dots queued event')
+        const [late, absent] = [await createTestUser('dotqueuedlate'), await createTestUser('dotqueuedabsent')]
+        await register(event.id, late.id)
+        await register(event.id, absent.id)
+        await haveStarted(event.id)
+
+        const { pressing } = await whileLocked(event.id, async () => {
+            const presses = Promise.allSettled([giveDot(event.id, late.id), giveDots(event.id, [absent.id])])
+            await queriesWaitForALock(2)
+            // Longer than a transaction may take by default.
+            await new Promise(resolve => setTimeout(resolve, 5500))
+            return { pressing: presses }
+        })
+
+        expect((await pressing).map(press => press.status)).toEqual(['fulfilled', 'fulfilled'])
+    }, 30_000)
+
+    test('one who showed up or only waited is given no dot for not showing up, but may be given another', async () => {
+        const event = await createTestEvent('Dots came event', 1)
+        const [came, waiting] = [await createTestUser('dotcame'), await createTestUser('dotwaiting')]
+        await register(event.id, came.id)
+        await register(event.id, waiting.id)
+        await haveStarted(event.id)
+        await eventRegistrationOperations.registerAttendance({
+            params: { eventId: event.id, userId: came.id, registeredById: giverId },
+            session: giverSession,
+        })
+
+        for (const { id } of [came, waiting]) {
+            await expect(giveDot(event.id, id, { eventReason: 'NO_SHOW' })).rejects.toMatchObject({
+                errorCode: 'BAD DATA',
+                errors: [{ message: 'Denne brukeren møtte opp, eller hadde ikke plass på arrangementet.' }],
+            })
+            await giveDot(event.id, id)
+            expect(await dotsOf(id)).toMatchObject([{ eventReason: 'LATE_ARRIVAL' }])
+        }
+    })
+
+    test('a dot stays, with why it was given, once its event is deleted', async () => {
+        const event = await createTestEvent('Dots deleted event')
+        const user = await createTestUser('dotdeletedevent')
+        await register(event.id, user.id)
+        await haveStarted(event.id)
+        await giveDots(event.id, [user.id])
+
+        await eventOperations.destroy.internalCall({ params: { id: event.id } })
+
+        expect(await dotsOf(user.id)).toMatchObject([
+            { reason: 'Møtte ikke opp (Dots deleted event)', eventId: null, eventReason: 'NO_SHOW' },
+        ])
+    })
+
     test('more dots each than may be given at once are refused', async () => {
         const { mostAtOnce } = eventDotRules
         const event = await createTestEvent('Dots capped event')
         const absent = await createTestUser('dotabsentfour')
         await register(event.id, absent.id)
+        await haveStarted(event.id)
 
         await expect(giveDots(event.id, [absent.id], { value: mostAtOnce + 1 })).rejects.toMatchObject({
             errorCode: 'BAD DATA',
