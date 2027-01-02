@@ -7,7 +7,8 @@ import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import { UserPaging } from '@/contexts/paging/UserPaging'
 import { Paging } from '@/components/Paging/Paging'
-import UserRow from '@/components/User/UserList/UserRow'
+import UserNameCell from '@/components/User/UserList/UserNameCell'
+import { classLabelOf } from '@/components/User/UserList/classLabelOf'
 import { useGroups } from '@/contexts/Groups'
 import { groupLib } from '@/services/groups/lib'
 import { QueryParams } from '@/lib/queryParams/queryParams'
@@ -31,6 +32,16 @@ import type { AppHref } from '@/lib/sites/href'
 type GroupSelectionType = Exclude<GroupType, 'INTEREST_GROUP' | 'MANUAL_GROUP' | 'REVUE_SUB_GROUP'>
 
 type SortField = 'name' | 'username'
+
+type Column = {
+    key: string,
+    head?: string,
+    cell: (user: UserPagingReturn) => ReactNode,
+    /** Makes the head a button that sorts by this. */
+    sortedBy?: SortField,
+    /** A phone has room for the name and what stands to the left of it. */
+    hiddenOnPhone?: boolean,
+}
 
 type PropTypes = {
     /** What stands to the left of each user's name. */
@@ -60,6 +71,13 @@ type PropTypes = {
     /** The groups to filter by, from a server parent one step up. Left out, they are the GroupsProvider's. */
     groups?: ExpandedGroupsOfAllTypes,
 }
+
+const groupFilters: { type: GroupSelectionType, label: string, searchable?: boolean }[] = [
+    { type: 'COMMITTEE', label: 'Komité', searchable: true },
+    { type: 'CLASS', label: 'Klasse' },
+    { type: 'STUDY_PROGRAMME', label: 'Studieprogram' },
+    { type: 'OMEGA_MEMBERSHIP_GROUP', label: 'Medlemskap' },
+]
 
 const NO_USERS: UserPagingReturn[] = []
 const START_PAGE = { page: 0, pageSize: 50 } as const
@@ -223,13 +241,6 @@ function PagedUserList({
 
     const currentSort = details.sort
 
-    // Navn, Brukernavn, Studie and Klasse are always there, the rest follow the same
-    // conditions as the header cells below. Used to span the loading row across the table.
-    const columnCount = 4 +
-        (onToggleClick ? 1 : 0) +
-        (displayForUser ? 1 : 0) +
-        (groupSelected ? 2 : 0)
-
     const handleChangeName = (e: ChangeEvent<HTMLInputElement>) => {
         setDetails({ ...details, partOfName: e.target.value })
     }
@@ -282,6 +293,49 @@ function PagedUserList({
         event.stopPropagation()
     }
 
+    const columns: Column[] = [
+        ...(onToggleClick ? [{
+            key: 'toggle',
+            cell: (user: UserPagingReturn) => (
+                <button
+                    type="button"
+                    className={selected.includes(user.id) ? 'bg-primary!' : ''}
+                    aria-label={`Velg ${user.firstname} ${user.lastname}`}
+                    aria-pressed={selected.includes(user.id)}
+                    onClick={(event) => {
+                        stopSelectionClickPropagation(event)
+                        onToggleClick(user)
+                    }}>
+                    <FontAwesomeIcon icon={faCheck} />
+                </button>
+            ),
+        }] : []),
+        ...(displayForUser ? [{ key: 'display', cell: displayForUser }] : []),
+        {
+            key: 'name',
+            head: 'Navn',
+            sortedBy: 'name',
+            cell: user => <UserNameCell user={user} href={onRowClick === undefined ? userHref(user) : undefined} />,
+        },
+        { key: 'username', head: 'Brukernavn', sortedBy: 'username', hiddenOnPhone: true, cell: user => user.username },
+        { key: 'studyProgramme', head: 'Studie', hiddenOnPhone: true, cell: user => user.studyProgramme },
+        { key: 'class', head: 'Klasse', hiddenOnPhone: true, cell: classLabelOf },
+        ...(groupSelected ? [
+            {
+                key: 'title',
+                head: 'Tittel',
+                hiddenOnPhone: true,
+                cell: (user: UserPagingReturn) => user.selectedGroupInfo?.title,
+            },
+            {
+                key: 'admin',
+                head: 'Administrator',
+                hiddenOnPhone: true,
+                cell: (user: UserPagingReturn) => (user.selectedGroupInfo?.admin ? 'Ja' : 'Nei'),
+            },
+        ] : []),
+    ]
+
     return (
         <div className="h-full flex flex-col">
             <div className="w-full flex flex-row flex-wrap items-end mb-2 gap-4" onKeyDown={keepFilterFromSubmitting}>
@@ -306,67 +360,25 @@ function PagedUserList({
                     contents
                     ${filtersOpen ? '' : 'max-mobile:hidden'}
                 `}>
-                    <div className="flex flex-col gap-2 min-w-[150px]">
-                        <Dropdown
-                            searchable
-                            label="Komité"
-                            onChange={groupId => handleGroupSelect(groupId, 'COMMITTEE')}
-                            options={getGroupOptions(groups, 'COMMITTEE')}
-                        />
-                        {
-                            groupSelection.COMMITTEE.group && <Dropdown
-                                label="Orden"
-                                value={orderValue(groupSelection.COMMITTEE.groupOrder)}
-                                onChange={order => handleGroupOrderSelect(order, 'COMMITTEE')}
-                                options={getOrdereOptions(groupSelection.COMMITTEE.group)}
+                    {groupFilters.map(({ type, label, searchable }) => {
+                        const { group, groupOrder } = groupSelection[type]
+                        return <div key={type} className="flex flex-col gap-2 min-w-[150px]">
+                            <Dropdown
+                                searchable={searchable}
+                                label={label}
+                                onChange={groupId => handleGroupSelect(groupId, type)}
+                                options={getGroupOptions(groups, type)}
                             />
-                        }
-                    </div>
-                    <div className="flex flex-col gap-2 min-w-[150px]">
-                        <Dropdown
-                            label="Klasse"
-                            onChange={groupId => handleGroupSelect(groupId, 'CLASS')}
-                            options={getGroupOptions(groups, 'CLASS')}
-                        />
-                        {
-                            groupSelection.CLASS.group && <Dropdown
-                                label="Orden"
-                                value={orderValue(groupSelection.CLASS.groupOrder)}
-                                onChange={order => handleGroupOrderSelect(order, 'CLASS')}
-                                options={getOrdereOptions(groupSelection.CLASS.group)}
-                            />
-                        }
-                    </div>
-                    <div className="flex flex-col gap-2 min-w-[150px]">
-                        <Dropdown
-                            label="Studieprogram"
-                            onChange={groupId => handleGroupSelect(groupId, 'STUDY_PROGRAMME')}
-                            options={getGroupOptions(groups, 'STUDY_PROGRAMME')}
-                        />
-                        {
-                            groupSelection.STUDY_PROGRAMME.group && <Dropdown
-                                label="Orden"
-                                value={orderValue(groupSelection.STUDY_PROGRAMME.groupOrder)}
-                                onChange={order => handleGroupOrderSelect(order, 'STUDY_PROGRAMME')}
-                                options={getOrdereOptions(groupSelection.STUDY_PROGRAMME.group)}
-                            />
-                        }
-                    </div>
-                    <div className="flex flex-col gap-2 min-w-[150px]">
-                        <Dropdown
-                            label="Medlemskap"
-                            onChange={groupId => handleGroupSelect(groupId, 'OMEGA_MEMBERSHIP_GROUP')}
-                            options={getGroupOptions(groups, 'OMEGA_MEMBERSHIP_GROUP')}
-                        />
-                        {
-                            groupSelection.OMEGA_MEMBERSHIP_GROUP.group && <Dropdown
-                                label="Orden"
-                                value={orderValue(groupSelection.OMEGA_MEMBERSHIP_GROUP.groupOrder)}
-                                onChange={order => handleGroupOrderSelect(order, 'OMEGA_MEMBERSHIP_GROUP')}
-                                options={getOrdereOptions(groupSelection.OMEGA_MEMBERSHIP_GROUP.group)}
-                            />
-                        }
-                    </div>
+                            {
+                                group && <Dropdown
+                                    label="Orden"
+                                    value={orderValue(groupOrder)}
+                                    onChange={order => handleGroupOrderSelect(order, type)}
+                                    options={getOrdereOptions(group)}
+                                />
+                            }
+                        </div>
+                    })}
                     {
                         canWiden && (
                             <Checkbox
@@ -387,39 +399,31 @@ function PagedUserList({
                 ">
                     <thead>
                         <tr className="sticky top-0 z-1">
-                            {onToggleClick && <th></th>}
-                            {displayForUser && <th></th>}
-                            <th className={sortableClassName} aria-sort={ariaSort('name')}>
-                                <button type="button" className={sortButtonClassName} onClick={() => handleSort('name')}>
-                                    Navn {sortIcon('name')}
-                                </button>
-                            </th>
-                            <th
-                                className={`
-                                    ${sortableClassName}
-                                    max-mobile:hidden
-                                `}
-                                aria-sort={ariaSort('username')}
-                            >
-                                <button type="button" className={sortButtonClassName} onClick={() => handleSort('username')}>
-                                    Brukernavn {sortIcon('username')}
-                                </button>
-                            </th>
-                            <th className="max-mobile:hidden">Studie</th>
-                            <th className="max-mobile:hidden">Klasse</th>
-                            {
-                                groupSelected && (
-                                    <>
-                                        <th className="max-mobile:hidden">Tittel</th>
-                                        <th className="max-mobile:hidden">Administrator</th>
-                                    </>
-                                )
-                            }
+                            {columns.map(({ key, head, sortedBy, hiddenOnPhone }) => (sortedBy ? (
+                                <th
+                                    key={key}
+                                    className={`
+                                        ${sortableClassName}
+                                        ${hiddenOnPhone ? 'max-mobile:hidden' : ''}
+                                    `}
+                                    aria-sort={ariaSort(sortedBy)}
+                                >
+                                    <button
+                                        type="button"
+                                        className={sortButtonClassName}
+                                        onClick={() => handleSort(sortedBy)}
+                                    >
+                                        {head} {sortIcon(sortedBy)}
+                                    </button>
+                                </th>
+                            ) : (
+                                <th key={key} className={hiddenOnPhone ? 'max-mobile:hidden' : undefined}>{head}</th>
+                            )))}
                         </tr>
                     </thead>
                     <tbody>
                         <Paging.EndlessScroll paging={UserPaging} loadingInfoWrapper={loadingInfo => (
-                            <tr><td colSpan={columnCount}>{loadingInfo}</td></tr>
+                            <tr><td colSpan={columns.length}>{loadingInfo}</td></tr>
                         )} renderer={user => (
                             <tr
                                 key={user.id}
@@ -435,29 +439,11 @@ function PagedUserList({
                                     onRowClick(user)
                                 } : undefined}
                             >
-                                { onToggleClick &&
-                                    <td>
-                                        <button
-                                            type="button"
-                                            className={selected.includes(user.id) ? 'bg-primary!' : ''}
-                                            aria-label={`Velg ${user.firstname} ${user.lastname}`}
-                                            aria-pressed={selected.includes(user.id)}
-                                            onClick={(event) => {
-                                                stopSelectionClickPropagation(event)
-                                                onToggleClick(user)
-                                            }}>
-                                            <FontAwesomeIcon icon={faCheck} />
-                                        </button>
+                                {columns.map(({ key, cell, hiddenOnPhone }) => (
+                                    <td key={key} className={hiddenOnPhone ? 'max-mobile:hidden' : undefined}>
+                                        {cell(user)}
                                     </td>
-                                }
-                                {
-                                    displayForUser && <td>{displayForUser(user)}</td>
-                                }
-                                <UserRow
-                                    groupSelected={groupSelected}
-                                    user={user}
-                                    href={onRowClick === undefined ? userHref(user) : undefined}
-                                />
+                                ))}
                             </tr>
                         )} />
                     </tbody>
