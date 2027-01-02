@@ -59,9 +59,6 @@ export async function dispatchNext(name: ImmediateMethodName): Promise<boolean> 
 }
 
 /**
- * Sends the weekly digest mails that are due. Run by the notification worker
- * (src/workers/definitions.ts) whenever it has no immediate emails or pushes left to send.
- *
  * On the digest day, materializes the weekly outbox for everything created before the start of
  * that day (in Oslo time) - the cutoff is what makes repeated materializations harmless, and
  * notifications created during the day itself wait for the next digest. The outbox is then

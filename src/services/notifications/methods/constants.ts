@@ -5,9 +5,7 @@ import type { Prisma } from '@/prisma-generated-pn-types'
 
 /**
  * Config for the weekly email digest (the `emailWeekly` notification method). Dispatching a
- * notification only queues it per recipient; the notification worker
- * (src/workers/definitions.ts) sends each user their queued notifications as one digest
- * mail on the configured weekday.
+ * notification only queues it per recipient, and each user is sent theirs as one mail.
  */
 export const weeklyDigest = {
     /** The day the digests go out, as a luxon weekday in Oslo time (1 = Monday, ..., 7 = Sunday). */
@@ -24,7 +22,10 @@ export const emailDispatch = {
      * there is one worker (deploy/base/worker.yaml).
      */
     retryAfterMinutes: 5,
-    /** From when the mail server first had some of the mails, or from when the notification was made while it has none. */
+    /**
+     * From when the mail server first had some of the mails, or from when the notification was made while it has none.
+     * Also when none of its mails can be made.
+     */
     giveUpAfterHours: 24,
 } as const
 

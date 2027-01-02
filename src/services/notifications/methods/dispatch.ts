@@ -20,14 +20,15 @@ export async function sendNotificationEmails(
     users: UserBasicWithEmail[],
 ): Promise<DispatchOutcome> {
     const before = progressByNotificationId.get(notification.id) ?? { state: 'NONE_OUT', askFirst: [] }
-    const sent = await MailHandler.get().toMany.send(await validMailsOf(notification, whoToAsk(before, users)))
+    const mails = await validMailsOrNoneWhenTooLate(notification, before, users)
+    const sent = await MailHandler.get().toMany.send(mails)
     const after = notificationMethodLib.afterRound(before, sent, {
         createdAt: notification.createdAt.getTime(),
         now: Date.now(),
     })
 
-    logStep(notification.id, before, after, sent)
     remember(notification.id, after)
+    logStep(notification.id, before, after, sent)
     return { state: after.state, reached: countTaken(sent) }
 }
 
@@ -38,8 +39,30 @@ function whoToAsk(progress: EmailProgress, users: UserBasicWithEmail[]) {
 }
 
 function remember(notificationId: number, step: EmailStep) {
-    if (step.state === 'OVER') progressByNotificationId.delete(notificationId)
-    else progressByNotificationId.set(notificationId, step)
+    const noOneLeft: EmailProgress = { state: 'SOME_OUT', askOnly: [], since: Date.now() }
+    progressByNotificationId.set(notificationId, step.state === 'OVER' ? noOneLeft : step)
+}
+
+/** Only once the notification is written down as over. Until then a try finds no one left to ask, and mails no one again. */
+export function forgetProgress(notificationId: number) {
+    progressByNotificationId.delete(notificationId)
+}
+
+async function validMailsOrNoneWhenTooLate(
+    notification: NotificationToMail,
+    before: EmailProgress,
+    users: UserBasicWithEmail[],
+) {
+    try {
+        return await validMailsOf(notification, whoToAsk(before, users))
+    } catch (error) {
+        const times = { createdAt: notification.createdAt.getTime(), now: Date.now() }
+        const mayBeTriedAgain = !notificationMethodLib.isTooLate(before, times)
+        if (mayBeTriedAgain) throw error
+
+        logger.error(`Gave up the mails of notification ${notification.id}, which could not be made`, { error })
+        return []
+    }
 }
 
 async function validMailsOf(notification: NotificationToMail, users: UserBasicWithEmail[]): Promise<MailFor<number>[]> {
@@ -52,14 +75,25 @@ async function validMailsOf(notification: NotificationToMail, users: UserBasicWi
         ].filter(part => part !== null).join('\n\n'),
         channelName: notification.channel.name,
     })
-    const mails = await Promise.all(users.map(async user => {
-        const made = await mailTo(user)
+    const tries = await Promise.all(users.map(user => mailTo(user).then(
+        made => ({ user, made }),
+        (error: unknown) => ({ user, error }),
+    )))
+    const couldBeMade = tries.filter(tried => 'made' in tried)
+    const couldNotBeMade = tries.filter(tried => 'error' in tried)
+    const mails = couldBeMade.flatMap(({ user, made }) => {
         if (made.isValid) return [{ recipient: user.id, mail: made.mail }]
 
         logger.warn(`Skipped user ${user.id} for notification ${notification.id}, the mail is invalid: ${made.problem}`)
         return []
-    }))
-    return mails.flat()
+    })
+
+    const thereIsNoneToSend = mails.length === 0 && couldNotBeMade.length > 0
+    if (thereIsNoneToSend) throw couldNotBeMade[0].error
+    couldNotBeMade.forEach(({ user, error }) => {
+        logger.error(`Skipped user ${user.id} for notification ${notification.id}, the mail could not be made`, { error })
+    })
+    return mails
 }
 
 function logStep(notificationId: number, before: EmailProgress, after: EmailStep, sent: SentTo<number>[]) {

@@ -25,7 +25,7 @@ let sending: ReturnType<typeof sendThrough>
 let refusals: Record<string, string> = {}
 let channelId: number
 let worker: Awaited<ReturnType<typeof startWorker>>
-/** One tick of the notification worker, which is all that dispatches. */
+/** One tick of each notification worker, which are all that dispatch. */
 const tick = async () => worker.tick()
 
 beforeAll(async () => {
@@ -170,7 +170,7 @@ test('a notification waits unpushed while the server has no keys to push with', 
         .toMatchObject({ pushDispatchStartedAt: null, pushDispatchedAt: null })
 })
 
-describe('one tick of the notification worker', () => {
+describe('one tick of the notification workers', () => {
     let errors: ReturnType<typeof spyOnErrors>
     beforeEach(() => {
         errors = spyOnErrors()
@@ -238,6 +238,138 @@ describe('one tick of the notification worker', () => {
         expect(byEmail.titlesSent()).toEqual(['both'])
         expect(errors).toHaveBeenCalledWith(expect.stringContaining('Notification worker failed'))
     })
+
+    test('pushes all there is to push while a mail is held up', async () => {
+        await createSubscriber('test-subscriber')
+        await notify({ emailWeeklyDispatchedAt: done, title: 'first', createdAt: minutesAgo(2) })
+        await notify({ emailWeeklyDispatchedAt: done, title: 'second', createdAt: minutesAgo(1) })
+        const mail = heldUp()
+        worker.render.mockImplementationOnce(() => mail.arrival)
+
+        const runs = Promise.all(worker.ticks.map(untilIdle))
+        await waitUntil(() => worker.render.mock.calls.length > 0 && byPush.titlesSent().length === 2)
+        const pushedMeanwhile = byPush.titlesSent()
+        mail.arrive('<p>first</p>')
+        await runs
+
+        expect(pushedMeanwhile).toEqual(['first', 'second'])
+        expect(byEmail.titlesSent()).toEqual(['first', 'second'])
+    })
+
+    test('mails no one again when it could not write down that all are mailed, and does so at the next try', async () => {
+        await createSubscriber('test-subscriber')
+        const { id } = await notify({ ...byEmail.onlyThis, title: 'once' })
+
+        await whileRefused('UPDATE OF "emailDispatchedAt" ON "Notification"', tick)
+        expect(errors).toHaveBeenCalledWith(expect.stringContaining('Notification worker failed'))
+        expect(byEmail.titlesSent()).toEqual(['once'])
+
+        expect(await withClockAhead(6 * minutes, tick)).toBe(true)
+        expect(byEmail.titlesSent()).toEqual(['once'])
+        expect((await prisma.notification.findUniqueOrThrow({ where: { id } })).emailDispatchedAt).not.toBeNull()
+    })
+})
+
+describe('a mail that cannot be made', () => {
+    const noMail = new Error('no mail could be made')
+    let usernamesFailing: string[] = []
+    let restoreRender = () => {}
+    let errors: ReturnType<typeof spyOnErrors>
+    beforeEach(() => {
+        const render = worker.render.getMockImplementation()
+        worker.render.mockImplementation(async (element, options) => {
+            const isFailing = isValidElement<{ user: { username: string } }>(element)
+                && usernamesFailing.includes(element.props.user.username)
+            if (isFailing) throw noMail
+            return await render?.(element, options) ?? ''
+        })
+        restoreRender = () => {
+            if (render) worker.render.mockImplementation(render)
+        }
+        errors = spyOnErrors()
+    })
+    afterEach(() => {
+        usernamesFailing = []
+        restoreRender()
+        errors.mockRestore()
+    })
+
+    test('is left out and told to the log, and the others are mailed', async () => {
+        const { id: userId } = await createSubscriber('test-unmakeable')
+        await createSubscriber('test-subscriber')
+        const { id } = await notify({ ...byEmail.onlyThis, title: 'to all but one' })
+        usernamesFailing = ['test-unmakeable']
+
+        expect(await tick()).toBe(true)
+        expect(server.taken).toEqual(['test-subscriber@test.test'])
+        expect(errors.mock.calls).toEqual([
+            [`Skipped user ${userId} for notification ${id}, the mail could not be made`, { error: noMail }],
+        ])
+        expect(await isMailed(id)).toBe(true)
+    })
+
+    test('is left out also when it is one of those that are left from a try before', async () => {
+        for (const username of ['test-first', 'test-unmakeable', 'test-later']) await createSubscriber(username)
+        refusals = { 'test-unmakeable@test.test': '451 try again later', 'test-later@test.test': '451 try again later' }
+        const { id } = await notify({ ...byEmail.onlyThis, title: 'two left' })
+        await tick()
+        expect(server.taken).toEqual(['test-first@test.test'])
+
+        refusals = {}
+        usernamesFailing = ['test-unmakeable']
+        await withClockAhead(6 * minutes, tick)
+        expect(server.taken).toEqual(['test-first@test.test', 'test-later@test.test'])
+        expect(await isMailed(id)).toBe(true)
+    })
+
+    test('is tried again when the only other one is not valid', async () => {
+        for (const username of ['test-unmakeable', 'test-no-address']) await createSubscriber(username)
+        await prisma.user.update({ where: { username: 'test-no-address' }, data: { email: 'no address' } })
+        const { id } = await notify({ ...byEmail.onlyThis, title: 'none to send' })
+        usernamesFailing = ['test-unmakeable']
+        await tick()
+        expect(await isMailed(id)).toBe(false)
+
+        usernamesFailing = []
+        await withClockAhead(6 * minutes, tick)
+        expect(server.taken).toEqual(['test-unmakeable@test.test'])
+        expect(await isMailed(id)).toBe(true)
+    })
+
+    test('is given up with the notification when that is a day old and none can be made, and the log is told', async () => {
+        for (const username of ['test-unmakeable', 'test-other']) await createSubscriber(username)
+        const { id } = await notify({ ...byEmail.onlyThis, title: 'cannot be made' })
+        usernamesFailing = ['test-unmakeable', 'test-other']
+        for (const hours of [0, 23.9]) {
+            await withClockAhead(hours, tick)
+            expect(await isMailed(id)).toBe(false)
+        }
+
+        await withClockAhead(24.1, tick)
+        expect(await isMailed(id)).toBe(true)
+        expect(server.tried).toEqual([])
+        expect(errors.mock.calls.at(-1)).toEqual([
+            `Gave up the mails of notification ${id}, which could not be made`, { error: noMail },
+        ])
+    })
+
+    test('is given up a day after the server took the first of the others, however old the notification is', async () => {
+        for (const username of ['test-first', 'test-unmakeable']) await createSubscriber(username)
+        refusals = { 'test-unmakeable@test.test': '451 try again later' }
+        const { id } = await notify({ ...byEmail.onlyThis, title: 'one left', createdAt: minutesAgo(20 * 60) })
+        await tick()
+
+        usernamesFailing = ['test-unmakeable']
+        await withClockAhead(23.9, tick)
+        expect(await isMailed(id)).toBe(false)
+        await withClockAhead(24.1, tick)
+        expect(await isMailed(id)).toBe(true)
+        expect(server.taken).toEqual(['test-first@test.test'])
+    })
+
+    async function isMailed(id: number) {
+        return (await prisma.notification.findUniqueOrThrow({ where: { id } })).emailDispatchedAt !== null
+    }
 })
 
 describe('the mail', () => {
@@ -417,6 +549,25 @@ describe('the weekly digests', () => {
         errors.mockRestore()
     })
 
+    test('are not sent again at the next tick when one that is sent could not be let go of', async () => {
+        const errors = spyOnErrors()
+        await createTestUser('test-digest')
+        const { id } = await notify({ ...everyMethodButWeekly, emailWeeklyDispatchedAt: done, title: 'sent' })
+        await queueDigest('test-digest', id)
+
+        await whileRefused('DELETE ON "WeeklyMailOutboxEntry"', tick)
+        expect(errors).toHaveBeenCalledWith(expect.stringContaining('Failed to send a weekly digest'))
+        expect(await usernamesQueued()).toEqual(['test-digest'])
+
+        await tick()
+        await withClockAhead(55 * minutes, tick)
+        expect(server.taken).toEqual(['test-digest@test.test'])
+
+        await withClockAhead(65 * minutes, tick)
+        expect(await usernamesQueued()).toEqual([])
+        errors.mockRestore()
+    })
+
     test('are given up when they have been queued for three days', async () => {
         await createTestUser('test-later')
         refusals = { 'test-later@test.test': '451 try again later' }
@@ -451,12 +602,22 @@ async function startWorker({ vapidPublicKey, vapidPrivateKey }: { vapidPublicKey
     const { default: logger } = await import('@/lib/logger')
     const { render } = await import('@react-email/render')
     const { WebPushError } = await import('web-push')
-    return { tick: workers.notifications.tick, logger, render: jest.mocked(render), WebPushError }
+    const ticks = Object.entries(workers)
+        .filter(([name]) => name.startsWith('notification'))
+        .map(([, { tick: tickOfOne }]) => async () => await tickOfOne(() => {}) === true)
+    return {
+        ticks,
+        tick: async () => (await Promise.all(ticks.map(tickOfOne => tickOfOne()))).includes(true),
+        logger,
+        render: jest.mocked(render),
+        WebPushError,
+    }
 }
 
 /** One subscribed to the channel by mail and by push, with one browser. */
 async function createSubscriber(username: string) {
-    const { id: userId } = await createTestUser(username)
+    const user = await createTestUser(username)
+    const { id: userId } = user
     await subscribe(userId, channelId, { email: true, push: true })
     await prisma.browserPushSubscription.create({
         data: {
@@ -466,6 +627,7 @@ async function createSubscriber(username: string) {
             authSecret: `secret of ${username}`,
         },
     })
+    return user
 }
 
 function notify(data: Partial<Prisma.NotificationUncheckedCreateInput> & { title: string }) {
@@ -488,6 +650,38 @@ function minutesAgo(count: number) {
 
 function withClockAt<Result>(time: DateTime, run: () => Promise<Result>) {
     return withClockAhead(time.diffNow().as('hours'), run)
+}
+
+/** Ticks until there is nothing more, as the worker's process does. */
+async function untilIdle(tickOfOne: () => Promise<boolean>) {
+    while (await tickOfOne());
+}
+
+function heldUp() {
+    let arrive: (html: string) => void = () => {}
+    const arrival = new Promise<string>(resolve => {
+        arrive = resolve
+    })
+    return { arrival, arrive: (html: string) => arrive(html) }
+}
+
+/** Gives up waiting after two seconds, for the test to say what is missing. */
+async function waitUntil(isSo: () => boolean) {
+    const giveUpAt = performance.now() + 2000
+    while (!isSo() && performance.now() < giveUpAt) await new Promise(resolve => setTimeout(resolve, 10))
+}
+
+/** Runs something while the database refuses a change, such as `DELETE ON "User"`. */
+async function whileRefused<Result>(change: string, run: () => Promise<Result>) {
+    await prisma.$executeRawUnsafe(
+        "CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'refused'; END $$"
+    )
+    await prisma.$executeRawUnsafe(`CREATE TRIGGER refuse BEFORE ${change} FOR EACH ROW EXECUTE FUNCTION refuse()`)
+    try {
+        return await run()
+    } finally {
+        await prisma.$executeRawUnsafe('DROP FUNCTION refuse() CASCADE')
+    }
 }
 
 function spyOnErrors() {

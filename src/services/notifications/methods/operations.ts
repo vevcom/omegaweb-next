@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { sendNotificationEmails } from './dispatch'
+import { forgetProgress, sendNotificationEmails } from './dispatch'
 import { sendNotificationPushes } from './dispatchPush'
 import { pushRecipientIncluder, weeklyDigest } from './constants'
 import { sendWeeklyDigest } from './dispatchWeekly'
@@ -21,8 +21,7 @@ const digestRetryFrom = new Map<number, number>()
 
 export const notificationMethodOperations = {
     /**
-     * The caller (the notification worker) is responsible for claiming the notification first, so two workers never
-     * dispatch the same one.
+     * The caller is responsible for claiming the notification first, so two workers never dispatch the same one.
      */
     dispatchEmail: defineSubOperation(notificationMethodInternalContract.dispatchEmail, {
         read: false,
@@ -39,6 +38,7 @@ export const notificationMethodOperations = {
                     where: { id: notification.id },
                     data: { emailDispatchedAt: new Date() },
                 })
+                forgetProgress(notification.id)
             }
 
             return outcome
@@ -143,8 +143,6 @@ export const notificationMethodOperations = {
     }),
 
     /**
-     * Called by the notification worker after materializeWeeklyOutbox, never from a request.
-     *
      * @returns How many digests were sent and how many are to be tried again. One that is skipped or given up is neither.
      */
     sendWeeklyMail: defineSubOperation(notificationMethodInternalContract.sendWeeklyMail, {
@@ -181,10 +179,10 @@ export const notificationMethodOperations = {
                 const tried = await sendWeeklyDigest(digest, now)
                 if (tried.fate === 'KEPT') return tried
 
-                digestRetryFrom.delete(digest.user.id)
                 await prisma.weeklyMailOutboxEntry.deleteMany({
                     where: { id: { in: digest.entries.map(entry => entry.id) } },
                 })
+                digestRetryFrom.delete(digest.user.id)
                 return tried
             }
 
