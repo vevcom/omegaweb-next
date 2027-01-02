@@ -8,10 +8,13 @@ import { eventDotRules } from '@/services/events/dotRules'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { useLayoutEffect, useRef } from 'react'
+import type { ControlledProps } from '@/components/Form/Form'
 import type { EventRegistrationNotAttended, RegistrantDotReason } from '@/services/events/registration/types'
 import type { EventKind } from '@/prisma-generated-pn-types'
 
 const NONE: number[] = []
+
+type DotsForReasonSpec = { writes: number | null, props: { reason: RegistrantDotReason, eventKind: EventKind } }
 
 type GiveEventDotProps = { eventKind: EventKind, reasons: readonly RegistrantDotReason[] }
 
@@ -20,19 +23,7 @@ export const GiveEventDotSubmitter = Submitter.fromCapability({
     kinds: {
         ...Form.kinds,
         /** A number of dots, which starts over at what is suggested for each reason picked. */
-        dotsForReason: Form.defineKind.controlled<{
-            writes: number | null,
-            props: { reason: RegistrantDotReason, eventKind: EventKind },
-        }>(undefined, ({ label, field, reason, eventKind }) => <DotsForReason
-            label={label}
-            name={field.name}
-            value={field.value}
-            reason={reason}
-            suggested={eventDotRules.suggested[eventKind][reason]}
-            onChange={field.set}
-            onSuggest={field.setShown}
-            onBlur={field.leave}
-        />),
+        dotsForReason: Form.defineKind.controlled<DotsForReasonSpec>(undefined, DotsForReason),
     },
 }, ({ Field, Values }) => ({ eventKind, reasons }: GiveEventDotProps) => <>
     <Field
@@ -101,30 +92,23 @@ export const GiveDotsToAbsenteesSubmitter = Submitter.fromCapability({
     </Values>
 </>)
 
-function DotsForReason({ label, name, value, reason, suggested, onChange, onSuggest, onBlur }: {
-    label: string,
-    name: string,
-    value: unknown,
-    reason: RegistrantDotReason,
-    suggested: number,
-    onChange: (dots: number | null) => void,
-    onSuggest: (dots: number) => void,
-    onBlur: () => void,
-}) {
+function DotsForReason({ label, field, reason, eventKind }: ControlledProps<DotsForReasonSpec>) {
+    const { value, set, setShown } = field
+    const suggested = eventDotRules.suggested[eventKind][reason]
     const suggestedForRef = useRef(reason)
     useLayoutEffect(() => {
         if (suggestedForRef.current === reason) return
         suggestedForRef.current = reason
-        onSuggest(suggested)
-    }, [reason, suggested, onSuggest])
+        setShown(suggested)
+    }, [reason, suggested, setShown])
 
     return <NumberInput
-        name={name}
+        name={field.name}
         label={label}
         min={1}
         value={typeof value === 'number' ? value : ''}
-        onChange={event => onChange(Number.isNaN(event.target.valueAsNumber) ? null : event.target.valueAsNumber)}
-        onBlur={onBlur}
+        onChange={event => set(Number.isNaN(event.target.valueAsNumber) ? null : event.target.valueAsNumber)}
+        onBlur={field.leave}
     />
 }
 

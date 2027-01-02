@@ -90,11 +90,7 @@ export default function EventAdmin({
             </TabPanel>}
 
             {deregistering && <TabPanel tab="deregistrations">
-                <EventDeregistrations
-                    {...deregistering}
-                    access={setup.access}
-                    severalVariants={event.variants.length > 1}
-                />
+                <EventDeregistrations {...deregistering} access={setup.access} />
             </TabPanel>}
 
             {statistics && <TabPanel tab="statistics">
