@@ -19,5 +19,6 @@ How the code is laid out, and how each part of it works.
 - [Notifications](notifications.md): their channels, who has access to them, and a user's feed
 - [Chat](chat.md)
 - [CMS](cms.md): content edited on the site
+- [Social icons](social-icons.md): links to other platforms, and how a platform is added
 - [The API](api.md): the routes other programs call, and their keys
 - [The docs service](docs.md): how `/docs` shows these pages

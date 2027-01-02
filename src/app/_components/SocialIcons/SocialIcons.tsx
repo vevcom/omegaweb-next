@@ -1,35 +1,41 @@
+import SocialIconsEditor from './SocialIconsEditor'
 import SiteLink from '@/components/SiteLink/SiteLink'
-
 import { externalHref } from '@/lib/sites/href'
+import { socialPlatforms } from '@/services/socialIcons/constants'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import {
-    faXTwitter,
-    faFacebookSquare,
-    faInstagram
-} from '@fortawesome/free-brands-svg-icons'
+import type { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import type { socialIconsContract } from '@/services/socialIcons/contract'
+import type { OwnedSocialIcons } from '@/services/socialIcons/types'
 
-function SocialIcons() {
-    return (
-        <>
-            <SiteLink href={externalHref('https://twitter.com/OmegaVevcom')} target="_blank" aria-label="Omega på X">
-                <FontAwesomeIcon icon={faXTwitter} />
-            </SiteLink>
-            <SiteLink
-                href={externalHref('https://www.facebook.com/SctOmegaBroderskab/')}
-                target="_blank"
-                aria-label="Omega på Facebook"
-            >
-                <FontAwesomeIcon icon={faFacebookSquare} />
-            </SiteLink>
-            <SiteLink
-                href={externalHref('https://www.instagram.com/sctomega/')}
-                target="_blank"
-                aria-label="Omega på Instagram"
-            >
-                <FontAwesomeIcon icon={faInstagram} />
-            </SiteLink>
-        </>
-    )
+type PropTypes = {
+    socialIcons: OwnedSocialIcons,
+    /** Who the links are to, as a screen reader says it: "Omega på Instagram". */
+    owner: string,
+    /** The owner's capability of the icons, which saves them and decides who may. */
+    capability: ClientCapabilities.Of<typeof socialIconsContract.update>,
+    className?: string,
 }
 
-export default SocialIcons
+/** An icon for each platform the owner has a link to. Who may edit them does so in edit mode, also where there are none. */
+export default function SocialIcons({ socialIcons, owner, capability, className = '' }: PropTypes) {
+    return (
+        <div className={`
+            relative w-fit
+            has-[button]:min-w-[70px] has-[button]:min-h-[40px]
+            ${className}
+        `}>
+            {socialIcons.links.map(({ platform, name, link }) => (
+                <SiteLink
+                    key={platform}
+                    href={externalHref(link)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${owner} på ${name}`}
+                >
+                    <FontAwesomeIcon icon={socialPlatforms[platform].icon} />
+                </SiteLink>
+            ))}
+            <SocialIconsEditor inputs={socialIcons.inputs} capability={capability} />
+        </div>
+    )
+}

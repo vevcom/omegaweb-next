@@ -1,0 +1,16 @@
+enum SpecialSocialIcons {
+  FRONTPAGE_FOOTER
+}
+
+// What stands for one owner on other platforms, such as a username, a column for each platform.
+model SocialIcons {
+  id      Int                 @id @default(autoincrement())
+  special SpecialSocialIcons? @unique
+
+  x         String?
+  facebook  String?
+  instagram String?
+  linkedin  String?
+  github    String?
+  strava    String?
+}

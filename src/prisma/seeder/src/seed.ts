@@ -22,6 +22,7 @@ import { seedCabin } from './standardContent/seedCabin'
 import { seedDevApplicationsAndPeriods } from './development/seedDevApplicationsAndPeriods'
 import { seedImages } from './standardContent/seedImages'
 import { seedSpecialCms } from './standardContent/seedSpecialCms'
+import { seedSpecialSocialIcons } from './standardContent/seedSpecialSocialIcons'
 import { seedFlairs } from './standardContent/seedFlairs'
 import { seedNews } from './standardContent/seedNews'
 import { seedCompanies } from './standardContent/seedCompanies'
@@ -43,6 +44,7 @@ export default async function seed({ devData, logging = true }: { devData: boole
         await step('Upserting standard orders', () => seedOrders())
         await step('Upserting standard images', () => seedImages())
         await step('Upserting standard special CMS', () => seedSpecialCms())
+        await step('Upserting standard special social icons', () => seedSpecialSocialIcons())
         await step('Upserting standard news', () => seedNews())
         await step('Upserting standard companies', () => seedCompanies())
         await step('Upserting standard mail', () => seedMail())

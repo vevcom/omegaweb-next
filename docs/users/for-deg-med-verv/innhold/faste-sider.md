@@ -14,11 +14,24 @@ dem.
 3. For å endre en lenke trykker du på den, retter **Tekst** og **URL**, og trykker **Endre lenke**.
 4. Trykk **Gå til innlogget forside** når du er ferdig.
 
-Knappene **Logg inn**, **Ny student** og **For bedrifter** øverst, rundingene **Sosialt**, **Komitéer** og **Næringsliv**,
-og ikonene for sosiale medier kan ikke endres på siden. Må de rettes, spør du VevCom.
+Knappene **Logg inn**, **Ny student** og **For bedrifter** øverst, og rundingene **Sosialt**, **Komitéer** og
+**Næringsliv** kan ikke endres på siden. Må de rettes, spør du VevCom.
 
 Forsiden for dem som er logget inn, fylles av seg selv med det nyeste fra nettsidene. Der kan du
 [løfte noe fram](promo.md).
+
+## Lenkene til sosiale medier
+
+Ikonene nederst på forsiden og under den første teksten for dem som ikke er logget inn, viser de samme lenkene. Endrer du dem
+ett sted, endres de begge steder.
+
+1. Gå til forsiden, og skru på redigeringsmodus.
+2. Trykk på blyanten over ikonene nederst på siden.
+3. Skriv det Omega heter på plattformen, slik feltet viser, eller lim inn adressen til Omegas side der. Tøm feltet for å ta
+   bort et ikon.
+4. Trykk **Lagre**.
+
+Vinduet lukkes, og de nye ikonene vises med en gang.
 
 ## Ny student
 
