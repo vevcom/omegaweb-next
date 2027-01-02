@@ -18,8 +18,11 @@ export const oidcProtocol = {
     /** PKCE with a hashed verifier, RFC 7636 section 4.2. */
     codeChallengeMethod: 'S256',
     tokenSigningAlgorithm: 'ES256',
-    /** Public clients, which prove themselves with PKCE and no secret. */
-    tokenEndpointAuthMethod: 'none',
+    /**
+     * How a client proves who it is, beside the PKCE every client proves itself with: a public one with
+     * nothing, and one with a secret by either way of RFC 6749 section 2.3.1.
+     */
+    tokenEndpointAuthMethods: ['none', 'client_secret_basic', 'client_secret_post'],
     subjectType: 'public',
 } as const
 

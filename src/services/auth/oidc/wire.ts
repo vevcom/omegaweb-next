@@ -5,6 +5,7 @@
  */
 export const oidcWireNames = {
     clientId: 'client_id',
+    clientSecret: 'client_secret',
     redirectUri: 'redirect_uri',
     responseType: 'response_type',
     scope: 'scope',

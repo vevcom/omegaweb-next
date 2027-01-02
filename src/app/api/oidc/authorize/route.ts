@@ -53,10 +53,10 @@ function withParams(uri: string, params: Record<string, string | null>): URL {
  * mistakes are answered here. No session is no failure of the client's: the visitor goes to the
  * login page, in the layout of the site the client named among those it serves, and comes back.
  */
-function respondAuthorizeError(error: ApiError, request: NextRequest): Response {
+async function respondAuthorizeError(error: ApiError, request: NextRequest): Promise<Response> {
     const query = request.nextUrl.searchParams
     const { clientId, redirectUri, state } = fromWire(name => query.get(name), ['clientId', 'redirectUri', 'state'])
-    const client = oidcClientOf(clientId ?? '')
+    const client = await oidcClientOf(clientId ?? '')
     if (!redirectUri || !client?.acceptsRedirectUri(redirectUri)) {
         return oauthErrorResponse({
             errorCode: 'BAD PARAMETERS',

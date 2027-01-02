@@ -1,6 +1,7 @@
 import '@ow-server-only'
 import { domainContextOf } from '@/app/domainContextOfRequest'
 import { Session } from '@/auth/session/Session'
+import { oidcIssuer } from '@/services/auth/oidc/constants'
 import { NextResponse } from 'next/server'
 import type { ApiError } from '@/api/apiHandler'
 import type { ErrorCode, ErrorMessage } from '@/services/error'
@@ -54,6 +55,20 @@ export function oauthErrorResponse(apiError: ApiError): Response {
         { error, error_description: description },
         { status: error === 'server_error' ? 500 : 400, headers: NO_STORE },
     )
+}
+
+/**
+ * The error answer of the token endpoint to a client that did not prove who it is, RFC 6749 section
+ * 5.2: 401 with the scheme it may use to one that tried the header, and 400 as any other to the rest.
+ */
+export function invalidClientResponse({ errors }: ApiError, request: Request): Response {
+    const body = { error: 'invalid_client', error_description: describeError(errors) }
+    return request.headers.has('authorization')
+        ? NextResponse.json(body, {
+            status: 401,
+            headers: { ...NO_STORE, 'WWW-Authenticate': `Basic realm="${oidcIssuer()}"` },
+        })
+        : NextResponse.json(body, { status: 400, headers: NO_STORE })
 }
 
 /** A result as JSON with the headers given, for the documents and the tokens. */

@@ -65,4 +65,7 @@ export const oidcDataFieldSchemas = z.object({
     redirectUri: oidcParamsFieldSchemas.shape.redirectUri,
     code: oidcParamsFieldSchemas.shape.code,
     codeVerifier: oidcParamsFieldSchemas.shape.codeVerifier,
+    /** What a client with a secret proves itself with: a field of the form, or the header of the request as it came. */
+    clientSecret: z.string().nullish(),
+    authorization: z.string().nullish(),
 })

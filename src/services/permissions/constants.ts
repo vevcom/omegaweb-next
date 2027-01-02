@@ -245,6 +245,12 @@ export const permissionConfig = {
         category: 'diverse admin',
         canBeDefault: false,
     },
+    OIDC_ADMIN: {
+        name: 'Innloggingsadministrator',
+        description: 'kan bestemme hvilke andre tjenester som får logge inn brukerne våre',
+        category: 'diverse admin',
+        canBeDefault: false,
+    },
     LOCKER_USE: {
         name: 'Bruke skap',
         description: 'kan opprette skapreservasjoner',

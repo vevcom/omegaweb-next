@@ -21,3 +21,16 @@ model OidcAuthorizationCode {
   expiresAt DateTime
   createdAt DateTime @default(now())
 }
+
+// A service that OIDC_ADMIN has let sign its users in through the provider, see src/services/auth/oidc/services.
+// Those the code declares are no rows.
+model OidcService {
+  id           Int      @id @default(autoincrement())
+  name         String
+  clientId     String   @unique
+  // Where a code may be sent, each matched as it is written.
+  redirectUris String[]
+  scopes       String[]
+  // The sha256 of the service's secret, or null for a public service, which has none.
+  secretHash   String?
+}

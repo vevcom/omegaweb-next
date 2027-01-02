@@ -47,6 +47,7 @@ export const adminRoutes = routes({ site: 'OMEGAWEB', mount: '/admin' }, {
     notificationChannels: page('notification-channels', {
         channel: dynamicPage('[currentId]', by<NotificationChannel>().id('id')),
     }),
+    oidc: page('oidc'),
     omegaMembershipGroups: page('omega-membership-groups'),
     omegaId: page('omegaid'),
     permissionsOfGroups: page('permissions-of-groups', { group: dynamicPage('[groupId]', by<Group>().id('id')) }),

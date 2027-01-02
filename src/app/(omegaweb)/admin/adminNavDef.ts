@@ -26,6 +26,7 @@ import { cabinReleasePeriodCapabilities } from '@/capabilities/cabin/releasePeri
 import { cabinBookingCapabilities } from '@/capabilities/cabin/booking/capabilities'
 import { dotFreezePeriodCapabilities } from '@/capabilities/dots/freezePeriods/capabilities'
 import { apiKeyCapabilities } from '@/capabilities/apiKeys/capabilities'
+import { oidcServiceCapabilities } from '@/capabilities/auth/oidc/services/capabilities'
 import { promoCapabilities } from '@/capabilities/promo/capabilities'
 import { flairCapabilities } from '@/capabilities/flairs/capabilities'
 import { permissionCapabilities } from '@/capabilities/permissions/capabilities'
@@ -201,6 +202,17 @@ export const adminNavDef = defineGroupedNavDef([
                 name: 'API-nøkler',
                 href: adminRoutes.apiKeys.href,
                 needsCapabilities: () => [{ capability: apiKeyCapabilities.readMany }],
+            },
+            {
+                key: 'oidc',
+                name: 'Innlogging til andre tjenester',
+                href: adminRoutes.oidc.href,
+                needsCapabilities: () => [{
+                    allOf: [
+                        { capability: oidcServiceCapabilities.readAll },
+                        { capability: oidcServiceCapabilities.readSpecial },
+                    ],
+                }],
             },
         ],
     },
