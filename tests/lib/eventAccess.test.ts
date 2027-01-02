@@ -1,4 +1,12 @@
-import { canSeeEvent, creatorHoldsDraft, visibilitiesShowingEvent, withNothingPicked } from '@/services/events/auth'
+import {
+    canSeeEvent,
+    creatorHoldsDraft,
+    eventAdminLevel,
+    mayPutCompany,
+    visibilitiesShowingEvent,
+    withNothingPicked,
+} from '@/services/events/auth'
+import { canReadCompanies } from '@/services/careers/companies/auth'
 // eslint-disable-next-line no-restricted-imports -- A test of the authorizer itself, which nothing else hands out.
 import { eventRegistrationContract } from '@/services/events/registration/contract'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
@@ -110,6 +118,23 @@ describe('creatorHoldsDraft', () => {
     test('a draft with administrators, or a published event, is not', () => {
         expect(creatorHoldsDraft(event({ published: false }))).toBe(false)
         expect(creatorHoldsDraft(event({ adminVisibility: noAdministrators }))).toBe(false)
+    })
+})
+
+describe('what a refusal says', () => {
+    test.each([
+        ['a draft', event({ published: false })],
+        ['a published event for those who can register', event({
+            canBeViewedBy: 'CAN_REGISTER', quotaVisibilities: [inGroup(MEMBERS)],
+        })],
+    ])('of %s is why its administrators\' authorizer refuses, and nothing more', (_, access) => {
+        expect(canSeeEvent.data(access).auth(memberOf()).getErrorMessage)
+            .toBe(eventAdminLevel.data(access).auth(memberOf()).getErrorMessage)
+    })
+
+    test('of putting a company on an event is why the companies may not be read', () => {
+        expect(mayPutCompany.data({ setsCompany: true }).auth(memberOf()).getErrorMessage)
+            .toBe(canReadCompanies.auth(memberOf()).getErrorMessage)
     })
 })
 
