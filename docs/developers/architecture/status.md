@@ -53,7 +53,7 @@ production does not start with one that is short enough to guess.
 
 Reading a session takes the database. While it refuses connections, whoever is signed in is answered as a visitor, and
 with one that hangs they wait, so the key is the way in then. The groups of the role are therefore not read for
-whoever gives a key. Another route that takes a key does as `statusSession` in `src/app/api/status/statusCaller.ts`, since
+whoever gives a key. Another handler that takes such a key does as `statusSession` in `src/app/api/status/statusCaller.ts`, since
 `ServerSession.fromNextAuthSession(null)` reads the default permissions from the database.
 
 ```bash

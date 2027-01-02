@@ -1,20 +1,19 @@
-import { oauthErrorOf, providerRoute } from '@/app/api/oidc/provider'
+import { oauthErrorOf } from '@/app/api/oidc/provider'
 import { NO_STORE, jsonWith } from '@/api/jsonWith'
 import { apiHandler } from '@/api/apiHandler'
-import { noSession } from '@/api/noSession'
 import { bearerTokenOf } from '@/api/bearerToken'
 import { oidcOperations } from '@/services/auth/oidc/operations'
 import { NextResponse } from 'next/server'
 import type { ApiError } from '@/api/apiHandler'
 
 /** The userinfo endpoint, OpenID Connect Core section 5.3: the claims of the user the bearer token is for. */
-const handler = providerRoute(apiHandler({
+const handler = apiHandler.ownToken({
+    servedOn: 'auth-domain',
     serviceOperation: oidcOperations.userinfo,
-    session: noSession,
     query: (_, request) => ({ accessToken: bearerTokenOf(request) ?? '' }),
     respond: jsonWith(NO_STORE),
     respondError: respondUserinfoError,
-}))
+})
 
 /**
  * A refusal as RFC 6750 section 3 has it: 401, with the error in the challenge. A failure of the

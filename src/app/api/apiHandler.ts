@@ -1,11 +1,17 @@
 import '@ow-server-only'
+import { asNextRequest } from '@/api/asNextRequest'
+import { statusSession } from '@/api/status/statusCaller'
+import { domainContextOf } from '@/app/domainContextOfRequest'
 import { getHttpErrorCode, ParseError, ServiceError, Smorekopp } from '@/services/error'
 import { ServerSession } from '@/auth/session/ServerSession'
+import { Session } from '@/auth/session/Session'
+import { logoutSession, sessionFromCookie } from '@/auth/sso/session'
 import logger from '@/lib/logger'
 import type { ServiceOperation } from '@/services/serviceOperation'
 import type { ErrorCode, ErrorMessage } from '@/services/error'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { Awaitable } from '@/lib/awaitable'
+import type { ServedOn } from '@/lib/sites/context'
 import type { z } from 'zod'
 
 /** A failure as a route answers it: the code and the messages, which a route shapes as its protocol has it. */
@@ -16,19 +22,19 @@ export type ApiError = {
 
 type Input<ParamsSchema extends z.ZodTypeAny | undefined> = Awaitable<z.input<NonNullable<ParamsSchema>>>
 
-type APIHandler<
+type ApiRoute<
     RawParams,
     Return,
     ParamsSchema extends z.ZodTypeAny | undefined = undefined,
     DataSchema extends z.ZodTypeAny | undefined = undefined,
 > = {
     serviceOperation: ServiceOperation<boolean, Return, ParamsSchema, DataSchema>,
+    /** `'auth-domain'` for a route found only on the domain that signs users in. Served on every domain unless given. */
+    servedOn?: ServedOn,
     /** How the body is read for the operation's data: as JSON unless given, or as a form. */
     body?: 'json' | 'form',
     /** The operation's data from the body as read, which is the data itself unless given. */
     data?: (body: unknown, request: Request) => unknown,
-    /** The session the operation runs as: the one the Authorization header's API key gives unless given. */
-    session?: (request: Request) => Promise<SessionMaybeUser>,
     /** The response to a result: the result as JSON unless given. */
     respond?: (result: Return, request: Request) => Response,
     /** The response to a failure: the code and the messages as JSON, with the code's status, unless given. */
@@ -48,45 +54,62 @@ type APIHandler<
 
 type RouteContext<RawParams> = { params: Promise<RawParams> }
 
-const passThrough = (body: unknown) => body
-
-const sessionFromApiKey = (request: Request) => ServerSession.fromApiKey(request.headers.get('authorization'))
+/**
+ * What makes a route of a service operation: a handler for each place a session comes from. A route takes the one that says
+ * who is calling. Whether they may is the operation's matter.
+ */
+export const apiHandler = {
+    /** The API key in the Authorization header, and the default permissions without one. */
+    apiKey: buildApiHandler(request => ServerSession.fromApiKey(request.headers.get('authorization'))),
+    /** The session cookie of the domain that is asked. */
+    cookie: buildApiHandler(request => sessionFromCookie(asNextRequest(request))),
+    /** No one's session, knowing only the login session that the cookie is of. */
+    logout: buildApiHandler(request => logoutSession(asNextRequest(request))),
+    /** No one's session: the caller is known by a token of the protocol's own, which the route hands to the operation. */
+    ownToken: buildApiHandler(() => Promise.resolve(Session.empty())),
+    /** The session of a signed in user who sends no Authorization header, and no one's for anyone else. */
+    status: buildApiHandler(statusSession),
+} as const
 
 /**
- * A route handler that is a service operation: the request is turned into the operation's params,
- * data and session, and the result or the failure into the response. The defaults are the JSON
- * API's; a protocol with a shape of its own, such as OAuth, gives the hooks it needs.
+ * Makes a handler, by where the session of a request comes from. What it makes turns the request into the operation's
+ * params, data and session, and the result or the failure into the response. The defaults are the JSON API's; a
+ * protocol with a shape of its own, such as OAuth, gives the hooks it needs.
  */
-export function apiHandler<
-    RawParams,
-    Return,
-    ParamsSchema extends z.ZodTypeAny | undefined = undefined,
-    DataSchema extends z.ZodTypeAny | undefined = undefined,
->({
-    serviceOperation,
-    params,
-    query,
-    body = 'json',
-    data = passThrough,
-    session = sessionFromApiKey,
-    respond = respondJson,
-    respondError = respondErrorJson,
-}: APIHandler<RawParams, Return, ParamsSchema, DataSchema>) {
-    return async (request: Request, context?: RouteContext<RawParams>): Promise<Response> => {
+function buildApiHandler(sessionOf: (request: Request) => Promise<SessionMaybeUser>) {
+    return <
+        RawParams,
+        Return,
+        ParamsSchema extends z.ZodTypeAny | undefined = undefined,
+        DataSchema extends z.ZodTypeAny | undefined = undefined,
+    >({
+        serviceOperation,
+        servedOn,
+        params,
+        query,
+        body = 'json',
+        data = passThrough,
+        respond = respondJson,
+        respondError = respondErrorJson,
+    }: ApiRoute<RawParams, Return, ParamsSchema, DataSchema>) => async (
+        request: Request,
+        context?: RouteContext<RawParams>,
+    ): Promise<Response> => {
+        if (!isServedHere(request, servedOn)) return respondNotFound()
         try {
-            const currentSession = await session(request)
+            const session = await sessionOf(request)
             const rawBody = serviceOperation.dataSchema ? await readBody(request, body) : undefined
             let parsedParams: unknown
             if (query) {
                 parsedParams = await query(new URL(request.url).searchParams, request)
             } else if (params) {
                 const rawParams = await (context?.params ?? Promise.resolve(undefined as RawParams))
-                parsedParams = await params(rawParams, request, currentSession)
+                parsedParams = await params(rawParams, request, session)
             }
             const result = await serviceOperation<'UNSAFE'>({
                 params: parsedParams,
                 data: rawBody === undefined ? undefined : data(rawBody, request),
-                session: currentSession,
+                session,
                 retryKey: request.headers.get('idempotency-key') ?? undefined,
             })
             return respond(result, request)
@@ -94,6 +117,18 @@ export function apiHandler<
             return await respondError(apiErrorOf(error), request)
         }
     }
+}
+
+function isServedHere(request: Request, servedOn: ServedOn | undefined): boolean {
+    return servedOn === undefined || domainContextOf(asNextRequest(request)).isAuthDomain()
+}
+
+function respondNotFound(): Response {
+    return new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain' } })
+}
+
+function passThrough(body: unknown) {
+    return body
 }
 
 /** The body as the operation's data is read from it. A body that is not what it should be is BAD DATA. */

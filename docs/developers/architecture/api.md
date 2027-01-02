@@ -4,19 +4,42 @@ Programs that are not the website, such as the kiosk of a shop, reach the servic
 `src/app/api/v1/`. The website itself never uses them: a page calls operations through server
 capabilities and a client component calls actions, see [Calling services](../frontend/calling-services.md).
 
-**A route of the API is a service operation and nothing more.** `apiHandler` from `src/app/api/apiHandler.ts`
-makes the handler of an operation, so the operation's schemas check the input and its authorizer decides who may
-call it. A route holds no business logic, no authorization and no schema of its own. The whole of
-`src/app/api/v1/shops/route.ts` is
+**A route of the API is a service operation and nothing more.** `apiHandler.apiKey` from
+`src/app/api/apiHandler.ts` makes the route of an operation, run with the session of the API key, so the
+operation's schemas check the input and its authorizer decides who may call it. A route holds no business logic, no
+authorization and no schema of its own. The whole of `src/app/api/v1/shops/route.ts` is
 
 ```ts
 import { apiHandler } from '@/api/apiHandler'
 import { shopOperations } from '@/services/shop/shop/operations'
 
-export const GET = apiHandler({
+export const GET = apiHandler.apiKey({
     serviceOperation: shopOperations.readMany,
 })
 ```
+
+## The handlers
+
+`apiHandler` holds a handler for each place a session comes from. **The handler says who is calling, and the operation's
+authorizer whether they may**, so a route takes the handler of its caller also when its operation is open to all. There
+is no default, and a route gives no session of its own.
+
+| The handler | The session |
+|---|---|
+| `apiHandler.apiKey` | The API key's, or the default permissions without one |
+| `apiHandler.cookie` | That of the session cookie of the domain that is asked |
+| `apiHandler.logout` | No one's, but it knows the login session that the cookie is of |
+| `apiHandler.ownToken` | No one's: the caller is known by a token of the protocol's own, which the route hands to the operation |
+| `apiHandler.status` | That of a signed in user who sends no `Authorization` header, and no one's for anyone else |
+
+A session from another place is one more attribute of `apiHandler`, made there with `buildApiHandler` and named for where
+the session comes from. No handler is made anywhere else.
+
+### Where a route is served
+
+A route is served on every domain. One with `servedOn: 'auth-domain'`, the option `serverPage` has for a page, answers
+only on the domain that signs users in, see [Authentication](authentication.md). On any other it is `404` before
+anything else runs, and never a redirect. Every route of the OIDC provider has it.
 
 ## The key
 
@@ -159,7 +182,7 @@ how they are kept.
 
 1. Write the operation as any other, with an authorizer a permission can pass, see
    [Services](services/index.md) and [Authorizers](authorizers.md).
-2. Add `route.ts` under `src/app/api/v1/`, exporting `apiHandler({ serviceOperation })` as the method it answers.
+2. Add `route.ts` under `src/app/api/v1/`, exporting `apiHandler.apiKey({ serviceOperation })` as the method it answers.
 3. An operation with params is given them by `params`, from the parts of the path, or by `query`, from the query
    string, never both. `src/app/api/v1/products/route.ts` uses `query`, and
    `src/app/api/v1/users/[username]/route.ts` uses `params`. The body is the operation's data.
@@ -170,7 +193,7 @@ Query parameters are text, so a route turns one into the type its schema wants, 
 
 ## Routes that are not the API
 
-These answer a protocol or a service of ours, and take no API key:
+These answer a protocol or a service of ours, and need no API key:
 
 - `/api/health` answers `OK`, for the healthcheck.
 - `/api/status` lists what there is to know of whether the site works, see [The status of the site](status.md). It takes a

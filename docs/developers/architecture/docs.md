@@ -92,9 +92,11 @@ beside each other are both in the list, but only one of them is served, as html 
 [rules for names](../writing-docs.md#where-a-page-goes) forbid it.
 
 A failure the two routes answer has the status of its error code and a body of plain text: 404 for a page that does not
-exist or an app without docs, and 500 where the docs server fails. What Next answers before a route is reached is Next's
-own, such as the html not-found page at `/docs/md` alone. A list that lacks something says so above its first section, and
-is a 500 only when no tab can be read.
+exist or an app without docs, and 500 where the docs server fails. Both take [the key](api.md#the-key) as the API does,
+and need none: a header that is no API key is a 400, and a key that is unknown, wrong, inactive or expired a 401. Every
+request is a 500 while the default permissions cannot be read, since its session has them. What Next answers before a
+route is reached is Next's own, such as the html not-found page at `/docs/md` alone. A list that lacks something says so
+above its first section. A tab that cannot be read is left out of it, and where none can be read the list is a 500.
 
 ## When something fails
 

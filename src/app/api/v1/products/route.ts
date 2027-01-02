@@ -2,7 +2,7 @@ import { apiHandler } from '@/api/apiHandler'
 import { ServiceError } from '@/services/error'
 import { productOperations } from '@/services/shop/product/operations'
 
-export const GET = apiHandler({
+export const GET = apiHandler.apiKey({
     serviceOperation: productOperations.readByBarCode,
     query: searchParams => {
         const shopId = searchParams.get('shopId')

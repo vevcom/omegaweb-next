@@ -3,6 +3,7 @@ import { Require } from '@/auth/authorizer/Require'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
+import { apiKeyOperations } from '@/services/apiKeys/operations'
 import { actOf, forgetOldActs, retryGuardKeptMs, runOnce } from '@/services/retryGuard'
 import { defineContract } from '@/services/serviceContract'
 import { defineOperation } from '@/services/serviceOperation'
@@ -315,11 +316,13 @@ describe('the callers that pass a key', () => {
     })
 
     test('a route guards a call by its Idempotency-Key header, and runs one without it unguarded', async () => {
-        const handler = apiHandler({ serviceOperation: operations.create, session: () => Promise.resolve(kiosk) })
+        const { id, key: authorization } = await apiKeyOperations.create.internalCall({ data: { name: 'retryGuardTest' } })
+        await apiKeyOperations.update.internalCall({ params: { id }, data: { permissions: ['BULSHIT_WRITE'] } })
+        const handler = apiHandler.apiKey({ serviceOperation: operations.create })
         const post = (quote: string, key?: string) => handler(new Request('https://omega.ntnu.no/api/v1/test', {
             method: 'POST',
             body: JSON.stringify({ quote }),
-            headers: key ? { 'Idempotency-Key': key } : {},
+            headers: { authorization, ...(key ? { 'Idempotency-Key': key } : {}) },
         }))
 
         const first = await post('route', keyOf('route'))

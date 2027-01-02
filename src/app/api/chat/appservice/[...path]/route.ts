@@ -1,6 +1,5 @@
 import { apiHandler } from '@/api/apiHandler'
 import { bearerTokenOf } from '@/api/bearerToken'
-import { noSession } from '@/api/noSession'
 import { chatAppserviceOperations } from '@/services/chat/appservice/operations'
 import type { ApiError } from '@/api/apiHandler'
 
@@ -15,9 +14,8 @@ function matrixErrorResponse({ errorCode, errors }: ApiError): Response {
     return isWrongToken ? matrixError(403, 'M_FORBIDDEN', error) : matrixError(500, 'M_UNKNOWN', error)
 }
 
-const receiveTransaction = apiHandler({
+const receiveTransaction = apiHandler.ownToken({
     serviceOperation: chatAppserviceOperations.receiveTransaction,
-    session: noSession,
     params: (routeParams: unknown, request) => ({
         homeserverToken: bearerTokenOf(request),
     }),

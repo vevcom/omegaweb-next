@@ -3,7 +3,7 @@ import { apiHandler } from '@/api/apiHandler'
 import { userOperations } from '@/services/users/operations'
 import { ServiceError } from '@/services/error'
 
-export const GET = apiHandler({
+export const GET = apiHandler.apiKey({
     serviceOperation: userOperations.readUserWithBalance,
     query: searchParams => {
         const studentCard = searchParams.get('studentCard')
@@ -16,6 +16,6 @@ export const GET = apiHandler({
     },
 })
 
-export const POST = apiHandler({
+export const POST = apiHandler.apiKey({
     serviceOperation: userOperations.create
 })
