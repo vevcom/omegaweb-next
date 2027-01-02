@@ -1,5 +1,15 @@
 import '@ow-server-only'
-import { allowedExtensions, avifConvertionOptions, imageSizes, maxImageInputPixels } from './constants'
+import {
+    allowedExtensions,
+    avifConvertionOptions,
+    avifSizesSmallestFirst,
+    imageSizes,
+    imageVariants,
+    jpegVariant,
+    maxImageInputPixels,
+    tinySize,
+    type ImageVariant,
+} from './constants'
 import { implementStore } from '@/services/store/implement'
 import { ServiceError } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
@@ -19,29 +29,20 @@ export const originalImageStore = implementStore({
 })
 
 /**
- * The resized variants of the raster images. They can be made again from the originals, so they
- * are kept on the store volume, out of the bucket and its limit on objects.
+ * The resized variants of the raster images, the jpeg among them. They can be made again from the
+ * originals, so they are kept on the store volume, out of the bucket and its limit on objects.
  *
  * An image that has lost a variant loses the record of them all, which is what makes the image
  * worker process it again. The variants it had are orphans from then on.
  */
 export const cacheImageStore = implementStore({
     purpose: 'CACHE_IMAGE',
-    allowedExtensions: ['avif'],
+    allowedExtensions: ['avif', 'jpeg'],
     preferredLocation: 'VOLUME',
-    owners: ['microSizeOf', 'tinySizeOf', 'smallSizeOf', 'mediumSizeOf', 'largeSizeOf', 'hugeSizeOf'],
+    owners: imageVariants.map(({ storeOwner }) => storeOwner),
     repairLost: async names => {
         const processedFiles = await prisma.processedImageFiles.findMany({
-            where: {
-                OR: [
-                    { fsLocationMicroSize: { in: names } },
-                    { fsLocationTinySize: { in: names } },
-                    { fsLocationSmallSize: { in: names } },
-                    { fsLocationMediumSize: { in: names } },
-                    { fsLocationLargeSize: { in: names } },
-                    { fsLocationHugeSize: { in: names } },
-                ],
-            },
+            where: { OR: imageVariants.map(({ columns }) => ({ [columns.fsLocation]: { in: names } })) },
             select: { imageId: true },
         })
         const imageIds = processedFiles.map(files => files.imageId)
@@ -76,34 +77,31 @@ async function createResizedAvifInStore(buffer: Buffer, width: number) {
 }
 
 /**
- * Produces one avif variant per size tier.
- * tiny is always produced. Every other tier, including micro, is skipped once its target
- * width matches an already produced tier, so no two tiers ever store the same image twice.
+ * Makes the avifs, and gives what the row records of them. The ones written before a failure are left as
+ * orphans, which the store destroys.
  */
-type VariantFile = Awaited<ReturnType<typeof createResizedAvifInStore>>
-type LargerTier = 'small' | 'medium' | 'large' | 'huge'
-
 export async function createRasterVariants(buffer: Buffer) {
-    const { width: sourceWidth = imageSizes.huge } = await sharp(buffer, { limitInputPixels: maxImageInputPixels })
-        .metadata()
+    const { width: sourceWidth = Infinity } = await sharp(buffer, { limitInputPixels: maxImageInputPixels }).metadata()
+    const createAtMost = async (width: number) => await createResizedAvifInStore(buffer, Math.min(width, sourceWidth))
 
-    // The variants written before a failure are left as orphans, which the store destroys.
-    const tinyWidth = Math.min(imageSizes.tiny, sourceWidth)
-    const tiny = await createResizedAvifInStore(buffer, tinyWidth)
-
-    const microWidth = Math.min(imageSizes.micro, sourceWidth)
-    const micro = microWidth === tinyWidth ? undefined : await createResizedAvifInStore(buffer, microWidth)
-
-    let lastWidth = tinyWidth
-    const rest: Partial<Record<LargerTier, VariantFile>> = {}
-    for (const tier of ['small', 'medium', 'large', 'huge'] as const) {
-        const targetWidth = Math.min(imageSizes[tier], sourceWidth)
-        if (targetWidth === lastWidth) continue
-        rest[tier] = await createResizedAvifInStore(buffer, targetWidth)
-        lastWidth = targetWidth
+    const tiny = await createAtMost(tinySize.maxWidth)
+    const made: MadeVariant[] = [{ ...tinySize, file: tiny }]
+    for (const size of otherSizesWithOwnWidth(sourceWidth)) {
+        made.push({ ...size, file: await createAtMost(size.maxWidth) })
     }
+    return { fsLocationTinySize: tiny.fsLocation, ...recordOf(made) }
+}
 
-    return { micro, tiny, ...rest }
+/** Makes the jpeg, whatever the size of the source and never enlarged, and gives what the row records of it. */
+export async function createJpegVariant(buffer: Buffer) {
+    const { data, info } = await sharp(buffer, { limitInputPixels: maxImageInputPixels })
+        .autoOrient()
+        .resize({ width: jpegVariant.maxWidth, withoutEnlargement: true })
+        .flatten({ background: jpegVariant.background })
+        .jpeg({ quality: jpegVariant.quality })
+        .toBuffer({ resolveWithObject: true })
+    const { name } = await cacheImageStore.createFile(data)
+    return recordOf([{ ...jpegVariant, file: { fsLocation: name, width: info.width, height: info.height } }])
 }
 
 /**
@@ -123,4 +121,26 @@ export async function placeholderDataUrlOf(buffer: Buffer): Promise<string> {
             } megapiksler.`,
         }])
     }
+}
+
+function otherSizesWithOwnWidth(sourceWidth: number) {
+    const widthOf = (size: ImageVariant) => Math.min(size.maxWidth, sourceWidth)
+    const others = avifSizesSmallestFirst.filter(size => size !== tinySize)
+    return others.filter((size, index) => (
+        [tinySize, ...others.slice(0, index)].every(earlier => widthOf(earlier) !== widthOf(size))
+    ))
+}
+
+type Columns = ImageVariant['columns']
+type MadeVariant = { columns: Columns, file: { fsLocation: string, width: number, height: number } }
+
+/** Assigned column by column, since the compiler does not check the value of a computed key. */
+function recordOf(made: MadeVariant[]) {
+    const record: Partial<Record<Columns['fsLocation'], string> & Record<Columns['width' | 'height'], number>> = {}
+    for (const { columns, file } of made) {
+        record[columns.fsLocation] = file.fsLocation
+        record[columns.width] = file.width
+        record[columns.height] = file.height
+    }
+    return record
 }

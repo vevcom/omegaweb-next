@@ -1,17 +1,20 @@
 import '@ow-server-only'
 import { prisma } from '@/prisma-pn-client-instance'
+import logger from '@/lib/logger'
 import { imageOperations } from '@/services/images/subservice/operations'
+import { processNextImage } from '@/services/images/subservice/processingQueue'
 import { cacheImageStore, originalImageStore } from '@/services/images/subservice/imageFiles'
 import { fileSystemBackend } from '@/services/store/backends/fileSystem'
 import { storeUpkeep } from '@/services/store/constants'
-import { allowedExtensions } from '@/services/images/subservice/constants'
+import { allowedExtensions, imageProcessing } from '@/services/images/subservice/constants'
 import { visibilityOperations } from '@/services/visibility/operations'
 import { committeeLogoCollection } from '@/services/groups/committees/committeeLogoCollection'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
 import { imageSourceForResolution, srcSetForImage } from '@/lib/images/imageSource'
 import { testSession } from 'tests/utils'
 import { beforeEach, describe, expect, jest, test } from '@jest/globals'
-import { access, unlink } from 'fs/promises'
+import sharp from 'sharp'
+import { access, readFile, unlink } from 'fs/promises'
 import { join } from 'path'
 
 let collectionId: number
@@ -57,8 +60,8 @@ async function createTestCollection(): Promise<number> {
  * Uploads a raster image and runs the variant processing the background worker would otherwise
  * do, so the image ends up with every file it can have in the store.
  */
-async function uploadAndProcessImage(imageName: string) {
-    const imageFile = new File([pngBuffer], 'test.png', { type: 'image/png' })
+async function uploadAndProcessImage(imageName: string, content: Buffer<ArrayBuffer> = pngBuffer) {
+    const imageFile = new File([content], 'test.png', { type: 'image/png' })
     const uploaded = await imageOperations.uploadImage.internalCall({
         prisma,
         params: { collectionId, uploadAsStandardImage: null, allowedExtensions },
@@ -81,11 +84,12 @@ async function uploadAndProcessImage(imageName: string) {
         where: { id: uploaded.id },
         include: { processedFiles: true },
     })
-    if (!processedFiles) throw new Error('Image variants were not processed')
+    if (!processedFiles?.fsLocationJpeg) throw new Error('Image variants were not processed')
 
     return {
         ...image,
         processedFiles,
+        fsLocationJpeg: processedFiles.fsLocationJpeg,
         // The 1x1 test fixture is narrower than every tier above tiny. Those tiers get skipped
         // and come back null here. See createRasterVariants.
         allFsLocations: [
@@ -96,8 +100,13 @@ async function uploadAndProcessImage(imageName: string) {
             processedFiles.fsLocationMediumSize,
             processedFiles.fsLocationLargeSize,
             processedFiles.fsLocationHugeSize,
+            processedFiles.fsLocationJpeg,
         ].filter((fsLocation): fsLocation is string => fsLocation !== null),
     }
+}
+
+async function plainPng(width: number, height: number) {
+    return await sharp({ create: { width, height, channels: 3, background: '#336699' } }).png().toBuffer()
 }
 
 async function expectFilesExist(fsLocations: string[], exists: boolean) {
@@ -196,6 +205,306 @@ describe('processImageVariants', () => {
 
         read.mockRestore()
         write.mockRestore()
+    })
+})
+
+describe('the image worker', () => {
+    // The fixtures of the test database wait to be processed too.
+    beforeEach(async () => {
+        await prisma.image.updateMany({ data: { processingAttempts: 1000 } })
+    })
+
+    const upload = async (
+        content: Buffer<ArrayBuffer> | string,
+        type = 'image/png',
+    ) => await imageOperations.uploadImage.internalCall({
+        prisma,
+        params: { collectionId, uploadAsStandardImage: null, allowedExtensions },
+        data: {
+            imageFile: new File([content], 'test', { type }),
+            imageName: 'Worked Image',
+            imageAlt: 'Worked alt text',
+            imageLicenseId: undefined,
+            imageCredit: undefined,
+        },
+    })
+    const read = async (id: number) => await prisma.image.findUniqueOrThrow({
+        where: { id },
+        include: { processedFiles: true },
+    })
+    const jpegOf = async (id: number) => {
+        const { processedFiles } = await read(id)
+        if (!processedFiles?.fsLocationJpeg) throw new Error('The image has no jpeg')
+        const content = await readFile(storePath(processedFiles.fsLocationJpeg))
+        const { format, width, height, exif, icc, xmp, iptc } = await sharp(content).metadata()
+        expect({ width: processedFiles.widthJpeg, height: processedFiles.heightJpeg }).toEqual({ width, height })
+        const { data, info } = await sharp(content).raw().toBuffer({ resolveWithObject: true })
+        const pixel = (x: number, y: number) => {
+            const at = (y * info.width + x) * info.channels
+            return Array.from(data.subarray(at, at + 3))
+        }
+        return { format, width, height, pixel, metadata: { exif, icc, xmp, iptc } }
+    }
+    /** The width of each avif the image has. What is recorded of an avif is seen to be true of its file. */
+    const avifsOf = async (id: number) => {
+        const { processedFiles: files } = await read(id)
+        if (!files) throw new Error('The image has no processed files')
+        const recorded = {
+            micro: [files.fsLocationMicroSize, files.widthMicroSize, files.heightMicroSize],
+            tiny: [files.fsLocationTinySize, files.widthTinySize, files.heightTinySize],
+            small: [files.fsLocationSmallSize, files.widthSmallSize, files.heightSmallSize],
+            medium: [files.fsLocationMediumSize, files.widthMediumSize, files.heightMediumSize],
+            large: [files.fsLocationLargeSize, files.widthLargeSize, files.heightLargeSize],
+            huge: [files.fsLocationHugeSize, files.widthHugeSize, files.heightHugeSize],
+        } satisfies Record<string, [string | null, number | null, number | null]>
+        const made: [string, number][] = []
+        for (const [size, [name, width, height]] of Object.entries(recorded)) {
+            const file = name === null ? null : await sharp(await readFile(storePath(name))).metadata()
+            expect({ size, width, height }).toEqual({ size, width: file?.width ?? null, height: file?.height ?? null })
+            if (file) made.push([size, file.width])
+        }
+        return Object.fromEntries(made)
+    }
+    /** Lets the worker claim the image again without waiting for its claim to go stale. */
+    const staleClaim = async (id: number) => await prisma.image.update({
+        where: { id },
+        data: { processingStartedAt: new Date(Date.now() - 2 * imageProcessing.staleClaimMinutes * 60 * 1000) },
+    })
+    /** Makes the image one of those processed before there was a jpeg. */
+    const takeJpeg = async (id: number) => {
+        await prisma.processedImageFiles.update({
+            where: { imageId: id },
+            data: { fsLocationJpeg: null, widthJpeg: null, heightJpeg: null },
+        })
+        await staleClaim(id)
+    }
+
+    test('gives a new image every size and a jpeg', async () => {
+        const { id } = await upload(await plainPng(2000, 1000))
+
+        expect(await processNextImage()).toBe(true)
+
+        const { processedFiles } = await read(id)
+        expect(processedFiles).toMatchObject({
+            widthMicroSize: 160,
+            widthTinySize: 320,
+            widthSmallSize: 640,
+            widthMediumSize: 960,
+            widthLargeSize: 1280,
+            widthHugeSize: 1920,
+        })
+        expect(await jpegOf(id)).toMatchObject({ format: 'jpeg', width: 1200, height: 600 })
+        await staleClaim(id)
+        expect(await processNextImage()).toBe(false)
+    })
+
+    test.each([
+        [1, { tiny: 1 }],
+        [160, { tiny: 160 }],
+        [161, { micro: 160, tiny: 161 }],
+        [320, { micro: 160, tiny: 320 }],
+        [321, { micro: 160, tiny: 320, small: 321 }],
+        [640, { micro: 160, tiny: 320, small: 640 }],
+        [641, { micro: 160, tiny: 320, small: 640, medium: 641 }],
+        [960, { micro: 160, tiny: 320, small: 640, medium: 960 }],
+        [961, { micro: 160, tiny: 320, small: 640, medium: 960, large: 961 }],
+        [1280, { micro: 160, tiny: 320, small: 640, medium: 960, large: 1280 }],
+        [1281, { micro: 160, tiny: 320, small: 640, medium: 960, large: 1280, huge: 1281 }],
+        [1920, { micro: 160, tiny: 320, small: 640, medium: 960, large: 1280, huge: 1920 }],
+        [1921, { micro: 160, tiny: 320, small: 640, medium: 960, large: 1280, huge: 1920 }],
+    ])('makes each size of an image %i wide that gives a width of its own', async (width, sizes) => {
+        const { id } = await upload(await plainPng(width, 64))
+
+        expect(await processNextImage()).toBe(true)
+
+        expect(await avifsOf(id)).toEqual(sizes)
+    })
+
+    test('gives a small image tiny and a jpeg of its own size, and does not claim it again', async () => {
+        const { id } = await upload(await plainPng(100, 50))
+
+        expect(await processNextImage()).toBe(true)
+
+        const { processedFiles } = await read(id)
+        expect(processedFiles).toMatchObject({ widthTinySize: 100, fsLocationSmallSize: null, fsLocationHugeSize: null })
+        expect(await jpegOf(id)).toMatchObject({ format: 'jpeg', width: 100, height: 50 })
+        await staleClaim(id)
+        expect(await processNextImage()).toBe(false)
+    })
+
+    test('gives an image that lacks only its jpeg the jpeg alone', async () => {
+        const { id } = await upload(await plainPng(700, 350))
+        await processNextImage()
+        await takeJpeg(id)
+        const before = (await read(id)).processedFiles
+        if (!before?.fsLocationSmallSize) throw new Error('The image has no small size')
+        const avifs = [before.fsLocationTinySize, before.fsLocationSmallSize]
+        const contents = async () => await Promise.all(avifs.map(name => readFile(storePath(name))))
+        const contentsBefore = await contents()
+        const filesBefore = await prisma.storeFile.count()
+
+        expect(await processNextImage()).toBe(true)
+
+        const after = (await read(id)).processedFiles
+        expect(after).toEqual({ ...before, fsLocationJpeg: expect.any(String), widthJpeg: 700, heightJpeg: 350 })
+        expect(await contents()).toEqual(contentsBefore)
+        expect(await prisma.storeFile.count()).toBe(filesBefore + 1)
+    })
+
+    test('makes the jpeg of an image that took every attempt to get its sizes', async () => {
+        const { id } = await upload(pngBuffer)
+        await processNextImage()
+        await takeJpeg(id)
+        await prisma.image.update({ where: { id }, data: { processingAttempts: imageProcessing.maxAttempts } })
+
+        expect(await processNextImage()).toBe(true)
+        expect((await jpegOf(id)).format).toBe('jpeg')
+    })
+
+    test('takes an image with nothing to show before one that lacks only its jpeg', async () => {
+        const older = await upload(pngBuffer)
+        await processNextImage()
+        await takeJpeg(older.id)
+        const newer = await upload(pngBuffer)
+
+        await processNextImage()
+        expect((await read(newer.id)).processedFiles).not.toBeNull()
+        expect((await read(older.id)).processedFiles?.fsLocationJpeg).toBeNull()
+    })
+
+    test('never claims an svg', async () => {
+        const { id } = await upload('<svg xmlns="http://www.w3.org/2000/svg"></svg>', 'image/svg+xml')
+
+        expect(await processNextImage()).toBe(false)
+        expect(await read(id)).toMatchObject({ processedFiles: null, processingAttempts: 0 })
+    })
+
+    test('counts an attempt for a jpeg that fails, tries it again, and gives it up in the end', async () => {
+        const { id } = await upload(pngBuffer)
+        await processNextImage()
+        await takeJpeg(id)
+        const storeRead = jest.spyOn(fileSystemBackend, 'read')
+
+        storeRead.mockResolvedValueOnce(null)
+        await processNextImage()
+        expect(await read(id)).toMatchObject({ processingAttempts: 2, processedFiles: { fsLocationJpeg: null } })
+        expect((await read(id)).processingError).not.toBeNull()
+        // The claim of a failed attempt stands until it is stale.
+        expect(await processNextImage()).toBe(false)
+
+        await staleClaim(id)
+        storeRead.mockRejectedValueOnce(new Error('The store did not answer'))
+        await processNextImage()
+        expect((await read(id)).processingAttempts).toBe(2)
+
+        await prisma.image.update({ where: { id }, data: { processingAttempts: imageProcessing.maxAttemptsForJpeg } })
+        await staleClaim(id)
+        expect(await processNextImage()).toBe(false)
+
+        await prisma.image.update({ where: { id }, data: { processingAttempts: 2 } })
+        expect(await processNextImage()).toBe(true)
+        expect((await jpegOf(id)).format).toBe('jpeg')
+        storeRead.mockRestore()
+    })
+
+    test('gives up an image with no sizes at the attempts of the sizes', async () => {
+        const { id } = await upload(pngBuffer)
+        await prisma.image.update({ where: { id }, data: { processingAttempts: imageProcessing.maxAttempts } })
+
+        expect(await processNextImage()).toBe(false)
+    })
+
+    test('keeps the sizes of a new image whose jpeg fails', async () => {
+        const { id } = await upload(pngBuffer)
+        const write = fileSystemBackend.write
+        const failing = jest.spyOn(fileSystemBackend, 'write').mockImplementation(async (key, content) => {
+            if (key.endsWith('.jpeg')) throw new Error('The store did not answer')
+            await write(key, content)
+        })
+
+        await processNextImage()
+        failing.mockRestore()
+
+        const { processedFiles } = await read(id)
+        expect(processedFiles).toMatchObject({ fsLocationTinySize: expect.any(String), fsLocationJpeg: null })
+    })
+
+    test('does not write the jpeg of a file that was replaced meanwhile into the row of the new one', async () => {
+        const { id } = await upload(pngBuffer)
+        await processNextImage()
+        await takeJpeg(id)
+        const write = fileSystemBackend.write
+        const replacing = jest.spyOn(fileSystemBackend, 'write').mockImplementationOnce(async (key, content) => {
+            await write(key, content)
+            const { id: rowId, ...row } = await prisma.processedImageFiles.delete({ where: { imageId: id } })
+            await prisma.processedImageFiles.create({ data: { ...row, id: rowId + 1000 } })
+        })
+
+        await processNextImage()
+        replacing.mockRestore()
+
+        expect((await read(id)).processedFiles?.fsLocationJpeg).toBeNull()
+    })
+
+    test('does not hold it against an image that its file is replaced while the jpeg is made', async () => {
+        const { id } = await upload(await plainPng(20, 10))
+        await processNextImage()
+        await takeJpeg(id)
+        const write = fileSystemBackend.write
+        const replacing = jest.spyOn(fileSystemBackend, 'write').mockImplementationOnce(async (key, content) => {
+            await write(key, content)
+            await imageOperations.replaceImageFile.internalCall({
+                prisma,
+                params: { imageId: id, allowedExtensions },
+                data: { imageFile: new File([await plainPng(40, 30)], 'new.png', { type: 'image/png' }) },
+            })
+        })
+        const error = jest.spyOn(logger, 'error')
+
+        await processNextImage()
+        replacing.mockRestore()
+
+        expect(error).not.toHaveBeenCalled()
+        error.mockRestore()
+        expect(await read(id)).toMatchObject({ processedFiles: null, processingAttempts: 0, processingError: null })
+
+        expect(await processNextImage()).toBe(true)
+        expect(await jpegOf(id)).toMatchObject({ width: 40, height: 30 })
+    })
+
+    test('keeps nothing of what a photo tells beside its picture, such as where it was taken', async () => {
+        const photo = await sharp({ create: { width: 20, height: 10, channels: 3, background: '#336699' } })
+            .withExif({ IFD0: { Copyright: 'Someone' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '63/1 25/1 0/1' } })
+            .withXmp('<x:xmpmeta xmlns:x="adobe:ns:meta/"></x:xmpmeta>')
+            .withIccProfile('p3')
+            .jpeg()
+            .toBuffer()
+        expect(await sharp(photo).metadata()).toMatchObject({
+            exif: expect.any(Buffer),
+            xmp: expect.any(Buffer),
+            icc: expect.any(Buffer),
+        })
+        const { id } = await upload(Buffer.from(photo), 'image/jpeg')
+
+        await processNextImage()
+
+        expect((await jpegOf(id)).metadata).toEqual({ exif: undefined, icc: undefined, xmp: undefined, iptc: undefined })
+    })
+
+    test('lays a transparent image on white, and turns one the way its exif says', async () => {
+        const transparent = await upload(await sharp({
+            create: { width: 20, height: 10, channels: 4, background: 'transparent' },
+        }).png().toBuffer())
+        await processNextImage()
+        expect((await jpegOf(transparent.id)).pixel(5, 5)).toEqual([255, 255, 255])
+
+        const onItsSide = await upload(
+            await sharp({ create: { width: 200, height: 100, channels: 3, background: '#336699' } })
+                .withMetadata({ orientation: 6 }).jpeg().toBuffer(),
+            'image/jpeg',
+        )
+        await processNextImage()
+        expect(await jpegOf(onItsSide.id)).toMatchObject({ width: 100, height: 200 })
     })
 })
 
@@ -309,6 +618,15 @@ describe('destroyCollection', () => {
 })
 
 describe('a lost variant', () => {
+    test('has its image processed again when it is the jpeg', async () => {
+        const image = await uploadAndProcessImage('Lost Jpeg Image')
+        await unlink(storePath(image.fsLocationJpeg))
+
+        await cacheImageStore.worker.tick(() => undefined)
+
+        expect(await prisma.processedImageFiles.findUnique({ where: { imageId: image.id } })).toBeNull()
+    })
+
     test('has its image processed again by the worker of the variants', async () => {
         const image = await uploadAndProcessImage('Lost Variant Image')
         await unlink(storePath(image.processedFiles.fsLocationTinySize))
@@ -341,11 +659,48 @@ describe('a lost variant', () => {
         expect(await fileExists(image.fsLocationOriginal)).toBe(true)
     })
 
-    test('leaves an image alone while every variant is there', async () => {
-        const image = await uploadAndProcessImage('Whole Image')
+    test.each([
+        'fsLocationMicroSize',
+        'fsLocationTinySize',
+        'fsLocationSmallSize',
+        'fsLocationMediumSize',
+        'fsLocationLargeSize',
+        'fsLocationHugeSize',
+        'fsLocationJpeg',
+    ] as const)('has its image processed again when it is %s', async column => {
+        const { id, processedFiles } = await uploadAndProcessImage('Wide Image', await plainPng(1921, 64))
+        const lost = processedFiles[column]
+        if (!lost) throw new Error(`A wide image has no ${column}`)
+        await unlink(storePath(lost))
 
         await cacheImageStore.worker.tick(() => undefined)
 
+        expect(await prisma.processedImageFiles.findUnique({ where: { imageId: id } })).toBeNull()
+    })
+
+    test('is not found in an image that has every size, and none of them is an orphan', async () => {
+        const image = await uploadAndProcessImage('Wide Image', await plainPng(1921, 64))
+        const error = jest.spyOn(logger, 'error')
+
+        await runStoreWorkers(image.allFsLocations)
+
+        // Such as of a variant that is not among the owners of the store.
+        expect(error).not.toHaveBeenCalled()
+        error.mockRestore()
+        expect(image.allFsLocations).toHaveLength(8)
+        await expectFilesExist(image.allFsLocations, true)
+        expect(await prisma.processedImageFiles.findUnique({ where: { imageId: image.id } })).toEqual(image.processedFiles)
+    })
+
+    test('leaves an image alone while every variant is there', async () => {
+        const image = await uploadAndProcessImage('Whole Image')
+        const error = jest.spyOn(logger, 'error')
+
+        await cacheImageStore.worker.tick(() => undefined)
+
+        // Such as of a variant that is not among the owners of the store.
+        expect(error).not.toHaveBeenCalled()
+        error.mockRestore()
         const { fsLocationTinySize } = await prisma.processedImageFiles.findUniqueOrThrow({ where: { imageId: image.id } })
         expect(fsLocationTinySize).toBe(image.processedFiles.fsLocationTinySize)
     })

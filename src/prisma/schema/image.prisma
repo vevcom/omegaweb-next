@@ -65,8 +65,10 @@ model ProcessedImageFiles {
   imageId              Int        @unique
   // Width and height are nullable including tiny: old rows have no recorded dimensions, so
   // srcSetForImage falls back to plain src. Micro and small through huge are also skipped,
-  // and so null, for a small source. See createRasterVariants. Each fsLocation is the name of a
-  // file in the store, of the purpose CACHE_IMAGE.
+  // and so null, for a small source. See createRasterVariants. The sizes are avif, and beside them is
+  // one jpeg, for the readers that take no avif. It is made whatever the size of the source, so it is
+  // null only until the image worker has made it, or for good where the worker gave it up. Each
+  // fsLocation is the name of a file in the store, of the purpose CACHE_IMAGE.
   fsLocationMicroSize  String?    @unique
   microSizeFile        StoreFile? @relation("microSizeFile", fields: [fsLocationMicroSize], references: [name], onDelete: Restrict)
   widthMicroSize       Int?
@@ -91,6 +93,10 @@ model ProcessedImageFiles {
   hugeSizeFile         StoreFile? @relation("hugeSizeFile", fields: [fsLocationHugeSize], references: [name], onDelete: Restrict)
   widthHugeSize        Int?
   heightHugeSize       Int?
+  fsLocationJpeg       String?    @unique
+  jpegFile             StoreFile? @relation("jpegFile", fields: [fsLocationJpeg], references: [name], onDelete: Restrict)
+  widthJpeg            Int?
+  heightJpeg           Int?
   createdAt            DateTime   @default(now())
 }
 
