@@ -40,6 +40,7 @@ export default function OidcServiceSettings({ service, roles }: PropTypes) {
                     }}
                     title="Roller tjenesten leser"
                     submitText="Lagre rollene"
+                    saveBar
                     refreshOnSuccess
                 />
             )}
