@@ -1,5 +1,5 @@
 import { createAdministrators } from 'tests/eventSetup'
-import { mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { mountedInFakeDocument, propsOf, textOf, until } from 'tests/fakeDocument'
 import { testSession } from 'tests/utils'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { eventLinks } from '@/pageKits/events/links'
@@ -7,7 +7,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { DomainContext } from '@/lib/sites/context'
 import { eventOperations } from '@/services/events/operations'
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals'
-import { act, Suspense, use, useState } from 'react'
+import { Suspense, use, useState } from 'react'
 import type * as EventActions from '@/capabilities/events/actions'
 import type { PropTypes } from '@/components/Event/EventSetupForm'
 import type { Data } from '@/services/serviceOperation'
@@ -101,14 +101,6 @@ function locked() {
 
 async function savedPlace() {
     return (await prisma.event.findUniqueOrThrow({ where: { id } })).location
-}
-
-async function until(reached: () => boolean | Promise<boolean>) {
-    for (let tries = 0; tries < 200; tries++) {
-        if (await reached()) return
-        await act(() => new Promise(resolve => setTimeout(resolve, 20)))
-    }
-    throw new Error('Not reached.')
 }
 
 type Shows = { first: PropTypes, Shown: (setup: PropTypes) => ReactNode }
