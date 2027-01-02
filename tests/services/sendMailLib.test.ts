@@ -9,10 +9,7 @@ test.each([
     { outcomes: ['UNREACHED', 'TAKEN'], has: 'SOME' },
     { outcomes: [], has: 'NONE' },
 ] as const)('of mails that were $outcomes the server has $has', ({ outcomes, has }) => {
-    const sent = outcomes.map((outcome): MailOutcome => (
-        outcome === 'TAKEN' || outcome === 'NOT_ASKED' ? { outcome } : { outcome, error: new Error('not taken') }
-    ))
-    expect(sendMailLib.serverHas(sent)).toBe(has)
+    expect(sendMailLib.serverHas(outcomes.map(outcomeOf))).toBe(has)
 })
 
 test('the reason mails are left is that of the first of them, and not of one refused for good', () => {
@@ -24,3 +21,18 @@ test('the reason mails are left is that of the first of them, and not of one ref
         { outcome: 'LOST', error: second },
     ])).toBe(first)
 })
+
+test.each([
+    { outcomes: ['TAKEN', 'TAKEN'], next: { size: 40, noneTakenInARow: 0 } },
+    { outcomes: ['TAKEN', 'NOT_NOW'], next: { size: 10, noneTakenInARow: 0 } },
+    { outcomes: ['REFUSED', 'NOT_NOW'], next: { size: 10, noneTakenInARow: 3 } },
+    { outcomes: ['NOT_ASKED'], next: { size: 10, noneTakenInARow: 3 } },
+] as const)('after a round of 20 whose mails were $outcomes the next is of $next.size', ({ outcomes, next }) => {
+    const round = { size: 20, noneTakenInARow: 2 }
+    const askAgain = { roundSize: 10, waitsMsWhileNoneTaken: [] }
+    expect(sendMailLib.roundAfter(round, outcomes.map(outcomeOf), askAgain)).toEqual(next)
+})
+
+function outcomeOf(outcome: MailOutcome['outcome']): MailOutcome {
+    return outcome === 'TAKEN' || outcome === 'NOT_ASKED' ? { outcome } : { outcome, error: new Error('not taken') }
+}

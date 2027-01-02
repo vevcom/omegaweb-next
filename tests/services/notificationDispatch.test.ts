@@ -21,7 +21,7 @@ const minutes = 1 / 60
 const digestSubject = 'Ukentlig oppsummering fra Omegas nettsider'
 
 let server: Awaited<ReturnType<typeof startFakeMailServer>>
-let sending: Awaited<ReturnType<typeof sendThrough>>
+let sending: ReturnType<typeof sendThrough>
 let refusals: Record<string, string> = {}
 let channelId: number
 let worker: Awaited<ReturnType<typeof startWorker>>
@@ -34,7 +34,7 @@ beforeAll(async () => {
         refusal: address => refusals[address],
         isLostAt: (stage, address) => stage === 'RCPT' && address === 'test-unreached@test.test',
     })
-    sending = await sendThrough(server)
+    sending = sendThrough(server)
 
     await aliasOperations.create.internalCall({
         data: { localPart: 'styret', domain: 'omega.ntnu.no', description: '' },
@@ -405,7 +405,7 @@ describe('the weekly digests', () => {
         const { id } = await notify({ ...everyMethodButWeekly, emailWeeklyDispatchedAt: done, title: 'not asked for' })
         await queueDigest('test-digest', id)
         sending.close()
-        sending = await sendThrough(server)
+        sending = sendThrough(server)
         sending.transports.mockImplementationOnce(() => {
             throw new Error('no connections')
         })

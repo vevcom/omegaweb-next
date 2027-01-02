@@ -1,6 +1,6 @@
 import { waitUntil } from 'tests/utils'
 import { roundWaitMs, sendThrough, startFakeMailServer } from 'tests/fakeMailServer'
-import { bulkMailRetry, MAX_CONNECTIONS } from '@/services/mail/send/constants'
+import { mailSending } from '@/services/mail/send/constants'
 import { sendMailLib } from '@/services/mail/send/lib'
 import { afterEach, describe, expect, jest, test } from '@jest/globals'
 import type { OutgoingMail } from '@/lib/smtp/types'
@@ -8,14 +8,14 @@ import type { MailHandler } from '@/services/mail/send/mailHandler'
 import type { MailOutcome } from '@/services/mail/send/types'
 
 let server: Awaited<ReturnType<typeof startFakeMailServer>>
-let sending: Awaited<ReturnType<typeof sendThrough>>
+let sending: ReturnType<typeof sendThrough>
 
 async function start(
     options: Parameters<typeof startFakeMailServer>[0],
     pace?: Parameters<typeof sendThrough>[1],
 ) {
     server = await startFakeMailServer(options)
-    sending = await sendThrough(server, pace)
+    sending = sendThrough(server, pace)
     return sending.handler
 }
 
@@ -42,7 +42,7 @@ describe('a sending is answered once the mail server has taken or refused its ma
         const answers = Promise.allSettled([
             sendMany(handler, mailsTo('other', 30)),
             sendMany(handler, mailsTo('mine', 5)),
-            handler.toOne.send(mailsTo('single', 1)[0]),
+            handler.toOne.sendOrThrow(mailsTo('single', 1)[0]),
         ])
 
         await server.stop()
@@ -74,14 +74,14 @@ describe('a sending is answered once the mail server has taken or refused its ma
         expect(await sendMany(handler, mailsTo('mine', 5))).toMatchObject({ taken: 4, refused: 1, left: [] })
         expect(await sendMany(handler, [mailsTo('mine', 2)[1]])).toMatchObject({ taken: 0, refused: 1, left: [] })
         expect(server.tried).toHaveLength(6)
-        await expect(handler.toOne.send(mailsTo('mine', 2)[1])).rejects.toThrow('no such address')
+        await expect(handler.toOne.sendOrThrow(mailsTo('mine', 2)[1])).rejects.toThrow('no such address')
     })
 
     test('and a single mail does not wait for those sent to many', async () => {
         const handler = await start({ delayMs: 20 })
         const others = sendMany(handler, mailsTo('other', 60))
 
-        await handler.toOne.send(mailsTo('single', 1)[0])
+        await handler.toOne.sendOrThrow(mailsTo('single', 1)[0])
 
         expect(server.taken.length).toBeLessThan(30)
         await others
@@ -89,13 +89,13 @@ describe('a sending is answered once the mail server has taken or refused its ma
 
     test('and a single mail is taken though every connection of those sent to many is held', async () => {
         const handler = await start({ isSilent: (stage, address) => stage === 'RCPT' && address.startsWith('other') })
-        await waitForSilenceAtMost({ step: 1000 })
-        const others = sendMany(handler, mailsTo('other', MAX_CONNECTIONS.bulk))
-        await waitUntil(() => server.tried.length === MAX_CONNECTIONS.bulk)
+        waitForSilenceAtMost({ step: 1000 })
+        const others = sendMany(handler, mailsTo('other', mailSending.bulk.connections))
+        await waitUntil(() => server.tried.length === mailSending.bulk.connections)
         const isDone = jest.fn()
         void others.then(isDone)
 
-        await handler.toOne.send(mailsTo('single', 1)[0])
+        await handler.toOne.sendOrThrow(mailsTo('single', 1)[0])
 
         expect(isDone).not.toHaveBeenCalled()
         await others
@@ -155,7 +155,7 @@ describe('of several mails, those the mail server answers to try again later', (
         const handler = await start({ refusal: () => (++times > 5 ? '451 too many' : undefined) })
 
         expect(await sendMany(handler, mailsTo('mine', 45))).toMatchObject({ taken: 5 })
-        expect(server.tried).toHaveLength(45 + 3 * bulkMailRetry.roundSize)
+        expect(server.tried).toHaveLength(45 + 3 * mailSending.bulk.askAgain.roundSize)
         // Each of those left is tried before one is tried once more.
         expect(new Set(server.tried.slice(45)).size).toBe(30)
     })
@@ -189,13 +189,30 @@ describe('of several mails, those the mail server answers to try again later', (
         expect(server.taken).toHaveLength(45)
     })
 
+    test('are waited longer for by each round it takes none of, and as at first once it takes some', async () => {
+        let times = 0
+        // The two first rounds of 10 are not taken, and then those of 10, 20 and the last 10 are.
+        const handler = await start({ refusal: () => (++times > 5 && times <= 65 ? '451 too many' : undefined) })
+        const waits = jest.spyOn(global, 'setTimeout')
+        await sendMany(handler, mailsTo('mine', 45))
+        const lastWaitMs = roundWaitMs + mailSending.bulk.askAgain.waitsMsWhileNoneTaken.length - 1
+        const rounds = waits.mock.calls.flatMap(([, ms]) => (
+            ms && ms >= roundWaitMs && ms <= lastWaitMs ? [ms - roundWaitMs] : []
+        ))
+        waits.mockRestore()
+
+        expect(rounds).toEqual([0, 1, 2, 0, 0])
+    })
+
     test('are not tried again once the call has gone on for long enough', async () => {
         let times = 0
         const handler = await start({ refusal: () => (++times % 3 ? '451 too many' : undefined) })
         passTimeOnceTried(9)
+        const waits = jest.spyOn(global, 'setTimeout')
 
         expect(await sendMany(handler, mailsTo('mine', 9))).toMatchObject({ taken: 3 })
         expect(server.tried).toHaveLength(9)
+        expect(waits.mock.calls.filter(([, ms]) => ms === roundWaitMs)).toEqual([])
     })
 })
 
@@ -310,9 +327,9 @@ describe('of a mail server that goes silent', () => {
         'GREETING', 'EHLO', 'MAIL', 'RCPT', 'DATA', 'MESSAGE',
     ])('at %s, a mail is lost after a while', async silentAt => {
         const handler = await start({ isSilent: stage => stage === silentAt })
-        await waitForSilenceAtMost({ greeting: 50, step: 50, answerToMail: 50 })
+        waitForSilenceAtMost({ greeting: 50, step: 50, answerToMail: 50 })
 
-        await expect(handler.toOne.send(mailsTo('mine', 1)[0])).rejects.toMatchObject({ code: 'ETIMEDOUT' })
+        await expect(handler.toOne.sendOrThrow(mailsTo('mine', 1)[0])).rejects.toMatchObject({ code: 'ETIMEDOUT' })
     })
 
     test('the answer to a whole mail is waited for longer than any other', async () => {
@@ -320,21 +337,21 @@ describe('of a mail server that goes silent', () => {
             delayMs: 1500,
             isSilent: (stage, address) => stage === 'RCPT' && address === 'mine1@example.com',
         })
-        await waitForSilenceAtMost({ step: 1000 })
+        waitForSilenceAtMost({ step: 1000 })
         const [slow, silent] = mailsTo('mine', 2)
 
-        await handler.toOne.send(slow)
-        await expect(handler.toOne.send(silent)).rejects.toMatchObject({ code: 'ETIMEDOUT' })
+        await handler.toOne.sendOrThrow(slow)
+        await expect(handler.toOne.sendOrThrow(silent)).rejects.toMatchObject({ code: 'ETIMEDOUT' })
     })
 
     test('not each of many mails waits out the silence', async () => {
         const handler = await start({ isSilent: stage => stage === 'RCPT' })
-        await waitForSilenceAtMost({ step: 50 })
+        waitForSilenceAtMost({ step: 50 })
 
         expect(await sendMany(handler, mailsTo('mine', 100))).toMatchObject({
             taken: 0, has: 'NONE_SINCE_AWAY', left: { length: 100 }, reason: { code: 'ETIMEDOUT' },
         })
-        expect(server.tried.length).toBeLessThan(2 * MAX_CONNECTIONS.bulk)
+        expect(server.tried.length).toBeLessThan(2 * mailSending.bulk.connections)
     })
 
     test.each([
@@ -345,7 +362,7 @@ describe('of a mail server that goes silent', () => {
             isSilent: (stage, address) => stage === silentAt && address === 'mine1@example.com',
         })
         // Longer than a connection that is not silent waits on a busy machine.
-        await waitForSilenceAtMost({ step: 1500, answerToMail: 1500 })
+        waitForSilenceAtMost({ step: 1500, answerToMail: 1500 })
         const mails = mailsTo('mine', 40)
 
         expect(await sendMany(handler, mails)).toMatchObject({ taken: 39, lost, has: 'SOME', left: [mails[1].to] })
@@ -354,7 +371,7 @@ describe('of a mail server that goes silent', () => {
 
     test('one that is only slow takes them all', async () => {
         const handler = await start({ delayMs: 250 })
-        await waitForSilenceAtMost({ step: 1500, answerToMail: 1500 })
+        waitForSilenceAtMost({ step: 1500, answerToMail: 1500 })
 
         expect(await sendMany(handler, mailsTo('mine', 16))).toMatchObject({ taken: 16, refused: 0, left: [] })
     })
@@ -362,7 +379,7 @@ describe('of a mail server that goes silent', () => {
 
 test('no more mails are sent on a connection than the server takes there', async () => {
     const handler = await start({ maxMessages: 10 })
-    await Promise.all(mailsTo('mine', 25).map(mail => handler.toOne.send(mail)))
+    await Promise.all(mailsTo('mine', 25).map(mail => handler.toOne.sendOrThrow(mail)))
 
     expect(server.taken).toHaveLength(25)
 })
@@ -383,7 +400,7 @@ describe('the mail server is not given more a second than it takes', () => {
 
         const [{ refused }] = await Promise.all([
             sendMany(handler, mailsTo('mine', 3)),
-            expect(handler.toOne.send(mailsTo('single', 1)[0])).rejects.toThrow('no such address'),
+            expect(handler.toOne.sendOrThrow(mailsTo('single', 1)[0])).rejects.toThrow('no such address'),
         ])
         expect(refused).toBe(3)
         // Four connections, 600 ms between each and the next.
@@ -392,7 +409,7 @@ describe('the mail server is not given more a second than it takes', () => {
 
     test('and closing while a mail waits for its connection to be opened leaves no mail unanswered', async () => {
         const handler = await start({}, { isPaced: true })
-        const answers = Promise.allSettled(mailsTo('mine', 3).map(mail => handler.toOne.send(mail)))
+        const answers = Promise.allSettled(mailsTo('mine', 3).map(mail => handler.toOne.sendOrThrow(mail)))
         await waitUntil(() => server.taken.length > 0)
 
         await handler.close()
@@ -406,18 +423,19 @@ describe('the mail server is not given more a second than it takes', () => {
 test('all of many mails are tried though the server is lost at every other of them', async () => {
     const handler = await start({ isLostAt: (stage, address) => stage === 'RCPT' && /[13579]@/.test(address) })
 
-    expect(await sendMany(handler, mailsTo('mine', 4 * MAX_CONNECTIONS.bulk))).toMatchObject({
-        taken: 2 * MAX_CONNECTIONS.bulk, left: { length: 2 * MAX_CONNECTIONS.bulk },
+    expect(await sendMany(handler, mailsTo('mine', 4 * mailSending.bulk.connections))).toMatchObject({
+        taken: 2 * mailSending.bulk.connections, left: { length: 2 * mailSending.bulk.connections },
     })
-    expect(server.tried).toHaveLength(4 * MAX_CONNECTIONS.bulk)
+    expect(server.tried).toHaveLength(4 * mailSending.bulk.connections)
 })
 
 test('the time to begin mails is counted from when the connections are set up', async () => {
     const handler = await start({})
     const realNow = Date.now
+    const { beginWithinMs } = mailSending.bulk
     jest.spyOn(Date, 'now')
-        .mockImplementation(() => realNow() + (sending.transports.mock.calls.length === 0 ? 0 : bulkMailRetry.maxMs))
-    const mails = mailsTo('mine', 2 * MAX_CONNECTIONS.bulk)
+        .mockImplementation(() => realNow() + (sending.transports.mock.calls.length === 0 ? 0 : beginWithinMs))
+    const mails = mailsTo('mine', 2 * mailSending.bulk.connections)
 
     expect(await sendMany(handler, mails)).toMatchObject({ taken: mails.length, left: [] })
 })
@@ -428,15 +446,15 @@ test('a mail after one that failed since the transporters could not be made make
         throw new Error('no transporter')
     })
 
-    await expect(handler.toOne.send(mailsTo('first', 1)[0])).rejects.toThrow('no transporter')
-    await handler.toOne.send(mailsTo('second', 1)[0])
+    await expect(handler.toOne.sendOrThrow(mailsTo('first', 1)[0])).rejects.toThrow('no transporter')
+    await handler.toOne.sendOrThrow(mailsTo('second', 1)[0])
 
     expect(server.taken).toEqual(['second0@example.com'])
 })
 
 test('closing lets go of an idle connection at once, and of one with a mail in hand once that is taken', async () => {
     const handler = await start({ delayMs: 200 })
-    await handler.toOne.send(mailsTo('idle', 1)[0])
+    await handler.toOne.sendOrThrow(mailsTo('idle', 1)[0])
     const underWay = sendMany(handler, mailsTo('mine', 1))
     await waitUntil(() => server.tried.length === 2)
 
@@ -458,12 +476,12 @@ test('closing makes no connections when no mail was sent', async () => {
 /** Moves the clock past the time a call goes on beginning mails, once the server has been asked to take so many. */
 function passTimeOnceTried(count: number) {
     const realNow = Date.now
-    jest.spyOn(Date, 'now').mockImplementation(() => realNow() + (server.tried.length < count ? 0 : bulkMailRetry.maxMs))
+    const { beginWithinMs } = mailSending.bulk
+    jest.spyOn(Date, 'now').mockImplementation(() => realNow() + (server.tried.length < count ? 0 : beginWithinMs))
 }
 
-async function waitForSilenceAtMost(limits: { greeting?: number, step?: number, answerToMail?: number }) {
-    const { mailTimeouts } = await import('@/services/mail/send/constants')
-    Object.assign(mailTimeouts, limits)
+function waitForSilenceAtMost(limits: Partial<typeof sending.lostAfterSilenceMs>) {
+    Object.assign(sending.lostAfterSilenceMs, limits)
 }
 
 /** Sends mails to many, each known by its address, and gives what became of them all. */

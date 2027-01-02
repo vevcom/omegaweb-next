@@ -5,7 +5,7 @@ import { pushRecipientIncluder, weeklyDigest } from './constants'
 import { sendWeeklyDigest } from './dispatchWeekly'
 import { notificationDispatchIncluder, readForDispatch, recipientsWhere } from './recipients'
 import { notificationMethodInternalContract } from './contract'
-import { bulkMailRetry, MAX_CONNECTIONS } from '@/services/mail/send/constants'
+import { mailSending } from '@/services/mail/send/constants'
 import logger from '@/lib/logger'
 import { userBasicSelection } from '@/services/users/constants'
 import { permissionOperations } from '@/services/permissions/operations'
@@ -190,8 +190,8 @@ export const notificationMethodOperations = {
 
             const tries: DigestTry[] = []
             // A silent server can hold each batch for minutes, and the worker may not be held for that many.
-            while (due.length > 0 && Date.now() < now + bulkMailRetry.maxMs) {
-                const batch = await Promise.all(due.splice(0, MAX_CONNECTIONS.bulk).map(
+            while (due.length > 0 && Date.now() < now + mailSending.bulk.beginWithinMs) {
+                const batch = await Promise.all(due.splice(0, mailSending.bulk.connections).map(
                     digest => send(digest).catch((reason: unknown): DigestTry => ({ fate: 'KEPT', reason }))
                 ))
                 tries.push(...batch)

@@ -1,6 +1,11 @@
+import { mailSending } from '@/services/mail/send/constants'
+import { MailHandler } from '@/services/mail/send/mailHandler'
+import { openPoolsTo } from '@/services/mail/send/pools'
+import nodemailer from 'nodemailer'
 import { jest } from '@jest/globals'
 import net from 'node:net'
 import { once } from 'node:events'
+import type { MailSending } from '@/services/mail/send/types'
 
 type FakeMailServerOptions = {
     delayMs?: number,
@@ -116,44 +121,42 @@ export async function startFakeMailServer(
     }
 }
 
-/** The wait before each round of mails tried again. nodemailer has no wait of just this length. */
+/** The first wait before a round of mails tried again, and each next is one longer. nodemailer has none of these. */
 export const roundWaitMs = 11
 
-/**
- * Makes the app's mail handler the one it is in production, with two connections to the fake mail server for
- * each of its transporters and hardly a wait before it tries a mail again. Unless `isPaced`, it sends as many mails and
- * opens as many connections a second as it can. A test run's own sends nothing.
- *
- * @returns The handler, `nodemailer` as it makes its transporters, and `close`, which lets go of its connections.
- */
-export async function sendThrough({ port }: { port: number }, { isPaced = false } = {}) {
-    jest.resetModules()
-    const environment = jest.replaceProperty(process, 'env', { ...process.env, NODE_ENV: 'production' })
-    const { default: nodemailer } = await import('nodemailer')
-    const { MailHandler } = await import('@/services/mail/send/mailHandler')
-    const { bulkMailRetry, mailTimeouts, transportOptions } = await import('@/services/mail/send/constants')
-    const { openConnectionWithin } = await import('@/services/mail/send/openConnection')
-    environment.restore()
-    jest.replaceProperty(bulkMailRetry, 'waitsMs', bulkMailRetry.waitsMs.map(() => roundWaitMs))
+const createTransport = nodemailer.createTransport.bind(nodemailer)
 
-    const createTransport = nodemailer.createTransport.bind(nodemailer)
+/**
+ * Makes the app's mail handler one that sends through the pools of production to the fake mail server, with hardly a
+ * wait before it tries a mail again. Unless `isPaced`, it sends as many mails and opens as many connections a second as
+ * it can. A test run's own sends nothing.
+ *
+ * @returns The handler, `nodemailer` as it makes its transporters, `lostAfterSilenceMs`, the limits they are made with, and
+ * `close`, which lets go of their connections.
+ */
+export function sendThrough({ port }: { port: number }, { isPaced = false } = {}) {
+    const { server, single, bulk } = mailSending
+    const lostAfterSilenceMs = { ...server.lostAfterSilenceMs }
+    const waitsMsWhileNoneTaken = bulk.askAgain.waitsMsWhileNoneTaken.map((_, index) => roundWaitMs + index)
+    const askAgain = { ...bulk.askAgain, waitsMsWhileNoneTaken }
+    const pace = isPaced ? {} : { mailsPerSecond: 0 }
+    const sending: MailSending = {
+        server: { ...server, lostAfterSilenceMs, ...(isPaced ? {} : { msBetweenConnections: 0 }) },
+        single: { ...single, ...pace },
+        bulk: { ...bulk, ...pace, askAgain },
+    }
+
     const pools: { close: () => void }[] = []
-    const transports = jest.spyOn(nodemailer, 'createTransport').mockImplementation(() => {
-        const pool = createTransport({
-            ...transportOptions(2),
-            ...(isPaced ? {} : { rateLimit: undefined, getSocket: openConnectionWithin(mailTimeouts, 0) }),
-            host: '127.0.0.1',
-            port,
-            secure: false,
-            requireTLS: false,
-            ignoreTLS: true,
-        })
+    const transports = jest.spyOn(nodemailer, 'createTransport').mockImplementation(options => {
+        const given = typeof options === 'object' ? options : {}
+        const pool = createTransport({ ...given, requireTLS: false, ignoreTLS: true })
         pools.push(pool)
         return pool
     })
     return {
-        handler: MailHandler.renew(),
+        handler: MailHandler.renew(sending, openPoolsTo({ host: '127.0.0.1', port, secure: false, tls: {} })),
         transports,
+        lostAfterSilenceMs,
         close: () => pools.forEach(pool => pool.close()),
     }
 }
