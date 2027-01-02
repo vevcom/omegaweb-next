@@ -8,12 +8,15 @@ import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import type { ReactNode } from 'react'
 import type { articleContract } from '@/cms/articles/contract'
 import type { ExpandedArticle } from '@/cms/articles/types'
+import type { ExpandedImage } from '@/services/images/subservice/types'
 
 export type PropTypes = {
     article: ExpandedArticle,
     /** The owner's capabilities of its article, which save its forms and decide who may. */
     capabilities: ClientCapabilities.Of<typeof articleContract>,
     coverImageClass?: string,
+    /** Shown as the cover image while the article has none. */
+    fallbackCoverImage?: ExpandedImage | null,
     hideCoverImage?: boolean
     noMargin?: boolean
     /** For a page without a panel behind it: the sections reach its edges as the cover image does, which is rounded. */
@@ -29,6 +32,7 @@ export default function Article({
     article,
     capabilities,
     coverImageClass,
+    fallbackCoverImage,
     hideCoverImage = false,
     noMargin = false,
     islands = false,
@@ -63,6 +67,7 @@ export default function Article({
                         width={500}
                         sizes="100vw"
                         cmsImage={article.coverImage}
+                        fallbackImage={fallbackCoverImage}
                         capability={ClientCapabilities.under(capabilities, 'coverImage')}
                     />
                     <div className="absolute top-0 left-0 w-full h-full bg-black/30 object-cover pointer-events-none" ></div>
