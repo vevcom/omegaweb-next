@@ -1,38 +1,26 @@
-import EventTag from './EventTag'
+import TagLink from './TagLink'
 import { CreateEventTagSubmitter, DestroyEventTagSubmitter, UpdateEventTagSubmitter } from './EventTagSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { narrowedListOf, toggled } from '@/pageKits/events/filter'
 import { SettingsHeaderItemPopUp } from '@/components/HeaderItems/HeaderItemPopUp'
-import SiteLink from '@/components/SiteLink/SiteLink'
 import type { EventTag as EventTagT } from '@/prisma-generated-pn-types'
-import type { EventPages } from '@/pageKits/events/config'
 import type { EventListFilter } from '@/pageKits/events/links'
+import type { narrowedListOf } from '@/pageKits/events/filter'
 
 type PropTypes = {
     eventTags: EventTagT[]
     /** What the list is narrowed to now. Picking a tag links to the list with it added or removed. */
     filter: EventListFilter
-    pages: EventPages
-    /** Whether the tags filter the archive rather than the coming events. */
-    archive: boolean
+    /** The link to the list, narrowed to the filter it is given. */
+    linkTo: ReturnType<typeof narrowedListOf>
 }
-
-const pickedClassName = `
-    relative
-    hover:after:content-['✖'] hover:after:text-[length:4em] hover:after:text-base-content hover:after:absolute
-    hover:after:left-1/2 hover:after:top-1/2 hover:after:-translate-x-1/2 hover:after:-translate-y-1/2
-`
 
 /** The tags to narrow a list of events by, and the administration of the tags for those who may. */
 export default function EventTagsAdmin({
     eventTags,
     filter,
-    pages,
-    archive,
+    linkTo,
 }: PropTypes) {
-    const linkTo = narrowedListOf(pages, archive)
-    const pickedTagNames = filter.tagNames ?? []
     return (
         <div className="max-h-[80svh]">
             <h1>Tagger</h1>
@@ -49,19 +37,13 @@ export default function EventTagsAdmin({
             </Form.Allowed>
             <ul className="
                 mt-[1em] flex flex-row flex-wrap gap-[2em] overflow-y-auto overflow-x-visible list-none isolate pb-[5em]
-                [&_a]:no-underline
                 [&_li]:flex [&_li]:items-center [&_li]:z-1
                 [&_li:hover]:z-2
             ">
                 {
                     eventTags.map(tag => (
                         <li key={tag.id} >
-                            <SiteLink
-                                className={pickedTagNames.includes(tag.name) ? pickedClassName : ''}
-                                to={linkTo({ ...filter, tagNames: toggled(pickedTagNames, tag.name) })}
-                            >
-                                <EventTag eventTag={tag} />
-                            </SiteLink>
+                            <TagLink tag={tag} filter={filter} linkTo={linkTo} />
                             {/* Whoever may delete a tag may change it, so the update's authorizer gates the pop-up. */}
                             <Form.Allowed submitter={UpdateEventTagSubmitter}>
                                 <SettingsHeaderItemPopUp

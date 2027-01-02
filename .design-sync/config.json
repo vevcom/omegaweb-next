@@ -18,7 +18,7 @@
     "HelpHeaderItemPopUp": { "cardMode": "single", "primaryStory": "Opened", "viewport": "900x620" },
     "SettingsHeaderItemPopUp": { "cardMode": "single", "primaryStory": "Opened", "viewport": "900x620" },
     "UsersHeaderItemPopUp": { "cardMode": "single", "primaryStory": "Opened", "viewport": "900x620" },
-    "TagHeasderItemPopUp": { "cardMode": "single", "primaryStory": "Opened", "viewport": "900x620" },
+    "TagHeaderItemPopUp": { "cardMode": "single", "primaryStory": "Opened", "viewport": "900x620" },
     "ArchiveHeaderItemPopUp": { "cardMode": "single", "primaryStory": "Opened", "viewport": "900x620" },
     "Menu": { "cardMode": "single", "primaryStory": "Opened", "viewport": "900x620" },
     "SimpleTable": { "cardMode": "column" },
@@ -38,7 +38,7 @@
     "HelpHeaderItemPopUp": "src/overlays/HeaderItemPopUp.tsx",
     "SettingsHeaderItemPopUp": "src/overlays/HeaderItemPopUp.tsx",
     "UsersHeaderItemPopUp": "src/overlays/HeaderItemPopUp.tsx",
-    "TagHeasderItemPopUp": "src/overlays/HeaderItemPopUp.tsx",
+    "TagHeaderItemPopUp": "src/overlays/HeaderItemPopUp.tsx",
     "ArchiveHeaderItemPopUp": "src/overlays/HeaderItemPopUp.tsx"
   }
 }

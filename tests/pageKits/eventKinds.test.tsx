@@ -19,24 +19,31 @@ jest.mock('../../src/auth/session/useSession', () => ({
     useSession: () => ({ loading: false, session: mockSession }),
 }))
 const loading = Promise.all([
-    import('@/components/Event/EventKindFilter'),
+    import('@/pageKits/events/components/EventListHeader'),
     import('@/components/Event/CreateEventForm'),
 ])
-let EventKindFilter: Awaited<typeof loading>[0]['default']
+let EventListHeader: Awaited<typeof loading>[0]['default']
 let CreateEventForm: Awaited<typeof loading>[1]['default']
 
 beforeAll(async () => {
-    const [filter, form] = await loading
-    EventKindFilter = filter.default
+    const [header, form] = await loading
+    EventListHeader = header.default
     CreateEventForm = form.default
 })
 
 describe('the kind filter of a list of events', () => {
     const linksWith = (pages: EventPages, kinds: EventKind[], archive = false) => {
         const markup = renderToStaticMarkup(
-            <EventKindFilter pages={pages} filter={{ search: 'jul', kinds }} archive={archive} />
+            <EventListHeader
+                pages={{ ...pages, config: { ...pages.config, tagFilter: false } }}
+                filter={{ search: 'jul', kinds }}
+                eventTags={[]}
+                archive={archive}
+            >
+                {null}
+            </EventListHeader>
         )
-        return Array.from(markup.matchAll(/href="([^"]*)"/g), ([, href]) => href.replaceAll('&amp;', '&'))
+        return linksIn(markup)
     }
 
     test('adds a kind to those picked, takes away one that is, and keeps the rest of the filter', () => {
@@ -62,6 +69,22 @@ describe('the kind filter of a list of events', () => {
     })
 })
 
+test('the header of a list shows the tags picked, each linking to the list without it', () => {
+    const tag = { description: '', colorR: 0, colorG: 0, colorB: 0, createdAt: new Date(), updatedAt: new Date() }
+    const markup = renderToStaticMarkup(<EventListHeader
+        pages={{ ...omegaEventPages, config: { ...omegaEventPages.config, tagFilter: false } }}
+        filter={{ tagNames: ['kurs', 'fest'], kinds: ['ORDINARY'] }}
+        eventTags={['kurs', 'fest', 'tur'].map((name, id) => ({ ...tag, id, name }))}
+    >
+        {null}
+    </EventListHeader>)
+
+    expect(linksIn(markup).slice(-2)).toEqual([
+        '/events?event-tags=fest&event-kinds=ORDINARY',
+        '/events?event-tags=kurs&event-kinds=ORDINARY',
+    ])
+})
+
 describe('the form that creates an event', () => {
     test.each([
         { pages: omegaEventPages, startsAt: 'Arrangement' },
@@ -76,3 +99,7 @@ describe('the form that creates an event', () => {
         expect(/<option[^>]* selected=""[^>]*>([^<]*)</.exec(markup)?.[1]).toBe(startsAt)
     })
 })
+
+function linksIn(markup: string) {
+    return Array.from(markup.matchAll(/href="([^"]*)"/g), ([, href]) => href.replaceAll('&amp;', '&'))
+}
