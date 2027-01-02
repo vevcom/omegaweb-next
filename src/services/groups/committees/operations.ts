@@ -175,7 +175,7 @@ const updateLogo = defineOperation(committeeContract.updateLogo, {
             }
 
             return uploadedImage
-        })
+        }, { timeout: 20000 })
         return newImage
     }
 })
@@ -222,11 +222,11 @@ const destroy = defineOperation(committeeContract.destroy, {
 
 const create = defineOperation(committeeContract.create, {
     read: false,
-    transaction: 'RUNS_IN',
-    operation: async ({ prisma, data }) => {
+    transaction: 'OPENS',
+    operation: ({ prisma, data }) => prisma.$transaction(async tx => {
         const logoImage = data.imageFile
             ? await committeeLogoCollection.internal.uploadImage.internalCall({
-                prisma,
+                prisma: tx,
                 data: {
                     imageFile: data.imageFile,
                     imageAlt: data.imageAlt || `Komitélogoen til ${data.name}`,
@@ -237,17 +237,17 @@ const create = defineOperation(committeeContract.create, {
             })
             : null
 
-        const createdArticle = await article.internal.create.internalCall({ prisma, data: {} })
+        const createdArticle = await article.internal.create.internalCall({ prisma: tx, data: {} })
 
         const paragraph = await cmsParagraphOperations.create.internalCall({
-            prisma,
+            prisma: tx,
             data: { name: `Paragraph for ${data.name}` },
         })
 
-        const order = (await omegaOrderOperations.readCurrent.internalCall({})).order
-        const { _max: { position: lastPosition } } = await prisma.committee.aggregate({ _max: { position: true } })
+        const order = (await omegaOrderOperations.readCurrent.internalCall({ prisma: tx })).order
+        const { _max: { position: lastPosition } } = await tx.committee.aggregate({ _max: { position: true } })
 
-        return await prisma.committee.create({
+        return await tx.committee.create({
             data: {
                 name: data.name,
                 shortName: data.shortName,
@@ -278,7 +278,7 @@ const create = defineOperation(committeeContract.create, {
                 logoImage: { include: expandedImageIncluder },
             },
         })
-    }
+    }, { timeout: 20000 })
 })
 
 const update = defineOperation(committeeContract.update, {
