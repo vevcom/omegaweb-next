@@ -1,28 +1,26 @@
 'use client'
 import { checkValues, leftBySave } from './checkValues'
-import { AllowedContent, EditableContent, OverlayPopUpContext, Presented } from './EditMode'
+import { AllowedContent, EditableContent, Presented } from './EditMode'
 import { makeField, useOwnStore } from './Field'
 import { createFormStore } from './formStore'
-import { samePathValue } from './paths'
 import { kinds as everyKind } from './Kinds/kinds'
 import { makeList } from './List'
 import { makeShow, makeValues } from './Show'
 import { makeSubmit } from './SubmitButton'
 import { SubmitterContext, submitterStateOf } from './submitterContext'
-import { SUCCESS_FEEDBACK_TIME } from '@/components/Form/constants'
+import { useAfterSave } from './useAfterSave'
+import { useSaveBefore } from './useSaveBefore'
 import { ErrorLaidOverHere } from '@/components/Form/FormContext'
 import Button from '@/components/UI/Button'
 import SubmitButton from '@/components/UI/SubmitButton'
-import { PopUpContext } from '@/contexts/PopUp'
 import { useSubmission, useVerdict } from '@/hooks/capabilities/decidedCapability'
-import useDomainContext from '@/hooks/useDomainContext'
 import useSiteRouter from '@/hooks/useSiteRouter'
 import { actionErrorMessages, actionErrorText, createActionError } from '@/services/actionError'
 import { retryKeys } from '@/lib/retryKey/retryKeys'
 import { softIssuesOf } from '@/services/softCheck'
 import {
     createContext,
-    startTransition,
+    useCallback,
     useContext,
     useEffect,
     useLayoutEffect,
@@ -39,6 +37,7 @@ import type { KindSpec, Kinds } from './Kinds/kind'
 import type { ListOf } from './List'
 import type { ShowOf, ValuesOf } from './Show'
 import type { SubmitOf } from './SubmitButton'
+import type { LastSaves } from './useSaveBefore'
 import type { Colors } from '@/components/UI/SubmitButton'
 import type { Confirmation } from '@/components/UI/ConfirmedSubmit'
 import type { PopUpKeyType } from '@/contexts/PopUp'
@@ -52,8 +51,6 @@ import type { AnyEntryAuthorizer } from '@/services/serviceContract'
 import type { AnySoftCheck } from '@/services/softCheck'
 import type { FormEvent, MouseEvent, ReactNode } from 'react'
 import type { z } from 'zod'
-
-const POP_UP_CLOSE_TIME = 2000
 
 const AUTOSAVE_DELAY = 1000
 
@@ -94,8 +91,7 @@ export function makeForm<
     const OwnStoreContext = createContext<FormStore | null>(null)
     const OwnResultContext = createContext<Kept<Result> | null>(null)
     const OwnStepsContext = createContext<Steps<Data, Result> | null>(null)
-    // The last save of each target from a form with a save bar, which outlasts the form, as when its pop-up is closed.
-    const lastSaves = new Map<string, LastSave>()
+    const lastSaves: LastSaves = new Map()
     // A table left out is every kind, which is the default of `Specs`.
     const table = kinds ?? (everyKind as unknown as Kinds<Specs>)
     // The store holds values by path, which the compiler cannot follow to the schema's input.
@@ -138,17 +134,9 @@ export function makeForm<
             [props.defaultValues],
         )
         const insideAnother = useContext(SubmitterContext)?.rendersForm ?? false
-        const { refresh, push } = useSiteRouter()
-        const { path } = useDomainContext()
+        const { refresh } = useSiteRouter()
         // In a transition, which lasts until the refreshed page is in place.
         const [refreshing, startRefresh] = useTransition()
-        // From a success until the page or the pop-up the form stands in is gone.
-        const [leaving, setLeaving] = useState(false)
-        // The save of an earlier form of the same target, given the same defaults, so this one is of the page before it.
-        const [awaited, setAwaited] = useState(() => {
-            const lastSave = saveBar ? lastSaves.get(target) : undefined
-            return samePathValue(lastSave?.startedFrom, defaultValues) ? lastSave : undefined
-        })
         // One act is one set of values until it succeeds, so a send whose answer was lost is sent again as the same act.
         const [retry] = useState(retryKeys)
         // A save the form makes by itself sends with what was given at the last render.
@@ -156,20 +144,10 @@ export function makeForm<
         useEffect(() => {
             latest.current = { decided, refreshOnSuccess, refresh, retry }
         })
-        useEffect(() => {
-            if (!awaited) return undefined
-            let gone = false
-            void awaited.over.then(() => {
-                if (gone) return
-                startRefresh(() => {
-                    latest.current.refresh()
-                    setAwaited(undefined)
-                })
-            })
-            return () => {
-                gone = true
-            }
-        }, [awaited])
+        const refreshAsLastGiven = useCallback(() => latest.current.refresh(), [])
+        const saveBefore = useSaveBefore({
+            lastSaves, saveBar, target, defaultValues, startRefresh, refresh: refreshAsLastGiven,
+        })
         const [store] = useState(() => createFormStore(
             values => (dataSchema === undefined ? [] : checkSent(dataSchema, inParts, values)),
             defaultValues,
@@ -184,44 +162,32 @@ export function makeForm<
             },
             { revertToDefaultsOnError, alwaysSent: member && Object.keys(member) },
         ))
-        const submitterState = useMemo(
-            () => submitterStateOf(store, { disabled: Boolean(disabled), submitColor, rendersForm: !autosave, leaving }),
-            [store, disabled, submitColor, autosave, leaving],
-        )
         const [kept, keep] = useState<Kept<Result>>({})
         const [steps] = useState<Steps<Data, Result>>(() => new Set())
         const submitState = useSyncExternalStore(store.subscribeToForm, store.submitState, store.submitState)
-        const takesSubmit = useSyncExternalStore(
-            submitterState.subscribe,
-            submitterState.takesSubmit,
-            submitterState.takesSubmit,
-        )
         const generalErrors = useSyncExternalStore(store.subscribeToForm, store.generalErrors, store.generalErrors)
         const unsaved = useSyncExternalStore(store.subscribeToChanges, store.unsaved, store.unsaved)
         useLayoutEffect(() => {
             if (defaultValues) store.takeDefaults(defaultValues)
         }, [store, defaultValues])
-        const popUp = useContext(PopUpContext)
-        const overlayPopUp = useContext(OverlayPopUpContext)
-        const closesPopUp = closePopUpOnSuccess ?? overlayPopUp ?? undefined
-        // What is still to happen after the last save, each in place of what the save before it left. It belongs to this
-        // form, and a pop-up may be opened again before it has.
-        const refreshOwed = useRef(false)
-        const closing = useRef<Timer>(undefined)
-        const clearing = useRef<Timer>(undefined)
-        const going = useRef<Timer>(undefined)
-        const moveHeldBack = useRef<() => void>(undefined)
-        const gone = useRef(false)
-        useEffect(() => {
-            gone.current = false
-            return () => {
-                gone.current = true
-                clearTimeout(closing.current)
-                clearTimeout(clearing.current)
-                // A pop-up closed by hand before its form's refresh was due still gets it.
-                if (refreshOwed.current) latest.current.refresh()
-            }
-        }, [])
+        const afterSave = useAfterSave({
+            store,
+            closePopUpOnSuccess,
+            closePopUpDelayMs,
+            refreshIfAsked: refreshOnSuccess ? () => (saveBar ? startRefresh(refresh) : refresh()) : undefined,
+            refreshWhenGone: refreshAsLastGiven,
+        })
+        const submitterState = useMemo(
+            () => submitterStateOf(store, {
+                disabled: Boolean(disabled), submitColor, rendersForm: !autosave, leaving: afterSave.leaving,
+            }),
+            [store, disabled, submitColor, autosave, afterSave.leaving],
+        )
+        const takesSubmit = useSyncExternalStore(
+            submitterState.subscribe,
+            submitterState.takesSubmit,
+            submitterState.takesSubmit,
+        )
         // A form that is taken away with a change it has not saved saves it, in a layout cleanup, which runs before its
         // fields' and so still sends them.
         useLayoutEffect(() => () => void store.saveUnsaved(), [store])
@@ -234,86 +200,27 @@ export function makeForm<
         const submit = async (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault()
             // A question stands outside the form, so its "Ja" submits it also while it is inert.
-            if (disabled || leaving || store.submitState() === 'pending') return
+            if (disabled || afterSave.leaving || store.submitState() === 'pending') return
             const answer = saveThroughSteps(store, steps, values => (inParts
                 ? sendInParts(store, inParts, values, part => sendPartAsAct(decided, part, retry))
                 : send(decided, values, retry)))
             // Pending already, unless the values were refused before they were sent.
-            const ownSave = saveBar && store.submitState() === 'pending' ? saveFrom(defaultValues) : undefined
-            if (ownSave) lastSaves.set(target, ownSave)
+            const ownSave = saveBar && store.submitState() === 'pending' ? saveBefore.begin() : undefined
             const saved = await answer
             if (!saved) {
-                if (ownSave && lastSaves.get(target) === ownSave) lastSaves.delete(target)
-                ownSave?.end()
-                moveHeldBack.current?.()
-                moveHeldBack.current = undefined
+                ownSave?.refused()
+                afterSave.refused()
                 return
             }
             retry.succeeded()
 
             keep({ result: saved.result })
             const navigateTo = navigateOnSuccess?.(saved.values, props.navigateWith, saved.result) ?? null
-            // A save may move the page it is on, so the page is refreshed with the push away from it and not before.
-            const leavesPage = navigateTo !== null && !samePage(navigateTo, path)
-            // A pop-up given a time of its own is there to be read, and a form that takes no input cannot be copied from.
-            const closesSoon = closesPopUp !== undefined && closePopUpDelayMs === undefined
-            setLeaving(leavesPage || closesSoon)
-            if (!leavesPage) ownSave?.end()
-            const refreshIfAsked = () => {
-                if (!refreshOnSuccess) return
-                if (saveBar) startRefresh(refresh)
-                else refresh()
-            }
-            // The pop-up of a form that is gone is closed already, or holds something else by now.
-            if (closesPopUp === undefined || gone.current) {
-                if (!leavesPage) refreshIfAsked()
-            } else {
-                // A refresh may take the form away, and with it the check mark and the focus, so in a
-                // pop-up it waits for the close. It is no longer owed by then, so the unmount adds none.
-                refreshOwed.current = Boolean(refreshOnSuccess) && !leavesPage
-                // A success before the pop-up has closed gives it the whole delay again.
-                clearTimeout(closing.current)
-                closing.current = setTimeout(() => {
-                    // A save made since closes the pop-up itself once it succeeds, and shows its refusal in it.
-                    if (store.submitState() === 'pending') return
-                    refreshOwed.current = false
-                    if (!leavesPage) {
-                        refreshIfAsked()
-                        setLeaving(false)
-                    }
-                    popUp?.remove(closesPopUp)
-                }, closePopUpDelayMs ?? POP_UP_CLOSE_TIME)
-            }
-            clearTimeout(clearing.current)
-            clearing.current = setTimeout(store.clearSuccess, SUCCESS_FEEDBACK_TIME)
-            // Where the save before goes may be gone with this one, such as an address with the old name in it.
-            clearTimeout(going.current)
-            moveHeldBack.current = undefined
-            // Not taken back when the form is gone, as it is when its pop-up closes or its page is refreshed away.
-            if (navigateTo !== null) {
-                // In one transition, so a form that is still there on the new page is open once that is in place.
-                const move = () => startTransition(() => {
-                    // The refresh also empties the router's cache, so back does not bring the page as it was.
-                    if (leavesPage) refreshIfAsked()
-                    push(navigateTo)
-                    setLeaving(false)
-                    ownSave?.end()
-                })
-                going.current = setTimeout(() => {
-                    // A save made since goes where it says itself once it succeeds, and leaves this move to make if refused.
-                    if (store.submitState() !== 'pending') move()
-                    else {
-                        moveHeldBack.current = () => {
-                            // The reader may have left the page of a form that is gone, and is not taken back to it.
-                            if (leavesPage || !gone.current) move()
-                        }
-                    }
-                }, SUCCESS_FEEDBACK_TIME)
-            }
+            afterSave.succeeded(navigateTo, () => ownSave?.end())
         }
 
-        const saving = submitState === 'pending' || awaited !== undefined
-        const takesNoInput = leaving || (Boolean(saveBar) && (saving || refreshing))
+        const saving = submitState === 'pending' || saveBefore.awaited
+        const takesNoInput = afterSave.leaving || (Boolean(saveBar) && (saving || refreshing))
 
         const ownButton = <SubmitButton
             color={submitColor}
@@ -520,9 +427,6 @@ type DecidedFormProps<Data, NavigateWith, Result, Sent> =
         children?: ReactNode,
     }
 
-/** `over` is resolved by `end`, once a page read again has what was saved, or the save is refused. */
-type LastSave = { startedFrom: FormValues | undefined, over: Promise<void>, end: () => void }
-
 /**
  * What a function of what the action gave for the last submit of its form that succeeded renders,
  * given undefined before one has. It is for showing what came back, and runs no effect on it.
@@ -572,8 +476,6 @@ export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = 
 }
 
 type Kept<Result> = { result?: Result }
-
-type Timer = ReturnType<typeof setTimeout> | undefined
 
 /** What a submitter takes of the form itself, and how it presents itself, beside its body. */
 type FormProps<Data, NavigateWith> = NavigateWithInput<NavigateWith> & SavedBy & PresentedProps & {
@@ -664,14 +566,6 @@ export function targetKeyOf(target: unknown[]) {
     ))
 }
 
-function saveFrom(startedFrom: FormValues | undefined): LastSave {
-    let end: () => void = () => undefined
-    const over = new Promise<void>(resolve => {
-        end = resolve
-    })
-    return { startedFrom, over, end }
-}
-
 /**
  * Whether the mouse went down on a button that submits this form or asks before it does: its own, a
  * `Form.SubmitButton` or the button of its save bar. With touch the browser sends the same mouse down
@@ -737,15 +631,6 @@ async function sendPartAsAct<Data, Result>(decided: DecidedCapability<Data, Resu
     const answer = await send(decided, part, retry)
     if (answer.success) retry.succeeded()
     return answer
-}
-
-function samePage(href: string, other: string) {
-    return pathnameOf(href) === pathnameOf(other)
-}
-
-/** With every escape in one case: a browser keeps an address as it was typed, `%c3%a5` or `%C3%A5`. */
-function pathnameOf(href: string) {
-    return new URL(href, 'http://page').pathname.replace(/%[0-9a-f]{2}/gi, escape => escape.toUpperCase())
 }
 
 /**

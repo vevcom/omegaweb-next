@@ -161,6 +161,21 @@ describe('a save that refreshes and navigates', () => {
         await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME - 2000)
         expectRefreshThenPush('/committees/b')
     })
+
+    test('in a pop-up refreshes as the pop-up closes, and before it is taken away', async () => {
+        const { RenameSubmitter } = fixtures
+        const remove = jest.fn()
+
+        await saved(<WithPopUp remove={remove}>
+            <Form.Form submitter={RenameSubmitter} closePopUpOnSuccess="rename" refreshOnSuccess />
+        </WithPopUp>, 'b')
+        await jest.advanceTimersByTimeAsync(1999)
+        expect(mockRouter.refresh).not.toHaveBeenCalled()
+
+        await jest.advanceTimersByTimeAsync(1)
+        expect(mockRouter.refresh).toHaveBeenCalledTimes(1)
+        expect(mockRouter.refresh.mock.invocationCallOrder[0]).toBeLessThan(remove.mock.invocationCallOrder[0])
+    })
 })
 
 describe('a change saved while the check mark of the save before shows', () => {
@@ -211,6 +226,31 @@ describe('a change saved while the check mark of the save before shows', () => {
         await answer.refuses()
         await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME)
         expect(mockRouter.push.mock.calls).toEqual([['/committees/a/admin']])
+    })
+
+    test('goes once where the save before was to go, also when a third save is refused too', async () => {
+        const answer = await savedAndHeld('c')
+        await answer.refuses()
+
+        await savedAgain('d')
+        await jest.advanceTimersByTimeAsync(SUCCESS_FEEDBACK_TIME)
+        expect(mockRouter.push.mock.calls).toEqual([['/committees/a/admin']])
+    })
+
+    test('gives a pop-up that has not closed its whole delay again', async () => {
+        const { RenameSubmitter } = fixtures
+        const remove = jest.fn()
+
+        await saved(<WithPopUp remove={remove}>
+            <Form.Form submitter={RenameSubmitter} closePopUpOnSuccess="rename" closePopUpDelayMs={2000} />
+        </WithPopUp>, 'b')
+        await jest.advanceTimersByTimeAsync(1000)
+        await savedAgain('c')
+        await jest.advanceTimersByTimeAsync(1999)
+        expect(remove).not.toHaveBeenCalled()
+
+        await jest.advanceTimersByTimeAsync(1)
+        expect(remove).toHaveBeenCalledTimes(1)
     })
 
     test('keeps a pop-up given a delay of its own open until it has succeeded, and its whole delay after', async () => {
@@ -264,6 +304,23 @@ describe('a form with a save bar mounted again while a save of it is under way',
         expect(waits(formOf('read since'))).toBe(true)
         answers.second.saves()
         await second
+    })
+
+    test('waits for that save also when another form of it has been refused before it was sent', async () => {
+        const { RenameSubmitter, server } = fixtures
+        const answer = held()
+        server.answer = () => answer.given
+        const formOf = (name: string) => <Form.Form submitter={RenameSubmitter} saveBar defaultValues={{ name }} />
+
+        const saving = saved(formOf('sent'), 'b')
+        renderToStaticMarkup(formOf('not sent'))
+        mockStores[1].mount('name', '')
+        mockStores[1].setValue('name', undefined)
+        await mockForms[1].onSubmit({ preventDefault: () => undefined })
+        expect(mockStores[1].submitState()).toBe('idle')
+        expect(waits(formOf('sent'))).toBe(true)
+        answer.saves()
+        await saving
     })
 })
 
