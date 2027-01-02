@@ -1,25 +1,18 @@
 import '@ow-server-only'
 import { cabinPricePeriodContract } from './contract'
 import { isPricePeriodReleased } from './isPricePeriodReleased'
+import { refuseReleased } from './refuseReleased'
 import { defineOperation } from '@/services/serviceOperation'
 import { cabinReleasePeriodOperations } from '@/services/cabin/releasePeriod/operations'
 import { ServiceError } from '@/services/error'
+import type { Prisma } from '@/prisma-generated-pn-types'
 
 export const cabinPricePeriodOperations = {
     create: defineOperation(cabinPricePeriodContract.create, {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data }) => {
-            const currentReleaseDate = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({
-                prisma,
-            })
-
-            if (isPricePeriodReleased(data, currentReleaseDate)) {
-                throw new ServiceError(
-                    'BAD DATA',
-                    'Kan ikke sette en prisperiode til å være gyldig når datoene allerede er sluppet.'
-                )
-            }
+            await refuseReleasedStart(prisma, data)
 
             const latestPricePeriod = await prisma.pricePeriod.findFirst({
                 orderBy: {
@@ -61,15 +54,10 @@ export const cabinPricePeriodOperations = {
     destroy: defineOperation(cabinPricePeriodContract.destroy, {
         read: false,
         operation: async ({ prisma, params }) => {
-            const currentReleasePeriod = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
-
             const pricePeriod = await prisma.pricePeriod.findUniqueOrThrow({
                 where: params,
             })
-
-            if (isPricePeriodReleased(pricePeriod, currentReleasePeriod)) {
-                throw new ServiceError('BAD PARAMETERS', 'Kan ikke slette en prisperiode som er publisert.')
-            }
+            await refuseReleased(prisma, pricePeriod, 'BAD PARAMETERS', 'Kan ikke slette en prisperiode som er publisert.')
 
             return await prisma.pricePeriod.delete({
                 where: params,
@@ -135,21 +123,11 @@ export const cabinPricePeriodOperations = {
     update: defineOperation(cabinPricePeriodContract.update, {
         read: false,
         operation: async ({ prisma, data, params }) => {
-            const currentReleasePeriod = await cabinReleasePeriodOperations.getCurrentReleasePeriod.internalCall({})
-
             const pricePeriod = await prisma.pricePeriod.findUniqueOrThrow({
                 where: params,
             })
-
-            if (isPricePeriodReleased(pricePeriod, currentReleasePeriod)) {
-                throw new ServiceError('BAD PARAMETERS', 'Kan ikke endre en prisperiode som er publisert.')
-            }
-            if (isPricePeriodReleased(data, currentReleasePeriod)) {
-                throw new ServiceError(
-                    'BAD DATA',
-                    'Kan ikke sette en prisperiode til å være gyldig når datoene allerede er sluppet.'
-                )
-            }
+            await refuseReleased(prisma, pricePeriod, 'BAD PARAMETERS', 'Kan ikke endre en prisperiode som er publisert.')
+            await refuseReleasedStart(prisma, data)
 
             const [previous, next] = await Promise.all([
                 prisma.pricePeriod.findFirst({
@@ -176,3 +154,12 @@ export const cabinPricePeriodOperations = {
         }
     }),
 } as const
+
+function refuseReleasedStart(prisma: Prisma.TransactionClient, data: { validFrom: Date }) {
+    return refuseReleased(
+        prisma,
+        data,
+        'BAD DATA',
+        'Kan ikke sette en prisperiode til å være gyldig når datoene allerede er sluppet.',
+    )
+}
