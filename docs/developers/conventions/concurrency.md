@@ -31,7 +31,7 @@ Its caller makes a key for each act and sends it with every try: a declared form
 
 `useAction` sends none, and the compiler refuses it such a capability, also one that is bound.
 
-The operation layer (`src/services/retryGuard.ts`) claims the key in `RetryGuard`, unique on the entry's name, the caller and the key, in the operation's own transaction, after the authorizer, the ownership check and `beforeRun`, so a try is answered only for one who still passes them. A second try of the key waits there until the first commits or rolls back.
+The operation layer (`src/services/retryGuard.ts`) claims the key in `RetryGuard`, unique on the entry's name, the caller and the key, in the operation's own transaction, after the authorizer, the ownership check and `beforeRun`, so a try is answered only for one who still passes them. A second try of the key waits there until the first commits or rolls back. `afterRun` is part of the act, so it runs once for a key too.
 
 A try whose key an act has committed is answered with what that act gave, read back with the schema, and the first try is answered the same way, so a result that would not read back fails the first try. The same key with other params or data is refused as `DUPLICATE`. A failed act rolls its claim back with it, so a refusal is never kept.
 
