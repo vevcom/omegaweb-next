@@ -1,7 +1,7 @@
-import {
-    NO_STORE, invalidClientResponse, jsonWith, noSession, oauthErrorResponse, providerRoute,
-} from '@/app/api/oidc/provider'
+import { invalidClientResponse, oauthErrorResponse, providerRoute } from '@/app/api/oidc/provider'
+import { NO_STORE, jsonWith } from '@/api/jsonWith'
 import { apiHandler } from '@/api/apiHandler'
+import { noSession } from '@/api/noSession'
 import { oidcLib } from '@/services/auth/oidc/lib'
 import { oidcOperations } from '@/services/auth/oidc/operations'
 import { Smorekopp } from '@/services/error'

@@ -56,6 +56,17 @@ describe('production secrets', () => {
         expect(() => assertProductionSecrets()).toThrow(/NEXTAUTH_SECRET is not set[\s\S]*JWT_SECRET is shorter/)
     })
 
+    test('refuses a short key to the status, which may be left out', () => {
+        const originalKey = process.env.STATUS_KEY
+        process.env.STATUS_KEY = 'too-short'
+        try {
+            expect(() => assertProductionSecrets()).toThrow('STATUS_KEY is shorter')
+        } finally {
+            if (originalKey === undefined) Reflect.deleteProperty(process.env, 'STATUS_KEY')
+            else process.env.STATUS_KEY = originalKey
+        }
+    })
+
     test('refuses the development secrets of mail and chat, but accepts them unset', () => {
         optionalNames.forEach(name => {
             process.env[name] = devValues[name]

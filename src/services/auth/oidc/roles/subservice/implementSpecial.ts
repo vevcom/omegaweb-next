@@ -49,6 +49,13 @@ export function implementSpecialOidcRole<
         groups: implementOidcRoleOperations(entries.groups, { ownsRoles: { special } }),
         internal: {
             read: defineSubOperation(specialOidcRoleInternalContract.read, { read: true, operation: readRole }),
+            /** For `Require.oidcRole`. It makes no row: a role that has none has no groups. */
+            readGroupIds: defineSubOperation(specialOidcRoleInternalContract.readGroupIds, {
+                read: true,
+                operation: async ({ prisma }) => (await prisma.oidcRoleGroup.findMany({
+                    where: { role: { special } }, select: { groupId: true },
+                })).map(({ groupId }) => groupId),
+            }),
         },
     } as const
 }

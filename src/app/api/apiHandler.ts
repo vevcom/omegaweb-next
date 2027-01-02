@@ -38,7 +38,7 @@ type APIHandler<
     query?: undefined,
 } : {
     /** The operation's params from the route's, such as `[username]`. */
-    params: (rawParams: RawParams, request: Request) => Input<ParamsSchema>,
+    params: (rawParams: RawParams, request: Request, session: SessionMaybeUser) => Input<ParamsSchema>,
     query?: undefined,
 } | {
     params?: undefined,
@@ -80,7 +80,8 @@ export function apiHandler<
             if (query) {
                 parsedParams = await query(new URL(request.url).searchParams, request)
             } else if (params) {
-                parsedParams = await params(await (context?.params ?? Promise.resolve(undefined as RawParams)), request)
+                const rawParams = await (context?.params ?? Promise.resolve(undefined as RawParams))
+                parsedParams = await params(rawParams, request, currentSession)
             }
             const result = await serviceOperation<'UNSAFE'>({
                 params: parsedParams,

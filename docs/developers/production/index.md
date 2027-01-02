@@ -9,6 +9,10 @@ No nginx stands in front of the app. Next serves `/store/` itself (`src/app/(ome
 - [Mail](mail.md): the mail server, the mailboxes and outbound mail.
 - [Trying the production images](trying-the-images.md): running them on your machine.
 
+## Whether it works
+
+`/api/status` says of each service whether it works, and why not, to those with the role `STATUS_READ_DETAILS`. `STATUS_KEY` is the key to it for the [status service](https://github.com/vevcom/status), and for when nobody can sign in, a secret the installation sets. See [The status of the site](../architecture/status.md).
+
 ## The key of the Server Actions
 
 `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is a **build argument**, not only a runtime environment variable. Next bakes it into the build during `next build` to encrypt Server Action IDs, and a runtime env var is not passed to the build - so a build without it generates a fresh random key every time, which invalidates any Server Action referenced by a page a client still has open across the deploy ("Failed to find Server Action"). The release workflow passes the repository secret of that name, so it keeps the same value across releases, and the images are private because it is inside them.

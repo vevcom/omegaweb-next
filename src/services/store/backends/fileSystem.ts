@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { createReadStream } from 'fs'
-import { mkdir, opendir, readFile, rename, stat, unlink, writeFile } from 'fs/promises'
+import { access, constants, mkdir, opendir, readFile, rename, stat, statfs, unlink, writeFile } from 'fs/promises'
 import { randomUUID } from 'crypto'
 import { dirname, join } from 'path'
 import { Readable } from 'stream'
@@ -23,6 +23,12 @@ async function exists(key: string) {
 
 /** The store as files under `store/` on local disk. */
 export const fileSystemBackend: StoreBackend = {
+    async assertUsable() {
+        await access(root, constants.W_OK)
+        const { bavail: freeBlocks } = await statfs(root)
+        if (freeBlocks === 0) throw new Error('The volume is full')
+    },
+
     /**
      * Written to a temporary file and renamed into place, so a reader sees either the old file or
      * the new one, never half of the new one.

@@ -13,6 +13,7 @@ How the code is laid out, and how each part of it works.
 - [Company users](company-users.md): accounts for those who act for a company
 - [Account flows](account-flows.md): choosing a password and changing an email
 - [Background workers](workers.md): work that runs outside requests
+- [The status of the site](status.md): what each service depends on, and whether it works
 - [Mail addresses](mail-addresses.md) and the [Mail server sync](mail-server-sync.md)
 - [The store](store.md): the files users upload
 - [Images](images.md): showing, uploading and collecting images

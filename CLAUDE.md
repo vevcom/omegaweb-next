@@ -45,6 +45,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 - An entry whose act must be done once, however often it is sent, says `retryGuard: true`, and `result` beside it. [An act sent twice](docs/developers/conventions/concurrency.md#an-act-sent-twice)
 - `checkVisibility`, `passesVisibilityWhere` and `visibilityFilter` in `src/auth/visibility/` say the same, so the three change together. [Visibility](docs/developers/architecture/visibility.md)
 - A thing that differs between kinds of events is a field in `src/services/events/kinds.ts`, not a check on the kind where it is used. Only the dots suggested at each kind are elsewhere, in `eventDotRules`. [Events](docs/developers/architecture/events/index.md#what-follows-from-a-kind)
+- What a service depends on outside the app, or has to say of itself, is declared once, in its `status.ts` with `defineStatus`. A check is cheap and changes nothing. [The status of the site](docs/developers/architecture/status.md)
 - A service never destroys a file. It deletes or changes the row that refers to it. [The store](docs/developers/architecture/store.md)
 
 ### Frontend
@@ -101,6 +102,7 @@ Each is a short form of what its page says. Read the page before you work on wha
 | Payments by card, or Stripe | [Stripe in development](docs/developers/getting-started/stripe.md) |
 | Articles, paragraphs, cms images or links | [CMS](docs/developers/architecture/cms.md) |
 | Work outside requests | [Background workers](docs/developers/architecture/workers.md) |
+| What a service depends on, or `/api/status` | [The status of the site](docs/developers/architecture/status.md) |
 | A page, a layout or a call to an action | [Calling services](docs/developers/frontend/calling-services.md), [Sections of a page](docs/developers/frontend/sections.md), [Authorization in client components](docs/developers/frontend/authorization.md) |
 | A page's address, a link, or a `routes.ts` | [Routes and links](docs/developers/frontend/routes.md) |
 | A list that is read a page at a time | [Paging](docs/developers/frontend/paging.md) |

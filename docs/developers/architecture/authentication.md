@@ -85,6 +85,8 @@ Whoever chooses the groups decides who gets in, so `OIDC_ADMIN` alone may not. I
 
 For the claim, `alwaysHas` is judged by the permissions a session of the user would have, `readPermissionsOfUser`, since a token is made with no session at hand. They are read only when the service reads a special role that no group gives the user.
 
+A contract asks for a special role with `Require.oidcRole`, as [the status](status.md#who-may-ask) does. The operation gives it the role's groups, from `internal.readGroupIds`.
+
 The row of a special role is made by whatever reads the role first, and its description follows the code. No dynamic role can take the name of a special one. One that had the name before the code did is told to no service until the row is made. Then it is renamed with a hyphen and its id after the name, which no role made on the site can have, and keeps its groups and services, so the special role starts with neither.
 
 What this asks of the deployment is under [Signing in](../production/signing-in.md).

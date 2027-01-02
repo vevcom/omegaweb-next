@@ -87,6 +87,10 @@ async function inTickOfWorkers<Result>(redisUrl: string, act: () => Promise<Resu
     }
     jest.doMock('../../src/workers/definitions', () => ({ workers: { retryGuards: worker } }))
     jest.doMock('fs/promises', () => ({ writeFile: () => Promise.resolve() }))
+    // Its write would be told of too, at any time in the tick or after it.
+    jest.doMock('../../src/services/status/operations', () => ({
+        statusOperations: { internal: { recordWorkerHeartbeat: { internalCall: () => Promise.resolve() } } },
+    }))
     jest.replaceProperty(process, 'argv', ['node', 'main.ts'])
     const { SharedCache } = await import('@/lib/sharedCache')
 

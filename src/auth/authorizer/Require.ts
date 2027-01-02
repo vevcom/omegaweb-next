@@ -4,6 +4,7 @@ import { doubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFilter'
 import type { SessionMaybeUser, SessionType, UserGuaranteeOption } from '@/auth/session/Session'
 import type { DoubleLevelVisibilityFilter } from '@/auth/visibility/visibilityFilter'
 import type { Permission } from '@/prisma-generated-pn-types'
+import type { SpecialOidcRoleDeclaration } from '@/services/auth/oidc/roles/subservice/types'
 import type { DoubleLevel, DoubleLevelVisibilityMatrix, VisibilityMatrix } from '@/services/visibility/types'
 
 /** Marks a builder as needing no further data. `Record<string, never>` would be an index
@@ -279,6 +280,19 @@ export class RequireBuilder<
             session.memberships.some(membership => membership.groupId === groupId && membership.active && membership.admin)
                 ? { success: true }
                 : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.groupAdmin(groupId) }
+        ))
+    }
+
+    /** Requires the special role: by the permission that always has it, or an active membership of one of its groups.
+     * Needs `{ groupIdsOfRole: number[] }` supplied via `.data()`, read with `internal.readGroupIds` of the role. Given
+     * none, whoever has the permission still passes, so the read may be left out where no session can need it. */
+    oidcRole({ alwaysHas }: Pick<SpecialOidcRoleDeclaration, 'alwaysHas'>, opts?: { errorMessage?: string }):
+        RequireBuilder<Data & { groupIdsOfRole: readonly number[] }, PrismaWhereFilter, EarlierUser, LastUser> {
+        return this.and<{ groupIdsOfRole: readonly number[] }>(({ session, groupIdsOfRole }) => (
+            session.permissions.includes(alwaysHas)
+                || session.memberships.some(({ groupId, active }) => active && groupIdsOfRole.includes(groupId))
+                ? { success: true }
+                : { success: false, errorMessage: opts?.errorMessage ?? defaultMessages.generic }
         ))
     }
 

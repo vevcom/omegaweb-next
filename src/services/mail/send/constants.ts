@@ -2,6 +2,9 @@ import '@ow-server-only'
 import type { MailServer } from '@/lib/smtp/types'
 import type { MailSending } from './types'
 
+/** Whether mail goes through the configured server. Without one, development sends through Ethereal. */
+export const sendsThroughMailServer = process.env.NODE_ENV === 'production' || Boolean(process.env.EMAIL_SERVER)
+
 const port = Number(process.env.EMAIL_PORT) || 587
 const secure = process.env.EMAIL_SECURE === 'true'
 // For the dev mail server, whose certificate is self-signed. Still encrypted, just not verified.

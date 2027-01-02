@@ -366,9 +366,11 @@ describeWithRedis('two processes with one cache in Redis', () => {
         for (const { said } of refusals) expect(warn).toHaveBeenCalledWith(expect.stringContaining(said))
         expect(warn).toHaveBeenCalledTimes(refusals.length)
         expect(info).not.toHaveBeenCalled()
+        for (const { cache } of refused) await expect(cache.assertAnswers()).rejects.toThrow()
 
         for (const { allow } of refusals) await byHand(allow)
         await Promise.all(refused.map(({ cache }) => untilItKeeps(cache)))
+        for (const { cache } of refused) await cache.assertAnswers()
         expect(warn).toHaveBeenCalledTimes(refusals.length)
         expect(info).toHaveBeenCalledTimes(refusals.length)
     }, 20_000)

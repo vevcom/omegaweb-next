@@ -3,6 +3,8 @@
  * and is the same on disk and in S3, so files can be copied from one to the other as they are.
  */
 export type StoreBackend = {
+    /** Throws where files cannot be kept there now. */
+    assertUsable(signal: AbortSignal): Promise<void>
     write(key: string, content: Buffer): Promise<void>
     /** null when there is no such file. */
     read(key: string): Promise<Buffer | null>
