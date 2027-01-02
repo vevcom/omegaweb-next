@@ -28,6 +28,18 @@ the corner that shows what is new in [the feed](notifications.md#the-corner), an
 Which domain shows which site is no business of the code. It is said by `sites.json`, see
 [Development](../getting-started/development.md).
 
+## What search engines are given
+
+Each domain has a `/robots.txt` and a `/sitemap.xml` of its own, made in `robotsOfDomain.ts` and `sitemapOfDomain.ts` in
+`src/app/`.
+
+- **A sitemap lists the pages named in `pagesOf` there that a visitor may read**, whoever asks for it, and only on the domain of
+  their canonical addresses. Not every such page is named: the comment above `pagesOf` says what is left out on purpose.
+- **A new page a visitor may read is added to `pagesOf`**, and one no crawler should open to `notCrawled` in
+  `robotsOfDomain.ts`.
+- The process's `SharedCache` keeps each domain's sitemap as it keeps the answer of a shared read, see
+  [The caches](services/caches.md).
+
 ## What the sites share
 
 The folders of `src/app/` that start with `_` are no pages:
