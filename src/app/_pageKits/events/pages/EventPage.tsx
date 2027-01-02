@@ -191,7 +191,7 @@ export const eventPage = eventPageKit.page({
                 null,
             )
             : null
-        // For placing those who hold a slot in new ones, and moving one to a free one.
+        // For placing those who hold a slot in new ones, moving one to a free one, and registering others in one.
         const slotBoards = Object.fromEntries(administers
             ? await Promise.all(event.variants
                 .filter(variant => variant.registrationType === 'SLOTTED')
@@ -289,6 +289,14 @@ export const eventPage = eventPageKit.page({
         const pages = { mount, config }
         const { event, tags, committees, access, ledgerAccounts, dotPunishment } = data
         const severalVariants = event.variants.length > 1
+        const administration = {
+            saveSetup: allowed.saveSetup,
+            setPublished: allowed.setPublished,
+            destroy: allowed.destroy,
+            registerAsAdmin: allowed.registerAsAdmin,
+            registerGuest: allowed.registerGuest,
+            createNotification: allowed.createNotification,
+        }
 
         return (
             <div className="w-full flex flex-wrap items-stretch gap-2">
@@ -354,10 +362,7 @@ export const eventPage = eventPageKit.page({
                         ${styles.overlay}
                         absolute top-2 right-2 z-1 flex flex-wrap justify-end gap-2
                     `}>
-                        {(allowed.saveSetup.authorized || allowed.destroy.authorized
-                            || allowed.registerAsAdmin.authorized || allowed.registerGuest.authorized
-                            || allowed.createNotification.authorized
-                        ) && (
+                        {Object.values(administration).some(({ authorized }) => authorized) && (
                             <AdminHeaderItemPopUp popUpKey="EventAdmin">
                                 <div className="min-w-[min(90vw,62rem)]">
                                     <WithGroups
@@ -388,17 +393,7 @@ export const eventPage = eventPageKit.page({
                                             requiresLinkedEventSeat={data.linked.requiresLinkedEventSeat}
                                             publishProblems={data.publishProblems}
                                             linkable={data.linkable}
-                                            slotsOfVariants={Object.fromEntries(data.variantViews.flatMap(view => (
-                                                view.slots ? [[view.variant.id, view.slots]] : []
-                                            )))}
-                                            allowed={allowedToJsObject({
-                                                saveSetup: allowed.saveSetup,
-                                                setPublished: allowed.setPublished,
-                                                destroy: allowed.destroy,
-                                                registerAsAdmin: allowed.registerAsAdmin,
-                                                registerGuest: allowed.registerGuest,
-                                                createNotification: allowed.createNotification,
-                                            })}
+                                            allowed={allowedToJsObject(administration)}
                                         />
                                     </WithGroups>
                                 </div>
