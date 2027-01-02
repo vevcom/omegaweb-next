@@ -1,3 +1,4 @@
+import { queriesWaitForALock } from 'tests/eventLock'
 import { insertTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
@@ -5,7 +6,7 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { applicationOperations } from '@/services/applications/operations'
 import { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
-import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
+import { afterAll, afterEach, beforeAll, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
 
@@ -114,6 +115,93 @@ afterAll(async () => {
     await prisma.applicationPeriod.deleteMany({ where: { name: { in: [periodName, otherPeriodName] } } })
     await prisma.committee.deleteMany({ where: { id: { in: committeeIds } } })
     await prisma.user.deleteMany({ where: { username: { in: ['applications-test', 'applications-test-other'] } } })
+})
+
+describe('requests of one user at the same moment', () => {
+    const deleteApplications = () => prisma.application.deleteMany({ where: { userId: user.id } })
+    const destroy = (committeeParticipationId: number) => applicationOperations.destroy({
+        params: { userId: user.id, committeeParticipationId },
+        session: sessionOf(['APPLICATION_USE']),
+    })
+    afterEach(deleteApplications)
+
+    test('applications to different committees are all saved, each with its own priority', async () => {
+        const { a, b, ofOtherUser } = participationOf
+        for (const participationIds of Array.from({ length: 10 }, () => [[a, b], [a, b, ofOtherUser]]).flat()) {
+            await Promise.all(participationIds.map(apply))
+
+            const saved = await priorities()
+            expect(new Set(saved.map(([participationId]) => participationId))).toEqual(new Set(participationIds))
+            expect(saved.map(([, priority]) => priority)).toEqual(participationIds.map((_, index) => index + 1))
+            await deleteApplications()
+        }
+    })
+
+    test('two applications to the same committee are saved as one, and the other is refused', async () => {
+        const sent = await Promise.allSettled([apply(participationOf.a), apply(participationOf.a)])
+
+        expect(sent.filter(({ status }) => status === 'fulfilled')).toHaveLength(1)
+        expect(sent.find(({ status }) => status === 'rejected')).toMatchObject({
+            reason: { errorCode: 'DUPLICATE', errors: [{ message: 'Dette finnes allerede.' }] },
+        })
+        expect(await priorities()).toEqual([[participationOf.a, 1]])
+    })
+
+    test('an application sent while another is being deleted leaves no gap in the priorities', async () => {
+        const { a, b, ofOtherUser } = participationOf
+        await apply(a)
+        await apply(b)
+
+        const { sent } = await prisma.$transaction(async tx => {
+            await applicationOperations.destroy({
+                prisma: tx,
+                params: { userId: user.id, committeeParticipationId: a },
+                session: sessionOf(['APPLICATION_USE']),
+            })
+            const sending = apply(ofOtherUser)
+            await Promise.race([sending, queriesWaitForALock(1)])
+            return { sent: sending }
+        })
+        await sent
+
+        expect(await priorities()).toEqual([[b, 1], [ofOtherUser, 2]])
+    })
+
+    test('two applications being deleted are both deleted, and the one left is the first', async () => {
+        const { a, b, ofOtherUser } = participationOf
+        for (const participationIds of Array.from({ length: 10 }, () => [a, b])) {
+            await apply(a)
+            await apply(b)
+            await apply(ofOtherUser)
+            await Promise.all(participationIds.map(destroy))
+
+            expect(await priorities()).toEqual([[ofOtherUser, 1]])
+            await deleteApplications()
+        }
+    })
+
+    test('two orders are both saved, and the one sent last stands', async () => {
+        const { a, b, ofOtherUser } = participationOf
+        await apply(a)
+        await apply(b)
+        await apply(ofOtherUser)
+
+        // The middle application is held, so that without the lock each order has the one the other needs next.
+        const { orders } = await prisma.$transaction(async tx => {
+            await tx.application.updateMany({
+                where: { userId: user.id, applicationPeriodCommitteeId: b },
+                data: { text: 'Holdt' },
+            })
+            const first = prioritize([a, b, ofOtherUser])
+            await queriesWaitForALock(1)
+            const last = prioritize([ofOtherUser, b, a])
+            await queriesWaitForALock(2)
+            return { orders: [first, last] }
+        })
+        await Promise.all(orders)
+
+        expect(await priorities()).toEqual([[ofOtherUser, 1], [b, 2], [a, 3]])
+    })
 })
 
 describe('applications', () => {

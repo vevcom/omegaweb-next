@@ -25,6 +25,7 @@ export async function takeAdvisoryLock(tx: Prisma.TransactionClient, lock: keyof
  */
 const advisoryLockOnIdKeys = {
     eventRegistrations: 581_100,
+    applicationsOfUser: 581_101,
 } as const
 
 /**
