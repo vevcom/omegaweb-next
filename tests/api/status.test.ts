@@ -7,11 +7,11 @@ import { declaredStatuses } from '@/services/status/declarations'
 import { afterAll, afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import { entryTypes, statusListSchema } from '@vevcom/status'
 import { PrismaPg } from '@prisma/adapter-pg'
-import { z } from 'zod'
 import { randomUUID } from 'node:crypto'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type * as entryRoute from '@/app/api/status/[name]/route'
 import type * as listRoute from '@/app/api/status/route'
+import type { z } from 'zod'
 
 const KEY = 'the-emergency-key-of-the-installation'
 const SESSION_COOKIE = '__Secure-next-auth.session-token'
@@ -72,6 +72,12 @@ const namesOf = async (response: Response) => (
     statusListSchema.parse(await response.json()).entries.map(({ name }) => name)
 )
 
+const { check, info, numbers, lines } = entryTypes
+/** The form of each type, which here refuses a field it does not have. */
+const strictForms = new Map<string, z.ZodTypeAny>(Object.entries({
+    check: check.strict(), info: info.strict(), numbers: numbers.innerType().strict(), lines: lines.strict(),
+}))
+
 describe('the status, asked with its key while the database is down', () => {
     test('lists every entry, and each answers in the form of its type', async () => {
         const { list, read } = await loadRoutes({ key: KEY })
@@ -82,10 +88,8 @@ describe('the status, asked with its key while the database is down', () => {
             const response = await read(name, `Bearer ${KEY}`)
             expect(response.status).toBe(200)
             expect(response.headers.get('cache-control')).toBe('no-store')
-            expect(entryTypes).toHaveProperty(type)
-            const { success } = z.union([entryTypes.check.strict(), entryTypes.info.strict()])
-                .safeParse(await response.json())
-            expect(success).toBe(true)
+            const form = strictForms.get(type)
+            expect(form?.safeParse(await response.json()).success).toBe(true)
         }
     })
 

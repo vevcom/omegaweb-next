@@ -1,5 +1,6 @@
 import '@ow-server-only'
 import { ParseError, ServiceError, Smorekopp } from './error'
+import { inPlaceOf, recordUse } from './operationUse'
 import { parseData } from './parseData'
 import { actOf, runOnce } from './retryGuard'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
@@ -926,12 +927,12 @@ function subOperationParts<
         const enterOperation = async ({ session, caller, ...args }:
             & ServiceOperationExecuteArgs<'UNSAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
             & CallContext<OpensTransaction>
-        ) => executeOperation(args, calledForOf({ session, caller }))
+        ) => recordUse(implementationArgs.name, () => executeOperation(args, calledForOf({ session, caller })))
         enterOperation.internalCall = (
             args:
                 & ServiceOperationExecuteArgs<'SAFE', ParamsSchema, DataSchema, ImplementationParamsSchema>
                 & InternalCallContext<OpensTransaction>
-        ) => executeOperation(args, 'INTERNAL_CALL')
+        ) => recordUse(implementationArgs.name, () => executeOperation(args, 'INTERNAL_CALL'))
         enterOperation.paramsSchema = serviceOperationConfig.paramsSchema
         enterOperation.dataSchema = serviceOperationConfig.dataSchema
         enterOperation.implementationParamsSchema = implementationArgs.implementationParamsSchema
@@ -1197,13 +1198,13 @@ async function prismaErrorWrapper<Result>(call: () => Awaitable<Result>): Promis
 
         if (!(error instanceof PrismaClientKnownRequestError)) {
             logger.error('Unknown error:', error)
-            throw new ServiceError('UNKNOWN ERROR', 'En ukjent feil oppstod.')
+            throw inPlaceOf(error, new ServiceError('UNKNOWN ERROR', 'En ukjent feil oppstod.'))
         }
 
         const mapped = prismaErrorCodes[error.code]
         if (!mapped) {
             logger.error('Unknown prisma error:', error)
-            throw new ServiceError('UNKNOWN ERROR', 'En ukjent databasefeil oppstod.')
+            throw inPlaceOf(error, new ServiceError('UNKNOWN ERROR', 'En ukjent databasefeil oppstod.'))
         }
 
         // A missing row while seeding is expected - upsert() reads before it creates - and the tests
@@ -1212,7 +1213,7 @@ async function prismaErrorWrapper<Result>(call: () => Awaitable<Result>): Promis
         if (process.env.NODE_ENV !== 'test' && !expectedSeedNotFound) {
             logger.error(error)
         }
-        throw new ServiceError(mapped[0], mapped[1])
+        throw inPlaceOf(error, new ServiceError(mapped[0], mapped[1]))
     }
 }
 
