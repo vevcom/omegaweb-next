@@ -101,7 +101,7 @@ export const oidcServiceOperations = {
     readSpecial: defineOperation(oidcServiceContract.readSpecial, {
         read: true,
         operation: () => specialOidcServices
-            .map(({ name, scopes, listClients }) => ({ name, scopes, clients: listClients() }))
+            .map(({ name, scopes, roles, listClients }) => ({ name, scopes, roles, clients: listClients() }))
             .filter(({ clients }) => clients.length > 0),
     }),
 

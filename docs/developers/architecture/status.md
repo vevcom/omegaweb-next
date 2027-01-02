@@ -59,6 +59,14 @@ whoever gives a key. Another route that takes a key does as `statusSession` in `
 curl http://omegaweb.localhost:3000/api/status/database -H 'Authorization: Bearer <key>'
 ```
 
+## The status page
+
+The status service shows anyone whether each entry works. To see why one does not, a visitor signs in through
+[the provider](authentication.md#the-clients-and-the-scopes), which knows the page as the client of `STATUS_PAGE_URL`. The claim
+`roles` tells it what the user may do there: `STATUS_READ_DETAILS` shows them why, and with `STATUS_WRITE_NOTICES` they may write
+notices that anyone is shown, such as of planned work. So the page knows no permission of ours, and whoever loses a role keeps what
+it gave them there until their sign-in there ends. The page has a key of its own for the day nobody can sign in here.
+
 ## How often an entry is read
 
 `defineStatus` keeps the answer of an entry for a few seconds, in the memory of the process, and those who ask while it is

@@ -36,6 +36,10 @@ const CHAT_AUTH = 'http://account.chat.localhost:8091'
 const CHAT_CLIENT = 'account.chat.localhost'
 const CHAT_REDIRECT_URI = `${CHAT_AUTH}/upstream/callback/000000000000000000000VEVEN`
 
+// The status page of .env.default.
+const STATUS_PAGE = 'http://status.localhost:4031'
+const STATUS_CLIENT = 'status.localhost'
+
 const hashOf = (value: string) => createHash('sha256').update(value).digest('base64url')
 
 async function createUser(name: string) {
@@ -489,6 +493,16 @@ describe('the OpenID Connect provider', () => {
         // Only the chat's sign in gives a chat account.
         expect((await oidcClientOf(CLIENT))?.beforeCode).toBeUndefined()
         expect((await oidcClientOf(WEBMAIL_CLIENT))?.beforeCode).toBeUndefined()
+    })
+
+    test('the status page is a client too, for users alone, taking the code back at its one callback', async () => {
+        const client = await oidcClientOf(STATUS_CLIENT)
+        expect(client).toMatchObject({ id: STATUS_CLIENT, scopes: ['openid', 'roles'], forUsersAlone: true })
+        const callback = `${STATUS_PAGE}/api/sign-in/callback`
+        expect(client?.acceptsRedirectUri(callback)).toBe(true)
+        for (const uri of [`${callback}?next=x`, `${callback}/`, `${STATUS_PAGE}/`, `${ISSUER}/api/sign-in/callback`]) {
+            expect(client?.acceptsRedirectUri(uri)).toBe(false)
+        }
     })
 
     test('signs tokens the published key verifies, naming the key by the id the JWKS gives it', async () => {

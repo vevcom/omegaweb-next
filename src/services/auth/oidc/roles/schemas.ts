@@ -1,3 +1,4 @@
+import { SpecialOidcRole } from '@/prisma-generated-pn-types'
 import { z } from 'zod'
 
 export const oidcRoleDataFieldSchemas = z.object({
@@ -19,4 +20,5 @@ export const oidcRoleParamsFieldSchemas = z.object({
     groupId: z.number(),
     serviceId: z.number(),
     userId: z.number(),
+    special: z.nativeEnum(SpecialOidcRole).array(),
 })

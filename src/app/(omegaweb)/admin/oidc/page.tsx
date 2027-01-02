@@ -166,12 +166,13 @@ function SpecialServices({ services }: { services: SpecialService[] }) {
         <h2 className="mt-6">Våre egne tjenester</h2>
         <p>Disse er bestemt av koden og oppsettet, og kan ikke endres her.</p>
         <SimpleTable
-            header={['Navn', 'Klient-ID', 'Adresser', 'Får vite']}
-            body={services.map(({ name, clients, scopes }) => [
+            header={['Navn', 'Klient-ID', 'Adresser', 'Får vite', 'Roller']}
+            body={services.map(({ name, clients, scopes, roles }) => [
                 name,
                 <Lines key="clients" lines={clients.map(({ clientId }) => clientId)} />,
                 <Lines key="addresses" lines={clients.map(({ callbackAddress }) => callbackAddress)} />,
                 <Lines key="scopes" lines={scopes} />,
+                roles.length === 0 ? 'Ingen' : <Lines key="roles" lines={roles} />,
             ])}
         />
     </>

@@ -20,6 +20,9 @@ import type { Permission } from '@/prisma-generated-pn-types'
 
 const SITE_CLIENT = 'omega.ntnu.no'
 const SITE_URI = 'https://omega.ntnu.no/api/sso/callback'
+// The status page of .env.default.
+const STATUS_CLIENT = 'status.localhost'
+const STATUS_URI = 'http://status.localhost:4031/api/sign-in/callback'
 
 const admin = Session.fromJsObject({ user: null, permissions: ['OIDC_ADMIN'], memberships: [] })
 const statusAdmin = Session.fromJsObject({ user: null, permissions: ['STATUS_ADMIN'], memberships: [] })
@@ -61,7 +64,8 @@ afterEach(async () => {
     await prisma.group.deleteMany({ where: { groupType: 'INTEREST_GROUP', interestGroup: null } })
 })
 
-const callbackOf = (clientId: string) => (clientId === SITE_CLIENT ? SITE_URI : `https://${clientId}/callback`)
+const callbackOf = (clientId: string) =>
+    ({ [SITE_CLIENT]: SITE_URI, [STATUS_CLIENT]: STATUS_URI })[clientId] ?? `https://${clientId}/callback`
 
 const userinfoOf = (accessToken: string) => oidcOperations.userinfo({ params: { accessToken }, session: Session.empty() })
 
@@ -88,6 +92,19 @@ async function addMember(groupId: number, userId: number, active: boolean) {
 
 const connect = (roleId: number, groupId: number) =>
     oidcRoleOperations.groups.connectGroup({ params: { roleId }, data: { groupId }, session: admin })
+
+const { readDetails, writeNotices } = statusOidcRoleOperations
+
+const details = () => readDetails.read({ session: statusAdmin })
+
+async function connectDetails(groupId: number) {
+    await readDetails.groups.connectGroup({
+        params: { roleId: (await details()).id }, data: { groupId }, session: statusAdmin,
+    })
+}
+
+const givePermission = (groupId: number, permission: Permission) =>
+    prisma.groupPermission.create({ data: { groupId, permission } })
 
 async function createService(clientId: string, roleIds: number[], scopes: ('openid' | 'roles')[] = ['openid', 'roles']) {
     await oidcServiceOperations.create({
@@ -347,13 +364,58 @@ describe('a service is told', () => {
         }
     })
 
-    test('nothing of roles where the code declares it', async () => {
+    test('nothing of roles where the code declares it without them', async () => {
         const role = await createRole('BOARD')
         await connect(role, (await createGroup('a', { active: true })).groupId)
         const { scope, told } = await signIn(SITE_CLIENT)
         expect(scope).toBe('openid')
         for (const claims of told) expect(claims).not.toHaveProperty('roles')
-        expect(specialOidcServices.flatMap(({ scopes }) => scopes)).not.toContain('roles')
+    })
+})
+
+describe('the status page, a service the code declares,', () => {
+    test('reads its two roles, as no other such service does', () => {
+        const reading = specialOidcServices.filter(({ roles, scopes }) => roles.length > 0 || scopes.includes('roles'))
+        expect(reading).toMatchObject([{
+            name: 'Statussiden', scopes: ['openid', 'roles'], roles: ['STATUS_READ_DETAILS', 'STATUS_WRITE_NOTICES'],
+        }])
+    })
+
+    test('is told of a user without either an empty list, and neither name nor email', async () => {
+        const { scope, told } = await signIn(STATUS_CLIENT, 'openid roles profile email')
+        expect(scope).toBe('openid roles')
+        for (const claims of told) {
+            expect(claims).toMatchObject({ sub: String(user.id), roles: [] })
+            expect(claims).not.toHaveProperty('name')
+            expect(claims).not.toHaveProperty('email')
+        }
+    })
+
+    test('is told of both for those with STATUS_ADMIN, also before anyone has read a role', async () => {
+        const { groupId } = await createGroup('a', { active: true })
+        await givePermission(groupId, 'STATUS_ADMIN')
+        await expectRoles(STATUS_CLIENT, ['STATUS_READ_DETAILS', 'STATUS_WRITE_NOTICES'])
+        expect(await prisma.oidcRole.count()).toBe(0)
+
+        await prisma.membership.updateMany({ where: { groupId }, data: { active: false } })
+        await expectRoles(STATUS_CLIENT, [])
+    })
+
+    test('is told of the role an active member of a group has, and of no role it does not read', async () => {
+        const [member, former] = [await createGroup('a', { active: true }), await createGroup('b', { active: false })]
+        await connect(await createRole('BOARD'), member.groupId)
+        await connectDetails(former.groupId)
+        await expectRoles(STATUS_CLIENT, [])
+        await connectDetails(member.groupId)
+        await expectRoles(STATUS_CLIENT, ['STATUS_READ_DETAILS'])
+    })
+
+    test('is not told of a dynamic role that had the name before the code did', async () => {
+        const { groupId } = await createGroup('a', { active: true })
+        await prisma.oidcRole.create({
+            data: { name: 'STATUS_READ_DETAILS', description: 'En rolle', groups: { create: { groupId } } },
+        })
+        await expectRoles(STATUS_CLIENT, [])
     })
 })
 
@@ -398,15 +460,6 @@ describe('a role is gone at once, at the next sign in and in the userinfo of a t
 })
 
 describe('the special roles', () => {
-    const { readDetails, writeNotices } = statusOidcRoleOperations
-    const details = () => readDetails.read({ session: statusAdmin })
-    const connectDetails = async (groupId: number) =>
-        readDetails.groups.connectGroup({
-            params: { roleId: (await details()).id }, data: { groupId }, session: statusAdmin,
-        })
-    const givePermission = (groupId: number, permission: Permission) =>
-        prisma.groupPermission.create({ data: { groupId, permission } })
-
     test('are made by whoever reads them first, once, and follow the code', async () => {
         await Promise.all([details(), details(), oidcRoleOperations.readSpecial({ session: admin })])
         const { id } = await prisma.oidcRole.update({

@@ -253,11 +253,22 @@ describe('the services made on the site', () => {
         expect(special.map(({ name, clients }) => [name, clients.map(({ clientId }) => clientId)])).toEqual([
             ['Webmailen', ['mail.omegaweb.localhost']],
             ['Chatten', ['account.chat.localhost']],
+            ['Statussiden', ['status.localhost']],
             ['Nettsidene', [SITE_CLIENT]],
         ])
         expect(special[2]).toEqual({
+            name: 'Statussiden',
+            scopes: ['openid', 'roles'],
+            roles: ['STATUS_READ_DETAILS', 'STATUS_WRITE_NOTICES'],
+            clients: [{
+                clientId: 'status.localhost',
+                callbackAddress: 'http://status.localhost:4031/api/sign-in/callback',
+            }],
+        })
+        expect(special[3]).toEqual({
             name: 'Nettsidene',
             scopes: ['openid', 'profile', 'email'],
+            roles: [],
             clients: [{ clientId: SITE_CLIENT, callbackAddress: `${ISSUER}/api/sso/callback` }],
         })
     })
