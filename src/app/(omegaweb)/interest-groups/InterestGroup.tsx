@@ -2,6 +2,7 @@ import InterestGroupSettings from './InterestGroupSettings'
 import { interestGroupClientCapabilities } from '@/capabilities/groups/interestGroups/clientCapabilities'
 import ArticleSection from '@/components/Cms/ArticleSection/ArticleSection'
 import { articleSectionAuthorizerData } from '@/components/Cms/ArticleSection/articleSectionAuthorizerData'
+import SocialIcons, { socialIconsOnPageClassName } from '@/components/SocialIcons/SocialIcons'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { interestGroupRoutes } from '@/app/(omegaweb)/interest-groups/routes'
@@ -34,6 +35,7 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
         || allowed.setMemberTitle.authorized
         || allowed.migrate.authorized
         || allowed.pension.authorized
+    const group = { groupId: interestGroup.groupId, pensioned: interestGroup.group.pensioned }
     return (
         <div className="bg-base-100 rounded-round p-4">
             <div className="
@@ -72,12 +74,21 @@ export default function InterestGroup({ interestGroup, allowed }: PropTypes) {
                     ClientCapabilities.under(interestGroupClientCapabilities, 'articleSection'),
                     {
                         implementationParams: { interestGroupId: interestGroup.id },
-                        authorizerData: articleSectionAuthorizerData({
-                            groupId: interestGroup.groupId,
-                            pensioned: interestGroup.group.pensioned,
-                        }),
+                        authorizerData: articleSectionAuthorizerData(group),
                     },
                 )}
+            />
+            <SocialIcons
+                socialIcons={interestGroup.socialIcons}
+                owner={interestGroup.name}
+                capability={ClientCapabilities.bind(
+                    ClientCapabilities.under(interestGroupClientCapabilities, 'updateSocialIcons'),
+                    { implementationParams: { interestGroupId: interestGroup.id }, authorizerData: group },
+                )}
+                className={`
+                    ${socialIconsOnPageClassName}
+                    mt-2
+                `}
             />
         </div>
     )

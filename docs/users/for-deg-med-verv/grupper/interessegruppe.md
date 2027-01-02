@@ -12,6 +12,18 @@ Er du administrator i en interessegruppe, skriver du teksten om den og holder me
 4. Skal gruppen hete noe annet, trykker du på tannhjulet lengst til høyre ved navnet. Det vises bare i
    redigeringsmodus. Skriv det nye navnet, og trykk **Endre**. Det andre tannhjulet fører til medlemmene.
 
+## Vis gruppen i sosiale medier
+
+Gruppen kan ha ikoner i ruta si på siden **Interessegrupper** som fører til profilene dens andre steder.
+
+1. Finn gruppen på siden **Interessegrupper**, og skru på [redigeringsmodus](../innhold/redigere-sider.md).
+2. Trykk på blyanten nederst i ruta til gruppen, under teksten.
+3. Skriv det gruppen heter på plattformen, slik feltet viser, eller lim inn adressen til siden eller Facebook-gruppen. Tøm feltet
+   for å ta bort et ikon.
+4. Trykk **Lagre**.
+
+Alle som kan se gruppen, ser ikonene.
+
 ## Endre medlemmene
 
 1. Skru av redigeringsmodus, og trykk på tannhjulet ved navnet til gruppen.
