@@ -11,6 +11,7 @@ import { mailServerPageKit } from '@/pageKits/mailServer/kit'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
+import { userLib } from '@/services/users/lib'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
     faArrowRightLong, faAt, faEnvelope, faListUl, faUser, faUserGroup
@@ -125,7 +126,7 @@ export default function MailFlow({
         .map(user => ({
             type: 'user',
             id: user.id,
-            label: `${user.firstname} ${user.lastname}`,
+            label: userLib.fullName(user),
             paths: user,
             remove: (filter === 'mailingList' && user.direct) && <Form.Form
                 submitter={Submitter.bind(DestroyMailingListUserRelationSubmitter, {
@@ -133,7 +134,7 @@ export default function MailFlow({
                 })}
                 defaultValues={{ mailingListId: id, userId: user.id }}
                 {...removeProps}
-                props={{ label: `${user.firstname} ${user.lastname}` }}
+                props={{ label: userLib.fullName(user) }}
             />,
         }))
 

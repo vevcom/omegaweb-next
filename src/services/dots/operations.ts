@@ -1,10 +1,8 @@
 import '@ow-server-only'
 import { dotContract, dotInternalContract } from './contract'
 import { dotsIncluder } from './constants'
-import { dotEventReasons } from './display'
-import { expandDots } from './expandDots'
+import { dotLib } from './lib'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
-import type { DotEventReason } from '@/prisma-generated-pn-types'
 import type { DotExpanded } from './types'
 
 const numberOfActiveDotsForUser = defineSubOperation(dotInternalContract.numberOfActiveDotsForUser, {
@@ -20,7 +18,7 @@ const createInternal = defineSubOperation(dotInternalContract.createInternal, {
     operation: async ({ prisma, params, data: { event, ...data } }) => prisma.dot.create({
         data: {
             ...data,
-            ...(event && forEvent(data.reason, event)),
+            ...(event && dotLib.forEvent(data.reason, event)),
             accuserId: params.accuserId,
         },
     }),
@@ -30,7 +28,7 @@ const createInternal = defineSubOperation(dotInternalContract.createInternal, {
 const createManyInternal = defineSubOperation(dotInternalContract.createManyInternal, {
     read: false,
     operation: async ({ prisma, params, data }) => {
-        const given = forEvent(data.reason, data.event)
+        const given = dotLib.forEvent(data.reason, data.event)
         return prisma.dot.createMany({
             data: Array.from(new Set(data.userIds)).map(userId => ({
                 userId,
@@ -108,15 +106,5 @@ async function readExpandedDotsOfUser(prisma: PrismaPossibleTransaction<false>, 
         }),
         prisma.dotFreezePeriod.findMany(),
     ])
-    return expandDots(dots, freezePeriods)
-}
-
-/** What a dot given for an event holds of it. Its reason says why and at which event, also once that is deleted. */
-function forEvent(reason: string, event: { id: number, name: string, reason: DotEventReason | null }) {
-    const why = reason || (event.reason && dotEventReasons[event.reason])
-    return {
-        reason: why ? `${why} (${event.name})` : event.name,
-        eventId: event.id,
-        eventReason: event.reason,
-    }
+    return dotLib.expand(dots, freezePeriods)
 }

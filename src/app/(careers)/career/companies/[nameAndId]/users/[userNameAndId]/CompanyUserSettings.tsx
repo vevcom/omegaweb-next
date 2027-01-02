@@ -7,6 +7,7 @@ import {
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { companyUserAuthCapabilities } from '@/capabilities/careers/companies/users/auth/capabilities'
+import { companyUserLib } from '@/services/careers/companies/users/lib'
 import type { AppHref } from '@/lib/sites/href'
 import type { CompanyUserFiltered } from '@/services/careers/companies/users/types'
 
@@ -97,7 +98,7 @@ export default function CompanyUserSettings({ companyUser, usersHref, viewerId }
                 navigateWith={usersHref}
                 submitText="Fjern bruker"
                 submitColor="error"
-                confirmation={`Vil du fjerne ${companyUser.firstname} ${companyUser.lastname}?`}
+                confirmation={`Vil du fjerne ${companyUserLib.fullName(companyUser)}?`}
             />
         </>
     )

@@ -8,7 +8,7 @@ import {
 } from '@/components/Ledger/Accounts/LedgerAccountTransactionSummaryCard'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
 import { groupLib } from '@/services/groups/lib'
-import { ledgerAccountName } from '@/services/ledger/accounts/ledgerAccountName'
+import { ledgerAccountLib } from '@/services/ledger/accounts/lib'
 import { ledgerAccountServerCapabilities } from '@/capabilities/ledger/accounts/serverCapabilities'
 import { ledgerTransactionServerCapabilities } from '@/capabilities/ledger/transactions/serverCapabilities'
 import { ledgerAccountCapabilities } from '@/capabilities/ledger/accounts/capabilities'
@@ -21,6 +21,7 @@ import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { Suspendful } from '@/app/Suspendful'
 import { userRoutes } from '@/app/(omegaweb)/users/routes'
+import { userLib } from '@/services/users/lib'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPencil } from '@fortawesome/free-solid-svg-icons'
 
@@ -40,8 +41,8 @@ const { page, generateMetadata } = serverPage({
         return { ledgerAccount, balance, member: opensProfile ? member : null }
     },
     metadata: ({ ledgerAccount, member }) => {
-        if (ledgerAccount.type === 'GROUP') return { title: ledgerAccountName(ledgerAccount, 'Gruppekonto') }
-        return { title: member ? `Kontoen til ${member.firstname} ${member.lastname}` : 'Medlemskonto' }
+        if (ledgerAccount.type === 'GROUP') return { title: ledgerAccountLib.nameOf(ledgerAccount, 'Gruppekonto') }
+        return { title: member ? `Kontoen til ${userLib.fullName(member)}` : 'Medlemskonto' }
     },
     capabilities: ({ ledgerAccount }, session) => ({
         update: {
@@ -75,7 +76,7 @@ const { page, generateMetadata } = serverPage({
             {member && (
                 <p className="px-(--card-padding) pt-(--card-padding)">
                     Kontoen tilhører{' '}
-                    <SiteLink to={userRoutes.user(member)}>{member.firstname} {member.lastname}</SiteLink>
+                    <SiteLink to={userRoutes.user(member)}>{userLib.fullName(member)}</SiteLink>
                 </p>
             )}
             {ledgerAccount.type === 'GROUP' && allowed.update.authorized && (

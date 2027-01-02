@@ -1,4 +1,4 @@
-import { Permission } from '@/prisma-generated-pn-types'
+import type { Permission } from '@/prisma-generated-pn-types'
 import type { PermissionInfo } from './types'
 
 export const permissionCategories = [
@@ -409,11 +409,3 @@ export const permissionConfig = {
         canBeDefault: true,
     },
 } satisfies Record<Permission, PermissionInfo>
-
-/**
- * The permissions that may be made default permissions, as `canBeDefault` in `permissionConfig` says.
- * A default permission is held by everyone - visitors who are not logged in too.
- */
-export function permissionsAllowedAsDefault(): Permission[] {
-    return Object.values(Permission).filter(permission => permissionConfig[permission].canBeDefault)
-}

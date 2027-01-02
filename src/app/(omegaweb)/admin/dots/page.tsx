@@ -9,6 +9,7 @@ import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilitie
 import { serverPage } from '@/app/ServerPage'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
+import { userLib } from '@/services/users/lib'
 
 const { page, generateMetadata } = serverPage({
     route: adminRoutes.dots,
@@ -30,7 +31,7 @@ const { page, generateMetadata } = serverPage({
         return { userId, onlyActive, user, dots } as const
     },
     metadata: (data) => ({
-        title: data.userId === null ? 'Prikker' : `Prikker for ${data.user.firstname} ${data.user.lastname}`,
+        title: data.userId === null ? 'Prikker' : `Prikker for ${userLib.fullName(data.user)}`,
     }),
     render: ({ data }) => {
         if (data.userId === null) {

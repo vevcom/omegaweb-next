@@ -3,6 +3,7 @@ import { AddMembersPopUp } from '@/components/Chat/SpaceAdmin/SpaceAdmin'
 import Tag from '@/components/Chat/SpaceAdmin/Tag'
 import { AddMember, RemoveMember } from '@/components/Chat/SpaceAdmin/MemberForms'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { userLib } from '@/services/users/lib'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ReactNode } from 'react'
 import type { CommitteeChatSpacePerson } from '@/services/groups/committees/chatSpace'
@@ -13,8 +14,6 @@ type PropTypes = {
     spaceId: number,
     people: CommitteeChatSpacePerson[],
 }
-
-const nameOf = (person: CommitteeChatSpacePerson) => `${person.firstname} ${person.lastname}`
 
 export default function ChatSpacePeople({ capabilities, spaceId, people }: PropTypes) {
     const active = people.filter(person => person.standing === 'ACTIVE')
@@ -28,7 +27,7 @@ export default function ChatSpacePeople({ capabilities, spaceId, people }: PropT
             capability={ClientCapabilities.under(capabilities, 'removeMembers')}
             spaceId={spaceId}
             userId={person.id}
-            name={nameOf(person)}
+            name={userLib.fullName(person)}
         />
     const addButton = (person: CommitteeChatSpacePerson) =>
         <AddMember capability={ClientCapabilities.under(capabilities, 'addMembers')} spaceId={spaceId} userId={person.id} />
@@ -42,7 +41,7 @@ export default function ChatSpacePeople({ capabilities, spaceId, people }: PropT
                     første gang. De kan ikke fjernes her.
                 </p>
                 {active.map(person => (
-                    <PersonRow key={person.id} name={nameOf(person)}>
+                    <PersonRow key={person.id} name={userLib.fullName(person)}>
                         {activeStatusOf(person)}
                     </PersonRow>
                 ))}
@@ -55,7 +54,7 @@ export default function ChatSpacePeople({ capabilities, spaceId, people }: PropT
                         Den som slutter i komiteen blir værende i chatområdet til noen fjerner dem.
                     </p>
                     {inactive.map(person => (
-                        <PersonRow key={person.id} name={nameOf(person)} detail={`Orden ${person.latestOrder}`}>
+                        <PersonRow key={person.id} name={userLib.fullName(person)} detail={`Orden ${person.latestOrder}`}>
                             {person.isInSpace && removeButton(person)}
                             {!person.isInSpace && person.hasChatAccount && addButton(person)}
                             {!person.isInSpace && !person.hasChatAccount && <Tag>Har ikke logget inn på chatten</Tag>}
@@ -73,7 +72,7 @@ export default function ChatSpacePeople({ capabilities, spaceId, people }: PropT
                     whoCanBeAdded="Bare de som har logget inn på chatten kan legges til."
                 />
                 {outside.map(person => (
-                    <PersonRow key={person.id} name={nameOf(person)}>
+                    <PersonRow key={person.id} name={userLib.fullName(person)}>
                         {removeButton(person)}
                     </PersonRow>
                 ))}

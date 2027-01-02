@@ -11,6 +11,7 @@ import {
 } from './constants'
 import { emailChangedMail } from './emailChangedMail'
 import { invitationMail } from './invitationMail'
+import { userLib } from './lib'
 import { profileImageCollection } from './profileImageCollection'
 import { verifyEmailMail } from './verifyEmailMail'
 import { vevenMailAddressOperations } from './vevenMailAddress'
@@ -37,9 +38,8 @@ import { notificationSubscriptionOperations } from '@/services/notifications/sub
 import { cmsParagraphOperations } from '@/cms/paragraphs/operations'
 import logger from '@/lib/logger'
 import crypto from 'node:crypto'
-import type { UserCursor, UserDetails, UserPagingReturn } from './types'
+import type { UserPagingReturn } from './types'
 import type { userReadPageParamsSchema } from './schemas'
-import type { SortKeys } from '@/lib/paging/sortedPageSelection'
 import type { Prisma } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
 
@@ -276,7 +276,7 @@ export const userOperations = {
                     image: { include: expandedImageIncluder },
                 },
                 where: {
-                    AND: [userPartitions.activeOmegaStudents, ...everyWordInSomeNamePart(query)],
+                    AND: [userPartitions.activeOmegaStudents, ...userLib.everyWordInSomeNamePart(query)],
                 },
                 orderBy: [{ lastname: 'asc' }, { firstname: 'asc' }],
             })
@@ -290,7 +290,7 @@ export const userOperations = {
         toSearchResult: user => ({
             key: `user-${user.id}`,
             href: userRoutes.user(user).href,
-            label: `${user.firstname} ${user.lastname}`,
+            label: userLib.fullName(user),
             sublabel: `@${user.username}`,
             image: user.image,
         }),
@@ -671,7 +671,7 @@ export const userOperations = {
                     data: {
                         imageFile: data.imageFile,
                         imageName: 'Profilbilde',
-                        imageAlt: `Profilbilde av ${existingUser.firstname} ${existingUser.lastname}`.slice(0, 100),
+                        imageAlt: `Profilbilde av ${userLib.fullName(existingUser)}`.slice(0, 100),
                     },
                 })
 
@@ -715,16 +715,6 @@ export const userOperations = {
     },
 } as const
 
-function everyWordInSomeNamePart(search: string): Prisma.UserWhereInput[] {
-    return search.split(/\s+/).filter(Boolean).map(word => ({
-        OR: [
-            { firstname: { contains: word, mode: 'insensitive' } },
-            { lastname: { contains: word, mode: 'insensitive' } },
-            { username: { contains: word, mode: 'insensitive' } },
-        ],
-    }))
-}
-
 type ReadUserPageParams = z.infer<typeof userReadPageParamsSchema>
 
 async function readUserPage(
@@ -743,10 +733,10 @@ async function readUserPage(
     const groups = [...details.groups, ...(details.selectedGroup ? [details.selectedGroup] : [])]
 
     const users = await prisma.user.findMany({
-        ...sortedPageSelection(page, userPageOrder(details.sort), {
+        ...sortedPageSelection(page, userLib.pageOrder(details.sort), {
             AND: [
                 usersCovered,
-                ...everyWordInSomeNamePart(details.partOfName),
+                ...userLib.everyWordInSomeNamePart(details.partOfName),
                 ...groups.map(group => ({
                     memberships: {
                         some: {
@@ -819,19 +809,4 @@ async function readUserPage(
             }
         }
     })
-}
-
-/** By username alone, which is unique, or by name and then username. */
-function userPageOrder(
-    sort: UserDetails['sort'],
-): SortKeys<UserCursor, Prisma.UserWhereInput, Prisma.UserOrderByWithRelationInput> {
-    const direction = sort?.direction === 'desc' ? 'desc' : undefined
-    const byUsername: ReturnType<typeof userPageOrder> = [
-        { cursor: 'username', direction, column: <At>(username: At) => ({ username }) },
-    ]
-    return sort?.field === 'username' ? byUsername : [
-        { cursor: 'lastname', direction, column: <At>(lastname: At) => ({ lastname }) },
-        { cursor: 'firstname', direction, column: <At>(firstname: At) => ({ firstname }) },
-        ...byUsername,
-    ]
 }

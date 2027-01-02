@@ -1,5 +1,5 @@
 import { forEachSocialPlatform, writtenSocialInputMaxLength } from './constants'
-import { readSocialInput } from './readInput'
+import { socialIconsLib } from './lib'
 import { SpecialSocialIcons } from '@/prisma-generated-pn/enums'
 import { z } from 'zod'
 import type { SocialPlatformConfig } from './constants'
@@ -14,7 +14,7 @@ export const socialIconsParamsFieldSchemas = z.object({
 function socialInputSchema(platform: SocialPlatformConfig) {
     return z.string().trim().transform((written, context) => {
         if (written === '') return null
-        const input = written.length > writtenSocialInputMaxLength ? null : readSocialInput(platform, written)
+        const input = written.length > writtenSocialInputMaxLength ? null : socialIconsLib.readInput(platform, written)
         if (input === null) {
             context.addIssue({
                 code: z.ZodIssueCode.custom,

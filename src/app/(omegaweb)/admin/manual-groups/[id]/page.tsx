@@ -13,6 +13,7 @@ import PensionGroup from '@/components/Group/PensionGroup'
 import { groupMembersByOrder } from '@/components/Group/groupMembersByOrder'
 import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
+import { userLib } from '@/services/users/lib'
 import { notFound } from 'next/navigation'
 
 const { page, generateMetadata } = serverPage({
@@ -95,7 +96,7 @@ const { page, generateMetadata } = serverPage({
                         currentOmegaOrder={currentOrder.order}
                         candidates={membersOfGroupOrder.map(member => ({
                             userId: member.userId,
-                            name: `${member.user.firstname} ${member.user.lastname}`,
+                            name: userLib.fullName(member.user),
                             title: member.title,
                             admin: member.admin,
                         }))}

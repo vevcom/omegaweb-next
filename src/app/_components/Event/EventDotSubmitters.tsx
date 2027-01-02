@@ -3,8 +3,9 @@ import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { eventRegistrationCapabilities } from '@/capabilities/events/registration/capabilities'
 import NumberInput from '@/components/UI/NumberInput'
-import { dotEventReasons } from '@/services/dots/display'
+import { dotEventReasons } from '@/services/dots/constants'
 import { eventDotRules } from '@/services/events/dotRules'
+import { userLib } from '@/services/users/lib'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faXmark } from '@fortawesome/free-solid-svg-icons'
 import { useLayoutEffect, useRef } from 'react'
@@ -65,7 +66,7 @@ export const GiveDotsToAbsenteesSubmitter = Submitter.fromCapability({
                 " aria-label={label}>
                     {shown.map(registration => (
                         <li key={registration.id}>
-                            <span>{registration.user.firstname} {registration.user.lastname}</span>
+                            <span>{userLib.fullName(registration.user)}</span>
                             <button
                                 type="button"
                                 aria-label={`Ikke gi prikk til ${registration.user.username}`}

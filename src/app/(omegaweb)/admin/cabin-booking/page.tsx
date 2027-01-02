@@ -6,6 +6,7 @@ import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
 import { serverPage } from '@/app/ServerPage'
 import { displayDate } from '@/lib/dates/displayDate'
 import { authorizeAdminPage } from '@/app/(omegaweb)/admin/authorizeAdminPage'
+import { userLib } from '@/services/users/lib'
 
 const { page, generateMetadata } = serverPage({
     route: adminRoutes.cabinBookings,
@@ -17,11 +18,11 @@ const { page, generateMetadata } = serverPage({
     render: ({ data: bookings }) => {
         const displayNames = bookings.map(booking => {
             if (booking.user) {
-                return `${booking.user.firstname} ${booking.user.lastname}`
+                return userLib.fullName(booking.user)
             }
 
             if (booking.guestUser) {
-                return `${booking.guestUser.firstname} ${booking.guestUser.lastname}`
+                return userLib.fullName(booking.guestUser)
             }
 
             return 'Ukjent'

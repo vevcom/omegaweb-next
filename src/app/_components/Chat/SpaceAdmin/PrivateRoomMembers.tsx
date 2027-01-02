@@ -3,6 +3,7 @@ import { AddRoomMembersSubmitter, RemoveRoomMembersSubmitter } from './SpaceSubm
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
+import { userLib } from '@/services/users/lib'
 import type { chatSpaceContract } from '@/services/chat/spaces/subservice/contract'
 import type { ChatSpaceMemberOverview, ChatSpaceRoomOverview } from '@/services/chat/spaces/types'
 
@@ -12,8 +13,6 @@ type PropTypes = {
     room: ChatSpaceRoomOverview,
     spaceMembers: ChatSpaceMemberOverview[],
 }
-
-const nameOf = (user: { firstname: string, lastname: string }) => `${user.firstname} ${user.lastname}`
 
 export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceMembers }: PropTypes) {
     const addRoomMembers = Submitter.setCapability(
@@ -39,7 +38,7 @@ export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceM
             )}
             {room.pickedMembers.map(pickedMember => (
                 <div key={pickedMember.id} className="flex flex-row items-center gap-4">
-                    <span className="grow truncate">{nameOf(pickedMember)}</span>
+                    <span className="grow truncate">{userLib.fullName(pickedMember)}</span>
                     <Form.Form
                         submitter={Submitter.bind(removeRoomMembers, { params: ofRoom })}
                         defaultValues={{ userIds: [pickedMember.id] }}
@@ -47,7 +46,7 @@ export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceM
                         submitText="Fjern"
                         submitColor="error"
                         refreshOnSuccess
-                        confirmation={`Fjerne ${nameOf(pickedMember)} fra rommet ${room.name}?`}
+                        confirmation={`Fjerne ${userLib.fullName(pickedMember)} fra rommet ${room.name}?`}
                     />
                 </div>
             ))}
@@ -64,7 +63,7 @@ export default function PrivateRoomMembers({ capabilities, spaceId, room, spaceM
                     props={{
                         options: spaceMembersNotPicked.map(spaceMember => ({
                             value: spaceMember.id,
-                            label: nameOf(spaceMember),
+                            label: userLib.fullName(spaceMember),
                         })),
                     }}
                 />

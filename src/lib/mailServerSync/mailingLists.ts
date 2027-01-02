@@ -5,6 +5,7 @@ import { mailingListAddresses } from '@/services/mail/recipients'
 import { userPartitions } from '@/services/users/constants'
 import { prisma } from '@/prisma-pn-client-instance'
 import logger from '@/lib/logger'
+import { userLib } from '@/services/users/lib'
 import type { MailServerClient, MailServerMailingList } from './client'
 import type { MailboxPlacement } from './domains'
 
@@ -104,7 +105,7 @@ export async function wantedMailingLists(
             wanted.set(address, {
                 name: localPart,
                 domainId,
-                description: `${user.firstname} ${user.lastname}`,
+                description: userLib.fullName(user),
                 recipients: { [user.email.toLowerCase()]: true },
             })
         }
