@@ -205,10 +205,9 @@ function DetailedTable({
                                         refreshOnSuccess
                                         submitColor="error"
                                         buttonClassName="relative w-auto!"
-                                        confirmation={{
-                                            confirm: true,
-                                            text: `Er du sikker på at du vil slette påmeldingen til ${registrantName(row)}?`
-                                        }}
+                                        confirmation={
+                                            `Er du sikker på at du vil slette påmeldingen til ${registrantName(row)}?`
+                                        }
                                     />
                                 </td>
                             </tr>

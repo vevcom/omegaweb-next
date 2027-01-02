@@ -88,10 +88,7 @@ const { page, generateMetadata } = serverPage({
                     submitText="Slett chatområdet"
                     submitColor="error"
                     refreshOnSuccess
-                    confirmation={{
-                        confirm: true,
-                        text: 'Slette chatområdet? Alle blir tatt ut av det og rommene i det, og meldingene blir borte.',
-                    }}
+                    confirmation="Slette chatområdet? Alle blir tatt ut av det og rommene i det, og meldingene blir borte."
                 />
             </div>
         )

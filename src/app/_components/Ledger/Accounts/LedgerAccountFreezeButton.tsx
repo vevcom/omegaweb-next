@@ -39,7 +39,7 @@ export default function LedgerAccountFreezeButton({
             className={formClassName}
             submitText="Frys konto"
             submitColor="neutral"
-            confirmation={{ confirm: true, text: freezeWarning }}
+            confirmation={freezeWarning}
             refreshOnSuccess
         />
     )

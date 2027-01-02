@@ -171,7 +171,7 @@ export default function RegistrationUI({
                 submitText={registration.state === 'WAITING_LIST' ? 'Meld meg av ventelisten' : 'Meld meg av'}
                 submitColor="error"
                 buttonClassName={wideButtonClassName}
-                confirmation={{ confirm: true, text: 'Er du sikker på at du vil melde deg av?' }}
+                confirmation="Er du sikker på at du vil melde deg av?"
                 refreshOnSuccess
             />
             : <ShownButton label="Påmeldt" />)}
@@ -198,7 +198,7 @@ export default function RegistrationUI({
             }))}
             buttonClassName={wideButtonClassName}
             confirmation={mayRegister && event.bindingRegistration
-                ? { confirm: true, text: bindingConfirmation(eligibility.placeAvailable) }
+                ? bindingConfirmation(eligibility.placeAvailable)
                 : undefined}
             disabled={!mayRegister}
             fallback={mayNotRegister}
@@ -245,7 +245,7 @@ export default function RegistrationUI({
             submitText="Meld meg av som administrator"
             submitColor="neutral"
             buttonClassName={wideButtonClassName}
-            confirmation={{ confirm: true, text: 'Er du sikker på at du vil melde deg av?' }}
+            confirmation="Er du sikker på at du vil melde deg av?"
             refreshOnSuccess
         />}
 

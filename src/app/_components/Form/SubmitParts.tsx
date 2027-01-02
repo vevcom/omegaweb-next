@@ -23,9 +23,9 @@ export function UnstyledSubmitButton({
 
     // Disabled only by the form, since a button disabled while it submits takes the focus from whoever pressed it.
     const look = { ...attributes, children, disabled: submitter.disabled, 'aria-disabled': !takesSubmit }
-    if (!confirmation?.confirm) return <button type="submit" {...look} />
+    if (confirmation === undefined) return <button type="submit" {...look} />
     return <ConfirmedSubmit
-        text={confirmation.text}
+        text={confirmation}
         pending={submitState === 'pending'}
         success={submitState === 'succeeded'}
         takesPress={takesSubmit}

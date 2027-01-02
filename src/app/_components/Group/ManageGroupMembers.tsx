@@ -269,10 +269,9 @@ function GroupMembers({
                         submitText={member.admin ? 'Fjern admin' : 'Gjør til admin'}
                         submitColor="neutral"
                         refreshOnSuccess
-                        confirmation={member.admin ? {
-                            confirm: true,
-                            text: `Fjerne ${member.name} som administrator av gruppen i orden ${selectedOrder}?`,
-                        } : undefined}
+                        confirmation={member.admin
+                            ? `Fjerne ${member.name} som administrator av gruppen i orden ${selectedOrder}?`
+                            : undefined}
                     />
                 </span>
             </Form.Allowed>}
@@ -290,11 +289,10 @@ function GroupMembers({
                             submitText="Fjern"
                             submitColor="error"
                             refreshOnSuccess
-                            confirmation={{
-                                confirm: true,
-                                text: `Fjerne ${member.name} fra gruppen i orden `
-                                    + `${selectedOrder}? Medlemskapet blir satt inaktivt.`
-                            }}
+                            confirmation={
+                                `Fjerne ${member.name} fra gruppen i orden `
+                                + `${selectedOrder}? Medlemskapet blir satt inaktivt.`
+                            }
                         />
                     )}
                     <Form.Form
@@ -303,7 +301,7 @@ function GroupMembers({
                         submitText="Slett"
                         submitColor="neutral"
                         refreshOnSuccess
-                        confirmation={{ confirm: true, text: destroyConfirmation(member, selectedOrder) }}
+                        confirmation={destroyConfirmation(member, selectedOrder)}
                     />
                 </span>
             </Form.Allowed>

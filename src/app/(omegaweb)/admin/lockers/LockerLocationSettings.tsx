@@ -44,10 +44,7 @@ export default function LockerLocationSettings({ location }: PropTypes) {
                                 submitColor="error"
                                 refreshOnSuccess
                                 closePopUpOnSuccess={popUpKey}
-                                confirmation={{
-                                    confirm: true,
-                                    text: `Er du sikker på at du vil slette ${name}?`,
-                                }}
+                                confirmation={`Er du sikker på at du vil slette ${name}?`}
                             />
                         )}
                     </Form.Allowed>

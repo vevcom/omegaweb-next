@@ -46,13 +46,12 @@ export default function EventPublishing({ event, access, pages, problems }: Prop
                     submitText={event.published ? 'Avpubliser' : 'Publiser'}
                     submitColor={event.published ? 'error' : 'success'}
                     disabled={!event.published && problems.length > 0}
-                    confirmation={{
-                        confirm: event.published,
-                        text: 'Er du sikker på at du vil avpublisere dette arrangementet? '
-                            + 'Det vil da bare være synlig for de som kan administrere det'
-                            + `${access.companyId === null ? '' : ' og bedriftens brukere'}. `
-                            + 'De påmeldte er fortsatt påmeldt, men kan ikke åpne arrangementet, og de får ikke beskjed.',
-                    }}
+                    confirmation={event.published ? (
+                        'Er du sikker på at du vil avpublisere dette arrangementet? '
+                        + 'Det vil da bare være synlig for de som kan administrere det'
+                        + `${access.companyId === null ? '' : ' og bedriftens brukere'}. `
+                        + 'De påmeldte er fortsatt påmeldt, men kan ikke åpne arrangementet, og de får ikke beskjed.'
+                    ) : undefined}
                     className="w-auto!"
                 />
             </AdminSection>
@@ -70,10 +69,7 @@ export default function EventPublishing({ event, access, pages, problems }: Prop
                     refreshOnSuccess
                     submitText="Slett arrangementet"
                     submitColor="error"
-                    confirmation={{
-                        confirm: true,
-                        text: 'Er du sikker på at du vil slette dette arrangementet?'
-                    }}
+                    confirmation="Er du sikker på at du vil slette dette arrangementet?"
                 />
             </AdminSection>
         </Form.Allowed>

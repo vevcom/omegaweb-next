@@ -16,10 +16,8 @@ const CONFIRMATION_CLOSE_DELAY = 1000
 // The answers to a confirmation share a size, whatever the button that asks looks like.
 const answerClassName = 'w-24 m-0 transition-colors duration-300 ease-in-out'
 
-export type Confirmation = {
-    confirm: boolean,
-    text?: string,
-}
+/** The question asked before a form is submitted. None is asked where it is left out. */
+export type Confirmation = string
 
 type AskingButtonProps = {
     type: 'submit',
@@ -42,7 +40,7 @@ export default function ConfirmedSubmit({
     onSubmitClick,
     askingButton,
 }: {
-    text?: string,
+    text: string,
     pending?: boolean,
     success: boolean,
     /** Whether a "Ja" is taken while the success shows, as when something was typed since. */
@@ -111,7 +109,7 @@ export default function ConfirmedSubmit({
                     close={() => setAsked(false)}
                     ariaLabelledBy={questionId}
                 >
-                    <p id={questionId}>{text || 'Er du sikker?'}</p>
+                    <p id={questionId}>{text}</p>
                     <div className="flex justify-center gap-2 mt-4">
                         <Button
                             ref={noButtonRef}

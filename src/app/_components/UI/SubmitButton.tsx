@@ -45,9 +45,9 @@ export default function SubmitButton({
 
     return (
         <div>
-            {confirmation?.confirm ? (
+            {confirmation !== undefined ? (
                 <ConfirmedSubmit
-                    text={confirmation.text}
+                    text={confirmation}
                     pending={pending}
                     success={success}
                     takesPress={takesPress}

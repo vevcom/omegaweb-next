@@ -15,7 +15,7 @@ export default function DisconnectStudentCardButton({ userId }: { userId: number
             className="w-fit!"
             submitText="Koble fra kort"
             submitColor="error"
-            confirmation={{ confirm: true, text: disconnectWarning }}
+            confirmation={disconnectWarning}
             refreshOnSuccess
         />
     )
