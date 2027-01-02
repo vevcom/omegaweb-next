@@ -246,9 +246,13 @@ describe('an owner\'s capabilities bound with its values', () => {
 
     test('say where no form stands, for a place no step made or one that stops at a group', () => {
         const update = Submitter.bind(notes({ update: true, destroy: true }).update, { params: { noteId: 1 } })
-        const mounted = (at: string[]) => () => renderToStaticMarkup(<Form.Form submitter={{ ...update, at }} />)
+        const standingAt = (at: string[]) => ({
+            ...update,
+            steps: [...at.map(key => ({ under: key })), ...update.steps.filter(step => !('under' in step))],
+        })
+        const mounted = (at: string[]) => () => renderToStaticMarkup(<Form.Form submitter={standingAt(at)} />)
         const gated = (at: string[]) => () => renderToStaticMarkup(
-            <Form.Allowed submitter={{ ...update, at }}>Knapp</Form.Allowed>
+            <Form.Allowed submitter={standingAt(at)}>Knapp</Form.Allowed>
         )
 
         expect(mounted(['nope'])).toThrow('No form stands at nope of')

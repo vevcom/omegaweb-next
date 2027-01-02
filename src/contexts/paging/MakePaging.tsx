@@ -13,7 +13,7 @@ import type {
     NothingUnbound,
     PlainEntry,
     StillToBind,
-} from '@/lib/capabilities/bound'
+} from '@/lib/capabilities/boundTypes'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { ReadPageInput, Page, PagingState } from '@/lib/paging/types'
 import type { Context as ReactContextType } from 'react'

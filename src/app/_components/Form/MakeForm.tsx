@@ -1,6 +1,6 @@
 'use client'
 import { leftBySave } from './checkValues'
-import { AllowedContent, EditableContent, Presented } from './EditMode'
+import { Presented } from './EditMode'
 import { makeField, useOwnStore } from './Field'
 import { createFormStore } from './formStore'
 import { kinds as everyKind } from './Kinds/kinds'
@@ -16,7 +16,7 @@ import { callOf } from '@/hooks/capabilities/callOf'
 import { useVerdict } from '@/hooks/capabilities/decidedCapability'
 import { softIssuesOf } from '@/services/softCheck'
 import { createContext, useContext, useLayoutEffect, useMemo, useState } from 'react'
-import type { AllowedProps, EditableProps, PresentedProps } from './EditMode'
+import type { PresentedProps } from './EditMode'
 import type { FieldOf } from './Field'
 import type { DecidedFormProps, FormProps } from './formProps'
 import type { FormStore, FormValues, PartsSent } from './formStore'
@@ -28,43 +28,26 @@ import type { StepOf, Steps } from './steps'
 import type { SubmitOf } from './SubmitButton'
 import type { LastSaved, NavigateOnSuccess } from './SubmittedForm'
 import type { CallableCapability, InputPart, ParamsInput } from '@/hooks/capabilities/decidedCapability'
+import type { BoundValues } from '@/lib/capabilities/bound'
+import type { FormParts } from '@/lib/capabilities/boundTypes'
 import type { AnyEntryAuthorizer } from '@/services/serviceContract'
 import type { AnySoftCheck } from '@/services/softCheck'
-import type { ReactNode } from 'react'
+import type { Context, ReactNode } from 'react'
 import type { z } from 'zod'
 
-/**
- * What `Submitter.fromCapability` and `Submitter.fromContract` build on: the form, `DecidedForm`, given the call of its
- * capability, and its members. `dataSchema` is the schema the capability's data is checked with, and `softCheck` the one
- * its values are checked with softly. `Sent` is what the capability takes, of which the form's `Data` is the `member`,
- * when it is given one.
- */
+/** A form made from its declaration and its body, whose members read the form they stand in and no other's. */
 export function makeForm<
     Data extends Sent,
     Specs extends Record<string, KindSpec>,
     NavigateWith,
     Result = unknown,
     Sent extends FormValues = Data,
->({
-    dataSchema,
-    kinds,
-    navigateOnSuccess,
-    softCheck,
-    revertToDefaultsOnError,
-    member,
-    inParts,
-}: {
-    dataSchema: z.ZodTypeAny | undefined,
-    kinds?: Kinds<Specs>,
-    navigateOnSuccess?: NavigateOnSuccess<NavigateWith, Result>,
-    softCheck?: AnySoftCheck,
-    revertToDefaultsOnError?: boolean,
-    member?: FormValues,
-    inParts?: AnyInParts,
-}): {
-    DecidedForm: (props: DecidedFormProps<Data, NavigateWith, Result, Sent>) => ReactNode,
-} & FormMembers<Data, Specs, Result> & { Progress: ProgressOf } {
-    // One context for each call, so that what is made here reads the store of the submitter made here.
+    Props = never,
+>(
+    { dataSchema, kinds, navigateOnSuccess, softCheck, revertToDefaultsOnError, member, inParts }:
+        FormDeclaration<Specs, NavigateWith, Result>,
+    body?: (members: FormMembers<Data, Specs, Result> & { Progress: ProgressOf }) => FormContent<Props>,
+): FormParts<FormSide<Data, NavigateWith, Props>, FormCapability<Sent, Result>> {
     const OwnStoreContext = createContext<FormStore | null>(null)
     const OwnResultContext = createContext<LastSaved<Result>>({})
     const OwnStepsContext = createContext<Steps<Data, Result> | null>(null)
@@ -75,17 +58,38 @@ export function makeForm<
     const table = kinds ?? (everyKind as unknown as Kinds<Specs>)
     // The store holds values by path, which the compiler cannot follow to the schema's input.
     const Values = makeValues(OwnStoreContext) as ValuesOf<Data>
-
-    return {
-        DecidedForm,
+    const content = body?.({
         Field: makeField(OwnStoreContext, table),
         Show: makeShow(OwnStoreContext),
         List: makeList(OwnStoreContext),
         Values,
-        Result,
+        Result: makeResult(OwnStoreContext, OwnResultContext),
         Step: makeStep(OwnStoreContext, OwnStepsContext),
         Submit: makeSubmit(OwnStoreContext),
-        Progress,
+        Progress: makeProgress(OwnStoreContext),
+    })
+
+    return { Mount }
+
+    function Mount({ capability, side, values }: {
+        capability: FormCapability<Sent, Result>,
+        side: FormSide<Data, NavigateWith, Props>,
+        values: BoundValues,
+    }) {
+        const given: { props?: Props } & PresentedProps = side
+        const verdict = useVerdict(capability, values.authorizerData)
+        const call = callOf(capability, values)
+        const target = targetKeyOf([values.params, values.implementationParams])
+        return <Presented
+            key={target}
+            verdict={verdict}
+            editMode={given.editMode}
+            fallback={given.fallback}
+        >
+            <DecidedForm {...side} call={call} target={target}>
+                {typeof content === 'function' ? <ContentOf render={content} own={given.props} /> : content}
+            </DecidedForm>
+        </Presented>
     }
 
     function DecidedForm(props: DecidedFormProps<Data, NavigateWith, Result, Sent>) {
@@ -138,31 +142,52 @@ export function makeForm<
                 : <SubmittedForm {...props} {...form} defaultValues={defaultValues} />}
         </OwnStoreContext.Provider>
     }
+}
 
-    function Result({ children }: { children: (result: Result | undefined) => ReactNode }) {
+/** `member` is the one the form sends, of a union that its schema takes. */
+type FormDeclaration<Specs extends Record<string, KindSpec>, NavigateWith, Result> = {
+    dataSchema: z.ZodTypeAny | undefined,
+    kinds?: Kinds<Specs>,
+    navigateOnSuccess?: NavigateOnSuccess<NavigateWith, Result>,
+    softCheck?: AnySoftCheck,
+    revertToDefaultsOnError?: boolean,
+    member?: FormValues,
+    inParts?: AnyInParts,
+}
+
+export type FormContent<Props> = ReactNode | ((props: Props) => ReactNode)
+
+function ContentOf<Props>({ render, own }: { render: (props: Props) => ReactNode, own: Props | undefined }) {
+    if (own === undefined) throw new Error('A form that takes props of its own was mounted without them.')
+    return render(own)
+}
+
+function makeResult<Result>(
+    OwnStoreContext: Context<FormStore | null>,
+    OwnResultContext: Context<LastSaved<Result>>,
+): ResultShownOf<Result> {
+    return function Result({ children }) {
         const insideForm = useContext(OwnStoreContext) !== null
         const lastSaved = useContext(OwnResultContext)
         if (!insideForm) throw new Error('What a form\'s action gave is read outside that form.')
         return children(lastSaved.result)
     }
+}
 
-    function Progress({ children }: { children: (sent: PartsSent) => ReactNode }) {
+function makeProgress(OwnStoreContext: Context<FormStore | null>): ProgressOf {
+    return function Progress({ children }) {
         const store = useOwnStore(OwnStoreContext, 'The progress of a form')
         const sent = useReading(store.subscribeToForm, store.partsSent)
         return sent === undefined ? null : children(sent)
     }
 }
 
-/**
- * What a function of what the action gave for the last submit of its form that succeeded renders,
- * given undefined before one has. It is for showing what came back, and runs no effect on it.
- */
+/** Given undefined until a submit has succeeded. It shows what came back, and runs no effect on it. */
 type ResultShownOf<Result> = (props: { children: (result: Result | undefined) => ReactNode }) => ReactNode
 
-/** What renders while a list is sent in parts, given how many are saved of how many, and nothing otherwise. */
+/** Renders only while a list is sent in parts. */
 export type ProgressOf = (props: { children: (sent: PartsSent) => ReactNode }) => ReactNode
 
-/** What the body of a declared form is given. */
 export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = {
     Field: FieldOf<Data, Specs>,
     Show: ShowOf<Data>,
@@ -173,10 +198,7 @@ export type FormMembers<Data, Specs extends Record<string, KindSpec>, Result> = 
     Submit: SubmitOf<Data>,
 }
 
-/**
- * The key a form is rendered under, so it is made anew when what it submits for changes. It is
- * compared by value, whatever the order of the keys, so params a page builds anew at each render keep the form.
- */
+/** By value, whatever the order of the keys, so params a page builds anew at each render keep the form. */
 export function targetKeyOf(target: unknown[]) {
     return JSON.stringify(target, (_, value: unknown) => (
         typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -185,77 +207,10 @@ export function targetKeyOf(target: unknown[]) {
     ))
 }
 
-/**
- * What `Form.Form` and the gates render of a form, each given the capability and the values bound to it. Its form
- * is made anew when its params or implementation params change, compared by value, and keeps what it holds when the
- * authorizer's data or its own values change.
- */
-export type FormParts<Side, Capability, Owner> = {
-    Mount: (props: { capability: Capability, side: Side, owner: Owner }) => ReactNode,
-    Editable: (props: { capability: Capability, gate: EditableProps, owner: Owner }) => ReactNode,
-    Allowed: (props: { capability: Capability, gate: AllowedProps, owner: Owner }) => ReactNode,
-}
-
-/**
- * What `Form.Form` takes beside the submitter: the form's props and its own values, and no params, which are bound. A
- * form that sends a list in parts does not save itself.
- */
 export type FormSide<Data, NavigateWith, Props, PartedName = never> =
     & ParamsInput<never>
     & FormProps<Data, NavigateWith>
     & InputPart<'props', Props, [Props] extends [never] ? true : false>
     & ([PartedName] extends [never] ? unknown : { autosave?: false })
 
-/** The owner's values as a form reads them: its authorizer and implementation params are the owner's, and not its own. */
-type FormOwner<Params> = { params?: Params, implementationParams?: unknown, authorizerData?: unknown }
-
-type FormCapability<Params, Sent, Result> = CallableCapability<Params, Sent, AnyEntryAuthorizer, unknown, Result>
-
-export function formParts<Params, Data, NavigateWith, Result, Sent, Props>(
-    DecidedForm: (props: DecidedFormProps<Data, NavigateWith, Result, Sent>) => ReactNode,
-    body: ReactNode | ((props: Props) => ReactNode),
-): FormParts<FormSide<Data, NavigateWith, Props>, FormCapability<Params, Sent, Result>, FormOwner<Params>> {
-    return { Mount, Editable, Allowed }
-
-    function Mount({ capability, side, owner }: {
-        capability: FormCapability<Params, Sent, Result>,
-        side: FormSide<Data, NavigateWith, Props>,
-        owner: FormOwner<Params>,
-    }) {
-        const given: { props?: Props } & PresentedProps = side
-        const verdict = useVerdict(capability, owner.authorizerData)
-        const call = callOf(capability, owner)
-        const target = targetKeyOf([owner.params, owner.implementationParams])
-        return <Presented
-            key={target}
-            verdict={verdict}
-            editMode={given.editMode}
-            fallback={given.fallback}
-        >
-            <DecidedForm {...side} call={call} target={target}>
-                {typeof body === 'function' ? <Body render={body} own={given.props} /> : body}
-            </DecidedForm>
-        </Presented>
-    }
-
-    function Editable({ capability, gate, owner }: {
-        capability: FormCapability<Params, Sent, Result>,
-        gate: EditableProps,
-        owner: FormOwner<Params>,
-    }) {
-        return <EditableContent {...gate} verdict={useVerdict(capability, owner.authorizerData)} />
-    }
-
-    function Allowed({ capability, gate, owner }: {
-        capability: FormCapability<Params, Sent, Result>,
-        gate: AllowedProps,
-        owner: FormOwner<Params>,
-    }) {
-        return <AllowedContent {...gate} verdict={useVerdict(capability, owner.authorizerData)} />
-    }
-
-    function Body({ render, own }: { render: (props: Props) => ReactNode, own: Props | undefined }) {
-        if (own === undefined) throw new Error('A form that takes props of its own was mounted without them.')
-        return render(own)
-    }
-}
+type FormCapability<Sent, Result> = CallableCapability<unknown, Sent, AnyEntryAuthorizer, unknown, Result>

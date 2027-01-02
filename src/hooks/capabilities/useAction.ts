@@ -1,6 +1,6 @@
 import { callOf } from './callOf'
 import { useAuthorizerDecided } from './decidedCapability'
-import { walked } from '@/lib/capabilities/bound'
+import { openedEntry } from '@/lib/capabilities/bound'
 import { useSession } from '@/auth/session/useSession'
 import { createActionError } from '@/services/actionError'
 import { parseData } from '@/services/parseData'
@@ -12,9 +12,8 @@ import type {
     EntryData,
     EntryParams,
     EntryResult,
-    OwnerValues,
     ParamsNeeded,
-} from '@/lib/capabilities/bound'
+} from '@/lib/capabilities/boundTypes'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { AnyEntryAuthorizer, RetryGuarded } from '@/services/serviceContract'
 import type { AuthFailureStatus } from '@/auth/authorizer/AuthResult'
@@ -38,7 +37,7 @@ export default function useAction<What, Actions>(
         & CallableEntry<What, Actions>
         & UnguardedEntry<Actions>,
 ): ActionState<EntryParams<What>, EntryData<What>, EntryResult<What>> {
-    const opened = walked<Opened<EntryParams<What>, EntryData<What>, EntryResult<What>>>(capability, { withForm: false })
+    const opened = openedEntry(capability)
     const { loading: sessionLoading } = useSession()
     const decided = useAuthorizerDecided(opened.capability, opened.owner.authorizerData)
     const { authorized } = decided
@@ -61,12 +60,6 @@ export type ActionState<Params, Data, Result> = {
     readonly authorized: boolean,
     readonly sessionLoading: boolean,
     readonly run: (input: RunInput<Params, Data>) => Promise<ActionReturn<Result>>,
-}
-
-/** The capability found where the bound value stands, with the values bound for it. */
-type Opened<Params, Data, Result> = {
-    capability: CallableCapability<Params, Data, AnyEntryAuthorizer, unknown, Result>,
-    owner: OwnerValues,
 }
 
 /** A guarded act is a submit, which sends the key of its act, and `run` sends none. */

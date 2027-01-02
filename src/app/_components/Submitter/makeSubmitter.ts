@@ -1,12 +1,13 @@
 'use client'
-import { formParts, makeForm } from '@/components/Form/MakeForm'
-import type { CapabilityNeeds, CapabilitySubmitter, ContractSubmitter } from '@/components/Submitter/bound'
-import type { FormMembers, FormSide, ProgressOf } from '@/components/Form/MakeForm'
+import { makeForm } from '@/components/Form/MakeForm'
+import { after } from '@/lib/capabilities/bound'
+import type { CapabilityNeeds, ContractSubmitter } from '@/components/Submitter/types'
+import type { FormContent, FormMembers, FormSide, ProgressOf } from '@/components/Form/MakeForm'
 import type { FormValues } from '@/components/Form/formStore'
 import type { KindSpec, Kinds, SpecsOf } from '@/components/Form/Kinds/kind'
 import type { kinds as everyKind } from '@/components/Form/Kinds/kinds'
 import type { CallableCapability } from '@/hooks/capabilities/decidedCapability'
-import type { SubmitterWhat } from '@/lib/capabilities/bound'
+import type { Bound, SubmitterWhat } from '@/lib/capabilities/boundTypes'
 import type { ActionReturn } from '@/services/actionTypes'
 import type { AppHref } from '@/lib/sites/href'
 import type {
@@ -20,10 +21,6 @@ import type { SoftCheck } from '@/services/softCheck'
 import type { ReactNode } from 'react'
 import type { z } from 'zod'
 
-/**
- * A form declared with its body and its capability, which is its submitter: `Submitter.bind` gives it its params,
- * implementation params and authorizer data, and `Form.Form` mounts it once nothing is left to bind.
- */
 export function makeSubmitter<
     Params = never,
     Data extends FormValues = never,
@@ -41,28 +38,19 @@ export function makeSubmitter<
         Params, Data, EntryAuthorizer, ImplementationParams, Specs, NavigateWith, Result, SoftInput, Member, PartedName
     >,
     body?: FormBody<FormDataOf<Data, Member>, Specs, Result, Props, PartedName> & BodyOfNoProps<Props>,
-): CapabilitySubmitter<
+): Bound<
     SubmitterWhat<FormSide<FormDataOf<Data, Member>, NavigateWith, Props, PartedName>, ImplementingNothing>,
     CapabilityNeeds<Params, EntryAuthorizer, ImplementationParams>
 > {
-    const { capability, kinds, navigateOnSuccess, softCheck, revertToDefaultsOnError, member, inParts } = config
-    const { DecidedForm, ...members } = makeForm<FormDataOf<Data, Member>, Specs, NavigateWith, Result, Data>({
-        dataSchema: capability.data,
-        kinds,
-        navigateOnSuccess,
-        softCheck: softCheck?.softCheck,
-        revertToDefaultsOnError,
-        member,
-        inParts,
-    })
-    return { form: formParts(DecidedForm, body?.(members)), capability }
+    const { capability, softCheck, ...declared } = config
+    const form = makeForm<FormDataOf<Data, Member>, Specs, NavigateWith, Result, Data, Props>(
+        { ...declared, dataSchema: capability.data, softCheck: softCheck?.softCheck },
+        body,
+    )
+    return after(capability, { form })
 }
 
-/**
- * A form of an entry of a sub-contract declared with its body, in the UI of a sub-service, which knows no owner.
- * What it gives holds the form's parts, made once, here, and given the capability where they are mounted, so
- * `Submitter.setCapability` makes no component.
- */
+/** The form of a sub-service, which knows no owner. It is made once, here, and given its capability where it is mounted. */
 export function makeContractSubmitter<
     SubEntry extends AnySubContractEntry,
     Specs extends Record<string, KindSpec> = SpecsOf<typeof everyKind>,
@@ -80,22 +68,9 @@ export function makeContractSubmitter<
     ImplementationOf<SubEntry>,
     SubmitterWhat<FormSide<SubEntryDataOf<SubEntry>, NavigateWith, Props>, ImplementationOf<SubEntry>>
 > {
-    const { DecidedForm, ...members } = makeForm<SubEntryDataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>>({
-        dataSchema: entry.data,
-        kinds,
-        navigateOnSuccess,
-        revertToDefaultsOnError,
-    })
-    return formParts<
-        ParamsOf<SubEntry>,
-        SubEntryDataOf<SubEntry>,
-        NavigateWith,
-        ResultOf<SubEntry>,
-        SubEntryDataOf<SubEntry>,
-        Props
-    >(
-        DecidedForm,
-        body?.(members),
+    return makeForm<SubEntryDataOf<SubEntry>, Specs, NavigateWith, ResultOf<SubEntry>, SubEntryDataOf<SubEntry>, Props>(
+        { dataSchema: entry.data, kinds, navigateOnSuccess, revertToDefaultsOnError },
+        body,
     )
 }
 
@@ -105,11 +80,9 @@ export function makeContractSubmitter<
  */
 type BodyOfNoProps<Props> = [Props] extends [never] ? (members: never) => ReactNode : unknown
 
-/** The body of a declared form: what it renders, given its members, or a function of the form's own values. */
 type FormBody<Data, Specs extends Record<string, KindSpec>, Result, Props, PartedName = never> =
-    (members: FormMembers<Data, Specs, Result> & PartsMembers<PartedName>) => ReactNode | ((props: Props) => ReactNode)
+    (members: FormMembers<Data, Specs, Result> & PartsMembers<PartedName>) => FormContent<Props>
 
-/** What `Submitter.fromCapability` is given beside its body: the capability and what is given beside it. */
 type SubmitterConfig<
     Params,
     Data extends FormValues,
@@ -132,10 +105,7 @@ type SubmitterConfig<
     revertToDefaultsOnError?: [PartedName] extends [never] ? boolean : undefined,
 }
 
-/**
- * A list of the data sent in parts, one call of the action for each: `name` is the key that holds it, and `partsOf`
- * splits it into the parts, sent one by one in their order, each with the other values as they are.
- */
+/** The list under `name` is sent in the parts `partsOf` splits it into, a call for each, beside the other values. */
 type InParts<Data, Name extends ListNameOf<Data>> = {
     name: Name,
     partsOf: (list: ItemOf<Data[Name]>[]) => ItemOf<Data[Name]>[][],
@@ -143,16 +113,11 @@ type InParts<Data, Name extends ListNameOf<Data>> = {
 
 type ItemOf<List> = List extends readonly (infer Item)[] ? Item : never
 
-/** The keys of the data whose value is a list. */
 type ListNameOf<Data> = {
     [Name in keyof Data & string]: Data[Name] extends readonly unknown[] ? Name : never
 }[keyof Data & string]
 
-/**
- * What the body of the form of a config is given, its members and its own values, as one object, for the
- * helpers a body is split into: `<Helper members={members} props={props} />`. The config is that of either
- * constructor, declared apart from the call so both can name it.
- */
+/** The input of a helper a body is split into: `<Helper members={members} props={props} />`. */
 export type BodyOf<Config, Props = never> = { members: MembersOf<Config>, props: Props }
 
 type MembersOf<Config> = Config extends { entry: infer SubEntry extends AnySubContractEntry }
@@ -165,7 +130,6 @@ type MembersOf<Config> = Config extends { entry: infer SubEntry extends AnySubCo
         >
         : never
 
-/** The kinds a config binds, which are every kind when it names none. */
 type SpecsOfConfig<Config> = Config extends { kinds: Kinds<infer Specs> } ? Specs : SpecsOf<typeof everyKind>
 
 type MemberOfConfig<Config> = Config extends { member: infer Member } ? Member : never
@@ -180,10 +144,7 @@ type CapabilityResultOf<Capability> =
 type SubEntryDataOf<SubEntry extends AnySubContractEntry> =
     SubEntry['data'] extends z.ZodTypeAny ? z.input<SubEntry['data']> : never
 
-/**
- * A key of every member of a union of objects with a literal one member holds there, as
- * `{ type: 'COMMITTEE' }`. Nothing for a schema of one object.
- */
+/** A key and a literal that tell the members of a union apart, as `{ type: 'COMMITTEE' }`. */
 type MemberOf<Data> = [IsUnion<Data>] extends [true]
     ? { [Key in keyof Data]: Data extends unknown ? Discriminated<Key, Data[Key]> : never }[keyof Data]
     : never
@@ -197,22 +158,13 @@ type OneKey<Member> = [IsUnion<keyof Member>] extends [true] ? never : unknown
 
 type IsUnion<Data, Whole = Data> = Data extends unknown ? [Whole] extends [Data] ? false : true : never
 
-/** What the form holds and sends: the member it is of, or the whole input of the schema without one. */
 type FormDataOf<Data, Member> = [Member] extends [never] ? Data : Extract<Data, Member>
 
-/**
- * The capability of an operation whose entry has a soft check that reads names of this form, each
- * taking what the form holds there. A capability with no soft check is refused, and so is one
- * whose check reads a name the form lacks or takes less than the form holds under it.
- */
+/** Refuses a check that reads a name the form lacks, or takes less than the form holds under it. */
 type SoftCheckedCapability<Data, SoftInput> =
     & { readonly softCheck: SoftCheck<SoftInput> }
     & ([Exclude<keyof SoftInput, keyof Data>] extends [never]
         ? [Pick<Data, keyof SoftInput & keyof Data>] extends [SoftInput] ? unknown : never
         : never)
 
-/** The member of a form that sends a list in parts, and none of another. */
 type PartsMembers<PartedName> = [PartedName] extends [never] ? unknown : { Progress: ProgressOf }
-
-type ParamsOf<SubEntry extends AnySubContractEntry> =
-    SubEntry['params'] extends z.ZodTypeAny ? z.input<SubEntry['params']> : never

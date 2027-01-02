@@ -1,21 +1,19 @@
 import { authorizerDecided } from './decidedCapability'
-import { walked } from '@/lib/capabilities/bound'
+import { openedAuthorizer } from '@/lib/capabilities/bound'
 import { useSession } from '@/auth/session/useSession'
 import { AuthResult } from '@/auth/authorizer/AuthResult'
 import { Session } from '@/auth/session/Session'
 import type {
-    BoundData,
     EntryOf,
     NoEntry,
-    OwnerValues,
     StillToBind,
     UnboundOfBound,
     WhatOfBound,
-} from '@/lib/capabilities/bound'
+} from '@/lib/capabilities/boundTypes'
+import type { BoundValue } from '@/lib/capabilities/bound'
 import type { AuthResultAny } from '@/auth/authorizer/AuthResult'
 import type { AllowedCapabilities } from '@/auth/authorizer/capabilities'
 import type { AnySession } from '@/auth/session/Session'
-import type { AnyEntryAuthorizer } from '@/services/serviceContract'
 
 /**
  * What the user signed in is allowed, as `render` of a `serverPage` is given it: the result of each client capability,
@@ -38,14 +36,11 @@ export function allowedFor<Capabilities extends Decidable<Capabilities>>(
 ): AllowedCapabilities<Extract<keyof Capabilities, string>>
 export function allowedFor(
     session: AnySession,
-    capabilities: Record<string, BoundData | null>,
+    capabilities: Record<string, BoundValue | null>,
 ): AllowedCapabilities<string> {
     return Object.fromEntries(Object.entries(capabilities).map(([key, given]) => {
         if (given === null) return [key, refusedTo(session)]
-        const { capability, owner } = walked<{
-            capability: { readonly authorizer: AnyEntryAuthorizer },
-            owner: OwnerValues,
-        }>(given, { withForm: false })
+        const { capability, owner } = openedAuthorizer(given)
         return [key, authorizerDecided(session, capability, owner.authorizerData)]
     }))
 }

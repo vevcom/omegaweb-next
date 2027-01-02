@@ -169,12 +169,18 @@ const noBareAuthorizerHooks = {
     message: 'Hand a capability whole to a submitter, and its client capability to useAllowed or useAction. '
         + 'Only the hooks and Form import authorizerDecided, useAuthorizerDecided and useVerdict.',
 }
-// The bound value's walk gives the type its caller asks for, so only what makes and opens a bound value imports it.
+// The bound value's walk gives the type its caller asks for, so only what makes and opens a bound value imports it,
+// and the types beside it are for those alone.
 const noBoundCapability = {
-    group: ['@/lib/capabilities/bound', '**/lib/capabilities/bound'],
+    group: [
+        '@/lib/capabilities/bound',
+        '**/lib/capabilities/bound',
+        '@/lib/capabilities/boundTypes',
+        '**/lib/capabilities/boundTypes',
+    ],
     message: 'A bound value is made by ClientCapabilities and Submitter, and opened by Form.Form, its gates, '
         + 'useAction and useAllowed alone. Only they, Form, the capability hooks and the paging, for its types, '
-        + 'import lib/capabilities/bound.',
+        + 'import lib/capabilities/bound and boundTypes.',
 }
 const noResolvedHrefTagging = {
     group: ['**/sites/href', '@/lib/sites/href'],
@@ -235,10 +241,10 @@ const declaredFormSyntax = [
             + 'Submitter.fromContract(config, body) for a form of a sub-service.',
     },
 ]
-// A submitter is mounted by Form.Form, Form.Editable and Form.Allowed alone, which render the parts of its form, and
-// a bind that binds nothing gives what it was given. Only Form and its tests read the parts of a form.
+// A submitter is mounted by Form.Form alone, which renders the Mount of its form, and
+// a bind that binds nothing gives what it was given. Only Form and its tests read it.
 const submitterHolder = '/[sS]ubmitters?$/'
-const submitterPart = '/^(Mount|Editable|Allowed)$/'
+const submitterPart = "'Mount'"
 const formInternalsSyntax = [
     {
         selector: "CallExpression[callee.object.name=/^(Submitter|ClientCapabilities)$/][callee.property.name='bind']"
@@ -381,7 +387,7 @@ const noSessionOfRequestInRender = {
 }
 
 const noBoundValueByHand = {
-    selector: "ObjectExpression:has(> Property:matches([key.name='at'], [key.value='at']))"
+    selector: "ObjectExpression:has(> Property:matches([key.name='steps'], [key.value='steps']))"
         + ":matches(:has(> Property:matches([key.name='of'], [key.value='of'])), :has(> SpreadElement)), "
         + 'ObjectExpression > SpreadElement > CallExpression[callee.object.name=/^(Submitter|ClientCapabilities)$/]'
         + '[callee.property.name=/^(bind|under|setCapability|from)$/]',
@@ -1497,7 +1503,7 @@ const eslintConfig = defineConfig([
         },
     },
     {
-        // It holds the bound value's type and its walk.
+        // It holds the bound value's shape and its walk.
         files: ['src/lib/capabilities/bound.ts'],
         rules: {
             'no-restricted-syntax': [
