@@ -13,8 +13,8 @@ tjenesten får vite det du krysser av for.
    spør, for eksempel `klatreappen`. Den kan ikke endres etterpå.
 3. Skriv adressene tjenesten tar imot innlogginger på, én på hver linje. Få dem av den som lager tjenesten. De må være
    helt like, tegn for tegn. Også en app på telefonen må ha en adresse som begynner med `https://`.
-4. Kryss av for det tjenesten skal få vite: **Navn og brukernavn** eller **E-postadressen**. Kryss bare av for det den
-   trenger.
+4. Kryss av for det tjenesten skal få vite: **Navn og brukernavn**, **E-postadressen** eller **Rollene den leser**.
+   Kryss bare av for det den trenger.
 5. Kryss av for **Gi tjenesten en hemmelighet** hvis tjenesten kjører på en server. En app på telefonen skal ikke ha en.
    Dette kan heller ikke endres etterpå.
 6. Trykk **Legg til**.
@@ -29,6 +29,27 @@ måte, for den som har den, kan utgi seg for å være tjenesten.
 2. Endre navnet, adressene eller hva tjenesten får vite, og trykk **Lagre**.
 
 Endringen gjelder med en gang.
+
+## Bestem hvem som får gjøre hva i tjenesten
+
+En rolle er et ord som sier hva noen får gjøre i en tjeneste. Du gir rollen til grupper, og alle som er aktive medlemmer
+av en av dem, har den. Den som lager tjenesten, bestemmer hva rollen åpner der.
+
+1. Trykk **Ny rolle**. Skriv et **Navn** med store bokstaver, som `KLATREKODER_LESE`, og **Hva rollen gir**. Navnet kan
+   ikke endres etterpå. Trykk **Lag rollen**.
+2. Trykk på tannhjulet til høyre for rollen, velg en **Gruppe**, og trykk **Gi rollen**. Se på hva slags
+   gruppe det er, i parentesen, for to grupper kan ha samme navn.
+3. Trykk på tannhjulet til høyre for tjenesten. Kryss av for **Rollene den leser**, og trykk **Lagre**.
+4. Kryss av for rollen under **Roller tjenesten leser**, og trykk **Lagre rollene**.
+5. Gi navnet på rollen til den som lager tjenesten. Tjenesten må be om `roles` når folk logger inn.
+
+Tjenesten får bare vite om rollene den leser, og aldri hvilke grupper noen er med i.
+
+Endringer gjelder fra neste gang personen logger inn i tjenesten. Den som mister en rolle, kan ha den i tjenesten til
+da.
+
+Trykk på krysset ved navnet på en gruppe for å ta rollen fra den. Trykk **Fjern rollen** for å fjerne rollen helt. Da
+mister alle den, i alle tjenestene.
 
 ## Lag en ny hemmelighet
 
@@ -54,6 +75,8 @@ logger dem ut.
   tilgangene, kan [gi deg den](gi-tilgang.md).
 - Du får ikke lagret en adresse: skriv hele adressen, med `https://` først og uten `#`. Bare `localhost` kan ha
   `http://`.
+- En gruppe står ikke i lista når du skal gi en rolle: den har rollen fra før, eller den er pensjonert.
+- En tjeneste får ikke vite om rollene: se i kolonnen **Roller** på siden. Der står det om det mangler et kryss.
 - Folk får en feil når de skal logge inn i tjenesten: se at klient-ID-en og adressen er helt like hos tjenesten og her.
 - Folk kommer tilbake til tjenesten, men blir ikke logget inn: tjenesten har kanskje feil hemmelighet. Lag en ny, og gi
   den til den som lager tjenesten.

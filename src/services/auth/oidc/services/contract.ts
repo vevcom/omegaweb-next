@@ -26,6 +26,12 @@ export const oidcServiceContract = defineContract('oidcServices', {
         }),
         authorizer: oidcAdmin,
     },
+    /** The roles the service reads, set from those it was shown with. It is told them where it has the scope `roles`. */
+    setRoles: {
+        params: serviceId,
+        data: oidcServiceDataFieldSchemas.pick({ roleIds: true, basedOnRoleIds: true }),
+        authorizer: oidcAdmin,
+    },
     renewSecret: {
         params: serviceId,
         authorizer: oidcAdmin,

@@ -9,6 +9,7 @@ const scopeLabels = {
     openid: 'Hvem som logger inn (openid)',
     profile: 'Navn og brukernavn (profile)',
     email: 'E-postadressen (email)',
+    roles: 'Rollene den leser, som brukeren har (roles)',
 } satisfies Record<typeof scopesAvailableForDynamicServices[number], string>
 
 // No service signs anyone in without openid, so it is always ticked.
@@ -48,6 +49,17 @@ export const UpdateOidcServiceSubmitter = Submitter.fromCapability({
     <Form.Section legend="Hva tjenesten får vite">
         <Field kind="choices" name="scopes" label="Hva tjenesten får vite" options={scopeOptions} />
     </Form.Section>
+</>)
+
+export const SetRolesOfOidcServiceSubmitter = Submitter.fromCapability({
+    capability: oidcServiceCapabilities.setRoles,
+}, ({ Field }) => ({ options }: { options: { value: number, label: string }[] }) => <>
+    <Form.Text>
+        Tjenesten får vite hvilke av disse brukeren har, og ingen andre. Den får bare vite det når det er krysset av for
+        rollene over.
+    </Form.Text>
+    <Field kind="choices" name="roleIds" label="Roller tjenesten leser" options={options} />
+    <Field kind="hidden" name="basedOnRoleIds" label="Rollene siden ble åpnet med" />
 </>)
 
 export const RenewOidcServiceSecretSubmitter = Submitter.fromCapability({

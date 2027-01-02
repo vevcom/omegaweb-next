@@ -5,7 +5,7 @@ import { newOidcClientSecret, oidcClientSecretHashOf } from './credentials'
 import { specialOidcClientOf, specialOidcServices } from '@/services/auth/oidc/specialServices'
 import { ServiceError } from '@/services/error'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
-import type { OidcService } from '@/prisma-generated-pn-types'
+import type { OidcService, Prisma } from '@/prisma-generated-pn-types'
 
 /**
  * The services that sign their users in through the provider: the dynamic ones, which are rows made on
@@ -38,6 +38,28 @@ export const oidcServiceOperations = {
         },
     }),
 
+    setRoles: defineOperation(oidcServiceContract.setRoles, {
+        read: false,
+        transaction: 'RUNS_IN',
+        operation: async ({ prisma, params, data: { roleIds, basedOnRoleIds } }) => {
+            await lockService(prisma, params.id)
+            const { roles } = await prisma.oidcService.findUniqueOrThrow({
+                where: { id: params.id }, select: { roles: { select: { roleId: true } } },
+            })
+            const basedOn = new Set(basedOnRoleIds)
+            if (roles.length !== basedOn.size || roles.some(({ roleId }) => !basedOn.has(roleId))) {
+                throw new ServiceError(
+                    'BAD PARAMETERS',
+                    'Noen andre har lagret rollene siden du åpnet dem. Last inn siden på nytt.',
+                )
+            }
+            await prisma.oidcService.update({
+                where: { id: params.id },
+                data: { roles: { deleteMany: {}, create: roleIds.map(roleId => ({ roleId })) } },
+            })
+        },
+    }),
+
     /** A new secret in place of the one the service has, which is refused from then on. A public service gets none. */
     renewSecret: defineOperation(oidcServiceContract.renewSecret, {
         read: false,
@@ -59,13 +81,17 @@ export const oidcServiceOperations = {
         },
     }),
 
-    /** The dynamic services, each with whether it has a secret, and nothing of the secret itself. */
+    /** The dynamic services, each with the roles it reads and whether it has a secret, and nothing of the secret itself. */
     readAll: defineOperation(oidcServiceContract.readAll, {
         read: true,
         operation: async ({ prisma }) => {
-            const services = await prisma.oidcService.findMany({ orderBy: [{ name: 'asc' }, { id: 'asc' }] })
-            return services.map(({ secretHash, ...service }) => ({
+            const services = await prisma.oidcService.findMany({
+                orderBy: [{ name: 'asc' }, { id: 'asc' }],
+                include: { roles: { select: { role: true }, orderBy: { role: { name: 'asc' } } } },
+            })
+            return services.map(({ secretHash, roles, ...service }) => ({
                 ...withAvailableScopes(service),
+                roles: roles.map(({ role: { id, name } }) => ({ id, name })),
                 hasSecret: secretHash !== null,
             }))
         },
@@ -89,6 +115,11 @@ export const oidcServiceOperations = {
         }),
     },
 } as const
+
+/** Keeps the roles of the service as they are until the transaction ends: whatever changes them takes this first. */
+async function lockService(prisma: Prisma.TransactionClient, id: number) {
+    await prisma.$queryRaw`SELECT id FROM "OidcService" WHERE id = ${id} FOR NO KEY UPDATE`
+}
 
 /** The service with the scopes it is truly given: any other the row holds is left out. */
 function withAvailableScopes<Service extends Pick<OidcService, 'scopes'>>(service: Service) {

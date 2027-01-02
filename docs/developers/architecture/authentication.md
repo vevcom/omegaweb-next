@@ -69,4 +69,12 @@ The token endpoint takes the secret in the Basic header or in the form (`credent
 
 The client is looked up anew at each step, so a change holds at once. A service that is removed is refused new codes, tokens for the codes it has, and the userinfo. One that loses a scope is given no more of it, and one that loses a callback address gets no token for a code sent there. A token that is already made cannot be called back: whoever verifies it by its signature, without asking us, reads what it says until it runs out, `OIDC_TOKEN_LIFETIME_S` after it was made.
 
+### Roles
+
+A role is a word that tells a service what a user may do there, a row of `OidcRole` made by `OIDC_ADMIN` (`src/services/auth/oidc/roles/`). Its name is what the service goes by, so it never changes. The active members of the groups connected to it have it. A dynamic service is given the roles it reads with `setRoles`, and asks for them by the scope `roles`.
+
+The claim `roles` is a list of the names of the roles that the service reads and the user has, and an empty list where there are none. The service is never told of a role it does not read, nor of a group. A service that has roles and not the scope is told of none, and the page says so. The special services have not the scope.
+
+The claim is read when a token is made and when the userinfo is asked, by `rolesOf` of the client, in one query. A change reaches the service at the user's next sign in there or at its next userinfo request, and a token already made says what it said, as above.
+
 What this asks of the deployment is under [Signing in](../production/signing-in.md).

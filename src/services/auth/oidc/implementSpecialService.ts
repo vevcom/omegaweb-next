@@ -2,6 +2,7 @@ import '@ow-server-only'
 import type { OidcScope } from './scopeNames'
 import type { Site } from '@/lib/sites/site'
 import type { Caller } from '@/services/serviceOperation'
+import type { Awaitable } from '@/lib/awaitable'
 
 /**
  * A service that signs its users in through the provider, declared in code by the service that owns
@@ -21,8 +22,8 @@ export function implementSpecialOidcService({
         listClients,
         clientOf: clientId => {
             const client = findClient(clientId)
-            // It has no secret, so what it may send as one is not read.
-            return client && { ...client, ...everyClient, authenticate: () => undefined }
+            // It has no secret, so what it may send as one is not read. It reads no roles.
+            return client && { ...client, ...everyClient, authenticate: () => undefined, rolesOf: () => [] }
         },
         takesLoggedOutTo,
     }
@@ -52,6 +53,8 @@ type ListedOidcClient = { clientId: string, callbackAddress: string }
 export type OidcClient = FoundOidcClient & OidcServiceTerms & {
     /** Throws unless what the client sent with a token request proves who it is. Its PKCE is checked apart from this. */
     authenticate: (sent: SentOidcCredentials) => void,
+    /** The names of the roles the client reads that the user has. */
+    rolesOf: (userId: number) => Awaitable<string[]>,
 }
 
 /** What a token request says of its client, see RFC 6749 section 2.3.1. */

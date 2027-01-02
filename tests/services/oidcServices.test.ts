@@ -243,6 +243,7 @@ describe('the services made on the site', () => {
             clientId: CLIENT,
             redirectUris: [REDIRECT_URI],
             scopes: newService.scopes,
+            roles: [],
             hasSecret: true,
         })
     })

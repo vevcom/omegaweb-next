@@ -63,6 +63,7 @@ model Group {
 
   VisibilityRequirementGroup VisibilityRequirementGroup[]
   permissions                GroupPermission[]
+  oidcRoles                  OidcRoleGroup[]
 }
 
 // Bellow are all the specific types of groups. These models should contain
