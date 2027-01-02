@@ -1,6 +1,6 @@
 # Special things
 
-Special things are rows addressed by a fixed enum value and owned by one service: a special article, special paragraphs, cms images and links, a special image collection, a special notification channel. The owner gets them from `implementSpecialArticle`, `implementSpecialCmsParagraphs`, `implementSpecialCmsImages`, `implementSpecialCmsLinks`, `implementSpecialCollection` and `implementSpecialNotificationChannel`, which also takes the owner's entry implementing `notificationChannelContract.readSpecial`, the authorizer of who may read the channel.
+Special things are rows addressed by a fixed enum value and owned by one service: a special article, special paragraphs, cms images and links, a special image collection, a special notification channel, a special role of those who sign in to other services. The owner gets them from `implementSpecialArticle`, `implementSpecialCmsParagraphs`, `implementSpecialCmsImages`, `implementSpecialCmsLinks`, `implementSpecialCollection`, `implementSpecialOidcRole` and `implementSpecialNotificationChannel`, which also takes the owner's entry implementing `notificationChannelContract.readSpecial`, the authorizer of who may read the channel.
 
 The `special` passed in is the ownership check, so the owner never writes one.
 
@@ -15,6 +15,12 @@ On the frontend `useSpecialImagePanels` in `Image/ImagePanel/` decides each pane
 ## A special article
 
 `implementSpecialArticle` takes the owner's implementation of `articleContract` and its special, `implementSpecialArticle(cabinArticleContract.article, { special: 'CABIN_PAGE' })`, and gives an operation on each key of the sub-contract beside `special` and `internal.read`. The owner hangs it on the key of its implementation and makes its own `read`, an entry of its contract with its authorizer, from `internal.read`, as `cabin/article/operations.ts` does. The revue's frontpage holds its read and its implementation of the article in a group, `mainRevueInfo`.
+
+## A special role
+
+`implementSpecialOidcRole` makes a role that the code declares, the row of `OidcRole` whose `special` is its name. It takes the entries `specialOidcRoleEntries` gives the owner's contract and the declaration of the role. Each role has a `read` of its own, which takes no params. On the site only its groups are chosen. What the declaration says, and who chooses the groups, is under [Special roles](../authentication.md#special-roles).
+
+The read itself brings the description of the row in line with the code, so there is no `internal.generateFromConfig` and nothing for the seeder to do.
 
 ## What each returns
 
