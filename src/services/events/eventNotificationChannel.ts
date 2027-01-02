@@ -10,6 +10,7 @@ export const eventNotificationChannel = implementSpecialNotificationChannel(
     {
         special: 'EVENT',
         parent: rootNotificationChannel,
+        access: 'EVERY_USER',
         config: {
             name: 'Arrangementer',
             description: 'Nye arrangementer, og det som skjer med dem du er meldt på',

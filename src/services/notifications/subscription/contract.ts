@@ -6,6 +6,11 @@ const userIdOrNotificationAdmin = Require.permission('NOTIFICATION_ADMIN').or().
 const userAndChannel = notificationSubscriptionParamsFieldSchemas.pick({ userId: true, channelId: true })
 
 export const notificationSubscriptionContract = defineContract('notificationSubscriptions', {
+    /** The special and the manual channels the user has access to, with their subscription to each. */
+    readChannels: {
+        params: notificationSubscriptionParamsFieldSchemas.pick({ userId: true }),
+        authorizer: userIdOrNotificationAdmin,
+    },
     read: {
         params: notificationSubscriptionParamsFieldSchemas.pick({ userId: true, channelIds: true }),
         authorizer: userIdOrNotificationAdmin,
@@ -18,7 +23,10 @@ export const notificationSubscriptionContract = defineContract('notificationSubs
             push: true,
             includeChildren: true,
         }),
-        authorizer: userIdOrNotificationAdmin,
+        authorizer: Require.permission('NOTIFICATION_ADMIN').or().userId().ownership<{ hasChannelAccess: boolean }>(
+            ({ hasChannelAccess }) => hasChannelAccess,
+            { errorMessage: 'Du har ikke tilgang til varslingskanalen' },
+        ),
     },
 })
 

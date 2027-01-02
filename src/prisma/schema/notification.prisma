@@ -108,8 +108,9 @@ model Notification {
   // 2. be in the list of targeted users (an empty list means no restriction),
   // 3. pass the visibility (null means no restriction),
   // 4. hold the permission (null means no restriction),
-  // 5. be able to register for the event (null means no restriction), and
-  // 6. be registered for the event (null means no restriction), on a place or waiting for one.
+  // 5. be able to register for the event (null means no restriction),
+  // 6. be registered for the event (null means no restriction), on a place or waiting for one, and
+  // 7. have access to the channel, see services/notifications/channels/access.ts.
   channelId     Int
   channel       NotificationChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
   usersTargeted User[]              @relation(name: "NotificationTargets")

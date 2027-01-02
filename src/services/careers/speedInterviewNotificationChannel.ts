@@ -10,6 +10,7 @@ export const speedInterviewNotificationChannel = implementSpecialNotificationCha
     {
         eventKind: 'SPEED_INTERVIEW',
         parent: contactorNotificationChannel,
+        access: 'EVERY_USER',
         config: {
             name: 'Speedintervjuer',
             description: 'Nye speedintervjuer, og det som skjer med dem du er meldt på',

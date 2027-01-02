@@ -5,7 +5,6 @@ import { manualChatSpaceServerCapabilities } from '@/capabilities/manualChat/ser
 import {
     notificationSubscriptionServerCapabilities,
 } from '@/capabilities/notifications/subscription/serverCapabilities'
-import { allNotificationMethodsOff } from '@/services/notifications/constants'
 import { chatClientOrigin } from '@/services/chat/constants'
 import { chatServerCapabilities } from '@/capabilities/chat/serverCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
@@ -64,7 +63,7 @@ const { page, generateMetadata } = serverPage({
                 <UpdateNotificationSubscription
                     userId={userId}
                     channel={{ ...channel, name: shownAs }}
-                    methods={subscription?.methods ?? allNotificationMethodsOff}
+                    subscription={subscription}
                     inherited={!subscription?.explicit}
                     hasChildren={hasChildren}
                     depth={depth}
