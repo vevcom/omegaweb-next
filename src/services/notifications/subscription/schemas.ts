@@ -4,6 +4,7 @@ export const notificationSubscriptionDataFieldSchemas = z.object({
     email: z.boolean(),
     emailWeekly: z.boolean(),
     push: z.boolean(),
+    feed: z.boolean(),
     // Whether the user's own rows for the channels under it are dropped, so those follow this one.
     includeChildren: z.boolean().default(false),
 })

@@ -30,6 +30,7 @@ export function methodsWithin(
         email: methods.email && availableMethods.email,
         emailWeekly: methods.emailWeekly && availableMethods.emailWeekly,
         push: methods.push && availableMethods.push,
+        feed: methods.feed && availableMethods.feed,
     }
 }
 

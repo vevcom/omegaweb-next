@@ -10,6 +10,7 @@ export const userRoutes = routes({ site: 'OMEGAWEB', mount: '/users' }, {
         account: page('account', { transactions: page('transactions') }),
         chat: page('chat'),
         dots: page('dots'),
+        feed: page('feed'),
         flairs: page('flairs'),
         groups: page('groups'),
         mail: page('mail'),

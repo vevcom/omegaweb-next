@@ -89,6 +89,7 @@ export function allowedMethods(
         email: editable.email || (held.email && kept.email),
         emailWeekly: editable.emailWeekly || (held.emailWeekly && kept.emailWeekly),
         push: editable.push || (held.push && kept.push),
+        feed: editable.feed || (held.feed && kept.feed),
     }
 }
 

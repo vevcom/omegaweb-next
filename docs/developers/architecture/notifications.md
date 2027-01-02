@@ -1,13 +1,23 @@
 # Notifications
 
-A notification goes out in a channel, to those who subscribe to the channel, by the methods each of them has chosen, such as mail
-or push. The channels form a tree, and a user who has chosen nothing for a channel follows the one above it. The service is
-`src/services/notifications/`, and the workers `notificationMails` and `notificationPushes` of `src/workers/definitions.ts` send what
-is waiting.
+A notification goes out in a channel, to those who subscribe to the channel, by the methods each of them has chosen, such as mail,
+push or their feed. The channels form a tree, and a user who has chosen nothing for a channel follows the one above it. The service is
+`src/services/notifications/`, and the workers `notificationMails`, `notificationPushes` and `notificationFeeds` of
+`src/workers/definitions.ts` send what is waiting.
 
 What a channel is for is its `NotificationChannelPurpose`. A special channel belongs to a service, see
 [Special things](services/special-things.md), a manual one is made on the admin pages, and those of an event or of a
 [chat space](chat.md#a-spaces-notification-channels) come and go with it.
+
+## What a new user has on
+
+**What a new user has on is said once**, for each method, by `onForNewUser` in `notificationMethods` in
+`src/services/notifications/constants.ts`. They get it as a subscription to ROOT, the top of the tree, so it holds for every channel
+until they choose for themselves. Whatever creates a user calls `subscribeNewUser` of
+`notificationSubscriptionOperations.internal` in the same transaction.
+
+A change there is only for those created after it. Those who are users already need a migration. One with no subscription up the
+whole tree has every method off.
 
 ## Who has access to a channel
 
@@ -30,3 +40,13 @@ A channel does not take the access of the one above it, so say it for each.
 
 The exception is a purpose marked `reachesNamed`, the info channel of an event. A notification there that names its users reaches
 them without access too, since one who is removed from an event is told of it once the registration that gave access is gone.
+
+## A user's feed
+
+**The feed** is a method beside mail and push that keeps what it is sent on the user's own page, `/users/[username]/feed`. The
+sub-service is `src/services/notifications/feed/`.
+
+Its worker makes a `FeedItem` for each recipient (`feed` of `immediateMethods` in `methods/dispatchQueue.ts`). The item holds
+no text. It is read from the notification, so the items go when the notification is deleted.
+
+The channels of the chat do not offer the feed.

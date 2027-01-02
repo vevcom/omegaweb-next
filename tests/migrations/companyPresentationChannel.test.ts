@@ -59,6 +59,8 @@ describe('the migration moving the company presentations under a channel of thei
                 },
             })).id
         }
+        // When the migration ran, a user had no subscription but those they had chosen.
+        await prisma.notificationSubscription.deleteMany({ where: { userId: { in: Object.values(userIds) } } })
     })
 
     /** Runs the steps in a transaction that is undone afterwards, so each test starts from the seeded channels. */

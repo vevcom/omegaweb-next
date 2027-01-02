@@ -73,7 +73,7 @@ export const CreateNotificationSubmitter = Submitter.fromContract(
         <Form.Text>
             <p>
                 Lenken er en sti på nettsiden, for eksempel /events. Push-varselet åpner den når man trykker på
-                det, og e-postene lenker til den.
+                det, og e-postene og feeden lenker til den.
             </p>
         </Form.Text>
         <Form.Text>

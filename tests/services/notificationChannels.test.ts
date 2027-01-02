@@ -233,8 +233,9 @@ describe('the special and the manual notification channels', () => {
 
 describe('a manual channel offers only what its parent offers', () => {
     const madeHere: number[] = []
-    const noWeekly = { email: true, emailWeekly: false, push: true }
-    const emailOnly = { email: true, emailWeekly: false, push: false }
+    const noWeekly = { email: true, emailWeekly: false, push: true, feed: false }
+    const emailOnly = { email: true, emailWeekly: false, push: false, feed: false }
+    const allButFeed = { ...allNotificationMethodsOn, feed: false }
 
     // Children first, since a channel with channels under it is not deleted.
     afterEach(async () => {
@@ -303,7 +304,7 @@ describe('a manual channel offers only what its parent offers', () => {
 
         const parent = await create('test-rule-manual-parent', (await readRoot()).id, emailOnly)
         await expect(create('test-rule-two', parent.id, allNotificationMethodsOn))
-            .rejects.toEqual(refusedNaming('tilbyr ikke ukentlig e-post og push-varsel'))
+            .rejects.toEqual(refusedNaming('tilbyr ikke ukentlig e-post, push-varsel og feed'))
         await expect(create('test-rule-under-manual', parent.id, emailOnly)).resolves.toMatchObject({ parentId: parent.id })
         expect(await prisma.notificationChannel.count({ where: { name: { in: ['test-rule-weekly', 'test-rule-two'] } } }))
             .toBe(0)
@@ -337,11 +338,11 @@ describe('a manual channel offers only what its parent offers', () => {
         await create('test-rule-child-push', parent.id, noWeekly)
         await create('test-rule-child-email', parent.id, emailOnly)
 
-        await expect(update(parent, { availableMethods: { email: false, emailWeekly: true, push: false } }))
+        await expect(update(parent, { availableMethods: { email: false, emailWeekly: true, push: false, feed: false } }))
             .rejects.toEqual(refusedNaming(
                 'under denne', '«test-rule-child-email» \\(e-post\\), «test-rule-child-push» \\(e-post og push-varsel\\)',
             ))
-        await expect(update(parent, { availableMethods: { email: true, emailWeekly: true, push: false } }))
+        await expect(update(parent, { availableMethods: { email: true, emailWeekly: true, push: false, feed: false } }))
             .rejects.toEqual(refusedNaming('«test-rule-child-push» \\(push-varsel\\)'))
         expect((await prisma.notificationMethod.findUniqueOrThrow({ where: { id: parent.availableMethodsId } })).push)
             .toBe(true)
@@ -351,30 +352,32 @@ describe('a manual channel offers only what its parent offers', () => {
 
     test('a channel whose manual child was saved offering more is refused only what it turns off of it', async () => {
         const parent = await create('test-rule-old-parent', (await readRoot()).id, allNotificationMethodsOn)
-        const child = await create('test-rule-old-child', parent.id, { email: false, emailWeekly: true, push: true })
-        const saved = { email: true, emailWeekly: true, push: false }
+        const child = await create('test-rule-old-child', parent.id, {
+            email: false, emailWeekly: true, push: true, feed: false,
+        })
+        const saved = { email: true, emailWeekly: true, push: false, feed: false }
         await savedBeforeTheRule(parent, saved)
 
         await expect(update(parent, { name: 'test-rule-old-parent-renamed', availableMethods: saved }))
             .resolves.toMatchObject({ name: 'test-rule-old-parent-renamed' })
-        await expect(update(parent, { availableMethods: { email: true, emailWeekly: false, push: false } }))
+        await expect(update(parent, { availableMethods: { email: true, emailWeekly: false, push: false, feed: false } }))
             .rejects.toEqual(refusedNaming(`«${child.name}» \\(ukentlig e-post\\)`))
-        await expect(update(parent, { availableMethods: { email: false, emailWeekly: true, push: false } }))
-            .resolves.toMatchObject({ availableMethods: { email: false, emailWeekly: true, push: false } })
+        await expect(update(parent, { availableMethods: { email: false, emailWeekly: true, push: false, feed: false } }))
+            .resolves.toMatchObject({ availableMethods: { email: false, emailWeekly: true, push: false, feed: false } })
     })
 
     test('a channel saved offering more than its parent is renamed, cut and moved, refused only what it adds', async () => {
         const special = await chatDirectAndGroupNotificationChannel.read.internalCall({})
         const manualParent = await create('test-rule-email-parent', (await readRoot()).id, emailOnly)
         const channel = await create('test-rule-old', special.id, emailOnly)
-        const saved = { email: true, emailWeekly: true, push: false }
+        const saved = { email: true, emailWeekly: true, push: false, feed: false }
         await savedBeforeTheRule(channel, saved)
 
         await expect(update(channel, { name: 'test-rule-old-renamed', availableMethods: saved }))
             .resolves.toMatchObject({ name: 'test-rule-old-renamed' })
-        await expect(update(channel, { availableMethods: allNotificationMethodsOn }))
-            .resolves.toMatchObject({ availableMethods: allNotificationMethodsOn })
-        await expect(update(channel, { parentId: manualParent.id, availableMethods: allNotificationMethodsOn }))
+        await expect(update(channel, { availableMethods: allButFeed }))
+            .resolves.toMatchObject({ availableMethods: allButFeed })
+        await expect(update(channel, { parentId: manualParent.id, availableMethods: allButFeed }))
             .rejects.toEqual(refusedNaming('tilbyr ikke ukentlig e-post og push-varsel'))
         await expect(update(channel, { availableMethods: noWeekly }))
             .resolves.toMatchObject({ availableMethods: noWeekly })
@@ -400,9 +403,11 @@ describe('a manual channel offers only what its parent offers', () => {
     test('a channel saved offering more than its parent, with a manual child offering the extra, is renamed', async () => {
         const parent = await create('test-rule-email-only', (await readRoot()).id, emailOnly)
         const channel = await create('test-rule-old-middle', parent.id, emailOnly)
-        const saved = { email: true, emailWeekly: false, push: true }
+        const saved = { email: true, emailWeekly: false, push: true, feed: false }
         await savedBeforeTheRule(channel, saved)
-        const child = await create('test-rule-old-child-push', channel.id, { email: false, emailWeekly: false, push: true })
+        const child = await create('test-rule-old-child-push', channel.id, {
+            email: false, emailWeekly: false, push: true, feed: false,
+        })
 
         await expect(update(channel, { name: 'test-rule-old-middle-renamed', availableMethods: saved }))
             .resolves.toMatchObject({ name: 'test-rule-old-middle-renamed', parentId: parent.id, availableMethods: saved })
@@ -431,7 +436,7 @@ describe('a manual channel offers only what its parent offers', () => {
             created.generalNotificationChannelId,
         ].map(id => prisma.notificationChannel.findUniqueOrThrow({ where: { id }, include: { availableMethods: true } })))
         expect(own.availableMethods).toMatchObject(allNotificationMethodsOn)
-        expect(info.availableMethods).toMatchObject(noWeekly)
+        expect(info.availableMethods).toMatchObject({ ...noWeekly, feed: true })
         expect(general.availableMethods).toMatchObject(allNotificationMethodsOn)
         await eventNotificationOperations.internal.destroyChannels.internalCall({ params: created })
     })
@@ -537,7 +542,7 @@ describe('the channels an event owns', () => {
             where: { userId_channelId: { userId, channelId: info.id } },
             include: { methods: true },
         })
-        expect(subscription.methods).toMatchObject({ email: true, emailWeekly: false, push: true })
+        expect(subscription.methods).toMatchObject({ email: true, emailWeekly: false, push: true, feed: true })
     })
 
     test('the manual system reaches none of them', async () => {
@@ -593,7 +598,7 @@ describe('the channels an event owns', () => {
         const parent = await eventNotificationChannel.read.internalCall({})
         await notificationSubscriptionOperations.update.internalCall({
             params: { userId, channelId: parent.id },
-            data: { email: true, emailWeekly: true, push: false },
+            data: { email: true, emailWeekly: true, push: false, feed: false },
         })
         const created = await eventNotificationOperations.internal.createChannels.internalCall({
             params: { eventId },
@@ -609,11 +614,11 @@ describe('the channels an event owns', () => {
             explicit: false,
             // No event points to the channels made here, so no one has access to them.
             hasAccess: false,
-            methods: { email: true, emailWeekly: false, push: false },
+            methods: { email: true, emailWeekly: false, push: false, feed: false },
         })
         expect(of(created.generalNotificationChannelId)).toMatchObject({
             explicit: false,
-            methods: { email: true, emailWeekly: true, push: false },
+            methods: { email: true, emailWeekly: true, push: false, feed: false },
         })
         await expect(notificationSubscriptionOperations.read.internalCall({
             params: { userId, channelIds: [created.generalNotificationChannelId] },
@@ -629,26 +634,26 @@ describe('the channels an event owns', () => {
 
         await notificationSubscriptionOperations.update.internalCall({
             params: { userId, channelId: own.id },
-            data: { email: true, emailWeekly: true, push: false, includeChildren: true },
+            data: { email: true, emailWeekly: true, push: false, feed: false, includeChildren: true },
         })
         expect(await prisma.notificationSubscription.count({
             where: { userId, channelId: { in: [info.id, general.id] } },
         })).toBe(0)
         expect(await resolvedOf(own.id))
-            .toMatchObject({ explicit: true, methods: { email: true, emailWeekly: true, push: false } })
+            .toMatchObject({ explicit: true, methods: { email: true, emailWeekly: true, push: false, feed: false } })
         expect(await resolvedOf(info.id))
-            .toMatchObject({ explicit: false, methods: { email: true, emailWeekly: false, push: false } })
+            .toMatchObject({ explicit: false, methods: { email: true, emailWeekly: false, push: false, feed: false } })
         expect(await resolvedOf(general.id))
-            .toMatchObject({ explicit: false, methods: { email: true, emailWeekly: true, push: false } })
+            .toMatchObject({ explicit: false, methods: { email: true, emailWeekly: true, push: false, feed: false } })
 
         // Off is a row too, which the channels under it follow whatever is on above it.
         await notificationSubscriptionOperations.update.internalCall({
             params: { userId, channelId: own.id },
-            data: { email: false, emailWeekly: false, push: false },
+            data: { email: false, emailWeekly: false, push: false, feed: false },
         })
         expect(await prisma.notificationSubscription.count({ where: { userId, channelId: own.id } })).toBe(1)
         expect(await resolvedOf(general.id))
-            .toMatchObject({ explicit: false, methods: { email: false, emailWeekly: false, push: false } })
+            .toMatchObject({ explicit: false, methods: { email: false, emailWeekly: false, push: false, feed: false } })
     })
 
     test('deleting the event takes its channels with it', async () => {

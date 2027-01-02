@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { notificationMethodOperations } from './operations'
-import { emailDispatch, pushDispatch, pushIsConfigured, weeklyDigest } from './constants'
+import { emailDispatch, feedDispatch, pushDispatch, pushIsConfigured, weeklyDigest } from './constants'
 import logger from '@/lib/logger'
 import { prisma } from '@/prisma-pn-client-instance'
 import { DateTime } from 'luxon'
@@ -8,7 +8,7 @@ import type { DispatchOutcome } from './types'
 import type { Awaitable } from '@/lib/awaitable'
 import type { Notification, Prisma } from '@/prisma-generated-pn-types'
 
-type ImmediateMethodName = 'email' | 'push'
+type ImmediateMethodName = 'email' | 'push' | 'feed'
 
 type ProgressColumns<Name extends ImmediateMethodName> = {
     claimedAt: Extract<keyof Notification, `${Name}DispatchStartedAt`>,
@@ -40,6 +40,15 @@ const immediateMethods = {
         }),
         retryAfterMinutes: pushDispatch.retryAfterMinutes,
         dispatch: notificationId => notificationMethodOperations.dispatchPush.internalCall({ params: { notificationId } }),
+    },
+    feed: {
+        isOn: true,
+        columns: { claimedAt: 'feedDispatchStartedAt', overAt: 'feedDispatchedAt' },
+        // One in a channel that does not offer the feed is taken too, and is over at once, so that a channel that comes to
+        // offer it brings no old ones.
+        takesWhere: () => ({}),
+        retryAfterMinutes: feedDispatch.retryAfterMinutes,
+        dispatch: notificationId => notificationMethodOperations.dispatchFeed.internalCall({ params: { notificationId } }),
     },
 } as const satisfies { [Name in ImmediateMethodName]: ImmediateMethod<Name> }
 
