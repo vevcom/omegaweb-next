@@ -45,7 +45,13 @@ export async function saveThroughSteps<Data, Result>(
         return undefined
     }
     const result = await send(submitted)
+    const parts = store.partsSent()
+    if (parts) store.setPartsSent(undefined)
     if (!result.success) {
+        // What the server refused is the form's error, whatever comes of the steps, so each runs also after one that throws.
+        for (const step of parts ? ofThisSubmit : []) {
+            await runSteps([step], steps, ({ afterPartRefused }) => afterPartRefused?.())
+        }
         store.refuse(actionErrorMessages(result))
         return undefined
     }
@@ -71,7 +77,12 @@ type StepProps<Data, Result> = {
     beforeSave?: (values: Data) => Awaitable<string | void>,
     afterSave?: (result: Result, values: Data) => Awaitable<string | void>,
     /**
-     * Whether both its functions run also when the step is gone by then, as when the pop-up is closed while the save is
+     * Run in place of `afterSave` when the server refuses a part of a list sent in parts. The parts before it are saved,
+     * and some of its own items may be. It is for showing what was saved, and cannot refuse.
+     */
+    afterPartRefused?: () => Awaitable<void>,
+    /**
+     * Whether its functions run also when the step is gone by then, as when the pop-up is closed while the save is
      * under way. It is for what is outside the form.
      */
     runsWhenGone?: boolean,
