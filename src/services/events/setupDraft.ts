@@ -39,6 +39,15 @@ export function slotsOfSetup(variant: VariantSetup): Slot[] | null {
     return variant.registrationType === 'SLOTTED' ? slotsOrProblem(variant).slots : null
 }
 
+/**
+ * The places of a slotted variant with one quota, which has one for each slot, and no count while the schedule gives
+ * no slots. Null where the places are typed: those of a list, and of several quotas, which share the slots out by hand.
+ */
+export function placesFromSlots(variant: VariantSetup): { count: number | null } | null {
+    if (variant.registrationType !== 'SLOTTED' || variant.quotas.length !== 1) return null
+    return { count: slotsOfSetup(variant)?.length ?? null }
+}
+
 /** A slotted variant as it is saved: its schedule, and its slots with who holds each. */
 export type SavedSlots = { schedule: SlotSchedule | null, board: SlotBoard }
 
@@ -198,23 +207,23 @@ function periodsAndPriceOf(variant: SavedPeriodsAndPrice) {
     }
 }
 
-function slotScheduleSetupIn(variant: VariantSetup): SlotScheduleSetup {
-    const { slotsStart, slotMinutes, breakMinutes, totalMinutes } = variant
+function slotScheduleSetupIn(variant: VariantSetup) {
+    const { slotsStart, slotsStartFollows, slotMinutes, breakMinutes, totalMinutes } = variant
     const { longBreaks, longBreakEveryMinutes, longBreakMinutes } = variant
     return {
         slotsStart,
+        slotsStartFollows,
         slotMinutes,
         breakMinutes,
         totalMinutes,
         longBreaks,
         longBreakEveryMinutes,
         longBreakMinutes,
-    }
+    } satisfies Record<keyof SlotScheduleSetup, unknown>
 }
 
-/** A slotted variant with one quota has a place in it for each slot. With several they are shared out by hand. */
+/** The variant with the places its slots give it, and as it is where they give none. */
 export function withPlacesOfSlots(variant: VariantSetup): VariantSetup {
-    const slots = slotsOfSetup(variant)
-    if (!slots || variant.quotas.length !== 1) return variant
-    return { ...variant, quotas: [{ ...variant.quotas[0], places: slots.length }] }
+    const places = placesFromSlots(variant)?.count ?? null
+    return places === null ? variant : { ...variant, quotas: [{ ...variant.quotas[0], places }] }
 }

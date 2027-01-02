@@ -5,7 +5,13 @@ import EventQuotaBar from './EventQuotaBar'
 import EventSlotScheduleFields from './EventSlotScheduleFields'
 import { hasRegistrants, shapeOf } from './EventSetupKinds'
 import { firstVariantSetup, slotsStartOf } from '@/services/events/firstSetup'
-import { newQuotaSetup, newVariantSetup, slotsOfSetup, slotsToPlaceIn } from '@/services/events/setupDraft'
+import {
+    newQuotaSetup,
+    newVariantSetup,
+    placesFromSlots,
+    slotsOfSetup,
+    slotsToPlaceIn,
+} from '@/services/events/setupDraft'
 import { placesOf } from '@/services/events/quotas/placesOf'
 import { slotsInWords } from '@/services/events/slots/display'
 import { Form } from '@/components/Form/Form'
@@ -207,8 +213,7 @@ function VariantRegistration({
                     <QuotaRow
                         members={members}
                         counts={counts}
-                        slotted={variant.registrationType === 'SLOTTED'}
-                        slotCount={slots?.length ?? null}
+                        fromSlots={placesFromSlots(variant)}
                     />
                 </List>
             </div>
@@ -229,13 +234,11 @@ function SharedOutSlots({ quotas, slotCount }: { quotas: QuotaSetup[], slotCount
     </p>
 }
 
-function QuotaRow({ members: { Field, Values }, counts, slotted, slotCount }: {
+function QuotaRow({ members: { Field, Values }, counts, fromSlots }: {
     members: EventSetupBody['members'],
     counts: RegistrationCounts,
-    /** The places of the one quota of a slotted variant are its slots, and not typed. */
-    slotted: boolean,
-    /** Null while the schedule of the variant gives no slots. */
-    slotCount: number | null,
+    /** The places the slots of the variant give the quota, and null where they are typed. */
+    fromSlots: ReturnType<typeof placesFromSlots>,
 }) {
     const { index, count, remove, handle } = Form.useRow()
     const [editingWho, setEditingWho] = useState(false)
@@ -265,8 +268,13 @@ function QuotaRow({ members: { Field, Values }, counts, slotted, slotCount }: {
                                 />
                             </div>
                             : <span className="flex-1">Antall plasser</span>}
-                        {slotted && !several
-                            ? <Field kind="slotPlaces" name="variants.quotas.places" label="Plasser" slotCount={slotCount} />
+                        {fromSlots
+                            ? <Field
+                                kind="slotPlaces"
+                                name="variants.quotas.places"
+                                label="Plasser"
+                                slotCount={fromSlots.count}
+                            />
                             : <div className="w-28">
                                 <Field
                                     kind="number"

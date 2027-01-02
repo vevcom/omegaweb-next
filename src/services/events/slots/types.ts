@@ -1,25 +1,11 @@
 import type { slotScheduleSelection } from './constants'
-import type { eventSlotDataFieldSchemas, slotPlacingSetupSchema } from './schemas'
+import type { eventSlotDataFieldSchemas, slotPlacingSetupSchema, slotScheduleSetupSchema } from './schemas'
 import type { ClassLevel, Prisma } from '@/prisma-generated-pn-types'
 import type { z } from 'zod'
 
 export type SlotSchedule = Prisma.EventSlotScheduleGetPayload<{ select: typeof slotScheduleSelection }>
 
-/**
- * A schedule as fields of a variant in the setup form, any of which may be emptied. A list variant
- * has them too, so what was typed is there again if it is made slotted again.
- */
-export type SlotScheduleSetup = {
-    slotsStart?: Date | null,
-    /** Whether the start was never set by hand or saved, so that it follows the time of the event until one of them is. */
-    slotsStartFollows?: boolean,
-    slotMinutes?: number | null,
-    breakMinutes?: number | null,
-    totalMinutes?: number | null,
-    longBreaks?: boolean,
-    longBreakEveryMinutes?: number | null,
-    longBreakMinutes?: number | null,
-}
+export type SlotScheduleSetup = z.input<typeof slotScheduleSetupSchema>
 
 export type SlotScheduleProblem = { field: keyof SlotScheduleSetup, message: string }
 

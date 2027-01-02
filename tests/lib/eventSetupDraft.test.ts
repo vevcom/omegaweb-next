@@ -137,6 +137,27 @@ describe('the values of a slotted variant', () => {
         expect(emptied.error?.issues.map(issue => issue.path.join('.'))).toEqual(['variants.0.slotsStart'])
     })
 
+    test('are refused at their fields when they are no date or no number', () => {
+        const { error } = parseData(clientSchema, { variants: [{
+            ...slotted([3]),
+            slotsStart: 'i dag',
+            slotMinutes: 'ti',
+            breakMinutes: 'fem',
+            totalMinutes: 'to timer',
+            longBreakEveryMinutes: 'hver time',
+            longBreakMinutes: 'ti',
+        }] })
+
+        expect(error?.issues.map(issue => [issue.path.join('.'), issue.message])).toEqual([
+            ['variants.0.slotsStart', 'Første tidsluke er ugyldig'],
+            ['variants.0.slotMinutes', 'Minuttene må være et tall'],
+            ['variants.0.breakMinutes', 'Minuttene må være et tall'],
+            ['variants.0.totalMinutes', 'Minuttene må være et tall'],
+            ['variants.0.longBreakEveryMinutes', 'Minuttene må være et tall'],
+            ['variants.0.longBreakMinutes', 'Minuttene må være et tall'],
+        ])
+    })
+
     test('have a place in their one quota for each slot, and leave places shared out over several to be typed', () => {
         const placesOf = (variant: ReturnType<typeof slotted>) => variant.quotas.map(quota => quota.places)
 
@@ -153,6 +174,20 @@ describe('the values of a slotted variant', () => {
             registrationType: 'SLOTTED', ...slotScheduleSetupOf(schedule), slotsStartFollows: true,
         })
         expect(copy.quotas.map(quota => quota.places)).toEqual([8])
+    })
+
+    test('copied into a new variant are what is typed for each, also what is emptied or not in use', () => {
+        const typed = {
+            slotsStart: closes,
+            slotMinutes: 20,
+            breakMinutes: 7,
+            totalMinutes: null,
+            longBreaks: false,
+            longBreakEveryMinutes: 45,
+            longBreakMinutes: 15,
+        }
+
+        expect(newVariantSetup('Variant 2', closes, { ...slotted([3]), ...typed })).toMatchObject(typed)
     })
 })
 
