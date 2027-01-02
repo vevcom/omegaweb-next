@@ -1,6 +1,19 @@
-import { pathsOfFiles, readPath, samePathValue, withoutFileSent, withoutPath, withPath } from './paths'
+import {
+    heldAtStart, readHeld, reordered, rowKeysAt, settledHolding, settledTaken, startedAnew, takenFrom, valuesRead,
+    withRow, withRowKeys, withStartingReader, withUnsavedReader, written,
+} from './held'
+import { namedByRows, placed, sameIssues, withIssuesAt } from './issues'
+import {
+    hasParentOf, isAtOrBelow, listAt, pathsOfFiles, readPath, samePathValue, topKeyOf, withEntry, without,
+    withoutFileSent, withoutPath, withPath,
+} from './paths'
+import { afterChange, statusOf } from './selfSaving'
+import { isUnsaved, movedTo, startedFrom, startOf, withEmptyValue, withShown } from './start'
 import { actionErrorMessages, createActionError } from '@/services/actionError'
-import type { SaveStatus } from '@/components/UI/SaveStatusIcon'
+import type { Held, Reader, Taken } from './held'
+import type { ByPath } from './paths'
+import type { SelfSaving, ToSave } from './selfSaving'
+import type { Start } from './start'
 import type { ErrorMessage } from '@/services/error'
 import type { SoftIssue } from '@/services/softCheck'
 
@@ -9,22 +22,15 @@ const NO_ERRORS: ErrorMessage[] = []
 const NO_SOFT_ISSUES: PlacedSoftIssue[] = []
 
 /**
- * What one rendered submitter holds: its values as one object shaped like the schema's input, read
- * and written by path (`variants.1.quotas.0.places`). A field subscribes to its own path, and is
- * notified of a write at it, above it or below it, and of nothing else. `check` gives the issues
- * that stand in the way of submitting the values, and none when they may be submitted.
- * `defaultValues` are what the form starts from. With `autosave` the form saves itself, see
- * `saveUnsaved`. A field may set a reader, a value that is costly to make, which is made only when
- * it is read. So a reader set by a change counts as unsaved until it is found to read what the form
- * starts from, by a submit that saved it or by defaults given again. With `softCheck` the values
- * are checked as they change, with what the form started from, and what it finds is shown at the
- * fields and never stands in the way of a submit. With `revertToDefaultsOnError` a refused submit or
- * save, by the check or by the server, puts back what the form started from or last saved, and
- * shows why it was refused. `alwaysSent` are keys sent with every submit and save, also with no
- * field at them, as the discriminator of the member of a union the form is of.
+ * What one rendered submitter holds, see `Held`, and what that is measured against, see `Start`. Values are read and
+ * written by path, as `variants.1.quotas.0.places`. A field subscribes to its own path, and is notified of a write at
+ * it, above it or below it, and of nothing else.
  *
- * A list keeps a key for each of its rows, so that a row is told apart from the rows around it when
- * one above it is taken out. A list written whole gets new keys.
+ * `check` gives the issues that stand in the way of submitting the values. With `autosave` the form saves itself, see
+ * `saveUnsaved`. With `softCheck` the values are checked as they change, and what it finds is shown at the fields and
+ * never stands in the way of a submit. With `revertToDefaultsOnError` a refused submit or save, by the check or by the
+ * server, puts back what the form started from or last saved, and shows why it was refused. `alwaysSent` are keys sent
+ * also with no field at them, as the discriminator of the member of a union the form is of.
  */
 export function createFormStore(
     check: (values: FormValues) => ErrorMessage[],
@@ -33,41 +39,24 @@ export function createFormStore(
     softCheck?: SoftChecking,
     { revertToDefaultsOnError = false, alwaysSent = [] }: StoreOptions = {},
 ) {
-    let values = defaultValues
-    // What the form started from or last saved, which unsaved is measured against and discard goes back to.
-    let starting = defaultValues
-    let lastDefaults = defaultValues
-    // What the soft check takes the form to have started from: after a save, what the save left, not what it sent.
-    let softStartedFrom = defaultValues
-    // What a form that saves itself last saved, since it never moves what it started from. Defaults given since are newer.
-    let savedItself: FormValues | undefined
-    // What a field shows without having been given it, by path, with what the form started from there then.
-    // It belongs to that start: a save, after which the form starts from what it sent, drops it, and so
-    // do defaults given again that hold another value there.
-    const shownAtStart = new Map<string, { from: unknown, shown: unknown }>()
-    const readers = new Map<string, () => unknown>()
-    // Counts the readers set at a name the soft check reads, since a reader changes no value it can compare.
-    let softReaderChanges = 0
-    // The paths of the readers set by a change, each with the count of changes it was set at.
-    const changedReaders = new Map<string, number>()
-    const listKeys = new Map<string, number[]>()
-    let nextKey = 0
-    // The key of a row that names it in an issue shown above its list, by the path of the list.
-    const rowNames = new Map<string, string>()
-    // Fields take the issues at their path and below it, lists only those at their own.
-    const mountedBelow = new Map<string, number>()
-    const mountedOwn = new Map<string, number>()
-    const fieldErrors = new Map<string, ErrorMessage[]>()
+    let held: Held = heldAtStart(defaultValues)
+    let start: Start = startOf(defaultValues)
+    let submit: Submit = { state: 'idle', taken: takenFrom(held), typedSince: false }
+    let button: PressedButton | undefined
+    let saving: SelfSaving = { at: 'REST', status: 'untouched' }
+    // Counts the changes, each before anything it does can throw, so no save is taken to hold a newer one.
+    let changes = 0
+    let saveTimer: ReturnType<typeof setTimeout> | undefined
+    const fields = {
+        below: new Map<string, number>(),
+        own: new Map<string, number>(),
+        rowNames: new Map<string, string>(),
+    }
     const listeners = new Map<string, Set<Listener>>()
-    const changed = new Set<string>()
     const formListeners = new Set<Listener>()
     const changeListeners = new Set<Listener>()
     let generalErrors = NO_ERRORS
-    let submitState: SubmitState = 'idle'
-    let submitting = values
-    let submittingChanges = 0
-    let typedSinceSubmit = false
-    // Counts the times the values were put back or taken anew, which makes anew the input of each uncontrolled kind.
+    // Counts the times the form started over, which makes anew the input of each uncontrolled kind.
     let generation = 0
     // After a refused submit the form is checked as its values change, so an error goes when it is put right.
     let refused = false
@@ -76,45 +65,23 @@ export function createFormStore(
     const leftWhilePressed = new Set<string>()
     // Counts the refused submits, so a tab holding a refused field is brought forward by each.
     let refusals = 0
-    let saveStatus: SaveStatus = 'untouched'
-    // Counts the changes, so an answer to a save or a submit of older values does not speak for newer ones.
-    let changes = 0
-    let saving = false
-    // What was asked to be saved while a save was under way, read then, since its fields may be gone when it answers.
-    let queued: { values: FormValues, changes: number } | undefined
-    let saveTimer: ReturnType<typeof setTimeout> | undefined
-    // What the soft check found in the values it was last run on, each placed at the mounted field it names.
-    let softChecked: FormValues | undefined
-    let softCheckedFrom: FormValues | undefined
-    let softCheckedReaderChanges = 0
-    // What each reader at a name the soft check reads made, so a change elsewhere does not make it again. A reader
-    // set again may make something else, also when it is the same function.
-    const softReads = new WeakMap<() => unknown, unknown>()
+    // The last run of the soft check, dropped as a reader it reads is set, which changes no value it can compare.
+    let softRun: { values: FormValues, from: FormValues } | undefined
     let softFound: PlacedSoftIssue[] = []
-    const softIssues = new Map<string, PlacedSoftIssue[]>()
-    let partsSent: PartsSent | undefined
-    // The button the last submit came from and what it sends, which outlast the form starting over, as its check mark does.
-    let submittedFrom: string | undefined
-    let sentByButton: FormValues = {}
-    let nextSubmitFrom: { button: string, sends: FormValues } | undefined
+    const softReads = new WeakMap<Reader, unknown>()
+    let softIssues: ByPath<PlacedSoftIssue[]> = new Map()
 
     return {
         /**
-         * Returns what unmounts the field. A field with no value yet starts as `emptyValue`, and so
-         * does what it started from where that holds the object around it. A list takes only the
-         * issues at its own path, a field also those below it.
+         * Returns what unmounts the field. A field with no value yet starts as `emptyValue`, and so does what it started
+         * from. A list takes only the issues at its own path, a field also those below it.
          */
         mount: (path: string, emptyValue: unknown, takes: 'below' | 'own' = 'below') => {
-            const counts = takes === 'below' ? mountedBelow : mountedOwn
+            const counts = fields[takes]
             counts.set(path, (counts.get(path) ?? 0) + 1)
-            if (emptyValue !== undefined && readValue(path) === undefined && holdsParentOf(values, path)) {
-                values = withPath(values, path, emptyValue)
-                if (holdsParentOf(starting, path) && readPath(starting, path) === undefined) {
-                    starting = withPath(starting, path, emptyValue)
-                }
-                if (holdsParentOf(softStartedFrom, path) && readPath(softStartedFrom, path) === undefined) {
-                    softStartedFrom = withPath(softStartedFrom, path, emptyValue)
-                }
+            if (emptyValue !== undefined && readValue(path) === undefined && hasParentOf(held.values, path)) {
+                held = { ...held, values: withPath(held.values, path, emptyValue) }
+                start = withEmptyValue(start, path, emptyValue)
                 notify(path)
             }
             checkSoftly()
@@ -129,7 +96,7 @@ export function createFormStore(
         value: readValue,
 
         /** A value as the form last saved it, or started from before a save, which a submit's own typing does not touch. */
-        savedValue: (path: string) => readPath(starting, path),
+        savedValue: (path: string) => readPath(start.from, path),
 
         setValue: (path: string, value: unknown) => {
             write(path, value)
@@ -138,110 +105,85 @@ export function createFormStore(
 
         /** Sets a value that is made only when the form reads it, such as the markdown of an editor. */
         setReader: (path: string, read: () => unknown) => {
-            readers.set(path, read)
-            softReads.delete(read)
-            changedReaders.set(path, changes + 1)
-            if (softChecks(path)) softReaderChanges += 1
+            held = withUnsavedReader(held, path, read)
+            forgetSoftRead(path, read)
             change(path)
         },
 
         /** Sets what a field starts from as a reader, which is no change, such as the markdown of an editor's html. */
         startFromReader: (path: string, read: () => unknown) => {
-            readers.set(path, read)
-            softReads.delete(read)
-            if (!softChecks(path)) return
-            softReaderChanges += 1
-            checkSoftly()
+            held = withStartingReader(held, path, read)
+            forgetSoftRead(path, read)
+            if (softChecks(path)) checkSoftly()
         },
 
         /**
-         * Sets the value a field shows without having been given it, such as the first option of a
-         * select that holds none of its options. Where the form holds nothing there yet, or holds no
-         * change it has not saved, it marks nothing unsaved and saves nothing, and leaves what the
-         * form started from as it was, for what reads it. Otherwise it follows a change, such as of
-         * the value the options are made from, and is a change too, so discard puts back what the
-         * form started from.
+         * Sets the value a field shows without having been given it, such as the first option of a select. It is no change,
+         * unless it follows one the form has not saved, such as of the value the options are made from.
          */
         setShown: (path: string, value: unknown) => {
-            if (!holdsParentOf(values, path)) return
-            const nothingYet = readValue(path) === undefined && readPath(starting, path) === undefined
+            if (!hasParentOf(held.values, path)) return
+            const nothingYet = readValue(path) === undefined && readPath(start.from, path) === undefined
             // A form that saves itself never moves what it started from, so what is unsaved is what it has not yet saved.
-            const followsChange = autosave ? saveStatus === 'unsaved' || saveStatus === 'saving' : unsaved()
+            const followsChange = autosave ? ['unsaved', 'saving'].includes(statusOf(saving)) : unsaved()
             if (!nothingYet && followsChange) {
                 write(path, value)
                 change(path, { typed: false })
                 return
             }
             write(path, value)
-            shownAtStart.set(path, { from: readPath(starting, path), shown: value })
+            start = withShown(start, path, value)
             checkSoftly()
         },
 
-        /** The keys of the rows of a list, in their order. They stay the same until rows are added, taken out or moved. */
+        /** The keys of the rows of a list, in their order, made when first asked for. */
         keys: (path: string) => {
-            const rows = readPath(values, path)
-            const length = Array.isArray(rows) ? rows.length : 0
-            const kept = listKeys.get(path)
-            if (kept?.length === length) return kept
-            const keys = Array.from({ length }, () => nextKey++)
-            listKeys.set(path, keys)
-            return keys
+            held = withRowKeys(held, path)
+            return rowKeysAt(held, path)
         },
 
         addRow: (path: string, row: unknown) => {
-            const rows = readList(path)
-            const keys = [...readKeys(path), nextKey++]
-            values = withPath(values, path, [...rows, row])
-            listKeys.set(path, keys)
+            held = withRow(held, path, row)
             notify(path)
             change(path)
         },
 
         removeRow: (path: string, index: number) => {
-            const order = readList(path).map((_, position) => position).filter(position => position !== index)
-            reorder(path, order)
+            const places = listAt(held.values, path).map((_, position) => position)
+            reorder(path, places.filter(position => position !== index))
         },
 
         /** Puts the rows of a list in the order of `keys`, which holds the key of each row once. */
         moveRows: (path: string, keys: number[]) => {
-            const kept = readKeys(path)
+            const kept = rowKeysAt(held, path)
             reorder(path, keys.map(key => kept.indexOf(key)))
         },
 
         /** Names the rows of a list by a key of theirs in an issue of a row that is shown above the list. */
         nameRows: (path: string, key: string) => {
-            rowNames.set(path, key)
+            fields.rowNames.set(path, key)
             return () => {
-                rowNames.delete(path)
+                fields.rowNames.delete(path)
             }
         },
 
-        /**
-         * Checks a field that is left, once its value has been set, so that passing an untouched
-         * field says nothing. After a refused submit every change has already checked it. A field
-         * left by pressing a button that submits the form is checked when the press is released, see
-         * `pressSubmit`. A form that saves itself saves at once.
-         */
+        /** Checks a field that is left, once it has been changed. After a refused submit each change has checked it. */
         leave: (path: string) => {
             if (autosave) void saveUnsaved()
-            if (refused || !changed.has(path)) return
+            if (refused || !held.changed.has(path)) return
             if (submitPressed) leftWhilePressed.add(path)
             else checkLeft([path])
         },
 
         /**
-         * A button that submits the form, or opens the confirmation that does, is held down, until
-         * `releaseSubmit`. A field left meanwhile is not checked, so its error does not go or come and
-         * move the button from under the pointer before the click lands.
+         * A button that submits the form, or opens the confirmation that does, is held down until `releaseSubmit`. A
+         * field left meanwhile is checked then, so its error does not move the button from under the pointer before the
+         * click lands.
          */
         pressSubmit: () => {
             submitPressed = true
         },
 
-        /**
-         * Checks the fields left while the button was held, unless a refused submit has shown every
-         * issue, so a press dragged off the button, which submits nothing, still checks them.
-         */
         releaseSubmit: () => {
             submitPressed = false
             const left = Array.from(leftWhilePressed)
@@ -249,7 +191,7 @@ export function createFormStore(
             if (!refused) checkLeft(left)
         },
 
-        errors: (path: string) => fieldErrors.get(path) ?? NO_ERRORS,
+        errors: (path: string) => held.errors.get(path) ?? NO_ERRORS,
 
         /** What the soft check found that is shown at the field of this path. */
         softIssues: (path: string) => softIssues.get(path) ?? NO_SOFT_ISSUES,
@@ -267,9 +209,9 @@ export function createFormStore(
 
         generalErrors: () => generalErrors,
 
-        submitState: () => submitState,
+        submitState: () => submit.state,
 
-        saveStatus: () => saveStatus,
+        saveStatus: () => statusOf(saving),
 
         unsaved,
 
@@ -299,14 +241,11 @@ export function createFormStore(
 
         /**
          * The submit to come is from this button, which sends `sends` beside the fields. The form holds them as values
-         * too, so defaults given before they are saved do not start it over. Does nothing while
-         * no submit may start, as the one under way, or whose success shows, is not from it.
+         * too, so defaults given before they are saved do not start it over.
          */
-        submitFrom: (button: string, sends: object) => {
+        submitFrom: (id: string, sends: object) => {
             if (!takesSubmit()) return
-            submittedFrom = button
-            sentByButton = { ...sends }
-            nextSubmitFrom = { button, sends: sentByButton }
+            button = { id, sends: { ...sends }, isSubmitted: false }
             Object.entries(sends).forEach(([name, value]) => {
                 write(name, value)
                 change(name)
@@ -314,20 +253,15 @@ export function createFormStore(
             notifyForm()
         },
 
-        submittedFrom: () => submittedFrom,
+        submittedFrom: () => button?.id,
 
         /**
-         * Gives the values to submit and marks the submit as under way. Gives nothing while one is
-         * under way, or while its success still shows and the user has changed nothing since, so
-         * that a second click cannot save the same twice, or when the values are refused, whose issues
-         * are then shown. A submit that no button said it is from, as one from `Form.SubmitButton`,
-         * sends nothing a button sent before.
+         * Gives the values to submit and marks the submit as under way. Gives nothing when no submit is taken, or when the
+         * values are refused, whose issues are then shown.
          */
         startSubmit: (): FormValues | undefined => {
             if (!takesSubmit()) return undefined
-            submittedFrom = nextSubmitFrom?.button
-            sentByButton = nextSubmitFrom?.sends ?? {}
-            nextSubmitFrom = undefined
+            button = button?.isSubmitted === false ? { ...button, isSubmitted: true } : undefined
             const submitted = submittedValues()
             const issues = check(submitted)
             if (issues.length > 0) {
@@ -335,95 +269,77 @@ export function createFormStore(
                 return undefined
             }
             showIssues([])
-            submitting = Array.from(changedReaders.keys())
-                .reduce((made, path) => withPath(made, path, readValue(path)), values)
-            submittingChanges = changes
-            typedSinceSubmit = false
-            setSubmitState('pending')
+            setSubmit({ ...submit, state: 'pending', taken: takenFrom(held), typedSince: false })
             return submitted
         },
 
         refuse,
 
-        /**
-         * Refuses a submit the server has saved, which never puts back what the form started from, since
-         * the values are what is saved.
-         */
+        /** Refuses a submit the server has saved, so the values are what is saved and nothing is put back. */
         refuseSaved: (issues: ErrorMessage[]) => refuse(issues, { revert: false }),
 
-        /**
-         * What was submitted is what the form now starts from, but for the files sent, which an input
-         * cannot be given again: those it holds no more, unless another has been picked meanwhile.
-         */
+        /** What was submitted is what the form now starts from, but for the files sent. */
         succeed: () => {
             refused = false
-            starting = withoutFiles(submitting)
-            if (softCheck) softStartedFrom = softCheck.settle(starting, softStartedFrom)
-            shownAtStart.clear()
-            dropFilesSent(submitting)
-            Array.from(changedReaders.entries())
-                .filter(([, setAt]) => setAt <= submittingChanges)
-                .forEach(([path]) => settleReader(path, readPath(submitting, path)))
+            start = { ...start, from: withoutFiles(submit.taken.values) }
+            start = {
+                ...start,
+                softFrom: softCheck ? softCheck.settle(start.from, start.softFrom) : start.softFrom,
+                shown: new Map(),
+            }
+            dropFilesSent(submit.taken.values)
+            held = settledTaken(held, submit.taken)
             checkSoftly()
             notifyChange()
-            setSubmitState('succeeded')
+            setSubmit({ ...submit, state: 'succeeded' })
         },
 
-        /** How many parts of a list sent in parts have been saved, of how many, and nothing while none is being sent. */
-        partsSent: () => partsSent,
+        /** Nothing while no list is being sent in parts. */
+        partsSent: () => submit.parts,
 
-        setPartsSent: (sent: PartsSent | undefined) => {
-            partsSent = sent
+        setPartsSent: (parts: PartsSent | undefined) => {
+            submit = { ...submit, parts }
             notifyForm()
         },
 
-        /**
-         * Takes a part of the list at `path` that the server has saved out of the list, and out of what the submit
-         * under way sends, so a refusal of a later part leaves only what was not saved.
-         */
+        /** Takes a part the server has saved out of the list at `path`, so a refusal of a later part leaves the rest. */
         takeSent: (path: string, part: unknown[]) => {
-            submitting = withPath(submitting, path, withoutItems(readListIn(submitting, path), part))
-            write(path, withoutItems(readList(path), part))
+            const left = (values: FormValues) => withoutItems(listAt(values, path), part)
+            const { taken } = submit
+            submit = { ...submit, taken: { ...taken, values: withPath(taken.values, path, left(taken.values)) } }
+            write(path, left(held.values))
             notifyChange()
         },
 
         clearSuccess: () => {
-            if (submitState === 'succeeded') setSubmitState('idle')
+            if (submit.state === 'succeeded') setSubmit({ ...submit, state: 'idle' })
         },
 
         /** Puts back what the form started from or last saved. */
-        discard: () => startOver(starting, softStartedFrom),
+        discard: () => startOver(start.from, start.softFrom),
 
         /**
-         * Takes default values given again, such as those of a page refreshed after a save, when
-         * they differ from the last ones. With nothing unsaved the form starts over from them, and
-         * so does a form that saves itself which has saved what it holds, and otherwise they are
-         * what discard puts back. A reader that reads what they hold, also when
-         * they are the same as the last ones, is then no longer unsaved, so the next defaults may
-         * start the form over.
+         * Takes default values given again, such as those of a page refreshed after a save. With nothing unsaved the form
+         * starts over from them, and otherwise they are what discard puts back.
          */
         takeDefaults: (defaults: FormValues) => {
-            if (samePathValue(defaults, lastDefaults)) {
-                if (settleReadersHolding(defaults)) {
-                    checkSoftly()
-                    notifyChange()
-                }
+            if (samePathValue(defaults, start.lastGiven)) {
+                const settled = settledHolding(held, defaults)
+                if (settled === held) return
+                held = settled
+                checkSoftly()
+                notifyChange()
                 return
             }
-            lastDefaults = defaults
             if (!unsaved()) {
+                start = { ...start, lastGiven: defaults }
                 startOver(defaults)
                 return
             }
-            starting = defaults
-            softStartedFrom = defaults
-            savedItself = undefined
-            Array.from(shownAtStart.entries())
-                .filter(([path, { from }]) => !samePathValue(readPath(starting, path), from))
-                .forEach(([path]) => shownAtStart.delete(path))
-            settleReadersHolding(defaults)
+            start = movedTo(start, defaults)
+            held = settledHolding(held, defaults)
             // What a form that saves itself has saved, and not changed since, is older than defaults given after it.
-            if (autosave && saveStatus === 'saved' && unsaved()) {
+            if (statusOf(saving) === 'saved' && unsaved()) {
                 startOver(defaults)
                 return
             }
@@ -434,204 +350,134 @@ export function createFormStore(
 
     function checkLeft(paths: string[]) {
         if (paths.length === 0) return
-        const issues = check(submittedValues())
-        paths.forEach(path => setFieldErrors(
-            path,
-            issues.filter(issue => fieldOf(issue) === path).map(issue => namedAt(issue, path)),
-        ))
+        const { byField } = placedErrors(check(submittedValues()))
+        paths.forEach(path => setFieldErrors(path, byField.get(path) ?? NO_ERRORS))
     }
 
     function unsaved() {
-        return changedReaders.size > 0 || !samePathValue(values, startingAsShown())
+        return isUnsaved(held, start)
     }
 
-    /**
-     * What was typed while a submit was under way is not in it, so it may be submitted while the success still shows.
-     * Defaults given meanwhile, or a value a field shows by itself, are not typed, and a second click does not send them.
-     */
+    /** What was typed while a submit was under way is not in it, so it may be submitted while the success still shows. */
     function takesSubmit() {
-        return submitState === 'idle' || (submitState === 'succeeded' && typedSinceSubmit && unsaved())
+        return submit.state === 'idle' || (submit.state === 'succeeded' && submit.typedSince && unsaved())
     }
 
     /** Whether the soft check reads the value at this path, and so speaks for the field there. */
     function softChecks(path: string) {
-        return softCheck?.keys.includes(path.split('.')[0]) ?? false
-    }
-
-    /** What the form started from, with what a field shows there while it still holds it, so it holds no change there. */
-    function startingAsShown() {
-        return Array.from(shownAtStart.entries()).reduce((shown, [path, { shown: value }]) => {
-            const stillShown = samePathValue(readPath(values, path), value)
-            return holdsParentOf(shown, path) && stillShown ? withPath(shown, path, value) : shown
-        }, starting)
-    }
-
-    /** What a changed reader reads is held as its value, which is no longer unsaved. */
-    function settleReader(path: string, read: unknown) {
-        values = withPath(values, path, read)
-        changedReaders.delete(path)
-    }
-
-    /** Settles each changed reader that reads what `held` holds at its path, and says whether one did. */
-    function settleReadersHolding(held: FormValues) {
-        const settling = Array.from(changedReaders.keys()).flatMap(path => {
-            const read = readValue(path)
-            return samePathValue(read, readPath(held, path)) ? [{ path, read }] : []
-        })
-        settling.forEach(({ path, read }) => settleReader(path, read))
-        return settling.length > 0
+        return softCheck?.keys.includes(topKeyOf(path)) ?? false
     }
 
     function change(path: string, { typed } = { typed: true }) {
-        changed.add(path)
+        held = { ...held, changed: withEntry(held.changed, path, true) }
         changes += 1
-        if (typed) typedSinceSubmit = true
-        // The success is of the values before the change, and what is typed may be submitted at once.
-        if (typed && submitState === 'succeeded') setSubmitState('idle')
+        if (typed) setSubmit(afterTyping(submit))
         notifyChange()
         checkSoftly()
         if (refused) showIssues(check(submittedValues()))
         if (!autosave) return
-        // The timer, or a leave, reads the newer values when it saves.
-        queued = undefined
-        setSaveStatus('unsaved')
+        setSaving(afterChange(saving))
         clearTimeout(saveTimer)
         saveTimer = setTimeout(() => void saveUnsaved(), autosave.delayMs)
     }
 
-    /**
-     * Saves the values of a form that saves itself, when there is a change it has not saved or a
-     * save that failed. One save is under way at a time. Asked while one is, it reads the values
-     * then, and sends them once that save has answered, unless a later change has replaced them.
-     * A failed save is tried again by the next change or leave, and by nothing else, unless the
-     * form reverted, which left nothing to try again.
-     */
+    /** A failed save is tried again by the next change or leave, unless the form reverted, which left nothing to try. */
     async function saveUnsaved() {
         clearTimeout(saveTimer)
-        const retries = saveStatus === 'failed' && !revertToDefaultsOnError
-        if (!autosave || (saveStatus !== 'unsaved' && !retries)) return
-        if (saving) {
-            queued = { values: submittedValues(), changes }
-            return
+        if (!autosave) return
+        if (saving.at === 'SENDING_OLDER') saving = { ...saving, next: valuesToSave() }
+        if (saving.at !== 'REST') return
+        if (saving.status === 'unsaved' || (saving.status === 'failed' && !revertToDefaultsOnError)) {
+            await save(autosave.save, valuesToSave())
         }
-        await save(autosave.save, submittedValues(), changes)
     }
 
-    async function save(send: Autosave['save'], submitted: FormValues, savedChanges: number) {
-        const issues = check(submitted)
+    /** Saves the values, and then those that waited for the answer. */
+    async function save(send: Autosave['save'], sent: ToSave) {
+        const { values } = sent
+        const issues = check(values)
         if (issues.length > 0) {
-            revertIfAsked()
-            refused = true
-            showIssues(issues)
-            setSaveStatus('failed')
+            failSave(issues)
             return
         }
 
-        saving = true
         showIssues([])
-        setSaveStatus('saving')
+        setSaving({ at: 'SENDING' })
         let refusal: ErrorMessage[]
         try {
-            refusal = await send(submitted)
+            refusal = await send(values)
         } catch {
             refusal = actionErrorMessages(createActionError('UNKNOWN ERROR'))
-        } finally {
-            saving = false
         }
         if (refusal.length === 0) {
-            savedItself = withoutFiles({ ...savedItself ?? starting, ...submitted })
-            dropFilesSent(submitted)
+            start = { ...start, savedItself: withoutFiles({ ...start.savedItself ?? start.from, ...values }) }
+            dropFilesSent(values)
         }
-        if (changes !== savedChanges) {
-            setSaveStatus('unsaved')
-            const next = queued
-            queued = undefined
-            if (next) await save(send, next.values, next.changes)
+
+        const next = saving.at === 'SENDING_OLDER' ? saving.next : undefined
+        saving = { at: 'REST', status: statusOf(saving) }
+        if (changes !== sent.changes) {
+            setSaving({ at: 'REST', status: 'unsaved' })
+            if (next) await save(send, next)
             return
         }
-        const failed = refusal.length > 0
-        if (failed) revertIfAsked()
-        refused = failed
-        showIssues(refusal)
-        setSaveStatus(failed ? 'failed' : 'saved')
+        if (refusal.length > 0) {
+            failSave(refusal)
+            return
+        }
+        refused = false
+        showIssues([])
+        setSaving({ at: 'REST', status: 'saved' })
     }
 
-    /** Puts back what the form started from or last saved, when it reverts on a refusal. */
+    function valuesToSave(): ToSave {
+        return { values: submittedValues(), changes }
+    }
+
+    function failSave(issues: ErrorMessage[]) {
+        revertIfAsked()
+        refused = true
+        showIssues(issues)
+        setSaving({ at: 'REST', status: 'failed' })
+    }
+
     function revertIfAsked() {
-        if (revertToDefaultsOnError) startOver(savedItself ?? starting, savedItself ?? softStartedFrom)
+        const { savedItself, from, softFrom } = start
+        if (revertToDefaultsOnError) startOver(savedItself ?? from, savedItself ?? softFrom)
     }
 
-    /**
-     * The files saved are held no more, since an input cannot be given one again, and a save asked for
-     * meanwhile does not send them again, unless another has been picked since.
-     */
+    /** An input cannot be given again a file that was sent, so it is held no more, unless another has been picked since. */
     function dropFilesSent(sent: FormValues) {
+        if (saving.at === 'SENDING_OLDER' && saving.next) {
+            const { next } = saving
+            saving = { ...saving, next: { ...next, values: withoutFilesSent(next.values, sent) } }
+        }
         pathsOfFiles(sent).forEach(path => {
-            const file = readPath(sent, path)
-            if (queued) queued = { ...queued, values: withoutFileSent(queued.values, path, file) }
-            const left = withoutFileSent(values, path, file)
-            if (left === values) return
-            values = left
+            const left = withoutFileSent(held.values, path, readPath(sent, path))
+            if (left === held.values) return
+            held = { ...held, values: left }
             notify(path)
         })
     }
 
     function readValue(path: string) {
-        const reader = readers.get(path)
-        return reader ? reader() : readPath(values, path)
+        return readHeld(held, path)
     }
 
-    function readList(path: string): unknown[] {
-        return readListIn(values, path)
-    }
-
-    function readKeys(path: string) {
-        const kept = listKeys.get(path)
-        const length = readList(path).length
-        return kept?.length === length ? kept : Array.from({ length }, () => nextKey++)
-    }
-
-    // A value written over a list, or over what holds one, gives that list new keys, and its rows lose their errors.
     function write(path: string, value: unknown) {
-        values = withPath(values, path, value)
-        Array.from(readers.keys()).filter(key => isAtOrBelow(key, path)).forEach(key => {
-            readers.delete(key)
-            changedReaders.delete(key)
-        })
-        Array.from(listKeys.keys()).filter(key => isAtOrBelow(key, path)).forEach(key => listKeys.delete(key))
-        Array.from(fieldErrors.keys()).filter(key => isBelow(key, path)).forEach(key => fieldErrors.delete(key))
+        held = written(held, path, value)
         notify(path)
     }
 
-    /**
-     * Puts the rows of a list in the order of `order`, their old places, and drops those it leaves
-     * out, with their keys, their errors, their readers and what of them was changed.
-     */
     function reorder(path: string, order: number[]) {
-        const rows = readList(path)
-        const keys = readKeys(path)
-        values = withPath(values, path, order.map(position => rows[position]))
-        listKeys.set(path, order.map(position => keys[position]))
-        moveBelow(listKeys, path, order)
-        moveBelow(fieldErrors, path, order)
-        moveBelow(readers, path, order)
-        moveBelow(changedReaders, path, order)
-        movePathsBelow(changed, path, order)
+        held = reordered(held, path, order)
         notify(path)
         change(path)
     }
 
-    /** Starts over from `from`, with `softFrom` as what the soft check takes it to have started from. */
     function startOver(from: FormValues, softFrom = from) {
-        values = from
-        starting = from
-        softStartedFrom = softFrom
-        savedItself = undefined
-        shownAtStart.clear()
-        readers.clear()
-        changedReaders.clear()
-        listKeys.clear()
-        fieldErrors.clear()
+        held = startedAnew(held, from)
+        start = startedFrom(start, from, softFrom)
         refused = false
         generalErrors = NO_ERRORS
         generation += 1
@@ -641,15 +487,12 @@ export function createFormStore(
         notifyForm()
     }
 
-    /**
-     * The values of every top-level key with a field or a list mounted at it or below it, or in `alwaysSent`, whole,
-     * and what the button pressed last sends.
-     */
+    /** The values of every top-level key with a field or a list at it or below it, whole, and what the button sends. */
     function submittedValues(): FormValues {
-        const mountedPaths = [...Array.from(mountedBelow.keys()), ...Array.from(mountedOwn.keys())]
-        const sent = Array.from(new Set([...mountedPaths.map(path => path.split('.')[0]), ...alwaysSent]))
-        const read = Array.from(readers.entries()).reduce((made, [path, reader]) => withPath(made, path, reader()), values)
-        return { ...Object.fromEntries(sent.map(key => [key, read[key]])), ...sentByButton }
+        const mountedPaths = [...Array.from(fields.below.keys()), ...Array.from(fields.own.keys())]
+        const sent = Array.from(new Set([...mountedPaths.map(topKeyOf), ...alwaysSent]))
+        const read = valuesRead(held.values, held.readers)
+        return { ...Object.fromEntries(sent.map(key => [key, read[key]])), ...button?.sends }
     }
 
     function refuse(issues: ErrorMessage[], { revert } = { revert: true }) {
@@ -658,108 +501,77 @@ export function createFormStore(
         refusals += 1
         showIssues(issues)
         notifyForm()
-        setSubmitState('idle')
+        setSubmit({ ...submit, state: 'idle' })
     }
 
-    /** Each issue lands at the mounted field it names, and with the general ones when it names none such. */
     function showIssues(issues: ErrorMessage[]) {
-        const byField = new Map<string, ErrorMessage[]>()
-        const general: ErrorMessage[] = []
-        issues.forEach(issue => {
-            const path = fieldOf(issue)
-            if (path === undefined) general.push(issue)
-            else byField.set(path, [...(byField.get(path) ?? []), namedAt(issue, path)])
-        })
-
-        const named = Array.from(fieldErrors.keys()).concat(Array.from(byField.keys()))
-        named.forEach(path => setFieldErrors(path, byField.get(path) ?? NO_ERRORS))
+        const { byField, general } = placedErrors(issues)
+        pathsOfEither(held.errors, byField).forEach(path => setFieldErrors(path, byField.get(path) ?? NO_ERRORS))
         if (sameIssues(generalErrors, general)) return
         generalErrors = general
         notifyForm()
     }
 
-    /** The mounted field an issue is shown at: the one with the longest path that begins the issue's path. */
-    function fieldOf(issue: ErrorMessage) {
-        const issuePath = issue.path?.join('.')
-        if (!issuePath) return undefined
-        const atIssue = mountedOwn.has(issuePath) ? [issuePath] : []
-        return [...atIssue, ...Array.from(mountedBelow.keys()).filter(path => isAtOrBelow(issuePath, path))]
-            .sort((one, other) => other.length - one.length)
-            .at(0)
+    function placedErrors(issues: ErrorMessage[]) {
+        const { byField, general } = placed(issues, fields)
+        const named = Array.from(byField).map(([path, atField]): [string, ErrorMessage[]] => (
+            [path, atField.map(issue => namedByRows(issue, path, fields, held.values))]
+        ))
+        return { byField: new Map(named), general }
     }
 
     /**
-     * The issue as the field at `path` shows it: named by the rows it is about of the lists below the
-     * field that name their rows, where such a list has more than one, as `VIP: Kvoten må ha et navn`.
-     */
-    function namedAt(issue: ErrorMessage, path: string) {
-        const issuePath = issue.path?.join('.') ?? ''
-        const names = Array.from(rowNames.entries())
-            .filter(([listPath]) => isAtOrBelow(listPath, path) && isBelow(issuePath, listPath))
-            .sort(([one], [other]) => one.length - other.length)
-            .flatMap(([listPath, key]) => {
-                const [position] = issuePath.slice(listPath.length + 1).split('.')
-                const name = readPath(values, `${listPath}.${position}.${key}`)
-                return readList(listPath).length > 1 && typeof name === 'string' ? [name] : []
-            })
-        return names.length > 0 ? { ...issue, message: `${names.join(', ')}: ${issue.message}` } : issue
-    }
-
-    /**
-     * Runs the soft check on the values as they are held, every one and not only those of a mounted
-     * field, with what the readers at the names it reads make, when they or what the form started
-     * from have changed since it last ran, and places what it found at the fields mounted now.
+     * Runs the soft check when something it reads has changed since it last ran, on every value held and not only those
+     * of a mounted field, and places what it found at the fields mounted now.
      */
     function checkSoftly() {
         if (!softCheck) return
-        const readerChanged = softCheckedReaderChanges !== softReaderChanges
-        if (softChecked !== values || softCheckedFrom !== softStartedFrom || readerChanged) {
-            softChecked = values
-            softCheckedFrom = softStartedFrom
-            softCheckedReaderChanges = softReaderChanges
-            const read = Array.from(readers.entries())
-                .filter(([path]) => softChecks(path))
-                .reduce((made, [path, reader]) => withPath(made, path, softRead(reader)), values)
-            softFound = softCheck.issues(read, softStartedFrom).map((issue, order) => ({ ...issue, order }))
+        const { values } = held
+        const from = start.softFrom
+        if (softRun?.values !== values || softRun.from !== from) {
+            // Set before the check, so one that throws does not run again until something it reads has changed.
+            softRun = { values, from }
+            const read = valuesRead(values, without(held.readers, path => !softChecks(path)), softRead)
+            softFound = softCheck.issues(read, from).map((issue, order) => ({ ...issue, order }))
         }
-        const byField = new Map<string, PlacedSoftIssue[]>()
-        softFound.forEach(issue => {
-            const path = fieldOf(issue)
-            if (path !== undefined) byField.set(path, [...(byField.get(path) ?? []), issue])
-        })
-        const named = Array.from(softIssues.keys()).concat(Array.from(byField.keys()))
-        named.forEach(path => {
-            const placed = byField.get(path) ?? NO_SOFT_ISSUES
-            if (sameSoftIssues(softIssues.get(path) ?? NO_SOFT_ISSUES, placed)) return
-            if (placed.length > 0) softIssues.set(path, placed)
-            else softIssues.delete(path)
-            notifyPath(path)
-        })
+        const { byField } = placed(softFound, fields)
+        pathsOfEither(softIssues, byField).forEach(path => setSoftIssues(path, byField.get(path) ?? NO_SOFT_ISSUES))
     }
 
-    function softRead(reader: () => unknown) {
+    function softRead(reader: Reader) {
         if (!softReads.has(reader)) softReads.set(reader, reader())
         return softReads.get(reader)
     }
 
-    // Errors that say the same keep their array, so what shows them is not rendered again.
+    /** A reader set again may make something else, also when it is the same function. */
+    function forgetSoftRead(path: string, reader: Reader) {
+        softReads.delete(reader)
+        if (softChecks(path)) softRun = undefined
+    }
+
+    // Issues that say the same keep their array, so what shows them is not rendered again.
     function setFieldErrors(path: string, errors: ErrorMessage[]) {
-        if (sameIssues(fieldErrors.get(path) ?? NO_ERRORS, errors)) return
-        if (errors.length > 0) fieldErrors.set(path, errors)
-        else fieldErrors.delete(path)
+        if (sameIssues(held.errors.get(path) ?? NO_ERRORS, errors)) return
+        held = { ...held, errors: withIssuesAt(held.errors, path, errors) }
         notifyPath(path)
     }
 
-    function setSubmitState(state: SubmitState) {
-        if (submitState === state) return
-        submitState = state
-        notifyForm()
+    function setSoftIssues(path: string, issues: PlacedSoftIssue[]) {
+        if (sameIssues(softIssues.get(path) ?? NO_SOFT_ISSUES, issues, sameFinding)) return
+        softIssues = withIssuesAt(softIssues, path, issues)
+        notifyPath(path)
     }
 
-    function setSaveStatus(status: SaveStatus) {
-        if (saveStatus === status) return
-        saveStatus = status
-        notifyForm()
+    function setSubmit(next: Submit) {
+        const isSameState = next.state === submit.state
+        submit = next
+        if (!isSameState) notifyForm()
+    }
+
+    function setSaving(next: SelfSaving) {
+        const isSameStatus = statusOf(next) === statusOf(saving)
+        saving = next
+        if (!isSameStatus) notifyForm()
     }
 
     function notify(path: string) {
@@ -775,7 +587,7 @@ export function createFormStore(
     function notifyChange() {
         changeListeners.forEach(listener => listener())
         // Whether a submit is taken as the success shows follows what is unsaved, and the buttons listen to the form.
-        if (submitState === 'succeeded') notifyForm()
+        if (submit.state === 'succeeded') notifyForm()
     }
 
     function notifyForm() {
@@ -814,24 +626,28 @@ export type SubmitState = 'idle' | 'pending' | 'succeeded'
 /** Of a list sent in parts, the parts saved and the parts in all. */
 export type PartsSent = { sent: number, of: number }
 
+/**
+ * The submit under way, or else the last one. `taken` is what it took, and before the first what the form was made
+ * with. `typedSince` says whether something has been typed since, which is then not in it.
+ */
+type Submit = { state: SubmitState, taken: Taken, typedSince: boolean, parts?: PartsSent }
+
+/**
+ * The button the submit to come is from, or the last one was, with what it sends. It outlasts the form starting over, as
+ * its check mark does.
+ */
+type PressedButton = { id: string, sends: FormValues, isSubmitted: boolean }
+
 type Listener = () => void
 
-function isAtOrBelow(path: string, above: string) {
-    return path === above || isBelow(path, above)
-}
-
-function isBelow(path: string, above: string) {
-    return path.startsWith(`${above}.`)
+/** The success is of the values before what is typed, which may be submitted at once. */
+function afterTyping(submit: Submit): Submit {
+    return { ...submit, state: submit.state === 'succeeded' ? 'idle' : submit.state, typedSince: true }
 }
 
 /** The values with no file, a file in a list taken out of it, since an input cannot be given one again. */
 function withoutFiles(values: FormValues) {
     return pathsOfFiles(values).reverse().reduce((made, path) => withoutPath(made, path), values)
-}
-
-function readListIn(held: FormValues, path: string): unknown[] {
-    const rows = readPath(held, path)
-    return Array.isArray(rows) ? rows : []
 }
 
 /** The list without the items sent, each once, so an item held twice and sent once is held once after. */
@@ -845,45 +661,14 @@ function withoutItems(list: unknown[], sent: unknown[]) {
     })
 }
 
-function holdsParentOf(values: FormValues, path: string) {
-    const parent = path.split('.').slice(0, -1).join('.')
-    if (parent === '') return true
-    const held = readPath(values, parent)
-    return typeof held === 'object' && held !== null
+function sameFinding(one: PlacedSoftIssue, other: PlacedSoftIssue) {
+    return one.level === other.level && one.order === other.order
 }
 
-/** Moves what a map holds below the rows of a list to their new positions, and drops what was below a row left out. */
-function moveBelow<Value>(map: Map<string, Value>, listPath: string, order: number[]) {
-    const moved = Array.from(map.entries()).filter(([path]) => isBelow(path, listPath))
-    moved.forEach(([path]) => map.delete(path))
-    moved.forEach(([path, value]) => {
-        const to = movedPath(path, listPath, order)
-        if (to !== undefined) map.set(to, value)
-    })
+function pathsOfEither(one: ByPath<unknown>, other: ByPath<unknown>) {
+    return Array.from(one.keys()).concat(Array.from(other.keys()))
 }
 
-/** Moves the paths below the rows of a list to their new positions, and drops those below a row left out. */
-function movePathsBelow(paths: Set<string>, listPath: string, order: number[]) {
-    const moved = Array.from(paths).filter(path => isBelow(path, listPath))
-    moved.forEach(path => paths.delete(path))
-    moved.flatMap(path => movedPath(path, listPath, order) ?? []).forEach(path => paths.add(path))
-}
-
-/** Where a path below a row of a list is once the rows are in the order of `order`, and nothing when its row is left out. */
-function movedPath(path: string, listPath: string, order: number[]) {
-    const [position, ...rest] = path.slice(listPath.length + 1).split('.')
-    const to = order.indexOf(Number(position))
-    return to < 0 ? undefined : [`${listPath}.${to}`, ...rest].join('.')
-}
-
-function sameSoftIssues(left: PlacedSoftIssue[], right: PlacedSoftIssue[]) {
-    return sameIssues(left, right) && left.every((issue, index) => (
-        issue.level === right[index].level && issue.order === right[index].order
-    ))
-}
-
-function sameIssues(left: ErrorMessage[], right: ErrorMessage[]) {
-    return left.length === right.length && left.every((issue, index) => (
-        issue.message === right[index].message && issue.path?.join('.') === right[index].path?.join('.')
-    ))
+function withoutFilesSent(values: FormValues, sent: FormValues) {
+    return pathsOfFiles(sent).reduce((left, path) => withoutFileSent(left, path, readPath(sent, path)), values)
 }

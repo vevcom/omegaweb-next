@@ -68,6 +68,55 @@ export function pathsOfFiles(values: unknown, path?: string): string[] {
     return Object.entries(values).flatMap(([key, held]) => pathsOfFiles(held, path === undefined ? key : `${path}.${key}`))
 }
 
+/** What is held for each path that has any. */
+export type ByPath<Value> = ReadonlyMap<string, Value>
+
+export function withEntry<Value>(map: ByPath<Value>, path: string, value: Value): ByPath<Value> {
+    return new Map(map).set(path, value)
+}
+
+export function without<Value>(map: ByPath<Value>, isGone: (path: string) => boolean): ByPath<Value> {
+    return new Map(Array.from(map).filter(([path]) => !isGone(path)))
+}
+
+/**
+ * What is held by path once the rows of the list stand in the order of `order`, their old places. What is below a row
+ * moves with it, and goes with a row left out.
+ */
+export function movedWithRows<Value>(map: ByPath<Value>, listPath: string, order: number[]): ByPath<Value> {
+    const moved = Array.from(map).flatMap(([path, value]): [string, Value][] => {
+        if (!isBelow(path, listPath)) return []
+        const [position, ...rest] = path.slice(listPath.length + 1).split('.')
+        const to = order.indexOf(Number(position))
+        return to < 0 ? [] : [[[listPath, to, ...rest].join('.'), value]]
+    })
+    return new Map(Array.from(without(map, path => isBelow(path, listPath))).concat(moved))
+}
+
+export function isAtOrBelow(path: string, above: string) {
+    return path === above || isBelow(path, above)
+}
+
+export function isBelow(path: string, above: string) {
+    return path.startsWith(`${above}.`)
+}
+
+export function topKeyOf(path: string) {
+    return path.split('.')[0]
+}
+
+/** Whether the values hold what a value at the path would be put in. */
+export function hasParentOf(values: Record<string, unknown>, path: string) {
+    const parent = path.split('.').slice(0, -1).join('.')
+    return parent === '' || isContainer(readPath(values, parent))
+}
+
+/** The list at the path, and an empty one where there is none. */
+export function listAt(values: Record<string, unknown>, path: string): unknown[] {
+    const rows = readPath(values, path)
+    return Array.isArray(rows) ? rows : []
+}
+
 function withRest(held: unknown, rest: string[], value: unknown): unknown {
     const [key, ...further] = rest
     const inner = isContainer(held) ? held[key] : undefined
