@@ -84,6 +84,9 @@ ENV NODE_ENV=production
 
 COPY src src
 
+# The release notes, as in prod below. The worker announces the release from them.
+COPY version[s] ./versions
+
 ############################################################
 # prod is deliberately the last stage: a plain `docker build` with no
 # --target/build-stage specified (e.g. some PaaS "Dockerfile" build modes)

@@ -10,6 +10,7 @@ import { newOmegaquoteNotificationChannel } from '@/services/omegaquotes/newOmeg
 import { contactorNotificationChannel } from '@/services/careers/contactorNotificationChannel'
 import { chatNotificationChannel } from '@/services/chat/chatNotificationChannel'
 import { chatDirectAndGroupNotificationChannel } from '@/services/chat/directAndGroupNotificationChannel'
+import { newReleaseNotificationChannel } from '@/services/versions/newReleaseNotificationChannel'
 import { eventKindNotificationChannels } from '@/services/events/notifications/kindChannels'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
@@ -45,6 +46,7 @@ export const specialNotificationChannelOperations = {
         CONTACTOR: contactorNotificationChannel,
         CHAT: chatNotificationChannel,
         CHAT_DIRECT_AND_GROUP: chatDirectAndGroupNotificationChannel,
+        NEW_RELEASE: newReleaseNotificationChannel,
     } satisfies Record<SpecialNotificationChannel, SpecialNotificationChannelImplementation>,
 } as const
 

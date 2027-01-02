@@ -1,0 +1,7 @@
+// A release that has run here, by its tag. One is announced the first time it runs, when it is newer than any that
+// has run here, so neither the very first nor an older one is. See services/versions/operations.ts.
+model AnnouncedVersion {
+  version    String   @id
+  releasedAt DateTime
+  recordedAt DateTime @default(now())
+}

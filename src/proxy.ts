@@ -4,6 +4,7 @@ import { loadDomainConfig } from '@/lib/sites/loadDomainConfig'
 import { Site } from '@/lib/sites/site'
 import { appHref } from '@/lib/sites/href'
 import { CHAT_APPSERVICE_PATH } from '@/services/chat/appservice/constants'
+import { versionPath } from '@/services/versions/constants'
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
@@ -25,9 +26,12 @@ export function proxy(request: NextRequest) {
     const context = DomainContext.fromBrowser(domain, browserPath)
 
     // Once domains are configured, a host that is not one of them gets nothing but what is asked for
-    // from inside the cluster, by the app's own name there: the healthcheck, and the chat's homeserver.
+    // from inside the cluster, by the app's own name there: the healthcheck, the worker that asks
+    // for the version, and the chat's homeserver.
     const configuredHost = context.siteDomain() !== null || context.isDedicatedAuthDomain()
-    const isAskedForInsideCluster = pathname === '/api/health' || pathname.startsWith(`${CHAT_APPSERVICE_PATH}/`)
+    const isAskedForInsideCluster = pathname === '/api/health'
+        || pathname === versionPath
+        || pathname.startsWith(`${CHAT_APPSERVICE_PATH}/`)
     if (!configuredHost && DomainContext.hasDomains() && !isAskedForInsideCluster) {
         const aliased = DomainContext.domainOfAlias(domain)
         if (aliased) return NextResponse.redirect(`${aliased.origin}${browserPath}`, 308)
