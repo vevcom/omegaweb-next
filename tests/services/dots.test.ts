@@ -31,6 +31,51 @@ describe('dots', () => {
         expect(dot).toMatchObject({ userId: user.id, accuserId: admin.id, value: 2, reason: 'Kom for sent' })
     })
 
+    test('are not given without a reason, nor with one of blanks alone', async () => {
+        const [admin, user] = await Promise.all(['dotadmin3', 'dotuser3'].map(createUser))
+        const give = (reason: string) => dotOperations.create({
+            params: { accuserId: admin.id },
+            data: { value: 1, reason, userId: user.id },
+            session: sessionOf(admin, ['DOTS_ADMIN']),
+        })
+
+        for (const reason of ['', '   ']) {
+            await expect(give(reason)).rejects.toMatchObject({
+                errorCode: 'BAD DATA',
+                parseError: { error: { issues: [{ path: ['reason'], message: 'Begrunnelse må fylles ut' }] } },
+            })
+        }
+        expect(await prisma.dot.count({ where: { userId: user.id } })).toBe(0)
+
+        expect(await give(' a ')).toMatchObject({ reason: 'a' })
+    })
+
+    test('do not have their reason emptied, and one stored without a reason can still have its number changed', async () => {
+        const [admin, user] = await Promise.all(['dotadmin4', 'dotuser4'].map(createUser))
+        const change = (id: number, data: { value?: number, reason?: string }) => dotOperations.update({
+            params: { id },
+            data,
+            session: sessionOf(admin, ['DOTS_ADMIN']),
+        })
+        const { id } = await dotOperations.create({
+            params: { accuserId: admin.id },
+            data: { value: 1, reason: 'Glemte vakt', userId: user.id },
+            session: sessionOf(admin, ['DOTS_ADMIN']),
+        })
+
+        for (const reason of ['', '   ']) {
+            await expect(change(id, { value: 2, reason })).rejects.toMatchObject({
+                errorCode: 'BAD DATA',
+                parseError: { error: { issues: [{ path: ['reason'], message: 'Begrunnelse må fylles ut' }] } },
+            })
+        }
+        expect(await prisma.dot.findUniqueOrThrow({ where: { id } })).toMatchObject({ value: 1, reason: 'Glemte vakt' })
+        expect(await change(id, { value: 2, reason: ' Kom for sent ' })).toMatchObject({ value: 2, reason: 'Kom for sent' })
+
+        const old = await prisma.dot.create({ data: { value: 1, reason: '', userId: user.id, accuserId: admin.id } })
+        expect(await change(old.id, { value: 3 })).toMatchObject({ value: 3, reason: '' })
+    })
+
     test('are changed and deleted by a dots admin alone', async () => {
         const [admin, user] = await Promise.all(['dotadmin2', 'dotuser2'].map(createUser))
         const { id } = await dotOperations.create({

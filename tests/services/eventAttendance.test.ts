@@ -321,10 +321,10 @@ describe('giving dots for an event', () => {
     const giveDots = (
         eventId: number,
         userIds: number[],
-        { value = 1, session = giverSession, accuserId = giverId } = {},
+        { value = 1, session = giverSession, accuserId = giverId, reason = 'Møtte ikke opp' } = {},
     ) => eventRegistrationOperations.createDotsForNonattendingUsers({
         params: { eventId, accuserId },
-        data: { value, reason: 'Møtte ikke opp', userIds },
+        data: { value, reason, userIds },
         session,
     })
 
@@ -412,6 +412,17 @@ describe('giving dots for an event', () => {
         expect(await dotsOf(second.id)).toEqual([given])
     })
 
+    test('those who did not show up are told so when the giver writes nothing', async () => {
+        const event = await createTestEvent('Dots wordless event')
+        const user = await createTestUser('dotwordless')
+        await register(event.id, user.id)
+        await haveStarted(event.id)
+
+        await giveDots(event.id, [user.id], { reason: '' })
+
+        expect(await dotsOf(user.id)).toMatchObject([{ reason: 'Møtte ikke opp (Dots wordless event)' }])
+    })
+
     test('dots for not showing up are refused for one who showed up or is not registered, and none are given', async () => {
         const event = await createTestEvent('Dots refused list event')
         const absent = await createTestUser('dotabsentthree')
@@ -476,6 +487,33 @@ describe('giving dots for an event', () => {
             { reason: 'Ropte (Dots old page event)', eventId: event.id, eventReason: null },
             { reason: 'Dots old page event', eventId: event.id, eventReason: null },
         ])
+    })
+
+    test('a dot is changed whatever the length of the reason it was given', async () => {
+        const event = await createTestEvent('Dots long event '.padEnd(70, 'x'))
+        const users = [await createTestUser('dotlongone'), await createTestUser('dotlongtwo')]
+        for (const user of users) await register(event.id, user.id)
+        await haveStarted(event.id)
+        const words = 'a'.repeat(200)
+        await giveDot(event.id, users[0].id, { reason: words })
+        await giveDots(event.id, [users[1].id], { reason: words })
+
+        const given = await prisma.dot.findMany({ where: { eventId: event.id } })
+        expect(given).toHaveLength(2)
+        for (const { id, reason } of given) {
+            expect(reason).toBe(`${words} (${event.name})`)
+            const change = (data: { value?: number, reason?: string }) => (
+                dotOperations.update.internalCall({ params: { id }, data })
+            )
+            expect(await change({ value: 7, reason })).toMatchObject({ value: 7, reason })
+
+            const longest = 'b'.repeat(reason.length)
+            expect(await change({ reason: longest })).toMatchObject({ value: 7, reason: longest })
+            await expect(change({ reason: `${longest}b` })).rejects.toMatchObject({
+                errorCode: 'BAD DATA',
+                parseError: { error: { issues: [{ path: ['reason'], message: 'Begrunnelse kan ha maks 273 tegn' }] } },
+            })
+        }
     })
 
     test('a dot for a deregistration is not given by hand', async () => {
