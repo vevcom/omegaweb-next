@@ -1,4 +1,5 @@
-import { imageDataFieldSchemas } from '@/services/images/subservice/schemas'
+import { careerTeamImageExtensions } from './constants'
+import { imageFileSchemaOf } from '@/services/images/subservice/schemas'
 import { z } from 'zod'
 
 export const careersTeamPersonDataFieldSchemas = z.object({
@@ -10,7 +11,7 @@ export const careersTeamPersonDataFieldSchemas = z.object({
             .max(200),
     ]).nullable(),
     direction: z.enum(['UP', 'DOWN']),
-    imageFile: imageDataFieldSchemas.shape.imageFile,
+    imageFile: imageFileSchemaOf(careerTeamImageExtensions),
 })
 
 export const careersTeamPersonParamsFieldSchemas = z.object({
