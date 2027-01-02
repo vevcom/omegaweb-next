@@ -11,6 +11,10 @@ export const feedContract = defineContract('feed', {
         ),
         authorizer: Require.userId(),
     },
+    readUnseen: {
+        params: feedParamsFieldSchemas.pick({ userId: true }),
+        authorizer: Require.userId(),
+    },
     /** Marks those of the notifications that are unseen in the user's own feed. */
     markAsSeen: {
         params: feedParamsFieldSchemas.pick({ userId: true }),

@@ -6,6 +6,7 @@ import DomainContextProvider from '@/contexts/DomainContextProvider'
 import { DomainContext } from '@/lib/sites/context'
 import { domainContextOfRequest } from '@/app/domainContextOfRequest'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
+import FeedCorner from '@/components/Notifications/FeedCorner'
 import ServiceWorkerRegister from '@/UI/ServiceWorkerRegister'
 import { Theme, lightThemes } from '@/lib/theme'
 import { Inter } from 'next/font/google'
@@ -50,7 +51,7 @@ type PropTypes = {
 }
 
 /**
- * The document and what every page shares: the session and the contexts. What
+ * The document and what every page shares: the session, the contexts and the corner of the feed. What
  * the pages look like is up to the route groups - (omegaweb) is Omega's site with its navigation
  * and the user's theme, (careers) is the career site under /career with its own - so nothing here
  * paints a theme or a nav. Only the tone of the user's theme sits on <html>, so that pop-ups,
@@ -73,6 +74,7 @@ export default async function RootLayout({ children }: PropTypes) {
                         <EditModeProvider>
                             <PopUpProvider>
                                 <PageTitleProvider>
+                                    <FeedCorner />
                                     {children}
                                 </PageTitleProvider>
                             </PopUpProvider>
