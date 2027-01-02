@@ -14,6 +14,8 @@ export const updateCompanySponsorTierAction = makeAction(companyOperations.updat
 
 export const updateCompanyLogoAction = makeAction(companyOperations.updateLogo)
 
+export const updateCompanySocialIconsAction = makeAction(companyOperations.updateSocialIcons)
+
 export const destroyCompanyAction = makeAction(companyOperations.destroy)
 
 export const readPageOfImagesInCompanyLogoCollectionAction =

@@ -20,13 +20,15 @@ Vinduet lukker seg av seg selv, og bedriften ligger i lista. Den er synlig med e
    - **Navn**: trykk **Lagre**.
    - **Rediger bedrift**: **Beskrivelse** og **Nettside**. Trykk **Lagre**.
    - **Logo**: velg en fil, og trykk **Last opp logo**.
+   - **Sosiale medier**: det bedriften heter på hver plattform, slik feltet viser, eller adressen til siden der. Trykk
+     **Lagre**. Denne delen er bare på siden til bedriften.
    - **Plassering i listene**: velg **Samarbeidsgrad**, og trykk **Lagre plassering**.
 
 Vinduet fra tannhjulet lukker seg når du har lagret en del. Åpne det igjen for å endre den neste. Se på siden til bedriften
 at logoen er lett å lese. Er den ikke det, prøver du utgaven som er laget for mørk bakgrunn.
 
-Bedriften kan selv ha administratorer som endrer beskrivelsen, nettsiden og logoen. Se
-[Gi en bedrift brukere](bedriftsbrukere.md).
+Bedriften kan selv ha administratorer som endrer beskrivelsen, nettsiden, logoen og lenkene til
+sosiale medier. Se [Gi en bedrift brukere](bedriftsbrukere.md).
 
 ## Velg samarbeidsgrad
 

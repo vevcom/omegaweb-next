@@ -62,8 +62,9 @@ are still there.
 ## On a page
 
 `SocialIcons` in `src/app/_components/SocialIcons/` shows the links and holds their editor, which opens from the pencil over them
-in edit mode. `SocialIconsEditor` with `standing` is the same form on a page whose purpose is editing, as the user's settings.
-Both take the owner's client capability of `update`, see [The forms of a sub-service](../frontend/forms/sub-services.md).
+in edit mode. `SocialIconsEditor` with `standing` is the same form on a page whose purpose is editing, as the settings of a user
+and of a company. Both take the owner's client capability of `update`, see
+[The forms of a sub-service](../frontend/forms/sub-services.md).
 
 On the page of whoever the links are to, such as a profile, the icons have the look of `socialIconsOnPageClassName`.
 

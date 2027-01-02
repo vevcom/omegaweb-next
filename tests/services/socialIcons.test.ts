@@ -1,5 +1,6 @@
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
+import { companyOperations } from '@/services/careers/companies/operations'
 import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import { frontpageOperations } from '@/services/frontpage/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
@@ -312,6 +313,59 @@ describe('the social icons of an interest group', () => {
         expect(await prisma.socialIcons.findMany({
             where: { interestGroupId: { in: [leaving.id, staying.id] } }, select: { interestGroupId: true },
         })).toEqual([{ interestGroupId: staying.id }])
+    })
+})
+
+describe('the social icons of a company', () => {
+    const icons = ownedSocialIcons({ ...none.inputs, linkedin: 'company/ikonbedriften' })
+    const createCompany = (name: string) => prisma.company.create({ data: { name, description: '' } })
+    const iconsOf = async (id: number) => (await companyOperations.read.internalCall({ params: { id } })).socialIcons
+    const save = (companyId: number, session: AnySession, data: SocialInputs = icons.inputs) =>
+        companyOperations.updateSocialIcons({ implementationParams: { companyId }, data, session })
+
+    test('are saved by its admins and by the administrators of companies, and by nobody else', async () => {
+        const [company, other] = [await createCompany('Ikonbedriften AS'), await createCompany('Andre Ikoner AS')]
+        const companyUserOf = ({ id, name }: typeof company, isAdmin: boolean) => Session.fromJsObject({
+            user: null,
+            companyUser: {
+                id: 1,
+                email: 'kari@example.com',
+                firstname: 'Kari',
+                lastname: 'Nordmann',
+                admin: isAdmin,
+                company: { id, name },
+            },
+            permissions: [],
+            memberships: [],
+        })
+        const student = Session.fromJsObject({
+            user: await createUser('iconsstudent'), permissions: ['COMPANY_USE'], memberships: [],
+        })
+        for (const session of [companyUserOf(company, false), companyUserOf(other, true), student]) {
+            await expect(save(company.id, session)).rejects.toMatchObject({ errorCode: 'UNAUTHORIZED' })
+        }
+        expect(await iconsOf(company.id)).toEqual(none)
+
+        await save(company.id, companyUserOf(company, true))
+        expect(await iconsOf(company.id)).toEqual(icons)
+        expect(await iconsOf(other.id)).toEqual(none)
+        await save(company.id, Session.fromJsObject({
+            user: null, permissions: ['COMPANY_ADMIN'], memberships: [],
+        }), none.inputs)
+        expect(await iconsOf(company.id)).toEqual(none)
+    })
+
+    test('go with the company, and leave those of others', async () => {
+        const [leaving, staying] = [await createCompany('Ikoner Ut AS'), await createCompany('Ikoner Blir AS')]
+        const session = Session.fromJsObject({ user: null, permissions: ['COMPANY_ADMIN'], memberships: [] })
+        await save(leaving.id, session)
+        await save(staying.id, session)
+
+        await companyOperations.destroy.internalCall({ params: { id: leaving.id } })
+
+        expect(await prisma.socialIcons.findMany({
+            where: { companyId: { in: [leaving.id, staying.id] } }, select: { companyId: true },
+        })).toEqual([{ companyId: staying.id }])
     })
 })
 

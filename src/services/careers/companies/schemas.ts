@@ -28,6 +28,7 @@ export const companyDataFieldSchemas = z.object({
 
 export const companyParamsFieldSchemas = z.object({
     id: z.number(),
+    companyId: z.number(),
     name: z.string().max(100, 'Kan være høyst 100 tegn').optional(),
     sponsorTier: z.nativeEnum(CompanySponsorTier),
 })
