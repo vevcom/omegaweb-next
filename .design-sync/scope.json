@@ -31,7 +31,7 @@
     "SlideInOnView":         { "group": "feedback", "src": "src/app/_components/SlideInOnView/SlideInOnView.tsx", "export": "default" },
 
     "SimpleTable":           { "group": "data-display", "src": "src/app/_components/Table/SimpleTable.tsx", "export": "default" },
-    "DateDisplay":           { "group": "data-display", "src": "src/app/_components/Date/Date.tsx", "export": "default" },
+    "DateDisplay":           { "group": "data-display", "src": "src/app/_components/DateDisplay/DateDisplay.tsx", "export": "default" },
     "CountDown":             { "group": "data-display", "src": "src/app/_components/countDown/CountDown.tsx", "export": "default" },
 
     "PageWrapper":           { "group": "layout", "src": "src/app/_components/PageWrapper/PageWrapper.tsx", "export": "default" },

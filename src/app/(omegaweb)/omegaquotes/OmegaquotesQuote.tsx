@@ -1,4 +1,4 @@
-import Date from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import type { OmegaquoteFiltered } from '@/services/omegaquotes/types'
 
 export type OmegaquoteQuotePropTypes = {
@@ -27,7 +27,7 @@ export default function OmegaquoteQuote({ quote }: OmegaquoteQuotePropTypes) {
         </h3>
 
         <span className="ml-[2rem]">
-            <Date date={quote.timestamp} includeTime={false} />
+            <DateDisplay date={quote.timestamp} includeTime={false} />
         </span>
     </div>
 }

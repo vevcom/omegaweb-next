@@ -1,4 +1,4 @@
-import Date from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import { bulshitOpening } from '@/services/bulshit/constants'
 import type { BulshitFiltered } from '@/services/bulshit/types'
 
@@ -22,7 +22,7 @@ export default function Bulshit({ quote }: BulshitPropTypes) {
         </div>
 
         <span className="ml-[2rem]">
-            <Date date={quote.timestamp} includeTime={false} />
+            <DateDisplay date={quote.timestamp} includeTime={false} />
         </span>
     </div>
 }

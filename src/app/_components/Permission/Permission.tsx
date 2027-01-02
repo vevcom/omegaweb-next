@@ -16,7 +16,7 @@ type PropTypes = {
  * @param displayCategory - Display which category the permission is from (default true)
  * @returns
  */
-export default function Permission({ permission, children, displayCategory = true, className }: PropTypes) {
+export default function Permission({ permission, children, displayCategory = true, className = '' }: PropTypes) {
     const permissionInfo = permissionConfig[permission]
 
     return (

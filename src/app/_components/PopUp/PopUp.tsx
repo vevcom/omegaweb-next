@@ -65,7 +65,7 @@ export default function PopUp({
     children,
     customShowButton,
     showButtonContent,
-    showButtonClass,
+    showButtonClass = '',
     showButtonStyle,
     ariaLabel,
     storeInUrl = false,

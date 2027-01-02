@@ -12,13 +12,13 @@ type PropTypes = {
     className?: string
 }
 
-export default function ImageCard({ image, title, children, href, className }: PropTypes) {
+export default function ImageCard({ image, title, children, href, className = '' }: PropTypes) {
     return (
         <SiteLink href={href} className={`
             min-w-[200px] max-w-[400px] rounded-round relative text-base-content no-underline flex flex-col isolate
             overflow-hidden bg-base-200
             hover:bg-base-300
-            transition-colors transition-300 m-2
+            transition-colors m-2
             max-mobile:m-0
             ${className}
         `}>

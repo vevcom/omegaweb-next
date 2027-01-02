@@ -35,7 +35,7 @@ export default function CmsLink({
     cmsLink,
     capability,
     follow,
-    className,
+    className = '',
     color = 'secondary',
     disabled = false,
     target,

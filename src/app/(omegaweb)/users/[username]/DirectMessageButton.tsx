@@ -1,5 +1,5 @@
 import Button from '@/components/UI/Button'
-import SiteLink from '@/components/SiteLink/SiteLink'
+import ButtonLink from '@/components/UI/ButtonLink'
 import { externalHref } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faComments } from '@fortawesome/free-solid-svg-icons'
@@ -26,8 +26,8 @@ export default function DirectMessageButton({ url, firstname }: PropTypes) {
         )
     }
     return (
-        <SiteLink href={externalHref(url)} target="_blank">
-            <Button className="flex! items-center! gap-[0.5em]!">{content}</Button>
-        </SiteLink>
+        <ButtonLink href={externalHref(url)} target="_blank" className="flex! items-center! gap-[0.5em]!">
+            {content}
+        </ButtonLink>
     )
 }

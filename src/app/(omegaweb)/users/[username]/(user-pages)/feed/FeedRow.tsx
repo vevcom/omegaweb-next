@@ -1,6 +1,6 @@
 'use client'
 import ArchiveFeedItemForm from './ArchiveFeedItemForm'
-import Date from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
 import { useState } from 'react'
@@ -41,7 +41,7 @@ export default function FeedRow({
                     : notification.title}
             </h3>
             <span className="text-s text-base-content/80">
-                {notification.channel.name} · <Date date={notification.createdAt} includeSeconds={false} />
+                {notification.channel.name} · <DateDisplay date={notification.createdAt} includeSeconds={false} />
             </span>
             <p className="m-0 whitespace-pre-line wrap-anywhere">{notification.message}</p>
             {archivableBy !== null && (

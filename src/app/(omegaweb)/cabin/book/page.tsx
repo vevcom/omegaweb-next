@@ -3,7 +3,7 @@ import ConnectCabinToLedgerForm from './ConnectCabinToLedgerForm'
 import { cabinBookingClientCapabilities } from '@/capabilities/cabin/booking/clientCapabilities'
 import SpecialCmsParagraph from '@/app/_components/Cms/CmsParagraph/SpecialCmsParagraph'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
-import { default as DateComponent } from '@/components/Date/Date'
+import DateDisplay from '@/components/DateDisplay/DateDisplay'
 import { cabinBookingServerCapabilities } from '@/capabilities/cabin/booking/serverCapabilities'
 import { cabinProductServerCapabilities } from '@/capabilities/cabin/product/serverCapabilities'
 import { cabinPricePeriodServerCapabilities } from '@/capabilities/cabin/pricePeriod/serverCapabilities'
@@ -102,8 +102,8 @@ const { page, generateMetadata } = serverPage({
         >
             {nextReleasePeriod &&
                 <p>
-                    Neste slipptid er <DateComponent date={nextReleasePeriod.releaseTime} />,
-                    da slippes bookinger fram til <DateComponent date={nextReleasePeriod.releaseUntil} />
+                    Neste slipptid er <DateDisplay date={nextReleasePeriod.releaseTime} />,
+                    da slippes bookinger fram til <DateDisplay date={nextReleasePeriod.releaseUntil} />
                 </p>
             }
             {data.pricePeriods.length > 1 &&

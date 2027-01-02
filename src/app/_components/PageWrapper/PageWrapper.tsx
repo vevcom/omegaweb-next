@@ -8,7 +8,7 @@ export default function PageWrapper({
     fillHeight = false,
     hideTitle = false,
     transparent = false,
-    className,
+    className = '',
     search,
 }: {
     children: React.ReactNode,
