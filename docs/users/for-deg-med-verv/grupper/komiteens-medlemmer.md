@@ -37,7 +37,20 @@ De som ikke blir med, blir stående som tidligere medlemmer.
 Forsiden og siden **Om** endrer du i
 [redigeringsmodus](../innhold/redigere-sider.md).
 
+## Vis komiteen i sosiale medier
+
+Komiteen kan ha ikoner på forsiden sin som fører til profilene dens andre steder.
+
+1. Åpne forsiden til komiteen, og skru på [redigeringsmodus](../innhold/redigere-sider.md).
+2. Trykk på blyanten under teksten, over medlemmene.
+3. Skriv det komiteen heter på plattformen, slik feltet viser, eller lim inn adressen til siden der. Tøm feltet for å ta bort et
+   ikon.
+4. Trykk **Lagre**.
+
+Alle som kan se komiteen, ser ikonene.
+
 ## Hvis det ikke virker
 
 - Du ser ikke knappene: du er ikke administrator i komiteen. Be en som er det, om å trykke **Gjør til admin** ved navnet
   ditt.
+- Komiteen er pensjonert: da kan den [ikke endres](komiteer.md#pensjoner-en-komité).

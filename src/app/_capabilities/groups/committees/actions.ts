@@ -15,6 +15,7 @@ export const destroyCommitteeMembershipAction = makeAction(committeeOperations.d
 export const migrateCommitteeAction = makeAction(committeeOperations.migrateGroup)
 export const pensionCommitteeAction = makeAction(committeeOperations.pension)
 export const updateCommitteeParagraphAction = makeAction(committeeOperations.updateParagraphContent)
+export const updateCommitteeSocialIconsAction = makeAction(committeeOperations.updateSocialIcons)
 
 export const updateCommitteeLogoAction = makeAction(committeeOperations.updateLogo)
 export const readPageOfImagesInCommitteeLogoCollectionAction =
