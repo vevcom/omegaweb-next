@@ -1,10 +1,10 @@
+import { insertTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { applicationOperations } from '@/services/applications/operations'
 import { committeeParticipationOperations } from '@/services/applications/committeeParticipation/operations'
 import { applicationPeriodOperations } from '@/services/applications/periods/operations'
-import { userPrivateSelection } from '@/services/users/constants'
 import { afterAll, beforeAll, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 import type { UserFiltered } from '@/services/users/types'
@@ -58,15 +58,7 @@ const prioritize = (committeeParticipationIds: number[], session = sessionOf(['A
 
 beforeAll(async () => {
     [user, otherUser] = await Promise.all(['applications-test', 'applications-test-other'].map(username => (
-        prisma.user.create({
-            data: {
-                username,
-                email: `${username}@omega.ntnu.no`,
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-            select: userPrivateSelection,
-        })
+        insertTestUser(username)
     )))
     const [committeeA, committeeB, committeeC] = await Promise.all([
         createCommittee('applications-test-a'),

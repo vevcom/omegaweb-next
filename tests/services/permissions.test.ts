@@ -1,9 +1,9 @@
+import { createTestUser } from 'tests/users'
 import { sessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { permissionOperations } from '@/services/permissions/operations'
-import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, describe, expect, test } from '@jest/globals'
 import type { Permission } from '@/prisma-generated-pn-types'
 
@@ -22,18 +22,6 @@ afterEach(async () => {
     await prisma.group.deleteMany({ where: { id: { in: testGroupIds } } })
     testGroupIds.length = 0
 })
-
-async function createTestUser(username: string) {
-    return userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
-}
 
 async function createGroup(shortName: string, permissions: Permission[] = []) {
     const group = await prisma.group.create({

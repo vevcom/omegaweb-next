@@ -1,5 +1,6 @@
 import { activeMembersOf, refusedWith, testSession } from 'tests/utils'
 import { queriesWaitForALock, settled, whileLocked } from 'tests/eventLock'
+import { createTestUser } from 'tests/users'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { eventOperations } from '@/services/events/operations'
@@ -11,7 +12,6 @@ import { ledgerMovementOperations } from '@/services/ledger/movements/operations
 import { eventVariantOperations } from '@/services/events/variants/operations'
 import { slotScheduleSetupOf } from '@/services/events/slots/schedule'
 import { Smorekopp } from '@/services/error'
-import { userOperations } from '@/services/users/operations'
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -44,14 +44,8 @@ let users: UserFiltered[]
 let administrators: VisibilityRequirement[]
 
 beforeAll(async () => {
-    users = await Promise.all(Array.from({ length: 6 }, (_, index) => userOperations.create.internalCall({
-        data: {
-            email: `presentation-seat-${index}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: `Testesen ${index}`,
-            username: `presentation-seat-${index}`,
-            emailVerified: new Date().toISOString(),
-        },
+    users = await Promise.all(Array.from({ length: 6 }, (_, index) => createTestUser(`presentation-seat-${index}`, {
+        lastname: `Testesen ${index}`,
     })))
     const { order } = await prisma.omegaOrder.findFirstOrThrow({ orderBy: { order: 'desc' } })
     const group = await prisma.group.create({

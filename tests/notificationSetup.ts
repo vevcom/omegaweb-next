@@ -1,23 +1,14 @@
 import { prisma } from '@/prisma-pn-client-instance'
-import { userPrivateSelection } from '@/services/users/constants'
+import { insertTestUser } from './users'
 import { jest } from '@jest/globals'
 import type { NotificationMethods } from '@/services/notifications/types'
 import type { UserFiltered } from '@/services/users/types'
 
 export async function createTestUser(username: string): Promise<UserFiltered> {
-    const user = await prisma.user.create({
-        data: {
-            username,
-            email: `${username}@test.test`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })
-    return await prisma.user.findUniqueOrThrow({
-        where: { id: user.id },
-        select: userPrivateSelection,
+    return await insertTestUser(username, {
+        email: `${username}@test.test`,
+        firstname: 'Test',
+        lastname: 'Testesen',
     })
 }
 

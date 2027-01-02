@@ -9,6 +9,7 @@ import { careersSearchOperations } from '@/services/careers/search/operations'
 import { careerJobAdPages } from '@/app/(careers)/career/job-ads/config'
 import { dateOfInputValue } from '@/lib/dates/dateInputValue'
 import { osloDateTime } from '@/lib/dates/oslo'
+import { insertTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { afterEach, beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
@@ -473,14 +474,7 @@ describe('the apply link', () => {
 })
 
 async function memberSession() {
-    const { id } = await prisma.user.create({
-        data: {
-            username: 'lenke-bruker',
-            email: 'lenke-bruker@example.com',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })
+    const { id } = await insertTestUser('lenke-bruker', { email: 'lenke-bruker@example.com' })
     return Session.fromToken(await sessionTokenOf(id, 'credentials'))
 }
 

@@ -1,5 +1,6 @@
 import { createChatSpace } from 'tests/chatSpaces'
 import { FakeHomeserver } from 'tests/fakeHomeserver'
+import { insertTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { syncChat } from '@/lib/chatSync/sync'
 import { ROOM_MODERATOR_LEVEL } from '@/lib/chatSync/constants'
@@ -9,16 +10,11 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { afterEach, describe, expect, test } from '@jest/globals'
 
 async function createUser(username: string, { mayAdministerSpaces = false } = {}) {
-    const { id } = await prisma.user.create({
-        data: {
-            username,
-            email: `${username}@manual-chat.test`,
-            firstname: 'Kari',
-            lastname: username,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-            chatUser: { create: { localpart: username } },
-        },
+    const { id } = await insertTestUser(username, {
+        email: `${username}@manual-chat.test`,
+        firstname: 'Kari',
+        lastname: username,
+        chatUser: { create: { localpart: username } },
     })
     const user = await userOperations.read.internalCall({ params: { id } })
     const permissions = mayAdministerSpaces ? ['MANUAL_CHAT_SPACE_ADMIN' as const] : []

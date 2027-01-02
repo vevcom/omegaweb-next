@@ -1,5 +1,6 @@
 import { createChatSpace } from 'tests/chatSpaces'
 import { FakeHomeserver } from 'tests/fakeHomeserver'
+import { insertTestUser } from 'tests/users'
 import { syncChat } from '@/lib/chatSync/sync'
 import { ROOM_MODERATOR_LEVEL } from '@/lib/chatSync/constants'
 import { chatSpaceAdmins, chatSpaceStandingMembers } from '@/services/chat/spaces/admins'
@@ -27,15 +28,10 @@ afterEach(async () => {
 })
 
 async function createChatUser(localpart: string, { signedIn = true } = {}) {
-    const user = await prisma.user.create({
-        data: {
-            username: localpart,
-            email: `${localpart}@chat-sync.test`,
-            firstname: 'Kari',
-            lastname: localpart,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
+    const user = await insertTestUser(localpart, {
+        email: `${localpart}@chat-sync.test`,
+        firstname: 'Kari',
+        lastname: localpart,
     })
     const chatUser = await prisma.chatUser.create({ data: { userId: user.id, localpart } })
     if (signedIn) homeserver.signIn(localpart)
@@ -224,14 +220,7 @@ describe('the standing members of a space', () => {
     })
 
     test('are in the space from the run after they first sign in to the chat', async () => {
-        const kari = await prisma.user.create({
-            data: {
-                username: 'kari',
-                email: 'kari@chat-sync.test',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-        })
+        const kari = await insertTestUser('kari', { email: 'kari@chat-sync.test' })
         standingMemberUserIds = [kari.id]
         const space = await createSpace('Space')
         await syncChat(homeserver)
@@ -277,14 +266,7 @@ describe('the admins of a space', () => {
 
     test('are not those the service names who have no chat account', async () => {
         const kari = await createChatUser('kari')
-        const withoutChatAccount = await prisma.user.create({
-            data: {
-                username: 'without',
-                email: 'without@chat-sync.test',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-        })
+        const withoutChatAccount = await insertTestUser('without', { email: 'without@chat-sync.test' })
         adminUserIds = [kari.user.id, withoutChatAccount.id]
         const space = await createSpace('Space')
         const room = await createRoom(space)

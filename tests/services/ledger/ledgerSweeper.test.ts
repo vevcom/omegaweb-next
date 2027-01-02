@@ -1,3 +1,4 @@
+import { createTestUser } from 'tests/users'
 import { stripe } from '@/lib/stripe'
 import { prisma } from '@/prisma-pn-client-instance'
 import { stalePendingTransactionMs } from '@/services/ledger/transactions/constants'
@@ -5,7 +6,6 @@ import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
 import { ledgerMovementOperations } from '@/services/ledger/movements/operations'
 import { ledgerTransactionOperations } from '@/services/ledger/transactions/operations'
 import { paymentOperations } from '@/services/ledger/payments/operations'
-import { userOperations } from '@/services/users/operations'
 import {
     cancelStaleLedgerTransactions,
     flagUnbalancedLedgerTransactions,
@@ -43,15 +43,7 @@ afterEach(() => {
 })
 
 async function createAccount(username: string) {
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser(username)
     return ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
 }
 

@@ -1,18 +1,10 @@
-import { prisma } from '@/prisma-pn-client-instance'
+import { insertTestUser } from 'tests/users'
 import { feideAccountOperations } from '@/services/auth/feideAccounts/operations'
 import { describe, expect, test } from '@jest/globals'
 
 describe('feide accounts', () => {
     test('a Feide account is linked to its user, found by it, and keeps its email normalized', async () => {
-        const user = await prisma.user.create({
-            data: {
-                username: 'feide-account-test',
-                email: 'feide-account-test@omega.ntnu.no',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-            select: { id: true },
-        })
+        const user = await insertTestUser('feide-account-test')
 
         const created = await feideAccountOperations.create.internalCall({
             data: {

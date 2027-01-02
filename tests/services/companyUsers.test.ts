@@ -3,10 +3,10 @@ import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSessio
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
-import { userPrivateSelection } from '@/services/users/constants'
 import { companyUserOperations } from '@/services/careers/companies/users/operations'
 import { searchMaxLength } from '@/services/search/constants'
 import { careerAdminNavDef } from '@/app/(careers)/career/admin/careerAdminNavDef'
+import { insertTestUser } from 'tests/users'
 import { recordSentMail, waitUntil } from 'tests/utils'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type { SessionMaybeUser } from '@/auth/session/Session'
@@ -217,15 +217,7 @@ describe('the search for company users across companies', () => {
             permissions: [],
             memberships: [],
         })
-        const user = await prisma.user.create({
-            data: {
-                username: 'soketest-medlem',
-                email: 'soketest-medlem@test.test',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-            select: userPrivateSelection,
-        })
+        const user = await insertTestUser('soketest-medlem', { email: 'soketest-medlem@test.test' })
         const member = Session.fromJsObject({ user, permissions: ['COMPANY_USE'], memberships: [] })
         const menuOf = async (session: SessionMaybeUser) =>
             (await careerAdminNavDef.visible(session)).map(link => link.key)

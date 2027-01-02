@@ -1,6 +1,5 @@
+import { insertTestUser } from 'tests/users'
 import { SessionProvider, useSession } from '@/auth/session/useSession'
-import { prisma } from '@/prisma-pn-client-instance'
-import { userPrivateSelection } from '@/services/users/constants'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { SessionMaybeUser } from '@/auth/session/Session'
@@ -10,17 +9,7 @@ const company = { id: 1, name: 'Bedriften' }
 let user: UserFiltered
 
 beforeAll(async () => {
-    user = await prisma.user.create({
-        data: {
-            username: 'ola',
-            firstname: 'Ola',
-            lastname: 'Nordmann',
-            email: 'ola@example.com',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
-    })
+    user = await insertTestUser('ola', { firstname: 'Ola', lastname: 'Nordmann', email: 'ola@example.com' })
 })
 
 describe('the session in the browser of one NextAuth says is not signed in', () => {

@@ -1,7 +1,7 @@
+import { createTestUser } from 'tests/users'
 import { activeMembersOf, testSession } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
-import { userOperations } from '@/services/users/operations'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
 import type { EventKind } from '@/prisma-generated-pn-types'
@@ -27,15 +27,7 @@ async function administrators(shortName: string) {
     const group = await prisma.group.create({
         data: { groupType: 'MANUAL_GROUP', order, manualGroup: { create: { name: shortName, shortName } } },
     })
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: `${shortName}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username: shortName,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser(shortName)
     return {
         requirements: [{ conditions: [activeMembersOf(group.id)] }],
         session: testSession({ user, memberships: [{ groupId: group.id, order, active: true, admin: false }] }),

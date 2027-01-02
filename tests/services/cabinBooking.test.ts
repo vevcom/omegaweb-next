@@ -1,10 +1,10 @@
+import { insertTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { cabinBookingOperations } from '@/services/cabin/booking/operations'
 import { maxCabinBookingNights, maxUnpaidReservationsPerBooker } from '@/services/cabin/booking/constants'
-import { userPrivateSelection } from '@/services/users/constants'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
 import type { UserFiltered } from '@/services/users/types'
@@ -40,15 +40,7 @@ const reserveAsGuest = (email: string, start: number, end: number, quantity = 1)
     })
 
 beforeAll(async () => {
-    user = await prisma.user.create({
-        data: {
-            username: 'cabin-booking-test',
-            email: 'cabin-booking-test@omega.ntnu.no',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
-    })
+    user = await insertTestUser('cabin-booking-test')
     cabinProductId = (await prisma.cabinProduct.findFirstOrThrow({ where: { type: 'CABIN' }, select: { id: true } })).id
     // Reserving is refused until the cabin has an account to pay the bookings into.
     await prisma.ledgerAccount.create({ data: { type: 'GROUP', name: 'Hyttekonto', special: 'CABIN' } })
@@ -184,15 +176,7 @@ describe('who may reserve', () => {
     })
 
     test('a user may not reserve for another user', async () => {
-        const other = await prisma.user.create({
-            data: {
-                username: 'cabin-booking-other',
-                email: 'cabin-booking-other@omega.ntnu.no',
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-            select: userPrivateSelection,
-        })
+        const other = await insertTestUser('cabin-booking-other')
         const session = Session.fromJsObject({ memberships: [], permissions: ['CABIN_USE'], user: other })
         await expectRefused(await reserveForUser(session, user.id), 'UNAUTHORIZED', otherUserMessage)
     })

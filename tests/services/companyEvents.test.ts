@@ -1,4 +1,5 @@
 import { createAdministrators } from 'tests/eventSetup'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { RenderCacheServerSession } from '@/auth/session/RenderCacheServerSession'
 import { Session } from '@/auth/session/Session'
@@ -9,7 +10,6 @@ import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { REGISTRATION_READER_TYPE } from '@/services/events/registration/constants'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
-import { userOperations } from '@/services/users/operations'
 import { readCompanyEvents } from '@/app/(careers)/career/companies/[nameAndId]/readCompanyEvents'
 import { EventKind } from '@/prisma-generated-pn-types'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
@@ -224,15 +224,7 @@ describe('a company user', () => {
             details: { eventId: id, type: REGISTRATION_READER_TYPE.REGISTRATIONS },
         } as const
         const refused = new Smorekopp('UNAUTHORIZED')
-        const guest = await userOperations.create.internalCall({
-            data: {
-                email: 'gjest-lesing@omega.ntnu.no',
-                firstname: 'Gjest',
-                lastname: 'Testesen',
-                username: 'gjest-lesing',
-                emailVerified: new Date().toISOString(),
-            },
-        })
+        const guest = await createTestUser('gjest-lesing', { firstname: 'Gjest' })
         const seat = { id, userId: guest.id }
 
         await expect(eventOperations.updateName({ params: { id }, data: { name: 'Endret' }, session: own }))

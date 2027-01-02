@@ -1,8 +1,8 @@
+import { createTestUser } from 'tests/users'
 import { Session } from '@/auth/session/Session'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { ledgerAccountOperations } from '@/services/ledger/accounts/operations'
-import { userOperations } from '@/services/users/operations'
 import { describe, expect, test } from '@jest/globals'
 import type { SessionMaybeUser } from '@/auth/session/Session'
 import type { Permission } from '@/prisma-generated-pn-types'
@@ -16,15 +16,7 @@ const sessionOf = (userId: number, permissions: Permission[]): SessionMaybeUser 
 })
 
 async function createUserWithAccount(username: string) {
-    const user = await userOperations.create.internalCall({
-        data: {
-            email: `${username}@omega.ntnu.no`,
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username,
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    const user = await createTestUser(username)
     const account = await ledgerAccountOperations.read.internalCall({ params: { userId: user.id } })
     return { userId: user.id, accountId: account.id }
 }

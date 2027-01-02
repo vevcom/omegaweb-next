@@ -13,6 +13,7 @@ import { invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
 import { moveFeideAccountToUser } from '@/services/auth/feideAccounts/move'
 import { userPrivateSelection } from '@/services/users/constants'
 import { vevenMailAddressOperations } from '@/services/users/vevenMailAddress'
+import { insertTestUser } from 'tests/users'
 import { recordSentMail, testSession } from 'tests/utils'
 import { describe, expect, test } from '@jest/globals'
 import { sign } from 'jsonwebtoken'
@@ -299,15 +300,7 @@ describe('archived users', () => {
                 } },
             },
         })
-        const createMigratedUser = (username: string, archived: boolean) => prisma.user.create({
-            data: {
-                username,
-                email: `${username}@omega.ntnu.no`,
-                archived,
-                bioParagraph: { create: {} },
-                ledgerAccount: { create: { type: 'USER' } },
-            },
-        })
+        const createMigratedUser = (username: string, archived: boolean) => insertTestUser(username, { archived })
         const archivedUser = await createMigratedUser('archivedmigrated', true)
         const activeUser = await createMigratedUser('activemigrated', false)
         const sentMail = recordSentMail()
@@ -354,14 +347,7 @@ describe('linking a Feide account to a migrated user', () => {
         return user
     }
 
-    const createMigratedUser = (username: string) => prisma.user.create({
-        data: {
-            username,
-            email: `${username}@omega.ntnu.no`,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })
+    const createMigratedUser = (username: string) => insertTestUser(username)
 
     const giveDefaultAddress = (userId: number) =>
         vevenMailAddressOperations.internal.createDefault.internalCall({ params: { id: userId } })
@@ -439,15 +425,7 @@ describe('who may link a Feide login to a migrated user', () => {
         select: userPrivateSelection,
     })
 
-    const createMigratedUser = (username: string) => prisma.user.create({
-        data: {
-            username,
-            email: `${username}@omega.ntnu.no`,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-        select: userPrivateSelection,
-    })
+    const createMigratedUser = (username: string) => insertTestUser(username)
 
     const linkClaims = (fresh: UserFiltered, target: UserFiltered) => ({
         sub: target.id,

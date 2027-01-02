@@ -5,6 +5,7 @@ import { mailingListOperations } from '@/services/mail/list/operations'
 import { mailAddressExternalOperations } from '@/services/mail/mailAddressExternal/operations'
 import { mailOperations } from '@/services/mail/operations'
 import { userBasicSelection } from '@/services/users/constants'
+import { insertTestUser } from 'tests/users'
 import { activeMembersOf } from 'tests/utils'
 import { beforeAll, describe, expect, test } from '@jest/globals'
 import type { MailingList } from '@/prisma-generated-pn-types'
@@ -35,30 +36,11 @@ async function createGraph() {
             manualGroup: { create: { name: 'Traversal Group', shortName: 'traversal-group' } },
         },
     })).id
-    const firstUserId = (await prisma.user.create({
-        data: {
-            username: 'traversal-first',
-            email: 'traversal-first@test.test',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })).id
-    const secondUserId = (await prisma.user.create({
-        data: {
-            username: 'traversal-second',
-            email: 'traversal-second@test.test',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })).id
-    const archivedUserId = (await prisma.user.create({
-        data: {
-            username: 'traversal-archived',
-            email: 'traversal-archived@test.test',
-            archived: true,
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
+    const firstUserId = (await insertTestUser('traversal-first', { email: 'traversal-first@test.test' })).id
+    const secondUserId = (await insertTestUser('traversal-second', { email: 'traversal-second@test.test' })).id
+    const archivedUserId = (await insertTestUser('traversal-archived', {
+        email: 'traversal-archived@test.test',
+        archived: true,
     })).id
     await prisma.membership.create({ data: { userId: firstUserId, groupId, admin: false, active: true, order } })
     await prisma.membership.create({ data: { userId: secondUserId, groupId, admin: false, active: true, order } })

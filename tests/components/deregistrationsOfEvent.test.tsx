@@ -1,5 +1,6 @@
 import { createAdministrators } from 'tests/eventSetup'
 import { mountedInFakeDocument, propsOf, textOf } from 'tests/fakeDocument'
+import { createTestUser } from 'tests/users'
 import { testSession } from 'tests/utils'
 import { omegaEventPages } from '@/app/(omegaweb)/events/config'
 import { runCapability } from '@/auth/authorizer/capabilities'
@@ -8,7 +9,6 @@ import { eventCapabilities } from '@/capabilities/events/capabilities'
 import { DomainContext } from '@/lib/sites/context'
 import { eventLinks } from '@/pageKits/events/links'
 import { eventOperations } from '@/services/events/operations'
-import { userOperations } from '@/services/users/operations'
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals'
 import type * as DeregistrationActions from '@/capabilities/events/deregistration/actions'
 import type EventAdminComponent from '@/components/Event/EventAdmin'
@@ -69,15 +69,7 @@ beforeAll(async () => {
     const [admin, list, fixtures] = await loading
     EventAdmin = admin.default
     RegistrationsList = list.default
-    administrator = await userOperations.create.internalCall({
-        data: {
-            email: 'deregistrations-of-event@omega.ntnu.no',
-            firstname: 'Test',
-            lastname: 'Testesen',
-            username: 'deregistrations-of-event',
-            emailVerified: new Date().toISOString(),
-        },
-    })
+    administrator = await createTestUser('deregistrations-of-event')
     mockSession.session = testSession({ user: administrator, permissions: ['EVENT_ADMIN'] })
     const eventStart = new Date(Date.now() + 48 * 60 * 60 * 1000)
     const { id } = await eventOperations.create.internalCall({

@@ -9,8 +9,8 @@ import { committeeOperations } from '@/services/groups/committees/operations'
 import { groupOperations } from '@/services/groups/operations'
 import { readExpandedOfAllTypes } from '@/services/groups/readExpandedOfAllTypes'
 import { omegaOrderOperations } from '@/services/omegaOrder/operations'
-import { userPrivateSelection } from '@/services/users/constants'
 import { defaultRevuePalette } from '@/app/(revue)/_lib/revueTheme'
+import { insertTestUser } from 'tests/users'
 import { activeMembersOf } from 'tests/utils'
 import { afterEach, beforeAll, describe, expect, test } from '@jest/globals'
 import type { AnySession } from '@/auth/session/Session'
@@ -958,16 +958,10 @@ async function createCommittee() {
 }
 
 function createUsers(...firstnames: string[]) {
-    return Promise.all(firstnames.map(firstname => prisma.user.create({
-        select: userPrivateSelection,
-        data: {
-            username: `revue-test-${firstname.toLowerCase()}`,
-            email: `revue-test-${firstname.toLowerCase()}@example.com`,
-            firstname,
-            lastname: 'Nordmann',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
+    return Promise.all(firstnames.map(firstname => insertTestUser(`revue-test-${firstname.toLowerCase()}`, {
+        email: `revue-test-${firstname.toLowerCase()}@example.com`,
+        firstname,
+        lastname: 'Nordmann',
     })))
 }
 

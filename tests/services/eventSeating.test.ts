@@ -4,8 +4,8 @@ import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
-import { userOperations } from '@/services/users/operations'
 import { createAdministrators } from 'tests/eventSetup'
+import { createTestUser } from 'tests/users'
 import { describe, expect, test } from '@jest/globals'
 
 const HOUR = 60 * 60 * 1000
@@ -45,14 +45,8 @@ async function setUp(key: string) {
         where: { eventId: event.id },
         select: { id: true, quotas: { orderBy: { name: 'asc' }, select: { id: true } } },
     })
-    const users = await Promise.all(['first', 'second', 'third', 'waiting'].map(name => userOperations.create.internalCall({
-        data: {
-            email: `${key}-${name}@omega.ntnu.no`,
-            firstname: name,
-            lastname: 'Testesen',
-            username: `${key}-${name}`,
-            emailVerified: new Date().toISOString(),
-        },
+    const users = await Promise.all(['first', 'second', 'third', 'waiting'].map(name => createTestUser(`${key}-${name}`, {
+        firstname: name,
     })))
     const quotaId = variant.quotas[0].id
     const seated = users.slice(0, 3).map(user => prisma.eventRegistration.create({

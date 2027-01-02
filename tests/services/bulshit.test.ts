@@ -1,3 +1,4 @@
+import { insertTestUser } from 'tests/users'
 import { bulshitOperations } from '@/services/bulshit/operations'
 import { prisma } from '@/prisma-pn-client-instance'
 import { beforeAll, describe, expect, test } from '@jest/globals'
@@ -5,14 +6,7 @@ import { beforeAll, describe, expect, test } from '@jest/globals'
 let bulshitPosterId: number
 
 beforeAll(async () => {
-    const poster = await prisma.user.create({
-        data: {
-            username: 'ryktespreder',
-            email: 'ryktespreder@example.com',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-        },
-    })
+    const poster = await insertTestUser('ryktespreder', { email: 'ryktespreder@example.com' })
     bulshitPosterId = poster.id
 })
 

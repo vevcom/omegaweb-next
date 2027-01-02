@@ -1,4 +1,5 @@
 import { createChatSpace } from 'tests/chatSpaces'
+import { insertTestUser } from 'tests/users'
 import { implementChatSpaceName, implementChatSpaces } from '@/services/chat/spaces/implement'
 import { chatSpaceContract, chatSpaceNameContract } from '@/services/chat/spaces/subservice/contract'
 import { defineContract } from '@/services/serviceContract'
@@ -44,16 +45,11 @@ const mySpaces = {
 }
 
 async function createUser(username: string, { chatAccount = true } = {}) {
-    const created = await prisma.user.create({
-        data: {
-            username,
-            email: `${username}@chat-spaces.test`,
-            firstname: 'Kari',
-            lastname: 'Nordmann',
-            bioParagraph: { create: {} },
-            ledgerAccount: { create: { type: 'USER' } },
-            ...(chatAccount ? { chatUser: { create: { localpart: username } } } : {}),
-        },
+    const created = await insertTestUser(username, {
+        email: `${username}@chat-spaces.test`,
+        firstname: 'Kari',
+        lastname: 'Nordmann',
+        ...(chatAccount ? { chatUser: { create: { localpart: username } } } : {}),
     })
     const user = await userOperations.read.internalCall({ params: { id: created.id } })
     return { user, session: Session.fromJsObject({ user, permissions: [], memberships: [] }) }
