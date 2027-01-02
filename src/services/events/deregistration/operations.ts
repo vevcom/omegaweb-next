@@ -3,6 +3,7 @@ import { suggestedDotsOf } from './suggestedDots'
 import { answeredDeregistrationSelection, openDeregistrationSelection } from './constants'
 import { eventDeregistrationContract } from './contract'
 import { deregistrationAnswerMail } from './deregistrationAnswerMail'
+import { eventRegistrationActs } from '@/services/events/registration/acts'
 import { changePlaces, fixVariantPlaces } from '@/services/events/registration/fixState'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { underEventLock } from '@/services/events/registration/queue'
@@ -36,15 +37,9 @@ export const eventDeregistrationOperations = {
 
             await underEventLock(prisma, eventId, async tx => {
                 const registration = await registrationWithPlace(tx, registrationId)
-                const { userId, event, attendedAt, deregistrationRequest } = registration
-                if (!event.bindingRegistration) {
-                    throw new Smorekopp('BAD PARAMETERS', 'Du kan bare be om å bli meldt av når påmeldingen er bindende.')
-                }
+                const { userId, event, deregistrationRequest } = registration
                 const requestedAt = new Date()
-                if (event.eventStart <= requestedAt) {
-                    throw new Smorekopp('BAD PARAMETERS', 'Arrangementet har startet. Ta kontakt med arrangørene.')
-                }
-                refuseAttended(attendedAt)
+                eventRegistrationActs.askToBeDeregistered.assertAllowed({ registration, event }, requestedAt)
                 if (deregistrationRequest?.state === 'OPEN') {
                     throw new Smorekopp('DUPLICATE', 'Du har allerede bedt om å bli meldt av.')
                 }
@@ -103,7 +98,7 @@ export const eventDeregistrationOperations = {
             const eventId = await eventIdOfRequest(prisma, params.requestId)
             const { request } = await changePlaces(prisma, eventId, async tx => {
                 const open = await lockOpenRequest(tx, params.requestId)
-                refuseAttended(open.attendedAt)
+                eventRegistrationActs.approveDeregistration.assertAllowed({ registration: open }, new Date())
                 // Let go of first, since a request goes with its registration.
                 await tx.eventDeregistrationRequest.update({
                     where: { id: params.requestId },
@@ -186,12 +181,6 @@ async function registrationWithPlace(prisma: PrismaPossibleTransaction<false>, r
     }
     const { event, registrationEnd } = quota.variant
     return { ...registration, userId, eventId: event.id, event, registrationEnd }
-}
-
-function refuseAttended(attendedAt: Date | null) {
-    if (attendedAt) {
-        throw new Smorekopp('BAD PARAMETERS', 'Påmeldingen er markert som møtt, så den kan ikke meldes av.')
-    }
 }
 
 async function accessToAnswer(prisma: PrismaPossibleTransaction<false>, params: Decision) {

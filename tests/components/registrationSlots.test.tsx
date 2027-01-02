@@ -18,6 +18,8 @@ import type { UserFiltered } from '@/services/users/types'
 let mockSession: AnySession
 const mockDomain = DomainContext.fromAppPath('omega.ntnu.no', '/career')
 
+const mockRegister = jest.fn((...input: unknown[]) => Promise.resolve({ success: input.length > 0, data: undefined }))
+
 const mockSwitch = jest.fn((...input: unknown[]) => Promise.resolve({ success: input.length > 0, data: undefined }))
 
 const mockUpdateProfile = jest.fn((...input: unknown[]) => (
@@ -28,8 +30,8 @@ const mockRequestDeregistration = jest.fn((...input: unknown[]) => (
     Promise.resolve({ success: input.length > 0, data: undefined })
 ))
 
-// The session, the router and the domain are read from providers a page has, and a switch, a changed profile and a
-// request to be deregistered are answered here. The component is imported after the mocks.
+// The session, the router and the domain are read from providers a page has, and a registration, a switch, a changed
+// profile and a request to be deregistered are answered here. The component is imported after the mocks.
 jest.mock('../../src/auth/session/useSession', () => ({ useSession: () => ({ loading: false, session: mockSession }) }))
 jest.mock('next-auth/react', () => ({ useSession: () => ({ data: mockSession, status: 'authenticated' }) }))
 jest.mock('../../src/hooks/useSiteRouter', () => ({
@@ -42,6 +44,7 @@ jest.mock('../../src/hooks/useDomainContext', () => ({
 }))
 jest.mock('../../src/app/_capabilities/events/registration/actions', () => ({
     ...jest.requireActual<typeof RegistrationActions>('../../src/app/_capabilities/events/registration/actions'),
+    createEventRegistrationAction: mockRegister,
     moveEventRegistrationToSlotAction: mockSwitch,
 }))
 jest.mock('../../src/app/_capabilities/users/actions', () => ({
@@ -97,6 +100,15 @@ describe('the slots of a variant', () => {
 
         await page.render(registration(closed))
         expect(slotsHeldBack()).toEqual(['16:00–16:10, opptatt', '16:15–16:25, ledig', '16:30–16:40, ledig'])
+    })
+
+    test('hold registering back until one is picked, which is then registered in', async () => {
+        await show(open)
+        expect(buttonsHeldBack()).toEqual(['Velg en tidsluke'])
+
+        await page.press('16:15–16:25, ledig')
+        await page.press('Meld meg på')
+        expect(mockRegister.mock.lastCall?.[0]).toMatchObject({ params: { slotId: 2 } })
     })
 
     test('are picked by an administrator also once it has closed, until they are registered', async () => {
@@ -207,7 +219,7 @@ describe('one whose dots push the opening back', () => {
         expect(page.text()).toContain('Du har prikker, og påmeldingen stenger før ventetiden din er over.')
         expect(page.text()).not.toContain('Påmeldingen åpner om')
         expect(page.text()).not.toContain('må derfor vente')
-        expect(page.all('BUTTON').filter(button => propsOf(button).disabled === true).map(textOf)).toEqual(['Meld meg på'])
+        expect(buttonsHeldBack()).toEqual(['Meld meg på'])
 
         await page.render(registration(closed, waitsADay))
         expect(buttons()).toEqual(['Påmeldingen er over'])
@@ -237,8 +249,20 @@ describe('a phone number required that the user lacks', () => {
         await page.render(registration(notOpen, { slots: null, eligibility: lacksNumber }))
         expect(buttons()).toEqual(['Lagre mobilnummeret'])
 
+        const full = { ...lacksNumber, placeAvailable: false }
+        await page.render(registration(notOpen, { slots: null, eligibility: full }))
+        expect(buttons()).toEqual(['Lagre mobilnummeret'])
+
         await page.render(registration(open, { slots: null }))
         expect(buttons()).toEqual(['Meld meg på'])
+    })
+
+    test('is asked for beside the slots, which are picked meanwhile', async () => {
+        await show(open, { eligibility: lacksNumber })
+        await page.press('16:15–16:25, ledig')
+        expect(slotsPicked()).toEqual(['16:15–16:25, ledig'])
+        expect(page.text()).toContain('Lagre mobilnummeret')
+        expect(page.text()).not.toContain('Meld meg på')
     })
 
     test('is saved on their own profile, and not when nothing is written', async () => {
@@ -271,6 +295,71 @@ describe('a phone number required that the user lacks', () => {
             eligibility: { ...lacksNumber, placeAvailable: false },
         }))
         expect(buttons()).toEqual(['Fullt'])
+    })
+})
+
+describe('what the button that registers says', () => {
+    test('is the missing seat, also before registration opens and once it has closed', async () => {
+        const lacksSeat = { slots: null, eligibility: { ...mayRegister, seatRefusal: 'Du må ha plass på presentasjonen' } }
+        await show(notOpen, lacksSeat)
+        expect(buttonsHeldBack()).toEqual(['Du må ha plass på presentasjonen'])
+        expect(page.text()).not.toContain('Påmeldingen åpner om')
+
+        await page.render(registration(closed, lacksSeat))
+        expect(buttonsHeldBack()).toEqual(['Du må ha plass på presentasjonen'])
+    })
+
+    test('is that it is full only once registration has opened', async () => {
+        const full = {
+            slots: null,
+            event: { ...speedInterview, waitingList: false },
+            eligibility: { ...mayRegister, placeAvailable: false },
+        }
+        await show(notOpen, full)
+        expect(buttonsHeldBack()).toEqual(['Meld meg på'])
+        expect(page.text()).toContain('Påmeldingen åpner om')
+
+        await page.render(registration(open, full))
+        expect(buttonsHeldBack()).toEqual(['Fullt'])
+    })
+
+    test('is that one banned by their dots is kept out', async () => {
+        await show(open, { slots: null, dotPunishment: { type: 'ban' } })
+        expect(buttonsHeldBack()).toEqual(['Utestengt på grunn av prikker'])
+        expect(page.text()).toContain('Du har for mange prikker')
+    })
+})
+
+describe('one registered once registration has closed', () => {
+    const mayNotLeave = 'Påmeldingsfristen er over. Ta kontakt med arrangørene om du ikke kan komme.'
+
+    test('leaves the waiting list and not a place, and edits no note', async () => {
+        await show(open, { registration: registrationIn(1) })
+        expect(page.text()).toContain('Meld meg av')
+        expect(page.text()).toContain('Oppdater notat')
+        expect(page.text()).not.toContain(mayNotLeave)
+
+        await page.render(registration(closed, { registration: registrationIn(1) }))
+        expect(page.text()).not.toContain('Meld meg av')
+        expect(page.text()).not.toContain('Oppdater notat')
+        expect(page.text()).toContain(mayNotLeave)
+
+        await page.render(registration(closed, {
+            registration: { ...registrationIn(1), state: 'WAITING_LIST', slotId: null },
+        }))
+        expect(page.text()).toContain('Meld meg av ventelisten')
+        expect(page.text()).not.toContain('Oppdater notat')
+        expect(page.text()).not.toContain(mayNotLeave)
+    })
+
+    test('is taken off a place, and not off the waiting list, by a button for administrators', async () => {
+        await show(closed, { registration: registrationIn(1) }, ['EVENT_ADMIN'])
+        expect(buttons()).toContain('Meld meg av som administrator')
+
+        await page.render(registration(closed, {
+            registration: { ...registrationIn(1), state: 'WAITING_LIST', slotId: null },
+        }))
+        expect(buttons()).not.toContain('Meld meg av som administrator')
     })
 })
 
@@ -386,6 +475,10 @@ function registrationIn(slotId: number): NonNullable<Props['registration']> {
 
 function buttons() {
     return page.all('BUTTON').map(textOf)
+}
+
+function buttonsHeldBack() {
+    return page.all('BUTTON').filter(button => propsOf(button).disabled === true).map(textOf)
 }
 
 function slotButtons() {

@@ -31,6 +31,14 @@ Nothing else reads them, so a save never gives them again and never overwrites w
 
 The event's page is told only whether a number is missing, `phoneNumberMissing` of the `RegistrationEligibility`, and then shows `GivePhoneNumberSubmitter`, a form of the profile's own `updateProfile`, in place of the button that registers, also before registration opens.
 
+## What may be done with a registration
+
+**What may be done with a registration** is said once, in `eventRegistrationActs` (`registration/acts.ts`): leaving, switching slot, editing the note and asking to be deregistered, and an administrator's approval of that. Each act is a list of its refusals in the order they are given, each with a name, the text the server refuses with, and the facts it holds for.
+
+An operation reads the facts and calls the act's `assertAllowed`. For what one does with one's own registration, the event's page asks the act's `refusalOf` for the name of the refusal, shows or leaves out the button by it, and has words of its own, so a new refusal is a new entry in the list and holds on both sides. No page asks about the approval. An administrator who acts for someone is not held to `leave` and `switchSlot`.
+
+What takes more than the registration, its event and its variant, such as whether a slot is free, is refused in the operation. So is asking without a place or while a request is open, and switching without a slot. Registering is refused there too, and the page gives its refusals in another order and other words, by `wayInFor` (`_components/Event/wayIn.ts`), which says how registering stands for one who is not registered. The two share the registration period, `eventRegistrationLib.periodFor`, which counts the minutes a user is held back by their dots.
+
 ## A change of who holds a place
 
 **A change of who holds a place** goes through `changePlaces` (`registration/fixState.ts`), which takes the event's lock first, gives the change the time to wait for it that a sign-up has, and tells those taken off the waiting list once it is saved. The change fixes the places itself with `fixVariantPlaces`.
