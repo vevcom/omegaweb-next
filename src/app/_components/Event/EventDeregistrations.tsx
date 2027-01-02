@@ -5,6 +5,7 @@ import DateDisplay from '@/components/Date/Date'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { displaySlot } from '@/services/events/slots/display'
+import { displayDots } from '@/services/dots/display'
 import type { OpenDeregistration } from '@/services/events/deregistration/types'
 import type { EventAccess } from '@/services/events/types'
 
@@ -36,9 +37,11 @@ export default function EventDeregistrations({ requests, decidedById, access, se
                 </p>
                 <p className="wrap-anywhere">{request.reason ?? 'Ingen grunn oppgitt.'}</p>
                 {request.takesPayment && <p>{paymentText(request)}</p>}
-                <div className="flex flex-wrap gap-2">
+                <p>{suggestionText(request.suggestedDots)}</p>
+                <div className="flex flex-wrap items-end gap-2">
                     <Form.Form
                         submitter={Submitter.bind(ApproveDeregistrationSubmitter, answering)}
+                        defaultValues={{ dots: request.suggestedDots ?? 0 }}
                         submitText="Godta"
                         submitColor="success"
                         className="w-auto!"
@@ -62,4 +65,9 @@ function paymentText({ paid, manuallyPaid }: Pick<OpenDeregistration, 'paid' | '
     if (paid) return 'Har betalt på nettsiden, og får pengene tilbake på kontoen sin der når dere godtar.'
     if (manuallyPaid) return 'Er markert som betalt. De pengene må dere betale tilbake selv.'
     return 'Har ikke betalt.'
+}
+
+function suggestionText(suggestedDots: number | null) {
+    if (suggestedDots === null) return 'Det er ikke lagret hva brukeren fikk vite om prikker, så det er ikke noe forslag.'
+    return `Fikk vite at avmeldingen trolig gir ${displayDots(suggestedDots)}.`
 }

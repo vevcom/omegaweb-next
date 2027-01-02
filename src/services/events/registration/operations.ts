@@ -33,6 +33,7 @@ import {
     waitingInEvent,
     waitingInVariant,
 } from './queue'
+import { suggestedDotsOf } from '@/services/events/deregistration/suggestedDots'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { dotOperations } from '@/services/dots/operations'
 import { displayDate } from '@/lib/dates/displayDate'
@@ -42,6 +43,7 @@ import { standardImageCollectionOperations } from '@/services/images/standard/op
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { readEventAccess, readEventAccessOfVariant } from '@/services/events/access'
 import { eventQuotaOrder, eventVariantOrder } from '@/services/events/constants'
+import { eventDotRules } from '@/services/events/dotRules'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import { orderByOf } from '@/lib/paging/sortedPageSelection'
@@ -76,11 +78,8 @@ const readDotPunishmentOfUser = defineOperation(eventRegistrationContract.readDo
             prisma,
         })
 
-        if (dots >= 5) return { type: 'ban' }
-        if (dots >= 4) return { type: 'timeout', punishmentMinutes: 24 * 60 }
-        if (dots >= 3) return { type: 'timeout', punishmentMinutes: 3 * 60 }
-        if (dots >= 2) return { type: 'timeout', punishmentMinutes: 10 }
-        return { type: 'none' }
+        const reached = eventDotRules.atRegistration.findLast(step => dots >= step.activeDots)
+        return reached?.punishment ?? { type: 'none' }
     }
 })
 
@@ -457,7 +456,11 @@ export const eventRegistrationOperations = {
                     deregistrationRequest: { select: { state: true, requestedAt: true } },
                 },
             })
-            return registration && { ...withPaymentDeadline(registration, variant), variantId: variant.id }
+            return registration && {
+                ...withPaymentDeadline(registration, variant),
+                variantId: variant.id,
+                deregistrationDots: suggestedDotsOf({ ...variant, promotedAt: registration.promotedAt }, new Date()),
+            }
         },
     }),
 
@@ -1106,6 +1109,8 @@ async function resolveVariant(prisma: Prisma.TransactionClient, eventId: number,
                         waitingList: true,
                         allowRegistrationInMultipleVariants: true,
                         requiresPhoneNumber: true,
+                        kind: true,
+                        eventStart: true,
                         ...requiredLinkedEventSelection,
                     },
                 },
