@@ -3,25 +3,21 @@
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
 import { stripeCustomerCapabilities } from '@/capabilities/stripeCustomers/capabilities'
-import { faXmark } from '@fortawesome/free-solid-svg-icons'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { FilteredPaymentMethod } from '@/services/stripeCustomers/types'
 
 const DeletePaymentMethodSubmitter = Submitter.fromCapability(
     { capability: stripeCustomerCapabilities.deleteSavedPaymentMethod },
     () => ({ methodName }: { methodName: string }) => <>
         <Form.SubmitError className="m-0 text-s" />
-        <Form.UnstyledSubmitButton
-            aria-label={`Fjern ${methodName}`}
+        <Form.DeleteCross
+            label={`Fjern ${methodName}`}
             className="
                 text-l text-base-content/80 justify-self-end size-[20px] bg-white border-none rounded-full cursor-pointer
                 transition-[background] duration-500 flex justify-center items-center
                 hover:bg-[color-mix(in_srgb,white,black_10%)]
             "
             confirmation={`Er du sikker på at du vil fjerne ${methodName}? Det må legges inn på nytt for å lagres igjen.`}
-        >
-            <FontAwesomeIcon icon={faXmark}/>
-        </Form.UnstyledSubmitButton>
+        />
     </>,
 )
 
