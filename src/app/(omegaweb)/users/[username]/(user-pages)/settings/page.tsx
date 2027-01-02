@@ -11,6 +11,7 @@ import { UpdateProfileImageSubmitter } from './ProfileImageSubmitters'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import Image from '@/components/Image/Image'
 import { ParagraphEditor, UpdateParagraphSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
+import SocialIconsEditor, { UpdateSocialIconsSubmitter } from '@/components/SocialIcons/SocialIconsEditor'
 import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -62,6 +63,11 @@ const { page, generateMetadata } = serverPage({
             authorizerData: { userId: profile.user.id },
         })
 
+        const socialIcons = ClientCapabilities.bind(ClientCapabilities.under(userClientCapabilities, 'updateSocialIcons'), {
+            implementationParams: { userId: profile.user.id },
+            authorizerData: { userId: profile.user.id },
+        })
+
         return (
             <div className="flex flex-col gap-2">
                 <Form.Allowed submitter={profileImage}>
@@ -82,6 +88,11 @@ const { page, generateMetadata } = serverPage({
                     <UserProfileSettingsCard>
                         <h2>Bio</h2>
                         <ParagraphEditor capability={bio} cmsParagraph={profile.user.bioParagraph} standing />
+                    </UserProfileSettingsCard>
+                </Form.Allowed>
+                <Form.Allowed submitter={Submitter.setCapability(UpdateSocialIconsSubmitter, socialIcons)}>
+                    <UserProfileSettingsCard>
+                        <SocialIconsEditor capability={socialIcons} inputs={profile.user.socialIcons.inputs} standing />
                     </UserProfileSettingsCard>
                 </Form.Allowed>
                 {privateUser && (

@@ -24,6 +24,9 @@ import { feideEmailDomainsTrustedAsVerified } from '@/lib/feide/constants'
 import { omegaMembershipGroupOperations } from '@/services/groups/omegaMembershipGroups/operations'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
+import { socialInputsSelection } from '@/services/socialIcons/constants'
+import { implementSocialIconsUpdate } from '@/services/socialIcons/implement'
+import { ownedSocialIcons } from '@/services/socialIcons/ownedSocialIcons'
 import { endedLoginSessions, invalidateOneUserSessionData, staleLoginSessions } from '@/services/auth/invalidateSession'
 import { getMembershipFilter } from '@/auth/getMembershipFilter'
 import { sortedPageSelection } from '@/lib/paging/sortedPageSelection'
@@ -164,11 +167,13 @@ export const userOperations = {
                 select: {
                     ...userProfileSelection,
                     bioParagraph: true,
+                    socialIcons: { select: socialInputsSelection },
                     image: { include: expandedImageIncluder },
                 },
             }).then(userData => ({
                 ...userData,
                 image: userData.image ?? defaultProfileImage,
+                socialIcons: ownedSocialIcons(userData.socialIcons),
             }))
 
             const [committeeMemberships, studyProgrammeMemberships, interestGroupMemberships] = await Promise.all([
@@ -362,6 +367,10 @@ export const userOperations = {
                 where: { id: implementationParams.userId },
                 select: { bioParagraphId: true },
             })).bioParagraphId === params.paragraphId,
+    }),
+
+    updateSocialIcons: implementSocialIconsUpdate(userContract.updateSocialIcons, {
+        authorizerData: ({ implementationParams }) => implementationParams,
     }),
 
     updatePassword: defineOperation(userContract.updatePassword, {

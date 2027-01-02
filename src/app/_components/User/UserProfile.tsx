@@ -2,6 +2,7 @@ import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import { UpdateParagraphSubmitter } from '@/components/Cms/CmsParagraph/DeclaredParagraphEditor'
 import ProfilePicture from '@/components/User/ProfilePicture'
 import UserDisplayName from '@/components/User/UserDisplayName'
+import SocialIcons from '@/components/SocialIcons/SocialIcons'
 import CmsParagraph from '@/components/Cms/CmsParagraph/CmsParagraph'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
@@ -65,6 +66,10 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
             authorizerData: { userId: profile.user.id },
         },
     )
+    const socialIcons = ClientCapabilities.bind(ClientCapabilities.under(userClientCapabilities, 'updateSocialIcons'), {
+        implementationParams: { userId: profile.user.id },
+        authorizerData: { userId: profile.user.id },
+    })
     const bio = (
         <div className="mb-[2em] p-[1em] border-l-[3px] border-primary text-base-content/80 bg-base-200">
             <h2>Bio:</h2>
@@ -100,6 +105,20 @@ export default function UserProfile({ profile, highlights, groups, actions, deta
                 <p className="text-base-content font-secondary font-light italic">
                     { memberhipTitle() }
                 </p>
+
+                <SocialIcons
+                    socialIcons={profile.user.socialIcons}
+                    owner={`${profile.user.firstname} ${profile.user.lastname}`}
+                    capability={socialIcons}
+                    className="
+                        mt-[0.5em] flex flex-wrap
+                        empty:hidden
+                        max-mobile:justify-center
+                        [&>a]:p-2 [&>a]:text-base-content [&>a]:transition-colors
+                        [&>a:hover]:text-primary
+                        [&>a>svg]:size-6!
+                    "
+                />
 
                 {highlights}
 
