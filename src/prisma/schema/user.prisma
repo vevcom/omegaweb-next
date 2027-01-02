@@ -88,6 +88,8 @@ model User {
   ledgerAccountId Int             @unique
   ledgerAccount   LedgerAccount   @relation(fields: [ledgerAccountId], references: [id], onUpdate: Cascade)
   stripeCustomer  StripeCustomer?
+  // The payments by card the user has made, also for what is not theirs.
+  stripePayments  StripePayment[]
 
   // What notifications the user whiches to received and
   // which mailing lists the user is on.

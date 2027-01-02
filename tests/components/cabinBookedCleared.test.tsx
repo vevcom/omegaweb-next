@@ -543,6 +543,32 @@ describe('the booking page, after a booking', () => {
         expect(numberOfBeds()).toBe(1)
     })
 
+    test('by a card that fails once it is confirmed, says so and is not taken for booked', async () => {
+        await reloadPage({ availableBalance: 0 })
+        await chooseNights()
+        failOnceConfirmed()
+        await (await startPayingByCard()).over()
+
+        expect(page.text()).toContain('Betalingen gikk ikke gjennom.')
+        await wait(SUCCESS_FEEDBACK_TIME)
+        expect(showsCard()).toBe(true)
+        expect(chosenDays()).toEqual(['12', '13', '14'])
+        expect(mockRefresh).not.toHaveBeenCalled()
+    })
+
+    test('paid for after a reload by a card that fails once it is confirmed, says so and still waits', async () => {
+        await reserveAndStore()
+        await reloadPage({ availableBalance: 0 })
+        await page.press('Fullfør betaling')
+        await until(showsCard)
+        failOnceConfirmed()
+        await submitPopUp()
+
+        expect(page.text()).toContain('Betalingen gikk ikke gjennom.')
+        expect(page.text()).toContain(waitsForPayment)
+        expect(stored.size).toBe(1)
+    })
+
     test('that was refused, keeps the days and the bed', async () => {
         await chooseBedAndNights()
         await bookElsewhere('CABIN', 12, 14)
@@ -1082,6 +1108,14 @@ function cardUnderWay() {
     let answer: (refusal: string | null) => void = () => undefined
     mockConfirmCard.mockReturnValueOnce(new Promise(resolve => { answer = resolve }))
     return { answer: (refusal: string | null) => answer(refusal) }
+}
+
+/** Has the next card confirmed be taken by Stripe's element, and the payment then fail. */
+function failOnceConfirmed() {
+    mockConfirmCard.mockImplementationOnce(async () => {
+        await settlePayments(await bookingFrom(12), 'FAILED')
+        return null
+    })
 }
 
 /** Has the next bed reserved wait until it is let go. */
