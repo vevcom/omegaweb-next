@@ -5,12 +5,12 @@ import {
     eventRegistrationSelectionDetailed,
     eventRegistrationSelection,
     REGISTRATION_READER_TYPE,
-    registrationQueueTransaction,
     upcomingRegistrationOfUserSelection,
 } from './constants'
 import { eventRegistrationContract, eventRegistrationInternalContract } from './contract'
-import { fixVariantPlaces, leaveOtherWaitingLists, notifyPromoted } from './fixState'
+import { changePlaces, fixVariantPlaces, leaveOtherWaitingLists, sendToWaitingList } from './fixState'
 import { withPaymentDeadline } from './paymentDeadline'
+import { paidSelection } from './paymentStatus'
 import { notifySlotChanges } from './notifySlotChanges'
 import {
     assertHoldsRequiredSeat,
@@ -21,7 +21,7 @@ import {
 } from './linkedEventSeat'
 import {
     eventRegistrationQueueOrder,
-    lockEvent,
+    lockRegistrationsOfEvent,
     queuedAhead,
     queuedBehind,
     queueSegmentOrder,
@@ -29,6 +29,7 @@ import {
     registrationsOfEvent,
     registrationsOfVariant,
     seatedInEvent,
+    underEventLock,
     untieQueue,
     waitingInEvent,
     waitingInVariant,
@@ -41,8 +42,9 @@ import { currentEvents } from '@/services/events/archive'
 import { Smorekopp } from '@/services/error'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
-import { readEventAccess, readEventAccessOfVariant } from '@/services/events/access'
+import { accessOfEvent, readEventAccessOfVariant } from '@/services/events/access'
 import { eventQuotaOrder, eventVariantOrder } from '@/services/events/constants'
+import { slotTimesSelection } from '@/services/events/slots/constants'
 import { eventDotRules } from '@/services/events/dotRules'
 import { hasStarted } from '@/services/events/setupChecks'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
@@ -67,8 +69,6 @@ import type {
     SlotAttendance,
     UpcomingRegistrationOfUser,
 } from './types'
-
-const slotTimes = { select: { start: true, end: true } } as const
 
 const readDotPunishmentOfUser = defineOperation(eventRegistrationContract.readDotPunishmentOfUser, {
     read: true,
@@ -98,8 +98,7 @@ const register = defineSubOperation(eventRegistrationInternalContract.register, 
     operation: async ({ prisma, params: { asAdmin, ...params } }) => {
         // The dots do not depend on the event, so they are read before its lock is taken.
         const delayMs = asAdmin ? 0 : await delayOf(prisma, params.userId)
-        const { registration, promoted } = await prisma.$transaction(async tx => {
-            await lockEvent(tx, params.eventId)
+        const { registration } = await changePlaces(prisma, params.eventId, async tx => {
             const variant = await resolveVariant(tx, params.eventId, params.variantId)
             await assertMayJoin(tx, variant, params.userId)
             if (!asAdmin) {
@@ -116,9 +115,7 @@ const register = defineSubOperation(eventRegistrationInternalContract.register, 
                 params: { eventId: params.eventId, userId: params.userId },
             })
             return placed
-        }, registrationQueueTransaction)
-
-        await notifyPromoted(prisma, params.eventId, promoted)
+        })
         return registration
     },
 })
@@ -193,8 +190,7 @@ const unregister = defineSubOperation(eventRegistrationInternalContract.unregist
     operation: async ({ prisma, params: { asAdmin, ...params } }) => {
         const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
 
-        const promoted = await prisma.$transaction(async tx => {
-            await lockEvent(tx, eventId)
+        await changePlaces(prisma, eventId, async tx => {
             const registration = await tx.eventRegistration.findUniqueOrThrow({
                 where: { id: params.registrationId },
                 select: { state: true },
@@ -223,10 +219,8 @@ const unregister = defineSubOperation(eventRegistrationInternalContract.unregist
                 prisma: tx,
                 params: { registrationId: params.registrationId },
             })
-            return await fixVariantPlaces(tx, variantId, { freedSlotId: slotId })
-        }, registrationQueueTransaction)
-
-        await notifyPromoted(prisma, eventId, promoted)
+            return { promoted: await fixVariantPlaces(tx, variantId, { freedSlotId: slotId }) }
+        })
     },
 })
 
@@ -242,11 +236,15 @@ const moveToSlot = defineSubOperation(eventRegistrationInternalContract.moveToSl
     operation: async ({ prisma, params: { asAdmin, registrationId }, data }) => {
         const { eventId, variantId } = await registrationContext(prisma, registrationId)
 
-        const moved = await prisma.$transaction(async tx => {
-            await lockEvent(tx, eventId)
+        const moved = await underEventLock(prisma, eventId, async tx => {
             const registration = await tx.eventRegistration.findUniqueOrThrow({
                 where: { id: registrationId },
-                select: { slotId: true, userId: true, contact: { select: { email: true } }, slot: slotTimes },
+                select: {
+                    slotId: true,
+                    userId: true,
+                    contact: { select: { email: true } },
+                    slot: { select: slotTimesSelection },
+                },
             })
             if (!registration.slot) {
                 throw new Smorekopp('BAD PARAMETERS', 'Påmeldingen har ingen tidsluke å bytte.')
@@ -267,7 +265,7 @@ const moveToSlot = defineSubOperation(eventRegistrationInternalContract.moveToSl
             const { slot } = await tx.eventRegistration.update({
                 where: { id: registrationId },
                 data: { slotId: data.slotId },
-                select: { slot: slotTimes },
+                select: { slot: { select: slotTimesSelection } },
             })
             return {
                 registrationId,
@@ -278,7 +276,7 @@ const moveToSlot = defineSubOperation(eventRegistrationInternalContract.moveToSl
                 after: slot,
                 removed: false,
             }
-        }, registrationQueueTransaction)
+        })
 
         if (moved && asAdmin) await notifySlotChanges(prisma, eventId, [moved])
     },
@@ -295,16 +293,13 @@ const removeAllOfVariant = defineSubOperation(eventRegistrationInternalContract.
     read: false,
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params }) => {
+        const { eventId } = await prisma.eventVariant.findUniqueOrThrow({
+            where: { id: params.variantId },
+            select: { eventId: true },
+        })
         // All the event's are locked before the first is paid back. A refund holds the event's account
         // until the save is done, and a payment waits for that account while it holds its registration.
-        await prisma.$queryRaw`
-            SELECT r."id" FROM "EventRegistration" r
-            LEFT JOIN "EventQuota" q ON q."id" = r."quotaId"
-            JOIN "EventVariant" v ON v."id" = COALESCE(q."variantId", r."waitingListVariantId")
-            WHERE v."eventId" = (SELECT "eventId" FROM "EventVariant" WHERE "id" = ${params.variantId})
-            ORDER BY r."id"
-            FOR UPDATE OF r
-        `
+        await lockRegistrationsOfEvent(prisma, eventId)
         const registrations = await prisma.eventRegistration.findMany({
             where: registrationsOfVariant(params.variantId),
             orderBy: { id: 'asc' },
@@ -324,18 +319,8 @@ const releaseSlots = defineSubOperation(eventRegistrationInternalContract.releas
     transaction: 'RUNS_IN',
     operation: async ({ prisma, params, data }) => {
         for (const registrationId of data.toWaitingList) {
-            await eventSeatingOperations.internal.handOver.internalCall({ prisma, params: { registrationId } })
+            await sendToWaitingList(prisma, params.variantId, registrationId)
         }
-        await prisma.eventRegistration.updateMany({
-            where: { id: { in: data.toWaitingList }, quota: { variantId: params.variantId } },
-            data: {
-                state: 'WAITING_LIST',
-                quotaId: null,
-                waitingListVariantId: params.variantId,
-                promotedAt: null,
-                slotId: null,
-            },
-        })
         await prisma.eventRegistration.updateMany({
             where: { slot: { variantId: params.variantId } },
             data: { slotId: null },
@@ -363,7 +348,7 @@ export const eventRegistrationOperations = {
         read: false,
         authorizerData: async ({ params, prisma }) => ({
             userId: params.userId,
-            ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
+            ...await accessOfEvent(prisma, params.eventId),
             variantQuotaVisibilities: await readVariantQuotaVisibilities(prisma, params.eventId, params.variantId),
         }),
         transaction: 'OPENS',
@@ -379,10 +364,7 @@ export const eventRegistrationOperations = {
 
     createAsAdmin: defineOperation(eventRegistrationContract.createAsAdmin, {
         read: false,
-        authorizerData: async ({ params, prisma }) => readEventAccess.internalCall({
-            prisma,
-            params: { id: params.eventId },
-        }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.eventId),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => await register.internalCall({
             prisma,
@@ -392,14 +374,10 @@ export const eventRegistrationOperations = {
 
     createGuest: defineOperation(eventRegistrationContract.createGuest, {
         read: false,
-        authorizerData: async ({ params, prisma }) => readEventAccess.internalCall({
-            prisma,
-            params: { id: params.eventId },
-        }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.eventId),
         transaction: 'OPENS',
         operation: async ({ prisma, params, data }) => {
-            const { registration, promoted } = await prisma.$transaction(async tx => {
-                await lockEvent(tx, params.eventId)
+            const { registration } = await changePlaces(prisma, params.eventId, async tx => {
                 const variant = await resolveVariant(tx, params.eventId, data.variantId)
                 const slotId = await pickedSlot(tx, variant, data.slotId)
                 const contact = await tx.contactDetails.create({ data: { name: data.name } })
@@ -410,9 +388,7 @@ export const eventRegistrationOperations = {
                     data.quotaId ?? null,
                     slotId,
                 )
-            }, registrationQueueTransaction)
-
-            await notifyPromoted(prisma, params.eventId, promoted)
+            })
             return registration
         },
     }),
@@ -426,7 +402,7 @@ export const eventRegistrationOperations = {
     readSeatRefusal: defineOperation(eventRegistrationContract.readSeatRefusal, {
         read: true,
         authorizerData: async ({ params, prisma }) => ({
-            ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
+            ...await accessOfEvent(prisma, params.eventId),
             userId: params.userId,
         }),
         operation: async ({ prisma, params }, prismaWhereFilter) => await seatRefusalOf(prisma, params.eventId, {
@@ -440,7 +416,7 @@ export const eventRegistrationOperations = {
         read: true,
         authorizerData: async ({ params, prisma }) => ({
             registrantId: params.userId,
-            ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
+            ...await accessOfEvent(prisma, params.eventId),
         }),
         operation: async ({ prisma, params }): Promise<EventRegistrationOfUser | null> => {
             const variant = await resolveVariant(prisma, params.eventId, params.variantId)
@@ -450,10 +426,7 @@ export const eventRegistrationOperations = {
                     quota: { select: { id: true, name: true, variantId: true } },
                     // Only need to know whether a payment exists and is still in effect, to gate
                     // the "pay for registration" UI once it's already been paid for.
-                    ledgerTransactions: {
-                        where: validTransactionFilter,
-                        select: { id: true },
-                    },
+                    ledgerTransactions: paidSelection.ledgerTransactions,
                     deregistrationRequest: { select: { state: true, requestedAt: true } },
                 },
             })
@@ -497,10 +470,7 @@ export const eventRegistrationOperations = {
 
     readPage: defineOperation(eventRegistrationContract.readPage, {
         read: true,
-        authorizerData: async ({ params, prisma }) => readEventAccess.internalCall({
-            prisma,
-            params: { id: params.paging.details.eventId },
-        }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.paging.details.eventId),
         operation: async ({ prisma, params }): Promise<EventRegistrationExpanded[]> => {
             const defaultImage = await standardImageCollectionOperations.readStandardImage.internalCall({
                 params: { standardImage: 'DEFAULT_PROFILE_IMAGE' },
@@ -520,10 +490,7 @@ export const eventRegistrationOperations = {
 
     readPageDetailed: defineOperation(eventRegistrationContract.readPageDetailed, {
         read: true,
-        authorizerData: async ({ params, prisma }) => readEventAccess.internalCall({
-            prisma,
-            params: { id: params.paging.details.eventId },
-        }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.paging.details.eventId),
         operation: async ({ prisma, params }) => await prisma.eventRegistration.findMany({
             ...queueSegmentPage(params.paging),
             select: eventRegistrationSelectionDetailed,
@@ -590,8 +557,7 @@ export const eventRegistrationOperations = {
         operation: async ({ prisma, params }) => {
             const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
 
-            await prisma.$transaction(async tx => {
-                await lockEvent(tx, eventId)
+            await underEventLock(prisma, eventId, async tx => {
                 const registration = await tx.eventRegistration.findUniqueOrThrow({
                     where: { id: params.registrationId },
                     select: { id: true, queuedAt: true, state: true },
@@ -626,7 +592,7 @@ export const eventRegistrationOperations = {
                     : new Map([[ahead.id, ahead.queuedAt], [behind.id, behind.queuedAt]])
                 await tx.eventRegistration.update({ where: { id: behind.id }, data: { queuedAt: times.get(ahead.id) } })
                 await tx.eventRegistration.update({ where: { id: ahead.id }, data: { queuedAt: times.get(behind.id) } })
-            }, registrationQueueTransaction)
+            })
         },
     }),
 
@@ -644,8 +610,7 @@ export const eventRegistrationOperations = {
         operation: async ({ prisma, params, data }) => {
             const { eventId, variantId } = await registrationContext(prisma, params.registrationId)
 
-            const promoted = await prisma.$transaction(async tx => {
-                await lockEvent(tx, eventId)
+            await changePlaces(prisma, eventId, async tx => {
                 const registration = await tx.eventRegistration.findUniqueOrThrow({
                     where: { id: params.registrationId },
                     select: { id: true, quotaId: true, userId: true, state: true, contact: { select: { email: true } } },
@@ -669,7 +634,7 @@ export const eventRegistrationOperations = {
                 if (quota.variantId !== variantId) {
                     throw new Smorekopp('BAD PARAMETERS', 'Kvoten hører ikke til varianten.')
                 }
-                if (registration.quotaId === data.quotaId) return []
+                if (registration.quotaId === data.quotaId) return { promoted: [] }
                 if (quota._count.registrations >= quota.places) {
                     throw new Smorekopp('BAD PARAMETERS', 'Kvoten er full.')
                 }
@@ -690,7 +655,7 @@ export const eventRegistrationOperations = {
                 // and may take the registration itself back. Then the move did nothing.
                 const moved = await tx.eventRegistration.findUniqueOrThrow({
                     where: { id: params.registrationId },
-                    select: { quotaId: true, slot: { select: { start: true, end: true } } },
+                    select: { quotaId: true, slot: { select: slotTimesSelection } },
                 })
                 if (moved.quotaId !== data.quotaId) {
                     throw new Smorekopp(
@@ -702,10 +667,10 @@ export const eventRegistrationOperations = {
                 if (leftWaiting && await someoneLacksSlot(tx, quota.variant)) {
                     throw new Smorekopp('BAD PARAMETERS', 'Ingen tidsluke er ledig.')
                 }
-                return leftWaiting ? [...promotedByMove, { ...registration, slot: moved.slot }] : promotedByMove
-            }, registrationQueueTransaction)
-
-            await notifyPromoted(prisma, eventId, promoted)
+                return {
+                    promoted: leftWaiting ? [...promotedByMove, { ...registration, slot: moved.slot }] : promotedByMove,
+                }
+            })
         },
     }),
 
@@ -766,7 +731,7 @@ export const eventRegistrationOperations = {
     registerAttendance: defineOperation(eventRegistrationContract.registerAttendance, {
         read: false,
         authorizerData: async ({ params, prisma }) => ({
-            ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
+            ...await accessOfEvent(prisma, params.eventId),
             userId: params.registeredById,
         }),
         operation: async ({ prisma, params }): Promise<EventAttendanceScan> => {
@@ -811,10 +776,7 @@ export const eventRegistrationOperations = {
 
     readAttendanceCounts: defineOperation(eventRegistrationContract.readAttendanceCounts, {
         read: true,
-        authorizerData: async ({ params, prisma }) => readEventAccess.internalCall({
-            prisma,
-            params: { id: params.eventId },
-        }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.eventId),
         operation: async ({ prisma, params }): Promise<EventAttendanceCounts> =>
             await countAttendance(prisma, params.eventId),
     }),
@@ -831,8 +793,7 @@ export const eventRegistrationOperations = {
                         orderBy: { start: 'asc' },
                         select: {
                             id: true,
-                            start: true,
-                            end: true,
+                            ...slotTimesSelection,
                             registration: { select: eventRegistrationAttendanceSelection },
                         },
                     },
@@ -876,10 +837,7 @@ export const eventRegistrationOperations = {
      */
     readNotAttended: defineOperation(eventRegistrationContract.readNotAttended, {
         read: true,
-        authorizerData: async ({ params, prisma }) => readEventAccess.internalCall({
-            prisma,
-            params: { id: params.eventId },
-        }),
+        authorizerData: ({ params, prisma }) => accessOfEvent(prisma, params.eventId),
         operation: async ({ prisma, params }): Promise<EventRegistrationNotAttended[]> => {
             const registrations = await prisma.eventRegistration.findMany({
                 where: {
@@ -905,12 +863,12 @@ export const eventRegistrationOperations = {
     createDot: defineOperation(eventRegistrationContract.createDot, {
         read: false,
         authorizerData: async ({ params, prisma }) => ({
-            ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
+            ...await accessOfEvent(prisma, params.eventId),
             userId: params.accuserId,
         }),
         transaction: 'OPENS',
-        operation: async ({ prisma, params, data: { eventReason, ...data } }) => await prisma.$transaction(async tx => {
-            await lockEvent(tx, params.eventId)
+        operation: async ({ prisma, params, data }) => await underEventLock(prisma, params.eventId, async tx => {
+            const { eventReason, ...dot } = data
             if (!await allRegistered(tx, params.eventId, [params.userId])) {
                 throw new Smorekopp('DISSALLOWED', 'Denne brukeren er ikke påmeldt arrangementet.')
             }
@@ -928,12 +886,12 @@ export const eventRegistrationOperations = {
                 prisma: tx,
                 params: { accuserId: params.accuserId },
                 data: {
-                    ...data,
+                    ...dot,
                     userId: params.userId,
                     event: { id: event.id, name: event.name, reason: eventReason ?? null },
                 },
             })
-        }, registrationQueueTransaction),
+        }),
     }),
 
     /**
@@ -946,12 +904,11 @@ export const eventRegistrationOperations = {
     createDotsForNonattendingUsers: defineOperation(eventRegistrationContract.createDotsForNonattendingUsers, {
         read: false,
         authorizerData: async ({ params, prisma }) => ({
-            ...await readEventAccess.internalCall({ prisma, params: { id: params.eventId } }),
+            ...await accessOfEvent(prisma, params.eventId),
             userId: params.accuserId,
         }),
         transaction: 'OPENS',
-        operation: async ({ prisma, params, data }) => await prisma.$transaction(async tx => {
-            await lockEvent(tx, params.eventId)
+        operation: async ({ prisma, params, data }) => await underEventLock(prisma, params.eventId, async tx => {
             if (!await allRegistered(tx, params.eventId, data.userIds)) {
                 throw new Smorekopp('DISSALLOWED', 'Noen av brukerne er ikke påmeldt arrangementet.')
             }
@@ -971,7 +928,7 @@ export const eventRegistrationOperations = {
                 params: { accuserId: params.accuserId },
                 data: { ...data, event: { id: event.id, name: event.name, reason: 'NO_SHOW' } },
             })
-        }, registrationQueueTransaction),
+        }),
     }),
 
     /**
@@ -1387,7 +1344,7 @@ async function registrationContext(prisma: PrismaPossibleTransaction<false>, reg
 
 async function registrationOwnerAndAccess(prisma: PrismaPossibleTransaction<false>, registrationId: number) {
     const { userId, eventId } = await registrationContext(prisma, registrationId)
-    return { userId, access: await readEventAccess.internalCall({ prisma, params: { id: eventId } }) }
+    return { userId, access: await accessOfEvent(prisma, eventId) }
 }
 
 async function countAttendance(

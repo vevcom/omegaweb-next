@@ -1,7 +1,8 @@
-import { validTransactionFilter } from '@/services/ledger/transactions/constants'
+import { paidSelection } from '@/services/events/registration/paymentStatus'
+import { slotTimesSelection } from '@/services/events/slots/constants'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
-/** The event of a request, by which `placeOf` names what the registration was to. */
+/** The event of a request, by which `answeredRegistrationOf` names what the registration was to. */
 const eventSelection = { select: { name: true, _count: { select: { variants: true } } } } as const
 
 /** An open request with what those who answer it are shown of the registration. */
@@ -14,9 +15,8 @@ export const openDeregistrationSelection = {
     event: eventSelection,
     registration: {
         select: {
-            manuallyPaid: true,
-            ledgerTransactions: { where: validTransactionFilter, select: { id: true } },
-            slot: { select: { start: true, end: true } },
+            ...paidSelection,
+            slot: { select: slotTimesSelection },
             quota: { select: { variant: { select: { name: true, takesPayment: true } } } },
         },
     },
@@ -26,15 +26,13 @@ export const openDeregistrationSelection = {
 export const answeredDeregistrationSelection = {
     id: true,
     state: true,
-    eventId: true,
     user: { select: { id: true, email: true } },
     event: eventSelection,
     registration: {
         select: {
             id: true,
             attendedAt: true,
-            manuallyPaid: true,
-            ledgerTransactions: { where: validTransactionFilter, select: { id: true } },
+            ...paidSelection,
             quota: { select: { variant: { select: { id: true, name: true } } } },
         },
     },

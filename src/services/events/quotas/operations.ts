@@ -1,6 +1,6 @@
 import '@ow-server-only'
 import { eventQuotaContract, eventQuotaInternalContract } from './contract'
-import { readEventAccess, readEventIdOfQuota } from '@/services/events/access'
+import { accessOfEvent, readEventIdOfQuota } from '@/services/events/access'
 import { changedFields } from '@/lib/changedFields'
 import { ServiceError } from '@/services/error'
 import { defineSubOperation } from '@/services/serviceOperation'
@@ -8,10 +8,9 @@ import { implementVisibilityRead } from '@/services/visibility/implement'
 
 // Who may register through a quota is changed with the quota, by saving the event's setup.
 const visibility = implementVisibilityRead(eventQuotaContract.visibility, {
-    authorizerData: async ({ prisma, implementationParams }) => readEventAccess.internalCall({
-        prisma,
-        params: { id: await readEventIdOfQuota(prisma, implementationParams.id) },
-    }),
+    authorizerData: async ({ prisma, implementationParams }) => (
+        accessOfEvent(prisma, await readEventIdOfQuota(prisma, implementationParams.id))
+    ),
     readVisibility: async ({ prisma, implementationParams, include }) => (
         await prisma.eventQuota.findUniqueOrThrow({
             where: { id: implementationParams.id },

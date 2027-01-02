@@ -1,13 +1,14 @@
 import '@ow-server-only'
-import { eventRegistrationQueueOrder, registrationsOfVariant } from './queue'
+import { eventRegistrationQueueOrder, registrationsOfVariant, underEventLock } from './queue'
+import { isPaid, paidSelection } from './paymentStatus'
 import { notifyPromotedFromWaitingList } from './notifyPromotedFromWaitingList'
 import { holdingSeatOn, requiredLinkedEventIdOf, requiredLinkedEventSelection } from './linkedEventSeat'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { checkVisibility } from '@/auth/visibility/checkVisibility'
 import { Smorekopp } from '@/services/error'
 import logger from '@/lib/logger'
-import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import { eventQuotaOrder } from '@/services/events/constants'
+import { slotTimesSelection } from '@/services/events/slots/constants'
 import { membershipFilterSelection } from '@/services/groups/constants'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
 import type { Prisma } from '@/prisma-generated-pn-types'
@@ -33,6 +34,21 @@ export type PlaceChange = {
 }
 
 /**
+ * Makes a change to who holds the places of an event under its lock, and tells those it took off the waiting
+ * list once it is saved. The change calls `fixVariantPlaces` itself, since some have more to check or to do
+ * once the places are fixed, and says whom to tell as `promoted`. Gives what the change gave.
+ */
+export async function changePlaces<Changed extends { promoted: PromotedRegistration[] }>(
+    prisma: PrismaPossibleTransaction<true>,
+    eventId: number,
+    change: (tx: Prisma.TransactionClient) => Promise<Changed>,
+): Promise<Changed> {
+    const changed = await underEventLock(prisma, eventId, change)
+    await notifyPromoted(prisma, eventId, changed.promoted)
+    return changed
+}
+
+/**
  * Puts the registrations of a variant where they belong. A quota with more members than places
  * gives up its last ones, who queue again, though never one who has paid for the place: fewer
  * places than paid members is refused. Then each quota, in fill order, fills its free places
@@ -48,8 +64,8 @@ export type PlaceChange = {
  * its slots, and no one is taken off its waiting list without a free slot also where a server of the
  * release before slots has saved it more places.
  *
- * Run it under `lockEvent` after whatever changed the places or the registrations, and tell the
- * ones taken off the waiting list once the change is saved; see `notifyPromoted`.
+ * Run it after whatever changed the places or the registrations, in `changePlaces`, or under `lockEvent`
+ * by one who then tells the ones taken off the waiting list with `notifyPromoted`.
  */
 export async function fixVariantPlaces(
     tx: Prisma.TransactionClient,
@@ -61,7 +77,7 @@ export async function fixVariantPlaces(
         select: {
             eventId: true,
             registrationType: true,
-            slots: { orderBy: { start: 'asc' }, select: { id: true, start: true, end: true } },
+            slots: { orderBy: { start: 'asc' }, select: { id: true, ...slotTimesSelection } },
             event: { select: { allowRegistrationInMultipleVariants: true, ...requiredLinkedEventSelection } },
             quotas: {
                 orderBy: eventQuotaOrder,
@@ -79,8 +95,7 @@ export async function fixVariantPlaces(
             state: true,
             slotId: true,
             queuedAt: true,
-            manuallyPaid: true,
-            ledgerTransactions: { where: validTransactionFilter, select: { id: true }, take: 1 },
+            ...paidSelection,
             contact: { select: { email: true } },
             user: { select: { memberships: { select: membershipFilterSelection } } },
         },
@@ -105,12 +120,10 @@ export async function fixVariantPlaces(
     // the linked event fixes no places of its linking event.
     const maySeat = (registration: Registration) => seatHolders === null || registration.state === 'IN_QUOTA'
         || registration.userId === null || seatHolders.has(registration.userId)
-    const hasPaid = (registration: Registration) =>
-        registration.manuallyPaid || registration.ledgerTransactions.length > 0
     const evicted = quotas.flatMap(quota => {
         const over = quota.members.length - quota.places
         if (over <= 0) return []
-        const leaving = quota.members.filter(member => !hasPaid(member)).slice(-over)
+        const leaving = quota.members.filter(member => !isPaid(member)).slice(-over)
         if (leaving.length < over) {
             throw new Smorekopp(
                 'BAD PARAMETERS',
@@ -151,35 +164,18 @@ export async function fixVariantPlaces(
     })
 
     const requeued = evicted.filter(registration => waiting.includes(registration))
-    for (const registration of requeued) {
-        await eventSeatingOperations.internal.handOver.internalCall({
-            prisma: tx,
-            params: { registrationId: registration.id },
-        })
-    }
+    for (const registration of requeued) await sendToWaitingList(tx, variantId, registration.id)
 
     const joiningId = change.joining?.id
-    await Promise.all([
-        ...moves.map(({ registration, quotaId }) => tx.eventRegistration.update({
-            where: { id: registration.id },
-            data: {
-                state: 'IN_QUOTA',
-                quotaId,
-                waitingListVariantId: null,
-                promotedAt: promoted.includes(registration) && registration.id !== joiningId ? now : undefined,
-            },
-        })),
-        ...requeued.map(registration => tx.eventRegistration.update({
-            where: { id: registration.id },
-            data: {
-                state: 'WAITING_LIST',
-                quotaId: null,
-                waitingListVariantId: variantId,
-                promotedAt: null,
-                slotId: null,
-            },
-        })),
-    ])
+    await Promise.all(moves.map(({ registration, quotaId }) => tx.eventRegistration.update({
+        where: { id: registration.id },
+        data: {
+            state: 'IN_QUOTA',
+            quotaId,
+            waitingListVariantId: null,
+            promotedAt: promoted.includes(registration) && registration.id !== joiningId ? now : undefined,
+        },
+    })))
 
     const slotsGiven = slotsForSeated(variant.slots, quotas.flatMap(quota => quota.members), {
         joining: change.joining,
@@ -229,6 +225,30 @@ function slotsForSeated<SlotRow extends { id: number }>(
         given.set(registration.id, slot)
     }
     return given
+}
+
+/**
+ * Sends a registration with a place in the variant to its waiting list, without the seat, the slot and the time
+ * to pay that went with the place. It keeps its turn in the queue unless given another.
+ */
+export async function sendToWaitingList(
+    tx: Prisma.TransactionClient,
+    variantId: number,
+    registrationId: number,
+    queuedAt?: Date,
+) {
+    await eventSeatingOperations.internal.handOver.internalCall({ prisma: tx, params: { registrationId } })
+    await tx.eventRegistration.update({
+        where: { id: registrationId, quota: { variantId } },
+        data: {
+            state: 'WAITING_LIST',
+            quotaId: null,
+            waitingListVariantId: variantId,
+            queuedAt,
+            promotedAt: null,
+            slotId: null,
+        },
+    })
 }
 
 /**

@@ -2,14 +2,14 @@ import '@ow-server-only'
 import { eventSlotContract, eventSlotInternalContract } from './contract'
 import { slotsInWords } from './display'
 import { sameSlots, slotsOfSchedule } from './schedule'
-import { slotHolderForCompanySelection, slotScheduleSelection } from './constants'
+import { slotHolderForCompanySelection, slotScheduleSelection, slotTimesSelection } from './constants'
 import { readEventAccessOfVariant } from '@/services/events/access'
 import { eventRegistrationOperations } from '@/services/events/registration/operations'
 import { placesOf } from '@/services/events/quotas/placesOf'
+import { isPaid, paidFilter, paidSelection } from '@/services/events/registration/paymentStatus'
 import { registrantName } from '@/services/events/registration/registrantName'
 import { eventRegistrationQueueOrder, registrationsOfVariant } from '@/services/events/registration/queue'
 import { changedFields } from '@/lib/changedFields'
-import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import { ServiceError } from '@/services/error'
 import { defineOperation, defineSubOperation } from '@/services/serviceOperation'
 import type {
@@ -22,11 +22,6 @@ import type {
     SlotPlacing,
 } from './types'
 import type { Prisma } from '@/prisma-generated-pn-types'
-
-/** A registration that is paid for, by hand or through the ledger. */
-const hasPaid = {
-    OR: [{ manuallyPaid: true }, { ledgerTransactions: { some: validTransactionFilter } }],
-} as const satisfies Prisma.EventRegistrationWhereInput
 
 /**
  * Makes the schedule of a variant the one given, and holds its places to its slots: the quotas of
@@ -69,7 +64,7 @@ const saveSchedule = defineSubOperation(eventSlotInternalContract.saveSchedule, 
             const slots = schedule ? slotsOfSchedule(schedule) : []
             const savedSlots = await prisma.eventSlot.findMany({
                 where: { variantId },
-                select: { start: true, end: true },
+                select: slotTimesSelection,
                 orderBy: { start: 'asc' },
             })
             if (!sameSlots(savedSlots, slots)) changes = await replaceSlots(prisma, variantId, slots, placing)
@@ -106,7 +101,7 @@ export const eventSlotOperations = {
             const slots = await prisma.eventSlot.findMany({
                 where: { variantId: params.variantId },
                 orderBy: { start: 'asc' },
-                select: { id: true, start: true, end: true, registration: { select: { id: true } } },
+                select: { id: true, ...slotTimesSelection, registration: { select: { id: true } } },
             })
             return slots.map(({ registration, ...slot }) => ({ ...slot, free: registration === null }))
         },
@@ -122,15 +117,13 @@ export const eventSlotOperations = {
                 orderBy: { start: 'asc' },
                 select: {
                     id: true,
-                    start: true,
-                    end: true,
+                    ...slotTimesSelection,
                     registration: {
                         select: {
                             id: true,
                             user: { select: { firstname: true, lastname: true } },
                             contact: { select: { name: true } },
-                            manuallyPaid: true,
-                            ledgerTransactions: { where: validTransactionFilter, select: { id: true }, take: 1 },
+                            ...paidSelection,
                         },
                     },
                 },
@@ -146,7 +139,7 @@ export const eventSlotOperations = {
                     holder: registration && {
                         registrationId: registration.id,
                         name: registrantName(registration),
-                        paid: registration.manuallyPaid || registration.ledgerTransactions.length > 0,
+                        paid: isPaid(registration),
                     },
                 })),
                 withoutSlot: withoutSlot.map(({ id }) => id),
@@ -172,8 +165,7 @@ export const eventSlotOperations = {
                         orderBy: { start: 'asc' },
                         select: {
                             id: true,
-                            start: true,
-                            end: true,
+                            ...slotTimesSelection,
                             registration: { select: slotHolderForCompanySelection },
                         },
                     },
@@ -223,7 +215,7 @@ async function replaceSlots(
     // finds them waiting.
     await prisma.$queryRaw`SELECT id FROM "EventRegistration" WHERE id = ANY(${toWaitingList}) ORDER BY id FOR UPDATE`
     // A place that is paid for is not taken back by a placing, as `fixVariantPlaces` keeps it too.
-    if (await prisma.eventRegistration.count({ where: { id: { in: toWaitingList }, ...hasPaid } }) > 0) {
+    if (await prisma.eventRegistration.count({ where: { id: { in: toWaitingList }, ...paidFilter } }) > 0) {
         throw new ServiceError(
             'BAD PARAMETERS',
             'Noen som har betalt for plassen sin, er satt på ventelisten. Gi dem en tidsluke, eller meld dem av.'
@@ -278,7 +270,7 @@ async function readHolders(prisma: Prisma.TransactionClient, variantId: number) 
             id: true,
             userId: true,
             contact: { select: { email: true } },
-            slot: { select: { start: true, end: true } },
+            slot: { select: slotTimesSelection },
         },
     })
     return registrations.flatMap(({ slot, ...holder }) => (slot ? [{ ...holder, slot }] : []))

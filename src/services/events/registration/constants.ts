@@ -1,6 +1,7 @@
+import { paidSelection } from './paymentStatus'
 import { userBasicSelection, userCardSelection } from '@/services/users/constants'
+import { slotTimesSelection } from '@/services/events/slots/constants'
 import { expandedImageIncluder } from '@/services/images/subservice/constants'
-import { validTransactionFilter } from '@/services/ledger/transactions/constants'
 import type { DotEventReason, Prisma } from '@/prisma-generated-pn-types'
 
 const variantSelection = { select: { id: true, name: true, order: true } } as const
@@ -35,8 +36,8 @@ export const eventRegistrationSelectionDetailed = {
     ...listPlaceSelection,
     note: true,
     attendedAt: true,
-    manuallyPaid: true,
-    slot: { select: { start: true, end: true } },
+    ...paidSelection,
+    slot: { select: slotTimesSelection },
     user: {
         select: {
             ...userCardSelection,
@@ -46,10 +47,6 @@ export const eventRegistrationSelectionDetailed = {
         },
     },
     contact: true,
-    ledgerTransactions: {
-        where: validTransactionFilter,
-        select: { id: true },
-    },
 } satisfies Prisma.EventRegistrationSelect
 
 /** What someone registered may be given a dot for. A deregistration's are given as it is approved. */
@@ -108,11 +105,9 @@ export const upcomingRegistrationOfUserSelection = {
 } as const satisfies Prisma.EventRegistrationSelect
 
 /**
- * How long a sign-up, a sign-off or a switch of slot may wait for its turn and take, in milliseconds. They queue on the
- * lock of the event when its registration opens, and with Prisma's 2 and 5 seconds those at the back
- * of the queue were turned away and told to try again. An administrator's change to the registrations or the
- * seating, dots given at the event, and a deletion of it, wait in the same queue and have them too. So has a save of
- * the setup, which may pay back everyone registered, and the worker that requeues the unpaid.
+ * How long a change of an event may wait for its turn and take, in milliseconds, for every change under
+ * `underEventLock` and for the deletion of the event. They queue on the event's lock, and with Prisma's 2 and 5
+ * seconds those at the back of the queue as registration opens were turned away and told to try again.
  */
 export const registrationQueueTransaction = { maxWait: 30_000, timeout: 30_000 } as const
 

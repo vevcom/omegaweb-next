@@ -1,10 +1,7 @@
 import '@ow-server-only'
-import { registrationQueueTransaction } from './constants'
-import { fixVariantPlaces, notifyPromoted } from './fixState'
+import { changePlaces, fixVariantPlaces, sendToWaitingList } from './fixState'
 import { PAYMENT_HOURS_AFTER_PROMOTION } from './paymentDeadline'
-import { lockEvent } from './queue'
 import { requeuedMail } from './requeuedMail'
-import { eventSeatingOperations } from '@/services/events/seating/operations'
 import logger from '@/lib/logger'
 import { prisma } from '@/prisma-pn-client-instance'
 import { validTransactionFilter } from '@/services/ledger/transactions/constants'
@@ -42,8 +39,8 @@ function unpaidPastDeadline(now: Date): Prisma.EventRegistrationWhereInput {
     }
 }
 
-/** Rolls the move back when no one else in the queue can take the place. */
-class SeatedAgain extends Error {}
+/** Leaves the registration where it is, when it need not move or no one else in the queue can take the place. */
+class KeepsPlace extends Error {}
 
 /**
  * Sends the first registration whose time to pay has run out to the back of the waiting list and
@@ -77,10 +74,9 @@ export async function requeueNextUnpaidRegistration() {
 
         // One registration that keeps failing must not hold up the others.
         try {
-            const promoted = await moveToBackOfQueue(candidate.id, event.id, variantId)
-            if (!promoted) continue
+            const moved = await moveToBackOfQueue(candidate.id, event.id, variantId)
+            if (!moved) continue
 
-            await notifyPromoted(prisma, event.id, promoted)
             if (candidate.user) {
                 await requeuedMail.sendOrLog.internalCall({
                     data: {
@@ -98,39 +94,28 @@ export async function requeueNextUnpaidRegistration() {
     return false
 }
 
-/** Returns who got a place from the move, or null if the registration stays where it is. */
+/** Returns whether the registration moved, and its place went to someone else. */
 async function moveToBackOfQueue(registrationId: number, eventId: number, variantId: number) {
     try {
-        return await prisma.$transaction(async tx => {
-            await lockEvent(tx, eventId)
+        await changePlaces(prisma, eventId, async tx => {
             // createPayment holds this row lock, not the event's, so it settles who got there first.
             await tx.$queryRaw`SELECT id FROM "EventRegistration" WHERE id = ${registrationId} FOR UPDATE`
             const stillUnpaid = await tx.eventRegistration.findFirst({
                 where: { id: registrationId, ...unpaidPastDeadline(new Date()) },
                 select: { id: true, slotId: true },
             })
-            if (!stillUnpaid) return null
+            if (!stillUnpaid) throw new KeepsPlace()
 
-            await eventSeatingOperations.internal.handOver.internalCall({ prisma: tx, params: { registrationId } })
-            await tx.eventRegistration.update({
-                where: { id: registrationId },
-                data: {
-                    state: 'WAITING_LIST',
-                    quotaId: null,
-                    waitingListVariantId: variantId,
-                    queuedAt: new Date(),
-                    promotedAt: null,
-                    slotId: null,
-                },
-            })
+            await sendToWaitingList(tx, variantId, registrationId, new Date())
             const promoted = await fixVariantPlaces(tx, variantId, { freedSlotId: stillUnpaid.slotId })
             if (promoted.length === 0 || promoted.some(registration => registration.id === registrationId)) {
-                throw new SeatedAgain()
+                throw new KeepsPlace()
             }
-            return promoted
-        }, registrationQueueTransaction)
+            return { promoted }
+        })
+        return true
     } catch (error) {
-        if (error instanceof SeatedAgain) return null
+        if (error instanceof KeepsPlace) return false
         throw error
     }
 }
