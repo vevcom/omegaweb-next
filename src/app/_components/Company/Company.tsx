@@ -64,6 +64,8 @@ export default function Company({
     return (
         <div className={`
             relative flex flex-col h-full p-2 border rounded-round transition-[background-color,border-color] duration-300
+            has-[>button:focus-visible]:outline-2 has-[>button:focus-visible]:outline-primary
+            has-[>button:focus-visible]:-outline-offset-2
             ${sponsorTierClass[company.sponsorTier]}
         `}>
             <div className="relative mb-2">
