@@ -1,9 +1,10 @@
+import ChannelAccess from '@/app/(omegaweb)/admin/notification-channels/ChannelAccess'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { notificationMethodsArray, notificationMethodsDisplayMap } from '@/services/notifications/constants'
-import type { ExpandedNotificationChannel } from '@/services/notifications/types'
+import type { ChannelWithAccess } from '@/services/notifications/channels/types'
 
 /** A special channel as its config has it. It is the code's, so there is nothing to edit here. */
-export default function SpecialChannelInfo({ channel }: { channel: ExpandedNotificationChannel }) {
+export default function SpecialChannelInfo({ channel }: { channel: ChannelWithAccess }) {
     const methods = notificationMethodsArray
         .filter(method => channel.availableMethods[method])
         .map(method => notificationMethodsDisplayMap[method])
@@ -21,6 +22,7 @@ export default function SpecialChannelInfo({ channel }: { channel: ExpandedNotif
                 </p>
                 <p>Beskrivelse: {channel.description || '—'}</p>
                 <p>Tilgjengelige metoder: {methods.length ? methods.join(', ') : 'ingen'}</p>
+                <p>Hvem har tilgang: <ChannelAccess access={channel.access} /></p>
             </div>
         </PageWrapper>
     )

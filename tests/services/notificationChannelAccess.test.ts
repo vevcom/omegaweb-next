@@ -75,6 +75,19 @@ describe('the access to a channel', () => {
         }
     })
 
+    test('of a manual channel with a visibility is theirs who pass it, who alone are offered it and sent to', async () => {
+        const root = await rootNotificationChannel.read.internalCall({})
+        const { id: channelId } = await createManualChannel(root.id, [{ conditions: [activeMembersOf(groupId)] }])
+        await subscribe([member, outsider], channelId)
+        expect(await whoHasAccess(channelId)).toEqual([member.id])
+        expect(await recipientsOf(channelId)).toEqual([member.id])
+        expect(await recipientsOf(channelId, [outsider.id])).toEqual([])
+        const { channels } = await notificationSubscriptionOperations.readChannels.internalCall({
+            params: { userId: outsider.id },
+        })
+        expect(channels.map(channel => channel.id)).not.toContain(channelId)
+    })
+
     test('of a manual channel is every user\'s, also under one that is not', async () => {
         const ombul = await newOmbulNotificationChannel.read.internalCall({})
         expect(await whoHasAccess((await createManualChannel(ombul.id)).id)).toEqual([member.id, outsider.id])
@@ -294,9 +307,15 @@ async function createGroupOf(userId: number) {
     return group.id
 }
 
-async function createManualChannel(parentId: number) {
+async function createManualChannel(parentId: number, visibilityRequirements: VisibilityRequirement[] = []) {
     const channel = await manualNotificationChannelOperations.create.internalCall({
-        data: { name: 'test-access', description: '', parentId, availableMethods: allNotificationMethodsOn },
+        data: {
+            name: 'test-access',
+            description: '',
+            parentId,
+            availableMethods: allNotificationMethodsOn,
+            visibilityRequirements,
+        },
     })
     channelIds.push(channel.id)
     return channel
