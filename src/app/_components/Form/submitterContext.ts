@@ -1,50 +1,76 @@
 'use client'
-import { createContext } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { FormStore, SubmitState } from './formStore'
 import type { SaveStatus } from '@/components/UI/SaveStatusIcon'
 import type { Colors } from '@/components/UI/SubmitButton'
 import type { ErrorMessage } from '@/services/error'
 
-/**
- * What a part of a form reads of the submitter it is inside, whichever submitter that is: the state
- * of its save and of its submit, whether a submit would start now, the errors that belong to no
- * field, how many submits it has refused, whether it is disabled, the colour of its button and
- * whether it renders a `<form>`, and nothing of its values. It is null outside every submitter.
- */
+/** What a part of a form may ask of the submitter it is inside, whichever that is. It is null outside every submitter. */
 export const SubmitterContext = createContext<SubmitterState | null>(null)
 
-export type SubmitterState = {
-    subscribe: (listener: () => void) => () => void,
-    saveStatus: () => SaveStatus,
-    submitState: () => SubmitState,
+type SubmitterState = SelfSavingState | SubmittedState
+
+type SelfSavingState = ReadOfForm & { saves: 'BY_ITSELF' }
+
+type SubmittedState = ReadOfForm & {
+    saves: 'WHEN_SUBMITTED',
     takesSubmit: () => boolean,
-    generalErrors: () => ErrorMessage[],
-    refusals: () => number,
     disabled: boolean,
     submitColor: Colors,
-    /** A form that saves itself renders none, and so may hold other submitters. */
-    rendersForm: boolean,
 }
 
-export function submitterStateOf(
-    store: FormStore,
-    { disabled, submitColor, rendersForm, leaving = false }: {
-        disabled: boolean,
-        submitColor: Colors,
-        rendersForm: boolean,
-        /** From a success until the page or the pop-up of the form is gone, when it takes no submit. */
-        leaving?: boolean,
-    },
-): SubmitterState {
+type ReadOfForm = {
+    subscribe: Subscribe,
+    saveStatus: () => SaveStatus,
+    submitState: () => SubmitState,
+    generalErrors: () => ErrorMessage[],
+    refusals: () => number,
+}
+
+export function selfSavingStateOf(store: FormStore): SubmitterState {
+    return { ...readOf(store), saves: 'BY_ITSELF' }
+}
+
+export function submittedStateOf(store: FormStore, { disabled, submitColor, leaving = false }: {
+    disabled: boolean,
+    submitColor: Colors,
+    leaving?: boolean,
+}): SubmitterState {
+    return {
+        ...readOf(store),
+        saves: 'WHEN_SUBMITTED',
+        takesSubmit: () => !leaving && store.takesSubmit(),
+        disabled,
+        submitColor,
+    }
+}
+
+export function useSubmitter(part: string): SubmitterState {
+    const submitter = useContext(SubmitterContext)
+    if (!submitter) throw new Error(`${part} is not inside a submitter.`)
+    return submitter
+}
+
+export function useSubmitterWithButton(part: string): SubmittedState {
+    const submitter = useSubmitter(part)
+    if (submitter.saves === 'BY_ITSELF') {
+        throw new Error(`${part} is inside a form that saves itself, which has no submit.`)
+    }
+    return submitter
+}
+
+export function useReading<Value>(subscribe: Subscribe, read: () => Value): Value {
+    return useSyncExternalStore(subscribe, read, read)
+}
+
+type Subscribe = (listener: () => void) => () => void
+
+function readOf(store: FormStore): ReadOfForm {
     return {
         subscribe: store.subscribeToForm,
         saveStatus: store.saveStatus,
         submitState: store.submitState,
-        takesSubmit: () => !leaving && store.takesSubmit(),
         generalErrors: store.generalErrors,
         refusals: store.refusals,
-        disabled,
-        submitColor,
-        rendersForm,
     }
 }

@@ -1,5 +1,5 @@
 import { createFormStore } from '@/components/Form/formStore'
-import { submitterStateOf } from '@/components/Form/submitterContext'
+import { submittedStateOf } from '@/components/Form/submitterContext'
 import { defineSoftCheck, softIssuesOf } from '@/services/softCheck'
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals'
 import type { FormStore, FormValues } from '@/components/Form/formStore'
@@ -532,20 +532,20 @@ describe('a form that saves itself', () => {
         expect(store.errors('markdown').map(issue => issue.message)).toEqual(['For lang'])
     })
 
-    test('its parts are handed the state of its save and submit, errors, refusals, disabled, colour and whether it '
-        + 'renders a form, no value', () => {
+    test('its parts are handed the state of its save and submit, errors, refusals, disabled, colour and how it '
+        + 'saves, no value', () => {
         const store = createFormStore(nothingRefused, { markdown: 'hemmelig' })
         store.mount('markdown', '')
 
-        const handed = submitterStateOf(store, { disabled: false, submitColor: 'primary', rendersForm: true })
+        const handed = submittedStateOf(store, { disabled: false, submitColor: 'primary' })
 
         expect(Object.keys(handed).sort())
             .toEqual([
                 'disabled',
                 'generalErrors',
                 'refusals',
-                'rendersForm',
                 'saveStatus',
+                'saves',
                 'submitColor',
                 'submitState',
                 'subscribe',

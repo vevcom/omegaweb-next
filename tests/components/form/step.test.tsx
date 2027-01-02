@@ -3,7 +3,7 @@ import { createFormStore } from '@/components/Form/formStore'
 import { createActionError } from '@/services/actionError'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
-import type { FormValues } from '@/components/Form/formStore'
+import type { FormStore, FormValues } from '@/components/Form/formStore'
 import type { Awaitable } from '@/lib/awaitable'
 import type { ActionReturn } from '@/services/actionTypes'
 
@@ -19,18 +19,21 @@ jest.mock('../../../src/hooks/useSiteRouter', () => ({
 jest.mock('../../../src/hooks/useDomainContext', () => ({ __esModule: true, default: () => ({ path: '/' }) }))
 const loading = Promise.all([
     import('./resultFixtures'),
-    import('@/components/Form/MakeForm'),
+    import('@/components/Form/steps'),
     import('@/components/Form/Form'),
+    import('@/components/Form/sending'),
 ])
 let fixtures: Awaited<typeof loading>[0]
-let saveThroughSteps: Awaited<typeof loading>[1]['saveThroughSteps']
+let throughSteps: Awaited<typeof loading>[1]['saveThroughSteps']
 let Form: Awaited<typeof loading>[2]['Form']
+let takenBySchema: Awaited<typeof loading>[3]['takenBySchema']
 
 beforeAll(async () => {
-    const [loadedFixtures, loadedSubmitter, loadedForm] = await loading
+    const [loadedFixtures, loadedSteps, loadedForm, loadedSending] = await loading
     fixtures = loadedFixtures
-    saveThroughSteps = loadedSubmitter.saveThroughSteps
+    throughSteps = loadedSteps.saveThroughSteps
     Form = loadedForm.Form
+    takenBySchema = loadedSending.takenBySchema
 })
 
 type Key = { key: string }
@@ -299,6 +302,16 @@ describe('a step', () => {
             .toThrow('A step is inside another submitter')
     })
 })
+
+/** Starts a submit, and saves what it started with, as a press does. */
+async function saveThroughSteps(
+    store: FormStore,
+    steps: ReturnType<typeof stepsOf>,
+    send: (values: Sent) => Promise<ActionReturn<Key>>,
+) {
+    const submitted = store.startSubmit()
+    return submitted && throughSteps(store, takenBySchema<Sent>(submitted), steps, send)
+}
 
 function typedStore(check: (values: FormValues) => { path?: string[], message: string }[] = () => []) {
     const store = createFormStore(check)

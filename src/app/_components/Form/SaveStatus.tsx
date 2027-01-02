@@ -1,13 +1,10 @@
 'use client'
-import { SubmitterContext } from './submitterContext'
+import { useReading, useSubmitter } from './submitterContext'
 import SaveStatusIcon from '@/components/UI/SaveStatusIcon'
-import { useContext, useSyncExternalStore } from 'react'
 
 /** Where the form around it is in saving itself, as an icon in the top right corner of the form. */
 export default function SaveStatus() {
-    const submitter = useContext(SubmitterContext)
-    if (!submitter) throw new Error('Form.SaveStatus is not inside a submitter.')
-    const status = useSyncExternalStore(submitter.subscribe, submitter.saveStatus, submitter.saveStatus)
+    const submitter = useSubmitter('Form.SaveStatus')
 
-    return <SaveStatusIcon status={status} />
+    return <SaveStatusIcon status={useReading(submitter.subscribe, submitter.saveStatus)} />
 }

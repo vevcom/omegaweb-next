@@ -1,4 +1,5 @@
-import { bindParams, useAuthorizerDecided } from './decidedCapability'
+import { callOf } from './callOf'
+import { useAuthorizerDecided } from './decidedCapability'
 import { walked } from '@/lib/capabilities/bound'
 import { useSession } from '@/auth/session/useSession'
 import { createActionError } from '@/services/actionError'
@@ -85,19 +86,10 @@ async function send<Params, Data, EntryAuthorizer extends AnyEntryAuthorizer, Re
 ): Promise<ActionReturn<Result>> {
     if (refusal) return createActionError(refusal)
     const { params, data }: { params?: Params, data?: Data } = runInput
-    const bound = bindParams(capability, params, implementationParams)
-    if (bound.data === undefined) return attempt(bound.action)
-    const parsed = parseData(bound.data, data)
+    const call = callOf(capability, { params, implementationParams })
+    if (call.data === undefined) return call.send()
+    const parsed = parseData(call.data, data)
     if (!parsed.success) return createActionError('BAD DATA', parsed.error.issues)
     if (data === undefined) throw new Error('A capability that takes data was run without it.')
-    const { action } = bound
-    return attempt(() => action({ data }))
-}
-
-async function attempt<Result>(call: () => Promise<ActionReturn<Result>>): Promise<ActionReturn<Result>> {
-    try {
-        return await call()
-    } catch {
-        return createActionError('UNKNOWN ERROR')
-    }
+    return call.send(data)
 }

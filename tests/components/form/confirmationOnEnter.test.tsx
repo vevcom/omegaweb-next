@@ -1,7 +1,7 @@
 import { propsOf, textOf } from 'tests/fakeDocument'
 import { createFormStore } from '@/components/Form/formStore'
 import { UnstyledSubmitButton } from '@/components/Form/SubmitParts'
-import { SubmitterContext, submitterStateOf } from '@/components/Form/submitterContext'
+import { SubmitterContext, submittedStateOf } from '@/components/Form/submitterContext'
 import SubmitButton from '@/components/UI/SubmitButton'
 import PopUpProvider from '@/contexts/PopUp'
 import { describe, expect, jest, test } from '@jest/globals'
@@ -134,10 +134,9 @@ async function mounted(button: ReactNode, onSubmit = jest.fn()) {
 }
 
 function unstyledOf(store: FormStore) {
-    return <SubmitterContext.Provider value={submitterStateOf(store, {
+    return <SubmitterContext.Provider value={submittedStateOf(store, {
         disabled: false,
         submitColor: 'primary',
-        rendersForm: true,
     })}>
         <UnstyledSubmitButton confirmation={confirmation}>Slett</UnstyledSubmitButton>
     </SubmitterContext.Provider>

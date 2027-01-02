@@ -1,7 +1,7 @@
 import { Session } from '@/auth/session/Session'
 import { createFormStore } from '@/components/Form/formStore'
 import { SubmitError, UnstyledSubmitButton } from '@/components/Form/SubmitParts'
-import { SubmitterContext, submitterStateOf } from '@/components/Form/submitterContext'
+import { SubmitterContext, submittedStateOf } from '@/components/Form/submitterContext'
 import { beforeAll, describe, expect, jest, test } from '@jest/globals'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { FormStore } from '@/components/Form/formStore'
@@ -181,7 +181,7 @@ function unavailable(store: FormStore, buttons: ReactNode) {
 
 function renderedUnder(store: FormStore, part: ReactNode, { disabled = false } = {}) {
     return renderToStaticMarkup(
-        <SubmitterContext.Provider value={submitterStateOf(store, { disabled, submitColor: 'primary', rendersForm: true })}>
+        <SubmitterContext.Provider value={submittedStateOf(store, { disabled, submitColor: 'primary' })}>
             {part}
         </SubmitterContext.Provider>
     ).replace(/\s+/g, ' ').replace(/class=" /g, 'class="').replace(/ "/g, '"')

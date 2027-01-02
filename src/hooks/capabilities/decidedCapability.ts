@@ -8,24 +8,6 @@ import type { ActionReturn } from '@/services/actionTypes'
 import type { AnyEntryAuthorizer, EntryAuthorizerData } from '@/services/serviceContract'
 import type { z } from 'zod'
 
-/**
- * What a form submits with, given what an owner gives: the capability's authorizer decided with its data,
- * and its action with the implementation params bound, which takes the params the form is given.
- */
-export function useSubmission<
-    Params,
-    Data,
-    EntryAuthorizer extends AnyEntryAuthorizer,
-    ImplementationParams,
-    Result = unknown,
->(
-    capability: CallableCapability<Params, Data, EntryAuthorizer, ImplementationParams, Result>,
-    given: { implementationParams?: ImplementationParams, authorizerData?: EntryAuthorizerData<EntryAuthorizer> },
-): Submission<Params, Data, Result> {
-    const verdict = useVerdict(capability, given.authorizerData)
-    return { verdict, decide: params => ({ ...verdict, ...bindParams(capability, params, given.implementationParams) }) }
-}
-
 /** The capability's authorizer decided with its data for the user who is signed in. */
 export function useVerdict<EntryAuthorizer extends AnyEntryAuthorizer>(
     capability: { readonly authorizer: EntryAuthorizer },
@@ -54,12 +36,6 @@ export function authorizerDecided<EntryAuthorizer extends AnyEntryAuthorizer>(
     return authorizerOfRequest({ capability, authorizerData }).auth(session)
 }
 
-/** What a form submits with: the verdict of the authorizer, and the action bound to the params the form is given. */
-type Submission<Params, Data, Result = unknown> = {
-    verdict: Verdict,
-    decide: (params: Params | undefined) => DecidedCapability<Data, Result>,
-}
-
 /** Whether the authorizer of a capability passes for the session. */
 export type Verdict = { readonly authorized: boolean }
 
@@ -86,8 +62,6 @@ export type CallableCapability<
 export type ParamsInput<Params> = InputPart<'params', Params, [Params] extends [never] ? true : false>
 
 export type DataInput<Data> = InputPart<'data', Data, [Data] extends [never] ? true : false>
-
-export type DecidedCapability<Data, Result = unknown> = Verdict & BoundAction<Data, Result> & Guard
 
 type BoundAction<Data, Result> =
     | { readonly data: InputSchema<Data>, readonly action: (data: DataSent<Data>) => Returned<Result> }
@@ -140,7 +114,7 @@ type TakingData<Data, Result = unknown> =
     & BoundAction<Data, Result>
     & { readonly implementationParams: undefined, readonly params: undefined }
 
-type InputSchema<Input> = z.ZodType<unknown, z.ZodTypeDef, Input>
+export type InputSchema<Input> = z.ZodType<unknown, z.ZodTypeDef, Input>
 
 /**
  * A key that is given its value, or that may only be left out when there is none. It is two mapped types and not
