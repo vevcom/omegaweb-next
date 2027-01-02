@@ -17,9 +17,7 @@ til det, ber du en som styrer bedriftene, om å gjøre det.
    ned til den. På datamaskin ligger den til høyre. Trykker du på logoen en gang til, velger du bedriften bort.
 4. Velg **Type**, og sett **Søknadsfrist**. Skru på **Løpende** hvis det ikke er noen fast frist. Du må sette en dato
    likevel. Den vises i lista, mens det står «Løpende frist» på annonsen.
-5. Trykk **Opprett** én gang. Vinduet blir stående åpent selv om annonsen er lagret. Lukk det med krysset.
-
-Annonsen ligger nå i lista.
+5. Trykk **Opprett**. Vinduet lukkes, og annonsen ligger i lista.
 
 ## Skriv teksten
 
@@ -51,4 +49,3 @@ Annonsen blir liggende selv om fristen er ute.
 - Du ser ikke **Ny**: du har ikke tilgang til å lage jobbannonser.
 - «Velg en bedrift»: trykk på logoen til en bedrift i lista. Navnet skal stå i feltet **Bedrift**.
 - «Søknadsfrist er ugyldig»: sett både dato og klokkeslett, også når fristen er løpende.
-- Annonsen ligger der to ganger: du trykket **Opprett** på nytt. Slett den ene.

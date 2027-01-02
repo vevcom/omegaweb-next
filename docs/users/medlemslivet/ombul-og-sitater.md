@@ -25,12 +25,11 @@ men nettsiden lagrer hvem som la det ut.
 ## Del et rykte
 
 1. Velg **Bulshit** i menyen, og trykk **Ny**.
-2. Skriv ryktet under **Bulshit**. Siden setter selv «Ryktes at» foran, så begynn med resten av setningen.
+2. Skriv resten av setningen under **Ryktes at …**. Siden setter selv de to første ordene foran.
 3. Trykk **Legg til**.
-4. Lukk vinduet med krysset. Det blir stående åpent med teksten i, og trykker du en gang til, legger du ut ryktet to
-   ganger.
 
-Ryktet ligger øverst i lista. Ingen får varsel. Navnet ditt vises ikke ved ryktet, men nettsiden lagrer hvem som la det ut.
+Vinduet lukkes, og ryktet ligger øverst i lista. Ingen får varsel. Navnet ditt vises ikke ved ryktet, men nettsiden
+lagrer hvem som la det ut.
 
 ## Les gjennom først
 

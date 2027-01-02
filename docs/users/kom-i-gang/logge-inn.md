@@ -26,7 +26,8 @@ Etterpå logger du inn med det nye passordet.
 
 ## Hvis det ikke virker
 
-- «Feil brukernavn eller passord :(»: prøv igjen, eller få nytt passord som over. Det samme står hvis kontoen er
-  [arkivert](../profilen/arkivere-kontoen.md). Da må en administrator åpne den.
+- «Feil brukernavn eller passord :(»: prøv igjen, eller få nytt passord som over.
+- «Brukeren er arkivert.»: bare en administrator kan åpne kontoen igjen. Se [Arkiver
+  kontoen](../profilen/arkivere-kontoen.md).
 - Det kommer ingen e-post: siden sier det samme enten adressen er kjent eller ikke. Sjekk søppelposten, og at du brukte
   adressen som står på brukeren din.

@@ -20,8 +20,8 @@ samme tid, vises den som ble laget sist.
 1. Trykk på promoen i lista.
 2. Endre det du vil, og trykk **Oppdater promo**.
 
-Skal bildet byttes, trykker du **Endre bilde**. Gi bildet et **Navn**, skriv hva det viser i **Alternativ tekst**, velg
-**Fil**, og trykk **Last opp**.
+Skal bildet byttes, trykker du **Endre bilde**, velger **Fil** og trykker **Last opp**. **Navn** og **Alternativ tekst**
+er fylt ut fra det gamle bildet, så rett dem først hvis de ikke passer til det nye.
 
 **Slett promo** tar den bort for godt.
 

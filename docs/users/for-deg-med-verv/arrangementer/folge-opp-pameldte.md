@@ -10,10 +10,13 @@ Her ser du hvem som kommer, melder på andre, holder orden på betaling og sende
 
 I den detaljerte visningen kan du også:
 
-- trykke **Marker betalt** når noen har betalt på en annen måte,
+- trykke **Marker betalt** når noen har betalt på en annen måte, og **Fjern betalt** hvis det ble feil,
 - flytte noen til en annen kvote eller en ledig tidsluke med **Flytt**,
 - bruke pilene for å endre rekkefølgen på ventelisten,
 - melde noen av med **Slett**. Har de betalt på nettsidene, får de pengene tilbake på kontoen sin.
+
+Står det over lista at noen ber om å bli meldt av, svarer du under **Administrer**. Se [Svar dem som vil meldes
+av](svare-pa-avmelding.md).
 
 ## Meld på andre
 
@@ -29,8 +32,9 @@ Skriv allergier for en gjest i **Notat**. Er påmeldingen delt i tidsluker, velg
 1. Trykk **Administrer**, og så **Varsle**.
 2. Velg mottakere under **Til**: **Alle som kan melde seg på** eller **De som er meldt på**.
 3. Skriv **Tittel** og **Melding**, og trykk **Send varsel**.
+4. Les over, og svar **Ja**. Et varsel som er sendt, kan ikke trekkes tilbake.
 
-Trykk **Send betalingspåminnelse** for å minne dem som har plass, men ikke har betalt.
+Trykk **Send betalingspåminnelse** og svar **Ja** for å minne dem som har plass, men ikke har betalt.
 
 Varselet er på vei når det står «Varslingen er lagt til i køen.» Det kan ta en stund før alle har fått det. Bare de som
 følger med på varslinger om den typen arrangement, får et vanlig varsel.

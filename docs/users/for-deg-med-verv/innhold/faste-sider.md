@@ -10,8 +10,7 @@ dem.
 ## Forsiden for dem som ikke er logget inn
 
 1. Gå til forsiden, og trykk **Gå til utlogget forside** øverst til høyre.
-2. Skru på redigeringsmodus. Du kan endre tekstene, bildene og knappene med lenker. Bildene må du endre på en
-   datamaskin.
+2. Skru på redigeringsmodus. Du kan endre tekstene, bildene og knappene med lenker.
 3. For å endre en lenke trykker du på den, retter **Tekst** og **URL**, og trykker **Endre lenke**.
 4. Trykk **Gå til innlogget forside** når du er ferdig.
 
@@ -31,7 +30,7 @@ Siden er for dem som skal begynne på studiet. Den står i menyen bare for dem s
 Siden sier hva man gjør når man har opplevd noe som ikke skal skje i Omega. Alle som er logget inn, kan lese den.
 
 - På datamaskin trykker du på skjoldet ved siden av søket.
-- På telefon trykker du **Vilkår og personvern** nederst på forsiden, og så **varsle her** nederst på den siden.
+- På telefon åpner du menyen, og trykker **Varsling** under **Søk**.
 
 ## Hytta
 

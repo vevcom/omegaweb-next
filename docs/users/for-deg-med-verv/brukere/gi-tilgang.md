@@ -38,7 +38,7 @@ De grå rutene kan ikke velges. De tilgangene må gis til grupper.
 ## Hvis det ikke virker
 
 - Du ser ikke **Gruppetilganger** eller **Standardtilganger**: du har ikke tilgang til å styre tilganger.
-- Du ser **Gruppetilganger** i menyen, men får ikke åpnet siden, eller du ser ikke **Tilganger** på profilen til andre:
-  du har lov til å endre tilganger, men ikke til å se hvem som har hva. Be en som styrer tilgangene om å gi deg det også.
+- Du ser ikke **Tilganger** på profilen til andre: du har ikke lov til å se hvem som har hva. Be en som styrer
+  tilgangene, om å gi deg det.
 - Personen får fortsatt ikke gjøre det: sjekk at personen er aktivt medlem av gruppen, og be dem laste siden på nytt.
 - «Denne tilgangen kan ikke være en standardtilgang»: gi den til en gruppe i stedet.
