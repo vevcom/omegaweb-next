@@ -22,6 +22,7 @@ import type { ExpandedJobAd, SimpleJobAd } from './types'
 import type { JobAdDeadlineKind, JobAdStatistics, Prisma } from '@/prisma-generated-pn-types'
 import type { SearchFindArgs } from '@/services/search/implement'
 import type { PageKitConfig } from '@/lib/routes/pageKit'
+import type { Awaitable } from '@/lib/awaitable'
 
 const read = defineOperation(jobAdContract.read, {
     read: true,
@@ -126,14 +127,12 @@ export const jobAdOperations = {
         authorizerData: ({ params }) => ({ companyId: params.companyId }),
         operation: async ({ prisma, params }): Promise<SimpleJobAd[]> => {
             const now = new Date()
-            const [active, inactive] = await Promise.all([activeJobAdWhere(now), inactiveJobAdWhere(now)].map(where => (
-                prisma.jobAd.findMany({
-                    orderBy: activeJobAdOrdering,
-                    where: { companyId: params.companyId, ...where },
-                    include: simpleArticleAndCompanyIncluder,
-                })
-            )))
-            return [...active, ...inactive].map(jobAd => toSimpleJobAd(jobAd, now))
+            const jobAds = await findActiveFirst(now, where => prisma.jobAd.findMany({
+                orderBy: activeJobAdOrdering,
+                where: { AND: [{ companyId: params.companyId }, where] },
+                include: simpleArticleAndCompanyIncluder,
+            }))
+            return jobAds.map(jobAd => toSimpleJobAd(jobAd, now))
         }
     }),
     /**
@@ -185,27 +184,25 @@ export const jobAdOperations = {
     search: implementSearchOperation(jobAdContract.search, {
         find: async ({ prisma, query, take }: SearchFindArgs<undefined, PageKitConfig>) => {
             const now = new Date()
-            const [active, inactive] = await Promise.all([activeJobAdWhere(now), inactiveJobAdWhere(now)].map(where => (
-                prisma.jobAd.findMany({
-                    take,
-                    where: {
-                        AND: [where, {
-                            OR: [
-                                { article: { name: { contains: query, mode: 'insensitive' } } },
-                                { company: { name: { contains: query, mode: 'insensitive' } } },
-                            ],
-                        }],
-                    },
-                    orderBy: activeJobAdOrdering,
-                    select: {
-                        id: true,
-                        ...jobAdActivitySelection,
-                        article: { select: { name: true } },
-                        company: { select: { name: true } },
-                    },
-                })
-            )))
-            return [...active, ...inactive].slice(0, take).map(jobAd => withActive(jobAd, now))
+            const jobAds = await findActiveFirst(now, where => prisma.jobAd.findMany({
+                take,
+                where: {
+                    AND: [where, {
+                        OR: [
+                            { article: { name: { contains: query, mode: 'insensitive' } } },
+                            { company: { name: { contains: query, mode: 'insensitive' } } },
+                        ],
+                    }],
+                },
+                orderBy: activeJobAdOrdering,
+                select: {
+                    id: true,
+                    ...jobAdActivitySelection,
+                    article: { select: { name: true } },
+                    company: { select: { name: true } },
+                },
+            }))
+            return jobAds.slice(0, take).map(jobAd => withActive(jobAd, now))
         },
         toSearchResult: (jobAd, config) => ({
             key: `job-ad-${jobAd.id}`,
@@ -253,27 +250,14 @@ export const jobAdOperations = {
         ),
         beforeRun: externalOnly,
     }),
-    /** Counts each of the ads that is active once, and leaves out the others, as every count here does. */
     countShown: defineOperation(jobAdContract.countShown, {
         read: false,
-        operation: async ({ prisma, params }) => {
-            const jobAds = await prisma.jobAd.findMany({
-                where: { id: { in: params.countedIds }, ...activeJobAdWhere(new Date()) },
-                select: { id: true },
-            })
-            await Promise.all(jobAds.map(({ id }) => count(prisma, id, 'shown')))
-        },
+        operation: ({ prisma, params }) => countActive(prisma, { id: { in: params.countedIds } }, 'shown'),
     }),
     countOpened: defineOperation(jobAdContract.countOpened, {
         read: false,
         authorizerData: ({ prisma, params }) => companyOfCounted(prisma, params.countedId),
-        operation: async ({ prisma, params }) => {
-            const jobAd = await prisma.jobAd.findFirst({
-                where: { id: params.countedId, ...activeJobAdWhere(new Date()) },
-                select: { id: true },
-            })
-            if (jobAd) await count(prisma, jobAd.id, 'opened')
-        },
+        operation: ({ prisma, params }) => countActive(prisma, { id: params.countedId }, 'opened'),
     }),
     /** Counts the press of an ad's apply button. */
     followApplyLink: cmsLinkOperations.follow.implement(jobAdContract.followApplyLink, {
@@ -281,17 +265,10 @@ export const jobAdOperations = {
         ownershipCheck: ({ prisma, params, implementationParams }) => (
             ownsApplyLink(prisma, implementationParams.jobAdId, params.linkId)
         ),
-        afterRun: async ({ prisma, implementationParams }) => {
-            const jobAd = await prisma.jobAd.findFirst({
-                where: {
-                    id: implementationParams.jobAdId,
-                    applyLink: { url: { not: '' } },
-                    ...activeJobAdWhere(new Date()),
-                },
-                select: { id: true },
-            })
-            if (jobAd) await count(prisma, jobAd.id, 'applyClicked')
-        },
+        afterRun: ({ prisma, implementationParams }) => countActive(prisma, {
+            id: implementationParams.jobAdId,
+            applyLink: { url: { not: '' } },
+        }, 'applyClicked'),
     }),
     readStatistics: defineOperation(jobAdContract.readStatistics, {
         read: true,
@@ -325,13 +302,29 @@ async function ownsApplyLink(prisma: Prisma.TransactionClient, id: number, linkI
     return applyLinkId === linkId
 }
 
-/** One statement for each ad, so that no count is lost, and no two calls hold rows the other waits for. */
-async function count(prisma: Prisma.TransactionClient, jobAdId: number, counter: 'shown' | 'opened' | 'applyClicked') {
-    await prisma.jobAdStatistics.upsert({
-        where: { jobAdId },
-        create: { jobAdId, [counter]: 1 },
-        update: { [counter]: { increment: 1 } },
+async function findActiveFirst<Row>(now: Date, find: (where: Prisma.JobAdWhereInput) => Awaitable<Row[]>) {
+    const [active, inactive] = await Promise.all([find(activeJobAdWhere(now)), find(inactiveJobAdWhere(now))])
+    return [...active, ...inactive]
+}
+
+/**
+ * Counts each of the ads that is active once, and leaves out the others. One statement for each ad, so that no
+ * count is lost, and no two calls hold rows the other waits for.
+ */
+async function countActive(
+    prisma: Prisma.TransactionClient,
+    where: Prisma.JobAdWhereInput,
+    counter: 'shown' | 'opened' | 'applyClicked',
+) {
+    const jobAds = await prisma.jobAd.findMany({
+        where: { AND: [where, activeJobAdWhere(new Date())] },
+        select: { id: true },
     })
+    await Promise.all(jobAds.map(({ id }) => prisma.jobAdStatistics.upsert({
+        where: { jobAdId: id },
+        create: { jobAdId: id, [counter]: 1 },
+        update: { [counter]: { increment: 1 } },
+    })))
 }
 
 /** The company of an ad to be counted, and none for an ad that does not exist, which is not counted. */
