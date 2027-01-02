@@ -4,109 +4,58 @@ import { emailDispatch, pushDispatch, pushIsConfigured, weeklyDigest } from './c
 import logger from '@/lib/logger'
 import { prisma } from '@/prisma-pn-client-instance'
 import { DateTime } from 'luxon'
-import type { Prisma } from '@/prisma-generated-pn-types'
+import type { DispatchOutcome } from './types'
+import type { Awaitable } from '@/lib/awaitable'
+import type { Notification, Prisma } from '@/prisma-generated-pn-types'
 
-/**
- * Claims the oldest claimable notification, atomically, so concurrent workers never dispatch the
- * same one. The claimable filter must also accept claims that went stale, so a dispatch that died
- * mid-send is retried.
- */
-async function claimNextNotification(
-    claimable: Prisma.NotificationWhereInput,
-    claim: Prisma.NotificationUpdateManyMutationInput,
-): Promise<number | null> {
-    const candidate = await prisma.notification.findFirst({
-        where: claimable,
-        orderBy: { createdAt: 'asc' },
-        select: { id: true },
-    })
-    if (!candidate) return null
+type ImmediateMethodName = 'email' | 'push'
 
-    // Taking the claim re-checks the same conditions, which is what makes it atomic: postgres
-    // makes a concurrent update of this row wait, then re-evaluates the where against the
-    // committed result, so a worker that lost the race updates nothing and gets count 0.
-    const { count } = await prisma.notification.updateMany({
-        where: { id: candidate.id, ...claimable },
-        data: claim,
-    })
-    return count === 1 ? candidate.id : null
+type ProgressColumns<Name extends ImmediateMethodName> = {
+    claimedAt: Extract<keyof Notification, `${Name}DispatchStartedAt`>,
+    overAt: Extract<keyof Notification, `${Name}DispatchedAt`>,
 }
 
-function claimNextEmailNotification() {
-    const staleClaimCutoff = new Date(Date.now() - emailDispatch.staleClaimMinutes * 60 * 1000)
-    return claimNextNotification({
-        emailDispatchedAt: null,
-        channel: {
-            availableMethods: {
-                email: true,
-            },
-        },
-        OR: [
-            { emailDispatchStartedAt: null },
-            { emailDispatchStartedAt: { lt: staleClaimCutoff } },
-        ],
-    }, { emailDispatchStartedAt: new Date() })
+type ImmediateMethod<Name extends ImmediateMethodName = ImmediateMethodName> = {
+    isOn: boolean,
+    columns: { [Each in Name]: ProgressColumns<Each> }[Name],
+    takesWhere: () => Prisma.NotificationWhereInput,
+    retryAfterMinutes: number,
+    dispatch: (notificationId: number) => Awaitable<DispatchOutcome>,
 }
 
-function claimNextPushNotification() {
-    const staleClaimCutoff = new Date(Date.now() - pushDispatch.staleClaimMinutes * 60 * 1000)
-    return claimNextNotification({
-        pushDispatchedAt: null,
-        createdAt: {
-            gt: new Date(Date.now() - pushDispatch.maxAgeHours * 60 * 60 * 1000),
-        },
-        channel: {
-            availableMethods: {
-                push: true,
-            },
-        },
-        OR: [
-            { pushDispatchStartedAt: null },
-            { pushDispatchStartedAt: { lt: staleClaimCutoff } },
-        ],
-    }, { pushDispatchStartedAt: new Date() })
-}
+const immediateMethods = {
+    email: {
+        isOn: true,
+        columns: { claimedAt: 'emailDispatchStartedAt', overAt: 'emailDispatchedAt' },
+        takesWhere: () => ({ channel: { availableMethods: { email: true } } }),
+        retryAfterMinutes: emailDispatch.retryAfterMinutes,
+        dispatch: notificationId => notificationMethodOperations.dispatchEmail.internalCall({ params: { notificationId } }),
+    },
+    push: {
+        isOn: pushIsConfigured,
+        columns: { claimedAt: 'pushDispatchStartedAt', overAt: 'pushDispatchedAt' },
+        takesWhere: () => ({
+            channel: { availableMethods: { push: true } },
+            createdAt: { gt: minutesAgo(pushDispatch.skipOlderThanHours * 60) },
+        }),
+        retryAfterMinutes: pushDispatch.retryAfterMinutes,
+        dispatch: notificationId => notificationMethodOperations.dispatchPush.internalCall({ params: { notificationId } }),
+    },
+} as const satisfies { [Name in ImmediateMethodName]: ImmediateMethod<Name> }
 
-/**
- * Claims one notification that has not been emailed yet and emails it. Run by the notification
- * worker (src/workers/definitions.ts). One with mails left keeps its claim until that is stale, and is then
- * claimed again for those.
- *
- * @returns whether a notification was claimed and dispatched - if so there may be more waiting,
- * so the caller should come straight back rather than waiting.
- */
-export async function dispatchNextEmailNotification(): Promise<boolean> {
-    const notificationId = await claimNextEmailNotification()
+/** @returns Whether to come straight back, since there may be more waiting. */
+export async function dispatchNext(name: ImmediateMethodName): Promise<boolean> {
+    const method: ImmediateMethod = immediateMethods[name]
+    const notificationId = method.isOn ? await claimOldestDue(method) : null
     if (notificationId === null) return false
 
-    const { recipients, isOver } = await notificationMethodOperations.dispatchEmail.internalCall({
-        params: { notificationId },
-    })
-    // A try that brought nothing is not worth a line, since there may be one every few minutes for a day.
-    if (isOver || recipients > 0) {
-        logger.info(`Notification worker emailed notification ${notificationId} to ${recipients} recipients`)
+    const { state, reached } = await method.dispatch(notificationId)
+    const broughtSomething = state === 'OVER' || reached > 0
+    if (broughtSomething) {
+        logger.info(`Notification worker dispatched notification ${notificationId} by ${name}, and reached ${reached}`)
     }
-    return true
-}
-
-/**
- * Claims one notification that has not been pushed yet and pushes it, unless push is not
- * configured. Run by the notification worker (src/workers/definitions.ts).
- *
- * @returns whether a notification was claimed and dispatched - if so there may be more waiting,
- * so the caller should come straight back rather than waiting.
- */
-export async function dispatchNextPushNotification(): Promise<boolean> {
-    if (!pushIsConfigured) return false
-
-    const notificationId = await claimNextPushNotification()
-    if (notificationId === null) return false
-
-    const result = await notificationMethodOperations.dispatchPush.internalCall({
-        params: { notificationId },
-    })
-    logger.info(`Notification worker pushed notification ${notificationId} to ${result.pushed} browsers`)
-    return true
+    const nextMayFareBetter = state !== 'NONE_OUT'
+    return nextMayFareBetter
 }
 
 /**
@@ -132,4 +81,34 @@ export async function sendDueWeeklyDigests() {
     if (result.digests > 0 || result.failed > 0) {
         logger.info(`Notification worker sent ${result.digests} weekly digests (${result.failed} failed)`)
     }
+}
+
+async function claimOldestDue({ columns, takesWhere, retryAfterMinutes }: ImmediateMethod): Promise<number | null> {
+    const claimable: Prisma.NotificationWhereInput = {
+        ...takesWhere(),
+        [columns.overAt]: null,
+        OR: [
+            { [columns.claimedAt]: null },
+            { [columns.claimedAt]: { lt: minutesAgo(retryAfterMinutes) } },
+        ],
+    }
+    const candidate = await prisma.notification.findFirst({
+        where: claimable,
+        orderBy: { createdAt: 'asc' },
+        select: { id: true },
+    })
+    if (!candidate) return null
+
+    // Taking the claim re-checks the same conditions, which is what makes it atomic: postgres
+    // makes a concurrent update of this row wait, then re-evaluates the where against the
+    // committed result, so a worker that lost the race updates nothing and gets count 0.
+    const { count } = await prisma.notification.updateMany({
+        where: { id: candidate.id, ...claimable },
+        data: { [columns.claimedAt]: new Date() },
+    })
+    return count === 1 ? candidate.id : null
+}
+
+function minutesAgo(minutes: number) {
+    return new Date(Date.now() - minutes * 60 * 1000)
 }

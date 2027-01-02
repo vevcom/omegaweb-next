@@ -1,11 +1,6 @@
 import '@ow-server-only'
 import { openConnectionWithin } from './openConnection'
-import { DomainContext } from '@/lib/sites/context'
-import { Site } from '@/lib/sites/site'
 import type SMTPPool from 'nodemailer/lib/smtp-pool'
-
-/** Omega's sender for mail no one is meant to answer, on Omega's mail domain. */
-export const defaultNotificationAlias = () => `noreply@${DomainContext.mailDomainOf(Site.root)}`
 
 const port = Number(process.env.EMAIL_PORT) || 587
 const secure = process.env.EMAIL_SECURE === 'true'
@@ -35,8 +30,7 @@ export const mailTimeouts = {
     /**
      * From when the whole mail is sent until the server answers that it took it. The longest, since the server may look
      * through the mail first, and one given up on may still be delivered and is sent again. A server silent
-     * only here is given up within the `staleClaimMinutes` of a notification. See `maxMs` of `bulkMailRetry` for one
-     * that is slow at every step.
+     * only here is given up before the notification is tried again, see `emailDispatch`.
      */
     answerToMail: 2 * 60 * 1000,
 }
@@ -87,11 +81,6 @@ export const bulkMailRetry = {
     waitsMs: [1000, 5000, 15 * 1000],
     /** How many are tried in a round, doubled for as long as the server takes them all. */
     roundSize: 10,
-    /**
-     * How long a call goes on beginning mails. Those begun last still take their time. When the server is
-     * slow at every step, the call can outlast the `staleClaimMinutes` of a notification, after which another worker
-     * could send it too. That is safe because there is one worker (deploy/base/worker.yaml), which awaits the call
-     * before it claims anything again.
-     */
+    /** How long a call goes on beginning mails. Those begun last still take their time. */
     maxMs: 2 * 60 * 1000,
 }

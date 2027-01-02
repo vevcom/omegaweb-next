@@ -2,6 +2,7 @@ import { passesVisibilityWhere } from '@/auth/visibility/passesVisibilityWhere'
 import { whoCanRegisterSelection, whoCanRegisterWhere } from '@/services/events/access'
 import { visibilityIncluder } from '@/services/visibility/implement'
 import { userPartitions } from '@/services/users/constants'
+import { permissionOperations } from '@/services/permissions/operations'
 import { channelsById, findChainIds } from '@/services/notifications/channels/subservice/helpers'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { NotificationMethods } from '@/services/notifications/types'
@@ -83,6 +84,20 @@ export function recipientsWhere(
             }] : []),
         ],
     }
+}
+
+export async function readForDispatch(
+    prisma: PrismaPossibleTransaction<false>,
+    notificationId: number,
+    method: NotificationMethods,
+): Promise<{ notification: DispatchableNotification, recipients: Prisma.UserWhereInput }> {
+    const notification = await prisma.notification.findUniqueOrThrow({
+        where: { id: notificationId },
+        include: notificationDispatchIncluder,
+    })
+    const defaultPermissions = await permissionOperations.readDefaultPermissions.internalCall({})
+    const chainIds = await readChannelChainIds(prisma, notification.channelId)
+    return { notification, recipients: recipientsWhere(notification, method, defaultPermissions, chainIds) }
 }
 
 /** The users registered for the event, on a place or waiting for one. */

@@ -4,7 +4,7 @@ import { availableNotificationMethodIncluder } from './constants'
 import { methodsAreEqual, validateNewParent } from './helpers'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { visibilityOperations } from '@/services/visibility/operations'
-import { defaultNotificationAlias } from '@/services/mail/send/constants'
+import { noReplyAddress } from '@/services/mail/domains'
 import { ServiceError } from '@/services/error'
 import type { ExpandedNotificationChannel, NotificationResult } from '@/services/notifications/types'
 
@@ -37,7 +37,7 @@ export const notificationChannelOperations = {
                     },
                     mailAlias: {
                         connect: {
-                            address: defaultNotificationAlias(),
+                            address: noReplyAddress(),
                         }
                     },
                 },
