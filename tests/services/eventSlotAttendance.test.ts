@@ -1,4 +1,4 @@
-import { testSession } from 'tests/utils'
+import { refusedWith, testSession } from 'tests/utils'
 import { prisma } from '@/prisma-pn-client-instance'
 import { Session } from '@/auth/session/Session'
 import { eventOperations } from '@/services/events/operations'
@@ -17,8 +17,6 @@ const time = {
     eventStart: new Date(Math.floor(Date.now() / HOUR) * HOUR - HOUR),
     eventEnd: new Date(Math.floor(Date.now() / HOUR) * HOUR + 2 * HOUR),
 }
-
-const refusedWith = (message: string) => ({ errors: [expect.objectContaining({ message })] })
 
 let userIds: number[]
 let doorSession: ReturnType<typeof Session.fromJsObject>

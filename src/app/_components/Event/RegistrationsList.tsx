@@ -290,6 +290,7 @@ export default function RegistrationsList({
     canReadDetailed,
     userId,
     notAttended,
+    openDeregistrations,
     slotBoards,
 }: {
     event: EventFiltered,
@@ -299,6 +300,8 @@ export default function RegistrationsList({
     userId: number,
     /** Who did not show up, once the event is over - null while it is not, or for those who may not give dots. */
     notAttended: EventRegistrationNotAttended[] | null,
+    /** How many ask to be deregistered. None for those who may not answer them. */
+    openDeregistrations: number,
     /** The slots of each slotted variant by its id, with who holds them, for moving someone to a free one. */
     slotBoards: Record<number, SlotBoard>,
 }) {
@@ -308,6 +311,9 @@ export default function RegistrationsList({
 
     return <>
         <h4>Påmeldte</h4>
+        {openDeregistrations > 0 && <p className="m-0">
+            {openDeregistrations} ber om å bli meldt av. Svar under Administrer.
+        </p>}
         <TextInput
             label="Søk etter navn"
             name="registrationSearch"

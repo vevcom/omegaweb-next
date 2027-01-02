@@ -1,4 +1,4 @@
-import { canRegister, userIdOrEventAdmin } from './auth'
+import { canRegister, eventAdminAsUser, ownRegistration, userIdOrEventAdmin } from './auth'
 import {
     eventRegistrationDataFieldSchemas,
     eventRegistrationPageParamsSchema,
@@ -29,19 +29,6 @@ const asAdmin = eventRegistrationParamsFieldSchemas.pick({ asAdmin: true })
 const dotsAtEvent = eventId.extend({ accuserId: dotParamsFieldSchemas.shape.accuserId })
 
 const registerSelf = Require.allOf(canRegister, Require.userId())
-const eventAdminAsUser = Require.allOf(eventAdminLevel, Require.userId())
-
-/**
- * Acting on your own registration. A guest registration has no user behind it, so it is no one's
- * own, and is refused with what the entry says of a guest.
- */
-const ownRegistration = (guestRefusal: string) => Require.custom<{ registrantId: number | null }>(
-    ({ session, registrantId }) => {
-        if (registrantId === null) return { success: false, errorMessage: guestRefusal }
-        const own = Require.userId().data({ userId: registrantId }).auth(session)
-        return own.authorized ? { success: true } : { success: false, errorMessage: own.getErrorMessage }
-    }
-)
 
 const ownOrEventAdmin = Require.custom<{ registrantId: number | null }>(({ session, registrantId }) => {
     if (registrantId === null) return { success: false }

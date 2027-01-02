@@ -42,9 +42,17 @@ async function eventIdOfQuota(quotaId: number) {
  * needs administrators to be published, and a group no one is in gives no one access by it.
  */
 export async function createAdministrators(shortName: string): Promise<VisibilityRequirement[]> {
+    return await groupOf(shortName, [])
+}
+
+/** A group whose active members are the users given, and the requirement of being one. */
+export async function groupOf(shortName: string, members: number[]): Promise<VisibilityRequirement[]> {
     const { order } = await prisma.omegaOrder.findFirstOrThrow({ orderBy: { order: 'desc' } })
     const group = await prisma.group.create({
         data: { groupType: 'MANUAL_GROUP', order, manualGroup: { create: { name: shortName, shortName } } },
+    })
+    await prisma.membership.createMany({
+        data: members.map(userId => ({ userId, groupId: group.id, admin: false, active: true, order })),
     })
     return [{ conditions: [activeMembersOf(group.id)] }]
 }
