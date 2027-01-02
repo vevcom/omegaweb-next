@@ -11,6 +11,7 @@ src/services/[domain]/
 ├── lib.ts          # The helpers that need no database and nothing of the server, exported as `{ ... } as const`
 ├── operations.ts   # defineOperation() and defineSubOperation() calls, exported as `{ ... } as const`
 ├── schemas.ts      # Plain Zod schemas: the field objects the contract picks from
+├── suboperations.ts # What several operations do in their own transaction, such as taking its locks, if needed
 ├── types.ts        # TypeScript types specific to this domain, and nothing else, if needed
 └── fooMail.tsx     # implementSystemMail(): the operations of one system mail the domain sends, if any
 
