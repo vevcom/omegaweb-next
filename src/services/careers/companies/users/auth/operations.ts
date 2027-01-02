@@ -31,7 +31,7 @@ export const companyUserAuthOperations = {
             if (!companyUser.active) {
                 throw new ServiceError('BAD PARAMETERS', 'En deaktivert bruker kan ikke logge inn. Aktiver brukeren først.')
             }
-            await companyUserPasswordMail.send.internalCall({ data: { ...companyUser, reason: 'REGISTERED' } })
+            await companyUserPasswordMail.send.internalCall({ data: { ...companyUser, reason: 'LINK_ASKED_FOR' } })
             return companyUser.email
         },
     }),
