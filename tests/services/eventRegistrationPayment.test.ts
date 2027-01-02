@@ -1,6 +1,7 @@
 import { recordSentMail, activeMembersOf } from 'tests/utils'
 import { changeEventSetup } from 'tests/eventSetup'
 import { Session } from '@/auth/session/Session'
+import logger from '@/lib/logger'
 import { Smorekopp } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import { eventOperations } from '@/services/events/operations'
@@ -358,6 +359,38 @@ describe('paying for an event', () => {
 
             expect(await stateOf(waitingRegistration.id)).toBe('WAITING_LIST')
             expect(await stateOf(seatedRegistration.id)).toBe('IN_QUOTA')
+        })
+
+        test('tells the one moved by mail once the move is saved, and says in the log when that fails', async () => {
+            const { eventId, seatedRegistration } = await createExpiredEvent('requeuemail')
+            await prisma.event.update({ where: { id: eventId }, data: { name: 'Mat & drikke' } })
+            const sentMail = recordSentMail()
+            const statesWhenSent: string[] = []
+            sentMail.mockImplementationOnce(async () => {
+                statesWhenSent.push(await stateOf(seatedRegistration.id))
+                throw new Error('It failed')
+            })
+            const logged = jest.spyOn(logger, 'error')
+
+            expect(await requeueNextUnpaidRegistration()).toBe(true)
+
+            expect(sentMail.mock.calls).toEqual([[{
+                to: 'requeuemailseated@omega.ntnu.no',
+                subject: 'Du er flyttet til ventelisten ved Omegas nettsider',
+                from: 'noreply@omega.ntnu.no',
+                html: 'Du er flyttet bakerst på ventelisten til Mat &amp; drikke '
+                    + 'fordi plassen ikke ble betalt innen fristen.',
+            }]])
+            expect(statesWhenSent).toEqual(['WAITING_LIST'])
+            expect(logged.mock.calls).toEqual([
+                ['Unknown error:', new Error('It failed')],
+                [
+                    `Could not mail registration ${seatedRegistration.id} about being moved to the waiting list `
+                        + 'of Mat & drikke',
+                    { error: new Smorekopp('UNKNOWN ERROR') },
+                ],
+            ])
+            logged.mockRestore()
         })
 
         test('gives someone promoted before payment opened 24 hours from the opening', async () => {

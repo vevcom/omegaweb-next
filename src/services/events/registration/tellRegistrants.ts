@@ -1,7 +1,7 @@
 import '@ow-server-only'
+import { guestNoticeMail } from './guestNoticeMail'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
-import { sendMailOperations } from '@/services/mail/send/operations'
 import logger from '@/lib/logger'
 import type { EventKind } from '@/prisma-generated-pn-types'
 
@@ -42,7 +42,7 @@ export async function tellRegistrants(
 
     const guests = told.flatMap(({ contact, mailBody }) => (contact?.email ? [{ email: contact.email, mailBody }] : []))
     const sendings = await Promise.allSettled(guests.map(({ email, mailBody }) => (
-        sendMailOperations.sendSystemMail.internalCall({ data: { to: email, subject: title, body: mailBody } })
+        guestNoticeMail.send.internalCall({ data: { email, title, mailBody } })
     )))
     sendings.forEach((sending, index) => {
         if (sending.status === 'rejected') {

@@ -1,4 +1,6 @@
 import '@ow-server-only'
+import { companyUserEmailChangedMail } from './companyUserEmailChangedMail'
+import { companyUserPasswordMail } from './companyUserPasswordMail'
 import { companyUserAuthContract } from './contract'
 import { companyUserSelection } from '@/services/careers/companies/users/constants'
 import { implementAccountFlows } from '@/services/accountFlows/implement'
@@ -7,8 +9,6 @@ import { ServiceError } from '@/services/error'
 import { prisma as globalPrisma } from '@/prisma-pn-client-instance'
 import { companySessionTokenOf } from '@/auth/nextAuth/sessionToken'
 import { hashAndEncryptPassword } from '@/auth/passwordHash'
-import { sendCompanyUserPasswordMail } from '@/lib/email/systemMail/companyUserPassword'
-import { sendCompanyUserEmailChangedMail } from '@/lib/email/systemMail/companyUserEmail'
 import type { AccountKind } from '@/services/accountFlows/implement'
 import type { CompanyUserFiltered } from '@/services/careers/companies/users/types'
 
@@ -58,13 +58,15 @@ export const companyUserAccountKind = {
         data: { email, emailVerified: new Date(), loginSessions: staleLoginSessions },
         select: companyUserSelection,
     }),
-    notifyEmailChanged: sendCompanyUserEmailChangedMail,
+    notifyEmailChanged: (companyUser, oldEmail) => companyUserEmailChangedMail.sendOrLog.internalCall({
+        data: { companyUser, oldEmail },
+    }),
     sendResetPasswordMail: async (email) => {
         const companyUser = await globalPrisma.companyUser.findFirst({
             where: { email, active: true },
             select: { id: true, email: true, firstname: true, company: { select: { name: true } } },
         })
-        if (companyUser) await sendCompanyUserPasswordMail(companyUser)
+        if (companyUser) await companyUserPasswordMail.send.internalCall({ data: companyUser })
     },
     accountIdOf: owner => owner.companyUserId,
     sessionTokenOf: (companyUserId, provider, loginSession) => companySessionTokenOf(companyUserId, loginSession),

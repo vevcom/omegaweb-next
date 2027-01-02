@@ -1,11 +1,10 @@
 import '@ow-server-only'
+import { companyUserPasswordMail } from './auth/companyUserPasswordMail'
 import { companyUserContract } from './contract'
 import { companyUserOrdering, companyUserSelection, companyUserWithCompanySelection } from './constants'
 import { defineOperation } from '@/services/serviceOperation'
 import { endedLoginSessions, staleLoginSessions } from '@/services/auth/invalidateSession'
 import { ServiceError } from '@/services/error'
-import { sendCompanyUserPasswordMail } from '@/lib/email/systemMail/companyUserPassword'
-import logger from '@/lib/logger'
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { CompanyUserFiltered, CompanyUserWithCompany } from './types'
@@ -67,9 +66,7 @@ export const companyUserOperations = {
             )
 
             // Not awaited: the company user exists either way, and the link can be sent again from their page.
-            void sendCompanyUserPasswordMail({ ...companyUser, company }).catch((error: unknown) => {
-                logger.error(`Failed to send the password link to the new company user ${companyUser.id}`, { error })
-            })
+            void companyUserPasswordMail.sendOrLog.internalCall({ data: { ...companyUser, company } })
 
             return companyUser
         },

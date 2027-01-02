@@ -1,18 +1,16 @@
 import '@ow-server-only'
 import { authContract } from './contract'
+import { linkFeideAccountMail } from './linkFeideAccountMail'
 import { linkFeideAccountClaimsSchema } from './schemas'
 import { moveFeideAccountToUser } from './feideAccounts/move'
 import { userAccountFlows } from './accountFlows'
 import { Site } from '@/lib/sites/site'
 import { userBasicSelection, userPartitions } from '@/services/users/constants'
-import { sendLinkFeideAccountMail } from '@/lib/email/systemMail/linkFeideAccount'
 import { defineOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { verifyJWT } from '@/lib/jwt/jwt'
 import { feideEmailDomainsTrustedAsVerified } from '@/lib/feide/constants'
-import logger from '@/lib/logger'
 
-/** Verifies and reads the claims of a link Feide account token. */
 function readLinkFeideAccountClaims(token: string) {
     const claims = linkFeideAccountClaimsSchema.safeParse(verifyJWT(token, 'linkfeideaccount'))
 
@@ -77,16 +75,18 @@ export const authOperations = {
             })
 
             if (targetUser) {
-                try {
-                    await sendLinkFeideAccountMail(targetUser, {
-                        userId: feideUser.id,
-                        feideAccountId: feideUser.feideAccount.id,
-                        name: `${feideUser.firstname} ${feideUser.lastname}`,
-                        email: feideUser.feideAccount.email,
-                    }, Site.of(params.site))
-                } catch (err) {
-                    logger.error(`Failed to send link feide account mail to user '${targetUser.username}'`, { error: err })
-                }
+                await linkFeideAccountMail.sendOrLog.internalCall({
+                    data: {
+                        targetUser,
+                        feideIdentity: {
+                            userId: feideUser.id,
+                            feideAccountId: feideUser.feideAccount.id,
+                            name: `${feideUser.firstname} ${feideUser.lastname}`,
+                            email: feideUser.feideAccount.email,
+                        },
+                        site: Site.of(params.site),
+                    },
+                })
             }
 
             return data.usernameOrEmail

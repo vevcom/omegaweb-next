@@ -32,6 +32,15 @@ The connection is encrypted, and the server's certificate is verified. When the 
 
 Senders may be on any domain in `sites.json`, so every domain mail is sent from needs SPF and DKIM records that cover how it leaves, or it lands in spam. How our mail leaves, and its records, are under vivat's [Outbound](https://github.com/vevcom/vivat/blob/main/docs/developers/mail/dns.md#outbound) and [DKIM and DMARC](https://github.com/vevcom/vivat/blob/main/docs/developers/mail/dns.md#dkim-and-dmarc).
 
+## System mail
+
+A system mail is one mail to one address due to some system event, such as a forgotten password or a paid cabin booking. It is implemented once with `implementSystemMail` (`src/services/mail/send/implement.ts`), in a file of its own beside what sends it, such as `src/services/users/emailChangedMail.tsx`: `about`, the schema of what it is about, and `compose`, which makes of that whom it is to, its subject and its body. What it returns are operations, called with `internalCall` and what the mail is about as their `data`. ESLint refuses the operations of `mail/send` to the services outside that folder and to the capabilities.
+
+Which of them is called says who hears of a failure, whether the mail could not be made or the mail server did not take it:
+
+- `send` rejects, for one who waits for the mail and is to be told, or who does something of their own about it, as a cabin booking's payment completion flags it for an admin.
+- `sendOrLog` logs the mail's `logLine` instead, for a mail about what stands whether or not it is sent, and rejects only data that `about` refuses, as any operation does. Only a mail with a `logLine` has it.
+
 ## How a mail is handed over
 
 **A sending is answered once the mail server has taken the mail or it has failed**, so what a worker writes down as sent is sent (`src/services/mail/send/mailHandler.ts`). The mail handler has a sender for each purpose, each with connections of its own. `toOne` is for a mail someone waits for, such as a system mail, and one the server did not take is an error to the caller. `toMany` is for notifications and weekly digests, and answers with what became of each mail, one word of those in `MailOutcome` (`mail/send/types.ts`), which its caller has to look at.

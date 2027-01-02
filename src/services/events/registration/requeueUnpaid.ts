@@ -3,12 +3,11 @@ import { registrationQueueTransaction } from './constants'
 import { fixVariantPlaces, notifyPromoted } from './fixState'
 import { PAYMENT_HOURS_AFTER_PROMOTION } from './paymentDeadline'
 import { lockEvent } from './queue'
+import { requeuedMail } from './requeuedMail'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
-import { escapeHtml } from '@/lib/html/escapeHtml'
 import logger from '@/lib/logger'
 import { prisma } from '@/prisma-pn-client-instance'
 import { validTransactionFilter } from '@/services/ledger/transactions/constants'
-import { sendMailOperations } from '@/services/mail/send/operations'
 import type { Prisma } from '@/prisma-generated-pn-types'
 
 /**
@@ -82,7 +81,15 @@ export async function requeueNextUnpaidRegistration() {
             if (!promoted) continue
 
             await notifyPromoted(prisma, event.id, promoted)
-            if (candidate.user) await tellRequeued(candidate.id, candidate.user.email, event.name)
+            if (candidate.user) {
+                await requeuedMail.sendOrLog.internalCall({
+                    data: {
+                        registrationId: candidate.id,
+                        email: candidate.user.email,
+                        eventName: event.name,
+                    },
+                })
+            }
             return true
         } catch (error) {
             logger.error(`Could not requeue unpaid registration ${candidate.id} to the waiting list`, { error })
@@ -125,23 +132,5 @@ async function moveToBackOfQueue(registrationId: number, eventId: number, varian
     } catch (error) {
         if (error instanceof SeatedAgain) return null
         throw error
-    }
-}
-
-async function tellRequeued(registrationId: number, email: string, eventName: string) {
-    try {
-        await sendMailOperations.sendSystemMail.internalCall({
-            data: {
-                to: email,
-                subject: 'Du er flyttet til ventelisten ved Omegas nettsider',
-                body: `Du er flyttet bakerst på ventelisten til ${escapeHtml(eventName)} `
-                    + 'fordi plassen ikke ble betalt innen fristen.',
-            },
-        })
-    } catch (error) {
-        logger.error(
-            `Could not mail registration ${registrationId} about being moved to the waiting list of ${eventName}`,
-            { error },
-        )
     }
 }

@@ -5,7 +5,7 @@ import { displayAmount } from '@/lib/currency/convert'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
 import { Html } from '@react-email/components'
-import type { ConfirmedBooking } from '@/lib/email/systemMail/cabinBookingConfirmation'
+import type { ConfirmedBooking } from '@/services/cabin/booking/types'
 
 export function CabinBookingConfirmationTemplate({
     firstname,

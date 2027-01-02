@@ -1,6 +1,6 @@
 import '@ow-server-only'
 
-import { companyUserPasswordExpiration } from '@/lib/email/systemMail/constants'
+import { companyUserPasswordExpiration } from '@/services/accountFlows/constants'
 import { Html } from '@react-email/components'
 
 /**
