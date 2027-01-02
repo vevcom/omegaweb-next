@@ -152,7 +152,7 @@ A file is fetched from `/store/images/<name>`, with no key:
 
 `processedFiles` is `null` until the smaller files are made, and always for an image whose `type` is `SVG`, which is
 shown by its original. Until they are made, `placeholderDataUrl` is a small blurred picture to show. The sizes are
-`imageSizes` in `src/services/images/subservice/constants.ts`. See
+`avifSizesSmallestFirst` in `src/services/images/subservice/constants.ts`. See
 [What happens to an upload](images.md#what-happens-to-an-upload) for how the files are made, and [The store](store.md) for
 how they are kept.
 

@@ -6,7 +6,7 @@ src/
 ├── auth/         # Who is asking, and what they may do: sessions, signing in and the authorizers
 ├── contexts/     # React contexts
 ├── hooks/        # React hooks
-├── lib/          # What belongs to no single service, such as dates, paging and the two syncs
+├── lib/          # What knows of no single service, such as dates and paging, and the clients of things outside the site
 ├── prisma/       # The database: the schema, the migrations and the seeder
 ├── services/     # The business logic, a folder for each domain
 ├── styles/       # Global styles: Tailwind's theme, and Ohma for the SCSS
@@ -17,6 +17,9 @@ generated/        # Made by `npx prisma generate` and not in git
 ├── pn-prisma/    # The Prisma client
 └── table-map/    # The table map, by which the local cache forgets
 ```
+
+What belongs to one service is in its folder under `src/services/` and not in `src/lib/`, also a helper the pages use, see
+[Where a helper goes](services/folder-structure.md#where-a-helper-goes).
 
 ## The three sites
 

@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { domainContextOfRequest } from '@/app/domainContextOfRequest'
 import { textOfHtml } from '@/lib/html/textOfHtml'
-import { jpegOfImage } from '@/lib/images/imageSource'
+import { imageLib } from '@/services/images/subservice/lib'
 import { DomainContext } from '@/lib/sites/context'
 import { appHref } from '@/lib/sites/href'
 import { Site } from '@/lib/sites/site'
@@ -121,7 +121,7 @@ function canonicalUrl(context: DomainContext): string {
 
 /** The jpeg of an image as Open Graph has it, on the domain of the page it is shared with, or null without one. */
 function pictureOf(image: ExpandedImage | null | undefined, pageUrl: string) {
-    const jpeg = image && jpegOfImage(image)
+    const jpeg = image && imageLib.jpegOf(image)
     if (!jpeg) return null
     const { src, width, height } = jpeg
     return { url: new URL(src, pageUrl).href, width, height, alt: image.alt }

@@ -1,5 +1,5 @@
-import { findGroup } from '@/lib/groups/groupOptions'
-import { conditionKey } from '@/services/visibility/conditionKey'
+import { groupLib } from '@/services/groups/lib'
+import { visibilityLib } from '@/services/visibility/lib'
 import type { ExpandedGroup } from '@/services/groups/types'
 import type { VisibilityCondition } from '@/services/visibility/types'
 import type { GroupType } from '@/prisma-generated-pn-types'
@@ -32,7 +32,7 @@ export function withPickedGroups(
             groupIds.includes(condition.groupId) || !isAsPicked(condition, groups, defaultRequirements)
         )),
         ...groupIds.flatMap(groupId => {
-            const group = findGroup(groups, groupId)
+            const group = groupLib.find(groups, groupId)
             return group ? [conditionOfPickedGroup(group, defaultRequirements)] : []
         }),
     ])
@@ -51,7 +51,7 @@ export function pickedGroupIds(
 
 /** A condition changed into what another already says leaves one of them. */
 export function withoutRepeats(conditions: VisibilityCondition[]) {
-    return Array.from(new Map(conditions.map(condition => [conditionKey(condition), condition])).values())
+    return Array.from(new Map(conditions.map(condition => [visibilityLib.conditionKey(condition), condition])).values())
 }
 
 function conditionOfPickedGroup(
@@ -67,7 +67,8 @@ function isAsPicked(
     groups: ExpandedGroup[],
     defaultRequirements: DefaultMembershipRequirements,
 ) {
-    const group = findGroup(groups, condition.groupId)
+    const group = groupLib.find(groups, condition.groupId)
     return group !== undefined
-        && conditionKey(condition) === conditionKey(conditionOfPickedGroup(group, defaultRequirements))
+        && visibilityLib.conditionKey(condition)
+            === visibilityLib.conditionKey(conditionOfPickedGroup(group, defaultRequirements))
 }

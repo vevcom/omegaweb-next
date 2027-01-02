@@ -10,7 +10,7 @@ import { allowedExtensions, imageProcessing } from '@/services/images/subservice
 import { visibilityOperations } from '@/services/visibility/operations'
 import { committeeLogoCollection } from '@/services/groups/committees/committeeLogoCollection'
 import { dynamicImageOperations } from '@/services/images/dynamic/operations'
-import { imageSourceForResolution, srcSetForImage } from '@/lib/images/imageSource'
+import { imageLib } from '@/services/images/subservice/lib'
 import { testSession } from 'tests/utils'
 import { beforeEach, describe, expect, jest, test } from '@jest/globals'
 import sharp from 'sharp'
@@ -164,10 +164,10 @@ describe('processImageVariants', () => {
     test('serving a skipped tier falls back to the largest tier that was actually produced', async () => {
         const image = await uploadAndProcessImage('Tiny Source Image')
 
-        const hugeSource = imageSourceForResolution(image, 'HUGE')
-        const largeSource = imageSourceForResolution(image, 'LARGE')
-        const tinySource = imageSourceForResolution(image, 'TINY')
-        const microSource = imageSourceForResolution(image, 'MICRO')
+        const hugeSource = imageLib.sourceForResolution(image, 'HUGE')
+        const largeSource = imageLib.sourceForResolution(image, 'LARGE')
+        const tinySource = imageLib.sourceForResolution(image, 'TINY')
+        const microSource = imageLib.sourceForResolution(image, 'MICRO')
 
         expect(hugeSource).toBe(`/store/images/${image.processedFiles.fsLocationTinySize}`)
         expect(largeSource).toBe(`/store/images/${image.processedFiles.fsLocationTinySize}`)
@@ -508,12 +508,12 @@ describe('the image worker', () => {
     })
 })
 
-describe('srcSetForImage', () => {
+describe('imageLib.srcSetFor', () => {
     test('lists one url/width entry per populated tier, smallest first', async () => {
         const image = await uploadAndProcessImage('Tiny Source Image')
 
         // Only tiny is populated for this 1x1 fixture. See processImageVariants describe block.
-        expect(srcSetForImage(image)).toBe(`/store/images/${image.processedFiles.fsLocationTinySize} 1w`)
+        expect(imageLib.srcSetFor(image)).toBe(`/store/images/${image.processedFiles.fsLocationTinySize} 1w`)
     })
 
     test('is undefined for an image whose variants were never processed', async () => {
@@ -530,7 +530,7 @@ describe('srcSetForImage', () => {
             },
         })
 
-        expect(srcSetForImage(image)).toBeUndefined()
+        expect(imageLib.srcSetFor(image)).toBeUndefined()
     })
 })
 
@@ -641,7 +641,7 @@ describe('a lost variant', () => {
         expect(waiting.processingAttempts).toBe(0)
         expect(waiting.processingStartedAt).toBeNull()
         // The blur placeholder stands in until the variants are back.
-        expect(imageSourceForResolution(waiting, 'TINY')).toBe(image.placeholderDataUrl)
+        expect(imageLib.sourceForResolution(waiting, 'TINY')).toBe(image.placeholderDataUrl)
 
         const processing = await imageOperations.processImageVariants.internalCall({
             prisma,

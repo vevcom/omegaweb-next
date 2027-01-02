@@ -5,14 +5,14 @@ import { serverPage } from '@/app/ServerPage'
 import { docsServerCapabilities } from '@/capabilities/docs/serverCapabilities'
 import ScrollArea from '@/components/ScrollIndicator/ScrollArea'
 import SiteLink from '@/components/SiteLink/SiteLink'
-import { docsMarkdownHref } from '@/services/docs/docsHref'
+import { docsLib } from '@/services/docs/lib'
 
 const { page, generateMetadata } = serverPage({
     route: docsRoutes.tab.node,
     operation: ({ params: { tab, path } }) => docsServerCapabilities.read({ params: { path: [tab, ...path] } }),
     metadata: ({ node }) => ({
         title: node.title,
-        alternates: node.page && { types: { 'text/markdown': docsMarkdownHref(node.page) } },
+        alternates: node.page && { types: { 'text/markdown': docsLib.markdownHref(node.page) } },
     }),
     render: ({ data: { node, html } }) => (
         <ScrollArea className="grow min-w-0 rounded-round bg-base-100" scrollerClassName="p-4">

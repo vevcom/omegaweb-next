@@ -21,8 +21,8 @@ own.** Which file to show depends on the size, on what is made so far and on the
 - `sizes` is given when CSS shows the image wider than `width`, so that the browser loads a file that is sharp enough.
 - The credit and the license of the image are drawn on it. `hideCredit` and `hideCopyRight` leave them out.
 
-A component that needs the address alone, as `CommitteeLogo` does, takes it from `imageSourceForResolution` in
-`src/lib/images/imageSource.ts`.
+A component that needs the address alone, as `CommitteeLogo` does, takes it from `imageLib.sourceForResolution` in
+`src/services/images/subservice/lib.ts`.
 
 ## What happens to an upload
 
@@ -32,10 +32,11 @@ A component that needs the address alone, as `CommitteeLogo` does, takes it from
 3. The `images` worker makes the smaller files, all AVIF, and lists them in `ProcessedImageFiles`. Until then `Image`
    shows the blurred picture.
 4. The worker then makes one JPEG of the picture, listed in the same row, for the programs that take no AVIF, such as many
-   that show a preview of a shared link. `jpegOfImage` in `src/lib/images/imageSource.ts` gives it for the picture of a
-   shared link, see "What a link to a page is shared with" under [Pages](../frontend/calling-services.md#pages-serverpage).
+   that show a preview of a shared link. `imageLib.jpegOf` in `src/services/images/subservice/lib.ts` gives it for
+   the picture of a shared link, see "What a link to a page is shared with" under
+   [Pages](../frontend/calling-services.md#pages-serverpage).
 
-The sizes are `imageSizes` in `src/services/images/subservice/constants.ts`. An image is never made larger, so a small one lacks
+The sizes are `avifSizesSmallestFirst` in `src/services/images/subservice/constants.ts`. An image is never made larger, so a small one lacks
 the large sizes, and only `TINY` is always there. The nearest size is shown in place of one that is missing.
 
 The JPEG is made whatever the size of the original, as `jpegVariant` in the same file says. It is turned as the EXIF of a photo

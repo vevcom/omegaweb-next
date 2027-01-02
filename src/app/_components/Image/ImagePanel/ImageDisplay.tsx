@@ -4,14 +4,13 @@ import { SelectString } from '@/components/UI/Select'
 import Image from '@/components/Image/Image'
 import useKeyPress from '@/hooks/useKeyPress'
 import Dialog from '@/components/PopUp/Dialog'
-import { imageSourceForResolution } from '@/lib/images/imageSource'
+import { imageLib } from '@/services/images/subservice/lib'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
 import { faChevronRight, faChevronLeft, faX } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useId, useState } from 'react'
-import type { ImageResolution } from '@/lib/images/resolutionForWidth'
-import type { ExpandedImage } from '@/services/images/subservice/types'
+import type { ExpandedImage, ImageResolution } from '@/services/images/subservice/types'
 
 const mimeTypes: Record<string, string> = {
     jpg: 'image/jpeg',
@@ -25,7 +24,7 @@ const mimeTypes: Record<string, string> = {
     svg: 'image/svg+xml',
 }
 const getCurrentType = (image: ExpandedImage, size: ImageResolution) => {
-    const source = imageSourceForResolution(image, size)
+    const source = imageLib.sourceForResolution(image, size)
     if (source.startsWith('data:')) return source.slice('data:'.length, source.indexOf(';'))
     const ext = source.split('.').pop()
     if (!ext) return 'unknown'

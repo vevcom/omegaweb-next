@@ -22,7 +22,7 @@ import { standardImageCollectionOperations } from '@/services/images/standard/op
 import { defineSubOperation } from '@/services/serviceOperation'
 import { ServiceError } from '@/services/error'
 import { invalidateManyUserSessionData, invalidateOneUserSessionData } from '@/services/auth/invalidateSession'
-import { inferGroupName } from '@/lib/groups/inferGroupName'
+import { groupLib } from '@/services/groups/lib'
 import { applyReordering } from '@/lib/reordering'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { GroupType } from '@/prisma-generated-pn-types'
@@ -73,7 +73,7 @@ export const groupTypeOperations = {
 
             return memberships.map(({ group, ...membership }) => ({
                 ...membership,
-                groupName: inferGroupName(assertGroupValidity(group)),
+                groupName: groupLib.inferName(assertGroupValidity(group)),
             }))
         }
     }),

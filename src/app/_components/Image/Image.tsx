@@ -1,11 +1,9 @@
-import { resolutionForWidth } from '@/lib/images/resolutionForWidth'
-import { imageSourceForResolution, srcSetForImage } from '@/lib/images/imageSource'
+import { imageLib } from '@/services/images/subservice/lib'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { hrefOf } from '@/lib/sites/href'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCopyright } from '@fortawesome/free-solid-svg-icons'
-import type { ImageResolution } from '@/lib/images/resolutionForWidth'
-import type { ExpandedImage } from '@/services/images/subservice/types'
+import type { ExpandedImage, ImageResolution } from '@/services/images/subservice/types'
 import type { ImageProps } from 'next/image'
 import type { CSSProperties } from 'react'
 
@@ -68,8 +66,8 @@ export default function Image({
     tintAspectRatio = 1,
     ...props
 }: PropTypes) {
-    const url = imageSourceForResolution(image, explicitResolution ?? resolutionForWidth(width))
-    const srcSet = explicitResolution ? undefined : srcSetForImage(image)
+    const url = imageLib.sourceForResolution(image, explicitResolution ?? imageLib.resolutionForWidth(width))
+    const srcSet = explicitResolution ? undefined : imageLib.srcSetFor(image)
     const imageWidthStyle = { '--image-width': `${width}px` } as CSSProperties
 
     return (

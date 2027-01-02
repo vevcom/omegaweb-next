@@ -3,10 +3,10 @@ import {
     allowedExtensions,
     avifConvertionOptions,
     avifSizesSmallestFirst,
-    imageSizes,
     imageVariants,
     jpegVariant,
     maxImageInputPixels,
+    placeholderWidth,
     tinySize,
     type ImageVariant,
 } from './constants'
@@ -111,7 +111,7 @@ export async function createJpegVariant(buffer: Buffer) {
  */
 export async function placeholderDataUrlOf(buffer: Buffer): Promise<string> {
     try {
-        const { data } = await resizeToAvifBuffer(buffer, imageSizes.placeholder)
+        const { data } = await resizeToAvifBuffer(buffer, placeholderWidth)
         return `data:image/avif;base64,${data.toString('base64')}`
     } catch {
         throw new ServiceError('BAD PARAMETERS', [{

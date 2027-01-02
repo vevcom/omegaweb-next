@@ -4,7 +4,7 @@ import { omegaIdClientCapabilities } from '@/capabilities/omegaid/clientCapabili
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
 import useAction from '@/hooks/capabilities/useAction'
 import { readJWTPayload } from '@/jwt/jwtReadUnsecure'
-import { compressOmegaId } from '@/services/omegaid/compress'
+import { omegaIdLib } from '@/services/omegaid/lib'
 import { useSession } from '@/auth/session/useSession'
 import { useQRCode } from 'next-qrcode'
 import { useEffect, useState } from 'react'
@@ -62,7 +62,7 @@ export default function OmegaIdElement({ userId, token }: {
     ">
         <h2>Omega-ID</h2>
         <SVG
-            text={compressOmegaId(tokenState)}
+            text={omegaIdLib.compress(tokenState)}
         />
         <div role="alert" className="text-center">{failed && <ActionErrorMessage failed={failed} />}</div>
         <h2>{user.firstname} {user.lastname}</h2>

@@ -5,7 +5,7 @@ import Dropdown from '@/components/UI/Dropdown'
 import ModeSwitch from '@/components/UI/ModeSwitch'
 import { SelectNumber } from '@/components/UI/Select'
 import { useGroups } from '@/contexts/Groups'
-import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
+import { groupLib } from '@/services/groups/lib'
 import {
     describeMemberships,
     describeVisibility,
@@ -13,7 +13,6 @@ import {
     visibilityWarnings,
 } from '@/components/Visibility/describeVisibility'
 import { pickedGroupIds, withPickedGroups, withoutRepeats } from '@/components/Visibility/pickedGroups'
-import { findGroup, orderOptions } from '@/lib/groups/groupOptions'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { useState } from 'react'
@@ -93,7 +92,7 @@ function ConditionChip({ condition, groups, onChange, onRemove }: {
                 value={condition.order ?? ANY_ORDER}
                 options={[
                     { value: ANY_ORDER, label: 'Alle ordener', key: 'any' },
-                    ...orderOptions(findGroup(groups, condition.groupId)).reverse().map(option => ({
+                    ...groupLib.orderOptions(groupLib.find(groups, condition.groupId)).reverse().map(option => ({
                         ...option,
                         label: `${option.label}. orden`,
                     })),
@@ -127,7 +126,7 @@ export default function VisibilityMatrixEditor(props: PropTypes) {
         setRequirements(changed)
         props.onChange(changed)
     }
-    const groups = flattenExpandedGroups(useGroups())
+    const groups = groupLib.flattenExpanded(useGroups())
 
     const specific = requirements.length > 0 || everyone === undefined
     const lists = requirements.length > 0 || !specific ? requirements : [{ conditions: [] }]

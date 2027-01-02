@@ -4,7 +4,7 @@ import { defineOperation } from '@/services/serviceOperation'
 import { invalidateAllUserSessionData, invalidateManyUserSessionData } from '@/services/auth/invalidateSession'
 import { groupsWithRelationsIncluder } from '@/services/groups/constants'
 import { assertGroupValidity } from '@/services/groups/assertGroupValidity'
-import { inferGroupName } from '@/lib/groups/inferGroupName'
+import { groupLib } from '@/services/groups/lib'
 import type { Permission } from '@/prisma-generated-pn-types'
 
 
@@ -68,7 +68,7 @@ export const permissionOperations = {
 
             return groupsPermission.map(group => ({
                 ...group,
-                name: inferGroupName(assertGroupValidity(group)),
+                name: groupLib.inferName(assertGroupValidity(group)),
                 permissions: group.permissions.map(permission => permission.permission)
             }))
         }

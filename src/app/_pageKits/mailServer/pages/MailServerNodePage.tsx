@@ -11,10 +11,10 @@ import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { mailAliasServerCapabilities } from '@/capabilities/mail/alias/serverCapabilities'
 import { mailingListServerCapabilities } from '@/capabilities/mail/list/serverCapabilities'
 import { mailAddressExternalServerCapabilities } from '@/capabilities/mail/mailAddressExternal/serverCapabilities'
-import { validMailAddressDomains } from '@/services/mail/domains'
+import { mailLib } from '@/services/mail/lib'
 import { mailboxesAreAvailable } from '@/lib/mailServerSync/constants'
 import { groupServerCapabilities } from '@/capabilities/groups/serverCapabilities'
-import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
+import { groupLib } from '@/services/groups/lib'
 import PageWrapper from '@/components/PageWrapper/PageWrapper'
 import { withFallback } from '@/app/ServerPage'
 import { runCapability } from '@/auth/authorizer/capabilities'
@@ -90,7 +90,7 @@ export const mailServerNodePage = mailServerPageKit.page({
             filter === 'alias' ? mailAliasServerCapabilities.mailAddress.read({ implementationParams: { id } }) : null,
         ])
 
-        const domains = filter === 'alias' ? validMailAddressDomains() : []
+        const domains = filter === 'alias' ? mailLib.validAddressDomains() : []
 
         const viewerId = session.user?.id
         const ledGroupIds = session.memberships
@@ -129,7 +129,7 @@ export const mailServerNodePage = mailServerPageKit.page({
                             data={results}
                             mailaliases={aliases}
                             mailAddressExternal={externalAddresses}
-                            groups={flattenExpandedGroups(allGroupTypes)}
+                            groups={groupLib.flattenExpanded(allGroupTypes)}
                             owners={owners}
                             viewerId={viewerId}
                             ledGroupIds={ledGroupIds}

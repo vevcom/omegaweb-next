@@ -19,7 +19,7 @@ import WithGroups from '@/components/Group/WithGroups'
 import Skeleton from '@/components/UI/Skeleton'
 import { mailAliasCapabilities } from '@/capabilities/mail/alias/capabilities'
 import { mailingListCapabilities } from '@/capabilities/mail/list/capabilities'
-import { validMailAddressDomains } from '@/services/mail/domains'
+import { mailLib } from '@/services/mail/lib'
 import { DomainContext } from '@/lib/sites/context'
 import { Site } from '@/lib/sites/site'
 import type { ReactNode } from 'react'
@@ -65,7 +65,7 @@ export const mailServerPartPage = mailServerPageKit.page({
             ))
         })()
 
-        const domains = part === 'alias' ? validMailAddressDomains() : []
+        const domains = part === 'alias' ? mailLib.validAddressDomains() : []
         const defaultDomain = part === 'alias' ? DomainContext.mailDomainOf(Site.of(config.defaultDomainOfSite)) : ''
 
         return {

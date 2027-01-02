@@ -2,7 +2,12 @@ import { JWT_ISSUER } from '@/lib/jwt/constants'
 import type { ActionReturn, ActionError } from '@/services/actionTypes'
 import type { OmegaIdJWT } from '@/services/omegaid/types'
 
-export function compressOmegaId(token: string): string {
+export const omegaIdLib = {
+    compress,
+    decompress,
+} as const
+
+function compress(token: string): string {
     const parts = token.split('.')
     const payloadCompressed = compressPayload(parts[1])
     const payload = base64ToBigInt(payloadCompressed)
@@ -70,7 +75,7 @@ function decompressPayload(rawdata: string): string {
     return encodeBase64Url(payloadString)
 }
 
-export function decompressOmegaId(rawdata: string): ActionReturn<string> {
+function decompress(rawdata: string): ActionReturn<string> {
     const header = {
         alg: 'ES256',
         typ: 'JWT'

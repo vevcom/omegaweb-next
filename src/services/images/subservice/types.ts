@@ -1,3 +1,4 @@
+import type { avifSizesSmallestFirst } from './constants'
 import type { Image, ImageCollection, ProcessedImageFiles } from '@/prisma-generated-pn-types'
 import type { RequireBuilder } from '@/auth/authorizer/Require'
 import type { UserGuaranteeOption } from '@/auth/session/Session'
@@ -8,12 +9,16 @@ import type { UserGuaranteeOption } from '@/auth/session/Session'
  *
  * `type` says which of the two kinds of image this is, and decides which of the raster-only fields
  * carry anything: an svg has no `placeholderDataUrl` and never gets `processedFiles`, because the
- * uploaded file already serves every resolution. Nothing outside `imageSourceForResolution` needs
+ * uploaded file already serves every resolution. Nothing outside `imageLib.sourceForResolution` needs
  * to care - it resolves both kinds to a url.
  */
 export type ExpandedImage = Image & {
     processedFiles: ProcessedImageFiles | null,
 }
+
+export type ImageSize = typeof avifSizesSmallestFirst[number]['name']
+
+export type ImageResolution = ImageSize | 'ORIGINAL'
 
 /**
  * An image collection enriched with a resolved cover image and its image count - the shape needed

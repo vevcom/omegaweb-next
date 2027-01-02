@@ -2,7 +2,7 @@ import { userClientCapabilities } from '@/capabilities/users/clientCapabilities'
 import Card from '@/components/UI/Card'
 import { getProfileForUserPage } from '@/app/(omegaweb)/users/[username]/(user-pages)/getProfileForUserPage'
 import { mailAliasServerCapabilities } from '@/capabilities/mail/alias/serverCapabilities'
-import { validMailAddressDomains } from '@/services/mail/domains'
+import { mailLib } from '@/services/mail/lib'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
 import { mailServerIsManaged, mailServerWebmail, mailboxesAreAvailable } from '@/lib/mailServerSync/constants'
 import MailAddressForm from '@/components/Mail/MailAddressForm'
@@ -39,7 +39,7 @@ const { page, generateMetadata } = serverPage({
             aliases,
             // An address is on the mail server once the server is managed, so it is not shown before.
             vevenMailAddress: mailServerIsManaged ? vevenMailAddress : null,
-            domains: validMailAddressDomains(),
+            domains: mailLib.validAddressDomains(),
             webmail: mailboxesAreAvailable ? mailServerWebmail?.origin ?? null : null,
         }
     },

@@ -11,7 +11,7 @@ import { dynamicImageCapabilities } from '@/capabilities/images/dynamic/capabili
 import Button from '@/components/UI/Button'
 import ImageUploadFields from '@/components/Image/ImageUploadFields'
 import ProgressBar from '@/components/ProgressBar/ProgressBar'
-import { imageBatches } from '@/services/images/subservice/imageBatches'
+import { imageLib } from '@/services/images/subservice/lib'
 import { imageCollectionRoutes } from '@/app/(omegaweb)/image-collections/routes'
 import { useState } from 'react'
 import type { ExpandedImageCollection } from '@/services/images/subservice/types'
@@ -42,7 +42,7 @@ const UploadImageSubmitter = Submitter.fromCapability({
 
 const UploadManyImagesSubmitter = Submitter.fromCapability({
     capability: dynamicImageCapabilities.imageCollection.uploadManyImages,
-    inParts: { name: 'imageFiles', partsOf: imageBatches },
+    inParts: { name: 'imageFiles', partsOf: imageLib.batches },
 }, ({ Field, Step, Progress }) => ({ afterSave }: { afterSave: () => void }) => <>
     <Step runsWhenGone afterSave={afterSave} afterPartRefused={afterSave} />
     <Field kind="files" name="imageFiles" label="Last opp" />

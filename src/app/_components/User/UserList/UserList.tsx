@@ -9,8 +9,7 @@ import { UserPaging } from '@/contexts/paging/UserPaging'
 import { Paging } from '@/components/Paging/Paging'
 import UserRow from '@/components/User/UserList/UserRow'
 import { useGroups } from '@/contexts/Groups'
-import { flattenExpandedGroups } from '@/services/groups/flattenExpandedGroups'
-import { orderOptions } from '@/lib/groups/groupOptions'
+import { groupLib } from '@/services/groups/lib'
 import { QueryParams } from '@/lib/queryParams/queryParams'
 import { UserListFiltersContext } from '@/contexts/UserListFilters'
 import { FiltersToggleButton } from '@/components/User/UserList/UserListFiltersToggle'
@@ -89,7 +88,7 @@ function getGroupOptions(
 
 function getOrdereOptions(group: ExpandedGroup): { value: number | 'NULL', label: string, key: string }[] {
     return [
-        ...orderOptions(group),
+        ...groupLib.orderOptions(group),
         {
             value: 'NULL',
             label: 'Alle aktive',
@@ -258,9 +257,9 @@ function PagedUserList({
     }
 
     const handleGroupSelect = (groupId: number | 'NULL', type: GroupSelectionType) => {
-        const group = flattenExpandedGroups(groups).find(({ id }) => id === groupId)
+        const group = groupLib.flattenExpanded(groups).find(({ id }) => id === groupId)
         const { groupOrder } = groupSelection[type]
-        const hasOrder = orderOptions(group).some(({ value }) => value === groupOrder)
+        const hasOrder = groupLib.orderOptions(group).some(({ value }) => value === groupOrder)
         setGroupSelection({
             ...groupSelection,
             [type]: { group: group ?? null, groupOrder: hasOrder ? groupOrder : 'ACTIVE' },
