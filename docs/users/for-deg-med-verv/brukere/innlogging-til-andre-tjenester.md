@@ -51,6 +51,20 @@ da.
 Trykk på krysset ved navnet på en gruppe for å ta rollen fra den. Trykk **Fjern rollen** for å fjerne rollen helt. Da
 mister alle den, i alle tjenestene.
 
+## Bestem hvem som får gjøre hva på statussiden
+
+Rollene `STATUS_READ_DETAILS` og `STATUS_WRITE_NOTICES` er våre egne. De kan ikke lages, endres eller fjernes på siden.
+Den første lar noen se detaljene på statussiden, og den andre lar noen skrive meldingene der.
+
+Du må ha tilgangen **Statusadministrator** for å velge gruppene. Alle med den tilgangen har begge rollene fra før. Har
+du bare den, ser du bare rollene på siden.
+
+1. Trykk på tannhjulet til høyre for rollen.
+2. Velg en **Gruppe**, og trykk **Gi rollen**.
+
+Med tilgangen **Innloggingsadministrator** alene ser du hvem som har rollene, og du kan la en tjeneste lese dem. Du kan
+ikke velge gruppene.
+
 ## Lag en ny hemmelighet
 
 Gjør dette når hemmeligheten er mistet, eller noen andre kan ha sett den.
@@ -71,8 +85,10 @@ logger dem ut.
 
 ## Hvis det ikke virker
 
-- Du ser ikke **Innlogging til andre tjenester**: du har ikke tilgangen **Innloggingsadministrator**. En som styrer
-  tilgangene, kan [gi deg den](gi-tilgang.md).
+- Du ser ikke **Innlogging til andre tjenester**: du har verken tilgangen **Innloggingsadministrator** eller
+  **Statusadministrator**. En som styrer tilgangene, kan [gi deg en av dem](gi-tilgang.md).
+- Du ser ikke tjenestene, bare to roller: du har tilgangen **Statusadministrator**, og ikke
+  **Innloggingsadministrator**.
 - Du får ikke lagret en adresse: skriv hele adressen, med `https://` først og uten `#`. Bare `localhost` kan ha
   `http://`.
 - En gruppe står ikke i lista når du skal gi en rolle: den har rollen fra før, eller den er pensjonert.

@@ -4,6 +4,7 @@ import { specialOidcServices } from '@/services/auth/oidc/specialServices'
 import { oidcRoleOperations } from '@/services/auth/oidc/roles/operations'
 import { oidcServiceOperations } from '@/services/auth/oidc/services/operations'
 import { loginSessionOperations } from '@/services/auth/loginSessions/operations'
+import { statusOidcRoleOperations } from '@/services/status/oidcRoles/operations'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
 import { manualGroupOperations } from '@/services/groups/manualGroups/operations'
 import { userOperations } from '@/services/users/operations'
@@ -15,15 +16,17 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { createHash, randomBytes } from 'node:crypto'
 import type { AnySession } from '@/auth/session/Session'
+import type { Permission } from '@/prisma-generated-pn-types'
 
 const SITE_CLIENT = 'omega.ntnu.no'
 const SITE_URI = 'https://omega.ntnu.no/api/sso/callback'
 
 const admin = Session.fromJsObject({ user: null, permissions: ['OIDC_ADMIN'], memberships: [] })
+const statusAdmin = Session.fromJsObject({ user: null, permissions: ['STATUS_ADMIN'], memberships: [] })
 const groupAdmin = Session.fromJsObject({ user: null, permissions: ['MANUAL_GROUP_ADMIN'], memberships: [] })
 /** Every permission near by, and not the one that is asked for. */
 const others = Session.fromJsObject({
-    user: null, permissions: ['PERMISSION_ADMIN', 'MANUAL_GROUP_ADMIN', 'MAILSERVER_ADMIN'], memberships: [],
+    user: null, permissions: ['PERMISSION_ADMIN', 'MANUAL_GROUP_ADMIN', 'MAILSERVER_ADMIN', 'STATUS_ADMIN'], memberships: [],
 })
 
 const refused = (call: Promise<unknown>, errorCode: string) => expect(call).rejects.toMatchObject({ errorCode })
@@ -150,6 +153,7 @@ describe('the roles', () => {
                 oidcRoleOperations.update({ params: { roleId }, data: { description: 'Endret' }, session }),
                 oidcRoleOperations.destroy({ params: { roleId }, session }),
                 oidcRoleOperations.readAll({ session }),
+                oidcRoleOperations.readSpecial({ session }),
                 oidcRoleOperations.groups.readGroups({ session }),
                 oidcRoleOperations.groups.connectGroup({ params: { roleId }, data: { groupId }, session }),
                 oidcRoleOperations.groups.disconnectGroup({ params: { roleId, groupId }, session }),
@@ -390,5 +394,190 @@ describe('a role is gone at once, at the next sign in and in the userinfo of a t
         await manualGroupOperations.destroy({ params: { id: group.id }, session: groupAdmin })
         expect(await oidcRoleOperations.readAll({ session: admin })).toMatchObject([{ name: 'BOARD', groups: [] }])
         expect(await prisma.oidcServiceRole.count()).toBe(0)
+    })
+})
+
+describe('the special roles', () => {
+    const { readDetails, writeNotices } = statusOidcRoleOperations
+    const details = () => readDetails.read({ session: statusAdmin })
+    const connectDetails = async (groupId: number) =>
+        readDetails.groups.connectGroup({
+            params: { roleId: (await details()).id }, data: { groupId }, session: statusAdmin,
+        })
+    const givePermission = (groupId: number, permission: Permission) =>
+        prisma.groupPermission.create({ data: { groupId, permission } })
+
+    test('are made by whoever reads them first, once, and follow the code', async () => {
+        await Promise.all([details(), details(), oidcRoleOperations.readSpecial({ session: admin })])
+        const { id } = await prisma.oidcRole.update({
+            where: { special: 'STATUS_READ_DETAILS' }, data: { description: 'Gammel' },
+        })
+        const read = await details()
+        expect(read).toMatchObject({
+            id, name: 'STATUS_READ_DETAILS', administersBy: 'STATUS_ADMIN', alwaysHas: 'STATUS_ADMIN', groups: [],
+        })
+        expect(read.description).not.toBe('Gammel')
+        expect(await prisma.oidcRole.findMany({ orderBy: { name: 'asc' }, select: { name: true, special: true } })).toEqual([
+            { name: 'STATUS_READ_DETAILS', special: 'STATUS_READ_DETAILS' },
+            { name: 'STATUS_WRITE_NOTICES', special: 'STATUS_WRITE_NOTICES' },
+        ])
+        expect(await oidcRoleOperations.readAll({ session: admin })).toEqual([])
+    })
+
+    test('are read also where a pod of another release writes its description at the same time', async () => {
+        const { id } = await prisma.oidcRole.create({
+            data: { special: 'STATUS_READ_DETAILS', name: 'STATUS_READ_DETAILS', description: 'Gammel' },
+        })
+        // The other writes its own again before the row is read, which is as if ours were never written.
+        await prisma.$executeRaw`
+            CREATE FUNCTION skip_update() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NULL; END'`
+        try {
+            await prisma.$executeRaw`
+                CREATE TRIGGER skip_update BEFORE UPDATE ON "OidcRole" FOR EACH ROW EXECUTE FUNCTION skip_update()`
+            expect(await details()).toMatchObject({ id })
+        } finally {
+            await prisma.$executeRaw`DROP FUNCTION skip_update CASCADE`
+        }
+    })
+
+    test('are for those who administer them, and OIDC_ADMIN alone is not one', async () => {
+        const { groupId } = await createGroup('a')
+        const { id: roleId } = await details()
+        for (const session of [admin, groupAdmin, user.session, Session.empty()]) {
+            for (const attempt of [
+                readDetails.read({ session }),
+                readDetails.groups.readGroups({ session }),
+                readDetails.groups.connectGroup({ params: { roleId }, data: { groupId }, session }),
+                readDetails.groups.disconnectGroup({ params: { roleId, groupId }, session }),
+                writeNotices.read({ session }),
+                writeNotices.groups.connectGroup({ params: { roleId }, data: { groupId }, session }),
+            ]) {
+                await expect(attempt).rejects.toMatchObject({
+                    errorCode: expect.stringMatching(/^(UNAUTHORIZED|UNAUTHENTICATED)$/),
+                })
+            }
+        }
+        await connectDetails(groupId)
+        expect(await details()).toMatchObject({ groups: [{ id: groupId, groupType: 'MANUAL_GROUP', name: 'Gruppe a' }] })
+        await readDetails.groups.disconnectGroup({ params: { roleId, groupId }, session: statusAdmin })
+        expect(await details()).toMatchObject({ groups: [] })
+    })
+
+    describe('by the id of a role sent by hand,', () => {
+        /** The two special roles and a dynamic one, all given to `having` and none to `other`. */
+        async function createRoles() {
+            const [{ groupId: having }, { groupId: other }] = [await createGroup('a'), await createGroup('b')]
+            const dynamic = await createRole('BOARD')
+            const [first, second] = [(await details()).id, (await writeNotices.read({ session: statusAdmin })).id]
+            await prisma.oidcRoleGroup.createMany({
+                data: [dynamic, first, second].map(roleId => ({ roleId, groupId: having })),
+            })
+            const before = await prisma.oidcRole.findMany({ include: { groups: true }, orderBy: { id: 'asc' } })
+            const expectUnchanged = async () =>
+                expect(await prisma.oidcRole.findMany({ include: { groups: true }, orderBy: { id: 'asc' } })).toEqual(before)
+            return { having, other, dynamic, readDetailsId: first, writeNoticesId: second, expectUnchanged }
+        }
+
+        test('OIDC_ADMIN neither gives a special role to a group nor takes it from one', async () => {
+            const { having, other, readDetailsId, writeNoticesId, expectUnchanged } = await createRoles()
+            const { connectGroup, disconnectGroup } = oidcRoleOperations.groups
+            for (const roleId of [readDetailsId, writeNoticesId]) {
+                await refused(connectGroup({ params: { roleId }, data: { groupId: other }, session: admin }), 'DISSALLOWED')
+                await refused(disconnectGroup({ params: { roleId, groupId: having }, session: admin }), 'DISSALLOWED')
+            }
+            await expectUnchanged()
+        })
+
+        test('OIDC_ADMIN neither changes nor removes a special role', async () => {
+            const { readDetailsId, writeNoticesId, expectUnchanged } = await createRoles()
+            for (const roleId of [readDetailsId, writeNoticesId]) {
+                await refused(
+                    oidcRoleOperations.update({ params: { roleId }, data: { description: 'Endret' }, session: admin }),
+                    'NOT FOUND',
+                )
+                await refused(oidcRoleOperations.destroy({ params: { roleId }, session: admin }), 'NOT FOUND')
+            }
+            await expectUnchanged()
+        })
+
+        test('whoever administers a special role reaches no dynamic role and no other special one through it', async () => {
+            const { having, other, dynamic, readDetailsId, writeNoticesId, expectUnchanged } = await createRoles()
+            for (const [{ groups }, outOfReach] of [
+                [readDetails, [dynamic, writeNoticesId, 0]],
+                [writeNotices, [dynamic, readDetailsId, 0]],
+            ] as const) {
+                for (const roleId of outOfReach) {
+                    await refused(groups.connectGroup({
+                        params: { roleId }, data: { groupId: other }, session: statusAdmin,
+                    }), 'DISSALLOWED')
+                    await refused(groups.disconnectGroup({
+                        params: { roleId, groupId: having }, session: statusAdmin,
+                    }), 'DISSALLOWED')
+                }
+            }
+            await expectUnchanged()
+        })
+    })
+
+    test('keep their names from the dynamic roles', async () => {
+        await refused(createRole('STATUS_READ_DETAILS'), 'DUPLICATE')
+        await refused(createRole(' STATUS_WRITE_NOTICES '), 'DUPLICATE')
+        expect(await prisma.oidcRole.count()).toBe(0)
+    })
+
+    test('take their name from a dynamic role that had it, which keeps its groups and services under another', async () => {
+        const { id } = await prisma.oidcRole.create({ data: { name: 'STATUS_READ_DETAILS', description: 'En rolle' } })
+        const { groupId } = await createGroup('a', { active: true })
+        await connect(id, groupId)
+        await createService('a.example', [id])
+        await expectRoles('a.example', [])
+        // One with the id after an underscore does not stand in the way, and no other can have a hyphen.
+        const near = await createRole(`STATUS_READ_DETAILS_${id}`)
+        await refused(createRole(`STATUS_READ_DETAILS-${id}`), 'BAD DATA')
+
+        const special = await details()
+        expect(special).toMatchObject({ name: 'STATUS_READ_DETAILS', groups: [] })
+        expect(special.id).not.toBe(id)
+        expect(await oidcRoleOperations.readAll({ session: admin }))
+            .toEqual(expect.arrayContaining([
+                expect.objectContaining({
+                    id, name: `STATUS_READ_DETAILS-${id}`, groups: [expect.objectContaining({ id: groupId })],
+                }),
+                expect.objectContaining({ id: near, name: `STATUS_READ_DETAILS_${id}`, groups: [] }),
+            ]))
+        await expectRoles('a.example', [`STATUS_READ_DETAILS-${id}`])
+    })
+
+    test('are told to a service OIDC_ADMIN lets read them, for the active members of their groups', async () => {
+        const [member, former] = [await createGroup('a', { active: true }), await createGroup('b', { active: false })]
+        const roles = await oidcRoleOperations.readSpecial({ session: admin })
+        await createService('a.example', roles.map(({ id }) => id))
+        await createService('b.example', [])
+        await expectRoles('a.example', [])
+
+        await connectDetails(former.groupId)
+        await expectRoles('a.example', [])
+        await connectDetails(member.groupId)
+        await expectRoles('a.example', ['STATUS_READ_DETAILS'])
+        await expectRoles('b.example', [])
+    })
+
+    test('are always had by those with STATUS_ADMIN, until they lose it, and no dynamic role is', async () => {
+        const { groupId } = await createGroup('a', { active: true })
+        const special = await oidcRoleOperations.readSpecial({ session: admin })
+        await createService('a.example', [await createRole('BOARD'), ...special.map(({ id }) => id)])
+        await givePermission(groupId, 'OIDC_ADMIN')
+        await expectRoles('a.example', [])
+
+        await givePermission(groupId, 'STATUS_ADMIN')
+        const { accessToken } = await signIn('a.example')
+        await expectRoles('a.example', ['STATUS_READ_DETAILS', 'STATUS_WRITE_NOTICES'])
+
+        await prisma.membership.updateMany({ where: { groupId }, data: { active: false } })
+        await expectRoles('a.example', [])
+        await prisma.membership.updateMany({ where: { groupId }, data: { active: true } })
+        await prisma.groupPermission.deleteMany({ where: { groupId, permission: 'STATUS_ADMIN' } })
+        await expectRoles('a.example', [])
+        expect(await userinfoOf(accessToken)).toMatchObject({ roles: [] })
     })
 })

@@ -75,6 +75,16 @@ A role is a word that tells a service what a user may do there, a row of `OidcRo
 
 The claim `roles` is a list of the names of the roles that the service reads and the user has, and an empty list where there are none. The service is never told of a role it does not read, nor of a group. A service that has roles and not the scope is told of none, and the page says so. The special services have not the scope.
 
-The claim is read when a token is made and when the userinfo is asked, by `rolesOf` of the client, in one query. A change reaches the service at the user's next sign in there or at its next userinfo request, and a token already made says what it said, as above.
+The claim is read when a token is made and when the userinfo is asked, by `rolesOf` of the client. A change reaches the service at the user's next sign in there or at its next userinfo request, and a token already made says what it said, as above.
+
+#### Special roles
+
+A special role is declared in code by the service that owns it, with `implementSpecialOidcRole` and the entries `specialOidcRoleEntries` gives its contract (`src/services/auth/oidc/roles/subservice/`), and is known by its place in `specialRoles.ts`. The declaration says two permissions apart: `administersBy` may choose the role's groups, and everyone with `alwaysHas` has the role whatever its groups. The status page has the first two, `STATUS_READ_DETAILS` and `STATUS_WRITE_NOTICES`, both with `STATUS_ADMIN` as either permission.
+
+Whoever chooses the groups decides who gets in, so `OIDC_ADMIN` alone may not. It sees the special roles, and may let a dynamic service read them. The operations on groups refuse a role of another owner by its id, so neither administrator reaches the other's roles.
+
+For the claim, `alwaysHas` is judged by the permissions a session of the user would have, `readPermissionsOfUser`, since a token is made with no session at hand. They are read only when the service reads a special role that no group gives the user.
+
+The row of a special role is made by whatever reads the role first, and its description follows the code. No dynamic role can take the name of a special one. One that had the name before the code did is told to no service until the row is made. Then it is renamed with a hyphen and its id after the name, which no role made on the site can have, and keeps its groups and services, so the special role starts with neither.
 
 What this asks of the deployment is under [Signing in](../production/signing-in.md).

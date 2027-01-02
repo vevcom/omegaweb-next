@@ -37,10 +37,18 @@ model OidcService {
   roles        OidcServiceRole[]
 }
 
+// The roles the code declares, each by the service that owns it.
+enum SpecialOidcRole {
+  STATUS_READ_DETAILS
+  STATUS_WRITE_NOTICES
+}
+
 // A word that tells a service what a user may do there, see src/services/auth/oidc/roles. The active members of
 // its groups have it.
 model OidcRole {
   id          Int               @id @default(autoincrement())
+  // Which of the code's roles this is, with the same name, or null for one made on the site.
+  special     SpecialOidcRole?  @unique
   // What a service is told, which it goes by, so it never changes.
   name        String            @unique
   description String

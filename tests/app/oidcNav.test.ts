@@ -6,6 +6,7 @@ import type { Permission } from '@/prisma-generated-pn-types'
 
 const cases: { permissions: Permission[], offered: boolean }[] = [
     { permissions: ['OIDC_ADMIN'], offered: true },
+    { permissions: ['STATUS_ADMIN'], offered: true },
     { permissions: ['PERMISSION_ADMIN', 'PERMISSION_USE', 'MAILSERVER_ADMIN'], offered: false },
 ]
 

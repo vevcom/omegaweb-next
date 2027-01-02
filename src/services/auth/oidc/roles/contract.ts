@@ -1,18 +1,12 @@
 import { oidcRoleDataFieldSchemas, oidcRoleParamsFieldSchemas } from './schemas'
+import { oidcRoleGroupsContract } from './subservice/contract'
 import { Require } from '@/auth/authorizer/Require'
 import { defineContract, defineSubContract } from '@/services/serviceContract'
 
 const oidcAdmin = Require.permission('OIDC_ADMIN')
 const role = oidcRoleParamsFieldSchemas.pick({ roleId: true })
 
-/** Which groups have a role. Whoever decides that decides who gets in where the role is read. */
-export const oidcRoleGroupsContract = defineSubContract('oidcRoleGroups', {
-    /** The groups there are to choose from. */
-    readGroups: {},
-    connectGroup: { params: role, data: oidcRoleDataFieldSchemas.pick({ groupId: true }) },
-    disconnectGroup: { params: oidcRoleParamsFieldSchemas.pick({ roleId: true, groupId: true }) },
-})
-
+/** The dynamic roles, but for the read of the special ones, which their owners administer. */
 export const oidcRoleContract = defineContract('oidcRoles', {
     /** The name is chosen here and never changed, since the services go by it. */
     create: {
@@ -29,6 +23,10 @@ export const oidcRoleContract = defineContract('oidcRoles', {
         authorizer: oidcAdmin,
     },
     readAll: {
+        authorizer: oidcAdmin,
+    },
+    /** A dynamic service may be let read a special role, so whoever chooses that sees them, with their groups. */
+    readSpecial: {
         authorizer: oidcAdmin,
     },
     groups: oidcRoleGroupsContract.implement({
