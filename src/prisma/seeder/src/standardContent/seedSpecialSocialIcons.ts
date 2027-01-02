@@ -8,6 +8,11 @@ const seedSpecialSocialIconsConfig: Record<SpecialSocialIcons, Partial<SocialInp
         facebook: 'SctOmegaBroderskab',
         instagram: 'sctomega',
     },
+    CAREER_FOOTER: {
+        facebook: 'ContactorNTNU',
+        instagram: 'contactorntnu',
+        linkedin: 'company/contactor-ntnu',
+    },
 }
 
 /** Gives the special social icons their first inputs. Those there are already are the site's own to change. */

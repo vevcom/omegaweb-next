@@ -7,3 +7,4 @@ export const updateCareersFrontpageSpecialCmsParagraphContentAction = makeAction
 )
 export const updateCareersFrontpageSpecialCmsImageAction = makeAction(careersFrontpageOperations.cmsImages.update)
 export const updateCareersFrontpageSpecialCmsLinkAction = makeAction(careersFrontpageOperations.cmsLinks.update)
+export const updateCareersFrontpageSocialIconsAction = makeAction(careersFrontpageOperations.socialIcons.update)

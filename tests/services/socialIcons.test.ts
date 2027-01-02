@@ -1,5 +1,6 @@
 import { Session } from '@/auth/session/Session'
 import { prisma } from '@/prisma-pn-client-instance'
+import { careersFrontpageOperations } from '@/services/careers/frontpage/operations'
 import { frontpageOperations } from '@/services/frontpage/operations'
 import { committeeOperations } from '@/services/groups/committees/operations'
 import { interestGroupOperations } from '@/services/groups/interestGroups/operations'
@@ -152,6 +153,25 @@ describe('the social icons of the footer', () => {
             frontpageOperations.socialIcons.update({ data: { github }, session: admin })
         )))
         expect(await prisma.socialIcons.count()).toBe(1)
+    })
+})
+
+describe('the social icons of the career footer', () => {
+    test('are saved by those who edit the career site, apart from those of the frontpage', async () => {
+        await prisma.socialIcons.deleteMany()
+        const linkedin = 'company/contactor-ntnu'
+        const save = (permission: Permission) => careersFrontpageOperations.socialIcons.update({
+            data: { linkedin },
+            session: Session.fromJsObject({ user: null, permissions: [permission], memberships: [] }),
+        })
+        await expect(save('FRONTPAGE_ADMIN')).rejects.toMatchObject({ errorCode: 'UNAUTHENTICATED' })
+        expect(await prisma.socialIcons.count()).toBe(0)
+
+        await save('JOBAD_ADMIN')
+        await save('COMMITTEE_ADMIN')
+        expect(await careersFrontpageOperations.socialIcons.read({ session: visitor }))
+            .toEqual(ownedSocialIcons({ ...none.inputs, linkedin }))
+        expect(await frontpageOperations.socialIcons.read({ session: visitor })).toEqual(none)
     })
 })
 

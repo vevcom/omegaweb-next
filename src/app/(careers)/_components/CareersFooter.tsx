@@ -2,16 +2,17 @@ import CareersWordmark from './CareersWordmark'
 import { careersFrontpageClientCapabilities } from '@/capabilities/careers/frontpage/clientCapabilities'
 import { companyLoginRoutes } from '@/app/(careers)/career/(company-auth)/company-login/routes'
 import { omegaRoutes } from '@/app/(omegaweb)/routes'
-import { CAREERS_SOCIALS } from '@/app/(careers)/_lib/careersSite'
 import { cmsLinkTextClassName, innerClassName } from '@/app/(careers)/_lib/careersClassNames'
+import SocialIcons from '@/components/SocialIcons/SocialIcons'
 import SpecialCmsLink from '@/components/Cms/CmsLink/SpecialCmsLink'
 import { careersFrontpageServerCapabilities } from '@/capabilities/careers/frontpage/serverCapabilities'
 import SiteLink from '@/components/SiteLink/SiteLink'
 import { ClientCapabilities } from '@/lib/capabilities/ClientCapabilities'
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faFacebookSquare, faInstagram, faLinkedin } from '@fortawesome/free-brands-svg-icons'
+import type { OwnedSocialIcons } from '@/services/socialIcons/types'
 
 type PropTypes = {
+    /** The social icons, or null where they could not be read. */
+    socialIcons: OwnedSocialIcons | null,
     showOmegaLink: boolean,
     /** Whether to offer the login of company users, which is for a visitor who is not signed in. */
     showCompanyLogin: boolean,
@@ -20,7 +21,7 @@ type PropTypes = {
 const headingClassName = 'mb-2 text-s font-semibold tracking-[0.1em] uppercase text-white'
 const textClassName = 'text-white/80 text-m leading-[1.6]'
 
-export default function CareersFooter({ showOmegaLink, showCompanyLogin }: PropTypes) {
+export default function CareersFooter({ socialIcons, showOmegaLink, showCompanyLogin }: PropTypes) {
     return (
         <footer className="mt-20 pb-[env(safe-area-inset-bottom)] bg-careers-navy">
             <div className={`
@@ -37,22 +38,22 @@ export default function CareersFooter({ showOmegaLink, showCompanyLogin }: PropT
                         Bedriftskomité for Omega, NTNU. Vi knytter næringslivet sammen med studentene ved
                         kybernetikk og robotikk og elektronisk systemdesign og innovasjon.
                     </p>
-                    <div className="
-                        flex gap-4 mt-6
-                        [&_a]:text-[1.5em] [&_a]:text-white/80
-                        [&_a:hover]:text-white
-                        [&_svg]:text-inherit
-                    ">
-                        <SiteLink href={CAREERS_SOCIALS.facebook} target="_blank" aria-label="Contactor på Facebook">
-                            <FontAwesomeIcon icon={faFacebookSquare} />
-                        </SiteLink>
-                        <SiteLink href={CAREERS_SOCIALS.linkedin} target="_blank" aria-label="Contactor på LinkedIn">
-                            <FontAwesomeIcon icon={faLinkedin} />
-                        </SiteLink>
-                        <SiteLink href={CAREERS_SOCIALS.instagram} target="_blank" aria-label="Contactor på Instagram">
-                            <FontAwesomeIcon icon={faInstagram} />
-                        </SiteLink>
-                    </div>
+                    {socialIcons && (
+                        <SocialIcons
+                            socialIcons={socialIcons}
+                            owner="Contactor"
+                            capability={ClientCapabilities.under(
+                                ClientCapabilities.under(careersFrontpageClientCapabilities, 'socialIcons'),
+                                'update',
+                            )}
+                            className="
+                                flex gap-4 mt-6
+                                [&>a]:text-[1.5em] [&>a]:text-white/80
+                                [&>a:hover]:text-white
+                                [&>a>svg]:text-inherit
+                            "
+                        />
+                    )}
                 </div>
                 <div>
                     <h3 className={headingClassName}>Kontakt</h3>
