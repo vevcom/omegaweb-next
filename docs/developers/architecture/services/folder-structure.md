@@ -45,8 +45,8 @@ visibilityLib.conditionKey(condition)
 
 - Plain data goes to `constants.ts` and a type to `types.ts`, not to `lib.ts`.
 - It imports `constants.ts`, `types.ts`, `schemas.ts` and `lib.ts`, of its own service or another, the `routes.ts` of the pages, and `src/lib/`. It never imports operations, the Prisma client or a file that runs only on the server, since a client component that imports one helper gets all that `lib.ts` imports.
-- ESLint refuses at once an import of any other file of the app, but for a type, the generated Prisma types and `store/paths`. It does not see an `await import()`; the test below does.
-- `tests/services/serviceLibs.test.ts` follows what each `lib.ts` imports when it runs, through the files of the app all the way down. It refuses `@ow-server-only`, Node's modules, the Prisma client and what it cannot follow, and says the chain of files that leads there. It also refuses a package that is not in its `browserPackages`, so a package that runs in a browser is added there when a `lib.ts` first reaches it. A file that reads the environment without an import is not seen by it: in a browser such a value is empty.
+- ESLint refuses at once an import of any other file of the app, but for a type and the generated Prisma types. It does not see an `await import()`; the test below does.
+- `tests/services/serviceLibs.test.ts` follows what each `lib.ts` imports when it runs, through the files of the app all the way down. It refuses `@ow-server-only`, Node's modules, the Prisma client, a file that reads `process.env` and what it cannot follow, and says the chain of files that leads there. It also refuses a package that is not in its `browserPackages`, so a package that runs in a browser is added there when a `lib.ts` first reaches it.
 - A sub-service, such as `images/subservice/`, has a `lib.ts` of its own, so a page loads only the part it uses.
 
 A helper that takes no Prisma client and needs nothing that runs only on the server belongs in `lib.ts`, also when only `operations.ts` uses it. One that runs only on the server does not.

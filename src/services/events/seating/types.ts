@@ -1,4 +1,4 @@
-import type { SeatingGuest, SeatingPlan, SeatingWishes } from './plan'
+import type { NEARNESSES } from './constants'
 
 /** The seating of an event as those administrating it work on it. */
 export type SeatingBoard = {
@@ -24,4 +24,28 @@ export type OwnSeating = {
     published: boolean,
     /** Null until the plan is published, or when the guest has no seat. Each seat holds a name, or null when empty. */
     table: { number: number, seats: (string | null)[], ownSeat: number } | null,
+}
+
+export type SeatingGuest = { id: number, name: string, committees: string[] }
+
+/** The guests each guest wants to sit with, most wanted first. */
+export type SeatingWishes = Record<number, number[]>
+
+/** Each table is its seats in order, null where a seat is empty. */
+export type SeatingPlan = { tables: (number | null)[][], unseated: number[] }
+
+export type SeatPlace = { table: number, seat: number }
+
+export type Nearness = typeof NEARNESSES[number]
+
+export type SeatingPoints = {
+    /** For each wish a guest gets, the nearest first. */
+    wishes: number[],
+    mutual: number,
+    /** The share of a wish's points, in percent, by how near the two sit. */
+    nearness: Record<Nearness, number>,
+    /** Taken off for each table beyond the first that a committee sits at. */
+    committeeSplit: number,
+    /** Taken off per table for its empty seats, squared, so empty seats spread out. */
+    emptySeat: number,
 }

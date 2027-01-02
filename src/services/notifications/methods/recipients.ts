@@ -1,3 +1,4 @@
+import { notificationMethodLib } from './lib'
 import { passesVisibilityWhere } from '@/auth/visibility/passesVisibilityWhere'
 import { whoCanRegisterSelection, whoCanRegisterWhere } from '@/services/events/access'
 import { registeredForEventWhere } from '@/services/events/notifications/access'
@@ -6,7 +7,7 @@ import { visibilityIncluder } from '@/services/visibility/implement'
 import { userPartitions } from '@/services/users/constants'
 import { permissionOperations } from '@/services/permissions/operations'
 import { readChannelAccess } from '@/services/notifications/channels/access'
-import { channelsById, findChainIds } from '@/services/notifications/channels/subservice/helpers'
+import { notificationChannelLib } from '@/services/notifications/channels/subservice/lib'
 import type { ChannelAccess } from '@/services/notifications/channels/access'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { NotificationMethods } from '@/services/notifications/types'
@@ -72,7 +73,7 @@ export function recipientsWhere(
     if (!notification.channel.availableMethods[method]) return { id: { in: [] } }
     return {
         ...userPartitions.unarchived,
-        ...subscribedWhere(channelChainIds, method),
+        ...notificationMethodLib.subscribedWhere(channelChainIds, method),
         ...(isNamed ? {
             id: {
                 in: notification.usersTargeted.map(user => user.id),
@@ -106,22 +107,5 @@ export async function readForDispatch(
 /** The channel and the channels above it, nearest first, as recipientsWhere takes them. */
 export async function readChannelChainIds(prisma: PrismaPossibleTransaction<false>, channelId: number): Promise<number[]> {
     const channels = await prisma.notificationChannel.findMany({ select: { id: true, parentId: true } })
-    return findChainIds(channelId, channelsById(channels))
-}
-
-/**
- * Subscribed to the channel with the method on, as the user's rows resolve: their row for the
- * channel decides when they have one, else their row for the channel above, and so on up to
- * ROOT. The same rule as resolveSubscriptions, as a filter.
- */
-function subscribedWhere([channelId, ...ancestorIds]: number[], method: NotificationMethods): Prisma.UserWhereInput {
-    if (channelId === undefined) return { id: { in: [] } }
-    const own = { notificationSubscriptions: { some: { channelId, methods: { [method]: true } } } }
-    if (ancestorIds.length === 0) return own
-    return {
-        OR: [
-            own,
-            { AND: [{ notificationSubscriptions: { none: { channelId } } }, subscribedWhere(ancestorIds, method)] },
-        ],
-    }
+    return notificationChannelLib.findChainIds(channelId, notificationChannelLib.linksById(channels))
 }

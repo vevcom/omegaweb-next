@@ -6,7 +6,7 @@ import type { DotEventReason, Prisma } from '@/prisma-generated-pn-types'
 
 const variantSelection = { select: { id: true, name: true, order: true } } as const
 
-/** The place of a registration in the lists, with what `registrationPageCursor` makes their cursor from. */
+/** The place of a registration in the lists, with what `eventRegistrationLib.pageCursor` makes their cursor from. */
 const listPlaceSelection = {
     queuedAt: true,
     quota: { select: { id: true, name: true, order: true, variant: variantSelection } },
@@ -112,12 +112,4 @@ export const upcomingRegistrationOfUserSelection = {
  */
 export const registrationQueueTransaction = { maxWait: 30_000, timeout: 30_000 } as const
 
-/**
- * Why a user without a seat on the linked event an event requires one on may not register,
- * naming the linked event only to one who may see it.
- */
-export function linkedEventSeatRefusal(linkedEvent: { name: string } | null) {
-    return linkedEvent
-        ? `Du må ha plass på ${linkedEvent.name} for å melde deg på. En plass på ventelisten holder ikke.`
-        : 'Du kan ikke melde deg på dette arrangementet.'
-}
+export const PAYMENT_HOURS_AFTER_PROMOTION = 24

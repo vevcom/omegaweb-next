@@ -1,13 +1,14 @@
 import '@ow-server-only'
 import { hasNoAdministrators } from './auth'
 import { eventContract, eventInternalContract } from './contract'
-import { archivedEvents, currentEvents } from './archive'
+import { eventLib } from './lib'
 import { accessOfEvent, assertSeenThroughQuotas, linksEvent, readLinkedEvent, setsCompany } from './access'
 import { requiredLinkedEventProblems } from './setupChecks'
 import { eventSetupCheckedOf } from './setupDraft'
 import { eventSearchOptions } from './searchOptions'
 import { registrationQueueTransaction } from './registration/constants'
-import { lockEvent, lockRegistrationsOfEvent, registrationsOfEvent } from './registration/queue'
+import { lockEvent, lockRegistrationsOfEvent } from './registration/queue'
+import { eventRegistrationLib } from './registration/lib'
 import { changePlaces, fixVariantPlaces, notifyPromoted } from './registration/fixState'
 import {
     lockRequiredLinkedEvent,
@@ -15,7 +16,7 @@ import {
     requiredLinkedEventSelection,
 } from './registration/linkedEventSeat'
 import { isPaid, paidSelection } from './registration/paymentStatus'
-import { isToldOf, notifySlotChanges } from './registration/notifySlotChanges'
+import { notifySlotChanges } from './registration/notifySlotChanges'
 import {
     eventArchivePageOrder,
     eventCompanySelection,
@@ -473,7 +474,7 @@ export const eventOperations = {
             return await prisma.event.findMany({
                 where: {
                     kind: linksTo,
-                    ...currentEvents(),
+                    ...eventLib.current(),
                     AND: [
                         { OR: [{ linkedFrom: { is: null } }, { linkedFrom: { id: params.id } }] },
                         prismaWhereFilter ?? {},
@@ -491,12 +492,12 @@ export const eventOperations = {
             const events = await prisma.event.findMany({
                 select: eventListSelection,
                 where: {
-                    ...currentEvents(),
+                    ...eventLib.current(),
                     name: {
                         contains: params.name,
                         mode: 'insensitive'
                     },
-                    eventTagEvents: eventTagSelector(params.tags),
+                    eventTagEvents: eventLib.tagSelector(params.tags),
                     kind: { in: params.kinds },
                     companyId: params.companyId,
                     ...prismaWhereFilter
@@ -514,12 +515,12 @@ export const eventOperations = {
             const { page, details } = params.paging
             const events = await prisma.event.findMany({
                 ...sortedPageSelection(page, eventArchivePageOrder, {
-                    ...archivedEvents(),
+                    ...eventLib.archived(),
                     name: {
                         contains: details.name,
                         mode: 'insensitive'
                     },
-                    eventTagEvents: eventTagSelector(details.tags),
+                    eventTagEvents: eventLib.tagSelector(details.tags),
                     kind: { in: details.kinds },
                     companyId: details.companyId,
                     ...prismaWhereFilter
@@ -555,7 +556,7 @@ export const eventOperations = {
                 }
             },
             where: {
-                ...(options.includeArchive ? {} : currentEvents()),
+                ...(options.includeArchive ? {} : eventLib.current()),
                 kind: { in: config.flatMap(pages => pages.config.kindsToShow) },
                 // The visibility filter is an OR of its own, so the two are joined rather than spread together.
                 AND: [
@@ -650,7 +651,7 @@ export const eventOperations = {
                         data: { variants },
                     })
                     : { variantIds: [], slotChanges: [] }
-                const changesToTell = slotChanges.filter(isToldOf)
+                const changesToTell = slotChanges.filter(eventRegistrationLib.isToldOf)
                 const usersToldOfSlot = changesToTell.flatMap(change => (change.userId === null ? [] : [change.userId]))
                 // The event's own fields go last, since they are checked against its quotas as the save leaves them.
                 const saved = await updateFields.internalCall({
@@ -771,7 +772,7 @@ async function destroyEvent(prisma: Prisma.TransactionClient, eventId: number) {
             variants: { select: { quotas: { select: { visibilityId: true } } } },
         },
     })
-    const registrations = registrationsOfEvent(eventId)
+    const registrations = eventRegistrationLib.ofEvent(eventId)
 
     // The event lock comes before the registrations', as everywhere registrations move, so this
     // cannot deadlock with a move. The registrations are then locked as createPayment does, so no
@@ -889,18 +890,6 @@ function withTagsAndVariantSummary<Quota extends RawQuota, VariantRest extends o
     }
 }
 
-function eventTagSelector(tags: string[] | null) {
-    return tags ? {
-        some: {
-            tag: {
-                name: {
-                    in: tags
-                }
-            }
-        }
-    } : undefined
-}
-
 /** The host committee's active members administrate the event, which stays right as the committee changes. */
 async function hostCommitteeAdminRequirements(
     prisma: PrismaPossibleTransaction<false>,
@@ -995,7 +984,7 @@ async function notifyOthersOfChange(
     exceptUserIds: number[],
 ) {
     const others = await prisma.eventRegistration.findMany({
-        where: { ...registrationsOfEvent(event.id), userId: { not: null, notIn: exceptUserIds } },
+        where: { ...eventRegistrationLib.ofEvent(event.id), userId: { not: null, notIn: exceptUserIds } },
         select: { userId: true },
         distinct: ['userId'],
     })

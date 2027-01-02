@@ -1,8 +1,7 @@
 import '@ow-server-only'
-import { extensionForContent, type StorableExtension } from './fileExtensions'
+import { extensionForContent } from './fileExtensions'
 import { readStoreContent, writeStoreContent } from './locations'
-import { storeDirectories } from './paths'
-import { storeUpkeep, type StoreFileOwner } from './constants'
+import { storeDirectories, storeUpkeep, type StoreFileOwner } from './constants'
 import {
     destroyOrphans,
     findLostFilesOnVolume,
@@ -13,6 +12,7 @@ import { ServiceError } from '@/services/error'
 import { prisma } from '@/prisma-pn-client-instance'
 import logger from '@/lib/logger'
 import { v4 as uuid } from 'uuid'
+import type { StorableExtension } from './types'
 import type { StoreFileLocation, StoreFilePurpose } from '@/prisma-generated-pn-types'
 import type { Worker } from '@/workers/types'
 import type { Awaitable } from '@/lib/awaitable'
@@ -20,7 +20,7 @@ import type { Awaitable } from '@/lib/awaitable'
 /**
  * Implements the store for one purpose, which gives the implementing service the files of that
  * purpose. A file is a StoreFile row and its content. The service keeps the file's name on the row
- * that owns it, as a relation to StoreFile, and shows it at `storeFilePath(purpose, name)`. Where
+ * that owns it, as a relation to StoreFile, and shows it at `storeLib.filePath(purpose, name)`. Where
  * the content is, in the S3 bucket or on the store volume, is the store's to know.
  *
  * - `allowedExtensions` is what a file of the purpose may be, captured as a literal type so that

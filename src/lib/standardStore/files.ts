@@ -1,5 +1,5 @@
 import { licenseOperations } from '@/services/licenses/operations'
-import { mimeTypeForExtension } from '@/services/store/fileExtensions'
+import { storeLib } from '@/services/store/lib'
 import { readFile } from 'fs/promises'
 import { join } from 'path'
 import type { StandardLicenseName } from '@/services/licenses/constants'
@@ -27,7 +27,7 @@ const standardStoreFile = (config: {
         const filePath = join(standardStoreRoot, config.location)
         const fileContents = await readFile(filePath)
         const extension = config.location.split('.').pop() ?? ''
-        const mimeType = mimeTypeForExtension(extension)
+        const mimeType = storeLib.mimeTypeForExtension(extension)
         if (!mimeType) {
             throw new Error(`Standard store file ${config.location} has an extension with no known mime type`)
         }

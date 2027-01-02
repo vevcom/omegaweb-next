@@ -1,8 +1,8 @@
 import '@ow-server-only'
 import { notificationMethodIncluder } from './constants'
 import { notificationSubscriptionContract, notificationSubscriptionInternalContract } from './contract'
-import { resolveSubscriptions } from './resolve'
-import { findDescendantIds, methodsWithin, validateMethods } from '@/services/notifications/channels/subservice/helpers'
+import { notificationSubscriptionLib } from './lib'
+import { notificationChannelLib } from '@/services/notifications/channels/subservice/lib'
 import { rootNotificationChannel } from '@/services/notifications/channels/special/rootNotificationChannel'
 import { allNotificationMethodsOn, notificationMethodsOfNewUser } from '@/services/notifications/constants'
 import { readAccessibleChannelIds } from '@/services/notifications/channels/access'
@@ -32,7 +32,7 @@ export const notificationSubscriptionOperations = {
         },
     }),
 
-    /** The user's subscription to the channels asked for, see resolveSubscriptions. */
+    /** The user's subscription to the channels asked for, see notificationSubscriptionLib.resolve. */
     read: defineOperation(notificationSubscriptionContract.read, {
         read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
@@ -62,7 +62,7 @@ export const notificationSubscriptionOperations = {
                 where: { id: params.channelId },
                 include: availableNotificationMethodIncluder,
             })
-            if (!validateMethods(channel.availableMethods, methods)) {
+            if (!notificationChannelLib.validateMethods(channel.availableMethods, methods)) {
                 throw new ServiceError('BAD PARAMETERS', 'Metodene må være blant de tilgjengelige metodene.')
             }
 
@@ -70,7 +70,7 @@ export const notificationSubscriptionOperations = {
                 const channels = await prisma.notificationChannel.findMany({ include: availableNotificationMethodIncluder })
                 await destroySubscriptions(prisma, {
                     userId: params.userId,
-                    channelId: { in: findDescendantIds(params.channelId, channels) },
+                    channelId: { in: notificationChannelLib.findDescendantIds(params.channelId, channels) },
                 })
             }
 
@@ -137,7 +137,12 @@ export const notificationSubscriptionOperations = {
                     data: {
                         user: { connect: { id: params.userId } },
                         channel: { connect: { id: root.id } },
-                        methods: { create: methodsWithin(notificationMethodsOfNewUser, root.availableMethods) },
+                        methods: {
+                            create: notificationChannelLib.methodsWithin(
+                                notificationMethodsOfNewUser,
+                                root.availableMethods,
+                            ),
+                        },
                     },
                 })
             },
@@ -166,7 +171,7 @@ async function readSubscriptions(
     const accessibleIds = await readAccessibleChannelIds(
         prisma, userId, channels.filter(channel => channelIds.includes(channel.id))
     )
-    return resolveSubscriptions(channels, subscriptions, channelIds)
+    return notificationSubscriptionLib.resolve(channels, subscriptions, channelIds)
         .map(subscription => ({ ...subscription, hasAccess: accessibleIds.has(subscription.channelId) }))
 }
 

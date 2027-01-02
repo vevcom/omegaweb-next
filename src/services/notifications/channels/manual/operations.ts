@@ -1,10 +1,10 @@
 import '@ow-server-only'
 import { manualNotificationChannelContract } from './contract'
+import { manualNotificationChannelLib } from './lib'
 import { visibilityOwnedByNothing } from '@/services/visibility/constants'
 import { implementNotificationChannelsForPurpose } from '@/services/notifications/channels/implementForPurpose'
 import { availableNotificationMethodIncluder } from '@/services/notifications/channels/subservice/constants'
-import { methodsNotAvailable } from '@/services/notifications/channels/subservice/helpers'
-import { notificationMethodsArray, notificationMethodsDisplayMap } from '@/services/notifications/constants'
+import { notificationChannelLib } from '@/services/notifications/channels/subservice/lib'
 import { defineOperation } from '@/services/serviceOperation'
 import { visibilityOperations } from '@/services/visibility/operations'
 import { toMatrix, visibilityIncluder } from '@/services/visibility/implement'
@@ -12,11 +12,7 @@ import { ServiceError } from '@/services/error'
 import type { ChannelWithAccess } from '@/services/notifications/channels/types'
 import type { VisibilityRequirement } from '@/services/visibility/types'
 import type { PrismaPossibleTransaction } from '@/services/serviceOperation'
-import type {
-    ExpandedNotificationChannel,
-    NotificationMethodGeneral,
-    NotificationMethods,
-} from '@/services/notifications/types'
+import type { ExpandedNotificationChannel, NotificationMethods } from '@/services/notifications/types'
 
 const manualChannels = implementNotificationChannelsForPurpose({
     purpose: 'MANUAL',
@@ -54,7 +50,7 @@ export const manualNotificationChannelOperations = {
         read: false,
         transaction: 'RUNS_IN',
         operation: async ({ prisma, data: { visibilityRequirements, ...data } }) => {
-            await assertParentOffers(prisma, data.parentId, methodsOn(data.availableMethods))
+            await assertParentOffers(prisma, data.parentId, manualNotificationChannelLib.methodsOn(data.availableMethods))
             const channel = await manualChannels.internal.create.internalCall({ data })
             if (visibilityRequirements.length === 0) return channel
             return await giveVisibility(prisma, channel.id, visibilityRequirements)
@@ -71,10 +67,10 @@ export const manualNotificationChannelOperations = {
             })
             // Under the same parent only the methods turned on are new to it.
             const offeredAnew = data.parentId === saved.parentId
-                ? methodsNotAvailable(saved.availableMethods, data.availableMethods)
-                : methodsOn(data.availableMethods)
+                ? notificationChannelLib.methodsNotAvailable(saved.availableMethods, data.availableMethods)
+                : manualNotificationChannelLib.methodsOn(data.availableMethods)
             await assertParentOffers(prisma, data.parentId, offeredAnew)
-            const turnedOff = methodsNotAvailable(data.availableMethods, saved.availableMethods)
+            const turnedOff = notificationChannelLib.methodsNotAvailable(data.availableMethods, saved.availableMethods)
             await assertManualChildrenKeep(prisma, params.id, turnedOff)
         },
     }),
@@ -146,7 +142,7 @@ async function assertParentOffers(
     if (notOffered.length === 0) return
     throw new ServiceError('BAD DATA', [{
         path: ['availableMethods'],
-        message: `Den overordnede kanalen tilbyr ikke ${listMethods(notOffered)}.`,
+        message: `Den overordnede kanalen tilbyr ikke ${manualNotificationChannelLib.listMethods(notOffered)}.`,
     }])
 }
 
@@ -164,7 +160,7 @@ async function assertManualChildrenKeep(
     })
     const offeringMore = children.flatMap(child => {
         const stillOffered = turnedOff.filter(method => child.availableMethods[method])
-        return stillOffered.length > 0 ? [`«${child.name}» (${listMethods(stillOffered)})`] : []
+        return stillOffered.length > 0 ? [`«${child.name}» (${manualNotificationChannelLib.listMethods(stillOffered)})`] : []
     })
     if (offeringMore.length === 0) return
     throw new ServiceError('BAD DATA', [{
@@ -181,16 +177,4 @@ async function lockChannels(prisma: PrismaPossibleTransaction<false>, ...ids: nu
     await prisma.$queryRaw`
         SELECT id FROM "NotificationChannel" WHERE id = ANY(${ids}) ORDER BY id FOR NO KEY UPDATE
     `
-}
-
-function methodsOn(methods: NotificationMethodGeneral) {
-    return notificationMethodsArray.filter(method => methods[method])
-}
-
-function listMethods(methods: NotificationMethods[]) {
-    return listWords(methods.map(method => notificationMethodsDisplayMap[method].toLowerCase()))
-}
-
-function listWords(words: string[]) {
-    return words.length > 1 ? `${words.slice(0, -1).join(', ')} og ${words.at(-1)}` : words.join('')
 }

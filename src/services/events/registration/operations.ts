@@ -8,7 +8,7 @@ import {
 import { eventRegistrationContract, eventRegistrationInternalContract } from './contract'
 import { dotPunishmentOf, giveDotAtEvent, giveNoShowDots, readAbsentWithoutDot } from './eventDots'
 import { changePlaces, fixVariantPlaces, leaveOtherWaitingLists, sendToWaitingList } from './fixState'
-import { withPaymentDeadline } from './paymentDeadline'
+import { eventRegistrationLib } from './lib'
 import { paidSelection } from './paymentStatus'
 import { notifySlotChanges } from './notifySlotChanges'
 import {
@@ -21,21 +21,14 @@ import {
 import {
     eventRegistrationQueueOrder,
     lockRegistrationsOfEvent,
-    queuedAhead,
-    queuedBehind,
     queueSegmentPage,
-    registrationsOfEvent,
-    registrationsOfVariant,
-    seatedInEvent,
     underEventLock,
     untieQueue,
-    waitingInEvent,
-    waitingInVariant,
 } from './queue'
 import { suggestedDotsOf } from '@/services/events/deregistration/suggestedDots'
 import { eventSeatingOperations } from '@/services/events/seating/operations'
 import { displayDate } from '@/lib/dates/displayDate'
-import { currentEvents } from '@/services/events/archive'
+import { eventLib } from '@/services/events/lib'
 import { Smorekopp } from '@/services/error'
 import { standardImageCollectionOperations } from '@/services/images/standard/operations'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
@@ -285,7 +278,7 @@ const removeAllOfVariant = defineSubOperation(eventRegistrationInternalContract.
         // until the save is done, and a payment waits for that account while it holds its registration.
         await lockRegistrationsOfEvent(prisma, eventId)
         const registrations = await prisma.eventRegistration.findMany({
-            where: registrationsOfVariant(params.variantId),
+            where: eventRegistrationLib.ofVariant(params.variantId),
             orderBy: { id: 'asc' },
             select: { id: true },
         })
@@ -405,7 +398,7 @@ export const eventRegistrationOperations = {
         operation: async ({ prisma, params }): Promise<EventRegistrationOfUser | null> => {
             const variant = await resolveVariant(prisma, params.eventId, params.variantId)
             const registration = await prisma.eventRegistration.findFirst({
-                where: { userId: params.userId, ...registrationsOfVariant(variant.id) },
+                where: { userId: params.userId, ...eventRegistrationLib.ofVariant(variant.id) },
                 include: {
                     quota: { select: { id: true, name: true, variantId: true } },
                     // Only need to know whether a payment exists and is still in effect, to gate
@@ -415,7 +408,7 @@ export const eventRegistrationOperations = {
                 },
             })
             return registration && {
-                ...withPaymentDeadline(registration, variant),
+                ...eventRegistrationLib.withPaymentDeadline(registration, variant),
                 variantId: variant.id,
                 deregistrationDots: suggestedDotsOf({ ...variant, promotedAt: registration.promotedAt }, new Date()),
             }
@@ -429,7 +422,7 @@ export const eventRegistrationOperations = {
         read: true,
         authorizerData: ({ params }) => ({ userId: params.userId }),
         operation: async ({ prisma, params }): Promise<UpcomingRegistrationOfUser[]> => {
-            const event: Prisma.EventWhereInput = { ...currentEvents(), kind: { in: params.kinds } }
+            const event: Prisma.EventWhereInput = { ...eventLib.current(), kind: { in: params.kinds } }
             const registrations = await prisma.eventRegistration.findMany({
                 where: {
                     userId: params.userId,
@@ -554,8 +547,10 @@ export const eventRegistrationOperations = {
 
                 const neighbour = await tx.eventRegistration.findFirst({
                     where: {
-                        ...waitingInVariant(variantId),
-                        ...(up ? queuedAhead(registration) : queuedBehind(registration)),
+                        ...eventRegistrationLib.waitingInVariant(variantId),
+                        ...(up
+                            ? eventRegistrationLib.queuedAhead(registration)
+                            : eventRegistrationLib.queuedBehind(registration)),
                     },
                     orderBy: up
                         ? [{ queuedAt: 'desc' }, { id: 'desc' }]
@@ -722,7 +717,7 @@ export const eventRegistrationOperations = {
         operation: async ({ prisma, params }): Promise<EventAttendanceScan> => {
             // With a place in several variants, the first one scanned counts.
             const existing = await prisma.eventRegistration.findFirst({
-                where: { userId: params.userId, ...registrationsOfEvent(params.eventId) },
+                where: { userId: params.userId, ...eventRegistrationLib.ofEvent(params.eventId) },
                 orderBy: [{ state: 'asc' }, { id: 'asc' }],
                 select: { id: true },
             })
@@ -882,7 +877,7 @@ export const eventRegistrationOperations = {
         transaction: 'OPENS',
         operation: async ({ prisma, params, data, caller }): Promise<{ payment: ExpandedPayment | null }> => {
             const variant = await resolveVariant(prisma, params.eventId, params.variantId)
-            const registrationOfPayer = { userId: params.userId, ...registrationsOfVariant(variant.id) }
+            const registrationOfPayer = { userId: params.userId, ...eventRegistrationLib.ofVariant(variant.id) }
             const found = await prisma.eventRegistration.findFirst({ where: registrationOfPayer, select: { id: true } })
             if (!found) {
                 throw new Smorekopp('NOT FOUND', 'Fant ingen påmelding å betale for.')
@@ -921,7 +916,7 @@ export const eventRegistrationOperations = {
                 if (!locked) {
                     throw new Smorekopp('NOT FOUND', 'Fant ingen påmelding å betale for.')
                 }
-                const registration = withPaymentDeadline(locked, variant)
+                const registration = eventRegistrationLib.withPaymentDeadline(locked, variant)
 
                 if (registration.manuallyPaid) {
                     throw new Smorekopp('BAD PARAMETERS', 'Denne påmeldingen er allerede betalt.')
@@ -1023,7 +1018,7 @@ export const eventRegistrationOperations = {
 async function resolveVariant(prisma: Prisma.TransactionClient, eventId: number, variantId: number | undefined) {
     return chooseVariant(
         await prisma.eventVariant.findMany({
-            where: variantsNamed(eventId, variantId),
+            where: eventRegistrationLib.variantsNamed(eventId, variantId),
             orderBy: eventVariantOrder,
             select: {
                 id: true,
@@ -1114,7 +1109,7 @@ async function readVariantQuotaVisibilities(
 ) {
     return chooseVariant(
         await prisma.eventVariant.findMany({
-            where: variantsNamed(eventId, variantId),
+            where: eventRegistrationLib.variantsNamed(eventId, variantId),
             select: { quotas: { select: { visibility: { include: visibilityIncluder } } } },
         }),
         variantId,
@@ -1131,7 +1126,7 @@ type Registrant = { userId: number } | { contactId: number, note: string }
  */
 async function assertMayJoin(tx: Prisma.TransactionClient, variant: ResolvedVariant, userId: number) {
     const existing = await tx.eventRegistration.findFirst({
-        where: { userId, ...registrationsOfVariant(variant.id) },
+        where: { userId, ...eventRegistrationLib.ofVariant(variant.id) },
         select: { id: true },
     })
     if (existing) {
@@ -1140,7 +1135,7 @@ async function assertMayJoin(tx: Prisma.TransactionClient, variant: ResolvedVari
     if (variant.event.allowRegistrationInMultipleVariants) return
 
     const seatedElsewhere = await tx.eventRegistration.findFirst({
-        where: { userId, ...seatedInEvent(variant.eventId) },
+        where: { userId, ...eventRegistrationLib.seatedInEvent(variant.eventId) },
         select: { id: true },
     })
     if (seatedElsewhere) {
@@ -1289,9 +1284,13 @@ async function countAttendance(
     eventId: number
 ): Promise<EventAttendanceCounts> {
     const [attended, total, attendedFromWaitingList] = await Promise.all([
-        prisma.eventRegistration.count({ where: { ...seatedInEvent(eventId), attendedAt: { not: null } } }),
-        prisma.eventRegistration.count({ where: seatedInEvent(eventId) }),
-        prisma.eventRegistration.count({ where: { ...waitingInEvent(eventId), attendedAt: { not: null } } }),
+        prisma.eventRegistration.count({
+            where: { ...eventRegistrationLib.seatedInEvent(eventId), attendedAt: { not: null } },
+        }),
+        prisma.eventRegistration.count({ where: eventRegistrationLib.seatedInEvent(eventId) }),
+        prisma.eventRegistration.count({
+            where: { ...eventRegistrationLib.waitingInEvent(eventId), attendedAt: { not: null } },
+        }),
     ])
 
     return { attended, total, attendedFromWaitingList }
@@ -1315,10 +1314,6 @@ async function writeAttendance(
         where: { id: registrationId },
         select: eventRegistrationAttendanceSelection,
     })
-}
-
-function variantsNamed(eventId: number, variantId: number | undefined): Prisma.EventVariantWhereInput {
-    return { eventId, ...(variantId === undefined ? {} : { id: variantId }) }
 }
 
 function chooseVariant<Variant>(variants: Variant[], variantId: number | undefined) {

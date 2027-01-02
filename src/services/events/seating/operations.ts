@@ -1,15 +1,15 @@
 import '@ow-server-only'
 import { eventSeatingContract, eventSeatingInternalContract } from './contract'
-import { placesOf } from './plan'
+import { eventSeatingLib } from './lib'
 import { registrantName } from '@/services/events/registration/registrantName'
 import { accessOfEvent } from '@/services/events/access'
-import { seatedInEvent, underEventLock } from '@/services/events/registration/queue'
+import { underEventLock } from '@/services/events/registration/queue'
 import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
+import { eventRegistrationLib } from '@/services/events/registration/lib'
 import { ServiceError } from '@/services/error'
 import { eventNotificationOperations } from '@/services/events/notifications/operations'
 import { defineOperation, defineSubOperation, type PrismaPossibleTransaction } from '@/services/serviceOperation'
 import type { OwnSeating, SeatingBoard } from './types'
-import type { SeatingPlan } from './plan'
 
 export const eventSeatingOperations = {
     readBoard: defineOperation(eventSeatingContract.readBoard, {
@@ -32,7 +32,7 @@ export const eventSeatingOperations = {
                     id,
                     seatingWishes.map(wish => wish.wishedRegistrationId),
                 ])),
-                plan: planOf(tables, registrations),
+                plan: eventSeatingLib.planOf(tables, registrations),
                 locked: registrations.flatMap(registration => (registration.seatLocked ? [registration.id] : [])),
                 version: Math.max(0, ...tables.map(table => table.id)),
             }
@@ -53,8 +53,8 @@ export const eventSeatingOperations = {
             const own = registrations.find(registration => registration.userId === params.userId)
             if (!own) return null
 
-            const plan = planOf(await readTables(prisma, params.id), registrations)
-            const place = publishedAt ? placesOf(plan).get(own.id) : undefined
+            const plan = eventSeatingLib.planOf(await readTables(prisma, params.id), registrations)
+            const place = publishedAt ? eventSeatingLib.placesOf(plan).get(own.id) : undefined
             const nameOf = (id: number | null) => registrations.find(registration => registration.id === id)?.name ?? null
             return {
                 wishesEnd,
@@ -123,7 +123,7 @@ export const eventSeatingOperations = {
             await notifyGuests(
                 prisma,
                 params.id,
-                userIdsOf(await readSeatedRegistrations(prisma, params.id)),
+                eventSeatingLib.userIdsOf(await readSeatedRegistrations(prisma, params.id)),
                 'Hvem vil du sitte med?',
                 eventName => `Du kan nå ønske deg hvem du vil sitte med på ${eventName}.`,
             )
@@ -197,7 +197,7 @@ export const eventSeatingOperations = {
             await notifyGuests(
                 prisma,
                 params.id,
-                userIdsOf(registrations.filter(registration => registration.tableId !== null)),
+                eventSeatingLib.userIdsOf(registrations.filter(registration => registration.tableId !== null)),
                 'Bordplasseringen er klar',
                 eventName => `Nå kan du se hvor du sitter på ${eventName}.`,
             )
@@ -229,7 +229,7 @@ export const eventSeatingOperations = {
 
                 const heir = leaving.userId === null ? null : await prisma.eventRegistration.findFirst({
                     where: {
-                        ...seatedInEvent(leaving.quota.variant.eventId),
+                        ...eventRegistrationLib.seatedInEvent(leaving.quota.variant.eventId),
                         userId: leaving.userId,
                         id: { not: leaving.id },
                     },
@@ -268,7 +268,7 @@ export const eventSeatingOperations = {
 /** Those with a place at the event. Someone in several variants still takes one seat. */
 async function readSeatedRegistrations(prisma: PrismaPossibleTransaction<boolean>, eventId: number) {
     const registrations = await prisma.eventRegistration.findMany({
-        where: seatedInEvent(eventId),
+        where: eventRegistrationLib.seatedInEvent(eventId),
         orderBy: { id: 'asc' },
         select: {
             id: true,
@@ -345,22 +345,4 @@ async function notifyGuests(
         params: { channelId: event.infoNotificationChannelId },
         data: { title, message: message(event.name), url: eventHomeRoutes(event).event(event).href, audience: { userIds } },
     })
-}
-
-/** Who sits where. A registration without a seat at one of the tables is left without a table. */
-function planOf(
-    tables: { id: number, seats: number }[],
-    registrations: { id: number, tableId: number | null, seat: number | null }[],
-): SeatingPlan {
-    const plan: SeatingPlan = { tables: tables.map(table => Array<number | null>(table.seats).fill(null)), unseated: [] }
-    registrations.forEach(({ id, tableId, seat }) => {
-        const index = tables.findIndex(table => table.id === tableId)
-        if (index === -1 || seat === null || seat >= tables[index].seats) plan.unseated.push(id)
-        else plan.tables[index][seat] = id
-    })
-    return plan
-}
-
-function userIdsOf(registrations: { userId: number | null }[]) {
-    return registrations.flatMap(({ userId }) => (userId === null ? [] : [userId]))
 }

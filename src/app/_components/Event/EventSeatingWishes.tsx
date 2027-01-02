@@ -2,7 +2,7 @@
 import { UpdateSeatingWishesSubmitter } from './EventSeatingSubmitters'
 import { Form } from '@/components/Form/Form'
 import { Submitter } from '@/components/Submitter/Submitter'
-import { sidesOf } from '@/services/events/seating/plan'
+import { eventSeatingLib } from '@/services/events/seating/lib'
 import { Fragment } from 'react'
 import type { EventAccess } from '@/services/events/types'
 import type { OwnSeating } from '@/services/events/seating/types'
@@ -22,7 +22,7 @@ export default function EventSeatingWishes({ eventId, userId, access, seating }:
             <p className="m-0 text-l font-bold">Du sitter på bord {number}, plass {ownSeat + 1}</p>
             <div className="overflow-x-auto">
                 <div className="flex flex-col gap-1 w-max text-s">
-                    {sidesOf(seats.length).map((side, sideIndex) => <Fragment key={sideIndex}>
+                    {eventSeatingLib.sidesOf(seats.length).map((side, sideIndex) => <Fragment key={sideIndex}>
                         {sideIndex === 1 && <div aria-hidden className="h-2 rounded-inner bg-base-300" />}
                         <ul aria-label={`Side ${sideIndex + 1}`} className="
                             grid grid-flow-col auto-cols-[6rem] gap-1 m-0 p-0

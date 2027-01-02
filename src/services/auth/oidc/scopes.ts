@@ -1,8 +1,10 @@
 import '@ow-server-only'
-import { OIDC_CHAT_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES, isOidcScope } from './scopeNames'
+import { OIDC_CHAT_SCOPE, OIDC_MAIL_SCOPE, OIDC_SCOPES } from './constants'
+import { oidcLib } from './lib'
 import { userOperations } from '@/services/users/operations'
+import { userLib } from '@/services/users/lib'
 import { chatUserOperations } from '@/services/chat/users/operations'
-import type { OidcScope } from './scopeNames'
+import type { OidcScope } from './types'
 import type { UserFiltered } from '@/services/users/types'
 import type { Awaitable } from '@/lib/awaitable'
 
@@ -39,7 +41,7 @@ export const oidcScopes = {
         clients: EVERY_CLIENT,
         claims: {
             preferred_username: user => user.username,
-            name: user => `${user.firstname} ${user.lastname}`,
+            name: user => userLib.fullName(user),
             given_name: user => user.firstname,
             family_name: user => user.lastname,
         },
@@ -83,7 +85,7 @@ export type UserClaims = Record<string, ClaimValue>
 export async function userClaims(userId: number, scopes: readonly string[]): Promise<UserClaims> {
     const user = await userOperations.read.internalCall({ params: { id: userId } })
     const resolvers = scopes
-        .filter(isOidcScope)
+        .filter(oidcLib.isScope)
         .flatMap(scope => Object.entries(oidcScopes[scope].claims) as [string, ClaimResolver][])
     const claims = await Promise.all(resolvers.map(async ([claim, resolve]) => [claim, await resolve(user)] as const))
     return Object.fromEntries(claims)

@@ -2,7 +2,7 @@ import '@ow-server-only'
 import { feedItemSelection, feedPageOrder, newestUnseenCount } from './constants'
 import { feedContract } from './contract'
 import { orderByOf, sortedPageSelection } from '@/lib/paging/sortedPageSelection'
-import { replaceSpecialSymbols } from '@/services/notifications/methods/helpers'
+import { notificationMethodLib } from '@/services/notifications/methods/lib'
 import { defineOperation } from '@/services/serviceOperation'
 import { userBasicSelection } from '@/services/users/constants'
 import type { FeedItemFiltered } from './types'
@@ -85,8 +85,8 @@ async function asReadBy(prisma: PrismaPossibleTransaction<false>, userId: number
         ...item,
         notification: {
             ...item.notification,
-            title: replaceSpecialSymbols(item.notification.title, user),
-            message: replaceSpecialSymbols(item.notification.message, user),
+            title: notificationMethodLib.replaceSpecialSymbols(item.notification.title, user),
+            message: notificationMethodLib.replaceSpecialSymbols(item.notification.message, user),
         },
     }))
 }

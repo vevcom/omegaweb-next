@@ -1,5 +1,7 @@
-import { pushDispatch, vapid, vapidSubject } from './constants'
-import { replaceSpecialSymbols, truncate } from './helpers'
+import { pushDispatch } from './constants'
+import { vapid, vapidSubject } from './vapid'
+import { notificationMethodLib } from './lib'
+import { truncate } from '@/lib/texts'
 import logger from '@/lib/logger'
 import { sendNotification, WebPushError } from 'web-push'
 import { Agent } from 'https'
@@ -30,8 +32,11 @@ export async function sendNotificationPushes(notification: NotificationWithChann
             },
         },
         JSON.stringify({
-            title: replaceSpecialSymbols(notification.title, recipient.user),
-            body: truncate(replaceSpecialSymbols(notification.message, recipient.user), pushDispatch.maxBodyLength),
+            title: notificationMethodLib.replaceSpecialSymbols(notification.title, recipient.user),
+            body: truncate(
+                notificationMethodLib.replaceSpecialSymbols(notification.message, recipient.user),
+                pushDispatch.maxBodyLength,
+            ),
             tag: `notification-${notification.id}`,
             url: notification.url ?? undefined,
         }),

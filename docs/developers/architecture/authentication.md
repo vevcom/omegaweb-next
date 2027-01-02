@@ -51,6 +51,6 @@ Neither the proxy nor `DomainContext.resolveHref` knows an auth page from its pa
 
 The clients are in `src/services/auth/oidc/clients.ts`: the site domains, the webmail of `EMAIL_WEBMAIL_URL`, and the chat's sign in of `CHAT_AUTH_URL`, see [Chat](chat.md). The provider's endpoints are service operations behind `apiHandler` (`src/app/api/oidc/`).
 
-`OIDC_SCOPES` in `scopeNames.ts` names the scopes apart from the server, so the schemas can read them, and `oidcScopes` in `scopes.ts` is the one table of them, which the compiler holds to the same names: which clients may have each, its claims and how each claim is read, so the mail scope `urn:ietf:params:oauth:scope:mail`, which the mail server refuses a token without and which brings no claim, is one entry given to the webmail alone. `oidcProtocol` in `constants.ts` names the protocol's fixed values once and `oidcWireNames` in `wire.ts` the parameters' spelling.
+`OIDC_SCOPES` in `constants.ts` names the scopes apart from the server, so the schemas can read them, and `oidcScopes` in `scopes.ts` is the one table of them, which the compiler holds to the same names: which clients may have each, its claims and how each claim is read, so the mail scope `urn:ietf:params:oauth:scope:mail`, which the mail server refuses a token without and which brings no claim, is one entry given to the webmail alone. `oidcProtocol` in `constants.ts` names the protocol's fixed values once and `oidcWireNames` beside it the parameters' spelling.
 
 What this asks of the deployment is under [Signing in](../production/signing-in.md).

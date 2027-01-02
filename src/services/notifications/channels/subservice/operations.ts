@@ -1,7 +1,7 @@
 import '@ow-server-only'
 import { notificationChannelContract, notificationChannelInternalContract } from './contract'
 import { availableNotificationMethodIncluder } from './constants'
-import { methodsAreEqual, validateNewParent } from './helpers'
+import { notificationChannelLib } from './lib'
 import { defineSubOperation } from '@/services/serviceOperation'
 import { visibilityOperations } from '@/services/visibility/operations'
 import { mailLib } from '@/services/mail/lib'
@@ -16,7 +16,7 @@ import type { ExpandedNotificationChannel, NotificationResult } from '@/services
 export const notificationChannelOperations = {
     /**
      * Creates a channel under its parent. Those subscribed to the parent reach it through that
-     * subscription, which resolves through the channels above, see subscription/resolve.ts, so
+     * subscription, which resolves through the channels above, see subscription/lib.ts, so
      * nothing is copied and a channel costs the same however many subscribers the parent has.
      */
     create: defineSubOperation(notificationChannelInternalContract.create, {
@@ -71,11 +71,11 @@ export const notificationChannelOperations = {
             const allChannels = await prisma.notificationChannel.findMany({
                 include: availableNotificationMethodIncluder,
             })
-            if (!validateNewParent(params.id, data.parentId, allChannels)) {
+            if (!notificationChannelLib.validateNewParent(params.id, data.parentId, allChannels)) {
                 throw new ServiceError('BAD PARAMETERS', 'Den overordnede kanalen kan ikke gi en løkke.')
             }
 
-            if (!methodsAreEqual(data.availableMethods, channel.availableMethods)) {
+            if (!notificationChannelLib.methodsAreEqual(data.availableMethods, channel.availableMethods)) {
                 await prisma.notificationMethod.update({
                     where: {
                         id: channel.availableMethods.id,
