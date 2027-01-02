@@ -110,8 +110,10 @@ export default function Article({
 
             </article>
             {sideBarContent && (
+                // Its column is as wide as it is, so a width of its own keeps its text from squeezing the article.
                 <aside className={`
-                    [grid-area:sideBar]
+                    [grid-area:sideBar] w-68 wrap-anywhere
+                    max-mobile:w-auto
                     ${sideBarClassName}
                 `}>
                     {sideBarContent}
