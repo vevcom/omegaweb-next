@@ -39,7 +39,7 @@ const { page, generateMetadata } = serverPage({
         return { services, dynamicRoles, specialRoles, groups }
     },
     metadata: () => ({ title: 'Innlogging til andre tjenester' }),
-    render: ({ data: { services, dynamicRoles, specialRoles, groups }, session }) => (
+    render: ({ data: { services, dynamicRoles, specialRoles, groups } }) => (
         <PageWrapper headerItem={
             <div className="flex items-center gap-2">
                 <Form.Allowed submitter={CreateOidcServiceSubmitter}>
@@ -79,9 +79,7 @@ const { page, generateMetadata } = serverPage({
                         ...specialRoles.map(role => [
                             ...inWords(role),
                             `Alle med tilgangen «${permissionConfig[role.alwaysHas].name}»`,
-                            specialOidcRoleAdministration[role.special].isFor(session)
-                                ? <SpecialOidcRoleSettings key="settings" role={role} />
-                                : `Gruppene velges av dem med tilgangen «${permissionConfig[role.administersBy].name}»`,
+                            <SpecialOidcRoleSettings key="settings" role={role} />,
                         ]),
                         ...dynamicRoles.map(role => [
                             ...inWords(role),
