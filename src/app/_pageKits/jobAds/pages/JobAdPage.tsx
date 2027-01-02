@@ -1,6 +1,7 @@
 import CountOpenedJobAd from '@/components/JobAds/CountOpenedJobAd'
 import EditJobAd from '@/components/JobAds/EditJobAd'
 import JobAdStatisticsCard from '@/components/JobAds/JobAdStatisticsCard'
+import JobPosting from '@/pageKits/jobAds/components/JobPosting'
 import { jobAdClientCapabilities } from '@/capabilities/careers/jobAds/clientCapabilities'
 import Article from '@/components/Cms/Article/Article'
 import { noImagePickedInArticle } from '@/components/Cms/CmsImage/noImagePicked'
@@ -15,8 +16,11 @@ import { jobAdServerCapabilities } from '@/capabilities/careers/jobAds/serverCap
 import { jobAdType, jobAdDeadlineKind } from '@/services/careers/jobAds/constants'
 import { jobAdPageKit } from '@/pageKits/jobAds/kit'
 import { runCapability } from '@/auth/authorizer/capabilities'
+import { careerJobAdPages } from '@/app/(careers)/career/job-ads/config'
+import { jobAdLinks } from '@/pageKits/jobAds/links'
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { displayDate } from '@/lib/dates/displayDate'
+import { firstTextOf } from '@/app/sharingMetadata'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
     faCheckCircle,
@@ -29,7 +33,10 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import type { ExpandedJobAd } from '@/services/careers/jobAds/types'
 
-/** One job ad, on both Omega's site and the career site. */
+/**
+ * One job ad, on both Omega's site and the career site. The career site's is the one search engines are given: both name
+ * its address, and it alone carries the ad as a JobPosting.
+ */
 export const jobAdPage = jobAdPageKit.page({
     route: 'jobAd',
     operation: async ({ params, session }) => {
@@ -46,12 +53,19 @@ export const jobAdPage = jobAdPageKit.page({
                 : null,
         }
     },
-    metadata: ({ jobAd }) => ({ title: jobAd.article.name }),
+    metadata: ({ jobAd }) => ({
+        title: jobAd.article.name,
+        link: jobAdLinks(careerJobAdPages).jobAd({ articleName: jobAd.article.name, id: jobAd.id }),
+        description: jobAd.description || firstTextOf(jobAd.article),
+        kind: 'article',
+        ...(!jobAd.active && { robots: { index: false } }),
+    }),
     capabilities: () => ({
         updateApplyLink: { capability: jobAdCapabilities.updateApplyLink },
     }),
     render: ({ data: { jobAd, lastActiveDay, statistics }, mount, allowed }) => (
         <div className="min-h-full flex flex-col">
+            {mount.site === careerJobAdPages.mount.site && <JobPosting jobAd={jobAd} />}
             {jobAd.active && <CountOpenedJobAd jobAdId={jobAd.id} companyId={jobAd.companyId} />}
             <main className="flex-[1_0_auto]">
                 {!jobAd.active && <InactiveNotice jobAd={jobAd} />}

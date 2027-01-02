@@ -12,6 +12,9 @@ import type { PageKitConfig } from '@/lib/routes/pageKit'
 // There is no request to read the domain or the session from. serverPage is imported after the mocks, since an import
 // at the top is run before them.
 jest.mock('../../src/app/domainContextOfRequest', () => ({ redirectToServingDomain: () => undefined }))
+jest.mock('../../src/app/sharingMetadata', () => ({
+    metadataOfPage: ({ title }: { title: string }) => ({ title }),
+}))
 jest.mock('../../src/auth/session/RenderCacheServerSession', () => ({
     RenderCacheServerSession: { fromNextAuth: () => Promise.resolve(Session.empty()) },
 }))
