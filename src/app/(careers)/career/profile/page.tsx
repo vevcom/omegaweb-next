@@ -4,6 +4,7 @@ import { careersAuthRoutes } from '@/app/(careers)/career/(auth)/routes'
 import { careerEventKinds } from '@/app/(careers)/eventKinds'
 import { eventKinds } from '@/services/events/kinds'
 import { eventHomeRoutes } from '@/pageKits/events/routesOfEvent'
+import { displaySlot } from '@/services/events/slots/display'
 import { eventHomePages } from '@/pageKits/events/homePages'
 import { badgeClassName, sectionHeadingClassName } from '@/app/(careers)/_lib/careersClassNames'
 import { userServerCapabilities } from '@/capabilities/users/serverCapabilities'
@@ -101,9 +102,14 @@ const { page, generateMetadata } = serverPage({
                                 </SiteLink>
                                 <span className="text-s text-base-content/80">
                                     {`${eventKinds[registration.event.kind].name} · `}
-                                    {displayDate(registration.event.eventStart)}
+                                    {displayDate(registration.event.eventStart, true, false)}
                                     {registration.event.location && ` · ${registration.event.location}`}
                                 </span>
+                                {registration.slot && (
+                                    <span className="text-s">
+                                        Din tidsluke: <strong>{displaySlot(registration.slot)}</strong>
+                                    </span>
+                                )}
                                 {registration.onWaitingList && (
                                     <span className="text-s font-semibold text-warning">Venteliste</span>
                                 )}
