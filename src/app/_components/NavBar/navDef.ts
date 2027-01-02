@@ -20,6 +20,7 @@ import { applicationRoutes } from '@/app/(omegaweb)/applications/routes'
 import { revueRoutes } from '@/app/(revue)/routes'
 import { careerRoutes } from '@/app/(careers)/routes'
 import { adminRoutes } from '@/app/(omegaweb)/admin/routes'
+import { docsRoutes } from '@/app/(omegaweb)/docs/routes'
 import { omegaEventRoutes } from '@/app/(omegaweb)/events/routes'
 import { jobAdCapabilities } from '@/capabilities/careers/jobAds/capabilities'
 import { articleCategoryCapabilities } from '@/capabilities/articleCategories/capabilities'
@@ -38,6 +39,7 @@ import { applicationPeriodCapabilities } from '@/capabilities/applications/perio
 import { lockerCapabilities } from '@/capabilities/lockers/capabilities'
 import { bulshitCapabilities } from '@/capabilities/bulshit/capabilities'
 import { shopCapabilities } from '@/capabilities/shop/shop/capabilities'
+import { docsCapabilities } from '@/capabilities/docs/capabilities'
 import { defineNavDef } from '@/lib/navDef/navDef'
 import { externalHref } from '@/lib/sites/href'
 import {
@@ -60,6 +62,7 @@ import {
     faShoppingCart,
     faLock,
     faChartLine,
+    faFileLines,
     faMasksTheater,
 } from '@fortawesome/free-solid-svg-icons'
 
@@ -205,6 +208,13 @@ export const navDef = defineNavDef([
         name: 'Phinans',
         href: externalHref('https://phinans.com/'),
         icon: faChartLine,
+    },
+    {
+        key: 'docs',
+        name: 'Dokumentasjon',
+        href: docsRoutes.frontpage.href,
+        icon: faFileLines,
+        needsCapabilities: () => [{ capability: docsCapabilities.checkExist }],
     },
     {
         key: 'admin',
