@@ -1,5 +1,5 @@
 import '@ow-server-only'
-import { cmsLinkContract, cmsLinkInternalContract } from './contract'
+import { cmsLinkContract, cmsLinkFollowContract, cmsLinkInternalContract } from './contract'
 import { defineSubOperation } from '@/services/serviceOperation'
 import logger from '@/lib/logger'
 import { ServiceError } from '@/services/error'
@@ -46,6 +46,12 @@ export const cmsLinkOperations = {
                 },
                 data
             }),
+    }),
+
+    /** Does nothing itself: what comes of a link being followed is its owner's, in the `afterRun` of its implementation. */
+    follow: defineSubOperation(cmsLinkFollowContract.follow, {
+        read: false,
+        operation: () => undefined,
     }),
 
     readSpecial: defineSubOperation(cmsLinkContract.read, {
