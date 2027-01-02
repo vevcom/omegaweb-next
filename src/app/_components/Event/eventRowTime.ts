@@ -1,7 +1,6 @@
 import { osloDateTime } from '@/lib/dates/oslo'
+import { shortMonths } from '@/lib/dates/shortMonths'
 import { hasNoTime } from '@/services/events/setupChecks'
-
-export const shortMonths = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des']
 
 /** When the event is, beside the day it starts, which its row shows on its own. */
 export function eventRowTime(event: { eventStart: Date, eventEnd: Date }) {
